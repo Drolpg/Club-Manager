@@ -36,10 +36,15 @@ export function BarraDeFiltros({
     const elemento = ref.current
     const alvo = elemento?.closest('.conteudo-principal') ?? elemento?.parentElement
     if (typeof ResizeObserver === 'function' && alvo) {
+      let ultimoLargo: boolean | null = null
       const obs = new ResizeObserver((entradas) => {
         for (const entrada of entradas) {
           if (entrada.contentRect.width > 0) {
-            definirAberto(entrada.contentRect.width >= LIMITE_CONTEUDO_FILTROS_PX)
+            const largo = entrada.contentRect.width >= LIMITE_CONTEUDO_FILTROS_PX
+            if (largo !== ultimoLargo) {
+              ultimoLargo = largo
+              definirAberto(largo)
+            }
           }
         }
       })

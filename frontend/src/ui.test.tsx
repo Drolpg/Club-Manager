@@ -192,6 +192,99 @@ describe('Componentes do Design System (M11b)', () => {
     const vazio = render(<ListaDeDetalhes itens={[{ rotulo: 'X', valor: '1', oculto: true }]} />)
     expect(vazio.container).toBeEmptyDOMElement()
   })
+
+  it('BarraDeFiltros mantém filtro aberto quando ResizeObserver dispara com mesma largura', () => {
+    const observador: { cb: ResizeObserverCallback | null } = { cb: null }
+    class FakeResizeObserver {
+      constructor(cb: ResizeObserverCallback) {
+        observador.cb = cb
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver)
+
+    render(
+      <div className="conteudo-principal">
+        <BarraDeFiltros>
+          <button type="submit">Filtrar</button>
+        </BarraDeFiltros>
+      </div>,
+    )
+
+    const details = screen.getByText('Filtros').closest('details')
+    expect(details).not.toBeNull()
+    if (!details) throw new Error('details não encontrado')
+
+    act(() => {
+      observador.cb?.(
+        [{ contentRect: { width: 375 } } as unknown as ResizeObserverEntry],
+        {} as ResizeObserver,
+      )
+    })
+    expect(details).not.toHaveAttribute('open')
+
+    details.open = true
+    fireEvent(details, new Event('toggle'))
+    expect(details).toHaveAttribute('open')
+
+    act(() => {
+      observador.cb?.(
+        [{ contentRect: { width: 375 } } as unknown as ResizeObserverEntry],
+        {} as ResizeObserver,
+      )
+    })
+    expect(details).toHaveAttribute('open')
+  })
+
+  it('BarraDeFiltros alterna o estado ao cruzar o limite de 720 px', () => {
+    const observador: { cb: ResizeObserverCallback | null } = { cb: null }
+    class FakeResizeObserver {
+      constructor(cb: ResizeObserverCallback) {
+        observador.cb = cb
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver)
+
+    render(
+      <div className="conteudo-principal">
+        <BarraDeFiltros>
+          <button type="submit">Filtrar</button>
+        </BarraDeFiltros>
+      </div>,
+    )
+
+    const details = screen.getByText('Filtros').closest('details')
+    expect(details).not.toBeNull()
+
+    act(() => {
+      observador.cb?.(
+        [{ contentRect: { width: 375 } } as unknown as ResizeObserverEntry],
+        {} as ResizeObserver,
+      )
+    })
+    expect(details).not.toHaveAttribute('open')
+
+    act(() => {
+      observador.cb?.(
+        [{ contentRect: { width: 800 } } as unknown as ResizeObserverEntry],
+        {} as ResizeObserver,
+      )
+    })
+    expect(details).toHaveAttribute('open')
+
+    act(() => {
+      observador.cb?.(
+        [{ contentRect: { width: 500 } } as unknown as ResizeObserverEntry],
+        {} as ResizeObserver,
+      )
+    })
+    expect(details).not.toHaveAttribute('open')
+  })
 })
 
 afterEach(() => {
