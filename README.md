@@ -20,7 +20,11 @@ docker compose up --build
 
 `make_env.py` cria o `.env` com segredos aleatórios; as variáveis estão descritas em `.env.example`. O site abre em
 <http://localhost:8080>, na tela de entrar. O primeiro admin é criado com
-`docker compose exec api python manage.py criar_admin`, e ele convida os demais diretores.
+`docker compose exec api python manage.py criar_admin`, e ele convida os demais diretores. A marca inicial do
+clube pode ser carregada em `/admin/marca` ou com
+`docker compose exec api python manage.py carregar_marca --nome … --cor-primaria … --escudo …` (`--help`
+lista as opções; os arquivos precisam estar dentro do contêiner, por exemplo copiados com
+`docker compose cp`).
 
 Para rodar só os testes, suba o banco e o Redis com `docker compose up -d db redis` e use `127.0.0.1` (e não
 `localhost`) para acessá-los no Windows.

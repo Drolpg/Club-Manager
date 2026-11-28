@@ -1215,3 +1215,80 @@ curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/v1/relatorios/p
 | --- | --- |
 | Verificação do backend e do site | `uv run poe verify`, `npm run verify`, `uv run poe audit`, `npm audit --audit-level=high` |
 | Percurso e medição nos contêineres | `docker compose up -d --build`; pedido, aviso, e-mail, download, `403` alheio, "Meus dados", expiração |
+
+## 12. Relatório de vulnerabilidades — M11
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Feature `marca/personalizacao-e-design-system`: módulo `marca`, rotas HTTP, CLI `carregar_marca`, aplicação em PDFs de `relatorios`, `ProvedorDeMarca`, design system (`src/ui/`, `Icones.tsx`), `Moldura` responsiva (`D-21`) e tela `/admin/marca` |
+| Data da execução | 2026-11-28 |
+| Responsável | o dono do projeto |
+| Ferramentas | SCA: `pip-audit` (`uv run poe audit`) e `npm audit --audit-level=high`. SAST: `ruff check --select S .`, `mypy .`, `oxlint --deny-warnings`, `tsc -b`, `lint-imports`. DAST: não executado (M12). Revisão por ameaça, percurso HTTP/navegador e medição no worker |
+| Especificação | RNF-07, RNF-12; [01-spec](01-spec.md) § 1 (M11); modelo de ameaças § 1 (M11) |
+| Achados aceitos sem correção | Nenhum de vulnerabilidade; `historico_da_marca` sem paginação e com consulta por ativo fica como `D-25` |
+
+### 1. Contexto e escopo
+
+O módulo `marca` persiste a configuração singleton do clube e os ativos imutáveis enviados por quem possui
+`marca.gerenciar` (`PNG` e `WebP`; `SVG` bloqueado pela ADR-021), entrega a identidade vigente para o site e
+fornece dados via `marca.public` para o cabeçalho dos PDFs de `relatorios`. Nenhuma dependência foi
+adicionada.
+
+### 2. Frentes
+
+| Frente | Ferramenta | O que cobre | Mapeamento OWASP |
+| --- | --- | --- | --- |
+| SCA | `pip-audit`; `npm audit --audit-level=high` | Dependências do backend e do site | A06 |
+| SAST e arquitetura | `ruff --select S`, `mypy`, `lint-imports`, `oxlint`, `tsc -b`, `test_fronteiras.py` | Padrões inseguros, tipagem, fronteiras `.public`, ausência de `dangerouslySetInnerHTML` | A03, A05 |
+| Revisão por ameaça e contêineres | Testes, percurso nos contêineres e navegador (`375x812`), medição de memória e tempo no worker | SVG bloqueado, `nosniff`, `CSP sandbox`, `404` em ativo desvinculado, `403` sem `marca.gerenciar`, contraste nos temas, `D-21` e PDF com escudo | A01, A03, A04 |
+| DAST | Não executado | — | — |
+
+### 3. Como reproduzir
+
+```text
+# em backend/
+uv run poe audit
+uv run ruff check --select S .
+uv run poe verify
+
+# em frontend/
+npm audit --audit-level=high
+npm run verify
+
+# com o sistema no ar (na raiz)
+docker compose up -d --build --wait
+curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/v1/marca/           # 200
+curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/v1/marca/historico/ # 401
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| SCA backend (`pip-audit`) | Qualquer | 0 | 0 | — |
+| SCA site (`npm audit --audit-level=high`) | Crítica, alta | 0 | 0 | — |
+| SAST (`ruff --select S`, `mypy`, `oxlint`) | Qualquer | 0 | 0 | — |
+| Revisão por ameaça e navegador | Média, baixa | 0 | 0 abertos | — |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Bloqueio de SVG e validação de imagens | Magic bytes, extensão/MIME e `Image.verify()` (`MAX_IMAGE_PIXELS`); cabeçalhos `nosniff` e `CSP sandbox` | Testes; percurso HTTP |
+| Ativos antigos ou desvinculados | Permanecem preservados (`RN-014`) e respondem `404` na rota pública | Testes; navegador |
+| Permissão e auditoria | `marca.gerenciar` (sem concessão a setores) em rota e serviço; ações auditadas na transação | Testes; percurso |
+| Contraste nos três temas | `>= 4.5:1` nos três temas; padrão neutro sem avisos; avisos só em `claro` e `neutro` (`2b-A`) | Testes; `/admin/marca` |
+| Estouro horizontal a `375 px` (`D-21`) | Gaveta lateral e `Tabela` com `overflow-x: auto`; largura medida `360 px <= 375 px` | Navegador (`375x812`) |
+| PDF com escudo e cor no worker | `INADIMPLENCIA` (800 linhas + escudo): `0,963 s` e `+13.108 KB` de RSS; PDF de 4 páginas baixado | Worker; navegador |
+| Bombardeio de pixels no serviço | Limite validado no domínio; sem teste unitário específico na camada de serviço | `test_dominio_ativos.py` |
+| `naturalWidth` das imagens no DOM | Não lido via `page.evaluate`; validado por HTTP `200`, `boundingBox` não nulo e inspeção visual | Navegador |
+| Paginação de `historico_da_marca` | Listagem completa sem paginação e com consulta por ativo vinculado | `D-25` |
+| DAST, HTTPS/HSTS, SPF/DKIM e cifragem | Previsto para o M12 | [02-plan](02-plan.md) § 6 |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação e auditoria de pacotes | `uv run poe verify`, `npm run verify`, `uv run poe audit`, `uv run ruff check --select S .`, `npm audit --audit-level=high` |
+| Contêineres, worker e navegador | `docker compose up -d --build --wait`; upload, `/`, `/entrar`, `/admin/marca`, `375x812`, PDF no worker e restauração |

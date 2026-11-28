@@ -22,10 +22,10 @@ do board quando ele existir; até lá fica `—`.
 | M8 Eventos | Proposta, orçamento, calendário, realização, cancelamento | RF-084 a RF-093, RF-129 a RF-131 | Concluído | 2026-11-20 | — |
 | M9 Feed, documentos e perfil | Comunicados, comentários, reações, documentos, atas, perfil | RF-094 a RF-101, RF-132 a RF-143 | Concluído | 2026-11-21 | — |
 | M10 Dashboard e relatórios | Dashboards, lista de lançamentos, relatórios em PDF e CSV | RF-102 a RF-111, RF-127, RF-144 a RF-147 | Concluído | 2026-11-27 | — |
-| M11 Personalização | Escudo, cores, temas, ícones | RF-112 a RF-115 | Pendente | | — |
+| M11 Personalização | Escudo, cores, temas, ícones | RF-112 a RF-115 | Concluído | 2026-11-28 | — |
 | M12 Produção | Deploy, backup, rollback, segurança, ponta a ponta, limpeza do legado | RNF-02, RNF-05, RNF-07, RNF-14 | Pendente | | — |
 
-Marcos concluídos foram aprovados pelo dono do projeto na data indicada. O próximo é o M11.
+Marcos concluídos foram aprovados pelo dono do projeto na data indicada. O próximo é o M12.
 
 ## Dependências
 
@@ -174,13 +174,14 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 
 ### M11 — Personalização
 
-- [ ] Escudo e cores base (`RF-112`), com padrão neutro no código e carga idempotente via CLI
+- [x] Escudo e cores base (`RF-112`), com padrão neutro no código e carga idempotente via CLI
   (`carregar_marca`)
-- [ ] Aplicação da marca, Design System do site (`Moldura` responsiva, componentes `src/ui/`, eliminação do
+- [x] Aplicação da marca, Design System do site (`Moldura` responsiva, componentes `src/ui/`, eliminação do
   `D-21`) e temas derivados com WCAG AA (`RF-113`)
-- [ ] Ícones e símbolos, incluindo símbolo secundário e seis slots de ícones de módulos (`RF-114`)
-- [ ] Configuração entregue ao site e aos PDFs de relatórios (`RF-115`)
-- [ ] Revisão de segurança, validação nos contêineres/navegador e auditoria de coerência do marco
+- [x] Ícones e símbolos, incluindo símbolo secundário e seis slots de ícones de módulos (`RF-114`)
+- [x] Configuração entregue ao site e aos PDFs de relatórios (`RF-115`)
+- [x] Revisão de segurança, validação nos contêineres/navegador e auditoria de coerência do marco
+- [x] Aprovação do marco pelo dono
 
 ### M12 — Produção
 
@@ -203,4 +204,4 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 | Provedor de e-mail (ADR-015) | M12 | Dono do projeto |
 | CI/CD, deploy e dimensionamento da instância (ADR-016) | M12 | Dono do projeto |
 | Base legal da LGPD confirmada por alguém qualificado | Antes da produção | Dono do projeto |
-| Decisões do enunciado ainda abertas para os marcos M6 a M11 | Refinamento de cada marco | Dono do projeto |
+| Decisões do enunciado ainda abertas para o marco M12 | Refinamento de cada marco | Dono do projeto |
