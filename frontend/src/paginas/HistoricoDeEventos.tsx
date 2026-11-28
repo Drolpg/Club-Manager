@@ -4,6 +4,37 @@ import { eventos, type CategoriaDeEvento, type EventoDaLista, type FiltrosDoHist
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta } from '../formatos'
 import { SITUACAO_DO_EVENTO, mensagemDoErro } from '../mensagens'
+import {
+  BarraDeFiltros,
+  Botao,
+  CabecalhoDaTabela,
+  CelulaDaTabela,
+  ColunaDaTabela,
+  CorpoDaTabela,
+  EstadoVazio,
+  LinhaDaTabela,
+  SeloDeSituacao,
+  Tabela,
+  TabelaDados,
+} from '../ui'
+
+function tomDoEvento(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
+  switch (situacao) {
+    case 'PUBLICADO':
+    case 'REALIZADO':
+      return 'ok'
+    case 'EM_ANALISE':
+      return 'marca'
+    case 'RASCUNHO':
+    case 'CONTESTADO':
+      return 'aviso'
+    case 'CANCELADO':
+    case 'RECUSADO':
+      return 'erro'
+    default:
+      return 'neutro'
+  }
+}
 
 /** CA-26: todos os eventos, em qualquer situação, com filtros por situação, categoria e período. */
 export function HistoricoDeEventos() {
@@ -47,9 +78,11 @@ export function HistoricoDeEventos() {
     }
   }
 
+  const ativos = [filtros.situacao, filtros.categoria_id, filtros.de, filtros.ate].filter(Boolean).length
+
   return (
     <Pagina titulo="Histórico de eventos">
-      <form aria-label="Filtros" onSubmit={(evento) => evento.preventDefault()}>
+      <BarraDeFiltros ativos={ativos}>
         <Selecao
           rotulo="Situação"
           value={filtros.situacao ?? ''}
@@ -74,29 +107,62 @@ export function HistoricoDeEventos() {
             </option>
           ))}
         </Selecao>
-        <Campo rotulo="De" type="date" value={filtros.de ?? ''} aoMudar={(de) => definirFiltros({ ...filtros, de })} />
+        <Campo
+          rotulo="De"
+          type="date"
+          value={filtros.de ?? ''}
+          aoMudar={(de) => definirFiltros({ ...filtros, de })}
+        />
         <Campo
           rotulo="Até"
           type="date"
           value={filtros.ate ?? ''}
           aoMudar={(ate) => definirFiltros({ ...filtros, ate })}
         />
-      </form>
+      </BarraDeFiltros>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {itens.length === 0 && <p>Nenhum evento encontrado.</p>}
-      <ul className="lista">
-        {itens.map((item) => (
-          <li key={item.id}>
-            <Link to={`/eventos/${item.id}`}>{item.titulo}</Link> — {dataCurta(item.inicio.slice(0, 10))}{' '}
-            {item.inicio.slice(11, 16)}, {item.local} · {item.categoria_nome} ·{' '}
-            {SITUACAO_DO_EVENTO[item.situacao] ?? item.situacao}
-          </li>
-        ))}
-      </ul>
+      {itens.length === 0 ? (
+        <EstadoVazio>Nenhum evento encontrado.</EstadoVazio>
+      ) : (
+        <Tabela>
+          <TabelaDados aria-label="Histórico de eventos">
+            <CabecalhoDaTabela>
+              <LinhaDaTabela>
+                <ColunaDaTabela>Evento</ColunaDaTabela>
+                <ColunaDaTabela>Data</ColunaDaTabela>
+                <ColunaDaTabela>Local</ColunaDaTabela>
+                <ColunaDaTabela>Categoria</ColunaDaTabela>
+                <ColunaDaTabela>Situação</ColunaDaTabela>
+              </LinhaDaTabela>
+            </CabecalhoDaTabela>
+            <CorpoDaTabela>
+              {itens.map((item) => (
+                <LinhaDaTabela key={item.id}>
+                  <CelulaDaTabela rotulo="Evento" principal>
+                    <Link to={`/eventos/${item.id}`}>{item.titulo}</Link>
+                  </CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Data" className="col-data">
+                    {dataCurta(item.inicio.slice(0, 10))} {item.inicio.slice(11, 16)}
+                  </CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Local">{item.local}</CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Categoria">{item.categoria_nome}</CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Situação">
+                    <SeloDeSituacao tom={tomDoEvento(item.situacao)}>
+                      {SITUACAO_DO_EVENTO[item.situacao] ?? item.situacao}
+                    </SeloDeSituacao>
+                  </CelulaDaTabela>
+                </LinhaDaTabela>
+              ))}
+            </CorpoDaTabela>
+          </TabelaDados>
+        </Tabela>
+      )}
       {temMais && (
-        <button type="button" onClick={() => void carregarMais()}>
-          Carregar mais
-        </button>
+        <div>
+          <Botao type="button" onClick={() => void carregarMais()}>
+            Carregar mais
+          </Botao>
+        </div>
       )}
     </Pagina>
   )

@@ -3,6 +3,7 @@ import { ApiError } from '../api/client'
 import { comunicacao, type CategoriaDeDocumento } from '../api/comunicacao'
 import { Alerta, Campo, Pagina } from '../componentes'
 import { mensagemDoErro } from '../mensagens'
+import { Botao, Cartao, SeloDeSituacao } from '../ui'
 
 // O texto geral do código `CATEGORIA_JA_EXISTE` fala de natureza (financeiro); aqui vale o da API.
 function mensagem(erro: unknown): string {
@@ -30,30 +31,38 @@ function Linha({
   }
 
   return (
-    <li aria-label={categoria.nome}>
-      <Campo rotulo={`Nome de ${categoria.nome}`} value={nome} aoMudar={definirNome} />
-      {!categoria.ativa && <span className="selo">Inativa</span>}
-      <button
-        type="button"
-        onClick={() => void executar(() => comunicacao.editarCategoria(categoria.id, nome))}
-      >
-        Renomear
-      </button>
-      {categoria.ativa ? (
-        <button
+    <li aria-label={categoria.nome} className="lista-item-linha">
+      <div className="grupo-opcoes">
+        <Campo rotulo={`Nome de ${categoria.nome}`} value={nome} aoMudar={definirNome} />
+        {!categoria.ativa && <SeloDeSituacao tom="neutro">Inativa</SeloDeSituacao>}
+      </div>
+      <div className="grupo-opcoes">
+        <Botao
           type="button"
-          onClick={() => void executar(() => comunicacao.desativarCategoria(categoria.id))}
+          tamanho="pequeno"
+          onClick={() => void executar(() => comunicacao.editarCategoria(categoria.id, nome))}
         >
-          Desativar
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={() => void executar(() => comunicacao.reativarCategoria(categoria.id))}
-        >
-          Reativar
-        </button>
-      )}
+          Renomear
+        </Botao>
+        {categoria.ativa ? (
+          <Botao
+            type="button"
+            variante="perigo"
+            tamanho="pequeno"
+            onClick={() => void executar(() => comunicacao.desativarCategoria(categoria.id))}
+          >
+            Desativar
+          </Botao>
+        ) : (
+          <Botao
+            type="button"
+            tamanho="pequeno"
+            onClick={() => void executar(() => comunicacao.reativarCategoria(categoria.id))}
+          >
+            Reativar
+          </Botao>
+        )}
+      </div>
     </li>
   )
 }
@@ -89,16 +98,29 @@ export function CategoriasDeDocumento() {
 
   return (
     <Pagina titulo="Categorias de documento">
-      <form aria-label="Nova categoria de documento" onSubmit={(formulario) => void criar(formulario)}>
-        <Campo rotulo="Nova categoria" value={nova} aoMudar={definirNova} />
-        <button type="submit">Criar categoria</button>
-      </form>
+      <Cartao>
+        <form aria-label="Nova categoria de documento" onSubmit={(formulario) => void criar(formulario)}>
+          <Campo rotulo="Nova categoria" value={nova} aoMudar={definirNova} />
+          <div>
+            <Botao type="submit" variante="primario">
+              Criar categoria
+            </Botao>
+          </div>
+        </form>
+      </Cartao>
       <Alerta>{erro ? mensagem(erro) : null}</Alerta>
-      <ul className="lista">
-        {categorias.map((categoria) => (
-          <Linha key={categoria.id} categoria={categoria} aoMudar={substituir} aoErrar={definirErro} />
-        ))}
-      </ul>
+      <Cartao>
+        <ul className="lista-limpa">
+          {categorias.map((categoria) => (
+            <Linha
+              key={categoria.id}
+              categoria={categoria}
+              aoMudar={substituir}
+              aoErrar={definirErro}
+            />
+          ))}
+        </ul>
+      </Cartao>
     </Pagina>
   )
 }

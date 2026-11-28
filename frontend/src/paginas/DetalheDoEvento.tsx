@@ -19,6 +19,7 @@ import {
   mensagemDoErro,
   rotuloDaAcaoNoEvento,
 } from '../mensagens'
+import { Botao, Cartao, SeloDeSituacao, type VarianteDeBotao } from '../ui'
 import { OrcamentoDoEvento } from './OrcamentoDoEvento'
 
 function nomes(pessoas: Pessoa[]): string {
@@ -37,8 +38,7 @@ function Solicitacao({ titulo, id, versao }: { titulo: string; id: string; versa
   }, [id, versao])
 
   return (
-    <section aria-label={titulo}>
-      <h2>{titulo}</h2>
+    <Cartao aria-label={titulo} titulo={titulo}>
       {detalhe && (
         <>
           <p>
@@ -50,15 +50,15 @@ function Solicitacao({ titulo, id, versao }: { titulo: string; id: string; versa
               .filter((versao) => versao.decisao)
               .map((versao) => (
                 <li key={versao.numero}>
-                  Versão {versao.numero}: {versao.decisao?.tipo.toLowerCase()} por {versao.decisao?.aprovador.nome} —{' '}
-                  {versao.decisao?.motivo_texto}
+                  Versão {versao.numero}: {versao.decisao?.tipo.toLowerCase()} por{' '}
+                  {versao.decisao?.aprovador.nome} — {versao.decisao?.motivo_texto}
                   {versao.decisao?.mensagem ? `. ${versao.decisao.mensagem}` : ''}
                 </li>
               ))}
           </ul>
         </>
       )}
-    </section>
+    </Cartao>
   )
 }
 
@@ -72,15 +72,20 @@ function Saida({ eventoId, versao }: { eventoId: string; versao: number }) {
       .catch(() => undefined)
   }, [eventoId, versao])
 
+  if (saidas.length === 0) return null
+
   return (
-    <ul className="lista">
-      {saidas.map((saida) => (
-        <li key={saida.id}>
-          Saída {SITUACAO_DA_SAIDA[saida.situacao] ?? saida.situacao}: aprovado {reais(saida.valor_aprovado)}, enviado{' '}
-          {reais(saida.total_enviado)} · <Link to={`/saidas/${saida.id}`}>Ver a saída</Link>
-        </li>
-      ))}
-    </ul>
+    <Cartao>
+      <ul className="lista">
+        {saidas.map((saida) => (
+          <li key={saida.id}>
+            Saída {SITUACAO_DA_SAIDA[saida.situacao] ?? saida.situacao}: aprovado{' '}
+            {reais(saida.valor_aprovado)}, enviado {reais(saida.total_enviado)} ·{' '}
+            <Link to={`/saidas/${saida.id}`}>Ver a saída</Link>
+          </li>
+        ))}
+      </ul>
+    </Cartao>
   )
 }
 
@@ -88,12 +93,14 @@ function FormularioComTexto({
   titulo,
   rotulo,
   campo,
+  variante = 'secundario',
   aoEnviar,
   extra,
 }: {
   titulo: string
   rotulo: string
   campo: string
+  variante?: VarianteDeBotao
   aoEnviar: (texto: string, data: string) => Promise<void>
   extra?: { rotulo: string }
 }) {
@@ -113,13 +120,19 @@ function FormularioComTexto({
   }
 
   return (
-    <form aria-label={titulo} onSubmit={(formulario) => void enviar(formulario)}>
-      <h3>{titulo}</h3>
-      {extra && <Campo rotulo={extra.rotulo} type="date" value={data} aoMudar={definirData} />}
-      <Campo rotulo={rotulo} value={texto} erros={campos[campo]} aoMudar={definirTexto} />
-      <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
-      <button type="submit">{titulo}</button>
-    </form>
+    <Cartao>
+      <form aria-label={titulo} onSubmit={(formulario) => void enviar(formulario)}>
+        <h3>{titulo}</h3>
+        {extra && <Campo rotulo={extra.rotulo} type="date" value={data} aoMudar={definirData} />}
+        <Campo rotulo={rotulo} value={texto} erros={campos[campo]} aoMudar={definirTexto} />
+        <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
+        <div>
+          <Botao type="submit" variante={variante}>
+            {titulo}
+          </Botao>
+        </div>
+      </form>
+    </Cartao>
   )
 }
 
@@ -147,7 +160,13 @@ export function DetalheDoEvento() {
     }
   }, [id, versao])
 
-  if (!evento) return <Pagina titulo="Evento">{erro ? <Alerta>{mensagemDoErro(erro)}</Alerta> : <p>Carregando…</p>}</Pagina>
+  if (!evento) {
+    return (
+      <Pagina titulo="Evento">
+        {erro ? <Alerta>{mensagemDoErro(erro)}</Alerta> : <p>Carregando…</p>}
+      </Pagina>
+    )
+  }
 
   const pode = (acao: string) => evento.acoes.includes(acao as never)
   // O quadro de presenças só faz sentido no evento publicado ou realizado (regra 12).
@@ -167,28 +186,40 @@ export function DetalheDoEvento() {
   }
 
   return (
-    <Pagina titulo={evento.titulo}>
-      <p>
-        {SITUACAO_DO_EVENTO[evento.situacao] ?? evento.situacao} · {dataCurta(evento.inicio.slice(0, 10))} às{' '}
-        {evento.inicio.slice(11, 16)} · {evento.local} · {evento.categoria_nome}
-        {evento.envolve_custo ? ' · envolve custo' : ''}
-      </p>
-      {evento.descricao && <p>{evento.descricao}</p>}
-      <p>Proposto por {evento.proponente.nome}</p>
-      {evento.realizacao && (
-        <p>
-          Realizado em {dataCurta(evento.realizacao.data)} por {evento.realizacao.por?.nome ?? 'o sistema'}
-          {evento.realizacao.motivo ? ` — ${evento.realizacao.motivo}` : ''}
-        </p>
-      )}
-      {evento.cancelamento && (
-        <p>
-          Cancelado {evento.cancelamento.pelo_sistema ? 'pelo sistema' : `por ${evento.cancelamento.por?.nome ?? ''}`}:{' '}
-          {evento.cancelamento.motivo}
-        </p>
-      )}
+    <Pagina
+      titulo={evento.titulo}
+      acoes={pode('editar') ? <Link to={`/eventos/${evento.id}/editar`}>Editar evento</Link> : undefined}
+    >
+      <Cartao>
+        <div className="grupo-opcoes">
+          <SeloDeSituacao tom={evento.situacao === 'CANCELADO' ? 'erro' : 'marca'}>
+            {SITUACAO_DO_EVENTO[evento.situacao] ?? evento.situacao}
+          </SeloDeSituacao>
+          <span className="ajuda">
+            {dataCurta(evento.inicio.slice(0, 10))} às {evento.inicio.slice(11, 16)} · {evento.local} ·{' '}
+            {evento.categoria_nome}
+            {evento.envolve_custo ? ' · envolve custo' : ''}
+          </span>
+        </div>
+        {evento.descricao && <p>{evento.descricao}</p>}
+        <p>Proposto por {evento.proponente.nome}</p>
+        {evento.realizacao && (
+          <p>
+            Realizado em {dataCurta(evento.realizacao.data)} por {evento.realizacao.por?.nome ?? 'o sistema'}
+            {evento.realizacao.motivo ? ` — ${evento.realizacao.motivo}` : ''}
+          </p>
+        )}
+        {evento.cancelamento && (
+          <p>
+            Cancelado{' '}
+            {evento.cancelamento.pelo_sistema
+              ? 'pelo sistema'
+              : `por ${evento.cancelamento.por?.nome ?? ''}`}
+            : {evento.cancelamento.motivo}
+          </p>
+        )}
+      </Cartao>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {pode('editar') && <Link to={`/eventos/${evento.id}/editar`}>Editar evento</Link>}
 
       {/* `versao` faz as solicitações e a saída serem lidas de novo depois de cada ação. */}
       <Solicitacao titulo="Solicitação do evento" id={evento.solicitacao_do_evento.id} versao={versao} />
@@ -201,32 +232,33 @@ export function DetalheDoEvento() {
       {pode('vincular_orcamento') && <OrcamentoDoEvento evento={evento} aoConcluir={atualizar} />}
 
       {comPresencas && (
-      <section aria-label="Presenças">
-        <h2>Presenças</h2>
-        <p>Vão: {nomes(evento.presencas.vou)}</p>
-        <p>Não vão: {nomes(evento.presencas.nao_vou)}</p>
-        <p>Não responderam: {nomes(evento.presencas.sem_resposta)}</p>
-        {pode('responder_presenca') && (
-          <p>
-            <button
-              type="button"
-              className={evento.presencas.minha === 'VOU' ? 'marcado' : undefined}
-              aria-pressed={evento.presencas.minha === 'VOU'}
-              onClick={() => void responder('VOU')}
-            >
-              Vou
-            </button>{' '}
-            <button
-              type="button"
-              className={evento.presencas.minha === 'NAO_VOU' ? 'marcado' : undefined}
-              aria-pressed={evento.presencas.minha === 'NAO_VOU'}
-              onClick={() => void responder('NAO_VOU')}
-            >
-              Não vou
-            </button>
-          </p>
-        )}
-      </section>
+        <Cartao aria-label="Presenças" titulo="Presenças">
+          <p>Vão: {nomes(evento.presencas.vou)}</p>
+          <p>Não vão: {nomes(evento.presencas.nao_vou)}</p>
+          <p>Não responderam: {nomes(evento.presencas.sem_resposta)}</p>
+          {pode('responder_presenca') && (
+            <div className="grupo-opcoes">
+              <Botao
+                type="button"
+                variante="secundario"
+                className={evento.presencas.minha === 'VOU' ? 'marcado' : undefined}
+                aria-pressed={evento.presencas.minha === 'VOU'}
+                onClick={() => void responder('VOU')}
+              >
+                Vou
+              </Botao>
+              <Botao
+                type="button"
+                variante="secundario"
+                className={evento.presencas.minha === 'NAO_VOU' ? 'marcado' : undefined}
+                aria-pressed={evento.presencas.minha === 'NAO_VOU'}
+                onClick={() => void responder('NAO_VOU')}
+              >
+                Não vou
+              </Botao>
+            </div>
+          )}
+        </Cartao>
       )}
 
       {pode('reabrir') && (
@@ -234,6 +266,7 @@ export function DetalheDoEvento() {
           titulo="Reabrir evento"
           rotulo="Justificativa"
           campo="justificativa"
+          variante="secundario"
           aoEnviar={async (texto) => atualizar(await eventos.reabrir(id, texto))}
         />
       )}
@@ -242,6 +275,7 @@ export function DetalheDoEvento() {
           titulo="Confirmar realização"
           rotulo="Motivo da data diferente"
           campo="motivo"
+          variante="primario"
           extra={{ rotulo: 'Data em que aconteceu' }}
           aoEnviar={async (texto, data) => atualizar(await eventos.realizar(id, data || null, texto))}
         />
@@ -251,22 +285,24 @@ export function DetalheDoEvento() {
           titulo="Cancelar evento"
           rotulo="Motivo do cancelamento"
           campo="motivo"
+          variante="perigo"
           aoEnviar={async (texto) => atualizar(await eventos.cancelar(id, texto))}
         />
       )}
 
-      <section aria-label="Histórico">
-        <h2>Histórico</h2>
-        <ul className="lista">
+      <Cartao aria-label="Histórico" titulo="Histórico">
+        <ul className="lista-limpa">
           {registros.map((registro, indice) => (
-            <li key={`${registro.criado_em}-${indice}`}>
-              {dataEHora.format(new Date(registro.criado_em))} · {rotuloDaAcaoNoEvento(registro.acao)} ·{' '}
-              {registro.ator?.nome ?? 'o sistema'}
-              {registro.justificativa ? ` — ${registro.justificativa}` : ''}
+            <li key={`${registro.criado_em}-${indice}`} className="lista-item-linha">
+              <span>
+                {rotuloDaAcaoNoEvento(registro.acao)} · {registro.ator?.nome ?? 'o sistema'}
+                {registro.justificativa ? ` — ${registro.justificativa}` : ''}
+              </span>
+              <span className="lista-item-meta">{dataEHora.format(new Date(registro.criado_em))}</span>
             </li>
           ))}
         </ul>
-      </section>
+      </Cartao>
     </Pagina>
   )
 }

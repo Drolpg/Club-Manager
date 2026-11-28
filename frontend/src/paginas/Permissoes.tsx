@@ -13,7 +13,19 @@ import {
 } from '../api/permissoes'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataEHora } from '../formatos'
-import { Tabela } from '../ui'
+import {
+  Botao,
+  CabecalhoDaTabela,
+  Cartao,
+  CelulaDaTabela,
+  ColunaDaTabela,
+  CorpoDaTabela,
+  EstadoVazio,
+  LinhaDaTabela,
+  SeloDeSituacao,
+  Tabela,
+  TabelaDados,
+} from '../ui'
 import {
   ROTULO_DO_ALVO,
   SITUACAO_DO_USUARIO,
@@ -53,75 +65,101 @@ export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
   }
 
   return (
-    <Pagina titulo={texto.titulo}>
-      <Link to="/">Voltar</Link>
-      <form onSubmit={criar}>
-        <Campo rotulo={texto.novo} value={nome} aoMudar={definirNome} maxLength={60} />
-        <button type="submit">Criar</button>
-      </form>
+    <Pagina titulo={texto.titulo} acoes={<Link to="/">Voltar</Link>}>
+      <Cartao titulo={texto.novo}>
+        <form onSubmit={criar} className="grupo-campos">
+          <Campo rotulo={texto.novo} value={nome} aoMudar={definirNome} maxLength={60} />
+          <Botao type="submit" variante="primario">
+            Criar
+          </Botao>
+        </form>
+      </Cartao>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       <Tabela>
-        <table>
-        <thead>
-          <tr>
-            <th>Nome</th>
-            <th>Situação</th>
-            <th>Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          {itens.map((item) => (
-            <tr key={item.id}>
-              <td>
-                {editando?.id === item.id ? (
-                  <Campo
-                    rotulo="Novo nome"
-                    value={editando.nome}
-                    aoMudar={(valor) => definirEditando({ id: item.id, nome: valor })}
-                    maxLength={60}
-                  />
-                ) : (
-                  item.nome
-                )}
-              </td>
-              <td>{item.ativo ? 'Ativo' : 'Inativo'}</td>
-              <td>
-                {editando?.id === item.id ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void executar(
-                          () => permissoes.renomear(tipo, item.id, editando.nome),
-                          () => definirEditando(null),
-                        )
-                      }
-                    >
-                      Salvar
-                    </button>
-                    <button type="button" onClick={() => definirEditando(null)}>
-                      Cancelar
-                    </button>
-                  </>
-                ) : (
-                  <button type="button" onClick={() => definirEditando({ id: item.id, nome: item.nome })}>
-                    Renomear
-                  </button>
-                )}
-                {item.ativo ? (
-                  <button type="button" onClick={() => void executar(() => permissoes.desativar(tipo, item.id))}>
-                    Desativar
-                  </button>
-                ) : (
-                  <button type="button" onClick={() => void executar(() => permissoes.reativar(tipo, item.id))}>
-                    Reativar
-                  </button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+        <TabelaDados>
+          <CabecalhoDaTabela>
+            <LinhaDaTabela>
+              <ColunaDaTabela>Nome</ColunaDaTabela>
+              <ColunaDaTabela>Situação</ColunaDaTabela>
+              <ColunaDaTabela>Ações</ColunaDaTabela>
+            </LinhaDaTabela>
+          </CabecalhoDaTabela>
+          <CorpoDaTabela>
+            {itens.map((item) => (
+              <LinhaDaTabela key={item.id}>
+                <CelulaDaTabela rotulo="Nome" principal>
+                  {editando?.id === item.id ? (
+                    <Campo
+                      rotulo="Novo nome"
+                      value={editando.nome}
+                      aoMudar={(valor) => definirEditando({ id: item.id, nome: valor })}
+                      maxLength={60}
+                    />
+                  ) : (
+                    item.nome
+                  )}
+                </CelulaDaTabela>
+                <CelulaDaTabela rotulo="Situação">
+                  <SeloDeSituacao tom={item.ativo ? 'ok' : 'neutro'}>
+                    {item.ativo ? 'Ativo' : 'Inativo'}
+                  </SeloDeSituacao>
+                </CelulaDaTabela>
+                <CelulaDaTabela rotulo="Ações">
+                  <div className="grupo-botoes">
+                    {editando?.id === item.id ? (
+                      <>
+                        <Botao
+                          tamanho="pequeno"
+                          variante="primario"
+                          onClick={() =>
+                            void executar(
+                              () => permissoes.renomear(tipo, item.id, editando.nome),
+                              () => definirEditando(null),
+                            )
+                          }
+                        >
+                          Salvar
+                        </Botao>
+                        <Botao
+                          tamanho="pequeno"
+                          variante="secundario"
+                          onClick={() => definirEditando(null)}
+                        >
+                          Cancelar
+                        </Botao>
+                      </>
+                    ) : (
+                      <Botao
+                        tamanho="pequeno"
+                        variante="secundario"
+                        onClick={() => definirEditando({ id: item.id, nome: item.nome })}
+                      >
+                        Renomear
+                      </Botao>
+                    )}
+                    {item.ativo ? (
+                      <Botao
+                        tamanho="pequeno"
+                        variante="perigo"
+                        onClick={() => void executar(() => permissoes.desativar(tipo, item.id))}
+                      >
+                        Desativar
+                      </Botao>
+                    ) : (
+                      <Botao
+                        tamanho="pequeno"
+                        variante="secundario"
+                        onClick={() => void executar(() => permissoes.reativar(tipo, item.id))}
+                      >
+                        Reativar
+                      </Botao>
+                    )}
+                  </div>
+                </CelulaDaTabela>
+              </LinhaDaTabela>
+            ))}
+          </CorpoDaTabela>
+        </TabelaDados>
       </Tabela>
     </Pagina>
   )
@@ -142,7 +180,13 @@ function carregarDadosDePermissoes(): Promise<DadosDePermissoes> {
     permissoes.itens('cargos'),
     permissoes.itens('setores'),
     acesso.usuarios(),
-  ]).then(([catalogo, concessoes, cargos, setores, usuarios]) => ({ catalogo, concessoes, cargos, setores, usuarios }))
+  ]).then(([catalogo, concessoes, cargos, setores, usuarios]) => ({
+    catalogo,
+    concessoes,
+    cargos,
+    setores,
+    usuarios,
+  }))
 }
 
 export function Permissoes() {
@@ -193,90 +237,128 @@ export function Permissoes() {
   }
 
   return (
-    <Pagina titulo="Permissões">
-      <Link to="/">Voltar</Link>
+    <Pagina titulo="Permissões" acoes={<Link to="/">Voltar</Link>}>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {aviso && <p role="status">{aviso}</p>}
+      <Alerta variante="ok">{aviso || null}</Alerta>
 
       {dados && (
         <>
-        <section aria-labelledby="catalogo">
-          <h2 id="catalogo">Catálogo</h2>
-          <ul>
-            {dados.catalogo.map((p) => (
-              <li key={p.codigo}>
-                <strong>{p.nome}</strong>: {p.descricao}
-              </li>
-            ))}
-          </ul>
-        </section>
+          <div className="permissoes-duas-colunas">
+            <section aria-labelledby="catalogo" className="ds-cartao">
+              <header className="ds-cartao-cabecalho">
+                <div className="ds-cartao-titulos">
+                  <h2 id="catalogo" className="ds-cartao-titulo">
+                    Catálogo
+                  </h2>
+                </div>
+              </header>
+              <div className="ds-cartao-corpo">
+                <ul className="lista-limpa">
+                  {dados.catalogo.map((p) => (
+                    <li key={p.codigo}>
+                      <strong>{p.nome}</strong>: {p.descricao}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
 
-        <section aria-labelledby="conceder">
-          <h2 id="conceder">Conceder uma permissão</h2>
-          <form onSubmit={(evento) => void conceder(evento)}>
-            <Selecao rotulo="Permissão" value={permissao} aoMudar={definirPermissao} required>
-              <option value="">Escolha…</option>
-              {dados.catalogo.map((p) => (
-                <option key={p.codigo} value={p.codigo}>
-                  {p.nome}
-                </option>
-              ))}
-            </Selecao>
-            <Selecao
-              rotulo="Conceder a"
-              value={tipo}
-              aoMudar={(valor) => {
-                definirTipo(valor as TipoDeAlvo)
-                definirAlvoId('')
-              }}
-            >
-              <option value="CARGO">Um cargo</option>
-              <option value="SETOR">Um setor</option>
-              <option value="USUARIO">Uma pessoa</option>
-            </Selecao>
-            <Selecao rotulo={ROTULO_DO_ALVO[tipo]} value={alvoId} aoMudar={definirAlvoId} required>
-              <option value="">Escolha…</option>
-              {opcoes.map((opcao) => (
-                <option key={opcao.id} value={opcao.id}>
-                  {opcao.nome}
-                </option>
-              ))}
-            </Selecao>
-            <button type="submit">Conceder</button>
-          </form>
-        </section>
+            <section aria-labelledby="conceder" className="ds-cartao">
+              <header className="ds-cartao-cabecalho">
+                <div className="ds-cartao-titulos">
+                  <h2 id="conceder" className="ds-cartao-titulo">
+                    Conceder uma permissão
+                  </h2>
+                </div>
+              </header>
+              <div className="ds-cartao-corpo">
+                <form onSubmit={(evento) => void conceder(evento)} className="pilha">
+                  <Selecao rotulo="Permissão" value={permissao} aoMudar={definirPermissao} required>
+                    <option value="">Escolha…</option>
+                    {dados.catalogo.map((p) => (
+                      <option key={p.codigo} value={p.codigo}>
+                        {p.nome}
+                      </option>
+                    ))}
+                  </Selecao>
+                  <Selecao
+                    rotulo="Conceder a"
+                    value={tipo}
+                    aoMudar={(valor) => {
+                      definirTipo(valor as TipoDeAlvo)
+                      definirAlvoId('')
+                    }}
+                  >
+                    <option value="CARGO">Um cargo</option>
+                    <option value="SETOR">Um setor</option>
+                    <option value="USUARIO">Uma pessoa</option>
+                  </Selecao>
+                  <Selecao rotulo={ROTULO_DO_ALVO[tipo]} value={alvoId} aoMudar={definirAlvoId} required>
+                    <option value="">Escolha…</option>
+                    {opcoes.map((opcao) => (
+                      <option key={opcao.id} value={opcao.id}>
+                        {opcao.nome}
+                      </option>
+                    ))}
+                  </Selecao>
+                  <div className="grupo-botoes">
+                    <Botao type="submit" variante="primario">
+                      Conceder
+                    </Botao>
+                  </div>
+                </form>
+              </div>
+            </section>
+          </div>
 
-        <section aria-labelledby="ativas">
-          <h2 id="ativas">Concessões ativas</h2>
-          <Tabela>
-            <table>
-            <thead>
-              <tr>
-                <th>Permissão</th>
-                <th>Concedida a</th>
-                <th>Desde</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {dados.concessoes.map((concessao) => (
-                <tr key={concessao.id}>
-                  <td>{dados.catalogo.find((p) => p.codigo === concessao.permissao)?.nome ?? concessao.permissao}</td>
-                  <td>
-                    {ROTULO_DO_ALVO[concessao.alvo_tipo]}: {concessao.alvo.nome}
-                  </td>
-                  <td>{dataEHora.format(new Date(concessao.concedida_em))}</td>
-                  <td>
-                    <button type="button" onClick={() => void revogar(concessao)}>
-                      Revogar
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </Tabela>
-        </section>
+          <section aria-labelledby="ativas" className="ds-cartao">
+            <header className="ds-cartao-cabecalho">
+              <div className="ds-cartao-titulos">
+                <h2 id="ativas" className="ds-cartao-titulo">
+                  Concessões ativas
+                </h2>
+              </div>
+            </header>
+            <div className="ds-cartao-corpo">
+              <Tabela>
+                <TabelaDados>
+                  <CabecalhoDaTabela>
+                    <LinhaDaTabela>
+                      <ColunaDaTabela>Permissão</ColunaDaTabela>
+                      <ColunaDaTabela>Concedida a</ColunaDaTabela>
+                      <ColunaDaTabela className="col-data">Desde</ColunaDaTabela>
+                      <ColunaDaTabela>Ações</ColunaDaTabela>
+                    </LinhaDaTabela>
+                  </CabecalhoDaTabela>
+                  <CorpoDaTabela>
+                    {dados.concessoes.map((concessao) => (
+                      <LinhaDaTabela key={concessao.id}>
+                        <CelulaDaTabela rotulo="Permissão" principal>
+                          {dados.catalogo.find((p) => p.codigo === concessao.permissao)?.nome ??
+                            concessao.permissao}
+                        </CelulaDaTabela>
+                        <CelulaDaTabela rotulo="Concedida a">
+                          {ROTULO_DO_ALVO[concessao.alvo_tipo]}: {concessao.alvo.nome}
+                        </CelulaDaTabela>
+                        <CelulaDaTabela rotulo="Desde" className="col-data">
+                          {dataEHora.format(new Date(concessao.concedida_em))}
+                        </CelulaDaTabela>
+                        <CelulaDaTabela rotulo="Ações">
+                          <Botao
+                            tamanho="pequeno"
+                            variante="perigo"
+                            onClick={() => void revogar(concessao)}
+                          >
+                            Revogar
+                          </Botao>
+                        </CelulaDaTabela>
+                      </LinhaDaTabela>
+                    ))}
+                  </CorpoDaTabela>
+                </TabelaDados>
+              </Tabela>
+            </div>
+          </section>
         </>
       )}
     </Pagina>
@@ -306,7 +388,9 @@ function carregarDadosDoUsuario(id: string): Promise<DadosDoUsuario> {
     setores,
     usuario: usuarios.find((u) => u.id === id) ?? null,
     acessoTotal:
-      concessoes.find((c) => c.permissao === ACESSO_TOTAL && c.alvo_tipo === 'USUARIO' && c.alvo.id === id) ?? null,
+      concessoes.find(
+        (c) => c.permissao === ACESSO_TOTAL && c.alvo_tipo === 'USUARIO' && c.alvo.id === id,
+      ) ?? null,
     historico,
   }))
 }
@@ -352,103 +436,152 @@ export function UsuarioDetalhe() {
   const ativo = dados?.usuario?.situacao === 'ATIVO'
 
   return (
-    <Pagina titulo={dados?.usuario?.nome ?? 'Usuário'}>
-      <Link to="/admin/usuarios">Voltar</Link>
-      <Link to={`/admin/usuarios/${id}/perfil`}>Ver perfil</Link>
+    <Pagina
+      titulo={dados?.usuario?.nome ?? 'Usuário'}
+      acoes={
+        <div className="grupo-botoes">
+          <Link to="/admin/usuarios">Voltar</Link>
+          <Link to={`/admin/usuarios/${id}/perfil`}>Ver perfil</Link>
+        </div>
+      }
+    >
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {dados && (
         <>
-          <p>
-            {dados.usuario ? SITUACAO_DO_USUARIO[dados.usuario.situacao] : ''}
-            {dados.usuario?.admin ? ' · Admin' : ''}
-          </p>
-
-          <section aria-labelledby="classificacao">
-            <h2 id="classificacao">Classificação</h2>
-            {ativo ? (
-              <form onSubmit={classificar}>
-                <Selecao rotulo="Cargo" value={cargoId} aoMudar={definirCargoId}>
-                  <option value="">Sem cargo</option>
-                  {dados.cargos
-                    .filter((c) => c.ativo || c.id === dados.detalhe.cargo?.id)
-                    .map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.nome}
-                      </option>
-                    ))}
-                </Selecao>
-                <fieldset disabled={!cargoId}>
-                  <legend>Setores</legend>
-                  {dados.setores
-                    .filter((s) => s.ativo)
-                    .map((s) => (
-                      <label key={s.id}>
-                        <input
-                          type="checkbox"
-                          checked={cargoId !== '' && setorIds.includes(s.id)}
-                          onChange={(evento) => alternarSetor(s.id, evento.target.checked)}
-                        />{' '}
-                        {s.nome}
-                      </label>
-                    ))}
-                </fieldset>
-                <button type="submit">Salvar classificação</button>
-              </form>
-            ) : (
-              <p>Só usuário ativo pode ser classificado.</p>
+          <div className="grupo-botoes">
+            {dados.usuario && (
+              <SeloDeSituacao tom={dados.usuario.situacao === 'ATIVO' ? 'ok' : 'neutro'}>
+                {SITUACAO_DO_USUARIO[dados.usuario.situacao]}
+              </SeloDeSituacao>
             )}
+            {dados.usuario?.admin && <SeloDeSituacao tom="marca">Admin</SeloDeSituacao>}
+          </div>
+
+          <section aria-labelledby="classificacao" className="ds-cartao">
+            <header className="ds-cartao-cabecalho">
+              <div className="ds-cartao-titulos">
+                <h2 id="classificacao" className="ds-cartao-titulo">
+                  Classificação
+                </h2>
+              </div>
+            </header>
+            <div className="ds-cartao-corpo">
+              {ativo ? (
+                <form onSubmit={classificar} className="pilha">
+                  <Selecao rotulo="Cargo" value={cargoId} aoMudar={definirCargoId}>
+                    <option value="">Sem cargo</option>
+                    {dados.cargos
+                      .filter((c) => c.ativo || c.id === dados.detalhe.cargo?.id)
+                      .map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.nome}
+                        </option>
+                      ))}
+                  </Selecao>
+                  <fieldset disabled={!cargoId}>
+                    <legend>Setores</legend>
+                    <div className="grupo-opcoes">
+                      {dados.setores
+                        .filter((s) => s.ativo)
+                        .map((s) => (
+                          <label key={s.id} className="opcao">
+                            <input
+                              type="checkbox"
+                              checked={cargoId !== '' && setorIds.includes(s.id)}
+                              onChange={(evento) => alternarSetor(s.id, evento.target.checked)}
+                            />
+                            <span>{s.nome}</span>
+                          </label>
+                        ))}
+                    </div>
+                  </fieldset>
+                  <div className="grupo-botoes">
+                    <Botao type="submit" variante="primario">
+                      Salvar classificação
+                    </Botao>
+                  </div>
+                </form>
+              ) : (
+                <p>Só usuário ativo pode ser classificado.</p>
+              )}
+            </div>
           </section>
 
-          <section aria-labelledby="permissoes-do-usuario">
-            <h2 id="permissoes-do-usuario">Permissões</h2>
-            {dados.detalhe.permissoes.length === 0 ? (
-              <p>Nenhuma permissão.</p>
-            ) : (
-              <ul>
-                {dados.detalhe.permissoes.map((p) => (
-                  <li key={p.codigo}>
-                    <strong>{p.nome}</strong>: {p.origens.map(descreverOrigem).join('; ')}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p>Acesso total: {dados.acessoTotal ? 'concedido' : 'não concedido'}.</p>
-            {dados.acessoTotal ? (
-              <button
-                type="button"
-                onClick={() => void executar(() => permissoes.revogar(dados.acessoTotal?.id ?? ''))}
-              >
-                Revogar acesso total
-              </button>
-            ) : (
-              <button type="button" onClick={() => void executar(() => permissoes.conceder(ACESSO_TOTAL, 'USUARIO', id))}>
-                Conceder acesso total
-              </button>
-            )}
+          <section aria-labelledby="permissoes-do-usuario" className="ds-cartao">
+            <header className="ds-cartao-cabecalho">
+              <div className="ds-cartao-titulos">
+                <h2 id="permissoes-do-usuario" className="ds-cartao-titulo">
+                  Permissões
+                </h2>
+              </div>
+            </header>
+            <div className="ds-cartao-corpo pilha">
+              {dados.detalhe.permissoes.length === 0 ? (
+                <EstadoVazio>Nenhuma permissão.</EstadoVazio>
+              ) : (
+                <ul className="lista-limpa">
+                  {dados.detalhe.permissoes.map((p) => (
+                    <li key={p.codigo}>
+                      <strong>{p.nome}</strong>: {p.origens.map(descreverOrigem).join('; ')}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p>Acesso total: {dados.acessoTotal ? 'concedido' : 'não concedido'}.</p>
+              <div className="grupo-botoes">
+                {dados.acessoTotal ? (
+                  <Botao
+                    variante="perigo"
+                    onClick={() => void executar(() => permissoes.revogar(dados.acessoTotal?.id ?? ''))}
+                  >
+                    Revogar acesso total
+                  </Botao>
+                ) : (
+                  <Botao
+                    variante="secundario"
+                    onClick={() => void executar(() => permissoes.conceder(ACESSO_TOTAL, 'USUARIO', id))}
+                  >
+                    Conceder acesso total
+                  </Botao>
+                )}
+              </div>
+            </div>
           </section>
 
-          <section aria-labelledby="historico">
-            <h2 id="historico">Histórico</h2>
-            <Tabela>
-              <table>
-              <thead>
-                <tr>
-                  <th>Ação</th>
-                  <th>Quem</th>
-                  <th>Quando</th>
-                </tr>
-              </thead>
-              <tbody>
-                {dados.historico.map((registro) => (
-                  <tr key={`${registro.criado_em}-${registro.acao}`}>
-                    <td>{rotuloDaAcao(registro.acao)}</td>
-                    <td>{registro.ator?.nome ?? 'Sistema'}</td>
-                    <td>{dataEHora.format(new Date(registro.criado_em))}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            </Tabela>
+          <section aria-labelledby="historico" className="ds-cartao">
+            <header className="ds-cartao-cabecalho">
+              <div className="ds-cartao-titulos">
+                <h2 id="historico" className="ds-cartao-titulo">
+                  Histórico
+                </h2>
+              </div>
+            </header>
+            <div className="ds-cartao-corpo">
+              <Tabela>
+                <TabelaDados>
+                  <CabecalhoDaTabela>
+                    <LinhaDaTabela>
+                      <ColunaDaTabela>Ação</ColunaDaTabela>
+                      <ColunaDaTabela>Quem</ColunaDaTabela>
+                      <ColunaDaTabela className="col-data">Quando</ColunaDaTabela>
+                    </LinhaDaTabela>
+                  </CabecalhoDaTabela>
+                  <CorpoDaTabela>
+                    {dados.historico.map((registro) => (
+                      <LinhaDaTabela key={`${registro.criado_em}-${registro.acao}`}>
+                        <CelulaDaTabela rotulo="Ação" principal>
+                          {rotuloDaAcao(registro.acao)}
+                        </CelulaDaTabela>
+                        <CelulaDaTabela rotulo="Quem">{registro.ator?.nome ?? 'Sistema'}</CelulaDaTabela>
+                        <CelulaDaTabela rotulo="Quando" className="col-data">
+                          {dataEHora.format(new Date(registro.criado_em))}
+                        </CelulaDaTabela>
+                      </LinhaDaTabela>
+                    ))}
+                  </CorpoDaTabela>
+                </TabelaDados>
+              </Tabela>
+            </div>
           </section>
         </>
       )}

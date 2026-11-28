@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { eventos, type CategoriaDeEvento } from '../api/eventos'
 import { Alerta, Campo, Pagina } from '../componentes'
 import { mensagemDoErro } from '../mensagens'
+import { Botao, Cartao, SeloDeSituacao } from '../ui'
 
 function Linha({
   categoria,
@@ -23,21 +24,38 @@ function Linha({
   }
 
   return (
-    <li aria-label={categoria.nome}>
-      <Campo rotulo={`Nome de ${categoria.nome}`} value={nome} aoMudar={definirNome} />
-      {!categoria.ativa && <span className="selo">Inativa</span>}
-      <button type="button" onClick={() => void executar(() => eventos.editarCategoria(categoria.id, nome))}>
-        Renomear
-      </button>
-      {categoria.ativa ? (
-        <button type="button" onClick={() => void executar(() => eventos.desativarCategoria(categoria.id))}>
-          Desativar
-        </button>
-      ) : (
-        <button type="button" onClick={() => void executar(() => eventos.reativarCategoria(categoria.id))}>
-          Reativar
-        </button>
-      )}
+    <li aria-label={categoria.nome} className="lista-item-linha">
+      <div className="grupo-opcoes">
+        <Campo rotulo={`Nome de ${categoria.nome}`} value={nome} aoMudar={definirNome} />
+        {!categoria.ativa && <SeloDeSituacao tom="neutro">Inativa</SeloDeSituacao>}
+      </div>
+      <div className="grupo-opcoes">
+        <Botao
+          type="button"
+          tamanho="pequeno"
+          onClick={() => void executar(() => eventos.editarCategoria(categoria.id, nome))}
+        >
+          Renomear
+        </Botao>
+        {categoria.ativa ? (
+          <Botao
+            type="button"
+            variante="perigo"
+            tamanho="pequeno"
+            onClick={() => void executar(() => eventos.desativarCategoria(categoria.id))}
+          >
+            Desativar
+          </Botao>
+        ) : (
+          <Botao
+            type="button"
+            tamanho="pequeno"
+            onClick={() => void executar(() => eventos.reativarCategoria(categoria.id))}
+          >
+            Reativar
+          </Botao>
+        )}
+      </div>
     </li>
   )
 }
@@ -73,16 +91,29 @@ export function CategoriasDeEvento() {
 
   return (
     <Pagina titulo="Categorias de evento">
-      <form aria-label="Nova categoria de evento" onSubmit={(formulario) => void criar(formulario)}>
-        <Campo rotulo="Nova categoria" value={nova} aoMudar={definirNova} />
-        <button type="submit">Criar categoria</button>
-      </form>
+      <Cartao>
+        <form aria-label="Nova categoria de evento" onSubmit={(formulario) => void criar(formulario)}>
+          <Campo rotulo="Nova categoria" value={nova} aoMudar={definirNova} />
+          <div>
+            <Botao type="submit" variante="primario">
+              Criar categoria
+            </Botao>
+          </div>
+        </form>
+      </Cartao>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      <ul className="lista">
-        {categorias.map((categoria) => (
-          <Linha key={categoria.id} categoria={categoria} aoMudar={substituir} aoErrar={definirErro} />
-        ))}
-      </ul>
+      <Cartao>
+        <ul className="lista-limpa">
+          {categorias.map((categoria) => (
+            <Linha
+              key={categoria.id}
+              categoria={categoria}
+              aoMudar={substituir}
+              aoErrar={definirErro}
+            />
+          ))}
+        </ul>
+      </Cartao>
     </Pagina>
   )
 }
