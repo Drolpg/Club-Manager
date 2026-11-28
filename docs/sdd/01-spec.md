@@ -343,8 +343,8 @@ Em `VALIDATION_ERROR`, `details` traz os motivos por campo.
 | `NOT_AUTHENTICATED` | 401 | Rota protegida sem sessão |
 | `PERMISSION_DENIED` | 403 | Logado, sem permissão (por exemplo, sem ser admin) |
 | `CSRF_FAILED` | 403 | Escrita sem o token CSRF válido |
-| `VALIDATION_ERROR` | 400 | Campo ausente, mal formatado ou senha fora da política |
-| `NOT_FOUND` | 404 | Recurso ou rota inexistente |
+| `VALIDATION_ERROR` | 400 | Campo ausente, mal formatado, arquivo inválido ou senha fora da política |
+| `NOT_FOUND` | 404 | Recurso, rota ou ativo de marca desvinculado ou inexistente |
 | `MUITAS_TENTATIVAS` | 429 | Limite de tentativas de login ou de requisições por IP |
 | `CREDENCIAIS_INVALIDAS` | 401 | Identificador ou senha errados, conta inexistente ou inativa |
 | `EMAIL_NAO_VERIFICADO` | 403 | Senha certa numa conta que aguarda verificação |
@@ -438,6 +438,7 @@ convite) ou não.
 | Lançamentos | `GET financeiro/lancamentos/` (`?de=`, `?ate=`, `?categoria_id=`, `?tipo=COBRANCA\|ENTRADA\|SAIDA\|ESTORNO`, `?estado=EM_ABERTO\|EM_VALIDACAO\|REALIZADO\|ENCERRADO_SEM_VALOR\|ESTORNADO`, `?antes=<tipo>:<id>`, `?limite=` de 1 a 50): cobranças, entradas, saídas e estornos, do mais novo para o mais antigo pela data de referência; o estorno sai negativo e aponta o `original` | Admin ou diretor ativo com cargo |
 | Telefone próprio | `POST acesso/telefone/` só com o campo `telefone` (outra chave é `400`); troca e audita `TELEFONE_ALTERADO` sem o número | Usuário ativo, só o próprio |
 | Categorias de documento | `GET comunicacao/categorias/` (`?todas=1` só para o admin); `POST comunicacao/categorias/`, `POST …/{id}/editar/`, `…/desativar/`, `…/reativar/` | Leitura: diretor com cargo; escrita: admin |
+| Marca e ativos | `GET`, `PUT marca/`; `POST marca/ativos/`; `GET marca/ativos/{ativo_id}/`; `POST marca/restaurar/`; `GET marca/historico/` | Leitura vigente e ativo atualmente vinculado: aberta (ativo desvinculado responde `404`); upload, edição, restauração e histórico: admin ou permissão `marca.gerenciar` |
 | Contrato | `GET schema/`, `GET docs/` | Admin |
 
 Notificação nunca é alterada nem apagada: não há rota `DELETE` nem preferência que desligue o registro; a rota `ler`
