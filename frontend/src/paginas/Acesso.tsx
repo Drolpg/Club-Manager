@@ -3,8 +3,29 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { acesso } from '../api/acesso'
 import { ApiError } from '../api/client'
 import { Alerta, AvisoDePrivacidade, BotaoGoogle, Campo, Pagina } from '../componentes'
+import { useMarcaOpcional } from '../marca'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
+import { IconeEscudoPadrao } from '../ui'
+
+function IdentidadePublica() {
+  const contexto = useMarcaOpcional()
+  if (!contexto) return null
+  const { marca } = contexto
+  return (
+    <div className="acesso-marca">
+      {marca.escudo_url ? (
+        <img src={marca.escudo_url} alt="" className="acesso-escudo" />
+      ) : (
+        <IconeEscudoPadrao className="acesso-escudo-svg" />
+      )}
+      <span className="acesso-clube-nome">{marca.nome_do_clube}</span>
+      {marca.simbolo_secundario_url && (
+        <img src={marca.simbolo_secundario_url} alt="" className="acesso-simbolo" />
+      )}
+    </div>
+  )
+}
 
 export function Entrar() {
   const { definirUsuario, googleClientId } = useSessao()
@@ -40,35 +61,41 @@ export function Entrar() {
 
   return (
     <Pagina titulo="Entrar">
-      <form onSubmit={enviar}>
-        <Campo
-          rotulo="Nome de usuário ou e-mail"
-          value={identificador}
-          aoMudar={definirIdentificador}
-          autoComplete="username"
-          required
+      <div className="cartao-acesso">
+        <IdentidadePublica />
+        <form onSubmit={enviar}>
+          <Campo
+            rotulo="Nome de usuário ou e-mail"
+            value={identificador}
+            aoMudar={definirIdentificador}
+            autoComplete="username"
+            required
+          />
+          <Campo
+            rotulo="Senha"
+            type="password"
+            value={senha}
+            aoMudar={definirSenha}
+            autoComplete="current-password"
+            required
+          />
+          <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+          {faltaVerificar && (
+            <button type="button" onClick={() => void reenviar()}>
+              Reenviar o link de verificação
+            </button>
+          )}
+          {reenviado && <p>Se a conta aguarda verificação, enviamos outro link para o e-mail dela.</p>}
+          <button type="submit">Entrar</button>
+        </form>
+        <BotaoGoogle
+          clientId={googleClientId}
+          aoReceber={(credencial) => void concluir(acesso.entrarComGoogle(credencial))}
         />
-        <Campo
-          rotulo="Senha"
-          type="password"
-          value={senha}
-          aoMudar={definirSenha}
-          autoComplete="current-password"
-          required
-        />
-        <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-        {faltaVerificar && (
-          <button type="button" onClick={() => void reenviar()}>
-            Reenviar o link de verificação
-          </button>
-        )}
-        {reenviado && <p>Se a conta aguarda verificação, enviamos outro link para o e-mail dela.</p>}
-        <button type="submit">Entrar</button>
-      </form>
-      <BotaoGoogle clientId={googleClientId} aoReceber={(credencial) => void concluir(acesso.entrarComGoogle(credencial))} />
-      <p>
-        <Link to="/recuperar-senha">Esqueci a senha</Link>
-      </p>
+        <p className="acesso-rodape">
+          <Link to="/recuperar-senha">Esqueci a senha</Link>
+        </p>
+      </div>
     </Pagina>
   )
 }

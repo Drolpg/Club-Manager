@@ -322,6 +322,44 @@ tela "Relatórios".
 | Esgotar o worker | Três por usuário, sem `retry`, parado vira falha; medição dentro do limite | Implementada (M10) | `test_parte7_rotina_diaria.py`; medição nos contêineres |
 | A expiração apagar anexo ou registro | Só chaves de relatório | Implementada (M10) | `test_parte7_rotina_diaria.py`; percurso |
 
+### M11: personalização de marca e design system
+
+Elementos novos: módulo `marca` em camadas (`AtivoDeMarca` imutável e `ConfiguracaoDeMarca` singleton), rotas
+`/api/v1/marca/` (leitura pública da identidade vigente e dos ativos vinculados; escrita, restauração e
+histórico protegidos por `marca.gerenciar`), comando CLI `carregar_marca`, cabeçalho dos PDFs de `relatorios`
+com escudo e cor da marca, `ProvedorDeMarca`, `src/ui/` e `Icones.tsx` no site, `Moldura.tsx` responsiva
+(`D-21`) e tela administrativa `/admin/marca`.
+
+| Elemento | Spoofing | Tampering | Repudiation | Information disclosure | Denial of service | Elevation of privilege |
+| --- | --- | --- | --- | --- | --- | --- |
+| Upload e entrega de ativos (`/marca/ativos/`) | Ator vem da sessão ativa; CLI registra `ator_id=None` | **SVG/HTML/script disfarçado ou bombardeio de pixels:** conferência de magic bytes, extensão/MIME declarado e decodificação real com Pillow (`verify()`, `MAX_IMAGE_PIXELS`); SVG proibido (`ADR-021`); registro e arquivo imutáveis com gatilho no banco (`UPDATE`/`DELETE`) | `ATIVO_DE_MARCA_ENVIADO` auditado na transação apenas com `tipo`, `mime` e `tamanho` (sem binários nem caminhos em disco) | Ativo substituído ou desvinculado passa a responder `404` em `GET /marca/ativos/{id}/`; cabeçalhos `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox` e `Cache-Control: public, max-age=300` | Limites rígidos por tipo (`2 MB` e `2048×2048 px` para escudo/símbolo; `512 KB` e `512×512 px` para ícones) e `MAX_IMAGE_PIXELS` de 16 MP | Upload exige `PodeGerenciarMarca` na rota e `permissoes.public.pode(..., "marca.gerenciar")` no serviço |
+| Configuração vigente e restauração (`/marca/`, `/restaurar/`, `/historico/`) | Ator vem da sessão ativa | Validação estrita de `#RRGGBB`, nome `1..80` chars, tema válido e compatibilidade entre slot e `tipo` do ativo; singleton garantido por `CheckConstraint` e gatilho contra `DELETE`; restauração desvincula sem apagar ativos (`RN-014`) | `MARCA_ATUALIZADA` e `MARCA_RESTAURADA` auditados na mesma transação sem dados pessoais nem binários | `GET /marca/` é público e entrega apenas identidade visual, URLs de ativos vinculados e tokens derivados (nunca histórico nem dados de usuário); `GET /historico/` é restrito | Bloqueio de linha no singleton (`select_for_update`) e cálculo determinístico de três temas em memória | Escrita, restauração e leitura do histórico exigem admin ou `marca.gerenciar`, sem concessão automática a setores |
+| Derivação de temas e contraste WCAG AA | — | Entrada arbitrária de cores claras/escuras que inviabilizaria leitura → calibração automática em HSL até contraste `>= 4.5:1`; adaptação do `escuro` e dessaturação do `neutro` são derivações normais e `avisos_contraste` sai apenas nos temas `claro` e `neutro` (`2b-A`) | Ajustes aplicados saem na resposta e na auditoria de atualização | — | Busca binária limitada a 32 iterações por papel | — |
+| CLI `carregar_marca` e PDFs de `relatorios` | — | Mesma validação de cores e Pillow da API; `relatorios` usa `ImageReader` em PNG RGBA em memória e mantém `escape()` em textos de pessoa; recibo do M6 inalterado | Alterações via CLI auditadas com `ator_id=None`; reexecução com mesmo SHA-256 é idempotente sem auditoria espúria | `marca.public` expõe apenas dataclasses imutáveis sem chaves de armazenamento | Medido dentro do limite de `10 s` e `150 MB` para ~800 lançamentos com escudo | Fronteira verificada por `lint-imports` e `relatorios/tests/test_fronteiras.py` |
+| Site (`ProvedorDeMarca`, `Icones.tsx`, `Moldura.tsx`, `/admin/marca`) | — | **XSS em nome do clube, avisos ou ícones:** nenhum `dangerouslySetInnerHTML`, sem SVG enviado por usuário, textos livres/títulos renderizados como texto React | — | `GET /marca/` chamado uma vez na montagem com fallback neutro silencioso em 404/erro; zero dados sensíveis em `localStorage` (apenas `cm_tema`) | Gaveta responsiva e `Tabela` com `overflow-x: auto` eliminam estouro horizontal a `375 px` (`D-21`); painel do `Sino` contido na viewport | Rota `/admin/marca` protegida por `ProtegidaDeMarca` e menu `<nav aria-label="Personalização">` oculto sem permissão; API revalida tudo |
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| XSS via SVG ou HTML disfarçado no upload de ativos | Bloqueio total de SVG (`ADR-021`); validação por magic bytes, extensão/MIME e `Image.verify()` com Pillow; entrega com `nosniff` e `CSP sandbox` | Implementada (M11) | `CA-05`, `CA-12`; `marca/tests/test_dominio_ativos.py`, `test_modelos_e_servicos.py`, `test_rotas_e_seguranca.py` |
+| Decompression bomb / exaustão de memória no Pillow | `MAX_IMAGE_PIXELS` (16 MP) e limites de `2 MB`/`2048 px` e `512 KB`/`512 px` antes da decodificação completa | Implementada (M11) | `CA-06`; `marca/tests/test_modelos_e_servicos.py` |
+| Acesso público a ativos antigos substituídos ou removidos | Rota pública verifica vínculo atual na `ConfiguracaoDeMarca`; ativos antigos preservados (`RN-014`) respondem `404` | Implementada (M11) | `CA-13`; `marca/tests/test_rotas_e_seguranca.py` |
+| Alteração não autorizada da identidade do clube | Permissão `marca.gerenciar` (sem concessão automática a setores) checada na rota (`PodeGerenciarMarca`) e no serviço; auditoria transacional | Implementada (M11) | `CA-02`, `CA-09`, `CA-14`; `marca/tests/test_rotas_e_seguranca.py`, `frontend/src/marcaAdmin.test.tsx` |
+| Perda de legibilidade por combinação de cores do clube | Calibração automática WCAG AA (`>= 4.5:1`) em `marca/domain/cores.py`; pelo `2b-A`, `avisos_contraste` sai apenas nos temas `claro` e `neutro` | Implementada (M11) | `CA-03`; `marca/tests/test_dominio_cores.py` |
+| XSS ou injeção no site por dados da marca ou ícones | Renderização declarativa sem `dangerouslySetInnerHTML`, favicon restrito à URL da API e `Icones.tsx` com fallback SVG interno | Implementada (M11) | `CA-21`, `CA-23`; `frontend/src/marca.test.tsx` |
+
+#### Como reproduzir
+
+```text
+# em backend/
+uv run poe audit
+uv run ruff check --select S .
+uv run poe verify
+
+# em frontend/
+npm audit --audit-level=high
+npm run verify
+```
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |

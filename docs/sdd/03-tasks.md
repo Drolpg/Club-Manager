@@ -174,11 +174,13 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 
 ### M11 — Personalização
 
-- [ ] Escudo e cores base (RF-112)
-- [ ] Aplicação da marca e temas derivados (RF-113)
-- [ ] Ícones e símbolos (RF-114)
-- [ ] Configuração entregue ao site e aos PDFs (RF-115)
-- [ ] Revisão de segurança e auditoria de coerência do marco
+- [ ] Escudo e cores base (`RF-112`), com padrão neutro no código e carga idempotente via CLI
+  (`carregar_marca`)
+- [ ] Aplicação da marca, Design System do site (`Moldura` responsiva, componentes `src/ui/`, eliminação do
+  `D-21`) e temas derivados com WCAG AA (`RF-113`)
+- [ ] Ícones e símbolos, incluindo símbolo secundário e seis slots de ícones de módulos (`RF-114`)
+- [ ] Configuração entregue ao site e aos PDFs de relatórios (`RF-115`)
+- [ ] Revisão de segurança, validação nos contêineres/navegador e auditoria de coerência do marco
 
 ### M12 — Produção
 

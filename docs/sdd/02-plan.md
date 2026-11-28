@@ -55,11 +55,11 @@ flowchart TB
 
 `aprovacoes`, `comunicacao` e `marca` estão no mesmo nível e não se importam. `comunicacao` importa a API
 pública de `notificacoes`, `permissoes`, `acesso` e `auditoria`, e só delas; o contrato `layers` já permite
-isso. `kernel` (erros, saúde, logs, despachante de eventos) não conhece nenhum módulo. `relatorios` é o módulo
-de cima e só lê, pela API pública, `acesso`, `permissoes`, `aprovacoes`, `financeiro`, `eventos`,
-`comunicacao`, `notificacoes` e `auditoria`; o perfil do usuário (M9) e o dashboard (M10) são features
-sem tabela, e os relatórios em PDF e CSV (M10) trazem a primeira tabela do módulo, o pedido de relatório,
-gerado pelo worker. Os números do dashboard são calculados pelo módulo dono e expostos
+isso. `kernel` (erros, saúde, logs, despachante de eventos) não conhece nenhum módulo. `relatorios` é o
+módulo de cima e só lê, pela API pública, `acesso`, `permissoes`, `marca`, `aprovacoes`, `financeiro`,
+`eventos`, `comunicacao`, `notificacoes` e `auditoria`; o perfil do usuário (M9) e o dashboard (M10) são
+features sem tabela, e os relatórios em PDF e CSV (M10) trazem a primeira tabela do módulo, o pedido de
+relatório, gerado pelo worker. Os números do dashboard são calculados pelo módulo dono e expostos
 por consultas públicas só de leitura; a lista de lançamentos é do `financeiro`.
 
 | Regra | Como é verificada |
@@ -181,6 +181,7 @@ Só o dono do projeto muda um status para aceito ou resolvido.
 | ADR-018 | Multi-cliente | Fora da etapa 1; nenhuma identidade de clube fixa no código | Coluna de cliente agora | Adiada |
 | ADR-019 | Biblioteca de PDF | ReportLab, geração direta, sem pacote do sistema na imagem; texto de pessoa nunca como marcação | fpdf2, WeasyPrint, gerador próprio, Chromium, wkhtmltopdf | Aceita |
 | ADR-020 | Arquivos derivados | O arquivo de relatório expira em 7 dias e o pedido fica registrado; anexos originais e registros do negócio nunca expiram | Guardar para sempre; entregar sem guardar | Aceita |
+| ADR-021 | Ativos raster e Design System nativo da marca | Ativos exclusivamente PNG e WebP validados com magic bytes e Pillow; tokens CSS nativos derivados em três temas (WCAG AA) e componentes internos em `src/ui/` | Upload de SVG; Tailwind CSS e biblioteca externa de ícones | Aceita |
 
 ## 5. Estratégia de testes
 

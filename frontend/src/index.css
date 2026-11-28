@@ -1,41 +1,88 @@
-/* Base neutra: o sistema nasce sem marca (BRD-01). Cores e temas do clube entram no M11. */
+/* Design System tokenizado (ADR-021, D-21). Os tokens são atualizados por ProvedorDeMarca. */
 :root {
-  --fundo: #f6f7f9;
-  --texto: #1d2430;
-  --texto-suave: #5b6676;
-  --ok: #1f7a4d;
-  --erro: #b3261e;
+  --fundo: #f8fafc;
+  --superficie: #ffffff;
+  --superficie-sutil: #f1f5f9;
+  --borda: #cbd5e1;
+  --texto: #0f172a;
+  --texto-suave: #475569;
+  --ok: #15803d;
+  --aviso: #b45309;
+  --erro: #b91c1c;
+  --marca-primaria: #1d4ed8;
+  --marca-primaria-hover: #1944bd;
+  --texto-sobre-primaria: #ffffff;
+  --marca-secundaria: #334155;
+  --texto-sobre-secundaria: #ffffff;
+  --marca-acento: #0369a1;
+  --texto-sobre-acento: #ffffff;
+  --marca-superficie-destaque: #e8edfb;
+  --raio: 0.6rem;
+  --sombra: 0 1px 3px rgba(15, 23, 42, 0.08);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--texto);
   background: var(--fundo);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fundo: #12161c;
-    --texto: #e8ebf0;
-    --texto-suave: #a3adbb;
-    --ok: #6fd3a0;
-    --erro: #ff8a80;
-  }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
+html,
 body {
   margin: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+  background: var(--fundo);
+  color: var(--texto);
+  line-height: 1.5;
 }
 
+a {
+  color: var(--marca-primaria);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  color: var(--marca-primaria-hover);
+}
+
+:focus-visible {
+  outline: 2px solid var(--marca-primaria);
+  outline-offset: 2px;
+}
+
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Telas públicas (Acesso, Convite, Verificação, Recuperação). */
 .pagina {
   min-height: 100vh;
   display: grid;
   place-content: center;
-  gap: 0.5rem;
-  padding: 1rem;
+  gap: 1rem;
+  padding: 1.25rem;
   text-align: center;
 }
 
 .pagina h1 {
   margin: 0;
-  font-size: 2rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.pagina h2 {
+  margin: 0;
+  font-size: 1.15rem;
 }
 
 .pagina [role='status'] {
@@ -51,32 +98,89 @@ body {
   color: var(--erro);
 }
 
-/* Formulários e tabelas das telas de acesso (M2). O refinamento visual vem depois (DSH-04). */
+.cartao-acesso {
+  width: min(100%, 24rem);
+  margin-inline: auto;
+  padding: 1.5rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+  display: grid;
+  gap: 1rem;
+}
+
+.acesso-marca {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.acesso-escudo,
+.acesso-escudo-svg {
+  width: 3.25rem;
+  height: 3.25rem;
+  object-fit: contain;
+  color: var(--marca-primaria);
+}
+
+.acesso-simbolo {
+  max-height: 1.75rem;
+  max-width: 6rem;
+  object-fit: contain;
+}
+
+.acesso-clube-nome {
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--texto);
+}
+
+.acesso-rodape {
+  margin: 0;
+}
+
+/* Formulários e campos */
 .pagina form {
   display: grid;
-  gap: 0.75rem;
-  width: min(100%, 22rem);
+  gap: 0.85rem;
+  width: min(100%, 24rem);
   margin-inline: auto;
   text-align: left;
 }
 
 .campo {
   display: grid;
-  gap: 0.25rem;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.campo label {
+  font-weight: 500;
+  font-size: 0.92rem;
 }
 
 .campo input,
 .campo select,
+.campo textarea,
 .aviso input {
-  padding: 0.5rem 0.6rem;
-  border: 1px solid var(--texto-suave);
-  border-radius: 0.4rem;
-  background: transparent;
-  color: inherit;
-  font: inherit;
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--borda);
+  border-radius: 0.45rem;
+  background: var(--superficie);
+  color: var(--texto);
 }
 
-.campo input[aria-invalid='true'] {
+.campo input[type='color'] {
+  padding: 0.2rem;
+  height: 2.4rem;
+  cursor: pointer;
+}
+
+.campo input[aria-invalid='true'],
+.campo textarea[aria-invalid='true'] {
   border-color: var(--erro);
 }
 
@@ -84,24 +188,78 @@ body {
 .alerta {
   margin: 0;
   color: var(--erro);
+  font-size: 0.92rem;
 }
 
-button {
+.alerta {
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--erro);
+  border-radius: 0.45rem;
+  background: var(--superficie);
+}
+
+button,
+.ds-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   padding: 0.5rem 0.9rem;
-  border: 1px solid var(--texto-suave);
-  border-radius: 0.4rem;
-  background: transparent;
-  color: inherit;
-  font: inherit;
+  border: 1px solid var(--borda);
+  border-radius: 0.45rem;
+  background: var(--superficie);
+  color: var(--texto);
   cursor: pointer;
+  font-weight: 500;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+button:hover:not(:disabled),
+.ds-botao:hover:not(:disabled) {
+  background: var(--superficie-sutil);
+}
+
+button:disabled,
+.ds-botao:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+button[type='submit'],
+.ds-botao--primario {
+  border-color: var(--marca-primaria);
+  background: var(--marca-primaria);
+  color: var(--texto-sobre-primaria);
+}
+
+button[type='submit']:hover:not(:disabled),
+.ds-botao--primario:hover:not(:disabled) {
+  border-color: var(--marca-primaria-hover);
+  background: var(--marca-primaria-hover);
+}
+
+.ds-botao--perigo {
+  border-color: var(--erro);
+  color: var(--erro);
+}
+
+.ds-botao--fantasma {
+  border-color: transparent;
+  background: transparent;
+}
+
+.ds-botao--pequeno {
+  padding: 0.35rem 0.65rem;
+  font-size: 0.85rem;
 }
 
 .aviso {
-  width: min(100%, 34rem);
+  width: min(100%, 38rem);
   margin-inline: auto;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--texto-suave);
-  border-radius: 0.5rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
   text-align: left;
 }
 
@@ -115,67 +273,268 @@ button {
   color: var(--texto-suave);
 }
 
-.aviso input {
-  width: 100%;
-  box-sizing: border-box;
-}
-
-nav {
-  display: flex;
-  gap: 1rem;
-  justify-content: center;
-}
-
-table {
-  margin-inline: auto;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-th,
-td {
-  padding: 0.4rem 0.75rem;
-  border-bottom: 1px solid var(--texto-suave);
-}
-
-td button {
-  margin-right: 0.4rem;
-}
-
 .botao-google {
   display: flex;
   justify-content: center;
 }
 
-/* Moldura das telas logadas, sino, caixa e aviso flutuante (M4). */
-.cabecalho {
-  position: relative;
+/* Shell autenticado responsivo (D-21) */
+.shell-autenticado {
+  min-height: 100vh;
+  width: 100%;
+  background: var(--fundo);
+}
+
+.barra-lateral {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 40;
+  width: min(85vw, 17.5rem);
+  background: var(--superficie);
+  border-right: 1px solid var(--borda);
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  transform: translateX(-100%);
+  transition: transform 0.2s ease;
+  overflow-y: auto;
+}
+
+.barra-lateral.aberta {
+  transform: translateX(0);
+}
+
+.gaveta-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: rgba(15, 23, 42, 0.5);
+}
+
+.barra-lateral-topo {
+  display: flex;
   align-items: center;
-  gap: 1rem;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--borda);
+}
+
+.marca-identidade {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-decoration: none;
+  color: var(--texto);
+  min-width: 0;
+}
+
+.marca-escudo,
+.marca-escudo-svg {
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  object-fit: contain;
+  color: var(--marca-primaria);
+}
+
+.marca-nome {
+  font-weight: 700;
+  font-size: 0.98rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.botao-fechar-gaveta {
+  padding: 0.35rem;
+  border-color: transparent;
+  background: transparent;
+}
+
+.barra-lateral-menus {
+  flex: 1;
+  padding: 0.75rem;
+  display: grid;
+  align-content: start;
+  gap: 0.85rem;
+}
+
+.grupo-nav {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.grupo-nav-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-suave);
+}
+
+.grupo-nav nav {
+  display: grid;
+  gap: 0.15rem;
+  justify-content: stretch;
+}
+
+.menu-link {
+  display: block;
+  padding: 0.42rem 0.65rem;
+  border-radius: 0.4rem;
+  color: var(--texto);
+  text-decoration: none;
+  font-size: 0.92rem;
+}
+
+.menu-link:hover {
+  background: var(--superficie-sutil);
+  color: var(--texto);
+}
+
+.menu-link.ativo {
+  background: var(--marca-superficie-destaque);
+  color: var(--marca-primaria);
+  font-weight: 600;
+}
+
+.barra-lateral-rodape {
+  padding: 0.85rem 1rem;
+  border-top: 1px solid var(--borda);
+  display: grid;
+  gap: 0.45rem;
+}
+
+.seletor-tema-rotulo {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-suave);
+}
+
+.seletor-tema {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.seletor-tema button {
+  padding: 0.35rem 0.4rem;
+  font-size: 0.8rem;
+}
+
+.seletor-tema button.ativo {
+  border-color: var(--marca-primaria);
+  background: var(--marca-primaria);
+  color: var(--texto-sobre-primaria);
+}
+
+.conteudo-principal {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.cabecalho {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
   min-height: 3.5rem;
-  box-sizing: border-box;
   padding: 0.5rem 1rem;
-  border-bottom: 1px solid var(--texto-suave);
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borda);
+}
+
+.botao-menu {
+  padding: 0.4rem;
+  flex-shrink: 0;
 }
 
 .cabecalho-nome {
   margin-right: auto;
   font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.cabecalho nav {
-  justify-content: flex-start;
+.cabecalho-acoes {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
 }
 
-.cabecalho + .pagina {
-  box-sizing: border-box;
-  min-height: calc(100vh - 3.5rem);
+.conteudo-principal .pagina {
+  min-height: 0;
+  flex: 1;
+  display: grid;
+  align-content: start;
+  justify-content: stretch;
+  place-content: start stretch;
+  gap: 1rem;
+  padding: 1rem;
+  width: 100%;
+  max-width: 72rem;
+  min-width: 0;
+  text-align: left;
 }
 
+.conteudo-principal .pagina form {
+  width: min(100%, 34rem);
+  margin-inline: 0;
+}
+
+.conteudo-principal .aviso {
+  margin-inline: 0;
+}
+
+@media (min-width: 960px) {
+  .shell-autenticado {
+    display: grid;
+    grid-template-columns: 16.5rem minmax(0, 1fr);
+  }
+
+  .barra-lateral {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    width: auto;
+    transform: none;
+  }
+
+  .gaveta-fundo,
+  .botao-menu,
+  .botao-fechar-gaveta {
+    display: none;
+  }
+
+  .conteudo-principal .pagina {
+    padding: 1.5rem 2rem;
+  }
+}
+
+/* Ícones */
+.icone-modulo,
+.icone-svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+/* Sino, caixa e aviso flutuante */
 .sino {
-  /* Sem `position`: a caixa e o aviso se ancoram na moldura, não no sino, que muda de linha. */
   position: static;
 }
 
@@ -183,45 +542,56 @@ td button {
   position: relative;
   display: inline-flex;
   align-items: center;
+  padding: 0.45rem 0.6rem;
 }
 
 .contador {
   position: absolute;
-  top: -0.45rem;
-  right: -0.45rem;
+  top: -0.4rem;
+  right: -0.4rem;
   min-width: 1.1rem;
   padding: 0 0.25rem;
   border-radius: 0.6rem;
   background: var(--erro);
-  color: var(--fundo);
+  color: #ffffff;
   font-size: 0.7rem;
   line-height: 1.1rem;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .caixa,
 .aviso-flutuante {
   position: absolute;
-  right: 1rem;
-  z-index: 10;
-  box-sizing: border-box;
-  width: min(90vw, 24rem);
-  border: 1px solid var(--texto-suave);
-  border-radius: 0.5rem;
-  background: var(--fundo);
+  top: calc(100% + 0.5rem);
+  right: 0.5rem;
+  z-index: 30;
+  width: min(calc(100vw - 1rem), 24rem);
+  max-width: calc(100vw - 1rem);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
   color: var(--texto);
+  box-shadow: var(--sombra);
   text-align: left;
 }
 
+@media (min-width: 640px) {
+  .caixa,
+  .aviso-flutuante {
+    right: 1rem;
+  }
+}
+
 .caixa {
-  top: calc(100% + 0.5rem);
   max-height: 70vh;
   overflow-y: auto;
-  padding: 0.5rem;
+  padding: 0.75rem;
 }
 
 .caixa header {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
 }
@@ -235,6 +605,8 @@ td button {
   margin: 0.5rem 0;
   padding: 0;
   list-style: none;
+  display: grid;
+  gap: 0.35rem;
 }
 
 .caixa li button {
@@ -242,26 +614,247 @@ td button {
   width: 100%;
   gap: 0.15rem;
   text-align: left;
+  justify-content: stretch;
 }
 
 .caixa li[data-lida='false'] button {
-  border-color: var(--ok);
+  border-color: var(--marca-primaria);
+  background: var(--marca-superficie-destaque);
   font-weight: 600;
 }
 
-.selo {
-  justify-self: start;
-  color: var(--ok);
-  font-size: 0.75rem;
-}
-
 .aviso-flutuante {
-  top: calc(100% + 0.5rem);
   display: grid;
   gap: 0.2rem;
-  padding: 0.6rem 0.8rem;
+  padding: 0.75rem 0.9rem;
 }
 
+/* Design System: Cartões, Métricas, Selos, Tabelas, Modal e Estado Vazio */
+.ds-cartao {
+  min-width: 0;
+  max-width: 100%;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+  display: grid;
+  gap: 0.75rem;
+}
+
+.ds-cartao-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ds-cartao-titulo {
+  margin: 0;
+  font-size: 1.08rem;
+}
+
+.ds-cartao-subtitulo {
+  margin: 0.15rem 0 0;
+  font-size: 0.88rem;
+  color: var(--texto-suave);
+}
+
+.ds-cartao-corpo {
+  min-width: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.ds-metrica {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--borda);
+  border-radius: 0.45rem;
+  background: var(--superficie-sutil);
+  display: grid;
+  gap: 0.2rem;
+}
+
+.ds-metrica-rotulo {
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+
+.ds-metrica-valor {
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-metrica-detalhe {
+  font-size: 0.82rem;
+  color: var(--texto-suave);
+}
+
+.ds-metrica--ok .ds-metrica-valor {
+  color: var(--ok);
+}
+
+.ds-metrica--aviso .ds-metrica-valor {
+  color: var(--aviso);
+}
+
+.ds-metrica--erro .ds-metrica-valor {
+  color: var(--erro);
+}
+
+.ds-metrica--marca {
+  background: var(--marca-superficie-destaque);
+  border-color: var(--marca-primaria);
+}
+
+.selo,
+.ds-selo {
+  display: inline-block;
+  justify-self: start;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--superficie-sutil);
+  color: var(--texto);
+}
+
+.ds-selo--ok {
+  color: var(--ok);
+}
+
+.ds-selo--aviso {
+  color: var(--aviso);
+}
+
+.ds-selo--erro {
+  color: var(--erro);
+}
+
+.ds-selo--marca {
+  background: var(--marca-superficie-destaque);
+  color: var(--marca-primaria);
+}
+
+.ds-tabela-envoltoria {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.92rem;
+}
+
+th,
+td {
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--borda);
+  vertical-align: top;
+}
+
+thead th {
+  background: var(--superficie-sutil);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+td button {
+  margin-right: 0.4rem;
+  margin-bottom: 0.25rem;
+}
+
+.ds-modal-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.ds-modal {
+  width: min(100%, 30rem);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 1.15rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+  display: grid;
+  gap: 0.85rem;
+}
+
+.ds-modal-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ds-modal-cabecalho h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.ds-modal-fechar {
+  padding: 0.3rem;
+  border-color: transparent;
+  background: transparent;
+}
+
+.ds-estado-vazio {
+  padding: 1.25rem;
+  border: 1px dashed var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  text-align: center;
+  display: grid;
+  gap: 0.4rem;
+  justify-items: center;
+}
+
+.ds-estado-vazio-descricao {
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+/* Dashboard KPIs */
+.painel-cartoes dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.painel-cartoes dt {
+  font-size: 0.82rem;
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+
+.painel-cartoes dd {
+  margin: 0.15rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Elementos utilitários preservados */
 .opcao {
   display: flex;
   gap: 0.5rem;
@@ -271,69 +864,81 @@ td button {
 .ajuda {
   margin: 0;
   color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.lista {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 1.2rem;
+  margin: 0;
 }
 
 .navegacao-do-mes {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   align-items: center;
+  justify-content: space-between;
+}
+
+.largura-do-calendario {
+  width: 100%;
+  max-width: 72rem;
+  min-width: 0;
 }
 
 .calendario {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0.25rem;
+  min-width: 0;
 }
 
 .calendario-cabecalho {
   font-weight: 600;
   text-align: center;
+  font-size: 0.82rem;
 }
 
 .calendario-dia {
   display: grid;
   align-content: start;
   gap: 0.25rem;
-  min-height: 5rem;
+  min-height: 4.25rem;
+  min-width: 0;
   padding: 0.25rem;
-  border: 1px solid var(--borda, #ccc);
+  border: 1px solid var(--borda);
+  border-radius: 0.35rem;
+  background: var(--superficie);
 }
 
 .calendario-dia.vazio {
   border-style: dashed;
+  background: var(--superficie-sutil);
 }
 
 .calendario-numero {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--texto-suave);
 }
 
 .cartao-de-evento {
   display: grid;
   gap: 0.1rem;
-  padding: 0.25rem;
-  font-size: 0.8rem;
-  border-radius: 4px;
-  background: var(--fundo-suave, #f2f2f2);
-}
-
-.navegacao-do-mes {
-  justify-content: space-between;
-}
-
-/* A coluna de `.pagina` acompanha o conteúdo; a largura do calendário vem da janela, para a grade e a
-   barra do mês não encolherem num mês sem eventos. */
-.largura-do-calendario {
-  inline-size: min(calc(100vw - 2rem), 72rem);
-  justify-self: center;
+  padding: 0.2rem 0.3rem;
+  font-size: 0.78rem;
+  border-radius: 0.25rem;
+  background: var(--marca-superficie-destaque);
+  overflow-wrap: anywhere;
 }
 
 button.marcado {
   font-weight: 700;
-  outline: 2px solid currentColor;
+  border-color: var(--marca-primaria);
+  outline: 2px solid var(--marca-primaria);
 }
 
-/* Feed e documentos (M9): o texto livre mantém as quebras de linha e nunca é interpretado como HTML. */
 .texto-livre {
   margin: 0;
   white-space: pre-wrap;
@@ -344,9 +949,11 @@ button.marcado {
 .item-do-feed {
   display: grid;
   gap: 0.5rem;
-  padding: 0.75rem;
-  border: 1px solid var(--borda, #ccc);
-  border-radius: 6px;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
   text-align: left;
 }
 
@@ -369,6 +976,10 @@ button.marcado {
 .comentario {
   display: grid;
   gap: 0.25rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--borda);
+  border-radius: 0.45rem;
+  background: var(--superficie);
   text-align: left;
 }
 
@@ -376,14 +987,63 @@ button.marcado {
   opacity: 0.6;
 }
 
-/* Dashboard (M10): números do mês e de hoje em grade; o refinamento visual é do M11. */
-.painel-cartoes dl {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 0.25rem 1rem;
-}
-
 .marca {
   font-size: 0.85em;
-  color: var(--texto-suave);
+  color: var(--marca-primaria);
+  font-weight: 600;
+}
+
+/* Tela administrativa de marca */
+.marca-grade-cores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.85rem;
+}
+
+.marca-cor-par {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.marca-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.85rem;
+}
+
+.marca-slot {
+  padding: 0.85rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie-sutil);
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+}
+
+.marca-slot-previa {
+  width: 3rem;
+  height: 3rem;
+  object-fit: contain;
+  border: 1px solid var(--borda);
+  border-radius: 0.35rem;
+  background: var(--superficie);
+  padding: 0.2rem;
+}
+
+.marca-previa-caixa {
+  padding: 1rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  display: grid;
+  gap: 0.75rem;
+}
+
+.marca-acoes-barra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
 }

@@ -4,6 +4,7 @@ import { financeiro, type CobrancaItem, type FiltrosMinhasCobrancas } from '../a
 import { Alerta, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais } from '../formatos'
 import { SITUACAO_DA_COBRANCA, mensagemDoErro } from '../mensagens'
+import { Tabela } from '../ui'
 
 /** Lista as cobranças do usuário autenticado, inclusive diretores sem cargo. */
 export function MinhasCobrancas() {
@@ -61,7 +62,8 @@ export function MinhasCobrancas() {
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {carregada && itens.length === 0 && <p>Nenhuma cobrança encontrada.</p>}
       {itens.length > 0 && (
-        <table>
+        <Tabela>
+          <table>
           <thead>
             <tr>
               <th>Descrição</th>
@@ -85,6 +87,7 @@ export function MinhasCobrancas() {
             ))}
           </tbody>
         </table>
+        </Tabela>
       )}
       {temMais && (
         <button type="button" onClick={() => void carregarMais()}>

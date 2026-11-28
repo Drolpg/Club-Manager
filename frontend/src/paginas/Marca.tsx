@@ -1,0 +1,552 @@
+import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from 'react'
+import {
+  MARCA_PADRAO_NEUTRA,
+  marcaApi,
+  type AvisoDeContraste,
+  type MarcaConfiguracao,
+  type RegistroHistoricoMarca,
+  type SlotDeIcone,
+  type TemaDaMarca,
+  type TipoDeAtivo,
+} from '../api/marca'
+import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { dataEHora } from '../formatos'
+import { useMarca } from '../marca'
+import { errosPorCampo, mensagemDoErro } from '../mensagens'
+import {
+  Botao,
+  Cartao,
+  CartaoMetrica,
+  IconeEscudoPadrao,
+  IconeModulo,
+  SeloDeSituacao,
+  Tabela,
+} from '../ui'
+
+interface DefinicaoDeSlot {
+  chave: 'escudo' | 'simbolo_secundario' | SlotDeIcone
+  tipo: TipoDeAtivo
+  rotulo: string
+  limite: string
+  slotIcone?: SlotDeIcone
+}
+
+const SLOTS_DE_MARCA: readonly DefinicaoDeSlot[] = [
+  { chave: 'escudo', tipo: 'ESCUDO', rotulo: 'Escudo', limite: 'PNG ou WebP até 2 MB (2048×2048 px)' },
+  {
+    chave: 'simbolo_secundario',
+    tipo: 'SIMBOLO_SECUNDARIO',
+    rotulo: 'Símbolo secundário',
+    limite: 'PNG ou WebP até 2 MB (2048×2048 px)',
+  },
+  {
+    chave: 'inicio',
+    tipo: 'ICONE_INICIO',
+    rotulo: 'Ícone Início',
+    limite: 'PNG ou WebP até 512 KB (512×512 px)',
+    slotIcone: 'inicio',
+  },
+  {
+    chave: 'aprovacoes',
+    tipo: 'ICONE_APROVACOES',
+    rotulo: 'Ícone Aprovações',
+    limite: 'PNG ou WebP até 512 KB (512×512 px)',
+    slotIcone: 'aprovacoes',
+  },
+  {
+    chave: 'financeiro',
+    tipo: 'ICONE_FINANCEIRO',
+    rotulo: 'Ícone Financeiro',
+    limite: 'PNG ou WebP até 512 KB (512×512 px)',
+    slotIcone: 'financeiro',
+  },
+  {
+    chave: 'eventos',
+    tipo: 'ICONE_EVENTOS',
+    rotulo: 'Ícone Eventos',
+    limite: 'PNG ou WebP até 512 KB (512×512 px)',
+    slotIcone: 'eventos',
+  },
+  {
+    chave: 'comunicacao',
+    tipo: 'ICONE_COMUNICACAO',
+    rotulo: 'Ícone Comunicação',
+    limite: 'PNG ou WebP até 512 KB (512×512 px)',
+    slotIcone: 'comunicacao',
+  },
+  {
+    chave: 'relatorios',
+    tipo: 'ICONE_RELATORIOS',
+    rotulo: 'Ícone Relatórios',
+    limite: 'PNG ou WebP até 512 KB (512×512 px)',
+    slotIcone: 'relatorios',
+  },
+]
+
+const ROTULOS_TEMA: ReadonlyArray<{ codigo: TemaDaMarca; rotulo: string }> = [
+  { codigo: 'claro', rotulo: 'Claro' },
+  { codigo: 'escuro', rotulo: 'Escuro' },
+  { codigo: 'neutro', rotulo: 'Neutro' },
+]
+
+const ROTULO_ACAO_MARCA: Record<string, string> = {
+  MARCA_ATUALIZADA: 'Marca atualizada',
+  ATIVO_DE_MARCA_ENVIADO: 'Ativo enviado',
+  MARCA_RESTAURADA: 'Marca restaurada',
+}
+
+function corValidaParaSeletor(valor: string, padrao: string): string {
+  return /^#[0-9A-Fa-f]{6}$/.test(valor.trim()) ? valor.trim() : padrao
+}
+
+function mensagemDeErroDetalhada(falha: unknown): string {
+  const campos = errosPorCampo(falha)
+  const primeiraLista = Object.values(campos)[0]
+  if (primeiraLista?.length) return primeiraLista[0]
+  return mensagemDoErro(falha)
+}
+
+function urlAtualDoSlot(marca: MarcaConfiguracao, chave: DefinicaoDeSlot['chave']): string | null {
+  if (chave === 'escudo') return marca.escudo_url
+  if (chave === 'simbolo_secundario') return marca.simbolo_secundario_url
+  return marca.icones[chave]
+}
+
+interface CampoDeCorProps {
+  rotulo: string
+  valor: string
+  padrao: string
+  erros?: string[]
+  aoMudar: (valor: string) => void
+}
+
+function CampoDeCor({ rotulo, valor, padrao, erros, aoMudar }: CampoDeCorProps) {
+  return (
+    <div className="campo">
+      <label>{rotulo}</label>
+      <div className="marca-cor-par">
+        <input
+          type="color"
+          aria-label={`Seletor de ${rotulo}`}
+          value={corValidaParaSeletor(valor, padrao)}
+          onChange={(evento) => aoMudar(evento.target.value.toUpperCase())}
+        />
+        <input
+          type="text"
+          aria-label={`Código hexadecimal da ${rotulo}`}
+          value={valor}
+          onChange={(evento) => aoMudar(evento.target.value)}
+          maxLength={7}
+          placeholder="#1D4ED8"
+        />
+      </div>
+      {erros?.map((e) => (
+        <p key={e} className="erro-de-campo">
+          {e}
+        </p>
+      ))}
+    </div>
+  )
+}
+
+function PreviaDosTemas({
+  marcaBase,
+  nome,
+  corPrimaria,
+  corSecundaria,
+  corAcento,
+  escudoUrl,
+  avisos,
+}: {
+  marcaBase: MarcaConfiguracao
+  nome: string
+  corPrimaria: string
+  corSecundaria: string
+  corAcento: string
+  escudoUrl: string | null
+  avisos: AvisoDeContraste[]
+}) {
+  const [temaPrevia, definirTemaPrevia] = useState<TemaDaMarca>(marcaBase.tema_padrao)
+  const tokens = marcaBase.temas[temaPrevia] ?? MARCA_PADRAO_NEUTRA.temas[temaPrevia]
+  const estiloPrevia: CSSProperties = {
+    ...(tokens as CSSProperties),
+    background: tokens['--fundo'],
+    color: tokens['--texto'],
+    borderColor: tokens['--borda'],
+  }
+
+  return (
+    <Cartao
+      titulo="Pré-visualização nos três temas"
+      subtitulo="Confira a aparência dos componentes e eventuais ajustes automáticos de contraste WCAG AA."
+    >
+      <div className="seletor-tema" role="group" aria-label="Pré-visualização de tema">
+        {ROTULOS_TEMA.map((item) => (
+          <button
+            key={item.codigo}
+            type="button"
+            aria-pressed={temaPrevia === item.codigo}
+            className={temaPrevia === item.codigo ? 'ativo' : undefined}
+            onClick={() => definirTemaPrevia(item.codigo)}
+          >
+            {item.rotulo}
+          </button>
+        ))}
+      </div>
+
+      <div className="marca-previa-caixa" style={estiloPrevia} data-tema-previa={temaPrevia}>
+        <div className="marca-identidade">
+          {escudoUrl ? (
+            <img src={escudoUrl} alt="" className="marca-escudo" />
+          ) : (
+            <IconeEscudoPadrao className="marca-escudo-svg" />
+          )}
+          <span className="marca-nome">{nome || 'Club Manager'}</span>
+        </div>
+        <div className="marca-acoes-barra">
+          <Botao
+            variante="primario"
+            style={{
+              background: corValidaParaSeletor(corPrimaria, tokens['--marca-primaria']),
+              borderColor: corValidaParaSeletor(corPrimaria, tokens['--marca-primaria']),
+              color: tokens['--texto-sobre-primaria'],
+            }}
+          >
+            Ação principal
+          </Botao>
+          <SeloDeSituacao
+            tom="marca"
+            style={{
+              background: corValidaParaSeletor(corSecundaria, tokens['--marca-secundaria']),
+              color: tokens['--texto-sobre-secundaria'],
+            }}
+          >
+            Secundária
+          </SeloDeSituacao>
+          <SeloDeSituacao
+            style={{
+              background: corValidaParaSeletor(corAcento, tokens['--marca-acento']),
+              color: tokens['--texto-sobre-acento'],
+            }}
+          >
+            Acento
+          </SeloDeSituacao>
+        </div>
+        <CartaoMetrica rotulo="Saldo de exemplo" valor="R$ 1.250,00" destaque="ok" />
+      </div>
+
+      {avisos.length > 0 && (
+        <div className="aviso" aria-label="Avisos de contraste">
+          <p>
+            <strong>Ajustes automáticos de contraste WCAG AA (&ge; 4.5:1):</strong>
+          </p>
+          <ul className="lista">
+            {avisos.map((aviso) => (
+              <li key={`${aviso.tema}-${aviso.papel}`}>
+                Tema {aviso.tema} ({aviso.papel}): {aviso.cor_original} ajustado para{' '}
+                {aviso.cor_ajustada} (contraste {aviso.contraste}:1).
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Cartao>
+  )
+}
+
+interface RascunhoDaMarca {
+  nome?: string
+  corPrimaria?: string
+  corSecundaria?: string
+  corAcento?: string
+  temaPadrao?: TemaDaMarca
+}
+
+export function Marca() {
+  const { marca, recarregarMarca } = useMarca()
+  const [rascunho, definirRascunho] = useState<RascunhoDaMarca>({})
+  const [ativosPendentes, definirAtivosPendentes] = useState<Record<string, string | null>>({})
+  const [previasLocais, definirPreviasLocais] = useState<Record<string, string | null>>({})
+  const [justificativa, definirJustificativa] = useState('')
+  const [historico, definirHistorico] = useState<RegistroHistoricoMarca[]>([])
+  const [erro, definirErro] = useState<unknown>(null)
+  const [mensagem, definirMensagem] = useState<string | null>(null)
+  const [ocupado, definirOcupado] = useState(false)
+
+  const nome = rascunho.nome ?? marca.nome_do_clube
+  const corPrimaria = rascunho.corPrimaria ?? marca.cor_primaria
+  const corSecundaria = rascunho.corSecundaria ?? marca.cor_secundaria
+  const corAcento = rascunho.corAcento ?? marca.cor_acento
+  const temaPadrao = rascunho.temaPadrao ?? marca.tema_padrao
+
+  const atualizarRascunho = (parcial: RascunhoDaMarca) =>
+    definirRascunho((atual) => ({ ...atual, ...parcial }))
+
+  const carregarHistorico = useCallback(async () => {
+    try {
+      definirHistorico(await marcaApi.historico())
+    } catch {
+      // Histórico opcional se ainda não carregou ou em erro transitório.
+    }
+  }, [])
+
+  useEffect(() => {
+    let ativo = true
+    marcaApi
+      .historico()
+      .then((itens) => {
+        if (ativo) definirHistorico(itens)
+      })
+      .catch(() => undefined)
+    return () => {
+      ativo = false
+    }
+  }, [])
+
+  async function enviarArquivo(slot: DefinicaoDeSlot, arquivo: File | undefined) {
+    if (!arquivo) return
+    definirErro(null)
+    definirMensagem(null)
+    definirOcupado(true)
+    try {
+      const enviado = await marcaApi.enviarAtivo(slot.tipo, arquivo)
+      definirAtivosPendentes((atual) => ({ ...atual, [slot.chave]: enviado.id }))
+      definirPreviasLocais((atual) => ({ ...atual, [slot.chave]: enviado.url }))
+      definirMensagem(`${slot.rotulo} enviado. Clique em "Salvar identidade" para vincular.`)
+      await carregarHistorico()
+    } catch (falha) {
+      definirErro(falha)
+    } finally {
+      definirOcupado(false)
+    }
+  }
+
+  function desvincularSlot(slot: DefinicaoDeSlot) {
+    definirAtivosPendentes((atual) => ({ ...atual, [slot.chave]: null }))
+    definirPreviasLocais((atual) => ({ ...atual, [slot.chave]: null }))
+    definirMensagem(`${slot.rotulo} marcado para remoção ao salvar.`)
+  }
+
+  async function salvar(evento: FormEvent) {
+    evento.preventDefault()
+    definirErro(null)
+    definirMensagem(null)
+    definirOcupado(true)
+
+    const iconesAlterados: Partial<Record<SlotDeIcone, string | null>> = {}
+    for (const slot of SLOTS_DE_MARCA) {
+      if (slot.slotIcone && slot.chave in ativosPendentes) {
+        iconesAlterados[slot.slotIcone] = ativosPendentes[slot.chave]
+      }
+    }
+
+    try {
+      const atualizada = await marcaApi.atualizar({
+        nome_do_clube: nome,
+        cor_primaria: corPrimaria,
+        cor_secundaria: corSecundaria,
+        cor_acento: corAcento,
+        tema_padrao: temaPadrao,
+        ...('escudo' in ativosPendentes ? { escudo_id: ativosPendentes.escudo } : {}),
+        ...('simbolo_secundario' in ativosPendentes
+          ? { simbolo_secundario_id: ativosPendentes.simbolo_secundario }
+          : {}),
+        ...(Object.keys(iconesAlterados).length > 0 ? { icones: iconesAlterados } : {}),
+      })
+      await recarregarMarca(atualizada)
+      definirRascunho({})
+      definirAtivosPendentes({})
+      definirPreviasLocais({})
+      definirMensagem('Identidade salva com sucesso.')
+      await carregarHistorico()
+    } catch (falha) {
+      definirErro(falha)
+    } finally {
+      definirOcupado(false)
+    }
+  }
+
+  async function restaurarPadrao() {
+    definirErro(null)
+    definirMensagem(null)
+    definirOcupado(true)
+    try {
+      const restaurada = await marcaApi.restaurar(justificativa)
+      await recarregarMarca(restaurada)
+      definirRascunho({})
+      definirAtivosPendentes({})
+      definirPreviasLocais({})
+      definirJustificativa('')
+      definirMensagem('Identidade restaurada para o padrão neutro.')
+      await carregarHistorico()
+    } catch (falha) {
+      definirErro(falha)
+    } finally {
+      definirOcupado(false)
+    }
+  }
+
+  const campos = errosPorCampo(erro)
+  const escudoPrevia =
+    'escudo' in previasLocais ? previasLocais.escudo : marca.escudo_url
+
+  return (
+    <Pagina titulo="Personalização da marca">
+      <Alerta>{erro ? mensagemDeErroDetalhada(erro) : null}</Alerta>
+      {mensagem && <p className="ds-selo ds-selo--ok">{mensagem}</p>}
+
+      <Cartao
+        titulo="Identidade e cores"
+        subtitulo="Configure o nome do clube, a paleta base e o tema padrão."
+      >
+        <form onSubmit={(evento) => void salvar(evento)}>
+          <Campo
+            rotulo="Nome do clube"
+            value={nome}
+            aoMudar={(valor) => atualizarRascunho({ nome: valor })}
+            erros={campos.nome_do_clube}
+            maxLength={80}
+            required
+          />
+          <div className="marca-grade-cores">
+            <CampoDeCor
+              rotulo="Cor primária"
+              valor={corPrimaria}
+              padrao="#1D4ED8"
+              erros={campos.cor_primaria}
+              aoMudar={(valor) => atualizarRascunho({ corPrimaria: valor })}
+            />
+            <CampoDeCor
+              rotulo="Cor secundária"
+              valor={corSecundaria}
+              padrao="#334155"
+              erros={campos.cor_secundaria}
+              aoMudar={(valor) => atualizarRascunho({ corSecundaria: valor })}
+            />
+            <CampoDeCor
+              rotulo="Cor acento"
+              valor={corAcento}
+              padrao="#0369A1"
+              erros={campos.cor_acento}
+              aoMudar={(valor) => atualizarRascunho({ corAcento: valor })}
+            />
+          </div>
+          <Selecao
+            rotulo="Tema padrão"
+            value={temaPadrao}
+            aoMudar={(valor) => atualizarRascunho({ temaPadrao: valor as TemaDaMarca })}
+          >
+            {ROTULOS_TEMA.map((item) => (
+              <option key={item.codigo} value={item.codigo}>
+                {item.rotulo}
+              </option>
+            ))}
+          </Selecao>
+          <div className="marca-acoes-barra">
+            <Botao type="submit" variante="primario" disabled={ocupado}>
+              Salvar identidade
+            </Botao>
+          </div>
+        </form>
+      </Cartao>
+
+      <Cartao
+        titulo="Escudo, símbolo e ícones dos módulos"
+        subtitulo={
+          'Aceita apenas PNG ou WebP validados no servidor; ' +
+          'arquivos substituídos continuam preservados na auditoria.'
+        }
+      >
+        <div className="marca-slots">
+          {SLOTS_DE_MARCA.map((slot) => {
+            const urlAtual =
+              slot.chave in previasLocais ? previasLocais[slot.chave] : urlAtualDoSlot(marca, slot.chave)
+            return (
+              <div key={slot.chave} className="marca-slot">
+                <strong>{slot.rotulo}</strong>
+                <span className="ajuda">{slot.limite}</span>
+                {urlAtual ? (
+                  <img src={urlAtual} alt="" className="marca-slot-previa" />
+                ) : slot.slotIcone ? (
+                  <IconeModulo slot={slot.slotIcone} url={null} />
+                ) : (
+                  <IconeEscudoPadrao className="marca-escudo-svg" />
+                )}
+                <input
+                  type="file"
+                  accept="image/png,image/webp"
+                  aria-label={`Enviar ${slot.rotulo}`}
+                  disabled={ocupado}
+                  onChange={(evento) => {
+                    const arquivo = evento.target.files?.[0]
+                    void enviarArquivo(slot, arquivo)
+                    evento.target.value = ''
+                  }}
+                />
+                {urlAtual && (
+                  <Botao tamanho="pequeno" onClick={() => desvincularSlot(slot)}>
+                    Remover {slot.rotulo}
+                  </Botao>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      </Cartao>
+
+      <PreviaDosTemas
+        marcaBase={marca}
+        nome={nome}
+        corPrimaria={corPrimaria}
+        corSecundaria={corSecundaria}
+        corAcento={corAcento}
+        escudoUrl={escudoPrevia}
+        avisos={marca.avisos_contraste}
+      />
+
+      <Cartao
+        titulo="Restaurar padrão neutro"
+        subtitulo="Volta nome, cores e tema padrão ao neutro e desvincula os ativos sem apagar registros."
+      >
+        <Campo
+          rotulo="Justificativa da restauração (opcional)"
+          value={justificativa}
+          aoMudar={definirJustificativa}
+          maxLength={500}
+        />
+        <div className="marca-acoes-barra">
+          <Botao variante="perigo" disabled={ocupado} onClick={() => void restaurarPadrao()}>
+            Restaurar padrão
+          </Botao>
+        </div>
+      </Cartao>
+
+      <Cartao titulo="Histórico da marca">
+        {historico.length === 0 ? (
+          <p className="ajuda">Nenhuma alteração registrada ainda.</p>
+        ) : (
+          <Tabela>
+            <table aria-label="Histórico da marca">
+              <thead>
+                <tr>
+                  <th>Ação</th>
+                  <th>Justificativa</th>
+                  <th>Quando</th>
+                </tr>
+              </thead>
+              <tbody>
+                {historico.map((registro) => (
+                  <tr key={`${registro.criado_em}-${registro.acao}-${registro.item_id}`}>
+                    <td>{ROTULO_ACAO_MARCA[registro.acao] ?? registro.acao}</td>
+                    <td>{registro.justificativa || '—'}</td>
+                    <td>{dataEHora.format(new Date(registro.criado_em))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Tabela>
+        )}
+      </Cartao>
+    </Pagina>
+  )
+}

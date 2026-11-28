@@ -5,6 +5,7 @@ import { Alerta, Pagina } from '../componentes'
 import { dataEHora } from '../formatos'
 import { SITUACAO_DO_CONVITE, SITUACAO_DO_USUARIO, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
+import { Tabela } from '../ui'
 import { useLista } from '../useLista'
 
 export function Convites() {
@@ -36,7 +37,8 @@ export function Convites() {
         </section>
       )}
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      <table>
+      <Tabela>
+        <table>
         <thead>
           <tr>
             <th>Situação</th>
@@ -69,6 +71,7 @@ export function Convites() {
           ))}
         </tbody>
       </table>
+      </Tabela>
     </Pagina>
   )
 }
@@ -104,7 +107,8 @@ export function Usuarios() {
     <Pagina titulo="Usuários">
       <Link to="/">Voltar</Link>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      <table>
+      <Tabela>
+        <table>
         <thead>
           <tr>
             <th>Nome</th>
@@ -138,6 +142,7 @@ export function Usuarios() {
           ))}
         </tbody>
       </table>
+      </Tabela>
     </Pagina>
   )
 }

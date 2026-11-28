@@ -9,6 +9,8 @@ import pytest
 
 # O dashboard do M10 passou a ler também `aprovacoes` e `comunicacao`, só pela API pública (técnica de
 # `relatorios/dashboard-e-lancamentos`; ajuste autorizado pelo dono em 2026-11-22).
+# No M11, relatorios passou a ler marca.public para aplicar escudo e cor nos PDFs
+# (ajuste autorizado pelo dono em 2026-11-28).
 _USADOS = (
     "acesso",
     "aprovacoes",
@@ -16,12 +18,12 @@ _USADOS = (
     "comunicacao",
     "eventos",
     "financeiro",
+    "marca",
     "notificacoes",
     "permissoes",
 )
-_NAO_USADOS = ("marca",)
 _FRAMEWORKS = ("django", "rest_framework", "celery")
-_TODOS = ("relatorios", *_USADOS, *_NAO_USADOS)
+_TODOS = ("relatorios", *_USADOS)
 
 
 @pytest.fixture(scope="module")
@@ -43,14 +45,7 @@ def test_relatorios_importa_dos_outros_so_a_api_publica(grafo: grimp.ImportGraph
     assert importados == {f"{modulo}.public" for modulo in _USADOS}
 
 
-@pytest.mark.parametrize("modulo", _NAO_USADOS)
-def test_relatorios_nao_importa_o_que_nao_usa(grafo: grimp.ImportGraph, modulo: str) -> None:
-    importados = {i for i in _importados_por(grafo, "relatorios") if i.split(".")[0] == modulo}
-
-    assert importados == set()
-
-
-@pytest.mark.parametrize("modulo", [*_USADOS, *_NAO_USADOS])
+@pytest.mark.parametrize("modulo", _USADOS)
 def test_nenhum_outro_modulo_conhece_relatorios(grafo: grimp.ImportGraph, modulo: str) -> None:
     for interno in grafo.find_descendants(modulo) | {modulo}:
         importados = grafo.find_modules_directly_imported_by(interno)

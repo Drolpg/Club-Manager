@@ -8,6 +8,7 @@ export const COMUNICACAO_PUBLICAR = 'comunicacao.publicar'
 export const COMUNICACAO_GERENCIAR = 'comunicacao.gerenciar'
 export const COMUNICACAO_ENVIAR_DOCUMENTOS = 'comunicacao.enviar_documentos'
 export const COMUNICACAO_REGISTRAR_ATAS = 'comunicacao.registrar_atas'
+export const MARCA_GERENCIAR = 'marca.gerenciar'
 
 export function temPermissao(detalhe: DetalheDoUsuario | null, codigo: string): boolean {
   return detalhe?.permissoes.some((p) => p.codigo === codigo) ?? false

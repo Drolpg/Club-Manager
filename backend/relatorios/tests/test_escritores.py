@@ -2,10 +2,13 @@
 
 import io
 import re
+import time
 import zipfile
 from datetime import date, datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
+
+from PIL import Image
 
 from relatorios.domain.documento import Cabecalho, Coluna, Documento, ItemDoResumo, Tabela, TipoDeColuna
 from relatorios.escritores.csv import escrever_csv
@@ -138,6 +141,64 @@ def test_pdf_deterministico_para_o_mesmo_documento() -> None:
 
 def test_pdf_compactado_tambem_abre() -> None:
     assert escrever_pdf(_documento(linhas=40), CABECALHO).startswith(b"%PDF-")
+
+
+def _escudo_bytes(formato: str = "PNG") -> bytes:
+    buf = io.BytesIO()
+    Image.new("RGBA", (64, 48), (200, 16, 46, 255)).save(buf, format=formato)
+    return buf.getvalue()
+
+
+def test_ca19_pdf_com_escudo_png_e_webp_e_cor_mantem_escape_xml() -> None:
+    for formato in ("PNG", "WEBP"):
+        cabecalho = Cabecalho(
+            gerado_em=CABECALHO.gerado_em,
+            gerado_por="Ana <script>",
+            nome="Clube Teste",
+            escudo=_escudo_bytes(formato),
+            cor="#C8102E",
+        )
+        pdf = escrever_pdf(
+            _documento(descricao='<img src="/etc/passwd"/> & texto'),
+            cabecalho,
+            compactar=False,
+        )
+        assert pdf.startswith(b"%PDF-")
+        assert b"/Subtype /Image" in pdf
+        texto = _texto_do_pdf(pdf)
+        assert "Clube Teste" in texto
+        assert 'img src="/etc/passwd"/' in texto
+
+
+def test_ca19_pdf_com_escudo_corrompido_faz_fallback_seguro() -> None:
+    cabecalho = Cabecalho(
+        gerado_em=CABECALHO.gerado_em,
+        gerado_por="Ana",
+        nome="Clube Fallback",
+        escudo=b"nao-eh-uma-imagem-valida",
+        cor="cor-invalida",
+    )
+    pdf = escrever_pdf(_documento(), cabecalho, compactar=False)
+
+    assert pdf.startswith(b"%PDF-")
+    assert b"/Subtype /Image" not in pdf
+    assert "Clube Fallback" in _texto_do_pdf(pdf)
+
+
+def test_ca20_pdf_800_linhas_com_escudo_dentro_do_orcamento_adr019() -> None:
+    cabecalho = Cabecalho(
+        gerado_em=CABECALHO.gerado_em,
+        gerado_por="Ana",
+        nome="Clube Grande",
+        escudo=_escudo_bytes("PNG"),
+        cor="#1D4ED8",
+    )
+    inicio = time.monotonic()
+    pdf = escrever_pdf(_documento(linhas=800), cabecalho)
+    duracao = time.monotonic() - inicio
+
+    assert pdf.startswith(b"%PDF-")
+    assert duracao < 10.0
 
 
 # --- ZIP ---------------------------------------------------------------------------------------------------

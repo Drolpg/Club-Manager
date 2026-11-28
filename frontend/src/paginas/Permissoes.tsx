@@ -13,6 +13,7 @@ import {
 } from '../api/permissoes'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataEHora } from '../formatos'
+import { Tabela } from '../ui'
 import {
   ROTULO_DO_ALVO,
   SITUACAO_DO_USUARIO,
@@ -59,7 +60,8 @@ export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
         <button type="submit">Criar</button>
       </form>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      <table>
+      <Tabela>
+        <table>
         <thead>
           <tr>
             <th>Nome</th>
@@ -120,6 +122,7 @@ export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
           ))}
         </tbody>
       </table>
+      </Tabela>
     </Pagina>
   )
 }
@@ -245,7 +248,8 @@ export function Permissoes() {
 
         <section aria-labelledby="ativas">
           <h2 id="ativas">Concessões ativas</h2>
-          <table>
+          <Tabela>
+            <table>
             <thead>
               <tr>
                 <th>Permissão</th>
@@ -271,6 +275,7 @@ export function Permissoes() {
               ))}
             </tbody>
           </table>
+          </Tabela>
         </section>
         </>
       )}
@@ -424,7 +429,8 @@ export function UsuarioDetalhe() {
 
           <section aria-labelledby="historico">
             <h2 id="historico">Histórico</h2>
-            <table>
+            <Tabela>
+              <table>
               <thead>
                 <tr>
                   <th>Ação</th>
@@ -442,6 +448,7 @@ export function UsuarioDetalhe() {
                 ))}
               </tbody>
             </table>
+            </Tabela>
           </section>
         </>
       )}
