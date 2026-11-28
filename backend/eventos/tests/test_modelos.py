@@ -92,7 +92,12 @@ def test_evento_nao_guarda_valor() -> None:
 
 
 def test_editar_diz_se_a_data_mudou_e_zera_as_marcas_de_aviso() -> None:
-    evento = _evento()
+    meio_dia = timezone.localtime().replace(hour=12, minute=0, second=0, microsecond=0)
+    dados = DadosDoEvento(titulo="Amistoso", descricao="", local="Campo", inicio=meio_dia + timedelta(days=5))
+    evento = Evento.propor(
+        dados=dados, categoria=_categoria(), proponente_id=uuid.uuid7(), envolve_custo=False
+    )
+    evento.ligar_solicitacao_do_evento(uuid.uuid7())
     evento.marcar_aviso(EtapaDeAviso.NA_DATA, timezone.localdate())
 
     mesma_data = evento.inicio + timedelta(minutes=30)
@@ -102,7 +107,10 @@ def test_editar_diz_se_a_data_mudou_e_zera_as_marcas_de_aviso() -> None:
     )
     assert evento.aviso_na_data_em is not None
 
-    assert evento.editar(_dados(dias=9, titulo="Outro"), categoria=evento.categoria, envolve_custo=False)
+    outros_dados = DadosDoEvento(
+        titulo="Outro", descricao="", local="Campo", inicio=meio_dia + timedelta(days=9)
+    )
+    assert evento.editar(outros_dados, categoria=evento.categoria, envolve_custo=False)
     evento.refresh_from_db()
     assert evento.titulo == "Outro"
     assert evento.marcas_de_aviso()[EtapaDeAviso.NA_DATA] is None
