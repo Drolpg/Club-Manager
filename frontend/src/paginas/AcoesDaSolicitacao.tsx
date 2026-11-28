@@ -9,6 +9,7 @@ import {
 import { Alerta, Campo, Selecao } from '../componentes'
 import { financeiro, isConteudoGasto, type ConteudoGasto, type ReferenciasGastos } from '../api/financeiro'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
+import { Botao, Cartao, type VarianteDeBotao } from '../ui'
 import { ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
 
 const ROTULO: Record<Acao, string> = {
@@ -20,6 +21,17 @@ const ROTULO: Record<Acao, string> = {
   aprovar: 'Aprovar',
   contestar: 'Contestar',
   recusar: 'Recusar',
+}
+
+const VARIANTE_DA_ACAO: Record<Acao, VarianteDeBotao> = {
+  aprovar: 'primario',
+  recusar: 'perigo',
+  retirar: 'perigo',
+  cancelar: 'perigo',
+  contestar: 'secundario',
+  reenviar: 'secundario',
+  reabrir: 'secundario',
+  editar: 'secundario',
 }
 
 function AreaDeTexto({
@@ -246,7 +258,12 @@ function FormularioDaAcao({
       <>
         {ehGasto ? (
           <>
-            <Campo rotulo="Descrição geral" value={gastoDesc} aoMudar={definirGastoDesc} erros={campos.descricao} />
+            <Campo
+              rotulo="Descrição geral"
+              value={gastoDesc}
+              aoMudar={definirGastoDesc}
+              erros={campos.descricao}
+            />
             <Selecao rotulo="Categoria de saída" value={gastoCat} aoMudar={definirGastoCat}>
               <option value="">Escolha a categoria</option>
               {(refsGasto?.categorias_saida ?? []).map((c) => (
@@ -290,17 +307,24 @@ function FormularioDaAcao({
     camposDaAcao = <p>A solicitação sai da fila e volta à análise quando você a reenviar.</p>
   }
 
+  const varianteConfirmar: VarianteDeBotao =
+    VARIANTE_DA_ACAO[acao] === 'perigo' ? 'perigo' : 'primario'
+
   return (
     <form aria-label={ROTULO[acao]} onSubmit={(evento) => void confirmar(evento)}>
       <h3>{ROTULO[acao]}</h3>
       {camposDaAcao}
-      <Alerta>{erro instanceof ConteudoInvalido ? erro.message : erro ? mensagemDoErro(erro) : null}</Alerta>
-      <button type="submit" disabled={enviando}>
-        Confirmar
-      </button>
-      <button type="button" onClick={aoFechar}>
-        Fechar
-      </button>
+      <Alerta>
+        {erro instanceof ConteudoInvalido ? erro.message : erro ? mensagemDoErro(erro) : null}
+      </Alerta>
+      <div className="grupo-opcoes">
+        <Botao type="submit" variante={varianteConfirmar} disabled={enviando}>
+          Confirmar
+        </Botao>
+        <Botao type="button" variante="secundario" onClick={aoFechar}>
+          Fechar
+        </Botao>
+      </div>
     </form>
   )
 }
@@ -317,13 +341,19 @@ export function AcoesDaSolicitacao({
   if (detalhe.acoes.length === 0) return null
 
   return (
-    <section aria-label="Ações">
-      <h2>Ações</h2>
-      {detalhe.acoes.map((acao) => (
-        <button key={acao} type="button" onClick={() => definirAberta(acao)}>
-          {ROTULO[acao]}
-        </button>
-      ))}
+    <Cartao aria-label="Ações" titulo="Ações">
+      <div className="grupo-opcoes">
+        {detalhe.acoes.map((acao) => (
+          <Botao
+            key={acao}
+            type="button"
+            variante={VARIANTE_DA_ACAO[acao]}
+            onClick={() => definirAberta(acao)}
+          >
+            {ROTULO[acao]}
+          </Botao>
+        ))}
+      </div>
       {aberta && (
         <FormularioDaAcao
           key={aberta}
@@ -336,6 +366,6 @@ export function AcoesDaSolicitacao({
           }}
         />
       )}
-    </section>
+    </Cartao>
   )
 }

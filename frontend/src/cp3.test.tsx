@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -87,11 +87,12 @@ describe('CP3: Moldura, Sino e Acesso', () => {
 
     abrir('/')
     expect(await screen.findByText('Olá, Ana Admin')).toBeInTheDocument()
+    await waitFor(() => expect(disparar).not.toBeNull())
 
     act(() => {
       disparar?.()
     })
-    expect(screen.getByText('Mais módulos abaixo')).toBeInTheDocument()
+    expect(await screen.findByText('Mais módulos abaixo')).toBeInTheDocument()
   })
 
   it('usa botões do ds-ui na caixa do sino', async () => {

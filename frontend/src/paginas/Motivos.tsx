@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { aprovacoes, type Motivo, type TipoDeDecisao } from '../api/aprovacoes'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
+import { Botao, Cartao, EstadoVazio, SeloDeSituacao } from '../ui'
 
 type Executar = (acao: () => Promise<unknown>) => Promise<boolean>
 
@@ -16,38 +17,57 @@ function LinhaDoMotivo({ motivo, executar }: { motivo: Motivo; executar: Executa
 
   if (editando) {
     return (
-      <li>
+      <li className="lista-item-linha">
         <form aria-label={`Editar ${motivo.texto}`} onSubmit={(evento) => void salvar(evento)}>
           <Campo rotulo="Texto do motivo" value={texto} aoMudar={definirTexto} maxLength={200} />
-          <button type="submit">Salvar</button>
-          <button type="button" onClick={() => definirEditando(false)}>
-            Desistir
-          </button>
+          <div className="grupo-opcoes">
+            <Botao type="submit" variante="primario" tamanho="pequeno">
+              Salvar
+            </Botao>
+            <Botao type="button" tamanho="pequeno" onClick={() => definirEditando(false)}>
+              Desistir
+            </Botao>
+          </div>
         </form>
       </li>
     )
   }
   return (
-    <li>
-      <span>{motivo.texto}</span> {!motivo.ativo && <span className="selo">Inativo</span>}{' '}
-      <button
-        type="button"
-        onClick={() => {
-          definirTexto(motivo.texto)
-          definirEditando(true)
-        }}
-      >
-        Editar
-      </button>{' '}
-      {motivo.ativo ? (
-        <button type="button" onClick={() => void executar(() => aprovacoes.desativarMotivo(motivo.id))}>
-          Desativar
-        </button>
-      ) : (
-        <button type="button" onClick={() => void executar(() => aprovacoes.reativarMotivo(motivo.id))}>
-          Reativar
-        </button>
-      )}
+    <li className="lista-item-linha">
+      <div className="grupo-opcoes">
+        <span>{motivo.texto}</span>
+        {!motivo.ativo && <SeloDeSituacao tom="neutro">Inativo</SeloDeSituacao>}
+      </div>
+      <div className="grupo-opcoes">
+        <Botao
+          type="button"
+          tamanho="pequeno"
+          onClick={() => {
+            definirTexto(motivo.texto)
+            definirEditando(true)
+          }}
+        >
+          Editar
+        </Botao>
+        {motivo.ativo ? (
+          <Botao
+            type="button"
+            variante="perigo"
+            tamanho="pequeno"
+            onClick={() => void executar(() => aprovacoes.desativarMotivo(motivo.id))}
+          >
+            Desativar
+          </Botao>
+        ) : (
+          <Botao
+            type="button"
+            tamanho="pequeno"
+            onClick={() => void executar(() => aprovacoes.reativarMotivo(motivo.id))}
+          >
+            Reativar
+          </Botao>
+        )}
+      </div>
     </li>
   )
 }
@@ -92,40 +112,45 @@ export function MotivosDeDecisao() {
   const campos = errosPorCampo(erro)
   return (
     <Pagina titulo="Motivos de decisão">
-      <form aria-label="Cadastrar motivo" onSubmit={(evento) => void criar(evento)}>
-        <Selecao rotulo="Tipo de decisão" value={tipoNovo} aoMudar={definirTipoNovo}>
-          <option value="">Escolha o tipo</option>
-          {tipos.map((tipo) => (
-            <option key={tipo.codigo} value={tipo.codigo}>
-              {tipo.nome}
-            </option>
-          ))}
-        </Selecao>
-        <Campo
-          rotulo="Novo motivo"
-          value={textoNovo}
-          aoMudar={definirTextoNovo}
-          maxLength={200}
-          erros={campos.texto ?? campos.tipo_de_decisao}
-        />
-        <button type="submit">Criar</button>
-      </form>
+      <Cartao>
+        <form aria-label="Cadastrar motivo" onSubmit={(evento) => void criar(evento)}>
+          <Selecao rotulo="Tipo de decisão" value={tipoNovo} aoMudar={definirTipoNovo}>
+            <option value="">Escolha o tipo</option>
+            {tipos.map((tipo) => (
+              <option key={tipo.codigo} value={tipo.codigo}>
+                {tipo.nome}
+              </option>
+            ))}
+          </Selecao>
+          <Campo
+            rotulo="Novo motivo"
+            value={textoNovo}
+            aoMudar={definirTextoNovo}
+            maxLength={200}
+            erros={campos.texto ?? campos.tipo_de_decisao}
+          />
+          <div>
+            <Botao type="submit" variante="primario">
+              Criar
+            </Botao>
+          </div>
+        </form>
+      </Cartao>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {tipos.map((tipo) => {
         const doTipo = motivos.filter((m) => m.tipo_de_decisao === tipo.codigo)
         return (
-          <section key={tipo.codigo} aria-label={tipo.nome}>
-            <h2>{tipo.nome}</h2>
+          <Cartao key={tipo.codigo} aria-label={tipo.nome} titulo={tipo.nome}>
             {doTipo.length === 0 ? (
-              <p>Nenhum motivo cadastrado.</p>
+              <EstadoVazio>Nenhum motivo cadastrado.</EstadoVazio>
             ) : (
-              <ul>
+              <ul className="lista-limpa">
                 {doTipo.map((motivo) => (
                   <LinhaDoMotivo key={`${motivo.id}-${motivo.texto}`} motivo={motivo} executar={executar} />
                 ))}
               </ul>
             )}
-          </section>
+          </Cartao>
         )
       })}
     </Pagina>

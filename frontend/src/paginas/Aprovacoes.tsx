@@ -13,16 +13,49 @@ import { financeiro, isConteudoGasto, type VisaoDoCaixa } from '../api/financeir
 import { AcoesDaSolicitacao } from './AcoesDaSolicitacao'
 import { CartoesDoCaixa, DetalhesConteudoGasto } from './apoioSaidas'
 import { dataEHora, reais } from '../formatos'
-import { Tabela } from '../ui'
 import {
   DECISAO_DA_SOLICITACAO,
   SITUACAO_DA_SOLICITACAO,
   mensagemDoErro,
   rotuloDaAcaoNaSolicitacao,
 } from '../mensagens'
+import {
+  BarraDeFiltros,
+  Botao,
+  CabecalhoDaTabela,
+  Cartao,
+  CelulaDaTabela,
+  ColunaDaTabela,
+  CorpoDaTabela,
+  EstadoVazio,
+  LinhaDaTabela,
+  ListaDeDetalhes,
+  SeloDeSituacao,
+  Tabela,
+  TabelaDados,
+} from '../ui'
+
+type TomDeSituacao = 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca'
 
 function quando(texto: string): string {
   return dataEHora.format(new Date(texto))
+}
+
+function tomDaSituacao(situacao: string): TomDeSituacao {
+  switch (situacao) {
+    case 'APROVADA':
+      return 'ok'
+    case 'EM_ANALISE':
+      return 'marca'
+    case 'CONTESTADA':
+      return 'aviso'
+    case 'RECUSADA':
+    case 'CANCELADA':
+    case 'RETIRADA':
+      return 'erro'
+    default:
+      return 'neutro'
+  }
 }
 
 function LinkDaSolicitacao({ item }: { item: ItemDaLista }) {
@@ -80,9 +113,11 @@ export function ListaDeSolicitacoes() {
     }
   }
 
+  const ativos = (filtros.tipo ? 1 : 0) + (filtros.situacao ? 1 : 0) + (filtros.minhas ? 1 : 0)
+
   return (
     <Pagina titulo="Solicitações">
-      <form aria-label="Filtros" onSubmit={(evento) => evento.preventDefault()}>
+      <BarraDeFiltros ativos={ativos}>
         <Selecao rotulo="Tipo" value={filtros.tipo} aoMudar={(tipo) => definirFiltros({ ...filtros, tipo })}>
           <option value="">Todos</option>
           {tipos.map((tipo) => (
@@ -103,7 +138,7 @@ export function ListaDeSolicitacoes() {
             </option>
           ))}
         </Selecao>
-        <label>
+        <label className="opcao">
           <input
             type="checkbox"
             checked={filtros.minhas}
@@ -111,43 +146,53 @@ export function ListaDeSolicitacoes() {
           />
           Só as minhas
         </label>
-      </form>
+      </BarraDeFiltros>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {carregada && itens.length === 0 && <p>Nenhuma solicitação encontrada.</p>}
+      {carregada && itens.length === 0 && <EstadoVazio>Nenhuma solicitação encontrada.</EstadoVazio>}
       {itens.length > 0 && (
         <Tabela>
-          <table>
-            <thead>
-              <tr>
-                <th>Solicitação</th>
-                <th>Tipo</th>
-                <th>Situação</th>
-                <th>Valor</th>
-                <th>Solicitante</th>
-                <th>Atualizada em</th>
-              </tr>
-            </thead>
-            <tbody>
+          <TabelaDados aria-label="Solicitações">
+            <CabecalhoDaTabela>
+              <LinhaDaTabela>
+                <ColunaDaTabela>Solicitação</ColunaDaTabela>
+                <ColunaDaTabela>Tipo</ColunaDaTabela>
+                <ColunaDaTabela>Situação</ColunaDaTabela>
+                <ColunaDaTabela className="col-valor">Valor</ColunaDaTabela>
+                <ColunaDaTabela>Solicitante</ColunaDaTabela>
+                <ColunaDaTabela>Atualizada em</ColunaDaTabela>
+              </LinhaDaTabela>
+            </CabecalhoDaTabela>
+            <CorpoDaTabela>
               {itens.map((item) => (
-                <tr key={item.id}>
-                  <td>
+                <LinhaDaTabela key={item.id}>
+                  <CelulaDaTabela rotulo="Solicitação" principal>
                     <LinkDaSolicitacao item={item} />
-                  </td>
-                  <td>{item.tipo_nome}</td>
-                  <td>{SITUACAO_DA_SOLICITACAO[item.situacao] ?? item.situacao}</td>
-                  <td>{reais(item.valor)}</td>
-                  <td>{item.solicitante.nome}</td>
-                  <td>{quando(item.atualizada_em)}</td>
-                </tr>
+                  </CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Tipo">{item.tipo_nome}</CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Situação">
+                    <SeloDeSituacao tom={tomDaSituacao(item.situacao)}>
+                      {SITUACAO_DA_SOLICITACAO[item.situacao] ?? item.situacao}
+                    </SeloDeSituacao>
+                  </CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Valor" className="col-valor">
+                    {reais(item.valor)}
+                  </CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Solicitante">{item.solicitante.nome}</CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Atualizada em" className="col-data">
+                    {quando(item.atualizada_em)}
+                  </CelulaDaTabela>
+                </LinhaDaTabela>
               ))}
-            </tbody>
-          </table>
+            </CorpoDaTabela>
+          </TabelaDados>
         </Tabela>
       )}
       {temMais && (
-        <button type="button" onClick={() => void carregarMais()}>
-          Carregar mais
-        </button>
+        <div>
+          <Botao type="button" onClick={() => void carregarMais()}>
+            Carregar mais
+          </Botao>
+        </div>
       )}
     </Pagina>
   )
@@ -163,35 +208,49 @@ export function FilaDePendencias() {
   }, [])
 
   return (
-    <Pagina titulo="Fila de pendências">
+    <Pagina
+      titulo="Fila de pendências"
+      subtitulo="Solicitações aguardando sua decisão, da mais antiga para a mais recente."
+      acoes={
+        itens !== null ? (
+          <SeloDeSituacao tom={itens.length > 0 ? 'aviso' : 'neutro'}>
+            {itens.length} em análise
+          </SeloDeSituacao>
+        ) : undefined
+      }
+    >
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {itens?.length === 0 && <p>Nada para decidir agora.</p>}
+      {itens?.length === 0 && <EstadoVazio>Nada para decidir agora.</EstadoVazio>}
       {itens && itens.length > 0 && (
         <Tabela>
-          <table>
-            <thead>
-              <tr>
-                <th>Solicitação</th>
-                <th>Tipo</th>
-                <th>Solicitante</th>
-                <th>Valor</th>
-                <th>Aguardando desde</th>
-              </tr>
-            </thead>
-            <tbody>
+          <TabelaDados aria-label="Fila de pendências">
+            <CabecalhoDaTabela>
+              <LinhaDaTabela>
+                <ColunaDaTabela>Solicitação</ColunaDaTabela>
+                <ColunaDaTabela>Tipo</ColunaDaTabela>
+                <ColunaDaTabela>Solicitante</ColunaDaTabela>
+                <ColunaDaTabela className="col-valor">Valor</ColunaDaTabela>
+                <ColunaDaTabela>Aguardando desde</ColunaDaTabela>
+              </LinhaDaTabela>
+            </CabecalhoDaTabela>
+            <CorpoDaTabela>
               {itens.map((item) => (
-                <tr key={item.id}>
-                  <td>
+                <LinhaDaTabela key={item.id}>
+                  <CelulaDaTabela rotulo="Solicitação" principal>
                     <LinkDaSolicitacao item={item} />
-                  </td>
-                  <td>{item.tipo_nome}</td>
-                  <td>{item.solicitante.nome}</td>
-                  <td>{reais(item.valor)}</td>
-                  <td>{quando(item.aguardando_desde)}</td>
-                </tr>
+                  </CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Tipo">{item.tipo_nome}</CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Solicitante">{item.solicitante.nome}</CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Valor" className="col-valor">
+                    {reais(item.valor)}
+                  </CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Aguardando desde" className="col-data">
+                    {quando(item.aguardando_desde)}
+                  </CelulaDaTabela>
+                </LinhaDaTabela>
               ))}
-            </tbody>
-          </table>
+            </CorpoDaTabela>
+          </TabelaDados>
         </Tabela>
       )}
     </Pagina>
@@ -262,28 +321,19 @@ function VersaoDaSolicitacao({
   tipo: string
 }) {
   return (
-    <section aria-label={`Versão ${versao.numero}`}>
-      <h3>
-        Versão {versao.numero}: {versao.resumo}
-      </h3>
-      <dl>
-        {temValor && (
-          <>
-            <dt>Valor</dt>
-            <dd>{reais(versao.valor)}</dd>
-          </>
-        )}
-        <dt>Autor</dt>
-        <dd>{versao.autor.nome}</dd>
-        <dt>Criada em</dt>
-        <dd>{quando(versao.criada_em)}</dd>
-        {versao.justificativa && (
-          <>
-            <dt>Justificativa</dt>
-            <dd>{versao.justificativa}</dd>
-          </>
-        )}
-      </dl>
+    <Cartao aria-label={`Versão ${versao.numero}`} titulo={`Versão ${versao.numero}: ${versao.resumo}`}>
+      <ListaDeDetalhes
+        itens={[
+          { rotulo: 'Valor', valor: reais(versao.valor), oculto: !temValor },
+          { rotulo: 'Autor', valor: versao.autor.nome },
+          { rotulo: 'Criada em', valor: quando(versao.criada_em) },
+          {
+            rotulo: 'Justificativa',
+            valor: versao.justificativa,
+            oculto: !versao.justificativa,
+          },
+        ]}
+      />
       <h4>Conteúdo</h4>
       {tipo === 'financeiro.gasto' && isConteudoGasto(versao.conteudo) ? (
         <DetalhesConteudoGasto conteudo={versao.conteudo} />
@@ -291,23 +341,25 @@ function VersaoDaSolicitacao({
         <Conteudo valor={versao.conteudo} />
       )}
       <DecisaoDaVersao versao={versao} />
-    </section>
+    </Cartao>
   )
 }
 
 function Historico({ registros }: { registros: RegistroDoHistorico[] }) {
   return (
-    <section aria-label="Histórico">
-      <h2>Histórico</h2>
-      <ul>
+    <Cartao aria-label="Histórico" titulo="Histórico">
+      <ul className="lista-limpa">
         {registros.map((registro) => (
-          <li key={`${registro.acao}-${registro.criado_em}`}>
-            {rotuloDaAcaoNaSolicitacao(registro.acao)} — {registro.ator?.nome ?? 'Sistema'}
-            {registro.justificativa && `: ${registro.justificativa}`} ({quando(registro.criado_em)})
+          <li key={`${registro.acao}-${registro.criado_em}`} className="lista-item-linha">
+            <span>
+              {rotuloDaAcaoNaSolicitacao(registro.acao)} — {registro.ator?.nome ?? 'Sistema'}
+              {registro.justificativa && `: ${registro.justificativa}`}
+            </span>
+            <span className="lista-item-meta">{quando(registro.criado_em)}</span>
           </li>
         ))}
       </ul>
-    </section>
+    </Cartao>
   )
 }
 
@@ -354,14 +406,23 @@ export function DetalheDeSolicitacao() {
 
   const atual = detalhe.versoes.find((v) => v.numero === detalhe.numero_da_versao_atual)
   return (
-    <Pagina titulo={atual?.resumo ?? 'Solicitação'}>
-      <Link to="/solicitacoes">Voltar às solicitações</Link>
-      <p>{detalhe.tipo_nome}</p>
-      <p>
-        Situação: <strong>{SITUACAO_DA_SOLICITACAO[detalhe.situacao] ?? detalhe.situacao}</strong>
-      </p>
-      <p>Solicitante: {detalhe.solicitante.nome}</p>
-      {detalhe.aprovador_indicado && <p>Aprovador indicado: {detalhe.aprovador_indicado.nome}</p>}
+    <Pagina
+      titulo={atual?.resumo ?? 'Solicitação'}
+      acoes={<Link to="/solicitacoes">Voltar às solicitações</Link>}
+    >
+      <Cartao>
+        <p>{detalhe.tipo_nome}</p>
+        <p>
+          Situação:{' '}
+          <SeloDeSituacao tom={tomDaSituacao(detalhe.situacao)}>
+            {SITUACAO_DA_SOLICITACAO[detalhe.situacao] ?? detalhe.situacao}
+          </SeloDeSituacao>
+        </p>
+        <p>Solicitante: {detalhe.solicitante.nome}</p>
+        {detalhe.aprovador_indicado && (
+          <p>Aprovador indicado: {detalhe.aprovador_indicado.nome}</p>
+        )}
+      </Cartao>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {caixa && detalhe.tipo === 'financeiro.gasto' && detalhe.situacao === 'EM_ANALISE' && (
         <CartoesDoCaixa caixa={caixa} />
