@@ -11,6 +11,7 @@ import {
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais } from '../formatos'
 import { ESTADO_DO_LANCAMENTO, TIPO_DE_LANCAMENTO, mensagemDoErro } from '../mensagens'
+import { Tabela } from '../ui'
 
 /** O valor com o sinal na frente do "R$": o estorno chega como "-100.00". */
 function valorComSinal(valor: string): string {
@@ -128,7 +129,8 @@ export function Lancamentos() {
 
       {carregada && !itens.length && !erro && <p>Nenhum lançamento com esses filtros.</p>}
       {itens.length > 0 && (
-        <table aria-label="Lançamentos">
+        <Tabela>
+          <table aria-label="Lançamentos">
           <thead>
             <tr>
               <th>Data</th>
@@ -164,6 +166,7 @@ export function Lancamentos() {
             ))}
           </tbody>
         </table>
+        </Tabela>
       )}
       {temMais && (
         <button type="button" onClick={carregarMais}>

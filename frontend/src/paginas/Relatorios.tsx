@@ -9,6 +9,7 @@ import {
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta, dataEHora } from '../formatos'
 import { SITUACAO_DO_PEDIDO_DE_RELATORIO, errosPorCampo, mensagemDoErro } from '../mensagens'
+import { Tabela } from '../ui'
 
 /** Enquanto há pedido na fila ou gerando, a lista é consultada de novo neste intervalo. */
 export const INTERVALO_DOS_PEDIDOS_MS = 3000
@@ -198,7 +199,8 @@ export function Relatorios() {
       <h2>Meus relatórios</h2>
       {!pedidos.length && <p>Você ainda não pediu nenhum relatório.</p>}
       {pedidos.length > 0 && (
-        <table aria-label="Meus relatórios">
+        <Tabela>
+          <table aria-label="Meus relatórios">
           <thead>
             <tr>
               <th>Relatório</th>
@@ -240,6 +242,7 @@ export function Relatorios() {
             ))}
           </tbody>
         </table>
+        </Tabela>
       )}
       {temMais && (
         <button type="button" onClick={carregarMais}>

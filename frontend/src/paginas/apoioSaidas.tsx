@@ -1,6 +1,7 @@
 import { urlCotacao, type ConteudoGasto, type EstornoResumo, type VisaoDoCaixa } from '../api/financeiro'
 import { Campo } from '../componentes'
 import { dataEHora, reais, somarCentavos } from '../formatos'
+import { Tabela } from '../ui'
 
 export interface ItemEditavel {
   chave: number
@@ -69,7 +70,8 @@ export function DetalhesConteudoGasto({ conteudo }: { conteudo: ConteudoGasto })
           </>
         )}
       </dl>
-      <table>
+      <Tabela>
+        <table>
         <thead>
           <tr>
             <th>Item</th>
@@ -93,6 +95,7 @@ export function DetalhesConteudoGasto({ conteudo }: { conteudo: ConteudoGasto })
           </tr>
         </tfoot>
       </table>
+      </Tabela>
     </div>
   )
 }

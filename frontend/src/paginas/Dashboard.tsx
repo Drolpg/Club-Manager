@@ -9,6 +9,7 @@ import {
 } from '../api/relatorios'
 import { Alerta, Pagina } from '../componentes'
 import { dataCurta, dataEHora, reais } from '../formatos'
+import { useMarcaOpcional } from '../marca'
 import { mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
 import { useMinhasDaMoldura } from '../useMinhas'
@@ -16,7 +17,7 @@ import { useMinhasDaMoldura } from '../useMinhas'
 /** O cargo, os setores e as permissões de quem está logado (CA-26 do M3). A API só devolve os dele. */
 function MinhasPermissoes({ detalhe }: { detalhe: DetalheDoUsuario }) {
   return (
-    <section aria-label="Meu acesso">
+    <section aria-label="Meu acesso" className="ds-cartao">
       <p>Cargo: {detalhe.cargo?.nome}</p>
       <p>Setores: {detalhe.setores.length ? detalhe.setores.map((s) => s.nome).join(', ') : 'nenhum'}</p>
       <h2>Minhas permissões</h2>
@@ -68,7 +69,7 @@ function contagem(quantidade: number, singular: string, plural: string): string 
 
 function MinhasCobrancas({ minhas }: { minhas: MinhasCobrancasDoPainel }) {
   return (
-    <section aria-label="Minhas cobranças">
+    <section aria-label="Minhas cobranças" className="ds-cartao">
       <h2>Minhas cobranças</h2>
       <p>
         {minhas.em_aberto.quantidade} em aberto ({reais(minhas.em_aberto.total)}),{' '}
@@ -110,7 +111,7 @@ function PainelCompleto({ painel, aoMudarMes }: PropsDoPainel) {
         </select>
       </label>
 
-      <section aria-label="Números do mês" className="painel-cartoes">
+      <section aria-label="Números do mês" className="painel-cartoes ds-cartao">
         <h2>{rotuloDoMes(painel.mes)}</h2>
         <dl>
           <dt>Entradas</dt>
@@ -129,7 +130,7 @@ function PainelCompleto({ painel, aoMudarMes }: PropsDoPainel) {
         <Link to={`/lancamentos?de=${limites.de}&ate=${limites.ate}`}>Ver os lançamentos do mês</Link>
       </section>
 
-      <section aria-label={`Hoje, ${dataCurta(hoje.data)}`} className="painel-cartoes">
+      <section aria-label={`Hoje, ${dataCurta(hoje.data)}`} className="painel-cartoes ds-cartao">
         <h2>Hoje, {dataCurta(hoje.data)}</h2>
         <dl>
           <dt>Comprometido</dt>
@@ -172,7 +173,7 @@ function PainelCompleto({ painel, aoMudarMes }: PropsDoPainel) {
         </dl>
       </section>
 
-      <section aria-label="Próximos eventos">
+      <section aria-label="Próximos eventos" className="ds-cartao">
         <h2>Próximos eventos</h2>
         {painel.proximos_eventos.length ? (
           <ul>
@@ -188,7 +189,7 @@ function PainelCompleto({ painel, aoMudarMes }: PropsDoPainel) {
         )}
       </section>
 
-      <section aria-label="Últimos comunicados">
+      <section aria-label="Últimos comunicados" className="ds-cartao">
         <h2>Últimos comunicados</h2>
         {painel.ultimos_comunicados.length ? (
           <ul>
@@ -235,13 +236,15 @@ function usePainel(mes: string | undefined) {
  */
 export function Dashboard() {
   const { usuario } = useSessao()
+  const contextoMarca = useMarcaOpcional()
   const { detalhe, erro: erroMinhas } = useMinhasDaMoldura()
   const [mes, definirMes] = useState<string | undefined>(undefined)
   const { painel, erro } = usePainel(mes)
   if (!usuario) return null
+  const titulo = contextoMarca?.marca.nome_do_clube || 'Club Manager'
 
   return (
-    <Pagina titulo="Club Manager">
+    <Pagina titulo={titulo}>
       {!usuario.tem_cargo && !usuario.admin && (
         <p>Seu cadastro está concluído e aguarda a classificação pelo administrador do clube.</p>
       )}

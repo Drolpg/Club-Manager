@@ -13,6 +13,7 @@ import { financeiro, isConteudoGasto, type VisaoDoCaixa } from '../api/financeir
 import { AcoesDaSolicitacao } from './AcoesDaSolicitacao'
 import { CartoesDoCaixa, DetalhesConteudoGasto } from './apoioSaidas'
 import { dataEHora, reais } from '../formatos'
+import { Tabela } from '../ui'
 import {
   DECISAO_DA_SOLICITACAO,
   SITUACAO_DA_SOLICITACAO,
@@ -114,32 +115,34 @@ export function ListaDeSolicitacoes() {
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {carregada && itens.length === 0 && <p>Nenhuma solicitação encontrada.</p>}
       {itens.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Solicitação</th>
-              <th>Tipo</th>
-              <th>Situação</th>
-              <th>Valor</th>
-              <th>Solicitante</th>
-              <th>Atualizada em</th>
-            </tr>
-          </thead>
-          <tbody>
-            {itens.map((item) => (
-              <tr key={item.id}>
-                <td>
-                  <LinkDaSolicitacao item={item} />
-                </td>
-                <td>{item.tipo_nome}</td>
-                <td>{SITUACAO_DA_SOLICITACAO[item.situacao] ?? item.situacao}</td>
-                <td>{reais(item.valor)}</td>
-                <td>{item.solicitante.nome}</td>
-                <td>{quando(item.atualizada_em)}</td>
+        <Tabela>
+          <table>
+            <thead>
+              <tr>
+                <th>Solicitação</th>
+                <th>Tipo</th>
+                <th>Situação</th>
+                <th>Valor</th>
+                <th>Solicitante</th>
+                <th>Atualizada em</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {itens.map((item) => (
+                <tr key={item.id}>
+                  <td>
+                    <LinkDaSolicitacao item={item} />
+                  </td>
+                  <td>{item.tipo_nome}</td>
+                  <td>{SITUACAO_DA_SOLICITACAO[item.situacao] ?? item.situacao}</td>
+                  <td>{reais(item.valor)}</td>
+                  <td>{item.solicitante.nome}</td>
+                  <td>{quando(item.atualizada_em)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Tabela>
       )}
       {temMais && (
         <button type="button" onClick={() => void carregarMais()}>
@@ -164,30 +167,32 @@ export function FilaDePendencias() {
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {itens?.length === 0 && <p>Nada para decidir agora.</p>}
       {itens && itens.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Solicitação</th>
-              <th>Tipo</th>
-              <th>Solicitante</th>
-              <th>Valor</th>
-              <th>Aguardando desde</th>
-            </tr>
-          </thead>
-          <tbody>
-            {itens.map((item) => (
-              <tr key={item.id}>
-                <td>
-                  <LinkDaSolicitacao item={item} />
-                </td>
-                <td>{item.tipo_nome}</td>
-                <td>{item.solicitante.nome}</td>
-                <td>{reais(item.valor)}</td>
-                <td>{quando(item.aguardando_desde)}</td>
+        <Tabela>
+          <table>
+            <thead>
+              <tr>
+                <th>Solicitação</th>
+                <th>Tipo</th>
+                <th>Solicitante</th>
+                <th>Valor</th>
+                <th>Aguardando desde</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {itens.map((item) => (
+                <tr key={item.id}>
+                  <td>
+                    <LinkDaSolicitacao item={item} />
+                  </td>
+                  <td>{item.tipo_nome}</td>
+                  <td>{item.solicitante.nome}</td>
+                  <td>{reais(item.valor)}</td>
+                  <td>{quando(item.aguardando_desde)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Tabela>
       )}
     </Pagina>
   )

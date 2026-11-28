@@ -13,6 +13,7 @@ import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais } from '../formatos'
 import { SITUACAO_DA_COBRANCA, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
+import { Tabela } from '../ui'
 import { usePodeFinanceiro } from '../useFinanceiro'
 
 function FormularioAvulso({
@@ -292,32 +293,34 @@ export function Cobrancas() {
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {carregada && itens.length === 0 && <p>Nenhuma cobrança encontrada.</p>}
       {itens.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Descrição</th>
-              <th>Devedor</th>
-              <th>Categoria</th>
-              <th>Valor</th>
-              <th>Vencimento</th>
-              <th>Situação</th>
-            </tr>
-          </thead>
-          <tbody>
-            {itens.map((item) => (
-              <tr key={item.id}>
-                <td>
-                  <Link to={`/cobrancas/${item.id}`}>{item.descricao}</Link>
-                </td>
-                <td>{item.devedor.nome}</td>
-                <td>{item.categoria_nome}</td>
-                <td>{reais(item.valor)}</td>
-                <td>{dataCurta(item.vencimento)}</td>
-                <td>{SITUACAO_DA_COBRANCA[item.situacao] ?? item.situacao}</td>
+        <Tabela>
+          <table>
+            <thead>
+              <tr>
+                <th>Descrição</th>
+                <th>Devedor</th>
+                <th>Categoria</th>
+                <th>Valor</th>
+                <th>Vencimento</th>
+                <th>Situação</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {itens.map((item) => (
+                <tr key={item.id}>
+                  <td>
+                    <Link to={`/cobrancas/${item.id}`}>{item.descricao}</Link>
+                  </td>
+                  <td>{item.devedor.nome}</td>
+                  <td>{item.categoria_nome}</td>
+                  <td>{reais(item.valor)}</td>
+                  <td>{dataCurta(item.vencimento)}</td>
+                  <td>{SITUACAO_DA_COBRANCA[item.situacao] ?? item.situacao}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Tabela>
       )}
       {temMais && (
         <button type="button" onClick={() => void carregarMais()}>
