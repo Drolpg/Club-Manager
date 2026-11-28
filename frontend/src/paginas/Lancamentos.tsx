@@ -11,7 +11,45 @@ import {
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais } from '../formatos'
 import { ESTADO_DO_LANCAMENTO, TIPO_DE_LANCAMENTO, mensagemDoErro } from '../mensagens'
-import { Tabela } from '../ui'
+import {
+  BarraDeFiltros,
+  Botao,
+  CabecalhoDaTabela,
+  CelulaDaTabela,
+  ColunaDaTabela,
+  CorpoDaTabela,
+  EstadoVazio,
+  LinhaDaTabela,
+  SeloDeSituacao,
+  Tabela,
+  TabelaDados,
+} from '../ui'
+
+type TomDeSituacao = 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca'
+
+function tomDoEstado(estado: string): TomDeSituacao {
+  switch (estado) {
+    case 'PAGA':
+    case 'VALIDADA':
+    case 'LIQUIDADA':
+      return 'ok'
+    case 'EM_VALIDACAO':
+    case 'EM_CONFERENCIA':
+    case 'AGUARDANDO_ENVIO':
+    case 'AGUARDANDO_PRESTACAO':
+      return 'marca'
+    case 'ATRASADA':
+    case 'QUESTIONADA':
+      return 'aviso'
+    case 'CANCELADA':
+    case 'REJEITADA':
+    case 'ESTORNADO':
+    case 'ESTORNADA':
+      return 'erro'
+    default:
+      return 'neutro'
+  }
+}
 
 /** O valor com o sinal na frente do "R$": o estorno chega como "-100.00". */
 function valorComSinal(valor: string): string {
@@ -93,9 +131,17 @@ export function Lancamentos() {
   const mudar = (campo: keyof FiltrosLancamentos) => (valor: string) =>
     definirRascunho((atual) => ({ ...atual, [campo]: valor || undefined }))
 
+  const ativos = [
+    filtros.de,
+    filtros.ate,
+    filtros.tipo,
+    filtros.estado,
+    filtros.categoria_id,
+  ].filter(Boolean).length
+
   return (
     <Pagina titulo="Lançamentos">
-      <form onSubmit={filtrar} aria-label="Filtros">
+      <BarraDeFiltros ativos={ativos} aoEnviar={filtrar}>
         <Campo rotulo="De" type="date" value={rascunho.de ?? ''} aoMudar={mudar('de')} />
         <Campo rotulo="Até" type="date" value={rascunho.ate ?? ''} aoMudar={mudar('ate')} />
         <Selecao rotulo="Tipo" value={rascunho.tipo ?? ''} aoMudar={mudar('tipo')}>
@@ -122,56 +168,68 @@ export function Lancamentos() {
             </option>
           ))}
         </Selecao>
-        <button type="submit">Filtrar</button>
-      </form>
+        <Botao type="submit" variante="primario">
+          Filtrar
+        </Botao>
+      </BarraDeFiltros>
 
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
 
-      {carregada && !itens.length && !erro && <p>Nenhum lançamento com esses filtros.</p>}
+      {carregada && !itens.length && !erro && <EstadoVazio>Nenhum lançamento com esses filtros.</EstadoVazio>}
       {itens.length > 0 && (
         <Tabela>
-          <table aria-label="Lançamentos">
-          <thead>
-            <tr>
-              <th>Data</th>
-              <th>Tipo</th>
-              <th>Descrição</th>
-              <th>Categoria</th>
-              <th>Contraparte</th>
-              <th>Valor</th>
-              <th>Estado</th>
-              <th>Realizado em</th>
-            </tr>
-          </thead>
-          <tbody>
-            {itens.map((item) => (
-              <tr key={`${item.tipo}-${item.id}`}>
-                <td>{dataCurta(item.data_referencia)}</td>
-                <td>
-                  {TIPO_DE_LANCAMENTO[item.tipo]}
-                  {item.subtipo === 'DEVOLUCAO' && ' (devolução)'}
-                </td>
-                <td>
-                  <Link to={destino(item)}>{item.descricao}</Link>
-                </td>
-                <td>{item.categoria.nome}</td>
-                <td>{item.contraparte}</td>
-                <td>
-                  {valorComSinal(item.valor)}
-                  {item.valor_realizado !== null && ` (realizado ${reais(item.valor_realizado)})`}
-                </td>
-                <td>{ESTADO_DO_LANCAMENTO[item.estado]}</td>
-                <td>{dataCurta(item.realizado_em)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+          <TabelaDados aria-label="Lançamentos">
+            <CabecalhoDaTabela>
+              <LinhaDaTabela>
+                <ColunaDaTabela>Data</ColunaDaTabela>
+                <ColunaDaTabela>Tipo</ColunaDaTabela>
+                <ColunaDaTabela>Descrição</ColunaDaTabela>
+                <ColunaDaTabela>Categoria</ColunaDaTabela>
+                <ColunaDaTabela>Contraparte</ColunaDaTabela>
+                <ColunaDaTabela className="col-valor">Valor</ColunaDaTabela>
+                <ColunaDaTabela>Estado</ColunaDaTabela>
+                <ColunaDaTabela>Realizado em</ColunaDaTabela>
+              </LinhaDaTabela>
+            </CabecalhoDaTabela>
+            <CorpoDaTabela>
+              {itens.map((item) => (
+                <LinhaDaTabela key={`${item.tipo}-${item.id}`}>
+                  <CelulaDaTabela rotulo="Data" className="col-data">
+                    {dataCurta(item.data_referencia)}
+                  </CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Tipo">
+                    {TIPO_DE_LANCAMENTO[item.tipo]}
+                    {item.subtipo === 'DEVOLUCAO' && ' (devolução)'}
+                  </CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Descrição" principal>
+                    <Link to={destino(item)}>{item.descricao}</Link>
+                  </CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Categoria">{item.categoria.nome}</CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Contraparte">{item.contraparte}</CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Valor" className="col-valor">
+                    {valorComSinal(item.valor)}
+                    {item.valor_realizado !== null && ` (realizado ${reais(item.valor_realizado)})`}
+                  </CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Estado">
+                    <SeloDeSituacao tom={tomDoEstado(item.estado)}>
+                      {ESTADO_DO_LANCAMENTO[item.estado]}
+                    </SeloDeSituacao>
+                  </CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Realizado em" className="col-data">
+                    {dataCurta(item.realizado_em)}
+                  </CelulaDaTabela>
+                </LinhaDaTabela>
+              ))}
+            </CorpoDaTabela>
+          </TabelaDados>
         </Tabela>
       )}
       {temMais && (
-        <button type="button" onClick={carregarMais}>
-          Carregar mais
-        </button>
+        <div>
+          <Botao type="button" onClick={carregarMais}>
+            Carregar mais
+          </Botao>
+        </div>
       )}
     </Pagina>
   )

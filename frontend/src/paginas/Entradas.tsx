@@ -14,6 +14,7 @@ import {
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais } from '../formatos'
 import { SITUACAO_DA_ENTRADA, errosPorCampo, mensagemDoErro } from '../mensagens'
+import { BarraDeFiltros, Botao, Cartao, EstadoVazio, SeloDeSituacao } from '../ui'
 import { useMotivosPorTipo, usePodeFinanceiro } from '../useFinanceiro'
 import { AreaDeTexto, SeletorDeMotivo } from './apoioFinanceiro'
 import { BlocoEstorno } from './apoioSaidas'
@@ -28,6 +29,20 @@ const ROTULO_DECISAO_ENTRADA: Record<AcaoEntrada, string> = {
   validar: 'Validar entrada',
   rejeitar: 'Rejeitar entrada',
   estornar: 'Estornar entrada',
+}
+
+function tomDaEntrada(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
+  switch (situacao) {
+    case 'VALIDADA':
+      return 'ok'
+    case 'EM_VALIDACAO':
+      return 'marca'
+    case 'REJEITADA':
+    case 'ESTORNADA':
+      return 'erro'
+    default:
+      return 'neutro'
+  }
 }
 
 function FormularioDecisaoEntrada({
@@ -64,6 +79,8 @@ function FormularioDecisaoEntrada({
     }
   }
 
+  const varianteConfirmar = acao === 'validar' ? 'primario' : 'perigo'
+
   return (
     <form aria-label={ROTULO_DECISAO_ENTRADA[acao]} onSubmit={(e) => void confirmar(e)}>
       <SeletorDeMotivo
@@ -79,10 +96,14 @@ function FormularioDecisaoEntrada({
         erros={acao === 'estornar' ? campos.justificativa : campos.texto}
       />
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      <button type="submit">Confirmar</button>
-      <button type="button" onClick={aoFechar}>
-        Fechar
-      </button>
+      <div className="grupo-opcoes">
+        <Botao type="submit" variante={varianteConfirmar}>
+          Confirmar
+        </Botao>
+        <Botao type="button" variante="secundario" onClick={aoFechar}>
+          Fechar
+        </Botao>
+      </div>
     </form>
   )
 }
@@ -171,16 +192,20 @@ export function Entradas() {
   }
 
   const campos = errosPorCampo(erro)
+  const ativos = [filtros.situacao, filtros.categoria_id, filtros.de, filtros.ate].filter(Boolean).length
+
   return (
     <Pagina titulo="Entradas sem devedor">
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {resumo && (
-        <p>
-          Total validado: {reais(resumo.total)} ({resumo.quantidade})
-        </p>
+        <Cartao>
+          <p>
+            Total validado: {reais(resumo.total)} ({resumo.quantidade})
+          </p>
+        </Cartao>
       )}
 
-      <form aria-label="Filtrar entradas" onSubmit={(e) => e.preventDefault()}>
+      <BarraDeFiltros rotulo="Filtrar entradas" ativos={ativos}>
         <Selecao
           rotulo="Situação"
           value={filtros.situacao ?? ''}
@@ -207,110 +232,143 @@ export function Entradas() {
             </option>
           ))}
         </Selecao>
-      </form>
+      </BarraDeFiltros>
 
-      <ul>
-        {itens.map((item) => (
-          <li key={item.id}>
-            <div>
-              <strong>{item.origem}</strong> — {item.categoria_nome} — {reais(item.valor)} em{' '}
-              {dataCurta(item.data)} ({SITUACAO_DA_ENTRADA[item.situacao] ?? item.situacao})
-            </div>
-            {item.evidencia_texto && <p>{item.evidencia_texto}</p>}
-            {item.comprovante_disponivel && (
-              <p>
-                <a
-                  href={urlComprovanteEntrada(item.id)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Abrir comprovante
-                </a>
-              </p>
-            )}
-            {item.acoes.includes('validar') && (
-              <button
-                type="button"
-                onClick={() => definirDecidindo({ id: item.id, acao: 'validar' })}
-              >
-                Validar
-              </button>
-            )}{' '}
-            {item.acoes.includes('rejeitar') && (
-              <button
-                type="button"
-                onClick={() => definirDecidindo({ id: item.id, acao: 'rejeitar' })}
-              >
-                Rejeitar
-              </button>
-            )}{' '}
-            {item.acoes.includes('estornar') && (
-              <button
-                type="button"
-                onClick={() => definirDecidindo({ id: item.id, acao: 'estornar' })}
-              >
-                Estornar
-              </button>
-            )}
-            {item.saida_id && (
-              <p>
-                Devolução vinculada à <Link to={`/saidas/${item.saida_id}`}>saída</Link>
-              </p>
-            )}
-            {item.estorno && <BlocoEstorno estorno={item.estorno} />}
-            {decidindo?.id === item.id && (
-              <FormularioDecisaoEntrada
-                key={`${item.id}-${decidindo.acao}`}
-                entradaId={item.id}
-                acao={decidindo.acao}
-                aoFechar={() => definirDecidindo(null)}
-                aoConcluir={() => {
-                  definirDecidindo(null)
-                  definirRecarga((r) => r + 1)
-                }}
-              />
-            )}
-          </li>
-        ))}
-      </ul>
+      {itens.length === 0 ? (
+        <EstadoVazio>Nenhuma entrada encontrada.</EstadoVazio>
+      ) : (
+        <ul className="lista-limpa">
+          {itens.map((item) => (
+            <li key={item.id} className="ds-cartao">
+              <div className="lista-item-linha">
+                <div>
+                  <strong>{item.origem}</strong> — {item.categoria_nome} — {reais(item.valor)} em{' '}
+                  {dataCurta(item.data)}
+                </div>
+                <SeloDeSituacao tom={tomDaEntrada(item.situacao)}>
+                  {SITUACAO_DA_ENTRADA[item.situacao] ?? item.situacao}
+                </SeloDeSituacao>
+              </div>
+              {item.evidencia_texto && <p>{item.evidencia_texto}</p>}
+              {item.comprovante_disponivel && (
+                <p>
+                  <a
+                    href={urlComprovanteEntrada(item.id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Abrir comprovante
+                  </a>
+                </p>
+              )}
+              {(item.acoes.length > 0) && (
+                <div className="grupo-opcoes">
+                  {item.acoes.includes('validar') && (
+                    <Botao
+                      type="button"
+                      variante="primario"
+                      tamanho="pequeno"
+                      onClick={() => definirDecidindo({ id: item.id, acao: 'validar' })}
+                    >
+                      Validar
+                    </Botao>
+                  )}
+                  {item.acoes.includes('rejeitar') && (
+                    <Botao
+                      type="button"
+                      variante="perigo"
+                      tamanho="pequeno"
+                      onClick={() => definirDecidindo({ id: item.id, acao: 'rejeitar' })}
+                    >
+                      Rejeitar
+                    </Botao>
+                  )}
+                  {item.acoes.includes('estornar') && (
+                    <Botao
+                      type="button"
+                      variante="perigo"
+                      tamanho="pequeno"
+                      onClick={() => definirDecidindo({ id: item.id, acao: 'estornar' })}
+                    >
+                      Estornar
+                    </Botao>
+                  )}
+                </div>
+              )}
+              {item.saida_id && (
+                <p>
+                  Devolução vinculada à <Link to={`/saidas/${item.saida_id}`}>saída</Link>
+                </p>
+              )}
+              {item.estorno && <BlocoEstorno estorno={item.estorno} />}
+              {decidindo?.id === item.id && (
+                <FormularioDecisaoEntrada
+                  key={`${item.id}-${decidindo.acao}`}
+                  entradaId={item.id}
+                  acao={decidindo.acao}
+                  aoFechar={() => definirDecidindo(null)}
+                  aoConcluir={() => {
+                    definirDecidindo(null)
+                    definirRecarga((r) => r + 1)
+                  }}
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {temMais && (
-        <button type="button" onClick={() => void carregarMais()}>
-          Carregar mais
-        </button>
+        <div>
+          <Botao type="button" onClick={() => void carregarMais()}>
+            Carregar mais
+          </Botao>
+        </div>
       )}
 
       {podeRegistrar && (
-        <form aria-label="Registrar entrada" onSubmit={(e) => void registrar(e)}>
-          <h3>Registrar entrada</h3>
-          <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId}>
-            <option value="">Escolha a categoria</option>
-            {categorias.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nome}
-              </option>
-            ))}
-          </Selecao>
-          <Campo rotulo="Valor (R$)" inputMode="decimal" value={valor} aoMudar={definirValor} erros={campos.valor} />
-          <Campo rotulo="Data" type="date" value={data} aoMudar={definirData} erros={campos.data} />
-          <Campo rotulo="Origem" value={origem} aoMudar={definirOrigem} erros={campos.origem} />
-          <Campo
-            rotulo="Evidência em texto"
-            value={evidencia}
-            aoMudar={definirEvidencia}
-            erros={campos.evidencia_texto}
-          />
-          <div className="campo">
-            <label htmlFor={fileId}>Comprovante (opcional)</label>
-            <input
-              id={fileId}
-              type="file"
-              accept=".pdf,.png,.jpg,.jpeg,.webp"
-              onChange={(e) => definirComprovante(e.target.files?.[0] ?? null)}
+        <Cartao>
+          <form aria-label="Registrar entrada" onSubmit={(e) => void registrar(e)}>
+            <h3>Registrar entrada</h3>
+            <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId}>
+              <option value="">Escolha a categoria</option>
+              {categorias.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nome}
+                </option>
+              ))}
+            </Selecao>
+            <Campo
+              rotulo="Valor (R$)"
+              inputMode="decimal"
+              value={valor}
+              aoMudar={definirValor}
+              erros={campos.valor}
             />
-          </div>
-          <button type="submit">Registrar entrada</button>
-        </form>
+            <Campo rotulo="Data" type="date" value={data} aoMudar={definirData} erros={campos.data} />
+            <Campo rotulo="Origem" value={origem} aoMudar={definirOrigem} erros={campos.origem} />
+            <Campo
+              rotulo="Evidência em texto"
+              value={evidencia}
+              aoMudar={definirEvidencia}
+              erros={campos.evidencia_texto}
+            />
+            <div className="campo">
+              <label htmlFor={fileId}>Comprovante (opcional)</label>
+              <input
+                id={fileId}
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.webp"
+                onChange={(e) => definirComprovante(e.target.files?.[0] ?? null)}
+              />
+            </div>
+            <div>
+              <Botao type="submit" variante="primario">
+                Registrar entrada
+              </Botao>
+            </div>
+          </form>
+        </Cartao>
       )}
     </Pagina>
   )

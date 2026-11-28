@@ -24,6 +24,7 @@ import {
   rotuloDaAcaoFinanceira,
 } from '../mensagens'
 import { useSessao } from '../sessao'
+import { Botao, Cartao, EstadoVazio, ListaDeDetalhes, SeloDeSituacao, type VarianteDeBotao } from '../ui'
 import { useMotivosPorTipo } from '../useFinanceiro'
 import { AreaDeTexto, SeletorDeMotivo } from './apoioFinanceiro'
 import { BlocoEstorno, ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
@@ -36,6 +37,32 @@ const ROTULO_ACAO_SAIDA: Record<AcaoSaida, string> = {
   pedir_complemento: 'Pedir complemento',
   liquidar: 'Liquidar',
   estornar: 'Estornar',
+}
+
+const VARIANTE_ACAO_SAIDA: Record<AcaoSaida, VarianteDeBotao> = {
+  prestar_contas: 'primario',
+  liquidar: 'primario',
+  devolver_prestacao: 'perigo',
+  estornar: 'perigo',
+  enviar_recurso: 'secundario',
+  devolver_sobra: 'secundario',
+  pedir_complemento: 'secundario',
+}
+
+function tomDaSaida(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
+  switch (situacao) {
+    case 'LIQUIDADA':
+      return 'ok'
+    case 'AGUARDANDO_ENVIO':
+    case 'AGUARDANDO_PRESTACAO':
+    case 'EM_CONFERENCIA':
+      return 'marca'
+    case 'CANCELADA':
+    case 'ESTORNADA':
+      return 'erro'
+    default:
+      return 'neutro'
+  }
 }
 
 function FormularioAcaoSaida({
@@ -205,7 +232,13 @@ function FormularioAcaoSaida({
             aoMudar={definirValor}
             erros={campos.valor}
           />
-          <Campo rotulo="Data (opcional)" type="date" value={data} aoMudar={definirData} erros={campos.data} />
+          <Campo
+            rotulo="Data (opcional)"
+            type="date"
+            value={data}
+            aoMudar={definirData}
+            erros={campos.data}
+          />
           <AreaDeTexto
             rotulo="Evidência em texto"
             valor={descricao}
@@ -252,12 +285,18 @@ function FormularioAcaoSaida({
             ? mensagemDoErro(erro)
             : null}
       </Alerta>
-      <button type="submit" disabled={enviando}>
-        Confirmar
-      </button>
-      <button type="button" onClick={aoFechar}>
-        Fechar
-      </button>
+      <div className="grupo-opcoes">
+        <Botao
+          type="submit"
+          variante={VARIANTE_ACAO_SAIDA[acao] === 'perigo' ? 'perigo' : 'primario'}
+          disabled={enviando}
+        >
+          Confirmar
+        </Botao>
+        <Botao type="button" variante="secundario" onClick={aoFechar}>
+          Fechar
+        </Botao>
+      </div>
     </form>
   )
 }
@@ -318,61 +357,71 @@ export function DetalheDaSaida() {
     usuario?.id === detalhe.solicitante.id
 
   return (
-    <Pagina titulo={detalhe.descricao}>
-      <Link to="/saidas">Voltar às saídas</Link>
+    <Pagina titulo={detalhe.descricao} acoes={<Link to="/saidas">Voltar às saídas</Link>}>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
 
-      <dl>
-        <dt>Situação</dt>
-        <dd>
-          {SITUACAO_DA_SAIDA[detalhe.situacao] ?? detalhe.situacao}
-          {detalhe.em_atraso && ' (Em atraso)'}
-        </dd>
-        <dt>Solicitante</dt>
-        <dd>{detalhe.solicitante.nome}</dd>
-        <dt>Categoria</dt>
-        <dd>{detalhe.categoria_nome}</dd>
-        <dt>Setor</dt>
-        <dd>{detalhe.setor_nome}</dd>
-        <dt>Valor aprovado total</dt>
-        <dd>{reais(detalhe.valor_aprovado_total)}</dd>
-        <dt>Total enviado</dt>
-        <dd>{reais(detalhe.total_enviado)}</dd>
-        <dt>Total gasto informado</dt>
-        <dd>{reais(detalhe.total_gasto)}</dd>
-        <dt>Devoluções validadas</dt>
-        <dd>{reais(detalhe.total_devolvido_validado)}</dd>
-        <dt>Valor não reembolsado</dt>
-        <dd>{reais(detalhe.valor_nao_reembolsado)}</dd>
-        <dt>Solicitação</dt>
-        <dd>
-          <Link to={`/solicitacoes/${detalhe.solicitacao_id}`}>Ver solicitação no motor</Link>
-        </dd>
-        {detalhe.cotacao?.disponivel && (
-          <>
-            <dt>Cotação</dt>
-            <dd>
-              <a href={urlCotacao(detalhe.cotacao.id)} target="_blank" rel="noopener noreferrer">
-                Abrir cotação ({detalhe.cotacao.nome})
-              </a>
-            </dd>
-          </>
-        )}
-      </dl>
+      <Cartao>
+        <ListaDeDetalhes
+          itens={[
+            {
+              rotulo: 'Situação',
+              valor: (
+                <div className="grupo-opcoes">
+                  <SeloDeSituacao tom={tomDaSaida(detalhe.situacao)}>
+                    {SITUACAO_DA_SAIDA[detalhe.situacao] ?? detalhe.situacao}
+                  </SeloDeSituacao>
+                  {detalhe.em_atraso && <SeloDeSituacao tom="aviso">(Em atraso)</SeloDeSituacao>}
+                </div>
+              ),
+            },
+            { rotulo: 'Solicitante', valor: detalhe.solicitante.nome },
+            { rotulo: 'Categoria', valor: detalhe.categoria_nome },
+            { rotulo: 'Setor', valor: detalhe.setor_nome },
+            { rotulo: 'Valor aprovado total', valor: reais(detalhe.valor_aprovado_total) },
+            { rotulo: 'Total enviado', valor: reais(detalhe.total_enviado) },
+            { rotulo: 'Total gasto informado', valor: reais(detalhe.total_gasto) },
+            { rotulo: 'Devoluções validadas', valor: reais(detalhe.total_devolvido_validado) },
+            { rotulo: 'Valor não reembolsado', valor: reais(detalhe.valor_nao_reembolsado) },
+            {
+              rotulo: 'Solicitação',
+              valor: <Link to={`/solicitacoes/${detalhe.solicitacao_id}`}>Ver solicitação no motor</Link>,
+            },
+            {
+              rotulo: 'Cotação',
+              valor: detalhe.cotacao?.disponivel ? (
+                <a href={urlCotacao(detalhe.cotacao.id)} target="_blank" rel="noopener noreferrer">
+                  Abrir cotação ({detalhe.cotacao.nome})
+                </a>
+              ) : null,
+              oculto: !detalhe.cotacao?.disponivel,
+            },
+          ]}
+        />
+      </Cartao>
 
       {(detalhe.acoes.length > 0 || podeCancelarPreEnvio) && (
-        <section aria-label="Ações da saída">
-          <h2>Ações</h2>
-          {detalhe.acoes.map((acao) => (
-            <button key={acao} type="button" onClick={() => definirAcaoAberta(acao)}>
-              {ROTULO_ACAO_SAIDA[acao]}
-            </button>
-          ))}{' '}
-          {podeCancelarPreEnvio && (
-            <button type="button" onClick={() => definirCancelandoPreEnvio(true)}>
-              Cancelar solicitação
-            </button>
-          )}
+        <Cartao aria-label="Ações da saída" titulo="Ações">
+          <div className="grupo-opcoes">
+            {detalhe.acoes.map((acao) => (
+              <Botao
+                key={acao}
+                type="button"
+                variante={VARIANTE_ACAO_SAIDA[acao]}
+                onClick={() => definirAcaoAberta(acao)}
+              >
+                {ROTULO_ACAO_SAIDA[acao]}
+              </Botao>
+            ))}
+            {podeCancelarPreEnvio && (
+              <Botao
+                type="button"
+                variante="perigo"
+                onClick={() => definirCancelandoPreEnvio(true)}
+              >
+                Cancelar solicitação
+              </Botao>
+            )}
+          </div>
           {acaoAberta && (
             <FormularioAcaoSaida
               key={acaoAberta}
@@ -393,124 +442,128 @@ export function DetalheDaSaida() {
                 valor={motivoCancelamento}
                 aoMudar={definirMotivoCancelamento}
               />
-              <button type="submit">Confirmar</button>
-              <button type="button" onClick={() => definirCancelandoPreEnvio(false)}>
-                Fechar
-              </button>
+              <div className="grupo-opcoes">
+                <Botao type="submit" variante="perigo">
+                  Confirmar
+                </Botao>
+                <Botao type="button" variante="secundario" onClick={() => definirCancelandoPreEnvio(false)}>
+                  Fechar
+                </Botao>
+              </div>
             </form>
           )}
-        </section>
+        </Cartao>
       )}
 
       {detalhe.estorno && <BlocoEstorno estorno={detalhe.estorno} />}
 
-      <section aria-label="Envios realizados">
-        <h2>Envios realizados</h2>
+      <Cartao aria-label="Envios realizados" titulo="Envios realizados">
         {detalhe.envios.length === 0 ? (
-          <p>Nenhum envio registrado.</p>
+          <EstadoVazio>Nenhum envio registrado.</EstadoVazio>
         ) : (
-          <ul>
+          <ul className="lista-limpa">
             {detalhe.envios.map((e) => (
-              <li key={e.id}>
-                {reais(e.valor)} por {e.enviado_por.nome} em {dataEHora.format(new Date(e.enviado_em))}
+              <li key={e.id} className="lista-item-linha">
+                <span>
+                  {reais(e.valor)} por {e.enviado_por.nome} em {dataEHora.format(new Date(e.enviado_em))}
+                </span>
                 {e.comprovante_disponivel && (
-                  <>
-                    {' '}
-                    <a
-                      href={urlComprovanteEnvioSaida(detalhe.id, e.id)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Comprovante do envio ({e.comprovante_nome})
-                    </a>
-                  </>
+                  <a
+                    href={urlComprovanteEnvioSaida(detalhe.id, e.id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Comprovante do envio ({e.comprovante_nome})
+                  </a>
                 )}
               </li>
             ))}
           </ul>
         )}
-      </section>
+      </Cartao>
 
-      <section aria-label="Prestações de contas">
-        <h2>Prestações de contas</h2>
+      <Cartao aria-label="Prestações de contas" titulo="Prestações de contas">
         {detalhe.prestacoes.length === 0 ? (
-          <p>Nenhuma prestação registrada.</p>
+          <EstadoVazio>Nenhuma prestação registrada.</EstadoVazio>
         ) : (
-          <ul>
+          <ul className="lista-limpa">
             {detalhe.prestacoes.map((p) => (
-              <li key={p.id}>
-                {reais(p.valor)} — {SITUACAO_DA_PRESTACAO[p.situacao] ?? p.situacao} — {p.descricao}
+              <li key={p.id} className="lista-item-linha">
+                <div>
+                  <span>
+                    {reais(p.valor)} — {SITUACAO_DA_PRESTACAO[p.situacao] ?? p.situacao} — {p.descricao}
+                  </span>
+                  {p.motivo_devolucao_texto && (
+                    <p className="lista-item-meta">
+                      Devolvida: {p.motivo_devolucao_texto} {p.texto_devolucao}
+                    </p>
+                  )}
+                </div>
                 {p.comprovante_disponivel && (
-                  <>
-                    {' '}
-                    <a
-                      href={urlComprovantePrestacaoSaida(detalhe.id, p.id)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Comprovante da prestação ({p.comprovante_nome})
-                    </a>
-                  </>
-                )}
-                {p.motivo_devolucao_texto && (
-                  <p>
-                    Devolvida: {p.motivo_devolucao_texto} {p.texto_devolucao}
-                  </p>
+                  <a
+                    href={urlComprovantePrestacaoSaida(detalhe.id, p.id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Comprovante da prestação ({p.comprovante_nome})
+                  </a>
                 )}
               </li>
             ))}
           </ul>
         )}
-      </section>
+      </Cartao>
 
       {detalhe.devolucoes.length > 0 && (
-        <section aria-label="Devoluções vinculadas">
-          <h2>Devoluções vinculadas</h2>
-          <ul>
+        <Cartao aria-label="Devoluções vinculadas" titulo="Devoluções vinculadas">
+          <ul className="lista-limpa">
             {detalhe.devolucoes.map((d) => (
-              <li key={d.id}>
-                {reais(d.valor)} em {dataCurta(d.data)} — {SITUACAO_DA_ENTRADA[d.situacao] ?? d.situacao}
-                {d.comprovante_disponivel && (
-                  <>
-                    {' '}
+              <li key={d.id} className="lista-item-linha">
+                <span>
+                  {reais(d.valor)} em {dataCurta(d.data)} — {SITUACAO_DA_ENTRADA[d.situacao] ?? d.situacao}
+                </span>
+                <div className="grupo-opcoes">
+                  {d.comprovante_disponivel && (
                     <a href={urlComprovanteEntrada(d.id)} target="_blank" rel="noopener noreferrer">
                       Abrir comprovante
                     </a>
-                  </>
-                )}{' '}
-                {d.situacao === 'EM_VALIDACAO' && <Link to="/entradas">Validar nas entradas</Link>}
+                  )}
+                  {d.situacao === 'EM_VALIDACAO' && <Link to="/entradas">Validar nas entradas</Link>}
+                </div>
               </li>
             ))}
           </ul>
-        </section>
+        </Cartao>
       )}
 
       {detalhe.complementos.length > 0 && (
-        <section aria-label="Complementos">
-          <h2>Complementos solicitados</h2>
-          <ul>
+        <Cartao aria-label="Complementos" titulo="Complementos solicitados">
+          <ul className="lista-limpa">
             {detalhe.complementos.map((c) => (
-              <li key={c.id}>
-                {reais(c.valor)} — {SITUACAO_DO_COMPLEMENTO[c.situacao] ?? c.situacao} (
-                <Link to={`/solicitacoes/${c.solicitacao_id}`}>Ver solicitação</Link>)
+              <li key={c.id} className="lista-item-linha">
+                <span>
+                  {reais(c.valor)} — {SITUACAO_DO_COMPLEMENTO[c.situacao] ?? c.situacao}
+                </span>
+                <Link to={`/solicitacoes/${c.solicitacao_id}`}>Ver solicitação</Link>
               </li>
             ))}
           </ul>
-        </section>
+        </Cartao>
       )}
 
-      <section aria-label="Histórico">
-        <h2>Histórico</h2>
-        <ul>
+      <Cartao aria-label="Histórico" titulo="Histórico">
+        <ul className="lista-limpa">
           {historico.map((h) => (
-            <li key={`${h.acao}-${h.criado_em}`}>
-              {rotuloDaAcaoFinanceira(h.acao)} — {h.ator?.nome ?? 'Sistema'}{' '}
-              {h.justificativa ? `: ${h.justificativa} ` : ''}(
-              {dataEHora.format(new Date(h.criado_em))})
+            <li key={`${h.acao}-${h.criado_em}`} className="lista-item-linha">
+              <span>
+                {rotuloDaAcaoFinanceira(h.acao)} — {h.ator?.nome ?? 'Sistema'}{' '}
+                {h.justificativa ? `: ${h.justificativa} ` : ''}
+              </span>
+              <span className="lista-item-meta">({dataEHora.format(new Date(h.criado_em))})</span>
             </li>
           ))}
         </ul>
-      </section>
+      </Cartao>
     </Pagina>
   )
 }

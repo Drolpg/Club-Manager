@@ -11,6 +11,7 @@ import { Alerta, Campo, Selecao } from '../componentes'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useMotivosPorTipo } from '../useFinanceiro'
 import { AreaDeTexto, SeletorDeMotivo } from './apoioFinanceiro'
+import { Botao, Cartao, type VarianteDeBotao } from '../ui'
 
 const ROTULO_ACAO: Record<AcaoCobranca, string> = {
   registrar_pagamento: 'Registrar pagamento',
@@ -25,6 +26,21 @@ const ROTULO_ACAO: Record<AcaoCobranca, string> = {
   renegociar: 'Renegociar',
   manter_divida: 'Manter dívida',
   estornar: 'Estornar',
+}
+
+const VARIANTE_DA_ACAO: Record<AcaoCobranca, VarianteDeBotao> = {
+  registrar_pagamento: 'primario',
+  validar_pagamento: 'primario',
+  rejeitar_pagamento: 'perigo',
+  cancelar: 'perigo',
+  estornar: 'perigo',
+  questionar: 'secundario',
+  decidir_questionamento: 'secundario',
+  isentar: 'secundario',
+  justificar_divida: 'secundario',
+  perdoar: 'secundario',
+  renegociar: 'secundario',
+  manter_divida: 'secundario',
 }
 
 interface ParcelaForm {
@@ -221,15 +237,16 @@ function FormularioAcao({
               />
             </div>
           ))}
-          <button
+          <Botao
             type="button"
+            tamanho="pequeno"
             onClick={() => {
               definirParcelas((atuais) => [...atuais, { id: proxId, valor: '', vencimento: '' }])
               definirProxId((n) => n + 1)
             }}
           >
             Adicionar parcela
-          </button>
+          </Botao>
         </div>
       )}
 
@@ -253,12 +270,18 @@ function FormularioAcao({
             ? mensagemDoErro(erro)
             : null}
       </Alerta>
-      <button type="submit" disabled={enviando}>
-        Confirmar
-      </button>
-      <button type="button" onClick={aoFechar}>
-        Fechar
-      </button>
+      <div className="grupo-opcoes">
+        <Botao
+          type="submit"
+          variante={VARIANTE_DA_ACAO[acao] === 'perigo' ? 'perigo' : 'primario'}
+          disabled={enviando}
+        >
+          Confirmar
+        </Botao>
+        <Botao type="button" variante="secundario" onClick={aoFechar}>
+          Fechar
+        </Botao>
+      </div>
     </form>
   )
 }
@@ -275,13 +298,19 @@ export function AcoesDaCobranca({
   if (detalhe.acoes.length === 0) return null
 
   return (
-    <section aria-label="Ações da cobrança">
-      <h2>Ações</h2>
-      {detalhe.acoes.map((acao) => (
-        <button key={acao} type="button" onClick={() => definirAberta(acao)}>
-          {ROTULO_ACAO[acao]}
-        </button>
-      ))}
+    <Cartao aria-label="Ações da cobrança" titulo="Ações">
+      <div className="grupo-opcoes">
+        {detalhe.acoes.map((acao) => (
+          <Botao
+            key={acao}
+            type="button"
+            variante={VARIANTE_DA_ACAO[acao]}
+            onClick={() => definirAberta(acao)}
+          >
+            {ROTULO_ACAO[acao]}
+          </Botao>
+        ))}
+      </div>
       {aberta && (
         <FormularioAcao
           key={aberta}
@@ -294,6 +323,6 @@ export function AcoesDaCobranca({
           }}
         />
       )}
-    </section>
+    </Cartao>
   )
 }
