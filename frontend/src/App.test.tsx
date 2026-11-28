@@ -368,3 +368,34 @@ describe('Google', () => {
     })
   })
 })
+
+describe('Tela de entrada', () => {
+  it('exibe os textos do catálogo em /entrar e oculta "ou" sem Google configurado', async () => {
+    simularApi({
+      'GET /acesso/sessao/': erro(401, 'NAO_AUTENTICADO'),
+      ...SEM_GOOGLE,
+    })
+
+    abrir('/entrar')
+
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
+    expect(
+      screen.getByText('Governança financeira, aprovações e calendário da diretoria.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Acesso restrito a diretores convidados')).toBeInTheDocument()
+    expect(screen.getByText('Use seu nome de usuário ou e-mail cadastrado.')).toBeInTheDocument()
+    expect(screen.queryByText('ou')).not.toBeInTheDocument()
+  })
+
+  it('exibe o divisor "ou" em /entrar quando google_client_id está presente', async () => {
+    simularApi({
+      'GET /acesso/sessao/': erro(401, 'NAO_AUTENTICADO'),
+      'GET /acesso/configuracao/': { google_client_id: 'google-client-teste' },
+    })
+
+    abrir('/entrar')
+
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
+    expect(screen.getByText('ou')).toBeInTheDocument()
+  })
+})

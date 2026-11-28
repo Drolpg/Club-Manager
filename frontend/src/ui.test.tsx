@@ -21,7 +21,7 @@ import {
   TabelaDados,
 } from './ui'
 
-describe('Componentes do Design System (M11b)', () => {
+describe('Componentes do Design System', () => {
   it('BarraDeFiltros permanece aberta no jsdom e formata singular e plural no resumo', () => {
     const aoEnviar = vi.fn((e: { preventDefault: () => void }) => e.preventDefault())
     const { rerender } = render(

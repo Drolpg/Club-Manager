@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -146,5 +146,52 @@ describe('Componentes do Design System (src/ui)', () => {
 
     await user.keyboard('{Escape}')
     expect(aoFechar).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Pista de rolagem da navegação', () => {
+  it('não falha em jsdom sem ResizeObserver e exibe a pista quando há rolagem simulada', async () => {
+    simularApi({
+      'GET /acesso/sessao/': { usuario: ADMIN },
+      ...SEM_GOOGLE,
+      ...RESUMO,
+    })
+
+    const { unmount } = abrir('/')
+    expect(await screen.findByText('Olá, Ana Admin')).toBeInTheDocument()
+    expect(screen.queryByText('Mais módulos abaixo')).not.toBeInTheDocument()
+    unmount()
+
+    let disparar: (() => void) | null = null
+    class ObservadorFalso {
+      private callback: ResizeObserverCallback
+      constructor(callback: ResizeObserverCallback) {
+        this.callback = callback
+      }
+      observe(alvo: Element) {
+        Object.defineProperty(alvo, 'scrollHeight', { configurable: true, value: 600 })
+        Object.defineProperty(alvo, 'clientHeight', { configurable: true, value: 300 })
+        Object.defineProperty(alvo, 'scrollTop', { configurable: true, value: 0 })
+        disparar = () => this.callback([], this as unknown as ResizeObserver)
+      }
+      unobserve() {}
+      disconnect() {}
+    }
+    vi.stubGlobal('ResizeObserver', ObservadorFalso)
+
+    simularApi({
+      'GET /acesso/sessao/': { usuario: ADMIN },
+      ...SEM_GOOGLE,
+      ...RESUMO,
+    })
+
+    abrir('/')
+    expect(await screen.findByText('Olá, Ana Admin')).toBeInTheDocument()
+    await waitFor(() => expect(disparar).not.toBeNull())
+
+    act(() => {
+      disparar?.()
+    })
+    expect(await screen.findByText('Mais módulos abaixo')).toBeInTheDocument()
   })
 })

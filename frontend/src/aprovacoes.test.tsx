@@ -686,3 +686,113 @@ describe('motivos de decisão (CA-29 a CA-31)', () => {
     expect(screen.queryByRole('heading', { name: 'Motivos de decisão' })).not.toBeInTheDocument()
   })
 })
+
+describe('Apresentação e variantes de ação nas aprovações', () => {
+  it('exibe subtítulo, selo de contagem e tabela responsiva na Fila de pendências', async () => {
+    simularApi({
+      ...COM_CARGO,
+      'GET /aprovacoes/fila/': [
+        {
+          id: 's-1',
+          tipo: 'teste.pedido',
+          tipo_nome: 'Pedido de teste',
+          situacao: 'EM_ANALISE',
+          solicitante: { id: 'u-1', nome: 'Bia Diretora' },
+          resumo: 'Compra de redes',
+          valor: '250.00',
+          numero_da_versao_atual: 1,
+          aguardando_desde: '2026-11-10T09:00:00-03:00',
+          criada_em: '2026-11-10T09:00:00-03:00',
+          atualizada_em: '2026-11-10T09:00:00-03:00',
+        },
+      ],
+    })
+
+    abrir('/fila')
+
+    expect(
+      await screen.findByText(
+        'Solicitações aguardando sua decisão, da mais antiga para a mais recente.',
+      ),
+    ).toBeInTheDocument()
+    expect(await screen.findByText(/1 em análise/)).toBeInTheDocument()
+    const celula = screen.getByRole('cell', { name: 'Compra de redes' })
+    expect(celula).toHaveAttribute('data-label', 'Solicitação')
+    expect(celula).toHaveAttribute('data-principal', 'true')
+  })
+
+  it('atualiza contagem de BarraDeFiltros em /solicitacoes', async () => {
+    simularApi({
+      ...COM_CARGO,
+      'GET /aprovacoes/tipos/': [{ codigo: 'teste.pedido', nome: 'Pedido de teste', tem_valor: true }],
+      'GET /aprovacoes/solicitacoes/?limite=20': { itens: [], tem_mais: false },
+      'GET /aprovacoes/solicitacoes/?limite=20&situacao=APROVADA': { itens: [], tem_mais: false },
+      'GET /aprovacoes/solicitacoes/?limite=20&situacao=APROVADA&minhas=1': {
+        itens: [],
+        tem_mais: false,
+      },
+    })
+    const user = userEvent.setup()
+
+    abrir('/solicitacoes')
+
+    expect(await screen.findByText('Nenhuma solicitação encontrada.')).toBeInTheDocument()
+    expect(screen.getByText('Filtros')).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Situação'), 'APROVADA')
+    expect(screen.getByText('Filtros (1 ativo)')).toBeInTheDocument()
+
+    await user.click(screen.getByLabelText('Só as minhas'))
+    expect(screen.getByText('Filtros (2 ativos)')).toBeInTheDocument()
+  })
+
+  it('aplica variantes aprovadas e variante do Confirmar em AcoesDaSolicitacao', async () => {
+    simularApi({
+      ...COM_CARGO,
+      'GET /aprovacoes/solicitacoes/s-10/': {
+        id: 's-10',
+        tipo: 'teste.pedido',
+        tipo_nome: 'Pedido de teste',
+        situacao: 'EM_ANALISE',
+        tem_valor: true,
+        solicitante: { id: 'u-1', nome: 'Bia Diretora' },
+        aprovador_indicado: null,
+        numero_da_versao_atual: 1,
+        versoes: [
+          {
+            numero: 1,
+            resumo: 'Compra teste',
+            valor: '100.00',
+            autor: { id: 'u-1', nome: 'Bia Diretora' },
+            criada_em: '2026-11-10T09:00:00-03:00',
+            justificativa: '',
+            conteudo: {},
+            decisao: null,
+          },
+        ],
+        acoes: ['aprovar', 'contestar', 'recusar', 'retirar', 'cancelar'],
+      },
+      'GET /aprovacoes/solicitacoes/s-10/historico/': [],
+      'GET /aprovacoes/motivos/?tipo_de_decisao=solicitacao.aprovar': [],
+      'GET /aprovacoes/motivos/?tipo_de_decisao=solicitacao.recusar': [],
+    })
+    const user = userEvent.setup()
+
+    abrir('/solicitacoes/s-10')
+
+    expect(await screen.findByRole('button', { name: 'Aprovar' })).toHaveClass('ds-botao--primario')
+    expect(screen.getByRole('button', { name: 'Contestar' })).toHaveClass('ds-botao--secundario')
+    expect(screen.getByRole('button', { name: 'Recusar' })).toHaveClass('ds-botao--perigo')
+    expect(screen.getByRole('button', { name: 'Retirar' })).toHaveClass('ds-botao--perigo')
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveClass('ds-botao--perigo')
+
+    await user.click(screen.getByRole('button', { name: 'Recusar' }))
+    const formRecusar = screen.getByRole('form', { name: 'Recusar' })
+    expect(within(formRecusar).getByRole('button', { name: 'Confirmar' })).toHaveClass('ds-botao--perigo')
+    expect(within(formRecusar).getByRole('button', { name: 'Fechar' })).toHaveClass('ds-botao--secundario')
+
+    await user.click(screen.getByRole('button', { name: 'Aprovar' }))
+    const formAprovar = screen.getByRole('form', { name: 'Aprovar' })
+    expect(within(formAprovar).getByRole('button', { name: 'Confirmar' })).toHaveClass('ds-botao--primario')
+  })
+})
