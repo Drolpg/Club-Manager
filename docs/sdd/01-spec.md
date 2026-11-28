@@ -223,10 +223,10 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 
 | ID | Requisito | Status |
 | --- | --- | --- |
-| RF-112 | Quem tem a permissão cadastra o escudo e as cores base do clube | Aprovado |
-| RF-113 | O sistema aplica a marca em toda a interface e oferece opções de tema derivadas das cores base | Aprovado |
-| RF-114 | Quem tem a permissão substitui os ícones e símbolos padrão | Aprovado |
-| RF-115 | A API entrega a configuração de marca ao site, e os PDFs levam o escudo e as cores | Aprovado |
+| RF-112 | Quem tem a permissão cadastra o escudo e as cores base do clube | Implementado |
+| RF-113 | O sistema aplica a marca em toda a interface e oferece opções de tema derivadas das cores base | Implementado |
+| RF-114 | Quem tem a permissão substitui os ícones e símbolos padrão | Implementado |
+| RF-115 | A API entrega a configuração de marca ao site, e os PDFs levam o escudo e as cores | Implementado |
 
 ### Regras de negócio
 
