@@ -26,6 +26,7 @@ import { Feed } from './paginas/Feed'
 import { FormularioDeComunicado } from './paginas/FormularioDeComunicado'
 import { FormularioDeEvento } from './paginas/FormularioDeEvento'
 import { HistoricoDeEventos } from './paginas/HistoricoDeEventos'
+import { Marca } from './paginas/Marca'
 import { MinhasCobrancas } from './paginas/MinhasCobrancas'
 import { NovaSolicitacaoDeGasto } from './paginas/NovaSolicitacaoDeGasto'
 import { Perfil } from './paginas/Perfil'
@@ -35,7 +36,7 @@ import { RecorrenciasESuspensoes } from './paginas/RecorrenciasESuspensoes'
 import { Saidas } from './paginas/Saidas'
 import { ProvedorDeMarca } from './marca'
 import { ProvedorDeSessao, useSessao } from './sessao'
-import { CONVITES_GERENCIAR, temPermissao, useMinhas } from './useMinhas'
+import { CONVITES_GERENCIAR, MARCA_GERENCIAR, temPermissao, useMinhas } from './useMinhas'
 
 // O site só decide o que mostrar. Quem pode o quê é sempre conferido pela API (RNF-01).
 function Protegida({ soAdmin = false, children }: { soAdmin?: boolean; children: ReactNode }) {
@@ -53,6 +54,16 @@ function ProtegidaDeConvites({ children }: { children: ReactNode }) {
   if (usuario === undefined || carregando) return <p className="pagina">Carregando…</p>
   if (usuario === null) return <Navigate to="/entrar" replace />
   if (!usuario.admin && !temPermissao(detalhe, CONVITES_GERENCIAR)) return <Navigate to="/" replace />
+  return children
+}
+
+// A identidade visual é do admin e de quem tem `marca.gerenciar`. A API confere de novo em cada chamada.
+function ProtegidaDeMarca({ children }: { children: ReactNode }) {
+  const { usuario } = useSessao()
+  const { detalhe, carregando } = useMinhas(!!usuario && !usuario.admin)
+  if (usuario === undefined || carregando) return <p className="pagina">Carregando…</p>
+  if (usuario === null) return <Navigate to="/entrar" replace />
+  if (!usuario.admin && !temPermissao(detalhe, MARCA_GERENCIAR)) return <Navigate to="/" replace />
   return children
 }
 
@@ -394,6 +405,14 @@ function App() {
               <Protegida soAdmin>
                 <CategoriasDeEvento />
               </Protegida>
+            }
+          />
+          <Route
+            path="/admin/marca"
+            element={
+              <ProtegidaDeMarca>
+                <Marca />
+              </ProtegidaDeMarca>
             }
           />
         </Route>
