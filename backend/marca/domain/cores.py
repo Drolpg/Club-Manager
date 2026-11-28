@@ -66,10 +66,11 @@ _BASES_DE_TEMA: dict[str, dict[str, str]] = {
         "--superficie": "#FFFFFF",
         "--superficie-sutil": "#F1F5F9",
         "--borda": "#CBD5E1",
+        "--borda-campo": "#7D8DA1",
         "--texto": "#0F172A",
         "--texto-suave": "#475569",
-        "--ok": "#15803D",
-        "--aviso": "#B45309",
+        "--ok": "#146C34",
+        "--aviso": "#9A4206",
         "--erro": "#B91C1C",
     },
     "escuro": {
@@ -77,6 +78,7 @@ _BASES_DE_TEMA: dict[str, dict[str, str]] = {
         "--superficie": "#111827",
         "--superficie-sutil": "#1E293B",
         "--borda": "#334155",
+        "--borda-campo": "#64748B",
         "--texto": "#F8FAFC",
         "--texto-suave": "#CBD5E1",
         "--ok": "#4ADE80",
@@ -88,11 +90,12 @@ _BASES_DE_TEMA: dict[str, dict[str, str]] = {
         "--superficie": "#FFFFFF",
         "--superficie-sutil": "#E4E4E7",
         "--borda": "#D4D4D8",
+        "--borda-campo": "#7B7B85",
         "--texto": "#18181B",
         "--texto-suave": "#52525B",
-        "--ok": "#15803D",
-        "--aviso": "#B45309",
-        "--erro": "#B91C1C",
+        "--ok": "#126330",
+        "--aviso": "#8C3B05",
+        "--erro": "#A91919",
     },
 }
 
@@ -251,6 +254,40 @@ def _derivar_hover(primaria: str, texto_sobre: str, superficie_clara: bool) -> s
     return primaria
 
 
+def _calibrar_texto_destaque(cor_primaria: str, superficies: tuple[str, ...], texto_fallback: str) -> str:
+    """Ajusta a luminância da primária para atingir `>= 4.5:1` sobre todas as superfícies."""
+    if all(razao_de_contraste(cor_primaria, sup) >= CONTRASTE_MINIMO_AA for sup in superficies):
+        return cor_primaria
+
+    h, lum, sat = _hex_para_hls(cor_primaria)
+    superficie_clara = luminancia_relativa(superficies[0]) > 0.5
+    baixo, alto = (0.0, lum) if superficie_clara else (lum, 1.0)
+    melhor: str | None = None
+
+    for _ in range(32):
+        meio = (baixo + alto) / 2.0
+        candidata = _hls_para_hex(h, meio, sat)
+        passou = all(razao_de_contraste(candidata, sup) >= CONTRASTE_MINIMO_AA for sup in superficies)
+        if superficie_clara:
+            if passou:
+                melhor = candidata
+                baixo = meio
+            else:
+                alto = meio
+        elif passou:
+            melhor = candidata
+            alto = meio
+        else:
+            baixo = meio
+
+    if melhor is not None:
+        return melhor
+    extremo = _hls_para_hex(h, 0.0 if superficie_clara else 1.0, sat)
+    if all(razao_de_contraste(extremo, sup) >= CONTRASTE_MINIMO_AA for sup in superficies):
+        return extremo
+    return texto_fallback
+
+
 def derivar_temas(primaria: str, secundaria: str, acento: str) -> TemasDerivados:
     """Deriva os tokens de `claro`, `escuro` e `neutro` garantindo WCAG AA (`>= 4.5:1`)."""
     p_orig = normalizar_hex(primaria)
@@ -301,6 +338,7 @@ def derivar_temas(primaria: str, secundaria: str, acento: str) -> TemasDerivados
         cor_a, txt_a = calibradas["acento"]
         peso_destaque = 0.10 if nome_tema == "claro" else (0.08 if nome_tema == "neutro" else 0.15)
 
+        sup_destaque = _misturar_hex(superficie, cor_p, peso_destaque)
         base["--marca-primaria"] = cor_p
         base["--marca-primaria-hover"] = _derivar_hover(cor_p, txt_p, superficie_clara)
         base["--texto-sobre-primaria"] = txt_p
@@ -308,7 +346,13 @@ def derivar_temas(primaria: str, secundaria: str, acento: str) -> TemasDerivados
         base["--texto-sobre-secundaria"] = txt_s
         base["--marca-acento"] = cor_a
         base["--texto-sobre-acento"] = txt_a
-        base["--marca-superficie-destaque"] = _misturar_hex(superficie, cor_p, peso_destaque)
+        base["--marca-superficie-destaque"] = sup_destaque
+        base["--texto-sobre-erro"] = _escolher_texto_sobre(base["--erro"])
+        base["--marca-texto-destaque"] = _calibrar_texto_destaque(
+            cor_p,
+            (superficie, base["--superficie-sutil"], sup_destaque),
+            base["--texto"],
+        )
 
         temas[nome_tema] = base
 
