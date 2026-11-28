@@ -33,6 +33,7 @@ import { Relatorios } from './paginas/Relatorios'
 import { Preferencias } from './paginas/Preferencias'
 import { RecorrenciasESuspensoes } from './paginas/RecorrenciasESuspensoes'
 import { Saidas } from './paginas/Saidas'
+import { ProvedorDeMarca } from './marca'
 import { ProvedorDeSessao, useSessao } from './sessao'
 import { CONVITES_GERENCIAR, temPermissao, useMinhas } from './useMinhas'
 
@@ -66,8 +67,9 @@ function ProtegidaDeGestao({ children }: { children: ReactNode }) {
 
 function App() {
   return (
-    <ProvedorDeSessao>
-      <Routes>
+    <ProvedorDeMarca>
+      <ProvedorDeSessao>
+        <Routes>
         <Route path="/entrar" element={<Entrar />} />
         <Route path="/convite/:token" element={<CadastroPorConvite />} />
         <Route path="/verificar/:token" element={<VerificarEmail />} />
@@ -397,7 +399,8 @@ function App() {
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </ProvedorDeSessao>
+      </ProvedorDeSessao>
+    </ProvedorDeMarca>
   )
 }
 

@@ -1,0 +1,178 @@
+import { apiGet, apiPost, apiPostForm, apiPut } from './client'
+
+export type TemaDaMarca = 'claro' | 'escuro' | 'neutro'
+
+export type SlotDeIcone =
+  | 'inicio'
+  | 'aprovacoes'
+  | 'financeiro'
+  | 'eventos'
+  | 'comunicacao'
+  | 'relatorios'
+
+export const SLOTS_DE_ICONE: readonly SlotDeIcone[] = [
+  'inicio',
+  'aprovacoes',
+  'financeiro',
+  'eventos',
+  'comunicacao',
+  'relatorios',
+]
+
+export type TipoDeAtivo =
+  | 'ESCUDO'
+  | 'SIMBOLO_SECUNDARIO'
+  | 'ICONE_INICIO'
+  | 'ICONE_APROVACOES'
+  | 'ICONE_FINANCEIRO'
+  | 'ICONE_EVENTOS'
+  | 'ICONE_COMUNICACAO'
+  | 'ICONE_RELATORIOS'
+
+export interface AvisoDeContraste {
+  tema: string
+  papel: string
+  cor_original: string
+  cor_ajustada: string
+  contraste: number
+}
+
+export type TokensDoTema = Record<string, string>
+
+export interface MarcaConfiguracao {
+  nome_do_clube: string
+  cor_primaria: string
+  cor_secundaria: string
+  cor_acento: string
+  tema_padrao: TemaDaMarca
+  escudo_url: string | null
+  simbolo_secundario_url: string | null
+  icones: Record<SlotDeIcone, string | null>
+  temas: Record<TemaDaMarca, TokensDoTema>
+  avisos_contraste: AvisoDeContraste[]
+}
+
+export interface AtualizarMarcaEntrada {
+  nome_do_clube: string
+  cor_primaria: string
+  cor_secundaria: string
+  cor_acento: string
+  tema_padrao: TemaDaMarca
+  escudo_id?: string | null
+  simbolo_secundario_id?: string | null
+  icones?: Partial<Record<SlotDeIcone, string | null>>
+}
+
+export interface AtivoEnviado {
+  id: string
+  tipo: TipoDeAtivo
+  mime: string
+  largura: number
+  altura: number
+  tamanho: number
+  url: string
+}
+
+export interface RegistroHistoricoMarca {
+  ator_id: string | null
+  acao: string
+  item_tipo: string
+  item_id: string
+  justificativa: string
+  dados: Record<string, unknown>
+  criado_em: string
+}
+
+export const MARCA_PADRAO_NEUTRA: MarcaConfiguracao = {
+  nome_do_clube: 'Club Manager',
+  cor_primaria: '#1D4ED8',
+  cor_secundaria: '#334155',
+  cor_acento: '#0369A1',
+  tema_padrao: 'claro',
+  escudo_url: null,
+  simbolo_secundario_url: null,
+  icones: {
+    inicio: null,
+    aprovacoes: null,
+    financeiro: null,
+    eventos: null,
+    comunicacao: null,
+    relatorios: null,
+  },
+  temas: {
+    claro: {
+      '--fundo': '#F8FAFC',
+      '--superficie': '#FFFFFF',
+      '--superficie-sutil': '#F1F5F9',
+      '--borda': '#CBD5E1',
+      '--texto': '#0F172A',
+      '--texto-suave': '#475569',
+      '--ok': '#15803D',
+      '--aviso': '#B45309',
+      '--erro': '#B91C1C',
+      '--marca-primaria': '#1D4ED8',
+      '--marca-primaria-hover': '#1944BD',
+      '--texto-sobre-primaria': '#FFFFFF',
+      '--marca-secundaria': '#334155',
+      '--texto-sobre-secundaria': '#FFFFFF',
+      '--marca-acento': '#0369A1',
+      '--texto-sobre-acento': '#FFFFFF',
+      '--marca-superficie-destaque': '#E8EDFB',
+    },
+    escuro: {
+      '--fundo': '#0B1120',
+      '--superficie': '#111827',
+      '--superficie-sutil': '#1E293B',
+      '--borda': '#334155',
+      '--texto': '#F8FAFC',
+      '--texto-suave': '#CBD5E1',
+      '--ok': '#4ADE80',
+      '--aviso': '#FBBF24',
+      '--erro': '#F87171',
+      '--marca-primaria': '#547BE8',
+      '--marca-primaria-hover': '#6F90EC',
+      '--texto-sobre-primaria': '#0F172A',
+      '--marca-secundaria': '#6982A5',
+      '--texto-sobre-secundaria': '#0F172A',
+      '--marca-acento': '#0487CE',
+      '--texto-sobre-acento': '#0F172A',
+      '--marca-superficie-destaque': '#1B2744',
+    },
+    neutro: {
+      '--fundo': '#F4F4F5',
+      '--superficie': '#FFFFFF',
+      '--superficie-sutil': '#E4E4E7',
+      '--borda': '#D4D4D8',
+      '--texto': '#18181B',
+      '--texto-suave': '#52525B',
+      '--ok': '#15803D',
+      '--aviso': '#B45309',
+      '--erro': '#B91C1C',
+      '--marca-primaria': '#3E5EB7',
+      '--marca-primaria-hover': '#3652A0',
+      '--texto-sobre-primaria': '#FFFFFF',
+      '--marca-secundaria': '#334155',
+      '--texto-sobre-secundaria': '#FFFFFF',
+      '--marca-acento': '#1F6185',
+      '--texto-sobre-acento': '#FFFFFF',
+      '--marca-superficie-destaque': '#F0F2F9',
+    },
+  },
+  avisos_contraste: [],
+}
+
+const base = '/marca'
+
+export const marcaApi = {
+  obter: () => apiGet<MarcaConfiguracao>(`${base}/`),
+  atualizar: (dados: AtualizarMarcaEntrada) => apiPut<MarcaConfiguracao>(`${base}/`, dados),
+  enviarAtivo: (tipo: TipoDeAtivo, arquivo: File) => {
+    const formData = new FormData()
+    formData.append('tipo', tipo)
+    formData.append('arquivo', arquivo)
+    return apiPostForm<AtivoEnviado>(`${base}/ativos/`, formData)
+  },
+  restaurar: (justificativa = '') =>
+    apiPost<MarcaConfiguracao>(`${base}/restaurar/`, { justificativa }),
+  historico: () => apiGet<RegistroHistoricoMarca[]>(`${base}/historico/`),
+}
