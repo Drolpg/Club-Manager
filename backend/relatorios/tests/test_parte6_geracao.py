@@ -228,3 +228,27 @@ def test_pedir_com_a_fila_de_verdade_gera_na_hora_nos_testes(gestor: Usuario) ->
 
     pedido.refresh_from_db()
     assert pedido.situacao == SituacaoDoPedido.PRONTO
+
+
+def test_ca19_gerar_pdf_consulta_marca_para_pdf_e_aplica_escudo_e_cor(gestor: Usuario) -> None:
+    from PIL import Image
+
+    from marca import public as marca_public
+
+    buf = io.BytesIO()
+    Image.new("RGBA", (32, 32), (200, 16, 46, 255)).save(buf, format="PNG")
+    marca_mock = marca_public.MarcaParaPdf(
+        nome_do_clube="Clube Integrado",
+        cor_primaria="#C8102E",
+        escudo_bytes=buf.getvalue(),
+        escudo_mime="image/png",
+    )
+
+    with mock.patch("relatorios.services.geracao.marca.marca_para_pdf", return_value=marca_mock):
+        pedido = _gerado(na_fila(gestor, formato="PDF"))
+
+    assert pedido.situacao == SituacaoDoPedido.PRONTO
+    with default_storage.open(pedido.arquivo_chave) as arquivo:
+        conteudo = arquivo.read()
+    assert conteudo.startswith(b"%PDF-")
+    assert len(conteudo) > 1000

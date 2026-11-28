@@ -20,6 +20,7 @@ from django.db import connection, transaction
 from django.utils import timezone
 
 from acesso import public as acesso
+from marca import public as marca
 from relatorios import tipos
 from relatorios.domain.documento import Cabecalho, Documento
 from relatorios.domain.pedido import Formato
@@ -133,8 +134,13 @@ def gerar(pedido_id: uuid.UUID) -> None:
         with _leitura_do_mesmo_instante():
             documentos = montar_documentos(tipo, pedido, contexto)
             quem = acesso.usuario_por_id(pedido.pedido_por_id)
+            dados_marca = marca.marca_para_pdf()
         cabecalho = Cabecalho(
-            gerado_em=timezone.localtime(agora), gerado_por=quem.nome if quem is not None else "—"
+            gerado_em=timezone.localtime(agora),
+            gerado_por=quem.nome if quem is not None else "—",
+            nome=dados_marca.nome_do_clube,
+            escudo=dados_marca.escudo_bytes,
+            cor=dados_marca.cor_primaria,
         )
         conteudo, extensao = _escrever(documentos, Formato(pedido.formato), cabecalho)
         chave = f"{PREFIXO}{pedido.id}.{extensao}"
