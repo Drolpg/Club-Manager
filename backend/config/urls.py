@@ -11,6 +11,7 @@ v1: list[URLPattern | URLResolver] = [
     path("acesso/", include("acesso.http.urls")),
     path("permissoes/", include("permissoes.http.urls")),
     path("notificacoes/", include("notificacoes.http.urls")),
+    path("marca/", include("marca.http.urls")),
     path("aprovacoes/", include("aprovacoes.http.urls")),
     path("financeiro/", include("financeiro.http.urls")),
     path("eventos/", include("eventos.http.urls")),
