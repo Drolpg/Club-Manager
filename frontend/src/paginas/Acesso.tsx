@@ -6,29 +6,12 @@ import { Alerta, AvisoDePrivacidade, BotaoGoogle, Campo, Pagina } from '../compo
 import { useMarcaOpcional } from '../marca'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
-import { IconeEscudoPadrao } from '../ui'
-
-function IdentidadePublica() {
-  const contexto = useMarcaOpcional()
-  if (!contexto) return null
-  const { marca } = contexto
-  return (
-    <div className="acesso-marca">
-      {marca.escudo_url ? (
-        <img src={marca.escudo_url} alt="" className="acesso-escudo" />
-      ) : (
-        <IconeEscudoPadrao className="acesso-escudo-svg" />
-      )}
-      <span className="acesso-clube-nome">{marca.nome_do_clube}</span>
-      {marca.simbolo_secundario_url && (
-        <img src={marca.simbolo_secundario_url} alt="" className="acesso-simbolo" />
-      )}
-    </div>
-  )
-}
+import { Botao, Cartao, IconeEscudoPadrao } from '../ui'
 
 export function Entrar() {
   const { definirUsuario, googleClientId } = useSessao()
+  const contextoMarca = useMarcaOpcional()
+  const marca = contextoMarca?.marca
   const navegar = useNavigate()
   const [identificador, definirIdentificador] = useState('')
   const [senha, definirSenha] = useState('')
@@ -60,43 +43,84 @@ export function Entrar() {
   const faltaVerificar = erro instanceof ApiError && erro.code === 'EMAIL_NAO_VERIFICADO'
 
   return (
-    <Pagina titulo="Entrar">
-      <div className="cartao-acesso">
-        <IdentidadePublica />
-        <form onSubmit={enviar}>
-          <Campo
-            rotulo="Nome de usuário ou e-mail"
-            value={identificador}
-            aoMudar={definirIdentificador}
-            autoComplete="username"
-            required
-          />
-          <Campo
-            rotulo="Senha"
-            type="password"
-            value={senha}
-            aoMudar={definirSenha}
-            autoComplete="current-password"
-            required
-          />
-          <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-          {faltaVerificar && (
-            <button type="button" onClick={() => void reenviar()}>
-              Reenviar o link de verificação
-            </button>
+    <main className="entrar-wrap">
+      <div className="entrar-grade">
+        <section
+          className="entrar-painel-marca"
+          aria-label={marca?.nome_do_clube ?? 'Club Manager'}
+        >
+          <div className="entrar-marca-cabeca">
+            <div className="entrar-escudo-moldura">
+              {marca?.escudo_url ? (
+                <img src={marca.escudo_url} alt="" />
+              ) : (
+                <IconeEscudoPadrao />
+              )}
+            </div>
+            <div>
+              <p className="entrar-clube-nome">{marca?.nome_do_clube ?? 'Club Manager'}</p>
+              <p className="entrar-clube-desc">
+                Governança financeira, aprovações e calendário da diretoria.
+              </p>
+            </div>
+          </div>
+          <div className="entrar-simbolo-rodape">
+            {marca?.simbolo_secundario_url && (
+              <img src={marca.simbolo_secundario_url} alt="" />
+            )}
+            <span>Acesso restrito a diretores convidados</span>
+          </div>
+        </section>
+
+        <section className="entrar-painel-form">
+          <div>
+            <h1>Entrar</h1>
+            <p className="entrar-sub">Use seu nome de usuário ou e-mail cadastrado.</p>
+          </div>
+          <form className="entrar-form" onSubmit={enviar}>
+            <Campo
+              rotulo="Nome de usuário ou e-mail"
+              value={identificador}
+              aoMudar={definirIdentificador}
+              autoComplete="username"
+              required
+            />
+            <Campo
+              rotulo="Senha"
+              type="password"
+              value={senha}
+              aoMudar={definirSenha}
+              autoComplete="current-password"
+              required
+            />
+            <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+            {faltaVerificar && (
+              <Botao type="button" onClick={() => void reenviar()}>
+                Reenviar o link de verificação
+              </Botao>
+            )}
+            {reenviado && (
+              <p>Se a conta aguarda verificação, enviamos outro link para o e-mail dela.</p>
+            )}
+            <Botao type="submit" variante="primario" bloco>
+              Entrar
+            </Botao>
+          </form>
+          {googleClientId && (
+            <>
+              <div className="entrar-divisor">ou</div>
+              <BotaoGoogle
+                clientId={googleClientId}
+                aoReceber={(credencial) => void concluir(acesso.entrarComGoogle(credencial))}
+              />
+            </>
           )}
-          {reenviado && <p>Se a conta aguarda verificação, enviamos outro link para o e-mail dela.</p>}
-          <button type="submit">Entrar</button>
-        </form>
-        <BotaoGoogle
-          clientId={googleClientId}
-          aoReceber={(credencial) => void concluir(acesso.entrarComGoogle(credencial))}
-        />
-        <p className="acesso-rodape">
-          <Link to="/recuperar-senha">Esqueci a senha</Link>
-        </p>
+          <p className="entrar-rodape">
+            <Link to="/recuperar-senha">Esqueci a senha</Link>
+          </p>
+        </section>
       </div>
-    </Pagina>
+    </main>
   )
 }
 
@@ -150,22 +174,36 @@ export function CadastroPorConvite() {
     }
   }
 
-  if (situacao === 'consultando') return <Pagina titulo="Cadastro">Conferindo o convite…</Pagina>
+  if (situacao === 'consultando') {
+    return (
+      <Pagina titulo="Cadastro">
+        <Cartao className="cartao-acesso">
+          <p>Conferindo o convite…</p>
+        </Cartao>
+      </Pagina>
+    )
+  }
   if (situacao === 'invalido') {
     return (
       <Pagina titulo="Cadastro">
-        <Alerta>Convite inválido ou expirado.</Alerta>
-        <p>Peça outro convite ao administrador do clube.</p>
+        <Cartao className="cartao-acesso">
+          <Alerta>Convite inválido ou expirado.</Alerta>
+          <p>Peça outro convite ao administrador do clube.</p>
+        </Cartao>
       </Pagina>
     )
   }
   if (situacao === 'enviado') {
     return (
       <Pagina titulo="Verifique seu e-mail">
-        <p>Enviamos um link para {dados.email}. Abra-o em até 24 horas para concluir o cadastro.</p>
-        <p>
-          Não chegou? Tente <Link to="/entrar">entrar</Link>: a tela oferece o reenvio.
-        </p>
+        <Cartao className="cartao-acesso">
+          <p>
+            Enviamos um link para {dados.email}. Abra-o em até 24 horas para concluir o cadastro.
+          </p>
+          <p>
+            Não chegou? Tente <Link to="/entrar">entrar</Link>: a tela oferece o reenvio.
+          </p>
+        </Cartao>
       </Pagina>
     )
   }
@@ -173,43 +211,60 @@ export function CadastroPorConvite() {
   const campos = errosPorCampo(erro)
   return (
     <Pagina titulo="Cadastro">
-      <AvisoDePrivacidade />
-      {!credencial && (
-        <BotaoGoogle
-          clientId={googleClientId}
-          aoReceber={(recebida) => {
-            definirCredencial(recebida)
-            definirDados((atual) => ({ ...atual, nome: atual.nome || nomeNaCredencial(recebida) }))
-          }}
-        />
-      )}
-      {credencial && <p>Conta Google confirmada. Complete os dados abaixo.</p>}
-      <form onSubmit={(evento) => void enviar(evento)}>
-        <Campo rotulo="Nome" value={dados.nome} aoMudar={mudar('nome')} erros={campos.nome} required />
-        <Campo
-          rotulo="Nome de usuário"
-          value={dados.nome_de_usuario}
-          aoMudar={mudar('nome_de_usuario')}
-          erros={campos.nome_de_usuario}
-          autoComplete="username"
-          required
-        />
-        <Campo rotulo="Telefone" value={dados.telefone} aoMudar={mudar('telefone')} erros={campos.telefone} required />
+      <Cartao className="cartao-acesso">
+        <AvisoDePrivacidade />
         {!credencial && (
-          <Campo rotulo="E-mail" type="email" value={dados.email} aoMudar={mudar('email')} erros={campos.email} required />
+          <BotaoGoogle
+            clientId={googleClientId}
+            aoReceber={(recebida) => {
+              definirCredencial(recebida)
+              definirDados((atual) => ({ ...atual, nome: atual.nome || nomeNaCredencial(recebida) }))
+            }}
+          />
         )}
-        <Campo
-          rotulo="Senha"
-          type="password"
-          value={dados.senha}
-          aoMudar={mudar('senha')}
-          erros={campos.senha}
-          autoComplete="new-password"
-          required
-        />
-        <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-        <button type="submit">Cadastrar</button>
-      </form>
+        {credencial && <p>Conta Google confirmada. Complete os dados abaixo.</p>}
+        <form onSubmit={(evento) => void enviar(evento)}>
+          <Campo rotulo="Nome" value={dados.nome} aoMudar={mudar('nome')} erros={campos.nome} required />
+          <Campo
+            rotulo="Nome de usuário"
+            value={dados.nome_de_usuario}
+            aoMudar={mudar('nome_de_usuario')}
+            erros={campos.nome_de_usuario}
+            autoComplete="username"
+            required
+          />
+          <Campo
+            rotulo="Telefone"
+            value={dados.telefone}
+            aoMudar={mudar('telefone')}
+            erros={campos.telefone}
+            required
+          />
+          {!credencial && (
+            <Campo
+              rotulo="E-mail"
+              type="email"
+              value={dados.email}
+              aoMudar={mudar('email')}
+              erros={campos.email}
+              required
+            />
+          )}
+          <Campo
+            rotulo="Senha"
+            type="password"
+            value={dados.senha}
+            aoMudar={mudar('senha')}
+            erros={campos.senha}
+            autoComplete="new-password"
+            required
+          />
+          <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+          <Botao type="submit" variante="primario" bloco>
+            Cadastrar
+          </Botao>
+        </form>
+      </Cartao>
     </Pagina>
   )
 }
@@ -229,21 +284,33 @@ export function VerificarEmail() {
     }
   }, [token])
 
-  if (resultado === 'verificando') return <Pagina titulo="Verificação">Verificando…</Pagina>
+  if (resultado === 'verificando') {
+    return (
+      <Pagina titulo="Verificação">
+        <Cartao className="cartao-acesso">
+          <p>Verificando…</p>
+        </Cartao>
+      </Pagina>
+    )
+  }
   if (resultado === 'ok') {
     return (
       <Pagina titulo="Verificação">
-        <p>E-mail verificado. Seu cadastro está concluído.</p>
-        <Link to="/entrar">Entrar</Link>
+        <Cartao className="cartao-acesso">
+          <p>E-mail verificado. Seu cadastro está concluído.</p>
+          <Link to="/entrar">Entrar</Link>
+        </Cartao>
       </Pagina>
     )
   }
   return (
     <Pagina titulo="Verificação">
-      <Alerta>{mensagemDoErro(resultado)}</Alerta>
-      <p>
-        Tente <Link to="/entrar">entrar</Link>: a tela oferece o reenvio do link.
-      </p>
+      <Cartao className="cartao-acesso">
+        <Alerta>{mensagemDoErro(resultado)}</Alerta>
+        <p>
+          Tente <Link to="/entrar">entrar</Link>: a tela oferece o reenvio do link.
+        </p>
+      </Cartao>
     </Pagina>
   )
 }
@@ -261,17 +328,21 @@ export function RecuperarSenha() {
 
   return (
     <Pagina titulo="Recuperar a senha">
-      {enviado ? (
-        <p>Se houver uma conta com esse e-mail, enviamos as instruções para redefinir a senha.</p>
-      ) : (
-        <form onSubmit={(evento) => void enviar(evento)}>
-          <Campo rotulo="E-mail" type="email" value={email} aoMudar={definirEmail} required />
-          <button type="submit">Enviar instruções</button>
-        </form>
-      )}
-      <p>
-        <Link to="/entrar">Voltar</Link>
-      </p>
+      <Cartao className="cartao-acesso">
+        {enviado ? (
+          <p>Se houver uma conta com esse e-mail, enviamos as instruções para redefinir a senha.</p>
+        ) : (
+          <form onSubmit={(evento) => void enviar(evento)}>
+            <Campo rotulo="E-mail" type="email" value={email} aoMudar={definirEmail} required />
+            <Botao type="submit" variante="primario" bloco>
+              Enviar instruções
+            </Botao>
+          </form>
+        )}
+        <p className="acesso-rodape">
+          <Link to="/entrar">Voltar</Link>
+        </p>
+      </Cartao>
     </Pagina>
   )
 }
@@ -296,26 +367,32 @@ export function RedefinirSenha() {
   if (trocada) {
     return (
       <Pagina titulo="Nova senha">
-        <p>Senha trocada. As sessões abertas foram encerradas.</p>
-        <Link to="/entrar">Entrar</Link>
+        <Cartao className="cartao-acesso">
+          <p>Senha trocada. As sessões abertas foram encerradas.</p>
+          <Link to="/entrar">Entrar</Link>
+        </Cartao>
       </Pagina>
     )
   }
   return (
     <Pagina titulo="Nova senha">
-      <form onSubmit={(evento) => void enviar(evento)}>
-        <Campo
-          rotulo="Nova senha"
-          type="password"
-          value={senha}
-          aoMudar={definirSenha}
-          erros={errosPorCampo(erro).senha}
-          autoComplete="new-password"
-          required
-        />
-        <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-        <button type="submit">Trocar a senha</button>
-      </form>
+      <Cartao className="cartao-acesso">
+        <form onSubmit={(evento) => void enviar(evento)}>
+          <Campo
+            rotulo="Nova senha"
+            type="password"
+            value={senha}
+            aoMudar={definirSenha}
+            erros={errosPorCampo(erro).senha}
+            autoComplete="new-password"
+            required
+          />
+          <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+          <Botao type="submit" variante="primario" bloco>
+            Trocar a senha
+          </Botao>
+        </form>
+      </Cartao>
     </Pagina>
   )
 }
