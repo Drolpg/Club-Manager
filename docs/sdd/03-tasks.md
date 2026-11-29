@@ -23,10 +23,10 @@ do board quando ele existir; até lá fica `—`.
 | M9 Feed, documentos e perfil | Comunicados, comentários, reações, documentos, atas, perfil | RF-094 a RF-101, RF-132 a RF-143 | Concluído | 2026-11-21 | — |
 | M10 Dashboard e relatórios | Dashboards, lista de lançamentos, relatórios em PDF e CSV | RF-102 a RF-111, RF-127, RF-144 a RF-147 | Concluído | 2026-11-27 | — |
 | M11 Personalização | Escudo, cores, temas, ícones | RF-112 a RF-115 | Concluído | 2026-11-28 | — |
-| M11b Acabamento visual | Fontes locais, contraste WCAG AA em qualquer paleta, biblioteca de UI em todas as telas e responsividade | RNF-15, RF-113 | Em andamento | | — |
+| M11b Acabamento visual | Fontes locais, contraste WCAG AA em qualquer paleta, biblioteca de UI em todas as telas e responsividade | RNF-15, RF-113 | Concluído | 2026-11-28 | — |
 | M12 Produção | Deploy, backup, rollback, segurança, ponta a ponta, limpeza do legado | RNF-02, RNF-05, RNF-07, RNF-14 | Pendente | | — |
 
-Marcos concluídos foram aprovados pelo dono do projeto na data indicada.
+Marcos concluídos foram aprovados pelo dono do projeto na data indicada. O próximo é o M12.
 
 ## Dependências
 
@@ -193,8 +193,9 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   queries em `.conteudo-principal` e biblioteca `src/ui/` ampliada
 - [x] Aplicação uniforme do Design System, variantes de botão, tabelas responsivas com papéis ARIA e
   calendário cronológico móvel em todas as telas (`RNF-15`, `RF-113`)
-- [x] Revisão de segurança, acessibilidade WCAG AA e validação nos contêineres em 375 px, 960 px e 1366 px
-- [ ] Aprovação do marco pelo dono
+- [x] Revisão de segurança, acessibilidade WCAG AA, auditoria de coerência e validação nos contêineres em
+  375 px, 960 px e 1366 px
+- [x] Aprovação do marco pelo dono
 
 ### M12 — Produção
 
