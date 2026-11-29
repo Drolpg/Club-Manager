@@ -23,9 +23,10 @@ do board quando ele existir; até lá fica `—`.
 | M9 Feed, documentos e perfil | Comunicados, comentários, reações, documentos, atas, perfil | RF-094 a RF-101, RF-132 a RF-143 | Concluído | 2026-11-21 | — |
 | M10 Dashboard e relatórios | Dashboards, lista de lançamentos, relatórios em PDF e CSV | RF-102 a RF-111, RF-127, RF-144 a RF-147 | Concluído | 2026-11-27 | — |
 | M11 Personalização | Escudo, cores, temas, ícones | RF-112 a RF-115 | Concluído | 2026-11-28 | — |
+| M11b Acabamento visual | Fontes locais, contraste WCAG AA em qualquer paleta, biblioteca de UI em todas as telas e responsividade | RNF-15, RF-113 | Em andamento | | — |
 | M12 Produção | Deploy, backup, rollback, segurança, ponta a ponta, limpeza do legado | RNF-02, RNF-05, RNF-07, RNF-14 | Pendente | | — |
 
-Marcos concluídos foram aprovados pelo dono do projeto na data indicada. O próximo é o M12.
+Marcos concluídos foram aprovados pelo dono do projeto na data indicada.
 
 ## Dependências
 
@@ -41,6 +42,7 @@ Marcos concluídos foram aprovados pelo dono do projeto na data indicada. O pró
 | M9 | M3, M4 | Pode vir logo depois do M4, se convier |
 | M10 | M6, M7, M8, M9 | O dashboard básico só depende do M3 |
 | M11 | M3 | O PDF com marca depende do M10 |
+| M11b | M11 | Aplica a biblioteca de UI e os tokens de contraste em todo o site |
 | M12 | Todos | A infraestrutura de deploy pode ser ensaiada a partir do M1 |
 
 Contratos que mais de um marco consome, fixados na spec técnica do marco que os cria: API pública de permissões
@@ -182,6 +184,17 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [x] Configuração entregue ao site e aos PDFs de relatórios (`RF-115`)
 - [x] Revisão de segurança, validação nos contêineres/navegador e auditoria de coerência do marco
 - [x] Aprovação do marco pelo dono
+
+### M11b — Acabamento visual
+
+- [x] Contraste WCAG AA em `marca/domain/cores.py` (`--marca-texto-destaque`, `--texto-sobre-erro`,
+  `--borda-campo` e ajustes semânticos) para qualquer paleta nos três temas (`RNF-15`)
+- [x] Fontes locais (`Plus Jakarta Sans` e `Inter`, arquivos `.woff2` e licenças OFL), tokens, container
+  queries em `.conteudo-principal` e biblioteca `src/ui/` ampliada
+- [x] Aplicação uniforme do Design System, variantes de botão, tabelas responsivas com papéis ARIA e
+  calendário cronológico móvel em todas as telas (`RNF-15`, `RF-113`)
+- [x] Revisão de segurança, acessibilidade WCAG AA e validação nos contêineres em 375 px, 960 px e 1366 px
+- [ ] Aprovação do marco pelo dono
 
 ### M12 — Produção
 

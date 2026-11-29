@@ -278,6 +278,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RNF-12 | Tipos de usuário e permissões são extensíveis, e nada impede um deploy por cliente ou um SaaS no futuro | Arquitetura | Revisão de arquitetura por marco; nenhuma identidade de clube fixa no código |
 | RNF-13 | Logs estruturados, com ID de correlação, sem dados pessoais, tokens ou segredos | Segurança | Revisão de segurança por marco |
 | RNF-14 | Os fluxos críticos (aprovação, validação, permissões, recorrência) têm teste de ponta a ponta | Qualidade | Suíte de ponta a ponta no CI |
+| RNF-15 | O site aplica de forma consistente o Design System em todas as telas, sem rolagem horizontal em 375 px, 960 px e 1366 px, com alvos móveis >= 44 px, fontes servidas localmente sem CDN externa e contraste WCAG AA (>= 4,5:1 texto normal; >= 3,0:1 bordas de campo) nos três temas e para qualquer paleta | Usabilidade e Acessibilidade | Testes de contraste em `marca/tests/test_dominio_cores.py`, suítes do site em `frontend/src/*.test.tsx` e conferência nos contêineres |
 
 
 
@@ -509,7 +510,14 @@ recuperações guardam só o hash do token. Detalhes e pendências de LGPD em [0
 | M9 | Feed, documentos e perfil: comunicados, aba de documentos, perfil privado | Perfil só visível ao dono e ao admin; documentos acessíveis pelo feed |
 | M10 | Dashboard e relatórios: dashboard completo e básico, listas e detalhes, relatórios em PDF e CSV | Números batem com os lançamentos validados e relatórios respeitam permissões |
 | M11 | Personalização: cadastro de escudo e cores, temas derivados, ícones customizáveis | Sistema nasce em branco e assume a identidade configurada em todas as telas e no PDF |
+| M11b | Acabamento visual: fontes locais, contraste WCAG AA em qualquer paleta, container queries, biblioteca de UI em todas as telas e tabelas/calendário responsivos | Todas as telas seguem a direção visual definida, sem estouro horizontal em 375 px, 960 px e 1366 px, com contraste WCAG AA nos três temas e sem regressão nos fluxos e PDFs |
 | M12 | Produção: deploy na AWS, backups, rollback, segurança, testes ponta a ponta, documentação, limpeza do protótipo antigo | Sistema no ar na instância única, backup e rollback testados, resquícios do protótipo removidos |
 | — | Etapas futuras "só documentadas" (mobile, torcedor e jogador, gestão do time, multi-cliente) | Seção de etapas futuras na documentação, sem implementação |
 
 Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo requisito tem pelo menos um teste.
+
+### Matriz requisito → teste
+
+| Requisito | Testes que o cobrem |
+| --- | --- |
+| `RNF-15` | `backend/marca/tests/test_dominio_cores.py` (contraste WCAG AA nos três temas e em paletas extremas para `--marca-texto-destaque`, `--texto-sobre-erro`, `--borda-campo`, `--ok`, `--aviso` e `--erro`); `frontend/src/ui.test.tsx`, `frontend/src/moldura.test.tsx`, `frontend/src/notificacoes.test.tsx`, `frontend/src/App.test.tsx`, `frontend/src/dashboard.test.tsx`, `frontend/src/aprovacoes.test.tsx`, `frontend/src/financeiro.test.tsx`, `frontend/src/saidas.test.tsx`, `frontend/src/eventos.test.tsx`, `frontend/src/feed.test.tsx`, `frontend/src/permissoes.test.tsx` e `frontend/src/marcaAdmin.test.tsx` |
