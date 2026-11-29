@@ -208,7 +208,11 @@ export function Lancamentos() {
                   <CelulaDaTabela rotulo="Contraparte">{item.contraparte}</CelulaDaTabela>
                   <CelulaDaTabela rotulo="Valor" className="col-valor">
                     {valorComSinal(item.valor)}
-                    {item.valor_realizado !== null && ` (realizado ${reais(item.valor_realizado)})`}
+                    {item.valor_realizado !== null && (
+                      <span className="col-valor-detalhe">
+                        {` (realizado ${reais(item.valor_realizado)})`}
+                      </span>
+                    )}
                   </CelulaDaTabela>
                   <CelulaDaTabela rotulo="Estado">
                     <SeloDeSituacao tom={tomDoEstado(item.estado)}>
