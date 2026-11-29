@@ -4,7 +4,39 @@ import { financeiro, type CobrancaItem, type FiltrosMinhasCobrancas } from '../a
 import { Alerta, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais } from '../formatos'
 import { SITUACAO_DA_COBRANCA, mensagemDoErro } from '../mensagens'
-import { Tabela } from '../ui'
+import {
+  BarraDeFiltros,
+  Botao,
+  CabecalhoDaTabela,
+  CelulaDaTabela,
+  ColunaDaTabela,
+  CorpoDaTabela,
+  EstadoVazio,
+  LinhaDaTabela,
+  SeloDeSituacao,
+  Tabela,
+  TabelaDados,
+} from '../ui'
+
+type TomDeSituacao = 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca'
+
+function tomDaCobranca(situacao: string): TomDeSituacao {
+  switch (situacao) {
+    case 'PAGA':
+      return 'ok'
+    case 'EM_VALIDACAO':
+    case 'EM_ABERTO':
+      return 'marca'
+    case 'ATRASADA':
+    case 'QUESTIONADA':
+      return 'aviso'
+    case 'CANCELADA':
+    case 'ESTORNADA':
+      return 'erro'
+    default:
+      return 'neutro'
+  }
+}
 
 /** Lista as cobranças do usuário autenticado, inclusive diretores sem cargo. */
 export function MinhasCobrancas() {
@@ -49,7 +81,7 @@ export function MinhasCobrancas() {
 
   return (
     <Pagina titulo="Minhas cobranças">
-      <form aria-label="Filtrar minhas cobranças" onSubmit={(e) => e.preventDefault()}>
+      <BarraDeFiltros rotulo="Filtrar minhas cobranças" ativos={situacao ? 1 : 0}>
         <Selecao rotulo="Situação" value={situacao} aoMudar={definirSituacao}>
           <option value="">Todas</option>
           {Object.entries(SITUACAO_DA_COBRANCA).map(([codigo, rotulo]) => (
@@ -58,41 +90,51 @@ export function MinhasCobrancas() {
             </option>
           ))}
         </Selecao>
-      </form>
+      </BarraDeFiltros>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {carregada && itens.length === 0 && <p>Nenhuma cobrança encontrada.</p>}
+      {carregada && itens.length === 0 && <EstadoVazio>Nenhuma cobrança encontrada.</EstadoVazio>}
       {itens.length > 0 && (
         <Tabela>
-          <table>
-          <thead>
-            <tr>
-              <th>Descrição</th>
-              <th>Categoria</th>
-              <th>Valor</th>
-              <th>Vencimento</th>
-              <th>Situação</th>
-            </tr>
-          </thead>
-          <tbody>
-            {itens.map((item) => (
-              <tr key={item.id}>
-                <td>
-                  <Link to={`/cobrancas/${item.id}`}>{item.descricao}</Link>
-                </td>
-                <td>{item.categoria_nome}</td>
-                <td>{reais(item.valor)}</td>
-                <td>{dataCurta(item.vencimento)}</td>
-                <td>{SITUACAO_DA_COBRANCA[item.situacao] ?? item.situacao}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+          <TabelaDados aria-label="Minhas cobranças">
+            <CabecalhoDaTabela>
+              <LinhaDaTabela>
+                <ColunaDaTabela>Descrição</ColunaDaTabela>
+                <ColunaDaTabela>Categoria</ColunaDaTabela>
+                <ColunaDaTabela className="col-valor">Valor</ColunaDaTabela>
+                <ColunaDaTabela>Vencimento</ColunaDaTabela>
+                <ColunaDaTabela>Situação</ColunaDaTabela>
+              </LinhaDaTabela>
+            </CabecalhoDaTabela>
+            <CorpoDaTabela>
+              {itens.map((item) => (
+                <LinhaDaTabela key={item.id}>
+                  <CelulaDaTabela rotulo="Descrição" principal>
+                    <Link to={`/cobrancas/${item.id}`}>{item.descricao}</Link>
+                  </CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Categoria">{item.categoria_nome}</CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Valor" className="col-valor">
+                    {reais(item.valor)}
+                  </CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Vencimento" className="col-data">
+                    {dataCurta(item.vencimento)}
+                  </CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Situação">
+                    <SeloDeSituacao tom={tomDaCobranca(item.situacao)}>
+                      {SITUACAO_DA_COBRANCA[item.situacao] ?? item.situacao}
+                    </SeloDeSituacao>
+                  </CelulaDaTabela>
+                </LinhaDaTabela>
+              ))}
+            </CorpoDaTabela>
+          </TabelaDados>
         </Tabela>
       )}
       {temMais && (
-        <button type="button" onClick={() => void carregarMais()}>
-          Carregar mais
-        </button>
+        <div>
+          <Botao type="button" onClick={() => void carregarMais()}>
+            Carregar mais
+          </Botao>
+        </div>
       )}
     </Pagina>
   )

@@ -6,6 +6,7 @@ import { dataEHora } from '../formatos'
 import { TIPO_DE_COMUNICADO, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
 import { COMUNICACAO_GERENCIAR, COMUNICACAO_PUBLICAR, temPermissao, useMinhasDaMoldura } from '../useMinhas'
+import { Botao, EstadoVazio } from '../ui'
 import { DocumentosLigados, Reacoes, Rodape, TextoLivre } from './apoioFeed'
 
 export function ItemDoFeed({ inicial }: { inicial: Comunicado }) {
@@ -74,11 +75,13 @@ export function Feed() {
     temPermissao(detalhe, COMUNICACAO_GERENCIAR)
 
   return (
-    <Pagina titulo="Feed">
-      {veDespublicados && <Link to="/feed/despublicados">Despublicados</Link>}
+    <Pagina
+      titulo="Feed"
+      acoes={veDespublicados ? <Link to="/feed/despublicados">Despublicados</Link> : undefined}
+    >
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {fixados.length > 0 && (
-        <section aria-label="Fixados">
+        <section aria-label="Fixados" className="dash-coluna">
           <h2>Fixados</h2>
           {fixados.map((comunicado) => (
             <ItemDoFeed key={comunicado.id} inicial={comunicado} />
@@ -88,11 +91,15 @@ export function Feed() {
       {itens.map((comunicado) => (
         <ItemDoFeed key={comunicado.id} inicial={comunicado} />
       ))}
-      {carregado && fixados.length + itens.length === 0 && <p>Nenhum comunicado publicado ainda.</p>}
+      {carregado && fixados.length + itens.length === 0 && (
+        <EstadoVazio>Nenhum comunicado publicado ainda.</EstadoVazio>
+      )}
       {temMais && (
-        <button type="button" onClick={() => void carregarMais()}>
-          Carregar mais
-        </button>
+        <div>
+          <Botao type="button" onClick={() => void carregarMais()}>
+            Carregar mais
+          </Botao>
+        </div>
       )}
     </Pagina>
   )

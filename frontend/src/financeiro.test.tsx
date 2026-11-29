@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { rotuloDaAcaoFinanceira } from './mensagens'
 import { ADMIN, DIRETOR, SEM_GOOGLE, erro, simularApi, type Chamada } from './test/api'
 
 function abrir(caminho: string) {
@@ -696,5 +697,140 @@ describe('entradas sem devedor', () => {
     abrir('/entradas')
 
     expect(await screen.findByRole('alert')).toBeInTheDocument()
+  })
+})
+
+describe('Variantes de ação e rótulos financeiros', () => {
+  const baseAdmin = {
+    'GET /acesso/sessao/': { usuario: ADMIN },
+    ...SEM_GOOGLE,
+    ...RESUMO_NOTIF,
+  }
+  const baseDiretor = {
+    'GET /acesso/sessao/': { usuario: { ...DIRETOR, tem_cargo: true } },
+    'GET /permissoes/minhas/': {
+      cargo: { id: 'ca-1', nome: 'Tesoureiro', ativo: true },
+      setores: [],
+      permissoes: [
+        { codigo: 'financeiro.entradas.registrar', nome: 'Registrar entradas', origens: [] },
+      ],
+    },
+    ...SEM_GOOGLE,
+    ...RESUMO_NOTIF,
+  }
+
+  it('mapeia DEVOLUCAO_REGISTRADA para Devolução registrada em mensagens.ts', () => {
+    expect(rotuloDaAcaoFinanceira('DEVOLUCAO_REGISTRADA')).toBe('Devolução registrada')
+  })
+
+  it('aplica variantes aprovadas e Confirmar dinâmico em AcoesDaCobranca', async () => {
+    simularApi({
+      ...baseAdmin,
+      'GET /financeiro/cobrancas/c-1/': {
+        id: 'c-1',
+        descricao: 'Mensalidade novembro',
+        devedor: { id: 'u-1', nome: 'Bia Diretora' },
+        categoria_id: 'cat-1',
+        categoria_nome: 'Mensalidade',
+        valor: '150.00',
+        vencimento: '2026-11-30',
+        situacao: 'EM_ABERTO',
+        limite_de_inadimplencia: 30,
+        pix_chave: 'clube@exemplo.com',
+        pix_nome_recebedor: 'Clube',
+        pix_cidade: 'São Paulo',
+        pix_copia_e_cola: '000201',
+        qrcode_svg: '<svg viewBox="0 0 1 1"></svg>',
+        pagamentos: [],
+        questionamentos: [],
+        convocacao: null,
+        renegociacao: null,
+        estorno: null,
+        acoes: [
+          'registrar_pagamento',
+          'validar_pagamento',
+          'rejeitar_pagamento',
+          'cancelar',
+          'estornar',
+          'questionar',
+          'isentar',
+          'renegociar',
+        ],
+      },
+      'GET /financeiro/cobrancas/c-1/historico/': [],
+      'GET /aprovacoes/motivos/?tipo_de_decisao=financeiro.pagamento.validar': [],
+      'GET /aprovacoes/motivos/?tipo_de_decisao=financeiro.cobranca.cancelar': [],
+    })
+    const user = userEvent.setup()
+
+    abrir('/cobrancas/c-1')
+
+    expect(await screen.findByRole('button', { name: 'Registrar pagamento' })).toHaveClass(
+      'ds-botao--primario',
+    )
+    expect(screen.getByRole('button', { name: 'Validar pagamento' })).toHaveClass('ds-botao--primario')
+    expect(screen.getByRole('button', { name: 'Rejeitar pagamento' })).toHaveClass('ds-botao--perigo')
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveClass('ds-botao--perigo')
+    expect(screen.getByRole('button', { name: 'Estornar' })).toHaveClass('ds-botao--perigo')
+    expect(screen.getByRole('button', { name: 'Questionar' })).toHaveClass('ds-botao--secundario')
+    expect(screen.getByRole('button', { name: 'Isentar' })).toHaveClass('ds-botao--secundario')
+    expect(screen.getByRole('button', { name: 'Renegociar' })).toHaveClass('ds-botao--secundario')
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    const formCancelar = screen.getByRole('form', { name: 'Cancelar' })
+    expect(within(formCancelar).getByRole('button', { name: 'Confirmar' })).toHaveClass('ds-botao--perigo')
+    expect(within(formCancelar).getByRole('button', { name: 'Fechar' })).toHaveClass('ds-botao--secundario')
+
+    await user.click(screen.getByRole('button', { name: 'Validar pagamento' }))
+    const formValidar = screen.getByRole('form', { name: 'Validar pagamento' })
+    expect(within(formValidar).getByRole('button', { name: 'Confirmar' })).toHaveClass('ds-botao--primario')
+  })
+
+  it('aplica variantes aprovadas em Entradas.tsx', async () => {
+    simularApi({
+      ...baseDiretor,
+      'GET /financeiro/categorias/?natureza=ENTRADA': [],
+      'GET /financeiro/entradas/resumo/': { total: '500.00', quantidade: 1 },
+      'GET /financeiro/entradas/?limite=20': {
+        itens: [
+          {
+            id: 'en-1',
+            tipo: 'AVULSA',
+            categoria_id: 'cat-1',
+            categoria_nome: 'Patrocínio',
+            valor: '500.00',
+            data: '2026-11-10',
+            origem: 'Empresa Alpha',
+            evidencia_texto: 'Pix recebido',
+            situacao: 'EM_VALIDACAO',
+            comprovante_disponivel: false,
+            comprovante_nome: null,
+            registrada_por: { id: 'u-2', nome: 'Ana' },
+            registrada_em: '2026-11-10T10:00:00-03:00',
+            decidido_por: null,
+            decidido_em: null,
+            motivo_texto: '',
+            saida_id: null,
+            estorno: null,
+            acoes: ['validar', 'rejeitar', 'estornar'],
+          },
+        ],
+        tem_mais: false,
+      },
+      'GET /aprovacoes/motivos/?tipo_de_decisao=financeiro.entrada.rejeitar': [],
+    })
+    const user = userEvent.setup()
+
+    abrir('/entradas')
+
+    expect(await screen.findByRole('button', { name: 'Validar' })).toHaveClass('ds-botao--primario')
+    expect(screen.getByRole('button', { name: 'Rejeitar' })).toHaveClass('ds-botao--perigo')
+    expect(screen.getByRole('button', { name: 'Estornar' })).toHaveClass('ds-botao--perigo')
+    expect(screen.getByRole('button', { name: 'Registrar entrada' })).toHaveClass('ds-botao--primario')
+
+    await user.click(screen.getByRole('button', { name: 'Rejeitar' }))
+    const form = screen.getByRole('form', { name: 'Rejeitar entrada' })
+    expect(within(form).getByRole('button', { name: 'Confirmar' })).toHaveClass('ds-botao--perigo')
+    expect(within(form).getByRole('button', { name: 'Fechar' })).toHaveClass('ds-botao--secundario')
   })
 })

@@ -17,6 +17,7 @@ import {
   errosPorCampo,
   mensagemDoErro,
 } from '../mensagens'
+import { Botao, Cartao, EstadoVazio } from '../ui'
 
 const FORMA_DO_PAGAMENTO: Record<string, string> = { COMPROVANTE: 'Comprovante', EM_MAO: 'Em mãos' }
 const PAPEL_NO_EVENTO: Record<string, string> = {
@@ -57,8 +58,12 @@ function FormularioDoTelefone({
     <form aria-label="Telefone" onSubmit={(evento) => void enviar(evento)}>
       <Campo rotulo="Telefone" value={valor} erros={campos.telefone} aoMudar={definirValor} />
       <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
-      {salvo && <p role="status">Telefone atualizado.</p>}
-      <button type="submit">Salvar telefone</button>
+      <Alerta variante="ok">{salvo ? 'Telefone atualizado.' : null}</Alerta>
+      <div>
+        <Botao type="submit" variante="primario">
+          Salvar telefone
+        </Botao>
+      </div>
     </form>
   )
 }
@@ -73,8 +78,7 @@ function SecaoDeDados({
   aoSalvarTelefone: (novo: string) => void
 }) {
   return (
-    <section aria-label="Dados">
-      <h2>Dados</h2>
+    <Cartao aria-label="Dados" titulo="Dados">
       <p>{dados.nome}</p>
       <p>
         {dados.nome_de_usuario} · {dados.email} · {dados.ativo ? 'Ativo' : 'Desativado'}
@@ -90,39 +94,43 @@ function SecaoDeDados({
       ) : (
         <p>Telefone: {dados.telefone}</p>
       )}
-    </section>
+    </Cartao>
   )
 }
 
 function ItemDeCobranca({ cobranca }: { cobranca: CobrancaDoPerfil }) {
   return (
-    <li>
-      {cobranca.descricao} · {SITUACAO_DA_COBRANCA[cobranca.situacao] ?? cobranca.situacao} ·{' '}
-      {reais(cobranca.valor)} · vence em {dataCurta(cobranca.vencimento)}{' '}
+    <li className="lista-item-linha">
+      <span>
+        {cobranca.descricao} · {SITUACAO_DA_COBRANCA[cobranca.situacao] ?? cobranca.situacao} ·{' '}
+        {reais(cobranca.valor)} · vence em {dataCurta(cobranca.vencimento)}
+        {cobranca.pagamentos.length > 0 && (
+          <ul>
+            {cobranca.pagamentos.map((pagamento, indice) => (
+              <li key={`${pagamento.data_pagamento}-${indice}`}>
+                {FORMA_DO_PAGAMENTO[pagamento.forma] ?? pagamento.forma} ·{' '}
+                {dataCurta(pagamento.data_pagamento)} ·{' '}
+                {SITUACAO_DO_PAGAMENTO[pagamento.situacao] ?? pagamento.situacao}
+              </li>
+            ))}
+          </ul>
+        )}
+      </span>
       <Link to={`/cobrancas/${cobranca.id}`}>Abrir cobrança</Link>
-      {cobranca.pagamentos.length > 0 && (
-        <ul>
-          {cobranca.pagamentos.map((pagamento, indice) => (
-            <li key={`${pagamento.data_pagamento}-${indice}`}>
-              {FORMA_DO_PAGAMENTO[pagamento.forma] ?? pagamento.forma} ·{' '}
-              {dataCurta(pagamento.data_pagamento)} ·{' '}
-              {SITUACAO_DO_PAGAMENTO[pagamento.situacao] ?? pagamento.situacao}
-            </li>
-          ))}
-        </ul>
-      )}
     </li>
   )
 }
 
 function ItemDeEvento({ evento }: { evento: EventoDoPerfil }) {
   return (
-    <li>
-      <Link to={`/eventos/${evento.id}`}>{evento.titulo}</Link> ·{' '}
-      {dataEHora.format(new Date(evento.inicio))} · {evento.local} ·{' '}
-      {SITUACAO_DO_EVENTO[evento.situacao] ?? evento.situacao} ·{' '}
-      {PAPEL_NO_EVENTO[evento.papel] ?? evento.papel}
-      {evento.resposta ? ` (${RESPOSTA_DE_PRESENCA[evento.resposta] ?? evento.resposta})` : ''}
+    <li className="lista-item-linha">
+      <span>
+        <Link to={`/eventos/${evento.id}`}>{evento.titulo}</Link> ·{' '}
+        {dataEHora.format(new Date(evento.inicio))} · {evento.local} ·{' '}
+        {SITUACAO_DO_EVENTO[evento.situacao] ?? evento.situacao} ·{' '}
+        {PAPEL_NO_EVENTO[evento.papel] ?? evento.papel}
+        {evento.resposta ? ` (${RESPOSTA_DE_PRESENCA[evento.resposta] ?? evento.resposta})` : ''}
+      </span>
     </li>
   )
 }
@@ -187,45 +195,57 @@ export function Perfil() {
       <SecaoDeDados
         dados={perfil.dados}
         proprio={mostrarNotificacoes}
-        aoSalvarTelefone={(telefone) => definirPerfil({ ...perfil, dados: { ...perfil.dados, telefone } })}
+        aoSalvarTelefone={(telefone) =>
+          definirPerfil({ ...perfil, dados: { ...perfil.dados, telefone } })
+        }
       />
 
-      <section aria-label="Histórico de pagamentos">
-        <h2>Histórico de pagamentos</h2>
-        {perfil.cobrancas.itens.length === 0 && <p>Nenhuma cobrança.</p>}
-        <ul className="lista">
-          {perfil.cobrancas.itens.map((cobranca) => (
-            <ItemDeCobranca key={cobranca.id} cobranca={cobranca} />
-          ))}
-        </ul>
+      <Cartao aria-label="Histórico de pagamentos" titulo="Histórico de pagamentos">
+        {perfil.cobrancas.itens.length === 0 ? (
+          <EstadoVazio>Nenhuma cobrança.</EstadoVazio>
+        ) : (
+          <ul className="lista-limpa">
+            {perfil.cobrancas.itens.map((cobranca) => (
+              <ItemDeCobranca key={cobranca.id} cobranca={cobranca} />
+            ))}
+          </ul>
+        )}
         {perfil.cobrancas.tem_mais && (
-          <button type="button" onClick={() => void maisCobrancas()}>
-            Carregar mais cobranças
-          </button>
+          <div>
+            <Botao type="button" onClick={() => void maisCobrancas()}>
+              Carregar mais cobranças
+            </Botao>
+          </div>
         )}
-      </section>
+      </Cartao>
 
-      <section aria-label="Eventos relacionados">
-        <h2>Eventos relacionados</h2>
-        {perfil.eventos.itens.length === 0 && <p>Nenhum evento.</p>}
-        <ul className="lista">
-          {perfil.eventos.itens.map((evento) => (
-            <ItemDeEvento key={evento.id} evento={evento} />
-          ))}
-        </ul>
-        {perfil.eventos.tem_mais && (
-          <button type="button" onClick={() => void maisEventos()}>
-            Carregar mais eventos
-          </button>
+      <Cartao aria-label="Eventos relacionados" titulo="Eventos relacionados">
+        {perfil.eventos.itens.length === 0 ? (
+          <EstadoVazio>Nenhum evento.</EstadoVazio>
+        ) : (
+          <ul className="lista-limpa">
+            {perfil.eventos.itens.map((evento) => (
+              <ItemDeEvento key={evento.id} evento={evento} />
+            ))}
+          </ul>
         )}
-      </section>
+        {perfil.eventos.tem_mais && (
+          <div>
+            <Botao type="button" onClick={() => void maisEventos()}>
+              Carregar mais eventos
+            </Botao>
+          </div>
+        )}
+      </Cartao>
 
       {mostrarNotificacoes && (
-        <section aria-label="Notificações">
-          <h2>Notificações</h2>
-          <p>{naoLidas === 1 ? '1 não lida' : `${naoLidas} não lidas`}. A caixa fica no sino do cabeçalho.</p>
+        <Cartao aria-label="Notificações" titulo="Notificações">
+          <p>
+            {naoLidas === 1 ? '1 não lida' : `${naoLidas} não lidas`}. A caixa fica no sino do
+            cabeçalho.
+          </p>
           <Link to="/preferencias">Preferências de alerta</Link>
-        </section>
+        </Cartao>
       )}
     </Pagina>
   )

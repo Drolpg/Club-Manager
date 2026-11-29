@@ -4,6 +4,7 @@ import { comunicacao, type Comunicado } from '../api/comunicacao'
 import { Alerta, Pagina } from '../componentes'
 import { dataEHora } from '../formatos'
 import { TIPO_DE_COMUNICADO, mensagemDoErro } from '../mensagens'
+import { Botao, EstadoVazio } from '../ui'
 import { DocumentosLigados, TextoLivre } from './apoioFeed'
 
 /** Os despublicados que o ator pode ver, com o motivo, e a ação de republicar (só o que `acoes` autoriza). */
@@ -52,10 +53,14 @@ export function Despublicados() {
   }
 
   return (
-    <Pagina titulo="Comunicados despublicados">
-      <Link to="/feed">Voltar ao feed</Link>
+    <Pagina
+      titulo="Comunicados despublicados"
+      acoes={<Link to="/feed">Voltar ao feed</Link>}
+    >
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {carregado && itens.length === 0 && <p>Nenhum comunicado despublicado.</p>}
+      {carregado && itens.length === 0 && (
+        <EstadoVazio>Nenhum comunicado despublicado.</EstadoVazio>
+      )}
       {itens.map((comunicado) => (
         <article key={comunicado.id} aria-label={comunicado.titulo} className="item-do-feed">
           <h2>
@@ -72,21 +77,29 @@ export function Despublicados() {
               {comunicado.despublicado.em
                 ? ` em ${dataEHora.format(new Date(comunicado.despublicado.em))}`
                 : ''}
-              :{' '}
-              {comunicado.despublicado.motivo}
+              : {comunicado.despublicado.motivo}
             </p>
           )}
           {comunicado.acoes.includes('republicar') && (
-            <button type="button" onClick={() => void republicar(comunicado.id)}>
-              Republicar
-            </button>
+            <div>
+              <Botao
+                type="button"
+                variante="secundario"
+                tamanho="pequeno"
+                onClick={() => void republicar(comunicado.id)}
+              >
+                Republicar
+              </Botao>
+            </div>
           )}
         </article>
       ))}
       {temMais && (
-        <button type="button" onClick={() => void carregarMais()}>
-          Carregar mais
-        </button>
+        <div>
+          <Botao type="button" variante="secundario" onClick={() => void carregarMais()}>
+            Carregar mais
+          </Botao>
+        </div>
       )}
     </Pagina>
   )

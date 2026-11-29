@@ -106,6 +106,7 @@ def test_derivar_temas_garante_contraste_wcag_aa_nos_tres_temas(
         "--superficie",
         "--superficie-sutil",
         "--borda",
+        "--borda-campo",
         "--texto",
         "--texto-suave",
         "--marca-primaria",
@@ -116,9 +117,11 @@ def test_derivar_temas_garante_contraste_wcag_aa_nos_tres_temas(
         "--marca-acento",
         "--texto-sobre-acento",
         "--marca-superficie-destaque",
+        "--marca-texto-destaque",
         "--ok",
         "--aviso",
         "--erro",
+        "--texto-sobre-erro",
     }
 
     for nome_tema, tokens in resultado.temas.items():
@@ -195,3 +198,56 @@ def test_padrao_neutro_garante_contraste_aa_nos_tres_temas_sem_avisos() -> None:
             texto_sobre = tokens[f"--texto-sobre-{papel}"]
             assert razao_de_contraste(cor, texto_sobre) >= CONTRASTE_MINIMO_AA, (nome_tema, papel)
             assert razao_de_contraste(cor, superficie) >= CONTRASTE_MINIMO_AA, (nome_tema, papel)
+
+
+@pytest.mark.parametrize(
+    ("primaria", "secundaria", "acento"),
+    [
+        (COR_PRIMARIA_PADRAO, COR_SECUNDARIA_PADRAO, COR_ACENTO_PADRAO),
+        ("#FDE047", "#334155", "#CA8A04"),
+        ("#15803D", "#14532D", "#EAB308"),
+        ("#B91C1C", "#111827", "#DC2626"),
+        ("#14091F", "#1E1B4B", "#7C2D12"),
+        ("#000000", "#050505", "#0A0A0A"),
+        ("#FFFFFF", "#E5E7EB", "#F9FAFB"),
+    ],
+)
+def test_derivar_temas_garante_novos_tokens_de_contraste_em_paletas_extremas(
+    primaria: str, secundaria: str, acento: str
+) -> None:
+    resultado = derivar_temas(primaria, secundaria, acento)
+
+    assert all(a.tema != "escuro" for a in resultado.avisos)
+    assert all(a.papel in ("primaria", "secundaria", "acento") for a in resultado.avisos)
+    for nome_tema, tokens in resultado.temas.items():
+        destaque = tokens["--marca-texto-destaque"]
+        assert razao_de_contraste(destaque, tokens["--superficie"]) >= CONTRASTE_MINIMO_AA, nome_tema
+        assert razao_de_contraste(destaque, tokens["--superficie-sutil"]) >= CONTRASTE_MINIMO_AA, nome_tema
+        assert razao_de_contraste(destaque, tokens["--marca-superficie-destaque"]) >= CONTRASTE_MINIMO_AA, (
+            nome_tema
+        )
+        assert razao_de_contraste(tokens["--texto-sobre-erro"], tokens["--erro"]) >= CONTRASTE_MINIMO_AA, (
+            nome_tema
+        )
+        assert razao_de_contraste(tokens["--ok"], tokens["--superficie-sutil"]) >= CONTRASTE_MINIMO_AA, (
+            nome_tema
+        )
+        assert razao_de_contraste(tokens["--aviso"], tokens["--superficie-sutil"]) >= CONTRASTE_MINIMO_AA, (
+            nome_tema
+        )
+        assert razao_de_contraste(tokens["--erro"], tokens["--superficie-sutil"]) >= CONTRASTE_MINIMO_AA, (
+            nome_tema
+        )
+        assert razao_de_contraste(tokens["--borda-campo"], tokens["--superficie"]) >= 3.0, nome_tema
+
+
+def test_padrao_neutro_mantem_valores_esperados_dos_novos_tokens() -> None:
+    resultado = derivar_temas(COR_PRIMARIA_PADRAO, COR_SECUNDARIA_PADRAO, COR_ACENTO_PADRAO)
+
+    assert resultado.avisos == ()
+    assert resultado.temas["claro"]["--texto-sobre-erro"] == "#FFFFFF"
+    assert resultado.temas["neutro"]["--texto-sobre-erro"] == "#FFFFFF"
+    assert resultado.temas["escuro"]["--texto-sobre-erro"] == "#0F172A"
+    assert resultado.temas["claro"]["--borda-campo"] == "#7D8DA1"
+    assert resultado.temas["escuro"]["--borda-campo"] == "#64748B"
+    assert resultado.temas["neutro"]["--borda-campo"] == "#7B7B85"

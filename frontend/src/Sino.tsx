@@ -4,6 +4,7 @@ import { notificacoes, type Notificacao, type Resumo } from './api/notificacoes'
 import { Alerta } from './componentes'
 import { mensagemDoErro } from './mensagens'
 import { useSessao } from './sessao'
+import { Botao } from './ui'
 import { useCaixa } from './useCaixa'
 
 /** O indicador se atualiza sozinho a cada minuto (decisão 2 da spec: sem tempo real). */
@@ -37,12 +38,12 @@ function Caixa({ aoFechar, aoMudar }: { aoFechar: () => void; aoMudar: () => voi
     <section className="caixa" aria-label="Caixa de notificações">
       <header>
         <h2>Notificações</h2>
-        <button type="button" onClick={() => void lerTodas()}>
+        <Botao type="button" tamanho="pequeno" onClick={() => void lerTodas()}>
           Marcar todas como lidas
-        </button>
-        <button type="button" onClick={aoFechar}>
+        </Botao>
+        <Botao type="button" variante="fantasma" tamanho="pequeno" onClick={aoFechar}>
           Fechar
-        </button>
+        </Botao>
       </header>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {!carregando && !erro && itens.length === 0 && <p>Nenhuma notificação.</p>}
@@ -57,9 +58,9 @@ function Caixa({ aoFechar, aoMudar }: { aoFechar: () => void; aoMudar: () => voi
         ))}
       </ul>
       {temMais && (
-        <button type="button" onClick={() => void carregarMais()}>
+        <Botao type="button" tamanho="pequeno" onClick={() => void carregarMais()}>
           Carregar mais
-        </button>
+        </Botao>
       )}
     </section>
   )

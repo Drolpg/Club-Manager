@@ -5,8 +5,34 @@ import { Alerta, Pagina } from '../componentes'
 import { dataEHora } from '../formatos'
 import { SITUACAO_DO_CONVITE, SITUACAO_DO_USUARIO, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
-import { Tabela } from '../ui'
+import {
+  Botao,
+  CabecalhoDaTabela,
+  Cartao,
+  CelulaDaTabela,
+  ColunaDaTabela,
+  CorpoDaTabela,
+  LinhaDaTabela,
+  SeloDeSituacao,
+  Tabela,
+  TabelaDados,
+} from '../ui'
 import { useLista } from '../useLista'
+
+function tomDoConvite(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
+  switch (situacao) {
+    case 'ATIVO':
+      return 'ok'
+    case 'USADO':
+      return 'marca'
+    case 'EXPIRADO':
+      return 'aviso'
+    case 'REVOGADO':
+      return 'erro'
+    default:
+      return 'neutro'
+  }
+}
 
 export function Convites() {
   const { itens, erro, definirErro, recarregar } = useLista<Convite>(acesso.convites)
@@ -25,52 +51,89 @@ export function Convites() {
   }
 
   return (
-    <Pagina titulo="Convites">
-      <Link to="/">Voltar</Link>
-      <button type="button" onClick={() => void executar(acesso.gerarConvite)}>
-        Gerar convite
-      </button>
+    <Pagina
+      titulo="Convites"
+      acoes={
+        <>
+          <Link to="/">Voltar</Link>
+          <Botao
+            type="button"
+            variante="primario"
+            onClick={() => void executar(acesso.gerarConvite)}
+          >
+            Gerar convite
+          </Botao>
+        </>
+      }
+    >
       {link && (
-        <section className="aviso">
-          <p>Copie o link e envie ao convidado. Ele só aparece agora, vale 24 horas e serve para um cadastro.</p>
-          <input readOnly value={link} aria-label="Link do convite" onFocus={(evento) => evento.target.select()} />
-        </section>
+        <Cartao className="aviso">
+          <p>
+            Copie o link e envie ao convidado. Ele só aparece agora, vale 24 horas e serve para um
+            cadastro.
+          </p>
+          <input
+            readOnly
+            value={link}
+            aria-label="Link do convite"
+            onFocus={(evento) => evento.target.select()}
+          />
+        </Cartao>
       )}
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       <Tabela>
-        <table>
-        <thead>
-          <tr>
-            <th>Situação</th>
-            <th>Gerado por</th>
-            <th>Gerado em</th>
-            <th>Expira em</th>
-            <th>Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          {itens.map((convite) => (
-            <tr key={convite.id}>
-              <td>{SITUACAO_DO_CONVITE[convite.situacao]}</td>
-              <td>{convite.gerado_por.nome}</td>
-              <td>{dataEHora.format(new Date(convite.gerado_em))}</td>
-              <td>{dataEHora.format(new Date(convite.expira_em))}</td>
-              <td>
-                {convite.situacao === 'ATIVO' && (
-                  <button type="button" onClick={() => void executar(() => acesso.revogarConvite(convite.id))}>
-                    Revogar
-                  </button>
-                )}
-                {(convite.situacao === 'ATIVO' || convite.situacao === 'EXPIRADO') && (
-                  <button type="button" onClick={() => void executar(() => acesso.regenerarConvite(convite.id))}>
-                    Regenerar
-                  </button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+        <TabelaDados aria-label="Convites">
+          <CabecalhoDaTabela>
+            <LinhaDaTabela>
+              <ColunaDaTabela>Situação</ColunaDaTabela>
+              <ColunaDaTabela>Gerado por</ColunaDaTabela>
+              <ColunaDaTabela>Gerado em</ColunaDaTabela>
+              <ColunaDaTabela>Expira em</ColunaDaTabela>
+              <ColunaDaTabela>Ações</ColunaDaTabela>
+            </LinhaDaTabela>
+          </CabecalhoDaTabela>
+          <CorpoDaTabela>
+            {itens.map((convite) => (
+              <LinhaDaTabela key={convite.id}>
+                <CelulaDaTabela rotulo="Situação" principal>
+                  <SeloDeSituacao tom={tomDoConvite(convite.situacao)}>
+                    {SITUACAO_DO_CONVITE[convite.situacao]}
+                  </SeloDeSituacao>
+                </CelulaDaTabela>
+                <CelulaDaTabela rotulo="Gerado por">{convite.gerado_por.nome}</CelulaDaTabela>
+                <CelulaDaTabela rotulo="Gerado em" className="col-data">
+                  {dataEHora.format(new Date(convite.gerado_em))}
+                </CelulaDaTabela>
+                <CelulaDaTabela rotulo="Expira em" className="col-data">
+                  {dataEHora.format(new Date(convite.expira_em))}
+                </CelulaDaTabela>
+                <CelulaDaTabela rotulo="Ações">
+                  <div className="grupo-opcoes">
+                    {convite.situacao === 'ATIVO' && (
+                      <Botao
+                        type="button"
+                        variante="perigo"
+                        tamanho="pequeno"
+                        onClick={() => void executar(() => acesso.revogarConvite(convite.id))}
+                      >
+                        Revogar
+                      </Botao>
+                    )}
+                    {(convite.situacao === 'ATIVO' || convite.situacao === 'EXPIRADO') && (
+                      <Botao
+                        type="button"
+                        tamanho="pequeno"
+                        onClick={() => void executar(() => acesso.regenerarConvite(convite.id))}
+                      >
+                        Regenerar
+                      </Botao>
+                    )}
+                  </div>
+                </CelulaDaTabela>
+              </LinhaDaTabela>
+            ))}
+          </CorpoDaTabela>
+        </TabelaDados>
       </Tabela>
     </Pagina>
   )
@@ -104,44 +167,60 @@ export function Usuarios() {
   }
 
   return (
-    <Pagina titulo="Usuários">
-      <Link to="/">Voltar</Link>
+    <Pagina titulo="Usuários" acoes={<Link to="/">Voltar</Link>}>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       <Tabela>
-        <table>
-        <thead>
-          <tr>
-            <th>Nome</th>
-            <th>Nome de usuário</th>
-            <th>Situação</th>
-            <th>Papel</th>
-            <th>Cargo</th>
-            <th>Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          {itens.map((usuario) => (
-            <tr key={usuario.id}>
-              <td>
-                <Link to={`/admin/usuarios/${usuario.id}`}>{usuario.nome}</Link>
-              </td>
-              <td>{usuario.nome_de_usuario}</td>
-              <td>{SITUACAO_DO_USUARIO[usuario.situacao]}</td>
-              <td>{usuario.admin ? 'Admin' : 'Diretor'}</td>
-              <td>{usuario.tem_cargo ? 'Com cargo' : 'Sem cargo'}</td>
-              <td>
-                {/* Ninguém desativa a si mesmo nem tira o próprio papel; a API recusa de qualquer jeito. */}
-                {usuario.id !== eu?.id &&
-                  acoesPara(usuario).map((acao) => (
-                    <button key={acao} type="button" onClick={() => void executar(usuario, acao)}>
-                      {ROTULO_DA_ACAO[acao]}
-                    </button>
-                  ))}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+        <TabelaDados aria-label="Usuários">
+          <CabecalhoDaTabela>
+            <LinhaDaTabela>
+              <ColunaDaTabela>Nome</ColunaDaTabela>
+              <ColunaDaTabela>Nome de usuário</ColunaDaTabela>
+              <ColunaDaTabela>Situação</ColunaDaTabela>
+              <ColunaDaTabela>Papel</ColunaDaTabela>
+              <ColunaDaTabela>Cargo</ColunaDaTabela>
+              <ColunaDaTabela>Ações</ColunaDaTabela>
+            </LinhaDaTabela>
+          </CabecalhoDaTabela>
+          <CorpoDaTabela>
+            {itens.map((usuario) => (
+              <LinhaDaTabela key={usuario.id}>
+                <CelulaDaTabela rotulo="Nome" principal>
+                  <Link to={`/admin/usuarios/${usuario.id}`}>{usuario.nome}</Link>
+                </CelulaDaTabela>
+                <CelulaDaTabela rotulo="Nome de usuário">{usuario.nome_de_usuario}</CelulaDaTabela>
+                <CelulaDaTabela rotulo="Situação">
+                  <SeloDeSituacao tom={usuario.situacao === 'ATIVO' ? 'ok' : 'neutro'}>
+                    {SITUACAO_DO_USUARIO[usuario.situacao]}
+                  </SeloDeSituacao>
+                </CelulaDaTabela>
+                <CelulaDaTabela rotulo="Papel">{usuario.admin ? 'Admin' : 'Diretor'}</CelulaDaTabela>
+                <CelulaDaTabela rotulo="Cargo">
+                  {usuario.tem_cargo ? 'Com cargo' : 'Sem cargo'}
+                </CelulaDaTabela>
+                <CelulaDaTabela rotulo="Ações">
+                  <div className="grupo-opcoes">
+                    {/* Ninguém desativa a si mesmo nem tira o próprio papel;
+                        a API recusa de qualquer jeito. */}
+                    {usuario.id !== eu?.id &&
+                      acoesPara(usuario).map((acao) => (
+                        <Botao
+                          key={acao}
+                          type="button"
+                          variante={
+                            acao === 'desativar' || acao === 'remover-admin' ? 'perigo' : 'secundario'
+                          }
+                          tamanho="pequeno"
+                          onClick={() => void executar(usuario, acao)}
+                        >
+                          {ROTULO_DA_ACAO[acao]}
+                        </Botao>
+                      ))}
+                  </div>
+                </CelulaDaTabela>
+              </LinhaDaTabela>
+            ))}
+          </CorpoDaTabela>
+        </TabelaDados>
       </Tabela>
     </Pagina>
   )

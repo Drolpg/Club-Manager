@@ -659,3 +659,92 @@ describe('detalhe do comunicado', () => {
     expect(container.querySelector('script')).toBeNull()
   })
 })
+
+describe('Variantes de ação em comunicados', () => {
+  it('aplica variantes em DetalheDoComunicado e Republicar em Despublicados', async () => {
+    simularApi({
+      'GET /acesso/sessao/': { usuario: ADMIN },
+      ...SEM_GOOGLE,
+      ...RESUMO,
+      'GET /comunicacao/comunicados/com-1/': {
+        id: 'com-1',
+        tipo: 'COMUNICADO',
+        titulo: 'Convocação extraordinária',
+        texto: 'Pauta financeira do trimestre.',
+        autor: { id: ADMIN.id, nome: ADMIN.nome },
+        situacao: 'PUBLICADO',
+        fixado: false,
+        fixado_em: null,
+        publicado_em: '2026-10-10T10:00:00-03:00',
+        editado: false,
+        editado_em: null,
+        despublicado: null,
+        documentos: [],
+        reacoes: {
+          contagem: { CIENTE: 0, DE_ACORDO: 0, DUVIDA: 0, COMEMORACAO: 0 },
+          minha: null,
+        },
+        total_de_comentarios: 1,
+        acoes: ['despublicar', 'fixar', 'reagir', 'comentar'],
+      },
+      'GET /comunicacao/comunicados/com-1/comentarios/': {
+        itens: [
+          {
+            id: 'cm-1',
+            autor: { id: 'u-2', nome: 'Carlos Diretor' },
+            texto: 'Confirmado.',
+            situacao: 'VISIVEL',
+            criado_em: '2026-10-10T11:00:00-03:00',
+            editado: false,
+            editado_em: null,
+            oculto: null,
+            acoes: ['ocultar_comentario'],
+          },
+        ],
+        tem_mais: false,
+      },
+      'GET /comunicacao/comunicados/despublicados/': {
+        itens: [
+          {
+            id: 'com-2',
+            tipo: 'COMUNICADO',
+            titulo: 'Aviso arquivado',
+            texto: 'Texto antigo.',
+            autor: { id: ADMIN.id, nome: ADMIN.nome },
+            situacao: 'DESPUBLICADO',
+            fixado: false,
+            fixado_em: null,
+            publicado_em: '2026-10-05T09:00:00-03:00',
+            editado: false,
+            editado_em: null,
+            despublicado: {
+              em: '2026-10-06T09:00:00-03:00',
+              por: { id: ADMIN.id, nome: ADMIN.nome },
+              motivo: 'Superado',
+            },
+            documentos: [],
+            reacoes: {
+              contagem: { CIENTE: 0, DE_ACORDO: 0, DUVIDA: 0, COMEMORACAO: 0 },
+              minha: null,
+            },
+            total_de_comentarios: 0,
+            acoes: ['republicar'],
+          },
+        ],
+        tem_mais: false,
+      },
+    })
+
+    const primeira = abrir('/feed/com-1')
+    expect(await screen.findByRole('button', { name: 'Comentar' })).toHaveClass('ds-botao--primario')
+    expect(screen.getByRole('button', { name: 'Despublicar' })).toHaveClass('ds-botao--perigo')
+    expect(await screen.findByRole('button', { name: 'Ocultar' })).toHaveClass('ds-botao--perigo')
+    expect(screen.getByRole('button', { name: 'Fixar' })).toHaveClass('ds-botao--secundario')
+    primeira.unmount()
+
+    abrir('/feed/despublicados')
+    expect(await screen.findByRole('button', { name: 'Republicar' })).toHaveClass(
+      'ds-botao--secundario',
+    )
+  })
+})

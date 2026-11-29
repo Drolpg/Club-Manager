@@ -619,3 +619,41 @@ describe('convites para quem tem a permissão convites.gerenciar (CA-27)', () =>
     expect(chamou(chamadas, 'GET', '/permissoes/minhas/')).toBeUndefined()
   })
 })
+
+describe('Leiaute de permissões e tabela de usuários', () => {
+  it('organiza Permissões em duas colunas e usa TabelaDados em Admin', async () => {
+    simularApi({
+      ...COMO_ADMIN,
+      'GET /notificacoes/resumo/': { nao_lidas: 0, mais_recente_id: null },
+      'GET /permissoes/catalogo/': [
+        { codigo: 'financeiro.ler', nome: 'Ver financeiro', descricao: 'Consulta lançamentos.' },
+      ],
+      'GET /permissoes/concessoes/': [],
+      'GET /permissoes/cargos/': [{ id: 'c-1', nome: 'Presidente', ativo: true }],
+      'GET /permissoes/setores/': [{ id: 's-1', nome: 'Diretoria', ativo: true }],
+      'GET /acesso/usuarios/': [
+        ADMIN,
+        {
+          id: 'u-2',
+          nome: 'Bia Diretora',
+          nome_de_usuario: 'bia',
+          email: 'bia@exemplo.com',
+          admin: false,
+          situacao: 'ATIVO',
+          tem_cargo: true,
+        },
+      ],
+    })
+
+    const permView = abrir('/admin/permissoes')
+    expect(await screen.findByRole('heading', { name: 'Catálogo' })).toBeInTheDocument()
+    expect(permView.container.querySelector('.permissoes-duas-colunas')).not.toBeNull()
+    permView.unmount()
+
+    abrir('/admin/usuarios')
+    const bia = await screen.findByText('Bia Diretora')
+    const tabela = screen.getByRole('table', { name: 'Usuários' })
+    expect(bia.closest('td')).toHaveAttribute('data-label', 'Nome')
+    expect(within(tabela).getByRole('button', { name: 'Desativar' })).toHaveClass('ds-botao--perigo')
+  })
+})

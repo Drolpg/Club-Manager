@@ -11,7 +11,7 @@ function SvgPadrao({ children, className }: { children: ReactNode; className?: s
       height="18"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth="1.75"
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className ? `icone-svg ${className}` : 'icone-svg'}
@@ -125,6 +125,49 @@ export function IconePersonalizacao({ className }: { className?: string }) {
       <circle cx="15" cy="10" r="1" />
       <circle cx="9.5" cy="14.5" r="1" />
       <path d="M14.5 14.5a2 2 0 0 1 2 2" />
+    </SvgPadrao>
+  )
+}
+
+export function IconeFiltro({ className }: { className?: string }) {
+  return (
+    <SvgPadrao className={className}>
+      <path d="M3 5h18l-7 8v5l-4 2v-7L3 5Z" />
+    </SvgPadrao>
+  )
+}
+
+export function IconeSetaEsquerda({ className }: { className?: string }) {
+  return (
+    <SvgPadrao className={className}>
+      <path d="m15 6-6 6 6 6" />
+    </SvgPadrao>
+  )
+}
+
+export function IconeSetaDireita({ className }: { className?: string }) {
+  return (
+    <SvgPadrao className={className}>
+      <path d="m9 6 6 6-6 6" />
+    </SvgPadrao>
+  )
+}
+
+export function IconeSetaBaixo({ className }: { className?: string }) {
+  return (
+    <SvgPadrao className={className}>
+      <path d="m6 9 6 6 6-6" />
+    </SvgPadrao>
+  )
+}
+
+export function IconeAdministracao({ className }: { className?: string }) {
+  return (
+    <SvgPadrao className={className}>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M3 19.5c0-3 2.7-5 6-5s6 2 6 5" />
+      <path d="M16.5 6.5a3 3 0 0 1 0 5" />
+      <path d="M18 14.8c2 .5 3.5 2 3.5 4.7" />
     </SvgPadrao>
   )
 }

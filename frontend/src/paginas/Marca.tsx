@@ -15,12 +15,19 @@ import { useMarca } from '../marca'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import {
   Botao,
+  CabecalhoDaTabela,
   Cartao,
   CartaoMetrica,
+  CelulaDaTabela,
+  ColunaDaTabela,
+  CorpoDaTabela,
+  EstadoVazio,
   IconeEscudoPadrao,
   IconeModulo,
+  LinhaDaTabela,
   SeloDeSituacao,
   Tabela,
+  TabelaDados,
 } from '../ui'
 
 interface DefinicaoDeSlot {
@@ -180,7 +187,12 @@ function PreviaDosTemas({
       titulo="Pré-visualização nos três temas"
       subtitulo="Confira a aparência dos componentes e eventuais ajustes automáticos de contraste WCAG AA."
     >
-      <div className="seletor-tema" role="group" aria-label="Pré-visualização de tema">
+      <div
+        className="seletor-tema"
+        role="group"
+        aria-label="Pré-visualização de tema"
+        style={{ maxWidth: '18rem' }}
+      >
         {ROTULOS_TEMA.map((item) => (
           <button
             key={item.codigo}
@@ -393,7 +405,7 @@ export function Marca() {
   return (
     <Pagina titulo="Personalização da marca">
       <Alerta>{erro ? mensagemDeErroDetalhada(erro) : null}</Alerta>
-      {mensagem && <p className="ds-selo ds-selo--ok">{mensagem}</p>}
+      <Alerta variante="ok">{mensagem || null}</Alerta>
 
       <Cartao
         titulo="Identidade e cores"
@@ -523,27 +535,33 @@ export function Marca() {
 
       <Cartao titulo="Histórico da marca">
         {historico.length === 0 ? (
-          <p className="ajuda">Nenhuma alteração registrada ainda.</p>
+          <EstadoVazio>Nenhuma alteração registrada ainda.</EstadoVazio>
         ) : (
           <Tabela>
-            <table aria-label="Histórico da marca">
-              <thead>
-                <tr>
-                  <th>Ação</th>
-                  <th>Justificativa</th>
-                  <th>Quando</th>
-                </tr>
-              </thead>
-              <tbody>
+            <TabelaDados aria-label="Histórico da marca">
+              <CabecalhoDaTabela>
+                <LinhaDaTabela>
+                  <ColunaDaTabela>Ação</ColunaDaTabela>
+                  <ColunaDaTabela>Justificativa</ColunaDaTabela>
+                  <ColunaDaTabela className="col-data">Quando</ColunaDaTabela>
+                </LinhaDaTabela>
+              </CabecalhoDaTabela>
+              <CorpoDaTabela>
                 {historico.map((registro) => (
-                  <tr key={`${registro.criado_em}-${registro.acao}-${registro.item_id}`}>
-                    <td>{ROTULO_ACAO_MARCA[registro.acao] ?? registro.acao}</td>
-                    <td>{registro.justificativa || '—'}</td>
-                    <td>{dataEHora.format(new Date(registro.criado_em))}</td>
-                  </tr>
+                  <LinhaDaTabela key={`${registro.criado_em}-${registro.acao}-${registro.item_id}`}>
+                    <CelulaDaTabela rotulo="Ação" principal>
+                      {ROTULO_ACAO_MARCA[registro.acao] ?? registro.acao}
+                    </CelulaDaTabela>
+                    <CelulaDaTabela rotulo="Justificativa">
+                      {registro.justificativa || '—'}
+                    </CelulaDaTabela>
+                    <CelulaDaTabela rotulo="Quando" className="col-data">
+                      {dataEHora.format(new Date(registro.criado_em))}
+                    </CelulaDaTabela>
+                  </LinhaDaTabela>
                 ))}
-              </tbody>
-            </table>
+              </CorpoDaTabela>
+            </TabelaDados>
           </Tabela>
         )}
       </Cartao>

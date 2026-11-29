@@ -10,6 +10,7 @@ import {
   errosPorCampo,
   mensagemDoErro,
 } from '../mensagens'
+import { Botao, Cartao } from '../ui'
 import { TextoLivre } from './apoioFeed'
 
 function NovaVersao({ id, aoConcluir }: { id: string; aoConcluir: (novo: DetalheDoDocumento) => void }) {
@@ -32,27 +33,33 @@ function NovaVersao({ id, aoConcluir }: { id: string; aoConcluir: (novo: Detalhe
   }
 
   return (
-    <form aria-label="Nova versão" onSubmit={(evento) => void enviar(evento)}>
-      <h2>Nova versão</h2>
-      <Campo rotulo="Motivo" value={motivo} erros={campos.motivo} aoMudar={definirMotivo} />
-      <div className="campo">
-        <label htmlFor={arquivoId}>Arquivo</label>
-        <input
-          id={arquivoId}
-          type="file"
-          accept=".pdf,.png,.jpg,.jpeg,.webp"
-          onChange={(evento) => definirArquivo(evento.target.files?.[0] ?? null)}
-          aria-invalid={!!campos.arquivo?.length}
-        />
-        {campos.arquivo?.map((mensagem) => (
-          <p key={mensagem} className="erro-de-campo">
-            {mensagem}
-          </p>
-        ))}
-      </div>
-      <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
-      <button type="submit">Enviar nova versão</button>
-    </form>
+    <Cartao>
+      <form aria-label="Nova versão" onSubmit={(evento) => void enviar(evento)}>
+        <h2>Nova versão</h2>
+        <Campo rotulo="Motivo" value={motivo} erros={campos.motivo} aoMudar={definirMotivo} />
+        <div className="campo">
+          <label htmlFor={arquivoId}>Arquivo</label>
+          <input
+            id={arquivoId}
+            type="file"
+            accept=".pdf,.png,.jpg,.jpeg,.webp"
+            onChange={(evento) => definirArquivo(evento.target.files?.[0] ?? null)}
+            aria-invalid={!!campos.arquivo?.length}
+          />
+          {campos.arquivo?.map((mensagem) => (
+            <p key={mensagem} className="erro-de-campo">
+              {mensagem}
+            </p>
+          ))}
+        </div>
+        <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
+        <div>
+          <Botao type="submit" variante="primario">
+            Enviar nova versão
+          </Botao>
+        </div>
+      </form>
+    </Cartao>
   )
 }
 
@@ -93,50 +100,66 @@ export function DetalheDoDocumento() {
   }
 
   return (
-    <Pagina titulo={documento.titulo}>
-      <p className="ajuda">
-        {TIPO_DE_DOCUMENTO[documento.tipo] ?? documento.tipo} · {origem} · enviado por{' '}
-        {documento.enviado_por.nome} · {SITUACAO_DO_DOCUMENTO[documento.situacao]}
-      </p>
-      {documento.descricao && <TextoLivre texto={documento.descricao} />}
-      <a href={enderecoDoArquivo(documento.id)}>Baixar a versão vigente</a>
+    <Pagina
+      titulo={documento.titulo}
+      acoes={<a href={enderecoDoArquivo(documento.id)}>Baixar a versão vigente</a>}
+    >
+      <Cartao>
+        <p className="ajuda">
+          {TIPO_DE_DOCUMENTO[documento.tipo] ?? documento.tipo} · {origem} · enviado por{' '}
+          {documento.enviado_por.nome} · {SITUACAO_DO_DOCUMENTO[documento.situacao]}
+        </p>
+        {documento.descricao && <TextoLivre texto={documento.descricao} />}
+        {(pode('arquivar') || pode('desarquivar')) && (
+          <div className="grupo-opcoes">
+            {pode('arquivar') && (
+              <Botao
+                type="button"
+                variante="perigo"
+                onClick={() => void executar(() => comunicacao.arquivar(id))}
+              >
+                Arquivar
+              </Botao>
+            )}
+            {pode('desarquivar') && (
+              <Botao
+                type="button"
+                variante="secundario"
+                onClick={() => void executar(() => comunicacao.desarquivar(id))}
+              >
+                Desarquivar
+              </Botao>
+            )}
+          </div>
+        )}
+      </Cartao>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {pode('arquivar') && (
-        <button type="button" onClick={() => void executar(() => comunicacao.arquivar(id))}>
-          Arquivar
-        </button>
-      )}
-      {pode('desarquivar') && (
-        <button type="button" onClick={() => void executar(() => comunicacao.desarquivar(id))}>
-          Desarquivar
-        </button>
-      )}
 
-      <section aria-label="Versões">
-        <h2>Versões</h2>
-        <ul className="lista">
+      <Cartao aria-label="Versões" titulo="Versões">
+        <ul className="lista-limpa">
           {documento.versoes.map((versao) => (
-            <li key={versao.numero}>
-              Versão {versao.numero} · {SITUACAO_DA_VERSAO[versao.situacao]} · {versao.nome} ·{' '}
-              {versao.enviada_por.nome} · {dataEHora.format(new Date(versao.enviada_em))}
-              {versao.motivo ? ` — ${versao.motivo}` : ''}{' '}
+            <li key={versao.numero} className="lista-item-linha">
+              <span>
+                Versão {versao.numero} · {SITUACAO_DA_VERSAO[versao.situacao]} · {versao.nome} ·{' '}
+                {versao.enviada_por.nome} · {dataEHora.format(new Date(versao.enviada_em))}
+                {versao.motivo ? ` — ${versao.motivo}` : ''}
+              </span>
               <a href={enderecoDoArquivo(documento.id, versao.numero)}>Baixar</a>
             </li>
           ))}
         </ul>
-      </section>
+      </Cartao>
 
       {documento.comunicados.length > 0 && (
-        <section aria-label="Comunicados que indexam">
-          <h2>Comunicados que indexam</h2>
-          <ul className="lista">
+        <Cartao aria-label="Comunicados que indexam" titulo="Comunicados que indexam">
+          <ul className="lista-limpa">
             {documento.comunicados.map((comunicado) => (
-              <li key={comunicado.id}>
+              <li key={comunicado.id} className="lista-item-linha">
                 <Link to={`/feed/${comunicado.id}`}>{comunicado.titulo}</Link>
               </li>
             ))}
           </ul>
-        </section>
+        </Cartao>
       )}
 
       {pode('nova_versao') && <NovaVersao id={id} aoConcluir={definirDocumento} />}

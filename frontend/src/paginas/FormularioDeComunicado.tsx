@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router'
 import { comunicacao, type Documento, type DocumentoDoComunicado } from '../api/comunicacao'
 import { Alerta, AreaDeTexto, Campo, Pagina, Selecao } from '../componentes'
 import { TIPO_DE_COMUNICADO, errosPorCampo, mensagemDoErro } from '../mensagens'
+import { Botao, Cartao } from '../ui'
 
 interface Opcao {
   id: string
@@ -107,52 +108,58 @@ export function FormularioDeComunicado() {
 
   return (
     <Pagina titulo={nome}>
-      <form aria-label={nome} onSubmit={(evento) => void enviar(evento)}>
-        {!editando && (
-          <Selecao rotulo="Tipo" value={tipo} aoMudar={definirTipo}>
-            {Object.entries(TIPO_DE_COMUNICADO).map(([valor, rotulo]) => (
-              <option key={valor} value={valor}>
-                {rotulo}
-              </option>
-            ))}
-          </Selecao>
-        )}
-        {campos.tipo?.map((mensagem) => (
-          <p key={mensagem} className="erro-de-campo">
-            {mensagem}
-          </p>
-        ))}
-        <Campo rotulo="Título" value={titulo} erros={campos.titulo} aoMudar={definirTitulo} />
-        <AreaDeTexto rotulo="Texto" value={texto} erros={campos.texto} aoMudar={definirTexto} />
-        <fieldset>
-          <legend>Documentos da aba</legend>
-          {opcoes.length === 0 && <p className="ajuda">Nenhum documento vigente na aba.</p>}
-          {opcoes.map((opcao) => (
-            <label key={opcao.id} className="opcao">
-              <input
-                type="checkbox"
-                checked={escolhidos.includes(opcao.id)}
-                onChange={(evento) => alternar(opcao.id, evento.target.checked)}
-              />
-              {opcao.arquivado ? `${opcao.titulo} (arquivado)` : opcao.titulo}
-            </label>
-          ))}
-          {temMaisDocumentos && (
-            <button type="button" onClick={() => void maisDocumentos()}>
-              Mais documentos
-            </button>
+      <Cartao>
+        <form aria-label={nome} onSubmit={(evento) => void enviar(evento)}>
+          {!editando && (
+            <Selecao rotulo="Tipo" value={tipo} aoMudar={definirTipo}>
+              {Object.entries(TIPO_DE_COMUNICADO).map(([valor, rotulo]) => (
+                <option key={valor} value={valor}>
+                  {rotulo}
+                </option>
+              ))}
+            </Selecao>
           )}
-          {campos.documentos_ids?.map((mensagem) => (
+          {campos.tipo?.map((mensagem) => (
             <p key={mensagem} className="erro-de-campo">
               {mensagem}
             </p>
           ))}
-        </fieldset>
-        <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
-        <button type="submit" disabled={enviando}>
-          {editando ? 'Salvar edição' : 'Publicar'}
-        </button>
-      </form>
+          <Campo rotulo="Título" value={titulo} erros={campos.titulo} aoMudar={definirTitulo} />
+          <AreaDeTexto rotulo="Texto" value={texto} erros={campos.texto} aoMudar={definirTexto} />
+          <fieldset>
+            <legend>Documentos da aba</legend>
+            {opcoes.length === 0 && <p className="ajuda">Nenhum documento vigente na aba.</p>}
+            {opcoes.map((opcao) => (
+              <label key={opcao.id} className="opcao">
+                <input
+                  type="checkbox"
+                  checked={escolhidos.includes(opcao.id)}
+                  onChange={(evento) => alternar(opcao.id, evento.target.checked)}
+                />
+                {opcao.arquivado ? `${opcao.titulo} (arquivado)` : opcao.titulo}
+              </label>
+            ))}
+            {temMaisDocumentos && (
+              <div>
+                <Botao type="button" tamanho="pequeno" onClick={() => void maisDocumentos()}>
+                  Mais documentos
+                </Botao>
+              </div>
+            )}
+            {campos.documentos_ids?.map((mensagem) => (
+              <p key={mensagem} className="erro-de-campo">
+                {mensagem}
+              </p>
+            ))}
+          </fieldset>
+          <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
+          <div>
+            <Botao type="submit" variante="primario" disabled={enviando}>
+              {editando ? 'Salvar edição' : 'Publicar'}
+            </Botao>
+          </div>
+        </form>
+      </Cartao>
     </Pagina>
   )
 }

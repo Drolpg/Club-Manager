@@ -16,6 +16,7 @@ import {
   errosPorCampo,
   mensagemDoErro,
 } from '../mensagens'
+import { Botao, Cartao, SeloDeSituacao } from '../ui'
 import { usePodeFinanceiro } from '../useFinanceiro'
 
 function LinhaRecorrencia({
@@ -54,7 +55,7 @@ function LinhaRecorrencia({
 
   if (editando) {
     return (
-      <li>
+      <li className="lista-item-linha">
         <form onSubmit={(e) => void salvar(e)}>
           <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId}>
             {categorias.map((c) => (
@@ -66,35 +67,43 @@ function LinhaRecorrencia({
           <Campo rotulo="Descrição" value={descricao} aoMudar={definirDescricao} />
           <Campo rotulo="Valor (R$)" value={valor} aoMudar={definirValor} />
           <Campo rotulo="Dia do vencimento" type="number" value={dia} aoMudar={definirDia} />
-          <button type="submit">Salvar</button>
-          <button type="button" onClick={() => definirEditando(false)}>
-            Desistir
-          </button>
+          <div className="grupo-opcoes">
+            <Botao type="submit" variante="primario" tamanho="pequeno">
+              Salvar
+            </Botao>
+            <Botao type="button" tamanho="pequeno" onClick={() => definirEditando(false)}>
+              Desistir
+            </Botao>
+          </div>
         </form>
       </li>
     )
   }
 
   return (
-    <li>
-      <span>
-        {recorrencia.descricao} — {recorrencia.devedor.nome} — {reais(recorrencia.valor)} (
-        {PERIODICIDADE_FINANCEIRA[recorrencia.periodicidade] ?? recorrencia.periodicidade}, dia{' '}
-        {recorrencia.dia_vencimento})
-      </span>{' '}
-      {!recorrencia.ativa && <span className="selo">Inativa</span>}{' '}
+    <li className="lista-item-linha">
+      <div className="grupo-opcoes">
+        <span>
+          {recorrencia.descricao} — {recorrencia.devedor.nome} — {reais(recorrencia.valor)} (
+          {PERIODICIDADE_FINANCEIRA[recorrencia.periodicidade] ?? recorrencia.periodicidade}, dia{' '}
+          {recorrencia.dia_vencimento})
+        </span>
+        {!recorrencia.ativa && <SeloDeSituacao tom="neutro">Inativa</SeloDeSituacao>}
+      </div>
       {podeEditar && recorrencia.ativa && (
-        <>
-          <button type="button" onClick={() => definirEditando(true)}>
+        <div className="grupo-opcoes">
+          <Botao type="button" tamanho="pequeno" onClick={() => definirEditando(true)}>
             Editar
-          </button>{' '}
-          <button
+          </Botao>
+          <Botao
             type="button"
+            variante="perigo"
+            tamanho="pequeno"
             onClick={() => void executar(() => financeiro.desativarRecorrencia(recorrencia.id))}
           >
             Desativar
-          </button>
-        </>
+          </Botao>
+        </div>
       )}
     </li>
   )
@@ -198,13 +207,12 @@ export function RecorrenciasESuspensoes() {
     <Pagina titulo="Recorrências e suspensões">
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
 
-      <section aria-label="Recorrências">
-        <h2>Recorrências</h2>
+      <Cartao aria-label="Recorrências" titulo="Recorrências">
         <label className="opcao">
           <input type="checkbox" checked={todasRec} onChange={(e) => definirTodasRec(e.target.checked)} />
           Incluir inativas
         </label>
-        <ul>
+        <ul className="lista-limpa">
           {recorrencias.map((r) => (
             <LinhaRecorrencia
               key={r.id}
@@ -219,7 +227,12 @@ export function RecorrenciasESuspensoes() {
         {podeCriar && (
           <form aria-label="Nova recorrência" onSubmit={(e) => void criarRecorrencia(e)}>
             <h3>Nova recorrência</h3>
-            <Campo rotulo="ID do devedor" value={devedorId} aoMudar={definirDevedorId} erros={campos.devedor_id} />
+            <Campo
+              rotulo="ID do devedor"
+              value={devedorId}
+              aoMudar={definirDevedorId}
+              erros={campos.devedor_id}
+            />
             <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId}>
               <option value="">Escolha a categoria</option>
               {categorias.map((c) => (
@@ -245,32 +258,42 @@ export function RecorrenciasESuspensoes() {
             {periodicidade === 'ANUAL' && (
               <Campo rotulo="Mês do vencimento" type="number" value={mes} aoMudar={definirMes} />
             )}
-            <Campo rotulo="Antecedência (dias)" type="number" value={antecedencia} aoMudar={definirAntecedencia} />
-            <button type="submit">Criar recorrência</button>
+            <Campo
+              rotulo="Antecedência (dias)"
+              type="number"
+              value={antecedencia}
+              aoMudar={definirAntecedencia}
+            />
+            <div>
+              <Botao type="submit" variante="primario">
+                Criar recorrência
+              </Botao>
+            </div>
           </form>
         )}
-      </section>
+      </Cartao>
 
-      <section aria-label="Suspensões">
-        <h2>Suspensões</h2>
+      <Cartao aria-label="Suspensões" titulo="Suspensões">
         <label className="opcao">
           <input type="checkbox" checked={todasSus} onChange={(e) => definirTodasSus(e.target.checked)} />
           Incluir encerradas
         </label>
-        <ul>
+        <ul className="lista-limpa">
           {suspensoes.map((s) => (
-            <li key={s.id}>
+            <li key={s.id} className="lista-item-linha">
               <span>
                 {s.diretor.nome} — {dataCurta(s.inicio)} a {dataCurta(s.fim)} — {s.justificativa} (
                 {SITUACAO_DA_SUSPENSAO[s.situacao] ?? s.situacao})
-              </span>{' '}
+              </span>
               {podeSuspender && s.situacao === 'VIGENTE' && (
-                <button
+                <Botao
                   type="button"
+                  variante="perigo"
+                  tamanho="pequeno"
                   onClick={() => void executar(() => financeiro.encerrarSuspensao(s.id))}
                 >
                   Encerrar
-                </button>
+                </Botao>
               )}
             </li>
           ))}
@@ -291,10 +314,14 @@ export function RecorrenciasESuspensoes() {
             <Campo rotulo="Início" type="date" value={inicioSus} aoMudar={definirInicioSus} />
             <Campo rotulo="Fim (opcional)" type="date" value={fimSus} aoMudar={definirFimSus} />
             <Campo rotulo="Justificativa" value={justificativaSus} aoMudar={definirJustificativaSus} />
-            <button type="submit">Suspender</button>
+            <div>
+              <Botao type="submit" variante="primario">
+                Suspender
+              </Botao>
+            </div>
           </form>
         )}
-      </section>
+      </Cartao>
     </Pagina>
   )
 }

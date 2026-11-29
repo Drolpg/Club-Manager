@@ -312,6 +312,7 @@ const ACAO_FINANCEIRA_AUDITADA: Record<string, string> = {
   RECURSO_ENVIADO: 'Recurso enviado',
   PRESTACAO_REGISTRADA: 'Prestação de contas registrada',
   PRESTACAO_DEVOLVIDA: 'Prestação devolvida para correção',
+  DEVOLUCAO_REGISTRADA: 'Devolução registrada',
   COMPLEMENTO_SOLICITADO: 'Complemento solicitado',
   COMPLEMENTO_APROVADO: 'Complemento aprovado',
   COMPLEMENTO_RECUSADO: 'Complemento recusado',

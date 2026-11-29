@@ -8,19 +8,44 @@ import {
   type TextareaHTMLAttributes,
 } from 'react'
 
-export function Pagina({ titulo, children }: { titulo: string; children: ReactNode }) {
+export function Pagina({
+  titulo,
+  subtitulo,
+  acoes,
+  children,
+}: {
+  titulo: string
+  subtitulo?: string
+  acoes?: ReactNode
+  children: ReactNode
+}) {
   return (
     <main className="pagina">
-      <h1>{titulo}</h1>
+      <div className="pagina-cabecalho">
+        <div>
+          <h1>{titulo}</h1>
+          {subtitulo && <p className="pagina-subtitulo">{subtitulo}</p>}
+        </div>
+        {acoes && <div className="pagina-acoes">{acoes}</div>}
+      </div>
       {children}
     </main>
   )
 }
 
-export function Alerta({ children }: { children: ReactNode }) {
+export type VarianteDeAlerta = 'erro' | 'ok' | 'aviso' | 'info'
+
+export function Alerta({
+  variante = 'erro',
+  children,
+}: {
+  variante?: VarianteDeAlerta
+  children: ReactNode
+}) {
   if (!children) return null
+  const papel = variante === 'erro' ? 'alert' : 'status'
   return (
-    <p role="alert" className="alerta">
+    <p role={papel} className={`alerta alerta--${variante}`}>
       {children}
     </p>
   )

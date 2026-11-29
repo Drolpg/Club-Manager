@@ -360,6 +360,27 @@ npm audit --audit-level=high
 npm run verify
 ```
 
+### M11b: acabamento visual do site
+
+Elementos novos: fontes tipográficas servidas localmente (`Plus Jakarta Sans` e `Inter` em `.woff2` com
+licenças SIL OFL individuais em `frontend/src/assets/fontes/`), calibração adicional de contraste em
+`backend/marca/domain/cores.py` (`--marca-texto-destaque`, `--texto-sobre-erro`, `--borda-campo` e ajustes
+semânticos), novos componentes em `frontend/src/ui/` (`BarraDeFiltros`, `SecaoRecolhivel`,
+`ListaDeDetalhes`, `BarraProporcional`) e aplicação uniforme do Design System nas páginas do site. Sem novas
+rotas HTTP, modelos, migrações, permissões ou dependências em `pyproject.toml` e `package.json`.
+
+| Elemento | Spoofing | Tampering | Repudiation | Information disclosure | Denial of service | Elevation of privilege |
+| --- | --- | --- | --- | --- | --- | --- |
+| Fontes locais (`.woff2`) e proxy `web` (`Caddyfile`) | — | Dependência de CDN externa ou rastreamento de terceiros → fontes servidas do próprio site, com zero requisições externas | — | Vazamento de IP/referenciador para CDNs de fontes → eliminado por ativos locais | — | — |
+| `marca/domain/cores.py` | — | Cores arbitrárias quebrando legibilidade ou injeção de valor CSS → validação estrita `#RRGGBB` mantida; busca binária limitada a 32 iterações por papel | — | — | — | — |
+| Componentes `src/ui/` e páginas do site | — | XSS em textos livres, rótulos ou dados de marca → zero uso de `dangerouslySetInnerHTML` ou `innerHTML`; SVG enviado por usuário segue proibido (`ADR-021`); sem `<img>` de marca no corpo do feed | — | — | — | Nenhuma regra de permissão ou autorização alterada |
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Carregamento de fontes via CDN externa e quebra de futura CSP | Arquivos `.woff2` e licenças OFL servidos localmente pelo próprio site; hoje `frontend/Caddyfile` não envia cabeçalho CSP (envia apenas `nosniff`, `X-Frame-Options: DENY` e `Referrer-Policy`), e a CSP configurada no M12 precisará incluir `font-src 'self'` | Implementada (M11b) / CSP planejada (M12) | `RNF-15`; `frontend/Caddyfile`, `frontend/src/assets/fontes/` |
+| XSS por marcação nova em componentes de apresentação | Renderização declarativa em React sem `dangerouslySetInnerHTML`, preservando sanitização de `TextoLivre` e validação hexadecimal em `cores.py` | Implementada (M11b) | `frontend/src/*.test.tsx`, `backend/marca/tests/test_dominio_cores.py` |
+| Perda de contraste em paletas extremas nos três temas | Calibração de `--marca-texto-destaque`, `--texto-sobre-erro`, `--borda-campo` e tokens semânticos em `marca/domain/cores.py` com testes parametrizados | Implementada (M11b) | `RNF-15`; `backend/marca/tests/test_dominio_cores.py` |
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |

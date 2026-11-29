@@ -1,15 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import type { TemaDaMarca } from './api/marca'
 import { useMarca } from './marca'
 import { Sino } from './Sino'
 import { useSessao } from './sessao'
 import {
+  Botao,
+  IconeAdministracao,
   IconeEscudoPadrao,
   IconeFechar,
   IconeMenu,
   IconeModulo,
   IconePersonalizacao,
+  IconeSetaBaixo,
 } from './ui'
 import {
   COMUNICACAO_PUBLICAR,
@@ -49,6 +52,8 @@ export function Moldura() {
   // Só quem tem cargo pode ter permissão por cargo ou setor; a mesma resposta serve às telas dentro da moldura.
   const minhas = useMinhas(!!usuario?.tem_cargo, versao)
   const [gavetaAberta, definirGavetaAberta] = useState(false)
+  const [temMaisAbaixo, definirTemMaisAbaixo] = useState(false)
+  const menusRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!gavetaAberta) return
@@ -58,6 +63,23 @@ export function Moldura() {
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
   }, [gavetaAberta])
+
+  useEffect(() => {
+    const el = menusRef.current
+    if (!el || typeof ResizeObserver !== 'function') return
+    const atualizar = () => {
+      definirTemMaisAbaixo(el.scrollHeight - el.scrollTop - el.clientHeight > 8)
+    }
+    const raf = window.requestAnimationFrame(atualizar)
+    const observador = new ResizeObserver(atualizar)
+    observador.observe(el)
+    el.addEventListener('scroll', atualizar, { passive: true })
+    return () => {
+      window.cancelAnimationFrame(raf)
+      observador.disconnect()
+      el.removeEventListener('scroll', atualizar)
+    }
+  }, [usuario?.id, minhas.carregando, minhas.detalhe])
 
   if (!usuario) return <Outlet />
 
@@ -90,17 +112,20 @@ export function Moldura() {
               )}
               <span className="marca-nome">{marca.nome_do_clube}</span>
             </Link>
-            <button
+            <Botao
               type="button"
+              variante="fantasma"
+              tamanho="pequeno"
               className="botao-fechar-gaveta"
               aria-label="Fechar menu"
               onClick={() => definirGavetaAberta(false)}
             >
               <IconeFechar />
-            </button>
+            </Botao>
           </div>
 
           <div
+            ref={menusRef}
             className="barra-lateral-menus"
             onClick={(evento) => {
               if ((evento.target as HTMLElement).closest('a')) definirGavetaAberta(false)
@@ -133,6 +158,7 @@ export function Moldura() {
             {usuario.admin && (
               <div className="grupo-nav">
                 <div className="grupo-nav-titulo">
+                  <IconeAdministracao />
                   <span>Administração</span>
                 </div>
                 <nav aria-label="Administração">
@@ -244,6 +270,13 @@ export function Moldura() {
             )}
           </div>
 
+          {temMaisAbaixo && (
+            <div className="barra-lateral-pista-rolagem" aria-hidden="true">
+              <span>Mais módulos abaixo</span>
+              <IconeSetaBaixo />
+            </div>
+          )}
+
           <div className="barra-lateral-rodape">
             <span className="seletor-tema-rotulo">Tema</span>
             <div className="seletor-tema" role="group" aria-label="Tema visual">
@@ -264,8 +297,10 @@ export function Moldura() {
 
         <div className="conteudo-principal">
           <header className="cabecalho">
-            <button
+            <Botao
               type="button"
+              variante="fantasma"
+              tamanho="pequeno"
               className="botao-menu"
               aria-label="Abrir menu"
               aria-expanded={gavetaAberta}
@@ -273,13 +308,13 @@ export function Moldura() {
               onClick={() => definirGavetaAberta((atual) => !atual)}
             >
               <IconeMenu />
-            </button>
+            </Botao>
             <span className="cabecalho-nome">Olá, {usuario.nome}</span>
             <div className="cabecalho-acoes">
               <Sino />
-              <button type="button" className="botao-sair" onClick={() => void sair()}>
+              <Botao type="button" tamanho="pequeno" className="botao-sair" onClick={() => void sair()}>
                 Sair
-              </button>
+              </Botao>
             </div>
           </header>
           <Outlet />

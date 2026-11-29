@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { ADMIN, DIRETOR, SEM_GOOGLE, erro, simularApi } from './test/api'
 
@@ -426,5 +426,94 @@ describe('categorias de evento', () => {
       nome: 'Jogo oficial',
     })
     expect(chamadas.some((c) => c.caminho === '/eventos/categorias/cat-1/desativar/')).toBe(true)
+  })
+})
+
+describe('Apresentação do calendário e variantes de ação do evento', () => {
+  const baseAdmin = {
+    'GET /acesso/sessao/': { usuario: ADMIN },
+    'GET /notificacoes/resumo/': { nao_lidas: 0, mais_recente_id: null },
+    ...SEM_GOOGLE,
+  }
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('exibe dia por extenso e estado vazio preservado no Calendário', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-15T12:00:00-03:00') })
+    simularApi({
+      ...baseAdmin,
+      'GET /eventos/calendario/?mes=2026-10': [
+        {
+          id: 'ev-1',
+          titulo: 'Assembleia Geral',
+          inicio: '2026-10-15T19:30:00-03:00',
+          local: 'Sede',
+          categoria_nome: 'Assembleia',
+          situacao: 'PUBLICADO',
+        },
+      ],
+      'GET /eventos/calendario/?mes=2026-11': [],
+    })
+    const user = userEvent.setup()
+
+    const { container } = abrir('/eventos')
+
+    expect(await screen.findByText('Assembleia Geral')).toBeInTheDocument()
+    const comEvento = container.querySelector('.calendario-dia.com-evento')
+    expect(comEvento).not.toBeNull()
+    expect(comEvento?.querySelector('.calendario-dia-extenso')?.textContent).toContain('Qui, 15/10/2026')
+    expect(comEvento?.classList.contains('hoje')).toBe(true)
+
+    await user.click(screen.getByRole('button', { name: /Próximo mês/ }))
+    expect(await screen.findByText('Nenhum evento neste mês.')).toBeInTheDocument()
+  })
+
+  it('aplica variantes aprovadas e estado marcado em DetalheDoEvento', async () => {
+    simularApi({
+      ...baseAdmin,
+      'GET /eventos/ev-1/': {
+        id: 'ev-1',
+        titulo: 'Jantar do Clube',
+        descricao: 'Encontro anual dos diretores.',
+        inicio: '2026-10-20T20:00:00-03:00',
+        local: 'Salão Principal',
+        categoria_id: 'cat-1',
+        categoria_nome: 'Social',
+        envolve_custo: false,
+        situacao: 'PUBLICADO',
+        criado_em: '2026-10-01T10:00:00-03:00',
+        proponente: { id: ADMIN.id, nome: ADMIN.nome },
+        solicitacao_do_evento: { id: 'sol-1', situacao: 'APROVADA' },
+        orcamento: null,
+        presencas: {
+          vou: [{ id: ADMIN.id, nome: ADMIN.nome }],
+          nao_vou: [],
+          sem_resposta: [],
+          minha: 'VOU',
+        },
+        realizacao: null,
+        cancelamento: null,
+        acoes: ['reabrir', 'confirmar_realizacao', 'cancelar', 'responder_presenca'],
+      },
+      'GET /eventos/ev-1/historico/': [],
+    })
+
+    abrir('/eventos/ev-1')
+
+    expect(await screen.findByRole('button', { name: 'Confirmar realização' })).toHaveClass(
+      'ds-botao--primario',
+    )
+    expect(screen.getByRole('button', { name: 'Cancelar evento' })).toHaveClass('ds-botao--perigo')
+    expect(screen.getByRole('button', { name: 'Reabrir evento' })).toHaveClass('ds-botao--secundario')
+
+    const vou = screen.getByRole('button', { name: 'Vou' })
+    const naoVou = screen.getByRole('button', { name: 'Não vou' })
+    expect(vou).toHaveClass('ds-botao--secundario', 'marcado')
+    expect(vou).toHaveAttribute('aria-pressed', 'true')
+    expect(naoVou).toHaveClass('ds-botao--secundario')
+    expect(naoVou).toHaveAttribute('aria-pressed', 'false')
   })
 })

@@ -1,7 +1,19 @@
 import { urlCotacao, type ConteudoGasto, type EstornoResumo, type VisaoDoCaixa } from '../api/financeiro'
 import { Campo } from '../componentes'
 import { dataEHora, reais, somarCentavos } from '../formatos'
-import { Tabela } from '../ui'
+import {
+  Botao,
+  CabecalhoDaTabela,
+  Cartao,
+  CartaoMetrica,
+  CelulaDaTabela,
+  ColunaDaTabela,
+  CorpoDaTabela,
+  LinhaDaTabela,
+  ListaDeDetalhes,
+  Tabela,
+  TabelaDados,
+} from '../ui'
 
 export interface ItemEditavel {
   chave: number
@@ -12,38 +24,44 @@ export interface ItemEditavel {
 /** Cartões consolidados do caixa: entradas validadas, saídas liquidadas e comprometido. */
 export function CartoesDoCaixa({ caixa }: { caixa: VisaoDoCaixa }) {
   return (
-    <section aria-label="Visão do caixa">
-      <h2>Visão do caixa</h2>
-      <dl>
-        <dt>Entradas validadas</dt>
-        <dd>{reais(caixa.total_entradas_validadas)}</dd>
-        <dt>Saídas liquidadas</dt>
-        <dd>{reais(caixa.total_saidas_liquidadas)}</dd>
-        <dt>Comprometido</dt>
-        <dd>{reais(caixa.total_comprometido)}</dd>
-      </dl>
-    </section>
+    <Cartao aria-label="Visão do caixa" titulo="Visão do caixa">
+      <div className="hoje-metricas">
+        <CartaoMetrica
+          rotulo="Entradas validadas"
+          valor={reais(caixa.total_entradas_validadas)}
+          destaque="ok"
+        />
+        <CartaoMetrica
+          rotulo="Saídas liquidadas"
+          valor={reais(caixa.total_saidas_liquidadas)}
+          destaque="erro"
+        />
+        <CartaoMetrica
+          rotulo="Comprometido"
+          valor={reais(caixa.total_comprometido)}
+          destaque="aviso"
+        />
+      </div>
+    </Cartao>
   )
 }
 
 /** Bloco padronizado de resumo de estorno ligado a saída, entrada ou cobrança. */
 export function BlocoEstorno({ estorno }: { estorno: EstornoResumo }) {
   return (
-    <section aria-label="Estorno">
-      <h2>Estorno</h2>
-      <dl>
-        <dt>Valor estornado</dt>
-        <dd>{reais(estorno.valor)}</dd>
-        <dt>Motivo</dt>
-        <dd>{estorno.motivo_texto}</dd>
-        <dt>Justificativa</dt>
-        <dd>{estorno.justificativa}</dd>
-        <dt>Registrado por</dt>
-        <dd>
-          {estorno.registrado_por.nome} em {dataEHora.format(new Date(estorno.registrado_em))}
-        </dd>
-      </dl>
-    </section>
+    <Cartao aria-label="Estorno" titulo="Estorno">
+      <ListaDeDetalhes
+        itens={[
+          { rotulo: 'Valor estornado', valor: reais(estorno.valor) },
+          { rotulo: 'Motivo', valor: estorno.motivo_texto },
+          { rotulo: 'Justificativa', valor: estorno.justificativa },
+          {
+            rotulo: 'Registrado por',
+            valor: `${estorno.registrado_por.nome} em ${dataEHora.format(new Date(estorno.registrado_em))}`,
+          },
+        ]}
+      />
+    </Cartao>
   )
 }
 
@@ -52,49 +70,51 @@ export function DetalhesConteudoGasto({ conteudo }: { conteudo: ConteudoGasto })
   const total = somarCentavos(conteudo.itens.map((i) => i.valor))
   return (
     <div>
-      <dl>
-        <dt>Descrição</dt>
-        <dd>{conteudo.descricao}</dd>
-        <dt>Categoria</dt>
-        <dd>{conteudo.categoria_nome || conteudo.categoria_id}</dd>
-        <dt>Setor</dt>
-        <dd>{conteudo.setor_nome || conteudo.setor_id}</dd>
-        {conteudo.cotacao_id && (
-          <>
-            <dt>Cotação</dt>
-            <dd>
+      <ListaDeDetalhes
+        itens={[
+          { rotulo: 'Descrição', valor: conteudo.descricao },
+          { rotulo: 'Categoria', valor: conteudo.categoria_nome || conteudo.categoria_id },
+          { rotulo: 'Setor', valor: conteudo.setor_nome || conteudo.setor_id },
+          {
+            rotulo: 'Cotação',
+            valor: conteudo.cotacao_id ? (
               <a href={urlCotacao(conteudo.cotacao_id)} target="_blank" rel="noopener noreferrer">
                 Abrir cotação{conteudo.cotacao_nome ? ` (${conteudo.cotacao_nome})` : ''}
               </a>
-            </dd>
-          </>
-        )}
-      </dl>
+            ) : null,
+            oculto: !conteudo.cotacao_id,
+          },
+        ]}
+      />
       <Tabela>
-        <table>
-        <thead>
-          <tr>
-            <th>Item</th>
-            <th>Valor</th>
-          </tr>
-        </thead>
-        <tbody>
-          {conteudo.itens.map((item, idx) => (
-            // Lista imutável vinda da versão persistida.
-            // oxlint-disable-next-line react/no-array-index-key
-            <tr key={`${item.descricao}-${idx}`}>
-              <td>{item.descricao}</td>
-              <td>{reais(item.valor)}</td>
+        <TabelaDados aria-label="Itens do gasto">
+          <CabecalhoDaTabela>
+            <LinhaDaTabela>
+              <ColunaDaTabela>Item</ColunaDaTabela>
+              <ColunaDaTabela className="col-valor">Valor</ColunaDaTabela>
+            </LinhaDaTabela>
+          </CabecalhoDaTabela>
+          <CorpoDaTabela>
+            {conteudo.itens.map((item, idx) => (
+              // Lista imutável vinda da versão persistida.
+              // oxlint-disable-next-line react/no-array-index-key
+              <LinhaDaTabela key={`${item.descricao}-${idx}`}>
+                <CelulaDaTabela rotulo="Item" principal>
+                  {item.descricao}
+                </CelulaDaTabela>
+                <CelulaDaTabela rotulo="Valor" className="col-valor">
+                  {reais(item.valor)}
+                </CelulaDaTabela>
+              </LinhaDaTabela>
+            ))}
+          </CorpoDaTabela>
+          <tfoot>
+            <tr>
+              <th>Total</th>
+              <td className="col-valor">{reais(total)}</td>
             </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr>
-            <th>Total</th>
-            <td>{reais(total)}</td>
-          </tr>
-        </tfoot>
-      </table>
+          </tfoot>
+        </TabelaDados>
       </Tabela>
     </div>
   )
@@ -140,21 +160,24 @@ export function ListaDeItensEditavel({
             }
           />
           {itens.length > 1 && (
-            <button
+            <Botao
               type="button"
+              variante="perigo"
+              tamanho="pequeno"
               onClick={() => aoMudar(itens.filter((it) => it.chave !== item.chave))}
             >
               Remover item {idx + 1}
-            </button>
+            </Botao>
           )}
         </div>
       ))}
-      <button
+      <Botao
         type="button"
+        tamanho="pequeno"
         onClick={() => aoMudar([...itens, { chave: proximo, descricao: '', valor: '' }])}
       >
         Adicionar item
-      </button>
+      </Botao>
       <p>Total calculado: {reais(total)}</p>
     </fieldset>
   )

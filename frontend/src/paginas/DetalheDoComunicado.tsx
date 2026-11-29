@@ -12,6 +12,7 @@ import { Alerta, AreaDeTexto, Campo, Pagina } from '../componentes'
 import { dataEHora } from '../formatos'
 import { ROTULO_DA_REACAO, TIPO_DE_COMUNICADO, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
+import { Botao, Cartao, SeloDeSituacao } from '../ui'
 import { DocumentosLigados, Reacoes, TextoLivre } from './apoioFeed'
 
 function QuemReagiu({ comunicado }: { comunicado: Comunicado }) {
@@ -19,13 +20,13 @@ function QuemReagiu({ comunicado }: { comunicado: Comunicado }) {
   const tipos = TIPOS_DE_REACAO.filter((tipo: TipoDeReacao) => (quem?.[tipo] ?? []).length > 0)
   if (tipos.length === 0) return null
   return (
-    <section aria-label="Quem reagiu">
+    <Cartao aria-label="Quem reagiu">
       {tipos.map((tipo) => (
         <p key={tipo}>
           {ROTULO_DA_REACAO[tipo]}: {(quem?.[tipo] ?? []).map((pessoa: Pessoa) => pessoa.nome).join(', ')}
         </p>
       ))}
-    </section>
+    </Cartao>
   )
 }
 
@@ -78,54 +79,80 @@ function ItemDoComentario({
         {oculto && (
           <>
             {' · '}
-            <span className="selo">Oculto</span>
+            <SeloDeSituacao tom="neutro">Oculto</SeloDeSituacao>
           </>
         )}
       </p>
       {editando ? (
         <form aria-label="Edição do comentário" onSubmit={salvar}>
           <AreaDeTexto rotulo="Editar comentário" value={texto} erros={campos.texto} aoMudar={definirTexto} />
-          <button type="submit">Salvar</button>
-          <button type="button" onClick={() => definirEditando(false)}>
-            Cancelar
-          </button>
+          <div className="grupo-opcoes">
+            <Botao type="submit" variante="primario" tamanho="pequeno">
+              Salvar
+            </Botao>
+            <Botao
+              type="button"
+              variante="secundario"
+              tamanho="pequeno"
+              onClick={() => definirEditando(false)}
+            >
+              Cancelar
+            </Botao>
+          </div>
         </form>
       ) : (
         <TextoLivre texto={comentario.texto} />
       )}
-      {oculto && comentario.oculto?.motivo && <p className="ajuda">Motivo: {comentario.oculto.motivo}</p>}
-      {pode('editar_comentario') && !editando && (
-        <button type="button" onClick={() => definirEditando(true)}>
-          Editar
-        </button>
+      {oculto && comentario.oculto?.motivo && (
+        <p className="ajuda">Motivo: {comentario.oculto.motivo}</p>
       )}
-      {pode('ocultar_comentario') &&
-        (meu ? (
-          <button
+      <div className="grupo-opcoes">
+        {pode('editar_comentario') && !editando && (
+          <Botao
             type="button"
-            onClick={() => void executar(() => comunicacao.ocultarComentario(comentario.id, ''))}
+            variante="secundario"
+            tamanho="pequeno"
+            onClick={() => definirEditando(true)}
           >
-            Ocultar
-          </button>
-        ) : (
-          <form aria-label="Ocultar comentário" onSubmit={ocultar}>
-            <Campo
-              rotulo="Motivo da ocultação"
-              value={motivo}
-              erros={campos.motivo}
-              aoMudar={definirMotivo}
-            />
-            <button type="submit">Ocultar</button>
-          </form>
-        ))}
-      {pode('reexibir_comentario') && (
-        <button
-          type="button"
-          onClick={() => void executar(() => comunicacao.reexibirComentario(comentario.id))}
-        >
-          Reexibir
-        </button>
-      )}
+            Editar
+          </Botao>
+        )}
+        {pode('ocultar_comentario') &&
+          (meu ? (
+            <Botao
+              type="button"
+              variante="perigo"
+              tamanho="pequeno"
+              onClick={() => void executar(() => comunicacao.ocultarComentario(comentario.id, ''))}
+            >
+              Ocultar
+            </Botao>
+          ) : (
+            <form aria-label="Ocultar comentário" onSubmit={ocultar}>
+              <Campo
+                rotulo="Motivo da ocultação"
+                value={motivo}
+                erros={campos.motivo}
+                aoMudar={definirMotivo}
+              />
+              <div>
+                <Botao type="submit" variante="perigo" tamanho="pequeno">
+                  Ocultar
+                </Botao>
+              </div>
+            </form>
+          ))}
+        {pode('reexibir_comentario') && (
+          <Botao
+            type="button"
+            variante="secundario"
+            tamanho="pequeno"
+            onClick={() => void executar(() => comunicacao.reexibirComentario(comentario.id))}
+          >
+            Reexibir
+          </Botao>
+        )}
+      </div>
       <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
     </li>
   )
@@ -182,8 +209,7 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
   }
 
   return (
-    <section aria-label="Comentários">
-      <h2>Comentários</h2>
+    <Cartao aria-label="Comentários" titulo="Comentários">
       {itens.length === 0 && <p className="ajuda">Nenhum comentário ainda.</p>}
       <ul className="lista">
         {itens.map((item) => (
@@ -191,18 +217,24 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
         ))}
       </ul>
       {temMais && (
-        <button type="button" onClick={() => void carregarMais()}>
-          Carregar mais comentários
-        </button>
+        <div>
+          <Botao type="button" variante="secundario" onClick={() => void carregarMais()}>
+            Carregar mais comentários
+          </Botao>
+        </div>
       )}
       {comunicado.acoes.includes('comentar') && (
         <form aria-label="Novo comentário" onSubmit={(formulario) => void comentar(formulario)}>
           <AreaDeTexto rotulo="Seu comentário" value={texto} erros={campos.texto} aoMudar={definirTexto} />
-          <button type="submit">Comentar</button>
+          <div>
+            <Botao type="submit" variante="primario">
+              Comentar
+            </Botao>
+          </div>
         </form>
       )}
       <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
-    </section>
+    </Cartao>
   )
 }
 
@@ -248,44 +280,75 @@ export function DetalheDoComunicado() {
   }
 
   return (
-    <Pagina titulo={comunicado.titulo}>
-      <p className="ajuda">
-        {TIPO_DE_COMUNICADO[comunicado.tipo] ?? comunicado.tipo} · {comunicado.autor.nome} ·{' '}
-        {dataEHora.format(new Date(comunicado.publicado_em))}
-        {comunicado.editado ? ' · editado' : ''}
-        {comunicado.fixado ? ' · fixado' : ''}
-      </p>
-      {comunicado.despublicado && (
-        <p className="alerta">
-          Despublicado por {comunicado.despublicado.por?.nome ?? 'alguém'}: {comunicado.despublicado.motivo}
+    <Pagina
+      titulo={comunicado.titulo}
+      acoes={
+        pode('editar_comunicado') ? (
+          <Link to={`/feed/${comunicado.id}/editar`}>Editar comunicado</Link>
+        ) : undefined
+      }
+    >
+      <Cartao>
+        <p className="ajuda">
+          {TIPO_DE_COMUNICADO[comunicado.tipo] ?? comunicado.tipo} · {comunicado.autor.nome} ·{' '}
+          {dataEHora.format(new Date(comunicado.publicado_em))}
+          {comunicado.editado ? ' · editado' : ''}
+          {comunicado.fixado ? ' · fixado' : ''}
         </p>
-      )}
-      <TextoLivre texto={comunicado.texto} />
-      <DocumentosLigados documentos={comunicado.documentos} />
-      <Reacoes comunicado={comunicado} aoMudar={definirComunicado} />
+        {comunicado.despublicado && (
+          <p className="alerta">
+            Despublicado por {comunicado.despublicado.por?.nome ?? 'alguém'}:{' '}
+            {comunicado.despublicado.motivo}
+          </p>
+        )}
+        <TextoLivre texto={comunicado.texto} />
+        <DocumentosLigados documentos={comunicado.documentos} />
+        <Reacoes comunicado={comunicado} aoMudar={definirComunicado} />
+      </Cartao>
       <QuemReagiu comunicado={comunicado} />
       <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
-      {pode('editar_comunicado') && <Link to={`/feed/${comunicado.id}/editar`}>Editar comunicado</Link>}
-      {pode('fixar') && (
-        <button type="button" onClick={() => void executar(() => comunicacao.fixar(id))}>
-          Fixar
-        </button>
-      )}
-      {pode('desafixar') && (
-        <button type="button" onClick={() => void executar(() => comunicacao.desafixar(id))}>
-          Desafixar
-        </button>
-      )}
-      {pode('republicar') && (
-        <button type="button" onClick={() => void executar(() => comunicacao.republicar(id))}>
-          Republicar
-        </button>
-      )}
-      {pode('despublicar') && (
-        <form aria-label="Despublicar comunicado" onSubmit={despublicar}>
-          <Campo rotulo="Motivo" value={motivo} erros={campos.motivo} aoMudar={definirMotivo} />
-          <button type="submit">Despublicar</button>
-        </form>
+      {(pode('fixar') || pode('desafixar') || pode('republicar') || pode('despublicar')) && (
+        <Cartao>
+          <div className="grupo-opcoes">
+            {pode('fixar') && (
+              <Botao
+                type="button"
+                variante="secundario"
+                onClick={() => void executar(() => comunicacao.fixar(id))}
+              >
+                Fixar
+              </Botao>
+            )}
+            {pode('desafixar') && (
+              <Botao
+                type="button"
+                variante="secundario"
+                onClick={() => void executar(() => comunicacao.desafixar(id))}
+              >
+                Desafixar
+              </Botao>
+            )}
+            {pode('republicar') && (
+              <Botao
+                type="button"
+                variante="secundario"
+                onClick={() => void executar(() => comunicacao.republicar(id))}
+              >
+                Republicar
+              </Botao>
+            )}
+          </div>
+          {pode('despublicar') && (
+            <form aria-label="Despublicar comunicado" onSubmit={despublicar}>
+              <Campo rotulo="Motivo" value={motivo} erros={campos.motivo} aoMudar={definirMotivo} />
+              <div>
+                <Botao type="submit" variante="perigo">
+                  Despublicar
+                </Botao>
+              </div>
+            </form>
+          )}
+        </Cartao>
       )}
       <Comentarios comunicado={comunicado} />
     </Pagina>

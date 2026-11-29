@@ -18,6 +18,25 @@ import {
 import { AcoesDaCobranca } from './AcoesDaCobranca'
 import { QrCodePix } from './QrCodePix'
 import { BlocoEstorno } from './apoioSaidas'
+import { Botao, Cartao, ListaDeDetalhes, SeloDeSituacao } from '../ui'
+
+function tomDaCobranca(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
+  switch (situacao) {
+    case 'PAGA':
+      return 'ok'
+    case 'EM_VALIDACAO':
+    case 'EM_ABERTO':
+      return 'marca'
+    case 'ATRASADA':
+    case 'QUESTIONADA':
+      return 'aviso'
+    case 'CANCELADA':
+    case 'ESTORNADA':
+      return 'erro'
+    default:
+      return 'neutro'
+  }
+}
 
 /** Detalhe da cobrança: Pix copia e cola, QR Code SVG seguro, comprovantes, recibo e ações. */
 export function DetalheDaCobranca() {
@@ -58,50 +77,56 @@ export function DetalheDaCobranca() {
   }
 
   return (
-    <Pagina titulo={detalhe.descricao}>
-      <Link to="/minhas-cobrancas">Voltar às minhas cobranças</Link>
+    <Pagina
+      titulo={detalhe.descricao}
+      acoes={<Link to="/minhas-cobrancas">Voltar às minhas cobranças</Link>}
+    >
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
 
-      <dl>
-        <dt>Situação</dt>
-        <dd>{SITUACAO_DA_COBRANCA[detalhe.situacao] ?? detalhe.situacao}</dd>
-        <dt>Devedor</dt>
-        <dd>{detalhe.devedor.nome}</dd>
-        <dt>Categoria</dt>
-        <dd>{detalhe.categoria_nome}</dd>
-        <dt>Valor</dt>
-        <dd>{reais(detalhe.valor)}</dd>
-        <dt>Vencimento</dt>
-        <dd>{dataCurta(detalhe.vencimento)}</dd>
-      </dl>
+      <Cartao>
+        <ListaDeDetalhes
+          itens={[
+            {
+              rotulo: 'Situação',
+              valor: (
+                <SeloDeSituacao tom={tomDaCobranca(detalhe.situacao)}>
+                  {SITUACAO_DA_COBRANCA[detalhe.situacao] ?? detalhe.situacao}
+                </SeloDeSituacao>
+              ),
+            },
+            { rotulo: 'Devedor', valor: detalhe.devedor.nome },
+            { rotulo: 'Categoria', valor: detalhe.categoria_nome },
+            { rotulo: 'Valor', valor: reais(detalhe.valor) },
+            { rotulo: 'Vencimento', valor: dataCurta(detalhe.vencimento) },
+          ]}
+        />
+        {detalhe.situacao === 'PAGA' && (
+          <p>
+            <a href={urlReciboCobranca(detalhe.id)} target="_blank" rel="noopener noreferrer">
+              Baixar recibo (PDF)
+            </a>
+          </p>
+        )}
+      </Cartao>
 
-      {detalhe.situacao === 'PAGA' && (
-        <p>
-          <a href={urlReciboCobranca(detalhe.id)} target="_blank" rel="noopener noreferrer">
-            Baixar recibo (PDF)
-          </a>
-        </p>
-      )}
-
-      <section aria-label="Pagamento via Pix">
-        <h2>Pix</h2>
+      <Cartao aria-label="Pagamento via Pix" titulo="Pix">
         <p>
           Chave {detalhe.pix_chave} — {detalhe.pix_nome_recebedor} ({detalhe.pix_cidade})
         </p>
         <QrCodePix svg={detalhe.qrcode_svg} />
-        <div>
+        <div className="grupo-opcoes">
           <input
             readOnly
             aria-label="Pix copia e cola"
             value={detalhe.pix_copia_e_cola}
             onFocus={(e) => e.target.select()}
           />
-          <button type="button" onClick={() => void copiarPix(detalhe.pix_copia_e_cola)}>
+          <Botao type="button" onClick={() => void copiarPix(detalhe.pix_copia_e_cola)}>
             Copiar código Pix
-          </button>
+          </Botao>
           {copiado && <span role="status">Código Pix copiado.</span>}
         </div>
-      </section>
+      </Cartao>
 
       <AcoesDaCobranca
         detalhe={detalhe}
@@ -112,84 +137,80 @@ export function DetalheDaCobranca() {
       />
 
       {detalhe.pagamentos.length > 0 && (
-        <section aria-label="Pagamentos">
-          <h2>Pagamentos</h2>
-          <ul>
+        <Cartao aria-label="Pagamentos" titulo="Pagamentos">
+          <ul className="lista-limpa">
             {detalhe.pagamentos.map((p) => (
-              <li key={p.id}>
+              <li key={p.id} className="lista-item-linha">
                 <span>
                   {p.forma === 'EM_MAO' ? 'Em mão' : 'Comprovante'} em {dataCurta(p.data_pagamento)} —{' '}
                   {SITUACAO_DO_PAGAMENTO[p.situacao] ?? p.situacao}
+                  {p.recebedor && ` (Recebedor: ${p.recebedor.nome})`}
                 </span>
-                {p.recebedor && <span> (Recebedor: {p.recebedor.nome})</span>}
                 {p.comprovante_disponivel && (
-                  <>
-                    {' '}
-                    <a
-                      href={urlComprovanteCobranca(detalhe.id, p.id)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Abrir comprovante
-                    </a>
-                  </>
+                  <a
+                    href={urlComprovanteCobranca(detalhe.id, p.id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Abrir comprovante
+                  </a>
                 )}
               </li>
             ))}
           </ul>
-        </section>
+        </Cartao>
       )}
 
       {detalhe.questionamentos.length > 0 && (
-        <section aria-label="Questionamentos">
-          <h2>Questionamentos</h2>
-          <ul>
+        <Cartao aria-label="Questionamentos" titulo="Questionamentos">
+          <ul className="lista-limpa">
             {detalhe.questionamentos.map((q) => (
-              <li key={q.id}>
-                <p>{q.texto}</p>
-                <p>
-                  {q.situacao}
-                  {q.motivo_texto ? ` — ${q.motivo_texto}` : ''}
-                </p>
+              <li key={q.id} className="lista-item-linha">
+                <div>
+                  <p>{q.texto}</p>
+                  <p className="lista-item-meta">
+                    {q.situacao}
+                    {q.motivo_texto ? ` — ${q.motivo_texto}` : ''}
+                  </p>
+                </div>
               </li>
             ))}
           </ul>
-        </section>
+        </Cartao>
       )}
 
       {detalhe.convocacao && (
-        <section aria-label="Convocação">
-          <h2>Convocação de inadimplência</h2>
+        <Cartao aria-label="Convocação" titulo="Convocação de inadimplência">
           <p>Convocado em {dataEHora.format(new Date(detalhe.convocacao.convocado_em))}</p>
           {detalhe.convocacao.justificativa_do_devedor && (
             <p>Justificativa: {detalhe.convocacao.justificativa_do_devedor}</p>
           )}
-        </section>
+        </Cartao>
       )}
 
       {detalhe.renegociacao && (
-        <section aria-label="Renegociação">
-          <h2>Renegociação</h2>
+        <Cartao aria-label="Renegociação" titulo="Renegociação">
           <p>
             Valor acordado: {reais(detalhe.renegociacao.valor_acordado)} em{' '}
             {detalhe.renegociacao.quantidade_parcelas} parcela(s)
           </p>
-        </section>
+        </Cartao>
       )}
 
       {detalhe.estorno && <BlocoEstorno estorno={detalhe.estorno} />}
 
-      <section aria-label="Histórico">
-        <h2>Histórico</h2>
-        <ul>
+      <Cartao aria-label="Histórico" titulo="Histórico">
+        <ul className="lista-limpa">
           {historico.map((h) => (
-            <li key={`${h.acao}-${h.criado_em}`}>
-              {rotuloDaAcaoFinanceira(h.acao)} — {h.ator?.nome ?? 'Sistema'} (
-              {dataEHora.format(new Date(h.criado_em))})
+            <li key={`${h.acao}-${h.criado_em}`} className="lista-item-linha">
+              <span>
+                {rotuloDaAcaoFinanceira(h.acao)} — {h.ator?.nome ?? 'Sistema'}
+              </span>
+              <span className="lista-item-meta">{dataEHora.format(new Date(h.criado_em))}</span>
             </li>
           ))}
         </ul>
-      </section>
+      </Cartao>
     </Pagina>
   )
 }

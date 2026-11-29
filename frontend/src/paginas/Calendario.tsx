@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { eventos, type EventoNoCalendario } from '../api/eventos'
 import { Alerta, Pagina } from '../componentes'
 import { mensagemDoErro } from '../mensagens'
+import { Botao, EstadoVazio, IconeSetaDireita, IconeSetaEsquerda, SeloDeSituacao } from '../ui'
 
 const MESES = [
   'janeiro',
@@ -45,10 +46,11 @@ function horaDe(inicio: string): string {
 
 /** CA-11: a grade do mês com os eventos publicados e realizados; clicar no card abre o detalhe. */
 export function Calendario() {
-  const [mes, definirMes] = useState<Mes>(() => {
-    const hoje = new Date()
-    return { ano: hoje.getFullYear(), mes: hoje.getMonth() }
-  })
+  const [hoje] = useState(() => new Date())
+  const [mes, definirMes] = useState<Mes>(() => ({
+    ano: hoje.getFullYear(),
+    mes: hoje.getMonth(),
+  }))
   const [itens, definirItens] = useState<EventoNoCalendario[] | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
 
@@ -76,46 +78,70 @@ export function Calendario() {
   return (
     <Pagina titulo="Calendário de eventos">
       <div className="navegacao-do-mes largura-do-calendario">
-        <button type="button" onClick={() => mudarMes(-1)}>
-          Mês anterior
-        </button>
+        <Botao type="button" tamanho="pequeno" onClick={() => mudarMes(-1)}>
+          <IconeSetaEsquerda /> Mês anterior
+        </Botao>
         <h2>
           {MESES[mes.mes]} de {mes.ano}
         </h2>
-        <button type="button" onClick={() => mudarMes(1)}>
-          Próximo mês
-        </button>
+        <Botao type="button" tamanho="pequeno" onClick={() => mudarMes(1)}>
+          Próximo mês <IconeSetaDireita />
+        </Botao>
       </div>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {itens === null && !erro && <p>Carregando…</p>}
-      {itens?.length === 0 && <p>Nenhum evento neste mês.</p>}
+      {itens?.length === 0 && <EstadoVazio>Nenhum evento neste mês.</EstadoVazio>}
       {/* A grade aparece sempre, também vazia ou carregando: o tamanho e os botões não mudam de lugar. */}
-      <div className="calendario largura-do-calendario" role="grid" aria-label={`${MESES[mes.mes]} de ${mes.ano}`}>
-          {DIAS_DA_SEMANA.map((dia) => (
-            <div key={dia} className="calendario-cabecalho" role="columnheader">
-              {dia}
-            </div>
-          ))}
-          {vazios.map((id) => (
-            <div key={id} className="calendario-dia vazio" />
-          ))}
-          {dias.map((dia) => (
-            <div key={dia} className="calendario-dia" role="gridcell">
+      <div
+        className="calendario largura-do-calendario"
+        role="grid"
+        aria-label={`${MESES[mes.mes]} de ${mes.ano}`}
+      >
+        {DIAS_DA_SEMANA.map((dia) => (
+          <div key={dia} className="calendario-cabecalho" role="columnheader">
+            {dia}
+          </div>
+        ))}
+        {vazios.map((id) => (
+          <div key={id} className="calendario-dia vazio" />
+        ))}
+        {dias.map((dia) => {
+          const doDia = (itens ?? []).filter((item) => diaDe(item.inicio) === dia)
+          const ehHoje =
+            mes.ano === hoje.getFullYear() && mes.mes === hoje.getMonth() && dia === hoje.getDate()
+          const diaDaSemana = new Date(mes.ano, mes.mes, dia).getDay()
+          const classes = [
+            'calendario-dia',
+            ehHoje ? 'hoje' : '',
+            doDia.length > 0 ? 'com-evento' : '',
+          ]
+            .filter(Boolean)
+            .join(' ')
+          const dataExtenso = `${DIAS_DA_SEMANA[diaDaSemana]}, ${String(dia).padStart(2, '0')}/${String(
+            mes.mes + 1,
+          ).padStart(2, '0')}/${mes.ano}`
+          return (
+            <div key={dia} className={classes} role="gridcell">
               <span className="calendario-numero">{dia}</span>
-              {(itens ?? [])
-                .filter((item) => diaDe(item.inicio) === dia)
-                .map((item) => (
-                  <Link key={item.id} to={`/eventos/${item.id}`} className="cartao-de-evento">
-                    <strong>{item.titulo}</strong>
-                    <span>
-                      {horaDe(item.inicio)} · {item.local}
-                    </span>
-                    <span>{item.categoria_nome}</span>
-                    {item.situacao === 'REALIZADO' && <span className="selo">Realizado</span>}
-                  </Link>
-                ))}
+              <div className="calendario-dia-extenso">
+                <span>{dataExtenso}</span>
+                {ehHoje && <SeloDeSituacao tom="marca">Hoje</SeloDeSituacao>}
+              </div>
+              {doDia.map((item) => (
+                <Link key={item.id} to={`/eventos/${item.id}`} className="cartao-de-evento">
+                  <strong>{item.titulo}</strong>
+                  <span>
+                    {horaDe(item.inicio)} · {item.local}
+                  </span>
+                  <span>{item.categoria_nome}</span>
+                  {item.situacao === 'REALIZADO' && (
+                    <SeloDeSituacao tom="ok">Realizado</SeloDeSituacao>
+                  )}
+                </Link>
+              ))}
             </div>
-          ))}
+          )
+        })}
       </div>
     </Pagina>
   )

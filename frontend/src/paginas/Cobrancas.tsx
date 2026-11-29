@@ -13,8 +13,39 @@ import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais } from '../formatos'
 import { SITUACAO_DA_COBRANCA, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
-import { Tabela } from '../ui'
+import {
+  BarraDeFiltros,
+  Botao,
+  CabecalhoDaTabela,
+  Cartao,
+  CelulaDaTabela,
+  ColunaDaTabela,
+  CorpoDaTabela,
+  EstadoVazio,
+  LinhaDaTabela,
+  SeloDeSituacao,
+  Tabela,
+  TabelaDados,
+} from '../ui'
 import { usePodeFinanceiro } from '../useFinanceiro'
+
+function tomDaCobranca(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
+  switch (situacao) {
+    case 'PAGA':
+      return 'ok'
+    case 'EM_VALIDACAO':
+    case 'EM_ABERTO':
+      return 'marca'
+    case 'ATRASADA':
+    case 'QUESTIONADA':
+      return 'aviso'
+    case 'CANCELADA':
+    case 'ESTORNADA':
+      return 'erro'
+    default:
+      return 'neutro'
+  }
+}
 
 function FormularioAvulso({
   categorias,
@@ -94,7 +125,13 @@ function FormularioAvulso({
         aoMudar={definirValor}
         erros={campos.valor}
       />
-      <Campo rotulo="Vencimento" type="date" value={vencimento} aoMudar={definirVencimento} erros={campos.vencimento} />
+      <Campo
+        rotulo="Vencimento"
+        type="date"
+        value={vencimento}
+        aoMudar={definirVencimento}
+        erros={campos.vencimento}
+      />
       <Campo rotulo="Limite de inadimplência (dias)" type="number" value={limite} aoMudar={definirLimite} />
       <Selecao rotulo="Chave Pix (opcional)" value={chavePixId} aoMudar={definirChavePixId}>
         <option value="">Chave padrão do clube</option>
@@ -105,7 +142,11 @@ function FormularioAvulso({
         ))}
       </Selecao>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      <button type="submit">Criar cobrança</button>
+      <div>
+        <Botao type="submit" variante="primario">
+          Criar cobrança
+        </Botao>
+      </div>
     </form>
   )
 }
@@ -177,10 +218,26 @@ function FormularioLote({
         ))}
       </Selecao>
       <Campo rotulo="Descrição" value={descricao} aoMudar={definirDescricao} erros={campos.descricao} />
-      <Campo rotulo="Valor (R$)" inputMode="decimal" value={valor} aoMudar={definirValor} erros={campos.valor} />
-      <Campo rotulo="Vencimento" type="date" value={vencimento} aoMudar={definirVencimento} erros={campos.vencimento} />
+      <Campo
+        rotulo="Valor (R$)"
+        inputMode="decimal"
+        value={valor}
+        aoMudar={definirValor}
+        erros={campos.valor}
+      />
+      <Campo
+        rotulo="Vencimento"
+        type="date"
+        value={vencimento}
+        aoMudar={definirVencimento}
+        erros={campos.vencimento}
+      />
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      <button type="submit">Criar em lote</button>
+      <div>
+        <Botao type="submit" variante="primario">
+          Criar em lote
+        </Botao>
+      </div>
     </form>
   )
 }
@@ -240,9 +297,17 @@ export function Cobrancas() {
     }
   }
 
+  const ativos = [
+    filtros.situacao,
+    filtros.categoria_id,
+    filtros.de,
+    filtros.ate,
+    filtros.inadimplentes,
+  ].filter(Boolean).length
+
   return (
     <Pagina titulo="Cobranças">
-      <form aria-label="Filtrar cobranças" onSubmit={(e) => e.preventDefault()}>
+      <BarraDeFiltros rotulo="Filtrar cobranças" ativos={ativos}>
         <Selecao
           rotulo="Situação"
           value={filtros.situacao ?? ''}
@@ -289,54 +354,68 @@ export function Cobrancas() {
           />
           Só inadimplentes
         </label>
-      </form>
+      </BarraDeFiltros>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {carregada && itens.length === 0 && <p>Nenhuma cobrança encontrada.</p>}
+      {carregada && itens.length === 0 && <EstadoVazio>Nenhuma cobrança encontrada.</EstadoVazio>}
       {itens.length > 0 && (
         <Tabela>
-          <table>
-            <thead>
-              <tr>
-                <th>Descrição</th>
-                <th>Devedor</th>
-                <th>Categoria</th>
-                <th>Valor</th>
-                <th>Vencimento</th>
-                <th>Situação</th>
-              </tr>
-            </thead>
-            <tbody>
+          <TabelaDados aria-label="Cobranças">
+            <CabecalhoDaTabela>
+              <LinhaDaTabela>
+                <ColunaDaTabela>Descrição</ColunaDaTabela>
+                <ColunaDaTabela>Devedor</ColunaDaTabela>
+                <ColunaDaTabela>Categoria</ColunaDaTabela>
+                <ColunaDaTabela className="col-valor">Valor</ColunaDaTabela>
+                <ColunaDaTabela>Vencimento</ColunaDaTabela>
+                <ColunaDaTabela>Situação</ColunaDaTabela>
+              </LinhaDaTabela>
+            </CabecalhoDaTabela>
+            <CorpoDaTabela>
               {itens.map((item) => (
-                <tr key={item.id}>
-                  <td>
+                <LinhaDaTabela key={item.id}>
+                  <CelulaDaTabela rotulo="Descrição" principal>
                     <Link to={`/cobrancas/${item.id}`}>{item.descricao}</Link>
-                  </td>
-                  <td>{item.devedor.nome}</td>
-                  <td>{item.categoria_nome}</td>
-                  <td>{reais(item.valor)}</td>
-                  <td>{dataCurta(item.vencimento)}</td>
-                  <td>{SITUACAO_DA_COBRANCA[item.situacao] ?? item.situacao}</td>
-                </tr>
+                  </CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Devedor">{item.devedor.nome}</CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Categoria">{item.categoria_nome}</CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Valor" className="col-valor">
+                    {reais(item.valor)}
+                  </CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Vencimento" className="col-data">
+                    {dataCurta(item.vencimento)}
+                  </CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Situação">
+                    <SeloDeSituacao tom={tomDaCobranca(item.situacao)}>
+                      {SITUACAO_DA_COBRANCA[item.situacao] ?? item.situacao}
+                    </SeloDeSituacao>
+                  </CelulaDaTabela>
+                </LinhaDaTabela>
               ))}
-            </tbody>
-          </table>
+            </CorpoDaTabela>
+          </TabelaDados>
         </Tabela>
       )}
       {temMais && (
-        <button type="button" onClick={() => void carregarMais()}>
-          Carregar mais
-        </button>
+        <div>
+          <Botao type="button" onClick={() => void carregarMais()}>
+            Carregar mais
+          </Botao>
+        </div>
       )}
       {podeCriar && (
-        <section aria-label="Criar cobranças">
-          <FormularioAvulso
-            categorias={categorias}
-            chaves={chaves}
-            usuarios={usuarios}
-            ehAdmin={!!usuario?.admin}
-            aoCriar={() => definirRecarga((r) => r + 1)}
-          />
-          <FormularioLote categorias={categorias} aoCriar={() => definirRecarga((r) => r + 1)} />
+        <section aria-label="Criar cobranças" className="dash-duas-colunas">
+          <Cartao>
+            <FormularioAvulso
+              categorias={categorias}
+              chaves={chaves}
+              usuarios={usuarios}
+              ehAdmin={!!usuario?.admin}
+              aoCriar={() => definirRecarga((r) => r + 1)}
+            />
+          </Cartao>
+          <Cartao>
+            <FormularioLote categorias={categorias} aoCriar={() => definirRecarga((r) => r + 1)} />
+          </Cartao>
         </section>
       )}
     </Pagina>

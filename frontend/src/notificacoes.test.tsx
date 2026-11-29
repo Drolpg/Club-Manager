@@ -836,3 +836,26 @@ describe('dados atuais depois de abrir uma notificação', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })
+
+describe('Botões da caixa de notificações', () => {
+  it('usa botões do sistema de design na caixa do sino', async () => {
+    simularApi({
+      'GET /acesso/sessao/': { usuario: ADMIN },
+      ...SEM_GOOGLE,
+      'GET /notificacoes/resumo/': { nao_lidas: 0, mais_recente_id: null },
+      'GET /notificacoes/?limite=20': { itens: [], tem_mais: true },
+    })
+    const user = userEvent.setup()
+
+    abrir('/')
+    await user.click(await screen.findByRole('button', { name: 'Notificações' }))
+
+    expect(await screen.findByText('Nenhuma notificação.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Marcar todas como lidas' })).toHaveClass('ds-botao')
+    expect(screen.getByRole('button', { name: 'Fechar' })).toHaveClass(
+      'ds-botao',
+      'ds-botao--fantasma',
+    )
+    expect(screen.getByRole('button', { name: 'Carregar mais' })).toHaveClass('ds-botao')
+  })
+})

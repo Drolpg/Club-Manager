@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import App from './App'
+import { MARCA_PADRAO_NEUTRA } from './api/marca'
 import { DIRETOR, SEM_GOOGLE, erro, simularApi } from './test/api'
 
 const RESUMO = { 'GET /notificacoes/resumo/': { nao_lidas: 0, mais_recente_id: null } }
@@ -198,5 +199,92 @@ describe('links do dashboard já filtrados', () => {
       const saidas = chamadas.filter((c) => c.caminho.startsWith('/financeiro/saidas/'))
       expect(saidas.some((c) => c.caminho.includes('pendentes_prestacao=1'))).toBe(true)
     })
+  })
+})
+
+describe('Composição visual do dashboard', () => {
+  function painelDashboard(overrides?: { saldoAcumulado?: string; saldoLivre?: string }) {
+    return {
+      tipo: 'COMPLETO',
+      mes: '2026-11',
+      meses: { de: '2026-09', ate: '2026-11' },
+      do_mes: {
+        entradas: '1200.00',
+        saidas: '300.00',
+        resultado: '900.00',
+        saldo_acumulado: overrides?.saldoAcumulado ?? '1500.00',
+        a_receber: { quantidade: 1, total: '100.00' },
+      },
+      hoje: {
+        data: '2026-11-22',
+        comprometido: '500.00',
+        saldo_livre: overrides?.saldoLivre ?? '1000.00',
+        pendencias_de_validacao: {
+          pagamentos: { quantidade: 0, total: '0.00' },
+          entradas: { quantidade: 0, total: '0.00' },
+        },
+        pendencias_de_aprovacao: { minha_fila: 2, por_tipo: [] },
+        prestacoes_pendentes: { aguardando: 0, em_atraso: 0, em_conferencia: 0 },
+        inadimplencia: { cobrancas: 0, devedores: 0, total: '0.00' },
+      },
+      proximos_eventos: [],
+      ultimos_comunicados: [],
+      minhas_cobrancas: {
+        em_aberto: { quantidade: 0, total: '0.00' },
+        atrasadas: { quantidade: 0, total: '0.00' },
+        em_validacao: { quantidade: 0, total: '0.00' },
+        proxima: null,
+      },
+    }
+  }
+
+  it('exibe nome do clube no h1, barras proporcionais e omite Total movimentado', async () => {
+    simularApi({
+      ...COMO_DIRETOR,
+      'GET /marca/': {
+        ...MARCA_PADRAO_NEUTRA,
+        nome_do_clube: 'Atlético Modelo',
+      },
+      'GET /relatorios/dashboard/': painelDashboard(),
+    })
+
+    abrir('/')
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Atlético Modelo' }),
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByText(/Proporção do mês: Entradas 80% e Saídas 20%/),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/Total movimentado/i)).not.toBeInTheDocument()
+    expect(screen.getByText(/Composição do saldo: 67% livre e 33% comprometido/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver calendário' })).toHaveAttribute('href', '/eventos')
+  })
+
+  it('oculta Composição do saldo quando saldo livre é negativo ou saldo acumulado <= 0', async () => {
+    simularApi({
+      ...COMO_DIRETOR,
+      'GET /relatorios/dashboard/': painelDashboard({
+        saldoAcumulado: '400.00',
+        saldoLivre: '-100.00',
+      }),
+    })
+
+    const { unmount } = abrir('/')
+    expect(await screen.findByText(/Proporção do mês/)).toBeInTheDocument()
+    expect(screen.queryByText(/Composição do saldo/)).not.toBeInTheDocument()
+    unmount()
+
+    simularApi({
+      ...COMO_DIRETOR,
+      'GET /relatorios/dashboard/': painelDashboard({
+        saldoAcumulado: '0.00',
+        saldoLivre: '100.00',
+      }),
+    })
+
+    abrir('/')
+    expect(await screen.findByText(/Proporção do mês/)).toBeInTheDocument()
+    expect(screen.queryByText(/Composição do saldo/)).not.toBeInTheDocument()
   })
 })

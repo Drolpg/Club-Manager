@@ -9,6 +9,7 @@ import {
 } from '../api/financeiro'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { TIPO_DE_CHAVE_PIX, errosPorCampo, mensagemDoErro } from '../mensagens'
+import { Botao, Cartao, SeloDeSituacao } from '../ui'
 
 function LinhaCategoria({
   categoria,
@@ -26,7 +27,7 @@ function LinhaCategoria({
   }
 
   return (
-    <li>
+    <li className="lista-item-linha">
       {editando ? (
         <form onSubmit={(e) => void salvar(e)}>
           <Campo
@@ -35,41 +36,53 @@ function LinhaCategoria({
             aoMudar={definirNome}
             maxLength={80}
           />
-          <button type="submit">Salvar nome</button>
-          <button type="button" onClick={() => definirEditando(false)}>
-            Desistir
-          </button>
+          <div className="grupo-opcoes">
+            <Botao type="submit" variante="primario" tamanho="pequeno">
+              Salvar nome
+            </Botao>
+            <Botao type="button" tamanho="pequeno" onClick={() => definirEditando(false)}>
+              Desistir
+            </Botao>
+          </div>
         </form>
       ) : (
         <>
-          <span>
-            {categoria.nome} ({categoria.natureza === 'ENTRADA' ? 'Entrada' : 'Saída'})
-          </span>{' '}
-          {!categoria.ativa && <span className="selo">Inativa</span>}{' '}
-          <button
-            type="button"
-            onClick={() => {
-              definirNome(categoria.nome)
-              definirEditando(true)
-            }}
-          >
-            Renomear
-          </button>{' '}
-          {categoria.ativa ? (
-            <button
+          <div className="grupo-opcoes">
+            <span>
+              {categoria.nome} ({categoria.natureza === 'ENTRADA' ? 'Entrada' : 'Saída'})
+            </span>
+            {!categoria.ativa && <SeloDeSituacao tom="neutro">Inativa</SeloDeSituacao>}
+          </div>
+          <div className="grupo-opcoes">
+            <Botao
               type="button"
-              onClick={() => void executar(() => financeiro.desativarCategoria(categoria.id))}
+              tamanho="pequeno"
+              onClick={() => {
+                definirNome(categoria.nome)
+                definirEditando(true)
+              }}
             >
-              Desativar
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => void executar(() => financeiro.reativarCategoria(categoria.id))}
-            >
-              Reativar
-            </button>
-          )}
+              Renomear
+            </Botao>
+            {categoria.ativa ? (
+              <Botao
+                type="button"
+                variante="perigo"
+                tamanho="pequeno"
+                onClick={() => void executar(() => financeiro.desativarCategoria(categoria.id))}
+              >
+                Desativar
+              </Botao>
+            ) : (
+              <Botao
+                type="button"
+                tamanho="pequeno"
+                onClick={() => void executar(() => financeiro.reativarCategoria(categoria.id))}
+              >
+                Reativar
+              </Botao>
+            )}
+          </div>
         </>
       )}
     </li>
@@ -98,7 +111,7 @@ function LinhaChavePix({
   }
 
   return (
-    <li>
+    <li className="lista-item-linha">
       {editando ? (
         <form onSubmit={(e) => void salvar(e)}>
           <Selecao rotulo="Tipo da chave" value={tipo} aoMudar={(v) => definirTipo(v as TipoChavePix)}>
@@ -111,45 +124,57 @@ function LinhaChavePix({
           <Campo rotulo="Chave" value={valor} aoMudar={definirValor} maxLength={140} />
           <Campo rotulo="Nome do recebedor" value={recebedor} aoMudar={definirRecebedor} maxLength={100} />
           <Campo rotulo="Cidade" value={cidade} aoMudar={definirCidade} maxLength={60} />
-          <button type="submit">Salvar chave</button>
-          <button type="button" onClick={() => definirEditando(false)}>
-            Desistir
-          </button>
+          <div className="grupo-opcoes">
+            <Botao type="submit" variante="primario" tamanho="pequeno">
+              Salvar chave
+            </Botao>
+            <Botao type="button" tamanho="pequeno" onClick={() => definirEditando(false)}>
+              Desistir
+            </Botao>
+          </div>
         </form>
       ) : (
         <>
-          <span>
-            {TIPO_DE_CHAVE_PIX[chave.tipo] ?? chave.tipo}: {chave.chave} — {chave.nome_recebedor} (
-            {chave.cidade})
-          </span>{' '}
-          {chave.padrao && <span className="selo">Padrão</span>}{' '}
-          {!chave.ativa && <span className="selo">Inativa</span>}{' '}
-          <button type="button" onClick={() => definirEditando(true)}>
-            Editar
-          </button>{' '}
-          {!chave.padrao && chave.ativa && (
-            <button
-              type="button"
-              onClick={() => void executar(() => financeiro.marcarChavePixPadrao(chave.id))}
-            >
-              Marcar padrão
-            </button>
-          )}{' '}
-          {chave.ativa ? (
-            <button
-              type="button"
-              onClick={() => void executar(() => financeiro.desativarChavePix(chave.id))}
-            >
-              Desativar
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => void executar(() => financeiro.reativarChavePix(chave.id))}
-            >
-              Reativar
-            </button>
-          )}
+          <div className="grupo-opcoes">
+            <span>
+              {TIPO_DE_CHAVE_PIX[chave.tipo] ?? chave.tipo}: {chave.chave} — {chave.nome_recebedor} (
+              {chave.cidade})
+            </span>
+            {chave.padrao && <SeloDeSituacao tom="marca">Padrão</SeloDeSituacao>}
+            {!chave.ativa && <SeloDeSituacao tom="neutro">Inativa</SeloDeSituacao>}
+          </div>
+          <div className="grupo-opcoes">
+            <Botao type="button" tamanho="pequeno" onClick={() => definirEditando(true)}>
+              Editar
+            </Botao>
+            {!chave.padrao && chave.ativa && (
+              <Botao
+                type="button"
+                tamanho="pequeno"
+                onClick={() => void executar(() => financeiro.marcarChavePixPadrao(chave.id))}
+              >
+                Marcar padrão
+              </Botao>
+            )}
+            {chave.ativa ? (
+              <Botao
+                type="button"
+                variante="perigo"
+                tamanho="pequeno"
+                onClick={() => void executar(() => financeiro.desativarChavePix(chave.id))}
+              >
+                Desativar
+              </Botao>
+            ) : (
+              <Botao
+                type="button"
+                tamanho="pequeno"
+                onClick={() => void executar(() => financeiro.reativarChavePix(chave.id))}
+              >
+                Reativar
+              </Botao>
+            )}
+          </div>
         </>
       )}
     </li>
@@ -218,12 +243,10 @@ export function ConfiguracaoFinanceira() {
 
   const campos = errosPorCampo(erro)
   return (
-    <Pagina titulo="Configuração financeira">
-      <Link to="/">Voltar</Link>
+    <Pagina titulo="Configuração financeira" acoes={<Link to="/">Voltar</Link>}>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
 
-      <section aria-label="Categorias financeiras">
-        <h2>Categorias financeiras</h2>
+      <Cartao aria-label="Categorias financeiras" titulo="Categorias financeiras">
         <form aria-label="Nova categoria" onSubmit={(e) => void criarCategoria(e)}>
           <Campo rotulo="Nome" value={nomeCat} aoMudar={definirNomeCat} erros={campos.nome} maxLength={80} />
           <Selecao
@@ -234,17 +257,20 @@ export function ConfiguracaoFinanceira() {
             <option value="ENTRADA">Entrada</option>
             <option value="SAIDA">Saída</option>
           </Selecao>
-          <button type="submit">Criar categoria</button>
+          <div>
+            <Botao type="submit" variante="primario">
+              Criar categoria
+            </Botao>
+          </div>
         </form>
-        <ul>
+        <ul className="lista-limpa">
           {categorias.map((c) => (
             <LinhaCategoria key={c.id} categoria={c} executar={executar} />
           ))}
         </ul>
-      </section>
+      </Cartao>
 
-      <section aria-label="Chaves Pix">
-        <h2>Chaves Pix</h2>
+      <Cartao aria-label="Chaves Pix" titulo="Chaves Pix">
         <form aria-label="Nova chave Pix" onSubmit={(e) => void criarChavePix(e)}>
           <Selecao
             rotulo="Tipo da chave"
@@ -263,7 +289,13 @@ export function ConfiguracaoFinanceira() {
               cobranças para pagamento. Prefira CNPJ do clube, e-mail institucional ou chave aleatória.
             </p>
           )}
-          <Campo rotulo="Chave" value={valorPix} aoMudar={definirValorPix} erros={campos.chave} maxLength={140} />
+          <Campo
+            rotulo="Chave"
+            value={valorPix}
+            aoMudar={definirValorPix}
+            erros={campos.chave}
+            maxLength={140}
+          />
           <Campo
             rotulo="Nome do recebedor"
             value={recebedorPix}
@@ -271,7 +303,13 @@ export function ConfiguracaoFinanceira() {
             erros={campos.nome_recebedor}
             maxLength={100}
           />
-          <Campo rotulo="Cidade" value={cidadePix} aoMudar={definirCidadePix} erros={campos.cidade} maxLength={60} />
+          <Campo
+            rotulo="Cidade"
+            value={cidadePix}
+            aoMudar={definirCidadePix}
+            erros={campos.cidade}
+            maxLength={60}
+          />
           <label className="opcao">
             <input
               type="checkbox"
@@ -280,14 +318,18 @@ export function ConfiguracaoFinanceira() {
             />
             Definir como chave padrão
           </label>
-          <button type="submit">Cadastrar chave Pix</button>
+          <div>
+            <Botao type="submit" variante="primario">
+              Cadastrar chave Pix
+            </Botao>
+          </div>
         </form>
-        <ul>
+        <ul className="lista-limpa">
           {chaves.map((ch) => (
             <LinhaChavePix key={ch.id} chave={ch} executar={executar} />
           ))}
         </ul>
-      </section>
+      </Cartao>
     </Pagina>
   )
 }

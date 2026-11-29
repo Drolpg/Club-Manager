@@ -176,3 +176,36 @@ describe('Tela /admin/marca (CA-26)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Envie apenas PNG ou WebP válido.')
   })
 })
+
+describe('Feedback e histórico da marca', () => {
+  it('usa Alerta ok para feedback e TabelaDados com data-label em Marca', async () => {
+    simularApi({
+      'GET /acesso/sessao/': { usuario: ADMIN },
+      ...SEM_GOOGLE,
+      ...RESUMO,
+      'GET /marca/': { ...MARCA_PADRAO_NEUTRA },
+      'PUT /marca/': { ...MARCA_PADRAO_NEUTRA, nome_do_clube: 'Clube Atualizado' },
+      'GET /marca/historico/': [
+        {
+          ator_id: ADMIN.id,
+          acao: 'ATUALIZADA',
+          item_tipo: 'MARCA',
+          item_id: 'm-1',
+          justificativa: 'Ajuste de paleta',
+          dados: {},
+          criado_em: '2026-10-12T15:00:00-03:00',
+        },
+      ],
+    })
+    const user = userEvent.setup()
+
+    abrir('/admin/marca')
+
+    const tabela = await screen.findByRole('table', { name: 'Histórico da marca' })
+    const celula = within(tabela).getByText('Ajuste de paleta')
+    expect(celula).toHaveAttribute('data-label', 'Justificativa')
+
+    await user.click(screen.getByRole('button', { name: 'Salvar identidade' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Identidade salva com sucesso.')
+  })
+})

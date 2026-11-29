@@ -17,6 +17,7 @@ import {
   temPermissao,
   useMinhasDaMoldura,
 } from '../useMinhas'
+import { BarraDeFiltros, Botao, Cartao, EstadoVazio } from '../ui'
 import { TextoLivre } from './apoioFeed'
 
 const TIPOS_DE_ARQUIVO = '.pdf,.png,.jpg,.jpeg,.webp'
@@ -87,30 +88,39 @@ function FormularioDeEnvio({ categorias }: { categorias: CategoriaDeDocumento[] 
   }
 
   return (
-    <form aria-label="Enviar documento" onSubmit={(evento) => void enviar(evento)}>
-      <h2>Enviar documento</h2>
-      <Campo rotulo="Título" value={titulo} erros={campos.titulo} aoMudar={definirTitulo} />
-      <AreaDeTexto rotulo="Descrição" value={descricao} erros={campos.descricao} aoMudar={definirDescricao} />
-      <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId}>
-        <option value="">Escolha</option>
-        {categorias.map((categoria) => (
-          <option key={categoria.id} value={categoria.id}>
-            {categoria.nome}
-          </option>
+    <Cartao>
+      <form aria-label="Enviar documento" onSubmit={(evento) => void enviar(evento)}>
+        <h2>Enviar documento</h2>
+        <Campo rotulo="Título" value={titulo} erros={campos.titulo} aoMudar={definirTitulo} />
+        <AreaDeTexto
+          rotulo="Descrição"
+          value={descricao}
+          erros={campos.descricao}
+          aoMudar={definirDescricao}
+        />
+        <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId}>
+          <option value="">Escolha</option>
+          {categorias.map((categoria) => (
+            <option key={categoria.id} value={categoria.id}>
+              {categoria.nome}
+            </option>
+          ))}
+        </Selecao>
+        {campos.categoria_id?.map((mensagem) => (
+          <p key={mensagem} className="erro-de-campo">
+            {mensagem}
+          </p>
         ))}
-      </Selecao>
-      {campos.categoria_id?.map((mensagem) => (
-        <p key={mensagem} className="erro-de-campo">
-          {mensagem}
-        </p>
-      ))}
-      <AvisoDeDadoPessoal />
-      <CampoDeArquivo erros={campos.arquivo} aoEscolher={definirArquivo} />
-      <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
-      <button type="submit" disabled={enviando}>
-        Enviar documento
-      </button>
-    </form>
+        <AvisoDeDadoPessoal />
+        <CampoDeArquivo erros={campos.arquivo} aoEscolher={definirArquivo} />
+        <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
+        <div>
+          <Botao type="submit" variante="primario" disabled={enviando}>
+            Enviar documento
+          </Botao>
+        </div>
+      </form>
+    </Cartao>
   )
 }
 
@@ -129,7 +139,12 @@ function FormularioDeAta() {
     definirErro(null)
     definirEnviando(true)
     try {
-      const criada = await comunicacao.registrarAta({ titulo, descricao, data_da_reuniao: data, arquivo })
+      const criada = await comunicacao.registrarAta({
+        titulo,
+        descricao,
+        data_da_reuniao: data,
+        arquivo,
+      })
       void navegar(`/documentos/${criada.id}`)
     } catch (e) {
       definirErro(e)
@@ -139,24 +154,33 @@ function FormularioDeAta() {
   }
 
   return (
-    <form aria-label="Registrar ata" onSubmit={(evento) => void enviar(evento)}>
-      <h2>Registrar ata</h2>
-      <Campo rotulo="Título" value={titulo} erros={campos.titulo} aoMudar={definirTitulo} />
-      <AreaDeTexto rotulo="Descrição" value={descricao} erros={campos.descricao} aoMudar={definirDescricao} />
-      <Campo
-        rotulo="Data da reunião"
-        type="date"
-        value={data}
-        erros={campos.data_da_reuniao}
-        aoMudar={definirData}
-      />
-      <AvisoDeDadoPessoal />
-      <CampoDeArquivo erros={campos.arquivo} aoEscolher={definirArquivo} />
-      <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
-      <button type="submit" disabled={enviando}>
-        Registrar ata
-      </button>
-    </form>
+    <Cartao>
+      <form aria-label="Registrar ata" onSubmit={(evento) => void enviar(evento)}>
+        <h2>Registrar ata</h2>
+        <Campo rotulo="Título" value={titulo} erros={campos.titulo} aoMudar={definirTitulo} />
+        <AreaDeTexto
+          rotulo="Descrição"
+          value={descricao}
+          erros={campos.descricao}
+          aoMudar={definirDescricao}
+        />
+        <Campo
+          rotulo="Data da reunião"
+          type="date"
+          value={data}
+          erros={campos.data_da_reuniao}
+          aoMudar={definirData}
+        />
+        <AvisoDeDadoPessoal />
+        <CampoDeArquivo erros={campos.arquivo} aoEscolher={definirArquivo} />
+        <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
+        <div>
+          <Botao type="submit" variante="primario" disabled={enviando}>
+            Registrar ata
+          </Botao>
+        </div>
+      </form>
+    </Cartao>
   )
 }
 
@@ -170,8 +194,9 @@ function ItemDoDocumento({ documento }: { documento: Documento }) {
         <Link to={`/documentos/${documento.id}`}>{documento.titulo}</Link>
       </h2>
       <p className="ajuda">
-        {TIPO_DE_DOCUMENTO[documento.tipo] ?? documento.tipo} · {origem} · versão {documento.versao_atual} ·
-        enviado por {documento.enviado_por.nome} · {SITUACAO_DO_DOCUMENTO[documento.situacao]}
+        {TIPO_DE_DOCUMENTO[documento.tipo] ?? documento.tipo} · {origem} · versão{' '}
+        {documento.versao_atual} · enviado por {documento.enviado_por.nome} ·{' '}
+        {SITUACAO_DO_DOCUMENTO[documento.situacao]}
       </p>
       {documento.descricao && <TextoLivre texto={documento.descricao} />}
       <a href={enderecoDoArquivo(documento.id)}>Baixar</a>
@@ -228,9 +253,16 @@ export function Documentos() {
     }
   }
 
+  const ativos = [
+    filtros.categoria_id,
+    filtros.tipo,
+    filtros.titulo,
+    filtros.arquivados,
+  ].filter(Boolean).length
+
   return (
     <Pagina titulo="Documentos">
-      <form aria-label="Filtros" onSubmit={(evento) => evento.preventDefault()}>
+      <BarraDeFiltros ativos={ativos}>
         <Selecao
           rotulo="Categoria"
           value={filtros.categoria_id ?? ''}
@@ -268,16 +300,18 @@ export function Documentos() {
           />
           Arquivados
         </label>
-      </form>
+      </BarraDeFiltros>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {carregado && itens.length === 0 && <p>Nenhum documento encontrado.</p>}
+      {carregado && itens.length === 0 && <EstadoVazio>Nenhum documento encontrado.</EstadoVazio>}
       {itens.map((documento) => (
         <ItemDoDocumento key={documento.id} documento={documento} />
       ))}
       {temMais && (
-        <button type="button" onClick={() => void carregarMais()}>
-          Carregar mais
-        </button>
+        <div>
+          <Botao type="button" onClick={() => void carregarMais()}>
+            Carregar mais
+          </Botao>
+        </div>
       )}
       {podeEnviar && <FormularioDeEnvio categorias={categorias} />}
       {podeRegistrarAta && <FormularioDeAta />}

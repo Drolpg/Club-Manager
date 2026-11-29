@@ -4,7 +4,22 @@ import { financeiro, urlComprovanteEntrada, type Entrada, type HistoricoFinancei
 import { Alerta, Pagina } from '../componentes'
 import { dataCurta, dataEHora, reais } from '../formatos'
 import { SITUACAO_DA_ENTRADA, mensagemDoErro, rotuloDaAcaoFinanceira } from '../mensagens'
+import { Cartao, ListaDeDetalhes, SeloDeSituacao } from '../ui'
 import { BlocoEstorno } from './apoioSaidas'
+
+function tomDaEntrada(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
+  switch (situacao) {
+    case 'VALIDADA':
+      return 'ok'
+    case 'EM_VALIDACAO':
+      return 'marca'
+    case 'REJEITADA':
+    case 'ESTORNADA':
+      return 'erro'
+    default:
+      return 'neutro'
+  }
+}
 
 /**
  * O detalhe de uma entrada, só de leitura (D9): os dados, o comprovante para quem pode vê-lo e o histórico. É
@@ -40,58 +55,66 @@ export function DetalheDaEntrada() {
   }
   if (!entrada) return <p className="pagina">Carregando…</p>
 
+  const decidido =
+    entrada.decidido_por && entrada.decidido_em
+      ? `${entrada.decidido_por.nome} (${dataEHora.format(new Date(entrada.decidido_em))}) — ` +
+        entrada.motivo_texto
+      : ''
+
   return (
     <Pagina titulo={entrada.tipo === 'DEVOLUCAO' ? 'Entrada: devolução' : 'Entrada'}>
-      <dl>
-        <dt>Origem</dt>
-        <dd>{entrada.origem}</dd>
-        <dt>Categoria</dt>
-        <dd>{entrada.categoria_nome}</dd>
-        <dt>Valor</dt>
-        <dd>{reais(entrada.valor)}</dd>
-        <dt>Data</dt>
-        <dd>{dataCurta(entrada.data)}</dd>
-        <dt>Situação</dt>
-        <dd>{SITUACAO_DA_ENTRADA[entrada.situacao] ?? entrada.situacao}</dd>
-        <dt>Evidência</dt>
-        <dd>{entrada.evidencia_texto || '—'}</dd>
-        <dt>Registrada por</dt>
-        <dd>
-          {entrada.registrada_por.nome} ({dataEHora.format(new Date(entrada.registrada_em))})
-        </dd>
-        {entrada.decidido_por && entrada.decidido_em && (
-          <>
-            <dt>Decidida por</dt>
-            <dd>
-              {entrada.decidido_por.nome} ({dataEHora.format(new Date(entrada.decidido_em))}) —{' '}
-              {entrada.motivo_texto}
-            </dd>
-          </>
+      <Cartao>
+        <ListaDeDetalhes
+          itens={[
+            { rotulo: 'Origem', valor: entrada.origem },
+            { rotulo: 'Categoria', valor: entrada.categoria_nome },
+            { rotulo: 'Valor', valor: reais(entrada.valor) },
+            { rotulo: 'Data', valor: dataCurta(entrada.data) },
+            {
+              rotulo: 'Situação',
+              valor: (
+                <SeloDeSituacao tom={tomDaEntrada(entrada.situacao)}>
+                  {SITUACAO_DA_ENTRADA[entrada.situacao] ?? entrada.situacao}
+                </SeloDeSituacao>
+              ),
+            },
+            { rotulo: 'Evidência', valor: entrada.evidencia_texto || '—' },
+            {
+              rotulo: 'Registrada por',
+              valor: `${entrada.registrada_por.nome} (${dataEHora.format(new Date(entrada.registrada_em))})`,
+            },
+            {
+              rotulo: 'Decidida por',
+              valor: decidido,
+              oculto: !(entrada.decidido_por && entrada.decidido_em),
+            },
+          ]}
+        />
+        {entrada.saida_id && (
+          <p>
+            <Link to={`/saidas/${entrada.saida_id}`}>Ver a saída de origem</Link>
+          </p>
         )}
-      </dl>
-      {entrada.saida_id && (
-        <p>
-          <Link to={`/saidas/${entrada.saida_id}`}>Ver a saída de origem</Link>
-        </p>
-      )}
-      {entrada.comprovante_disponivel && (
-        <p>
-          <a href={urlComprovanteEntrada(entrada.id)}>Comprovante: {entrada.comprovante_nome}</a>
-        </p>
-      )}
+        {entrada.comprovante_disponivel && (
+          <p>
+            <a href={urlComprovanteEntrada(entrada.id)}>Comprovante: {entrada.comprovante_nome}</a>
+          </p>
+        )}
+      </Cartao>
       {entrada.estorno && <BlocoEstorno estorno={entrada.estorno} />}
 
-      <section aria-label="Histórico">
-        <h2>Histórico</h2>
-        <ul>
+      <Cartao aria-label="Histórico" titulo="Histórico">
+        <ul className="lista-limpa">
           {historico.map((h) => (
-            <li key={`${h.acao}-${h.criado_em}`}>
-              {rotuloDaAcaoFinanceira(h.acao)} — {h.ator?.nome ?? 'Sistema'} (
-              {dataEHora.format(new Date(h.criado_em))})
+            <li key={`${h.acao}-${h.criado_em}`} className="lista-item-linha">
+              <span>
+                {rotuloDaAcaoFinanceira(h.acao)} — {h.ator?.nome ?? 'Sistema'}
+              </span>
+              <span className="lista-item-meta">{dataEHora.format(new Date(h.criado_em))}</span>
             </li>
           ))}
         </ul>
-      </section>
+      </Cartao>
     </Pagina>
   )
 }

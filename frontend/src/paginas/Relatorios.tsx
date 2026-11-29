@@ -9,7 +9,33 @@ import {
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta, dataEHora } from '../formatos'
 import { SITUACAO_DO_PEDIDO_DE_RELATORIO, errosPorCampo, mensagemDoErro } from '../mensagens'
-import { Tabela } from '../ui'
+import {
+  Botao,
+  CabecalhoDaTabela,
+  Cartao,
+  CelulaDaTabela,
+  ColunaDaTabela,
+  CorpoDaTabela,
+  EstadoVazio,
+  LinhaDaTabela,
+  SeloDeSituacao,
+  Tabela,
+  TabelaDados,
+} from '../ui'
+
+function tomDoPedido(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
+  switch (situacao) {
+    case 'PRONTO':
+      return 'ok'
+    case 'NA_FILA':
+    case 'GERANDO':
+      return 'marca'
+    case 'FALHOU':
+      return 'erro'
+    default:
+      return 'neutro'
+  }
+}
 
 /** Enquanto há pedido na fila ou gerando, a lista é consultada de novo neste intervalo. */
 export const INTERVALO_DOS_PEDIDOS_MS = 3000
@@ -141,113 +167,165 @@ export function Relatorios() {
 
   return (
     <Pagina titulo="Relatórios">
-      <form onSubmit={pedir} aria-label="Pedir relatório">
-        <Selecao rotulo="Relatório" value={codigo} aoMudar={escolherTipo}>
-          {tipos.map((t) => (
-            <option key={t.codigo} value={t.codigo}>
-              {t.nome}
-            </option>
-          ))}
-        </Selecao>
-        <Selecao rotulo="Formato" value={formato} aoMudar={definirFormato}>
-          {(tipo?.formatos ?? []).map((f) => (
-            <option key={f} value={f}>
-              {f}
-            </option>
-          ))}
-        </Selecao>
-        {(tipo?.parametros === 'PERIODO' || tipo?.parametros === 'PERIODO_E_PENDENTES') && (
-          <fieldset>
-            <legend>Período: um mês, ou de e até</legend>
-            <Campo rotulo="Mês" type="month" value={rascunho.mes} aoMudar={mudar('mes')} erros={campos.mes} />
-            <Campo rotulo="De" type="date" value={rascunho.de} aoMudar={mudar('de')} erros={campos.de} />
-            <Campo rotulo="Até" type="date" value={rascunho.ate} aoMudar={mudar('ate')} erros={campos.ate} />
-            {tipo.parametros === 'PERIODO_E_PENDENTES' && (
-              <label>
-                <input
-                  type="checkbox"
-                  checked={rascunho.soPendentes}
-                  onChange={(e) => definirRascunho((atual) => ({ ...atual, soPendentes: e.target.checked }))}
+      <Cartao titulo="Pedir relatório">
+        <form onSubmit={pedir} aria-label="Pedir relatório" className="pilha">
+          <div className="grade-duas-colunas">
+            <Selecao rotulo="Relatório" value={codigo} aoMudar={escolherTipo}>
+              {tipos.map((t) => (
+                <option key={t.codigo} value={t.codigo}>
+                  {t.nome}
+                </option>
+              ))}
+            </Selecao>
+            <Selecao rotulo="Formato" value={formato} aoMudar={definirFormato}>
+              {(tipo?.formatos ?? []).map((f) => (
+                <option key={f} value={f}>
+                  {f}
+                </option>
+              ))}
+            </Selecao>
+          </div>
+          {(tipo?.parametros === 'PERIODO' || tipo?.parametros === 'PERIODO_E_PENDENTES') && (
+            <fieldset>
+              <legend>Período: um mês, ou de e até</legend>
+              <div className="grade-campos">
+                <Campo
+                  rotulo="Mês"
+                  type="month"
+                  value={rascunho.mes}
+                  aoMudar={mudar('mes')}
+                  erros={campos.mes}
                 />
-                Só pendentes
-              </label>
-            )}
-          </fieldset>
-        )}
-        {tipo?.parametros === 'MESES' && (
-          <fieldset>
-            <legend>Meses</legend>
-            <Campo rotulo="Do mês" type="month" value={rascunho.de} aoMudar={mudar('de')} erros={campos.de} />
-            <Campo
-              rotulo="Até o mês"
-              type="month"
-              value={rascunho.ate}
-              aoMudar={mudar('ate')}
-              erros={campos.ate}
-            />
-          </fieldset>
-        )}
-        <p>O arquivo fica disponível por 7 dias depois de pronto.</p>
-        <button type="submit" disabled={!tipo}>
-          Pedir
-        </button>
-      </form>
+                <Campo
+                  rotulo="De"
+                  type="date"
+                  value={rascunho.de}
+                  aoMudar={mudar('de')}
+                  erros={campos.de}
+                />
+                <Campo
+                  rotulo="Até"
+                  type="date"
+                  value={rascunho.ate}
+                  aoMudar={mudar('ate')}
+                  erros={campos.ate}
+                />
+              </div>
+              {tipo.parametros === 'PERIODO_E_PENDENTES' && (
+                <label className="opcao">
+                  <input
+                    type="checkbox"
+                    checked={rascunho.soPendentes}
+                    onChange={(e) =>
+                      definirRascunho((atual) => ({ ...atual, soPendentes: e.target.checked }))
+                    }
+                  />
+                  Só pendentes
+                </label>
+              )}
+            </fieldset>
+          )}
+          {tipo?.parametros === 'MESES' && (
+            <fieldset>
+              <legend>Meses</legend>
+              <div className="grade-duas-colunas">
+                <Campo
+                  rotulo="Do mês"
+                  type="month"
+                  value={rascunho.de}
+                  aoMudar={mudar('de')}
+                  erros={campos.de}
+                />
+                <Campo
+                  rotulo="Até o mês"
+                  type="month"
+                  value={rascunho.ate}
+                  aoMudar={mudar('ate')}
+                  erros={campos.ate}
+                />
+              </div>
+            </fieldset>
+          )}
+          <p className="ajuda">O arquivo fica disponível por 7 dias depois de pronto.</p>
+          <div className="grupo-botoes">
+            <Botao type="submit" variante="primario" disabled={!tipo}>
+              Pedir
+            </Botao>
+          </div>
+        </form>
+      </Cartao>
 
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {aviso && <p role="status">{aviso}</p>}
+      <Alerta variante="ok">{aviso || null}</Alerta>
 
       <h2>Meus relatórios</h2>
-      {!pedidos.length && <p>Você ainda não pediu nenhum relatório.</p>}
+      {!pedidos.length && <EstadoVazio>Você ainda não pediu nenhum relatório.</EstadoVazio>}
       {pedidos.length > 0 && (
         <Tabela>
-          <table aria-label="Meus relatórios">
-          <thead>
-            <tr>
-              <th>Relatório</th>
-              <th>Formato</th>
-              <th>Parâmetros</th>
-              <th>Pedido em</th>
-              <th>Situação</th>
-              <th>Disponível até</th>
-              <th>Ação</th>
-            </tr>
-          </thead>
-          <tbody>
-            {pedidos.map((p) => (
-              <tr key={p.id}>
-                <td>{p.tipo_nome}</td>
-                <td>{p.formato}</td>
-                <td>{textoDosParametros(p.parametros)}</td>
-                <td>{dataEHora.format(new Date(p.pedido_em))}</td>
-                <td>{SITUACAO_DO_PEDIDO_DE_RELATORIO[p.situacao] ?? p.situacao}</td>
-                <td>{p.disponivel && p.expira_em ? dataEHora.format(new Date(p.expira_em)) : '—'}</td>
-                <td>
-                  {p.disponivel && <a href={pedidosDeRelatorio.arquivo(p.id)}>Baixar</a>}
-                  {(p.situacao === 'EXPIRADO' || p.situacao === 'FALHOU') && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        enviar({
-                          tipo: p.tipo,
-                          formato: p.formato,
-                          parametros: parametrosParaRepetir(p, tipos.find((t) => t.codigo === p.tipo)),
-                        })
-                      }
-                    >
-                      Pedir de novo
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+          <TabelaDados aria-label="Meus relatórios">
+            <CabecalhoDaTabela>
+              <LinhaDaTabela>
+                <ColunaDaTabela>Relatório</ColunaDaTabela>
+                <ColunaDaTabela>Formato</ColunaDaTabela>
+                <ColunaDaTabela>Parâmetros</ColunaDaTabela>
+                <ColunaDaTabela className="col-data">Pedido em</ColunaDaTabela>
+                <ColunaDaTabela>Situação</ColunaDaTabela>
+                <ColunaDaTabela className="col-data">Disponível até</ColunaDaTabela>
+                <ColunaDaTabela>Ação</ColunaDaTabela>
+              </LinhaDaTabela>
+            </CabecalhoDaTabela>
+            <CorpoDaTabela>
+              {pedidos.map((p) => (
+                <LinhaDaTabela key={p.id}>
+                  <CelulaDaTabela rotulo="Relatório" principal>
+                    {p.tipo_nome}
+                  </CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Formato">{p.formato}</CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Parâmetros">{textoDosParametros(p.parametros)}</CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Pedido em" className="col-data">
+                    {dataEHora.format(new Date(p.pedido_em))}
+                  </CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Situação">
+                    <SeloDeSituacao tom={tomDoPedido(p.situacao)}>
+                      {SITUACAO_DO_PEDIDO_DE_RELATORIO[p.situacao] ?? p.situacao}
+                    </SeloDeSituacao>
+                  </CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Disponível até" className="col-data">
+                    {p.disponivel && p.expira_em ? dataEHora.format(new Date(p.expira_em)) : '—'}
+                  </CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Ação">
+                    <div className="grupo-botoes">
+                      {p.disponivel && <a href={pedidosDeRelatorio.arquivo(p.id)}>Baixar</a>}
+                      {(p.situacao === 'EXPIRADO' || p.situacao === 'FALHOU') && (
+                        <Botao
+                          tamanho="pequeno"
+                          variante="secundario"
+                          onClick={() =>
+                            enviar({
+                              tipo: p.tipo,
+                              formato: p.formato,
+                              parametros: parametrosParaRepetir(
+                                p,
+                                tipos.find((t) => t.codigo === p.tipo),
+                              ),
+                            })
+                          }
+                        >
+                          Pedir de novo
+                        </Botao>
+                      )}
+                    </div>
+                  </CelulaDaTabela>
+                </LinhaDaTabela>
+              ))}
+            </CorpoDaTabela>
+          </TabelaDados>
         </Tabela>
       )}
       {temMais && (
-        <button type="button" onClick={carregarMais}>
-          Carregar mais
-        </button>
+        <div className="grupo-botoes">
+          <Botao onClick={carregarMais}>Carregar mais</Botao>
+        </div>
       )}
     </Pagina>
   )
