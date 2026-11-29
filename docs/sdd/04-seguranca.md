@@ -1313,3 +1313,75 @@ curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/api/v1/marca/histor
 | --- | --- |
 | Verificação e auditoria de pacotes | `uv run poe verify`, `npm run verify`, `uv run poe audit`, `uv run ruff check --select S .`, `npm audit --audit-level=high` |
 | Contêineres, worker e navegador | `docker compose up -d --build --wait`; upload, `/`, `/entrar`, `/admin/marca`, `375x812`, PDF no worker e restauração |
+
+## 13. Relatório de vulnerabilidades — M11b
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Feature `marca/acabamento-visual`: fontes locais `.woff2` (SIL OFL), calibração de contraste em `backend/marca/domain/cores.py` (`--marca-texto-destaque`, `--texto-sobre-erro`, `--borda-campo`), biblioteca `src/ui/` ampliada e aplicação do Design System em todas as telas do site |
+| Data da execução | 2026-11-28 |
+| Responsável | o dono do projeto |
+| Ferramentas | SCA: `pip-audit` (`uv run poe audit`) e `npm audit --audit-level=high`. SAST: `ruff check --select S .`, `mypy .`, `oxlint --deny-warnings`, `tsc -b`, `lint-imports`. DAST: não executado (M12). Revisão por ameaça e roteiro no navegador nos contêineres |
+| Especificação | RNF-07, RNF-12, RNF-15; [01-spec](01-spec.md) § 1 e § 6 (M11b); modelo de ameaças § 1 (M11b) |
+| Achados aceitos sem correção | Nenhum de vulnerabilidade; CSP do site (`font-src 'self'`) planejada para o M12 |
+
+### 1. Contexto e escopo
+
+O marco M11b padroniza a camada visual do site sem alterar regras de negócio, modelos, migrações, permissões
+ou rotas HTTP (apenas acrescenta três tokens calculados no dicionário `temas` de `GET /api/v1/marca/`). As
+fontes `Plus Jakarta Sans` e `Inter` são servidas localmente em `frontend/src/assets/fontes/` com licenças
+SIL OFL individuais, sem CDN externa e sem novas dependências em `pyproject.toml` ou `package.json`.
+
+### 2. Frentes
+
+| Frente | Ferramenta | O que cobre | Mapeamento OWASP |
+| --- | --- | --- | --- |
+| SCA | `pip-audit`; `npm audit --audit-level=high` | Dependências do backend e do site (zero dependências novas) | A06 |
+| SAST e arquitetura | `ruff --select S`, `mypy`, `lint-imports`, `oxlint`, `tsc -b` | Padrões inseguros, tipagem, fronteiras `.public`, ausência de `dangerouslySetInnerHTML` | A03, A05 |
+| Revisão por ameaça e contêineres | Testes automatizados, 196 capturas e roteiro no navegador (`375`, `960` e `1366 px`) | Zero requisições externas, contraste WCAG AA em três temas e paletas extremas, sanitização de textos, PDF com marca | A03, A05 |
+| DAST | Não executado | — | — |
+
+### 3. Como reproduzir
+
+```text
+# em backend/
+uv run poe audit
+uv run ruff check --select S .
+uv run poe verify
+
+# em frontend/
+npm audit --audit-level=high
+npm run verify
+
+# com o sistema no ar (na raiz)
+docker compose up -d --build --wait
+curl -s -I http://localhost:8080/ | grep -iE 'x-content-type-options|x-frame-options|referrer-policy'
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| SCA backend (`pip-audit`) | Qualquer | 0 | 0 | — |
+| SCA site (`npm audit --audit-level=high`) | Crítica, alta | 0 | 0 | — |
+| SAST (`ruff --select S`, `mypy`, `oxlint`) | Qualquer | 0 | 0 | — |
+| Revisão por ameaça e navegador | Média, baixa | 0 | 0 abertos | — |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Fontes locais sem CDN externa | `Plus Jakarta Sans` e `Inter` servidas do próprio site com licenças OFL individuais; `0` requisições externas nas 196 capturas | `frontend/src/assets/fontes/`; navegador |
+| CSP no proxy do site (`frontend/Caddyfile`) | Hoje o site envia `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` e `Referrer-Policy`, sem cabeçalho CSP; a CSP do M12 precisará incluir `font-src 'self'` | `frontend/Caddyfile`; planejado no M12 |
+| Proteção contra XSS e SVG | Nenhum `dangerouslySetInnerHTML` ou `innerHTML`; `TextoLivre` e validação `#RRGGBB` em `cores.py` preservados; SVG enviado por usuário segue bloqueado (`ADR-021`); sem `<img>` de marca no corpo do feed | SAST; testes do site e do backend |
+| Contraste WCAG AA em qualquer paleta | `--marca-texto-destaque`, `--texto-sobre-erro`, `--borda-campo`, `--ok`, `--aviso` e `--erro` verificados nos três temas e em quatro paletas extremas | `test_dominio_cores.py`; navegador |
+| Regressão de PDF com marca ativa | Relatório `INADIMPLENCIA` em PDF gerado no worker e baixado com HTTP `200`, `application/pdf` e `%PDF-1.4` | Contêineres (`worker`, `api`, `web`) |
+| DAST, HTTPS/HSTS, SPF/DKIM e cifragem | Previsto para o M12 | [02-plan](02-plan.md) § 6 |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação e auditoria de pacotes | `uv run poe verify` (`2589` testes, `94,85%`), `npm run verify` (`326` testes, `89,72%` Stmts / `91,35%` Lines), `uv run poe audit`, `uv run ruff check --select S .`, `npm audit --audit-level=high` |
+| Contêineres, navegador e CI da `dev` | `docker compose up -d --build --wait`; 196 capturas, roteiro (`375`/`960`/`1366 px`, 3 temas, cliente 0, PDF e restauração) e CI verde na `dev` |
