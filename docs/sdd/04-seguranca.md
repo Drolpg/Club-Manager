@@ -21,6 +21,7 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Fronteira | Entre | Dados que atravessam |
 | --- | --- | --- |
 | Internet → `web` | Navegador de qualquer pessoa e o proxy | Senha, cookie de sessão, token de convite, credencial do Google, dados pessoais do cadastro |
+| Internet → `web` (app) | O app no celular e o proxy | Senha, credencial do Google e token de acesso da sessão do aplicativo (no corpo da resposta de login e no cabeçalho `Authorization`); ID de instalação, plataforma e modelo do aparelho |
 | `web` → `api` | Proxy e API, na rede interna do compose | Os mesmos, mais o IP do cliente no cabeçalho do proxy |
 | `api` → Google | API e os servidores do Google | Token de identidade a validar; chaves públicas do Google |
 | `api` e `worker` → e-mail | Sistema e o servidor SMTP | Endereço de e-mail, links de verificação e de recuperação |
@@ -39,6 +40,8 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Cadastro | Usar o e-mail de outra pessoa → só ativa com o link enviado àquele e-mail | — | — | Descobrir e-mails cadastrados pelo erro "em uso" → só com convite válido, e com limite por IP (aceito) | Encher o banco de cadastros pendentes → cada um exige um convite | — |
 | Recuperação de senha | Tomar a conta pelo link → link de 1 hora e uso único, enviado só ao e-mail da conta | — | Redefinição → auditoria | Descobrir se o e-mail existe → resposta igual | Disparar e-mails em massa para alguém → 3 por hora por e-mail | — |
 | Sessão | Roubar o cookie → `HttpOnly`, `Secure`, `SameSite=Lax`; nova chave no login | Forjar requisição em nome do usuário (CSRF) → token CSRF em toda escrita | — | — | — | Sessão de usuário desativado → conferida no banco a cada requisição |
+| Sessão do aplicativo | Roubo do token no aparelho → armazenamento seguro do app; o usuário ou o admin encerra à distância; prazo de 30 dias sem uso. Token no caminho → HTTPS (M12) e o app de release recusa `http://` (RNF-22). Adivinhar o token → 256 bits | Forjar ou estender a sessão → o servidor decide prazo, dono e situação; o token não carrega dado | Quem abriu e encerrou → auditoria, um registro por sessão | Vazamento do banco → só o hash SHA-256 do token; token em log, URL, fila ou erro → nunca; a listagem não traz token, hash nem instalação | Encher de sessões → limite de 5 sessões válidas por usuário, com a mais antiga encerrada; limite por IP no login. Encerrar a sessão de outro pelo ID de instalação dele → o ID é aleatório e fica no armazenamento seguro (aceito) | Token de usuário desativado → `is_active` a cada requisição e encerramento explícito; token depois de redefinir a senha → encerramento explícito, na mesma transação |
+| Rotas abertas do app (`acesso/app/`) | Login forjado a partir de outro site → as rotas não declaram autenticação e um middleware tira os cookies de sessão e de CSRF antes da sessão do Django, então não há sessão a fixar nem cookie gravado | — | Iguais às do site | Respostas e tempos iguais às do site (mesmos serviços) | Mesmos limites por IP e por conta, compartilhados com o site | Nenhuma regra própria: os serviços do M2 decidem |
 | Administração de usuários | — | Alterar outro usuário sem ser admin → permissão na view e no serviço | Quem desativou ou deu o papel → auditoria | Listar usuários sem ser admin → negado | Trancar todos para fora → ninguém desativa a si mesmo nem tira o próprio papel; o comando do servidor recupera | Diretor se tornar admin → só um admin dá o papel |
 | Auditoria | — | Alterar ou apagar registro → gatilho no banco recusa `UPDATE` e `DELETE`; o modelo não oferece esses caminhos | É a própria mitigação de repúdio | Dado pessoal no registro → só IDs e códigos | — | — |
 | Banco, Redis | Acesso direto pela rede → em produção nenhuma porta é publicada; em desenvolvimento, só em `127.0.0.1` | Idem | — | Vazamento do banco → senhas em Argon2, convites em hash; os demais dados pessoais ficam em claro (ver ações) | — | — |
@@ -61,6 +64,9 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Login sem trilha de auditoria | Só log | Aceita | Rever se houver incidente |
 | Bloqueio de conta por terceiro | Bloqueio temporário | Aceita | — |
 | Enumeração de e-mail no cadastro, por quem tem convite | Limite por IP | Aceita | Technical-spec |
+| Token do app roubado ou aparelho perdido | Armazenamento seguro; encerrar à distância pelo usuário (site ou app) e pelo admin; prazo sem uso | Implementada (A1) | CA-15 a CA-22 da sessão do aplicativo |
+| CSRF nas rotas do app | Rotas sem autenticação e sem cookie; escrita com token sem cookie | Implementada (A1) | CA-12 a CA-14 |
+| Token em log, banco ou erro | Só o hash; nunca em log, URL, fila, erro ou listagem | Implementada (A1) | CA-29, CA-30 |
 | Sem verificação em duas etapas | — | Aceita | Backlog |
 
 ### M3: permissões e auditoria
@@ -381,6 +387,26 @@ rotas HTTP, modelos, migrações, permissões ou dependências em `pyproject.tom
 | XSS por marcação nova em componentes de apresentação | Renderização declarativa em React sem `dangerouslySetInnerHTML`, preservando sanitização de `TextoLivre` e validação hexadecimal em `cores.py` | Implementada (M11b) | `frontend/src/*.test.tsx`, `backend/marca/tests/test_dominio_cores.py` |
 | Perda de contraste em paletas extremas nos três temas | Calibração de `--marca-texto-destaque`, `--texto-sobre-erro`, `--borda-campo` e tokens semânticos em `marca/domain/cores.py` com testes parametrizados | Implementada (M11b) | `RNF-15`; `backend/marca/tests/test_dominio_cores.py` |
 
+### A1: sessão do aplicativo
+
+Elementos novos: o modelo `SessaoDoAplicativo` (hash SHA-256 do token, ID de instalação, plataforma, modelo do
+aparelho, datas e motivo do encerramento), a autenticação `AutenticacaoPorToken` (`Authorization: Bearer`,
+antes da sessão do site), as rotas abertas do app sob `acesso/app/`, o middleware `CookiesForaDasRotasDoApp`,
+as rotas de "minhas sessões do aplicativo" e as do admin, e a tarefa diária
+`acesso.encerrar_sessoes_vencidas`. As linhas "Sessão do aplicativo" e "Rotas abertas do app" da tabela STRIDE
+da seção 1 e três ações novas cobrem as ameaças; abaixo, o que a implementação conferiu.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| CSRF ou login forjado pelas rotas do app | `authentication_classes = ()` em toda view de `acesso/app/` (teste estrutural); middleware tira os cookies de sessão e de CSRF antes do `SessionMiddleware`; nenhuma resposta de `acesso/app/` traz `Set-Cookie`, com ou sem o cookie do site | Implementada (A1) | `test_rotas_abertas_do_app.py` (CA-12 a CA-14); prova de mutação: sem o middleware, 23 testes falham |
+| Token com cookie: qual sessão vale | Com `Bearer`, só o token decide; inválido responde 401 mesmo com cookie válido; `GET` e `DELETE acesso/app/sessao/` só aceitam o token | Implementada (A1) | `test_autenticacao_por_token.py` (CA-09), `test_rotas_abertas_do_app.py` |
+| Token em log, banco, erro ou listagem | Só o hash no banco; auditoria só com `sessao_id`, `plataforma`, `modo` e `motivo`; listagem sem token, hash nem instalação; `Cache-Control: no-store` na resposta com token | Implementada (A1) | CA-29, CA-30 (`caplog` e corpo das respostas) |
+| Enumeração de sessões de outro usuário | A rota própria responde 404 igual para a sessão de outro e para a inexistente; as do admin exigem admin na rota e no serviço | Implementada (A1) | CA-17, CA-19 |
+| Sessão que continua valendo depois de redefinir a senha ou desativar | Encerramento explícito na mesma transação (uma falha forçada desfaz a troca de senha) | Implementada (A1) | CA-20, CA-21 |
+| Sessões órfãs e acúmulo | Limite de 5 sessões válidas, com a mais antiga encerrada; uma por instalação, garantida por índice parcial no banco; tarefa diária idempotente, uma transação por sessão | Implementada (A1) | CA-22 a CA-24 |
+| 401 sem `WWW-Authenticate` | Igual ao da sessão do site (o tratador do `kernel` não envia o cabeçalho); o status 401 e o código são os do contrato | Aceito (Adendo 1 da técnica) | `test_autenticacao_por_token.py` |
+| Log de acesso do proxy com o cabeçalho `Authorization` | Hoje o Caddy não grava log de acesso; se o M12 ligar, o cabeçalho fica fora | Planejada (M12) | Técnica da sessão do aplicativo, "Segurança" |
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |
@@ -412,6 +438,7 @@ rotas HTTP, modelos, migrações, permissões ou dependências em `pyproject.tom
 | Registros de auditoria (quem fez o quê) | Rastreabilidade das decisões do clube | M2 em diante |
 | Cobranças, pagamentos e comprovantes do diretor | Controle financeiro do clube (download restrito e sigilo contra terceiros) | M6, M7 |
 | Comunicados, reações, comentários e documentos (texto livre e arquivos) | Comunicação entre os diretores e acervo do clube; tudo visível a todos os diretores com cargo, com aviso de dado pessoal na tela de envio de documento; nada é apagado | M9 |
+| Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; entra na anonimização a pedido do M12 | A1 |
 
 O sistema não trata dado sensível (saúde, biometria, religião) e não coleta CPF cadastral de usuários
 (RN-003); a única exceção é a chave Pix do clube tipo CPF cadastrada pelo admin, com aviso específico na tela.
@@ -457,6 +484,9 @@ ser identificável.
 >
 > Para você participar da gestão do clube, guardamos seu nome, nome de usuário, e-mail e telefone. Eles são usados
 > para identificar você nas decisões e nos registros financeiros, para o login e para avisos do sistema.
+>
+> Se você usar o aplicativo no celular, guardamos também o modelo e o sistema do aparelho e quando ele foi
+> usado pela última vez, para você ou o administrador poderem encerrar o acesso de um aparelho perdido.
 >
 > Os outros diretores veem seu nome nas decisões e nos registros. Seu perfil completo só é visto por você e pelo
 > administrador.
@@ -1385,3 +1415,79 @@ curl -s -I http://localhost:8080/ | grep -iE 'x-content-type-options|x-frame-opt
 | --- | --- |
 | Verificação e auditoria de pacotes | `uv run poe verify` (`2589` testes, `94,85%`), `npm run verify` (`326` testes, `89,72%` Stmts / `91,35%` Lines), `uv run poe audit`, `uv run ruff check --select S .`, `npm audit --audit-level=high` |
 | Contêineres, navegador e CI da `dev` | `docker compose up -d --build --wait`; 196 capturas, roteiro (`375`/`960`/`1366 px`, 3 temas, cliente 0, PDF e restauração) e CI verde na `dev` |
+
+## 14. Relatório de vulnerabilidades — A1 (sessão do aplicativo)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Feature `acesso/sessao-do-aplicativo`: sessão do aplicativo com token opaco guardado como hash, autenticação `Bearer` antes da sessão do site, rotas abertas do app sob `acesso/app/` sem cookie e sem CSRF, rotas de "minhas sessões" e do admin, encerramentos pelo sistema e a tarefa diária; no site, a frase nova do aviso de privacidade e dois rótulos do histórico |
+| Data da execução | 2026-12-03 |
+| Responsável | o dono do projeto |
+| Ferramentas | SCA: `pip-audit` (`uv run poe audit`) e `npm audit --audit-level=high`. SAST: `ruff check --select S .`, `mypy .`, `lint-imports`, `oxlint`, `tsc -b`. DAST: não executado (M12). Revisão por ameaça (seção 1, "A1: sessão do aplicativo"), testes de segurança automatizados e conferência das rotas do app com o sistema no ar |
+| Especificação | ADR-023; RF-148 a RF-154, RN-028, RNF-07, RNF-13, RNF-17; [01-spec](01-spec.md) § 1 e § 4 |
+| Achados aceitos sem correção | 401 sem `WWW-Authenticate`, igual ao da sessão do site (Adendo 1 da técnica); sem vulnerabilidade |
+
+### 1. Contexto e escopo
+
+O marco A1 abre o segundo mecanismo de autenticação previsto na ADR-008: o app recebe um token aleatório de
+256 bits, uma única vez, e o servidor guarda só o hash. As rotas abertas do app reaproveitam os serviços do
+M2, com as mesmas respostas e os mesmos limites, e não leem nem gravam cookie. Nenhuma dependência nova no
+backend nem no site; nenhuma variável de ambiente nova.
+
+### 2. Frentes
+
+| Frente | Ferramenta | O que cobre | Mapeamento OWASP |
+| --- | --- | --- | --- |
+| SCA | `pip-audit`; `npm audit --audit-level=high` | Dependências do backend e do site (nenhuma nova) | A06 |
+| SAST e arquitetura | `ruff --select S`, `mypy`, `lint-imports`, `oxlint`, `tsc -b` | Padrões inseguros, tipagem, fronteiras `.public` (nenhum módulo importa o modelo da sessão) | A03, A05 |
+| Testes de segurança | Suíte do backend | CSRF e cookies nas rotas do app (com e sem cookie), token inválido sem cair para o cookie, token na URL, respostas iguais para token que não vale, segredo fora de log, auditoria, erro e listagem, enumeração de sessões, encerramento na senha e na desativação | A01, A02, A07, A09 |
+| Revisão por ameaça e sistema no ar | Checklist da feature; contêineres | STRIDE das linhas novas; rotas do app no ar sem `Set-Cookie` | A01, A07 |
+| DAST | Não executado | — | — |
+
+### 3. Como reproduzir
+
+```text
+# em backend/
+uv run poe audit
+uv run ruff check --select S .
+uv run poe verify
+
+# em frontend/
+npm audit --audit-level=high
+npm run verify
+
+# com o sistema no ar (na raiz): o login do app não grava cookie, nem com o cookie do site junto
+docker compose up -d --build --wait
+curl -s -i -X POST http://localhost:8080/api/v1/acesso/app/sessao/ -H "Content-Type: application/json" \
+  -d '{"identificador": "<usuário>", "senha": "<senha>", "aparelho": {"instalacao_id": "<uuid>",
+  "plataforma": "ANDROID", "modelo": "Pixel 8"}}' | grep -i "set-cookie"
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| SCA backend (`pip-audit`) | Qualquer | 0 | 0 | — |
+| SCA site (`npm audit --audit-level=high`) | Crítica, alta | 0 | 0 | — |
+| SAST (`ruff --select S`, `mypy`, `oxlint`) | Qualquer | 0 | 0 | — |
+| Revisão por ameaça | Qualquer | 2 | 0 abertos | Os dois achados da implementação foram tratados antes do commit (seção 5) |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Rotas do app sem cookie, com `SESSION_SAVE_EVERY_REQUEST` | Achado na revisão técnica (I1): a sessão do Django regravaria o cookie que chegasse numa rota do app. Tratado com o middleware `CookiesForaDasRotasDoApp`; sem ele, 23 testes falham | `test_rotas_abertas_do_app.py` (CA-12 a CA-14) |
+| `acesso/app/sessao/` com `POST` aberto e `GET`/`DELETE` só com token | Achado na revisão técnica (B1): autenticadores escolhidos pelo método; com cookie, 401; o `DELETE` com cookie não encerra a sessão do site | `test_rotas_abertas_do_app.py` |
+| Segredo do token | Só o hash SHA-256 no banco; nada de token ou hash em auditoria, log, erro ou listagem; `Cache-Control: no-store` na resposta com token | CA-29, CA-30 |
+| Encerrar na hora | Senha redefinida e desativação encerram as sessões do aplicativo na mesma transação; token inválido recebe 401 na requisição seguinte | CA-20, CA-21 |
+| 401 sem `WWW-Authenticate` | Aceito, igual ao da sessão do site (Adendo 1 da técnica) | `test_autenticacao_por_token.py` |
+| Log de acesso do proxy | O Caddy não grava log de acesso hoje; se o M12 ligar, o cabeçalho `Authorization` fica fora | Planejado no M12 |
+| DAST, HTTPS/HSTS e o app de release só com HTTPS | Previsto para o M12 e o A11 | [02-plan](02-plan.md) § 6 |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação e auditoria de pacotes | `uv run poe verify` (`2774` testes, `94,95%`), `npm run verify` (`328` testes, `89,72%` Stmts / `91,35%` Lines), `uv run poe audit`, `uv run ruff check --select S .`, `npm audit --audit-level=high` (todos com saída 0) |
+| Sistema no ar | Conferência das rotas do app nos contêineres, registrada na verificação final da feature |
