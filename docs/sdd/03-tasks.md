@@ -34,7 +34,7 @@ do M12: o M12 vem depois do A10 e antes do A11.
 
 | Marco | Entregável | Requisitos | Status | Concluído em | Cartão |
 | --- | --- | --- | --- | --- | --- |
-| A1 Token do app | Sessão do aplicativo por senha e Google, encerramentos, rotas abertas do app, contrato exportável | RF-148 a RF-154, RN-028, RNF-17, RNF-18 | Pendente | | — |
+| A1 Token do app | Sessão do aplicativo por senha e Google, encerramentos, rotas abertas do app, contrato exportável | RF-148 a RF-154, RN-028, RNF-17, RNF-18 | Em andamento | | — |
 | A2 Fundação do app | `mobile/`, CI, cliente gerado do contrato, login, marca e tema, navegação | RF-162, RF-171, RNF-16, RNF-18 a RNF-21 | Pendente | | — |
 | A3 Notificações e push | Canais de envio, aparelho, push pelo FCM, preferência, caixa de entrada no app | RF-157 a RF-161, RN-029, RN-030 | Pendente | | — |
 | A4 Acesso pelo app | Convite, cadastro, verificação, recuperação, telefone | RF-155, RF-156 | Pendente | | — |
@@ -239,9 +239,9 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 
 ### A1 — Token do app
 
-- [ ] Sessão do aplicativo com token guardado como hash e ID de instalação (ADR-023)
-- [ ] Login do app por senha e por Google em rotas abertas próprias, sem cookie e sem CSRF
-- [ ] Sair, sair de todos, encerrar pelo admin, encerrar ao redefinir a senha e ao desativar, prazo sem uso
+- [x] Sessão do aplicativo com token guardado como hash e ID de instalação (ADR-023)
+- [x] Login do app por senha e por Google em rotas abertas próprias, sem cookie e sem CSRF
+- [x] Sair, sair de todos, encerrar pelo admin, encerrar ao redefinir a senha e ao desativar, prazo sem uso
 - [ ] Esquema OpenAPI versionado, com o Bearer e o envelope de erro, verificado no `verify`
 - [ ] Revisão de segurança e auditoria de coerência
 

@@ -1490,4 +1490,4 @@ curl -s -i -X POST http://localhost:8080/api/v1/acesso/app/sessao/ -H "Content-T
 | Evidência | Onde |
 | --- | --- |
 | Verificação e auditoria de pacotes | `uv run poe verify` (`2774` testes, `94,95%`), `npm run verify` (`328` testes, `89,72%` Stmts / `91,35%` Lines), `uv run poe audit`, `uv run ruff check --select S .`, `npm audit --audit-level=high` (todos com saída 0) |
-| Sistema no ar | Conferência das rotas do app nos contêineres, registrada na verificação final da feature |
+| Sistema no ar | `docker compose up -d --build --wait` com o código desta feature; 16 passos pelo proxy em `http://localhost:8080`, todos aprovados: login do app com o token no corpo e `Cache-Control: no-store`; nenhuma resposta de `acesso/app/` com `Set-Cookie`, mesmo mandando o cookie do site; `GET` e `DELETE` da sessão atual só com o token (com o cookie, 401); escrita com o token sem CSRF; escrita do site sem CSRF recusada; o admin encerra as sessões do diretor e o token dele recebe 401; a sessão do site continua; nenhum token nos logs de `api`, `worker` e `web` (o log de acesso do gunicorn tem só a linha da requisição); migração `0004` revertida e reaplicada no contêiner |

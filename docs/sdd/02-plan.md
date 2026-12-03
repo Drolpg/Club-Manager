@@ -141,7 +141,7 @@ dependência (as fronteiras trocam por configuração do Django).
 | Backend | Python 3.14, Django 6.1, DRF 3.18, uv (lockfile versionado), gunicorn, WhiteNoise |
 | Banco, fila | PostgreSQL 18; Celery 5.7 e Redis 8 |
 | Contrato | drf-spectacular, em `/api/v1/schema/` e `/api/v1/docs/`, só para admin, sem CDN |
-| Senhas e sessão | Argon2; sessão do Django no banco, com CSRF |
+| Senhas e sessão | Argon2; sessão do Django no banco, com CSRF, para o site; token opaco da sessão do aplicativo, guardado como hash, no cabeçalho `Authorization: Bearer`, para o app (ADR-023) |
 | Google | `google-auth`, atrás da port `VerificadorGoogle` (fake nos testes) |
 | PDF | ReportLab 5.1.2 (com Pillow 13), geração direta, sem pacote do sistema na imagem (ADR-019) |
 | E-mail | SMTP por `EMAIL_URL`; sem ela, sai no log; em desenvolvimento, Mailpit |
