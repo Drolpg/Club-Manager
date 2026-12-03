@@ -332,9 +332,13 @@ def encerrar_vencidas(*, agora: datetime | None = None) -> int:
     Uma transação por sessão: a falha numa não desfaz as outras. Idempotente: a segunda rodada não acha nada.
     """
     agora = _agora(agora)
-    candidatas = SessaoDoAplicativo.objects.filter(
-        encerrada_em__isnull=True, ultimo_uso_em__lt=agora - regras.PRAZO_SEM_USO
-    ).values_list("id", flat=True)
+    candidatas = (
+        SessaoDoAplicativo.objects.filter(
+            encerrada_em__isnull=True, ultimo_uso_em__lt=agora - regras.PRAZO_SEM_USO
+        )
+        .order_by("id")
+        .values_list("id", flat=True)
+    )
     encerradas = 0
     for sessao_id in list(candidatas):
         with transaction.atomic():

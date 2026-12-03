@@ -245,6 +245,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "acesso.descartar_cadastros_vencidos",
         "schedule": 60 * 60,
     },
+    # De madrugada, antes da rotina das 03h: encerra as sessões do aplicativo vencidas (técnica do A1).
+    "acesso.encerrar_sessoes_vencidas": {
+        "task": "acesso.encerrar_sessoes_vencidas",
+        "schedule": crontab(minute=45, hour=2),
+    },
     # Uma vez por dia, de manhã (adendo 1 da spec do motor, A10).
     "aprovacoes.lembrar_solicitacoes_paradas": {
         "task": "aprovacoes.lembrar_solicitacoes_paradas",
