@@ -1,8 +1,9 @@
-from django.urls import path
+from django.urls import include, path
 
 from acesso.http import views
 
 urlpatterns = [
+    path("app/", include("acesso.http.urls_do_app")),
     path("configuracao/", views.ConfiguracaoView.as_view(), name="acesso-configuracao"),
     path("sessao/", views.SessaoView.as_view(), name="acesso-sessao"),
     path("sessao/google/", views.SessaoGoogleView.as_view(), name="acesso-sessao-google"),

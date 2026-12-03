@@ -78,6 +78,8 @@ MIDDLEWARE = [
     "kernel.logging.RequestIdMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    # Antes da sessão: tira os cookies das requisições a `acesso/app/` (ADR-023, regra 13 da funcional).
+    "acesso.http.middleware.CookiesForaDasRotasDoApp",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
