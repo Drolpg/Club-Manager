@@ -25,18 +25,20 @@ from acesso.http.serializers import (
     ConviteSerializer,
     CredencialGoogleSerializer,
     EmailSerializer,
+    EncerradasSerializer,
     HistoricoSerializer,
     IdentificadorSerializer,
     LoginSerializer,
     RedefinirSenhaSerializer,
+    SessaoDoAplicativoSerializer,
     SessaoSerializer,
     SituacaoSerializer,
     TelefoneSerializer,
     TokenSerializer,
     UsuarioSerializer,
 )
-from acesso.models import Convite, Usuario
-from acesso.services import cadastro, convites, historico, senha, sessao, usuarios
+from acesso.models import Convite, SessaoDoAplicativo, Usuario
+from acesso.services import cadastro, convites, historico, senha, sessao, sessao_do_aplicativo, usuarios
 from acesso.services import google as servico_google
 
 
@@ -300,3 +302,78 @@ class HistoricoDoConviteView(APIView):
     def get(self, request: Request, convite_id: uuid.UUID) -> Response:
         registros = historico.do_convite(ator=_ator(request), convite_id=convite_id)
         return Response(HistoricoSerializer(registros, many=True).data)
+
+
+# Sessões do aplicativo: as próprias (com o token ou o cookie) e as de um usuário, para o admin (ADR-023).
+
+
+def _sessoes(sessoes: list[SessaoDoAplicativo], request: Request) -> list[dict[str, Any]]:
+    # Só a requisição com token tem uma sessão atual; pelo site, nenhuma é marcada.
+    atual = request.auth.id if isinstance(request.auth, SessaoDoAplicativo) else None
+    return list(SessaoDoAplicativoSerializer(sessoes, many=True, context={"atual_id": atual}).data)
+
+
+class MinhasSessoesDoAplicativoView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(summary="Minhas sessões do aplicativo", responses=SessaoDoAplicativoSerializer(many=True))
+    def get(self, request: Request) -> Response:
+        return Response(_sessoes(sessao_do_aplicativo.listar_minhas(ator=_ator(request)), request))
+
+
+class EncerrarMinhaSessaoDoAplicativoView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(
+        summary="Encerrar uma das minhas sessões do aplicativo", request=None, responses={204: None}
+    )
+    def post(self, request: Request, sessao_id: uuid.UUID) -> Response:
+        sessao_do_aplicativo.encerrar_minha(ator=_ator(request), sessao_id=sessao_id)
+        return Response(status=204)
+
+
+class EncerrarTodasAsMinhasSessoesDoAplicativoView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(summary="Sair de todos os aparelhos", request=None, responses=EncerradasSerializer)
+    def post(self, request: Request) -> Response:
+        return Response({"encerradas": sessao_do_aplicativo.encerrar_todas_as_minhas(ator=_ator(request))})
+
+
+class SessoesDoAplicativoDoUsuarioView(APIView):
+    permission_classes = (EhAdmin,)
+
+    @extend_schema(
+        summary="Sessões do aplicativo de um usuário", responses=SessaoDoAplicativoSerializer(many=True)
+    )
+    def get(self, request: Request, usuario_id: uuid.UUID) -> Response:
+        sessoes = sessao_do_aplicativo.listar_do_usuario(ator=_ator(request), usuario_id=usuario_id)
+        return Response(_sessoes(sessoes, request))
+
+
+class EncerrarSessaoDoAplicativoDoUsuarioView(APIView):
+    permission_classes = (EhAdmin,)
+
+    @extend_schema(
+        summary="Encerrar uma sessão do aplicativo de um usuário", request=None, responses={204: None}
+    )
+    def post(self, request: Request, usuario_id: uuid.UUID, sessao_id: uuid.UUID) -> Response:
+        sessao_do_aplicativo.encerrar_do_usuario(
+            ator=_ator(request), usuario_id=usuario_id, sessao_id=sessao_id
+        )
+        return Response(status=204)
+
+
+class EncerrarTodasDoUsuarioView(APIView):
+    permission_classes = (EhAdmin,)
+
+    @extend_schema(
+        summary="Encerrar todas as sessões do aplicativo de um usuário",
+        request=None,
+        responses=EncerradasSerializer,
+    )
+    def post(self, request: Request, usuario_id: uuid.UUID) -> Response:
+        encerradas = sessao_do_aplicativo.encerrar_todas_do_usuario(
+            ator=_ator(request), usuario_id=usuario_id
+        )
+        return Response({"encerradas": encerradas})

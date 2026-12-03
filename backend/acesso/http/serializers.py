@@ -190,3 +190,7 @@ class LoginDoAppRespostaSerializer(serializers.Serializer[Any]):
 class SessaoAtualDoAppSerializer(serializers.Serializer[Any]):
     usuario = UsuarioSerializer()
     sessao = SessaoDoAplicativoSerializer()
+
+
+class EncerradasSerializer(serializers.Serializer[Any]):
+    encerradas = serializers.IntegerField()
