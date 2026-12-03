@@ -613,3 +613,13 @@ Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo re
 | Requisito | Status | Testes que o cobrem |
 | --- | --- | --- |
 | `RNF-15` | Implementado | `backend/marca/tests/test_dominio_cores.py` (contraste WCAG AA nos três temas e em paletas extremas para `--marca-texto-destaque`, `--texto-sobre-erro`, `--borda-campo`, `--ok`, `--aviso` e `--erro`); `frontend/src/ui.test.tsx`, `frontend/src/moldura.test.tsx`, `frontend/src/notificacoes.test.tsx`, `frontend/src/App.test.tsx`, `frontend/src/dashboard.test.tsx`, `frontend/src/aprovacoes.test.tsx`, `frontend/src/financeiro.test.tsx`, `frontend/src/saidas.test.tsx`, `frontend/src/eventos.test.tsx`, `frontend/src/feed.test.tsx`, `frontend/src/permissoes.test.tsx` e `frontend/src/marcaAdmin.test.tsx` |
+| `RF-148` | Implementado | `backend/acesso/tests/test_login_do_app.py`, `backend/acesso/tests/test_autenticacao_por_token.py`, `backend/acesso/tests/test_dominio_sessao_do_aplicativo.py` |
+| `RF-149` | Implementado | `backend/acesso/tests/test_login_do_app.py` |
+| `RF-150` | Implementado | `backend/acesso/tests/test_encerrar_sessoes_do_aplicativo.py`, `backend/acesso/tests/test_rotas_abertas_do_app.py` |
+| `RF-151` | Implementado | `backend/acesso/tests/test_encerrar_sessoes_do_aplicativo.py`; `frontend/src/acessoPeloApp.test.tsx` (rótulos do histórico) |
+| `RF-152` | Implementado | `backend/acesso/tests/test_encerrar_sessoes_do_aplicativo.py` |
+| `RF-153` | Implementado | `backend/acesso/tests/test_encerramento_pelo_sistema.py` |
+| `RF-154` | Implementado | `backend/acesso/tests/test_encerramento_pelo_sistema.py`, `backend/acesso/tests/test_dominio_sessao_do_aplicativo.py` |
+| `RF-155, RF-156` | Aprovado (API no A1; telas no A4) | `backend/acesso/tests/test_rotas_abertas_do_app.py` |
+| `RN-028` | Implementado | `backend/acesso/tests/test_encerramento_pelo_sistema.py`, `backend/acesso/tests/test_instalacao_e_limite.py` |
+| `RNF-17` | Implementado no servidor (o aparelho no A2) | `backend/acesso/tests/test_auditoria_e_evento_da_sessao_do_aplicativo.py`, `backend/acesso/tests/test_login_do_app.py`, `backend/acesso/tests/test_rotas_abertas_do_app.py` |
