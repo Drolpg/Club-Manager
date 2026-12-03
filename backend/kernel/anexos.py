@@ -29,6 +29,8 @@ _MIME_PARA_EXT = {
     "image/jpeg": "jpg",
     "image/webp": "webp",
 }
+# Os tipos que um anexo pode ter ao ser baixado; o contrato da API os declara em cada download.
+TIPOS_DE_ANEXO = tuple(_MIME_PARA_EXT)
 
 
 @dataclass(frozen=True)

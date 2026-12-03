@@ -192,6 +192,11 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     # Nomes de enum que colidiam entre componentes (o gerador desempataria com um número).
     "ENUM_NAME_OVERRIDES": {"TipoDeChavePixEnum": "financeiro.domain.pix.TipoChavePix"},
+    # O primeiro é o padrão do drf-spectacular; o segundo declara o envelope e as respostas de erro.
+    "POSTPROCESSING_HOOKS": [
+        "drf_spectacular.hooks.postprocess_schema_enums",
+        "kernel.contrato.declarar_erros",
+    ],
 }
 
 # Fila e agendador (ADR-006).

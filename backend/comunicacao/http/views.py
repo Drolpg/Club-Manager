@@ -9,7 +9,6 @@ import uuid
 from typing import Any
 
 from django.http import HttpResponse
-from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import NotAuthenticated
@@ -53,6 +52,8 @@ from comunicacao.http.serializers import (
     TextoSerializer,
 )
 from comunicacao.services import categorias, comentarios, comunicados, consulta, documentos, reacoes
+from kernel.anexos import TIPOS_DE_ANEXO
+from kernel.contrato import resposta_de_arquivo
 
 
 def _ator_id(request: Request) -> uuid.UUID:
@@ -340,7 +341,7 @@ class DocumentoDetalheView(APIView):
         return _documento(_ator_id(request), documento_id)
 
 
-_RESPOSTA_DO_ARQUIVO = {(200, "application/octet-stream"): OpenApiTypes.BINARY}
+_RESPOSTA_DO_ARQUIVO = resposta_de_arquivo(*TIPOS_DE_ANEXO)
 
 
 class ArquivoVigenteView(APIView):

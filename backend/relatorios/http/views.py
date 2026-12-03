@@ -16,6 +16,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from kernel.anexos import resposta_anexo
+from kernel.contrato import resposta_de_arquivo
 from relatorios import tipos
 from relatorios.domain import parametros
 from relatorios.http.permissoes import UsuarioAtivo
@@ -291,7 +292,8 @@ class ArquivoDoRelatorioView(APIView):
     permission_classes = (UsuarioAtivo,)
 
     @extend_schema(
-        summary="Baixar o arquivo do relatório", responses={(200, "application/octet-stream"): bytes}
+        summary="Baixar o arquivo do relatório",
+        responses=resposta_de_arquivo("application/pdf", "text/csv", "application/zip"),
     )
     def get(self, request: Request, pedido_id: uuid.UUID) -> HttpResponse:
         arquivo = download.baixar(_ator_id(request), pedido_id)

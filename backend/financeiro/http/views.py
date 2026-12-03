@@ -5,7 +5,6 @@ from collections.abc import Callable
 from typing import Any
 
 from django.http import HttpResponse
-from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import NotAuthenticated
@@ -113,6 +112,8 @@ from financeiro.services import (
     saidas,
     suspensoes,
 )
+from kernel.anexos import TIPOS_DE_ANEXO
+from kernel.contrato import resposta_de_arquivo
 from kernel.dinheiro import Dinheiro
 
 
@@ -616,7 +617,7 @@ class CobrancaPagamentosView(APIView):
 class CobrancaComprovanteView(APIView):
     permission_classes = (DiretorAtivo,)
 
-    @extend_schema(summary="Baixar comprovante privado", responses={200: OpenApiTypes.BINARY})
+    @extend_schema(summary="Baixar comprovante privado", responses=resposta_de_arquivo(*TIPOS_DE_ANEXO))
     def get(self, request: Request, cobranca_id: uuid.UUID, pagamento_id: uuid.UUID) -> HttpResponse:
         return pagamentos.baixar_comprovante(_ator_id(request), cobranca_id, pagamento_id)
 
@@ -660,7 +661,9 @@ class CobrancaRejeitarPagamentoView(APIView):
 class CobrancaReciboView(APIView):
     permission_classes = (DiretorAtivo,)
 
-    @extend_schema(summary="Emitir recibo PDF da cobrança paga", responses={200: OpenApiTypes.BINARY})
+    @extend_schema(
+        summary="Emitir recibo PDF da cobrança paga", responses=resposta_de_arquivo("application/pdf")
+    )
     def get(self, request: Request, cobranca_id: uuid.UUID) -> HttpResponse:
         return pagamentos.emitir_recibo(_ator_id(request), cobranca_id)
 
@@ -900,7 +903,9 @@ class EntradaHistoricoView(APIView):
 class EntradaComprovanteView(APIView):
     permission_classes = (DiretorAtivo,)
 
-    @extend_schema(summary="Baixar comprovante privado da entrada", responses={200: OpenApiTypes.BINARY})
+    @extend_schema(
+        summary="Baixar comprovante privado da entrada", responses=resposta_de_arquivo(*TIPOS_DE_ANEXO)
+    )
     def get(self, request: Request, entrada_id: uuid.UUID) -> HttpResponse:
         return entradas.baixar_comprovante(_ator_id(request), entrada_id)
 
@@ -1012,7 +1017,7 @@ class CotacoesView(APIView):
 class CotacaoDownloadView(APIView):
     permission_classes = (LeGestao,)
 
-    @extend_schema(summary="Baixar cotação", responses={200: OpenApiTypes.BINARY})
+    @extend_schema(summary="Baixar cotação", responses=resposta_de_arquivo(*TIPOS_DE_ANEXO))
     def get(self, request: Request, cotacao_id: uuid.UUID) -> HttpResponse:
         return gastos.baixar_cotacao(_ator_id(request), cotacao_id)
 
@@ -1123,7 +1128,7 @@ class SaidaEnviosView(APIView):
 class SaidaEnvioComprovanteView(APIView):
     permission_classes = (LeGestao,)
 
-    @extend_schema(summary="Baixar comprovante de envio", responses={200: OpenApiTypes.BINARY})
+    @extend_schema(summary="Baixar comprovante de envio", responses=resposta_de_arquivo(*TIPOS_DE_ANEXO))
     def get(self, request: Request, saida_id: uuid.UUID, envio_id: uuid.UUID) -> HttpResponse:
         return saidas.baixar_comprovante_envio(_ator_id(request), saida_id, envio_id)
 
@@ -1152,7 +1157,7 @@ class SaidaPrestacoesView(APIView):
 class SaidaPrestacaoComprovanteView(APIView):
     permission_classes = (LeGestao,)
 
-    @extend_schema(summary="Baixar comprovante de prestação", responses={200: OpenApiTypes.BINARY})
+    @extend_schema(summary="Baixar comprovante de prestação", responses=resposta_de_arquivo(*TIPOS_DE_ANEXO))
     def get(self, request: Request, saida_id: uuid.UUID, prestacao_id: uuid.UUID) -> HttpResponse:
         return saidas.baixar_comprovante_prestacao(_ator_id(request), saida_id, prestacao_id)
 
