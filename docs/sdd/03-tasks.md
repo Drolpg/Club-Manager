@@ -68,7 +68,7 @@ do M12: o M12 vem depois do A10 e antes do A11.
 | A4 | A1, A2 | Rotas abertas do app |
 | A5 | A2, A3 | Pagar e decidir pede a caixa de entrada e o push |
 | A6 | A5 | Componentes de comprovante e de valor |
-| A7, A8, A9 | A2 | Podem trocar de ordem; uma executora por vez |
+| A7, A8, A9 | A2 | Podem trocar de ordem; um marco por vez |
 | A10 | A1 a A9 | Fecha o app pronto |
 | A11 | M12, A10 | Precisa de HTTPS público |
 
