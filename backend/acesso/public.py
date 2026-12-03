@@ -10,7 +10,8 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from acesso import portas
-from acesso.models import Situacao, Usuario
+from acesso.domain import sessao_do_aplicativo as regras_da_sessao
+from acesso.models import SessaoDoAplicativo, Situacao, Usuario
 from acesso.services.historico import Ator, RegistroDoHistorico, com_nomes
 
 
@@ -63,6 +64,14 @@ class UsuarioDesativado:
     desativado_em: datetime
 
 
+@dataclass(frozen=True)
+class SessaoDoAplicativoEncerrada:
+    """Evento de integração: uma sessão do aplicativo foi encerrada, por qualquer motivo (ADR-023)."""
+
+    sessao_id: uuid.UUID
+    usuario_id: uuid.UUID
+
+
 def _info(usuario: Usuario) -> UsuarioInfo:
     return UsuarioInfo(
         id=usuario.id,
@@ -107,6 +116,19 @@ def ids_ativos(usuario_ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
     )
 
 
+def sessao_do_aplicativo_vale(sessao_id: uuid.UUID, *, agora: datetime) -> bool:
+    """Se a sessão existe, não foi encerrada, está dentro do prazo em `agora` e o usuário está ativo.
+
+    Só leitura, pelo modelo e pelas regras do domínio: não importa os serviços (sem ciclo com eles).
+    """
+    sessao = SessaoDoAplicativo.objects.select_related("usuario").filter(pk=sessao_id).first()
+    if sessao is None:
+        return False
+    return sessao.usuario.is_active and regras_da_sessao.vale(
+        agora=agora, ultimo_uso_em=sessao.ultimo_uso_em, encerrada_em=sessao.encerrada_em
+    )
+
+
 def historico_com_nomes(item_tipo: str, item_id: uuid.UUID) -> list[RegistroDoHistorico]:
     """O histórico de um item, do mais recente para o mais antigo, com o nome de quem agiu."""
     return com_nomes(item_tipo, item_id)
@@ -123,6 +145,7 @@ __all__ = (
     "CadastroConcluido",
     "PapelDeAdminAlterado",
     "RegistroDoHistorico",
+    "SessaoDoAplicativoEncerrada",
     "UsuarioDesativado",
     "UsuarioInfo",
     "admins_ativos",
@@ -131,6 +154,7 @@ __all__ = (
     "pode_gerenciar_convites",
     "registrar_portas",
     "restaurar_portas",
+    "sessao_do_aplicativo_vale",
     "usuario_por_id",
     "usuarios_com_cargo",
 )

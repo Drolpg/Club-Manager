@@ -78,6 +78,8 @@ MIDDLEWARE = [
     "kernel.logging.RequestIdMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    # Antes da sessão: tira os cookies das requisições a `acesso/app/` (ADR-023, regra 13 da funcional).
+    "acesso.http.middleware.CookiesForaDasRotasDoApp",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -158,9 +160,13 @@ SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 
 REST_FRAMEWORK = {
-    # Sessão no servidor (ADR-008). A permissão padrão nega tudo: cada rota aberta declara isso
+    # Token da sessão do aplicativo (ADR-023) e sessão do site no servidor (ADR-008). O token vem primeiro:
+    # com `Authorization: Bearer`, só ele decide. A permissão padrão nega tudo: cada rota aberta declara isso
     # explicitamente.
-    "DEFAULT_AUTHENTICATION_CLASSES": ["kernel.http.SessionAuthentication"],
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "acesso.http.autenticacao.AutenticacaoPorToken",
+        "kernel.http.SessionAuthentication",
+    ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
@@ -238,6 +244,11 @@ CELERY_BEAT_SCHEDULE = {
     "acesso.descartar_cadastros_vencidos": {
         "task": "acesso.descartar_cadastros_vencidos",
         "schedule": 60 * 60,
+    },
+    # De madrugada, antes da rotina das 03h: encerra as sessões do aplicativo vencidas (técnica do A1).
+    "acesso.encerrar_sessoes_vencidas": {
+        "task": "acesso.encerrar_sessoes_vencidas",
+        "schedule": crontab(minute=45, hour=2),
     },
     # Uma vez por dia, de manhã (adendo 1 da spec do motor, A10).
     "aprovacoes.lembrar_solicitacoes_paradas": {

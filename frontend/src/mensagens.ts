@@ -172,6 +172,8 @@ const ACAO_AUDITADA: Record<string, string> = {
   ADMIN_CRIADO_POR_COMANDO: 'Admin criado no servidor',
   CONVITE_GERADO: 'Convite gerado',
   CONVITE_REVOGADO: 'Convite revogado',
+  SESSAO_DO_APLICATIVO_ABERTA: 'Entrou no aplicativo',
+  SESSAO_DO_APLICATIVO_ENCERRADA: 'Saiu do aplicativo',
 }
 
 /** O texto de uma ação da auditoria. Ação sem texto próprio aparece com o código. */

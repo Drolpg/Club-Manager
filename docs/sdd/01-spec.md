@@ -234,13 +234,13 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 
 | ID | Requisito | Status |
 | --- | --- | --- |
-| RF-148 | O usuário entra no app com nome de usuário ou e-mail e senha e recebe uma sessão do aplicativo, com as mesmas regras, respostas e limites do login do site | Aprovado |
-| RF-149 | O usuário com conta entra no app pelo Google e recebe uma sessão do aplicativo | Aprovado |
-| RF-150 | O usuário sai do app, e a sessão do aplicativo daquele aparelho é encerrada | Aprovado |
-| RF-151 | O usuário vê os próprios aparelhos com sessão do aplicativo ativa e encerra um deles ou todos | Aprovado |
-| RF-152 | O admin encerra as sessões do aplicativo de um usuário, por exemplo num aparelho perdido | Aprovado |
-| RF-153 | O sistema encerra todas as sessões do aplicativo do usuário quando a senha é redefinida ou o usuário é desativado | Aprovado |
-| RF-154 | O sistema encerra a sessão do aplicativo que passa do prazo sem uso | Aprovado |
+| RF-148 | O usuário entra no app com nome de usuário ou e-mail e senha e recebe uma sessão do aplicativo, com as mesmas regras, respostas e limites do login do site | Implementado |
+| RF-149 | O usuário com conta entra no app pelo Google e recebe uma sessão do aplicativo | Implementado |
+| RF-150 | O usuário sai do app, e a sessão do aplicativo daquele aparelho é encerrada | Implementado |
+| RF-151 | O usuário vê os próprios aparelhos com sessão do aplicativo ativa e encerra um deles ou todos | Implementado |
+| RF-152 | O admin encerra as sessões do aplicativo de um usuário, por exemplo num aparelho perdido | Implementado |
+| RF-153 | O sistema encerra todas as sessões do aplicativo do usuário quando a senha é redefinida ou o usuário é desativado | Implementado |
+| RF-154 | O sistema encerra a sessão do aplicativo que passa do prazo sem uso | Implementado |
 
 ##### Aplicativo — acesso pelo app (A4)
 
@@ -358,7 +358,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | M9 | Haverá comentários e reações no feed, e pastas ou acesso restrito por cargo nos documentos? |
 | M10 | O que entra no dashboard básico, qual o período exibido e como se calcula o saldo acumulado? |
 | M12 | Qual provedor de e-mail, qual dimensionamento da instância e qual a base legal da LGPD? |
-| A1 | Qual o prazo sem uso da sessão do aplicativo e quantas sessões ativas um usuário pode ter? |
+| A1 | Qual o prazo sem uso da sessão do aplicativo e quantas sessões ativas um usuário pode ter? Resolvida: 30 dias sem uso, renovados no uso, e 5 sessões válidas por usuário, com a de último uso mais antigo encerrada no login seguinte |
 | A3 | O push de uma notificação que pede ação pode ser desligado? |
 | A11 | Qual o canal de distribuição do Android, e quando o iPhone entra? |
 
@@ -370,7 +370,9 @@ nomes de recursos e campos em português.
 
 ### Autenticação
 
-Sessão no servidor, em cookie (ADR-008). Não há token no corpo das respostas.
+O site usa a sessão no servidor, em cookie (ADR-008); o app usa o token da sessão do aplicativo (ADR-023).
+
+Sessão do site, sem token no corpo das respostas:
 
 1. `GET /api/v1/acesso/sessao/` devolve quem está logado (`{"usuario": null}` se ninguém) e entrega o cookie
    `csrftoken`.
@@ -387,6 +389,26 @@ Os cookies são marcados como `Secure` quando `DJANGO_DEBUG=0`. Navegadores acei
 ferramentas como o `curl` também. Bibliotecas que não enviam cookie `Secure` por HTTP precisam ser configuradas.
 
 O login com o Google usa `POST /api/v1/acesso/sessao/google/` com a `credencial` devolvida pelo botão do Google.
+
+Sessão do aplicativo, com token de acesso (ADR-023):
+
+1. `POST /api/v1/acesso/app/sessao/` com `identificador`, `senha` e `aparelho` (`instalacao_id`, `plataforma`
+   `ANDROID` ou `IOS`, `modelo`), ou `POST /api/v1/acesso/app/sessao/google/` com `credencial` e `aparelho`,
+   abre a sessão do aplicativo e devolve `token_de_acesso`, `sessao` e `usuario`. O token aparece só nessa
+   resposta, com `Cache-Control: no-store`; o servidor guarda só o hash dele.
+2. Toda requisição do app leva `Authorization: Bearer <token_de_acesso>`, sem cookie e sem CSRF. Com esse
+   cabeçalho, só o token decide: token ausente, inválido, de sessão encerrada ou vencida, ou de usuário
+   inativo, responde 401 `NOT_AUTHENTICATED`, mesmo com um cookie válido junto.
+3. `GET /api/v1/acesso/app/sessao/` devolve o usuário e a sessão atual; `DELETE` encerra a sessão. Os dois só
+   aceitam o token.
+4. As rotas abertas do app ficam sob `/api/v1/acesso/app/` (convite, cadastro, verificação, reenvio,
+   recuperação e redefinição), com as mesmas respostas e limites das do site. Elas não leem nem gravam cookie
+   e não pedem CSRF.
+
+A sessão do aplicativo acaba depois de 30 dias sem uso, ao sair, ao ser encerrada pelo usuário ou pelo admin,
+ao redefinir a senha, ao desativar o usuário, com um login novo na mesma instalação, ou quando o usuário passa
+de 5 sessões válidas (a de último uso mais antigo sai). Ela nunca é apagada: o registro guarda quando e por
+quê.
 
 ### Erros
 
@@ -496,6 +518,10 @@ convite) ou não.
 | Dashboard | `GET relatorios/dashboard/` (`?mes=AAAA-MM`, padrão o corrente; mês futuro ou inválido é `400`): o completo (`tipo: COMPLETO`) com os números do mês e de hoje, próximos eventos, últimos comunicados e as próprias cobranças, ou o básico (`tipo: BASICO`) com as próprias cobranças e as notificações não lidas. Só leitura | Usuário ativo; o completo para quem lê gestão, o básico para o ativo sem cargo, escolhido no serviço |
 | Relatórios em PDF e CSV | `GET relatorios/tipos/` (os tipos que o usuário pode gerar: código, nome, formatos e a forma dos parâmetros, `PERIODO`, `PERIODO_E_PENDENTES`, `MESES` ou `NENHUM`); `POST relatorios/pedidos/` (`tipo`, `formato`, `parametros`; `202` com o pedido na fila); `GET relatorios/pedidos/` (`?antes=`, `?limite=` de 1 a 50, padrão 20: os próprios, mais novos primeiro); `GET …/{id}/`; `GET …/{id}/arquivo/` (`attachment`, `nosniff`, `private, no-store`). O pedido sai com `id`, `tipo`, `tipo_nome`, `formato`, `parametros`, `situacao`, `pedido_em`, `concluido_em`, `expira_em`, `disponivel` e `codigo_da_falha`, nunca a chave do arquivo | Usuário ativo; os seis do clube para quem lê gestão, "Meus dados" para todo ativo; pedido de outro ou inexistente é `403`, até para o admin; a permissão do tipo é conferida de novo no download; o pedido é auditado (`RELATORIO_PEDIDO`), o download não |
 | Lançamentos | `GET financeiro/lancamentos/` (`?de=`, `?ate=`, `?categoria_id=`, `?tipo=COBRANCA\|ENTRADA\|SAIDA\|ESTORNO`, `?estado=EM_ABERTO\|EM_VALIDACAO\|REALIZADO\|ENCERRADO_SEM_VALOR\|ESTORNADO`, `?antes=<tipo>:<id>`, `?limite=` de 1 a 50): cobranças, entradas, saídas e estornos, do mais novo para o mais antigo pela data de referência; o estorno sai negativo e aponta o `original` | Admin ou diretor ativo com cargo |
+| Sessão do aplicativo | `POST`, `GET`, `DELETE acesso/app/sessao/`; `POST acesso/app/sessao/google/` | Login aberto; `GET` e `DELETE` só com o token |
+| Rotas abertas do app | `POST acesso/app/convites/consultar/`, `acesso/app/cadastros/`, `acesso/app/cadastros/google/` (devolve o token), `acesso/app/verificacoes/`, `acesso/app/verificacoes/reenviar/`, `acesso/app/senhas/recuperar/`, `acesso/app/senhas/redefinir/` | Abertas, sem cookie e sem CSRF; os mesmos limites das do site |
+| Minhas sessões do aplicativo | `GET acesso/sessoes-do-aplicativo/` (`id`, `plataforma`, `modelo`, `criada_em`, `ultimo_uso_em`, `atual`); `POST …/{id}/encerrar/` (204, também para a já encerrada); `POST …/encerrar-todas/` (`encerradas`, inclusive a atual) | Usuário ativo, com token ou cookie; só as próprias: a de outro responde `404` |
+| Sessões do aplicativo de um usuário | `GET acesso/usuarios/{id}/sessoes-do-aplicativo/`; `POST …/{sessao_id}/encerrar/`; `POST …/encerrar-todas/` | Admin |
 | Telefone próprio | `POST acesso/telefone/` só com o campo `telefone` (outra chave é `400`); troca e audita `TELEFONE_ALTERADO` sem o número | Usuário ativo, só o próprio |
 | Categorias de documento | `GET comunicacao/categorias/` (`?todas=1` só para o admin); `POST comunicacao/categorias/`, `POST …/{id}/editar/`, `…/desativar/`, `…/reativar/` | Leitura: diretor com cargo; escrita: admin |
 | Marca e ativos | `GET`, `PUT marca/`; `POST marca/ativos/`; `GET marca/ativos/{ativo_id}/`; `POST marca/restaurar/`; `GET marca/historico/` | Leitura vigente e ativo atualmente vinculado: aberta (ativo desvinculado responde `404`); upload, edição, restauração e histórico: admin ou permissão `marca.gerenciar` |
@@ -587,3 +613,13 @@ Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo re
 | Requisito | Status | Testes que o cobrem |
 | --- | --- | --- |
 | `RNF-15` | Implementado | `backend/marca/tests/test_dominio_cores.py` (contraste WCAG AA nos três temas e em paletas extremas para `--marca-texto-destaque`, `--texto-sobre-erro`, `--borda-campo`, `--ok`, `--aviso` e `--erro`); `frontend/src/ui.test.tsx`, `frontend/src/moldura.test.tsx`, `frontend/src/notificacoes.test.tsx`, `frontend/src/App.test.tsx`, `frontend/src/dashboard.test.tsx`, `frontend/src/aprovacoes.test.tsx`, `frontend/src/financeiro.test.tsx`, `frontend/src/saidas.test.tsx`, `frontend/src/eventos.test.tsx`, `frontend/src/feed.test.tsx`, `frontend/src/permissoes.test.tsx` e `frontend/src/marcaAdmin.test.tsx` |
+| `RF-148` | Implementado | `backend/acesso/tests/test_login_do_app.py`, `backend/acesso/tests/test_autenticacao_por_token.py`, `backend/acesso/tests/test_dominio_sessao_do_aplicativo.py` |
+| `RF-149` | Implementado | `backend/acesso/tests/test_login_do_app.py` |
+| `RF-150` | Implementado | `backend/acesso/tests/test_encerrar_sessoes_do_aplicativo.py`, `backend/acesso/tests/test_rotas_abertas_do_app.py` |
+| `RF-151` | Implementado | `backend/acesso/tests/test_encerrar_sessoes_do_aplicativo.py`; `frontend/src/acessoPeloApp.test.tsx` (rótulos do histórico) |
+| `RF-152` | Implementado | `backend/acesso/tests/test_encerrar_sessoes_do_aplicativo.py` |
+| `RF-153` | Implementado | `backend/acesso/tests/test_encerramento_pelo_sistema.py` |
+| `RF-154` | Implementado | `backend/acesso/tests/test_encerramento_pelo_sistema.py`, `backend/acesso/tests/test_dominio_sessao_do_aplicativo.py` |
+| `RF-155, RF-156` | Aprovado (API no A1; telas no A4) | `backend/acesso/tests/test_rotas_abertas_do_app.py` |
+| `RN-028` | Implementado | `backend/acesso/tests/test_encerramento_pelo_sistema.py`, `backend/acesso/tests/test_instalacao_e_limite.py` |
+| `RNF-17` | Implementado no servidor (o aparelho no A2) | `backend/acesso/tests/test_auditoria_e_evento_da_sessao_do_aplicativo.py`, `backend/acesso/tests/test_login_do_app.py`, `backend/acesso/tests/test_rotas_abertas_do_app.py` |

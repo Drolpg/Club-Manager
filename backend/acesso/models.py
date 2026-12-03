@@ -6,6 +6,7 @@ from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.db import models
 from django.db.models.functions import Lower
 
+from acesso.domain import sessao_do_aplicativo
 from acesso.domain.convite import SituacaoDoConvite, situacao_do_convite
 
 
@@ -121,3 +122,85 @@ class Convite(models.Model):
 
     def revogar(self, agora: datetime) -> None:
         self.revogado_em = agora
+
+
+class Plataforma(models.TextChoices):
+    ANDROID = "ANDROID", "Android"
+    IOS = "IOS", "iOS"
+
+
+class ModoDeEntrada(models.TextChoices):
+    SENHA = "SENHA", "Senha"
+    GOOGLE = "GOOGLE", "Google"
+
+
+class MotivoDoEncerramento(models.TextChoices):
+    SAIDA = "SAIDA", "Saída"
+    ENCERRADA_PELO_USUARIO = "ENCERRADA_PELO_USUARIO", "Encerrada pelo usuário"
+    ENCERRADA_PELO_ADMIN = "ENCERRADA_PELO_ADMIN", "Encerrada pelo admin"
+    SENHA_REDEFINIDA = "SENHA_REDEFINIDA", "Senha redefinida"
+    USUARIO_DESATIVADO = "USUARIO_DESATIVADO", "Usuário desativado"
+    NOVO_LOGIN_NA_INSTALACAO = "NOVO_LOGIN_NA_INSTALACAO", "Novo login na instalação"
+    LIMITE_DE_SESSOES = "LIMITE_DE_SESSOES", "Limite de sessões"
+    PRAZO_SEM_USO = "PRAZO_SEM_USO", "Prazo sem uso"
+
+
+class SessaoDoAplicativo(models.Model):
+    """Acesso de um usuário por uma instalação do app, provado em cada requisição pelo token (ADR-023).
+
+    O banco guarda só o hash do token. A sessão nunca é apagada: encerrar só registra quando e por quê, e só
+    muda pelo método `encerrar`.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
+    usuario = models.ForeignKey(Usuario, on_delete=models.PROTECT, related_name="sessoes_do_aplicativo")
+    token_hash = models.CharField(max_length=64, unique=True)
+    instalacao_id = models.UUIDField()
+    plataforma = models.CharField(max_length=10, choices=Plataforma.choices)
+    # O modelo do aparelho, como o app informa; nunca o nome que o dono deu a ele (P13).
+    modelo = models.CharField(max_length=80)
+    modo = models.CharField(max_length=10, choices=ModoDeEntrada.choices)
+    criada_em = models.DateTimeField()
+    ultimo_uso_em = models.DateTimeField()
+    encerrada_em = models.DateTimeField(null=True, blank=True)
+    motivo_do_encerramento = models.CharField(
+        max_length=30, choices=MotivoDoEncerramento.choices, blank=True, default=""
+    )
+
+    class Meta:
+        ordering = ("-ultimo_uso_em", "id")
+        constraints = (
+            models.UniqueConstraint(
+                fields=["instalacao_id"],
+                condition=models.Q(encerrada_em__isnull=True),
+                name="sessao_do_aplicativo_uma_ativa_por_instalacao",
+            ),
+            models.CheckConstraint(
+                condition=(models.Q(encerrada_em__isnull=True) & models.Q(motivo_do_encerramento=""))
+                | (models.Q(encerrada_em__isnull=False) & ~models.Q(motivo_do_encerramento="")),
+                name="sessao_do_aplicativo_encerramento_completo",
+            ),
+        )
+        indexes = (
+            models.Index(
+                fields=["usuario"],
+                condition=models.Q(encerrada_em__isnull=True),
+                name="sessao_do_aplicativo_ativas",
+            ),
+        )
+
+    def __str__(self) -> str:
+        return f"Sessão do aplicativo {self.id}"
+
+    def encerrar(self, *, agora: datetime, motivo: MotivoDoEncerramento) -> bool:
+        """Registra o encerramento. Devolve `False`, sem mudar nada, se a sessão já estava encerrada."""
+        if self.encerrada_em is not None:
+            return False
+        self.encerrada_em = agora
+        self.motivo_do_encerramento = motivo
+        return True
+
+    def vale_em(self, agora: datetime) -> bool:
+        return sessao_do_aplicativo.vale(
+            agora=agora, ultimo_uso_em=self.ultimo_uso_em, encerrada_em=self.encerrada_em
+        )

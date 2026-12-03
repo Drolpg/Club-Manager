@@ -9,7 +9,8 @@ from django.db import transaction
 
 from acesso import tasks
 from acesso.domain.identificacao import normalizar_email
-from acesso.models import Situacao, Usuario
+from acesso.models import MotivoDoEncerramento, Situacao, Usuario
+from acesso.services import sessao_do_aplicativo
 from acesso.services.tokens import link_invalido
 from auditoria import public as auditoria
 from kernel import rate_limit
@@ -38,7 +39,11 @@ def pedir_recuperacao(*, email: str) -> None:
 
 @transaction.atomic
 def redefinir(*, token: str, senha: str) -> None:
-    """Troca a senha. As sessões abertas da conta deixam de valer, porque dependem do hash da senha."""
+    """Troca a senha e encerra as sessões da conta.
+
+    As sessões do site deixam de valer porque dependem do hash da senha; esse mecanismo não cobre o token do
+    app, então as sessões do aplicativo são encerradas explicitamente, na mesma transação (RF-153).
+    """
     id_em_texto, _, token_do_django = token.partition(".")
     try:
         usuario_id = uuid.UUID(id_em_texto)
@@ -59,5 +64,8 @@ def redefinir(*, token: str, senha: str) -> None:
     usuario.set_password(senha)
     usuario.save(update_fields=["password"])
     auditoria.registrar(ator_id=usuario.id, acao="SENHA_REDEFINIDA", item_tipo="usuario", item_id=usuario.id)
+    sessao_do_aplicativo.encerrar_todas(
+        usuario_id=usuario.id, motivo=MotivoDoEncerramento.SENHA_REDEFINIDA, ator_id=usuario.id
+    )
     # Quem redefiniu a senha provou que é o dono do e-mail: o bloqueio por tentativas erradas acaba.
     rate_limit.reset("login", str(usuario.id))

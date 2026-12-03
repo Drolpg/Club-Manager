@@ -127,6 +127,10 @@ export function AvisoDePrivacidade() {
         sistema.
       </p>
       <p>
+        Se você usar o aplicativo no celular, guardamos também o modelo e o sistema do aparelho e quando ele foi
+        usado pela última vez, para você ou o administrador poderem encerrar o acesso de um aparelho perdido.
+      </p>
+      <p>
         Os outros diretores veem seu nome nas decisões e nos registros. Seu perfil completo só é visto por você e
         pelo administrador.
       </p>

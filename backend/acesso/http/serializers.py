@@ -4,7 +4,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from acesso import portas
-from acesso.models import Convite, Usuario
+from acesso.models import Convite, Plataforma, SessaoDoAplicativo, Usuario
 
 
 class LoginSerializer(serializers.Serializer[Any]):
@@ -135,3 +135,62 @@ class CadastroGoogleSerializer(serializers.Serializer[Any]):
 
 class ConfiguracaoSerializer(serializers.Serializer[Any]):
     google_client_id = serializers.CharField(allow_null=True)
+
+
+# Sessão do aplicativo (ADR-023).
+
+
+class AparelhoSerializer(serializers.Serializer[Any]):
+    """O aparelho do app: o ID de instalação, a plataforma e o modelo (nunca o nome dado pelo dono)."""
+
+    instalacao_id = serializers.UUIDField()
+    plataforma = serializers.ChoiceField(choices=Plataforma.choices)
+    modelo = serializers.CharField(max_length=80)
+
+    def validate_modelo(self, modelo: str) -> str:
+        if any(not caractere.isprintable() for caractere in modelo):
+            raise serializers.ValidationError("Informe o modelo sem caracteres de controle.")
+        return modelo
+
+
+class LoginDoAppSerializer(LoginSerializer):
+    aparelho = AparelhoSerializer()
+
+
+class CredencialGoogleDoAppSerializer(CredencialGoogleSerializer):
+    aparelho = AparelhoSerializer()
+
+
+class CadastroGoogleDoAppSerializer(CadastroGoogleSerializer):
+    aparelho = AparelhoSerializer()
+
+
+class SessaoDoAplicativoSerializer(serializers.Serializer[Any]):
+    """Uma sessão do aplicativo como o dono e o admin a veem: nunca o token, o hash nem a instalação."""
+
+    id = serializers.UUIDField()
+    plataforma = serializers.CharField()
+    modelo = serializers.CharField()
+    criada_em = serializers.DateTimeField()
+    ultimo_uso_em = serializers.DateTimeField()
+    atual = serializers.SerializerMethodField()
+
+    def get_atual(self, sessao: SessaoDoAplicativo) -> bool:
+        return bool(sessao.id == self.context.get("atual_id"))
+
+
+class LoginDoAppRespostaSerializer(serializers.Serializer[Any]):
+    token_de_acesso = serializers.CharField(
+        help_text="Mostrado uma única vez. O app o guarda no armazenamento seguro."
+    )
+    sessao = SessaoDoAplicativoSerializer()
+    usuario = UsuarioSerializer()
+
+
+class SessaoAtualDoAppSerializer(serializers.Serializer[Any]):
+    usuario = UsuarioSerializer()
+    sessao = SessaoDoAplicativoSerializer()
+
+
+class EncerradasSerializer(serializers.Serializer[Any]):
+    encerradas = serializers.IntegerField()
