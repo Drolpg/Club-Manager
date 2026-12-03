@@ -147,6 +147,8 @@ lint = "ruff check ."
 types = "mypy ."
 imports = "lint-imports"
 migrations-check = "python manage.py makemigrations --check --dry-run --settings=config.settings_test"
+contrato = "python manage.py contrato --settings=config.settings_test"
+contrato-check = "python manage.py contrato --conferir --settings=config.settings_test"
 test = "pytest"
 audit = "pip-audit"
-verify = ["format-check", "lint", "types", "imports", "migrations-check", "test"]
+verify = ["format-check", "lint", "types", "imports", "migrations-check", "contrato-check", "test"]
