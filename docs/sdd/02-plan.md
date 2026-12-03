@@ -38,6 +38,9 @@ O banco e o titular da conta não se integram ao sistema: os valores são escrit
 O diagrama de containers está no README. Em produção nenhuma porta de banco ou Redis é publicada; em
 desenvolvimento, só em `127.0.0.1`.
 
+O aplicativo (`mobile/`, ADR-022) não é container: roda no celular, fala com a API pelo mesmo `/api` do `web`
+e não entra em nenhuma imagem.
+
 ### Módulos e dependências
 
 Um módulo só importa os que estão abaixo dele, e só pelo `public.py`.
@@ -108,6 +111,7 @@ referência entre módulos por ID, sem chave estrangeira.
 │   ├── tests/                Testes da base técnica e de arquitetura
 │   └── scripts/              Utilitários de desenvolvimento
 ├── frontend/src/             api/ (cliente, sem regra), paginas/ (telas), test/
+├── mobile/                   Aplicativo (Expo): telas, dados, cliente gerado do contrato; sem regra
 └── docs/sdd/                 Esta documentação
 ```
 
@@ -143,6 +147,8 @@ dependência (as fronteiras trocam por configuração do Django).
 | E-mail | SMTP por `EMAIL_URL`; sem ela, sai no log; em desenvolvimento, Mailpit |
 | Qualidade do backend | Ruff (com regras `S`), mypy estrito, pytest, pytest-django, pytest-cov, import-linter, pip-audit |
 | Site | React 19, React Router 8, Vite 8, TypeScript 7, Vitest, Testing Library, oxlint, Caddy 2 |
+| Aplicativo | Expo (React Native, TypeScript), Expo Router, TanStack Query (cache só em memória), tipos gerados do contrato com `openapi-typescript`, Jest e Testing Library de React Native, oxlint, Maestro no emulador Android |
+| Push | FCM HTTP v1 pelo `google-auth`, atrás da port `ProvedorDePush` (fake nos testes) |
 | CI | GitHub Actions, um workflow por pasta |
 
 Comandos do dia a dia:
@@ -153,6 +159,7 @@ Comandos do dia a dia:
 | Subir só banco e Redis, para os testes | `docker compose up -d db redis` |
 | Verificação completa do backend | `uv run poe verify` (em `backend/`) |
 | Verificação completa do site | `npm run verify` (em `frontend/`) |
+| Verificação completa do aplicativo | `npm run verify` (em `mobile/`) |
 
 ## 4. Decisões
 
@@ -177,11 +184,15 @@ Só o dono do projeto muda um status para aceito ou resolvido.
 | ADR-014 | Armazenamento de anexos | Abstração `STORAGES` do Django (`FileSystemStorage` em `MEDIA_ROOT` com volume `media-data`, download só por rota autenticada da API com `nosniff` e `no-store`; `InMemoryStorage` nos testes) | Armazenamento externo em objeto na etapa 1; `bytea` no banco | Aceita |
 | ADR-015 | Provedor de e-mail | SMTP genérico por configuração; escolha do provedor na produção | — | Não bloqueia (M12) |
 | ADR-016 | CI/CD, deploy e dimensionamento | CI no plano gratuito do GitHub Actions; deploy, HTTPS, backup e rollback na instância única | — | Pendente (M12) |
-| ADR-017 | Aplicativo mobile | Fora da etapa 1; comparar tecnologias na fase própria | — | Adiada |
+| ADR-017 | Aplicativo mobile | Fora da etapa 1; comparar tecnologias na fase própria | — | Substituída pela ADR-022 |
 | ADR-018 | Multi-cliente | Fora da etapa 1; nenhuma identidade de clube fixa no código | Coluna de cliente agora | Adiada |
 | ADR-019 | Biblioteca de PDF | ReportLab, geração direta, sem pacote do sistema na imagem; texto de pessoa nunca como marcação | fpdf2, WeasyPrint, gerador próprio, Chromium, wkhtmltopdf | Aceita |
 | ADR-020 | Arquivos derivados | O arquivo de relatório expira em 7 dias e o pedido fica registrado; anexos originais e registros do negócio nunca expiram | Guardar para sempre; entregar sem guardar | Aceita |
 | ADR-021 | Ativos raster e Design System nativo da marca | Ativos exclusivamente PNG e WebP validados com magic bytes e Pillow; tokens CSS nativos derivados em três temas (WCAG AA) e componentes internos em `src/ui/` | Upload de SVG; Tailwind CSS e biblioteca externa de ícones | Aceita |
+| ADR-022 | Tecnologia do aplicativo | React Native com Expo, TypeScript, Expo Router, builds de desenvolvimento; Android primeiro, iPhone quando o dono decidir; login do Google com biblioteca gratuita que devolva o ID token | Flutter; Kotlin Multiplatform; nativo; PWA; Capacitor | Aceita |
+| ADR-023 | Token do aplicativo | Token opaco aleatório guardado como hash, uma sessão do aplicativo por instalação, `Authorization: Bearer`; rotas abertas próprias do app em `acesso/app/`, sem CSRF porque nunca abrem sessão por cookie; encerramento ao sair, sair de todos, redefinir a senha, desativar e pelo admin; o `aud` do Google continua o client id web | `authtoken` do DRF; JWT; cookie no app; CSRF condicional à ausência de cookie | Aceita |
+| ADR-024 | Canais de notificação e push | Push pelo FCM HTTP v1 direto, atrás da port `ProvedorDePush`; aparelho ligado à sessão do aplicativo, token de push único entre os ativos e esvaziado ao desativar; o envio confere a sessão; texto do push sem valor nem nome de terceiro; sem configuração, o push é dispensado | Expo Push Service; tabela única de envios migrando o e-mail | Aceita |
+| ADR-025 | Pasta do aplicativo, CI e contrato | `mobile/` com CI próprio por filtro de caminho; esquema OpenAPI versionado e verificado no backend e no aplicativo; cache só em memória, limpo ao sair e em 401; anexos no cache privado do app; release só com HTTPS | Esquema lido da rota de admin; cliente escrito à mão no app; cache persistido no aparelho | Aceita |
 
 ## 5. Estratégia de testes
 
@@ -236,7 +247,7 @@ retomar. Uma decisão em aberto que bloqueia trabalho fica na tabela da seção 
 | D-01 | Contrato e documentação da API abertos e dependentes de CDN | Débito | Não havia autenticação no M1 | — | Resolvido no M2: rotas só para admin e arquivos da página servidos pela imagem |
 | D-02 | Login com o Google exercitado só com fake | Débito | Depende do ID de cliente do dono | Configurar o Google Cloud antes da produção | Aberto |
 | D-03 | DAST não executado | Débito | Sem ferramenta escolhida | Avaliar no M12, guiado pelo contrato | Aberto |
-| D-04 | Aplicativo mobile, com push e caixa de entrada | Melhoria | Só depois de o site estar completo | M12 concluído e novo enunciado de fase | Futuro |
+| D-04 | Aplicativo mobile, com push e caixa de entrada | Melhoria | Só depois de o site estar completo | Decisão do dono: o aplicativo começa antes da produção (M12) | Em andamento: marcos A1 a A11 em [03-tasks](03-tasks.md) |
 | D-05 | Torcedor e jogador, com cadastro aberto | Melhoria | A etapa 1 é só para diretores | Novo enunciado de fase | Futuro |
 | D-06 | Gestão do time como um todo | Melhoria | Além da governança financeira e institucional | Novo enunciado de fase | Futuro |
 | D-07 | Multi-cliente: deploy por cliente ou SaaS | Melhoria | Só se decide ao escalar | Segundo cliente real | Futuro |

@@ -1,7 +1,8 @@
 # Especificação
 
 Requisitos, contrato da API, dados, divergências em relação ao enunciado e critérios de aceite da etapa 1
-(diretores, no site). Este é o único registro de IDs de requisito: tarefas, plano e PRs citam estes IDs.
+(diretores, no site) e da fase 2 (o aplicativo, com tudo o que o site tem). Este é o único registro de IDs de
+requisito: tarefas, plano e PRs citam estes IDs.
 
 - `RF-NNN`: requisito funcional, no tamanho de uma ação.
 - `RN-NNN`: regra de negócio que vale para mais de um requisito.
@@ -25,6 +26,7 @@ Status do requisito: `Proposto`, `Aprovado`, `Em implementação`, `Implementado
 | Agendador | Dispara as tarefas periódicas | Técnico |
 | Google | Valida o login social | Sistema externo |
 | Provedor de e-mail | Entrega os e-mails | Sistema externo |
+| Provedor de push | Entrega as notificações push aos aparelhos (FCM) | Sistema externo |
 | Titular da conta e banco | Movimentam o dinheiro real, fora do sistema | Fora do sistema |
 
 ### Requisitos funcionais
@@ -228,6 +230,50 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-114 | Quem tem a permissão substitui os ícones e símbolos padrão | Implementado |
 | RF-115 | A API entrega a configuração de marca ao site, e os PDFs levam o escudo e as cores | Implementado |
 
+##### Aplicativo — sessão do aplicativo (A1)
+
+| ID | Requisito | Status |
+| --- | --- | --- |
+| RF-148 | O usuário entra no app com nome de usuário ou e-mail e senha e recebe uma sessão do aplicativo, com as mesmas regras, respostas e limites do login do site | Aprovado |
+| RF-149 | O usuário com conta entra no app pelo Google e recebe uma sessão do aplicativo | Aprovado |
+| RF-150 | O usuário sai do app, e a sessão do aplicativo daquele aparelho é encerrada | Aprovado |
+| RF-151 | O usuário vê os próprios aparelhos com sessão do aplicativo ativa e encerra um deles ou todos | Aprovado |
+| RF-152 | O admin encerra as sessões do aplicativo de um usuário, por exemplo num aparelho perdido | Aprovado |
+| RF-153 | O sistema encerra todas as sessões do aplicativo do usuário quando a senha é redefinida ou o usuário é desativado | Aprovado |
+| RF-154 | O sistema encerra a sessão do aplicativo que passa do prazo sem uso | Aprovado |
+
+##### Aplicativo — acesso pelo app (A4)
+
+| ID | Requisito | Status |
+| --- | --- | --- |
+| RF-155 | O convidado consulta o convite e se cadastra pelo app, com senha ou pelo Google | Aprovado |
+| RF-156 | O usuário verifica o e-mail, pede o reenvio da verificação, recupera a senha e troca o próprio telefone pelo app | Aprovado |
+
+##### Aplicativo — notificações e push (A3)
+
+| ID | Requisito | Status |
+| --- | --- | --- |
+| RF-157 | O app registra o aparelho para receber push quando o usuário entra e quando o token de push muda | Aprovado |
+| RF-158 | O sistema envia push ao aparelho ativo do usuário para cada notificação registrada, conforme as preferências | Aprovado |
+| RF-159 | O usuário liga e desliga o push sem desligar o registro da notificação | Aprovado |
+| RF-160 | O usuário abre a caixa de entrada no app, com o indicador de não lidas, marca como lida e vai ao item relacionado | Aprovado |
+| RF-161 | O sistema desativa o aparelho quando a sessão do aplicativo dele é encerrada ou vence, ou quando o provedor recusa o token de push | Aprovado |
+
+##### Aplicativo — paridade com o site (A2, A5 a A9)
+
+| ID | Requisito | Status |
+| --- | --- | --- |
+| RF-162 | O app aplica a marca e os temas entregues pela API | Aprovado |
+| RF-163 | O usuário faz pelo app o que o site permite nas aprovações | Aprovado |
+| RF-164 | O usuário faz pelo app o que o site permite em cobranças, pagamentos, recorrências, suspensões e entradas | Aprovado |
+| RF-165 | O usuário faz pelo app o que o site permite nas saídas e na prestação de contas | Aprovado |
+| RF-166 | O usuário faz pelo app o que o site permite nos eventos e no calendário | Aprovado |
+| RF-167 | O usuário faz pelo app o que o site permite no feed, nos documentos, nas atas e no perfil | Aprovado |
+| RF-168 | O usuário consulta pelo app os dashboards e os lançamentos, e pede e baixa relatórios | Aprovado |
+| RF-169 | O admin faz pelo app o que o site permite no painel do admin e na marca | Aprovado |
+| RF-170 | O usuário envia pelo app uma foto da câmera ou um arquivo do aparelho como comprovante, documento ou ata, com os limites de tipo e tamanho da API | Aprovado |
+| RF-171 | Sem rede, o app mostra o último conteúdo carregado e bloqueia as ações | Aprovado |
+
 ### Regras de negócio
 
 | ID | Regra | Contexto |
@@ -259,6 +305,9 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RN-025 | As respostas de login, de recuperação de senha e de convite inválido não revelam se uma conta, um e-mail ou um convite existe | Identidade e Permissões |
 | RN-026 | Um valor entra no período na data em que se tornou realizado: a validação do pagamento ou da entrada, a liquidação da saída | Relatórios, Financeiro |
 | RN-027 | O estorno entra no período da data dele, com sinal contrário e na categoria do original; o original continua no período dele | Relatórios, Financeiro |
+| RN-028 | A sessão do aplicativo vale até ser encerrada ou vencer por inatividade; redefinir a senha ou desativar o usuário encerra todas | Identidade e Permissões |
+| RN-029 | Um aparelho só recebe push enquanto a sessão do aplicativo dele vale, e o mesmo token de push nunca fica ativo em dois registros | Notificações |
+| RN-030 | O push nunca mostra valor em dinheiro, nome de terceiro ou dado pessoal; o detalhe só aparece dentro do app | Notificações |
 
 ### Requisitos não funcionais
 
@@ -279,6 +328,13 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RNF-13 | Logs estruturados, com ID de correlação, sem dados pessoais, tokens ou segredos | Segurança | Revisão de segurança por marco |
 | RNF-14 | Os fluxos críticos (aprovação, validação, permissões, recorrência) têm teste de ponta a ponta | Qualidade | Suíte de ponta a ponta no CI |
 | RNF-15 | O site aplica de forma consistente o Design System em todas as telas, sem rolagem horizontal em 375 px, 960 px e 1366 px, com alvos móveis >= 44 px, fontes servidas localmente sem CDN externa e contraste WCAG AA (>= 4,5:1 texto normal; >= 3,0:1 bordas de campo) nos três temas e para qualquer paleta | Usabilidade e Acessibilidade | Testes de contraste em `marca/tests/test_dominio_cores.py`, suítes do site em `frontend/src/*.test.tsx` e conferência nos contêineres |
+| RNF-16 | O app não tem regra de negócio, decisão de permissão nem auditoria: o que ele mostra e permite vem da API | Arquitetura | Revisão por marco; nenhum teste de regra no app; ações a partir de `acoes` da API |
+| RNF-17 | O token de acesso fica só como hash no servidor e só no armazenamento seguro do aparelho, nunca em log ou URL; dado financeiro e pessoal não fica no aparelho além do cache privado temporário de anexos | Segurança | Testes da API e do app; revisão de segurança da fase |
+| RNF-18 | O esquema OpenAPI versionado é igual ao gerado pela API, e os tipos do app são iguais aos do esquema | Arquitetura | Verificação no `verify` do backend e do app |
+| RNF-19 | O app tem lint, tipos, testes com cobertura mínima de 80% e ponta a ponta dos fluxos críticos no emulador Android | Qualidade | `npm run verify` em `mobile/` e a suíte de ponta a ponta no CI |
+| RNF-20 | Desenvolver, testar e distribuir o app no Android não tem custo recorrente, e o CI do app cabe no plano gratuito | Operação | Conferência das contas e dos minutos do CI no fechamento da fase |
+| RNF-21 | O app aplica a marca de forma consistente, com contraste WCAG AA nos três temas, alvos de toque >= 44 px e fontes locais | Usabilidade e Acessibilidade | Testes do app e conferência no emulador |
+| RNF-22 | O app de release só fala com a API por HTTPS | Segurança | Configuração de release e teste no A11 |
 
 
 
@@ -302,6 +358,9 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | M9 | Haverá comentários e reações no feed, e pastas ou acesso restrito por cargo nos documentos? |
 | M10 | O que entra no dashboard básico, qual o período exibido e como se calcula o saldo acumulado? |
 | M12 | Qual provedor de e-mail, qual dimensionamento da instância e qual a base legal da LGPD? |
+| A1 | Qual o prazo sem uso da sessão do aplicativo e quantas sessões ativas um usuário pode ter? |
+| A3 | O push de uma notificação que pede ação pode ser desligado? |
+| A11 | Qual o canal de distribuição do Android, e quando o iPhone entra? |
 
 ## 4. Contrato da API
 
@@ -512,7 +571,14 @@ recuperações guardam só o hash do token. Detalhes e pendências de LGPD em [0
 | M11 | Personalização: cadastro de escudo e cores, temas derivados, ícones customizáveis | Sistema nasce em branco e assume a identidade configurada em todas as telas e no PDF |
 | M11b | Acabamento visual: fontes locais, contraste WCAG AA em qualquer paleta, container queries, biblioteca de UI em todas as telas e tabelas/calendário responsivos | Todas as telas seguem a direção visual definida, sem estouro horizontal em 375 px, 960 px e 1366 px, com contraste WCAG AA nos três temas e sem regressão nos fluxos e PDFs |
 | M12 | Produção: deploy na AWS, backups, rollback, segurança, testes ponta a ponta, documentação, limpeza do protótipo antigo | Sistema no ar na instância única, backup e rollback testados, resquícios do protótipo removidos |
-| — | Etapas futuras "só documentadas" (mobile, torcedor e jogador, gestão do time, multi-cliente) | Seção de etapas futuras na documentação, sem implementação |
+| A1 | Token do app: sessão do aplicativo por senha e por Google, encerramento e rotas abertas do app | O app de teste entra, usa e sai com token; redefinir a senha, desativar ou o admin encerrar tira o acesso na requisição seguinte |
+| A2 | Fundação do app: projeto, CI, contrato versionado, login, marca e tema, navegação | O app abre no emulador, entra pelos dois modos contra a API local e aplica a marca; CI verde |
+| A3 | Notificações e push: canais, aparelho, preferência, caixa de entrada no app | Notificação de teste gera registro, e-mail, item na caixa do app e push no emulador; desligar o push não desliga o registro |
+| A4 | Acesso pelo app: convite, cadastro, verificação, recuperação | Diretor convidado se cadastra e entra só pelo app |
+| A5 a A9 | Paridade de telas: aprovações e cobranças; saídas, entradas e lançamentos; eventos e comunicação; dashboards, perfil e relatórios; painel do admin | Cada fluxo do site é feito pelo app, pela mesma API, sem regra no app |
+| A10 | Qualidade e segurança do app | Ponta a ponta dos fluxos críticos no emulador, no CI; revisão de segurança e LGPD da fase |
+| A11 | Distribuição (depois do M12) | App instalado nos aparelhos dos diretores, falando com a API de produção por HTTPS |
+| — | Etapas futuras "só documentadas" (torcedor e jogador, gestão do time, multi-cliente) | Seção de etapas futuras na documentação, sem implementação |
 
 Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo requisito tem pelo menos um teste.
 
