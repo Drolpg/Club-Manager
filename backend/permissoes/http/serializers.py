@@ -1,5 +1,6 @@
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 from permissoes.models import AlvoDaConcessao
@@ -68,11 +69,13 @@ class DetalheDoUsuarioSerializer(serializers.Serializer[Any]):
     permissoes = _PermissaoDoUsuarioSerializer(many=True)
 
 
+@extend_schema_serializer(component_name="PermissoesAtor")
 class _AtorSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     nome = serializers.CharField()
 
 
+@extend_schema_serializer(component_name="PermissoesHistorico")
 class HistoricoSerializer(serializers.Serializer[Any]):
     """Uma ação do histórico de um item. `ator` é nulo para ações do sistema."""
 

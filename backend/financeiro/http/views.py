@@ -337,6 +337,7 @@ class CobrancasView(APIView):
         return [exige_permissao(PERM_COBRANCAS_CRIAR)()]
 
     @extend_schema(
+        operation_id="financeiro_cobrancas_listar",
         summary="Listar todas as cobranças (gestão)",
         parameters=[ConsultaCobrancasSerializer],
         responses=PaginaCobrancasSerializer,
@@ -822,6 +823,7 @@ class EntradasView(APIView):
         return [exige_permissao(PERM_ENTRADAS_REGISTRAR)()]
 
     @extend_schema(
+        operation_id="financeiro_entradas_listar",
         summary="Listar entradas sem devedor e devoluções",
         parameters=[ConsultaEntradasSerializer],
         responses=PaginaEntradasSerializer,
@@ -1053,6 +1055,7 @@ class SaidasView(APIView):
     permission_classes = (LeGestao,)
 
     @extend_schema(
+        operation_id="financeiro_saidas_listar",
         summary="Listar saídas e filas operacionais",
         parameters=[ConsultaSaidasSerializer],
         responses=PaginaSaidasSerializer,

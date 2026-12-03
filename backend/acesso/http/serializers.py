@@ -1,6 +1,7 @@
 from typing import Any
 
 from django.utils import timezone
+from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 from acesso import portas
@@ -44,11 +45,13 @@ class TelefoneSerializer(serializers.Serializer[Any]):
         return super().to_internal_value(data)  # type: ignore[no-any-return]
 
 
+@extend_schema_serializer(component_name="AcessoAtor")
 class _AtorSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     nome = serializers.CharField()
 
 
+@extend_schema_serializer(component_name="AcessoHistorico")
 class HistoricoSerializer(serializers.Serializer[Any]):
     """Uma ação do histórico de um item. `ator` é nulo para ações do sistema."""
 

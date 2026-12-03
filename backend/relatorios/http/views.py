@@ -74,7 +74,9 @@ def _perfil(ator_id: uuid.UUID, alvo_id: uuid.UUID) -> Response:
 class MeuPerfilView(APIView):
     permission_classes = (UsuarioAtivo,)
 
-    @extend_schema(summary="O próprio perfil", responses=PerfilSerializer)
+    @extend_schema(
+        operation_id="relatorios_meu_perfil", summary="O próprio perfil", responses=PerfilSerializer
+    )
     def get(self, request: Request) -> Response:
         ator_id = _ator_id(request)
         return _perfil(ator_id, ator_id)
@@ -92,6 +94,7 @@ class MinhasCobrancasView(APIView):
     permission_classes = (UsuarioAtivo,)
 
     @extend_schema(
+        operation_id="relatorios_minhas_cobrancas",
         summary="Próxima página das próprias cobranças",
         parameters=_PARAMETROS,
         responses=PaginaDeCobrancasSerializer,
@@ -119,6 +122,7 @@ class MeusEventosView(APIView):
     permission_classes = (UsuarioAtivo,)
 
     @extend_schema(
+        operation_id="relatorios_meus_eventos",
         summary="Próxima página dos próprios eventos",
         parameters=_PARAMETROS,
         responses=PaginaDeEventosSerializer,
@@ -246,6 +250,7 @@ class PedidosDeRelatorioView(APIView):
     permission_classes = (UsuarioAtivo,)
 
     @extend_schema(
+        operation_id="relatorios_pedidos_listar",
         summary="Os próprios pedidos, mais novos primeiro",
         parameters=_PARAMETROS_DOS_PEDIDOS,
         responses=PaginaDePedidosSerializer,

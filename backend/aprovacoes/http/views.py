@@ -119,6 +119,7 @@ class SolicitacoesView(APIView):
     permission_classes = (LeGestao,)
 
     @extend_schema(
+        operation_id="aprovacoes_solicitacoes_listar",
         summary="Lista de solicitações",
         description="Da mais recente para a mais antiga. `antes` é o ID da última recebida; `limite` vai "
         "de 1 a 50 (padrão 20). `minhas=1` traz só as que quem pergunta enviou.",

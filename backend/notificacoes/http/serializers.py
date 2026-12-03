@@ -1,10 +1,13 @@
 from typing import Any
 
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema_field, extend_schema_serializer
 from rest_framework import serializers
 
 from notificacoes.services.consulta import LIMITE_MAXIMO, LIMITE_PADRAO
 
 
+@extend_schema_field(OpenApiTypes.BOOL)
 class _Booleano(serializers.Field[bool, bool, bool, Any]):
     """Só aceita `true` ou `false`. O `BooleanField` do DRF aceitaria "sim", "1" e outros."""
 
@@ -35,6 +38,7 @@ class ItemSerializer(serializers.Serializer[Any]):
     lida_em = serializers.DateTimeField(allow_null=True)
 
 
+@extend_schema_serializer(component_name="NotificacoesPagina")
 class PaginaSerializer(serializers.Serializer[Any]):
     itens = ItemSerializer(many=True)
     tem_mais = serializers.BooleanField()

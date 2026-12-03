@@ -100,6 +100,7 @@ class ComunicadosView(APIView):
         return [LeGestao()] if self.request.method == "GET" else [exige_permissao(PERM_PUBLICAR)()]
 
     @extend_schema(
+        operation_id="comunicacao_comunicados_listar",
         summary="O feed: fixados (só na primeira página) e os demais",
         parameters=[ConsultaDoFeedSerializer],
         responses=PaginaDoFeedSerializer,
@@ -294,6 +295,7 @@ class DocumentosView(APIView):
         return [exige_permissao(PERM_ENVIAR_DOCUMENTOS)()]
 
     @extend_schema(
+        operation_id="comunicacao_documentos_listar",
         summary="A aba de documentos, com filtros",
         parameters=[ConsultaDeDocumentosSerializer],
         responses=PaginaDeDocumentosSerializer,

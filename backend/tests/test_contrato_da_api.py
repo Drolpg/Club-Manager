@@ -4,9 +4,11 @@ O contrato é gerado em memória, uma vez por módulo, como o comando do `poe` o
 """
 
 import json
+import re
 from typing import Any
 
 import pytest
+from drf_spectacular.drainage import GENERATOR_STATS, reset_generator_stats
 from drf_spectacular.generators import SchemaGenerator
 from drf_spectacular.renderers import OpenApiJsonRenderer
 
@@ -97,3 +99,54 @@ def test_ca05_a_sessao_atual_do_app_aceita_so_o_token(contrato: dict[str, Any]) 
 
     for chave in SO_COM_TOKEN:
         assert operacoes[chave].get("security") == [{"token": []}], chave
+
+
+# OpenAPI 3.1, entrada separada e nomes únicos (CA-04, CA-07).
+
+
+def test_o_contrato_e_openapi_3_1(contrato: dict[str, Any]) -> None:
+    assert contrato["openapi"] == "3.1.0"
+
+
+def _refs(no: Any) -> list[str]:
+    if isinstance(no, dict):
+        proprias = [no["$ref"]] if isinstance(no.get("$ref"), str) else []
+        return proprias + [ref for valor in no.values() for ref in _refs(valor)]
+    if isinstance(no, list):
+        return [ref for valor in no for ref in _refs(valor)]
+    return []
+
+
+def test_toda_entrada_usa_um_componente_proprio_de_entrada(contrato: dict[str, Any]) -> None:
+    entradas = {
+        ref.rsplit("/", 1)[1]
+        for _, _, operacao in _operacoes(contrato)
+        for ref in _refs(operacao.get("requestBody", {}))
+    }
+
+    assert entradas
+    assert {nome for nome in entradas if not nome.endswith("Request")} == set()
+
+
+def test_ca07_nenhum_operation_id_se_repete(contrato: dict[str, Any]) -> None:
+    ids = [operacao["operationId"] for _, _, operacao in _operacoes(contrato)]
+
+    repetidos = sorted({i for i in ids if ids.count(i) > 1})
+    # O gerador desempata uma colisão com sufixo numérico (`_2`): isso também é colisão.
+    desempatados = sorted(i for i in ids if re.search(r"_\d+$", i))
+    assert repetidos == []
+    assert desempatados == []
+
+
+def test_ca07_nenhum_componente_tem_nome_gerado_por_numero(contrato: dict[str, Any]) -> None:
+    com_numero = sorted(nome for nome in contrato["components"]["schemas"] if any(c.isdigit() for c in nome))
+
+    assert com_numero == []
+
+
+def test_ca04_o_gerador_termina_sem_nenhum_aviso_nem_erro() -> None:
+    reset_generator_stats()
+
+    SchemaGenerator().get_schema(request=None, public=True)  # type: ignore[no-untyped-call]
+
+    assert not GENERATOR_STATS, "o gerador do contrato deu avisos; rode o comando do contrato para vê-los"

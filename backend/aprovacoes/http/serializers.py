@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 
@@ -57,6 +58,7 @@ class ReaberturaSerializer(serializers.Serializer[Any]):
     conteudo = serializers.JSONField(required=False, default=None)
 
 
+@extend_schema_serializer(component_name="AprovacoesEdicao")
 class EdicaoSerializer(serializers.Serializer[Any]):
     conteudo = serializers.JSONField()
     justificativa = serializers.CharField(max_length=1000, required=False, allow_blank=True, default="")
@@ -96,6 +98,7 @@ def _dinheiro(**extra: Any) -> serializers.DecimalField:
     return serializers.DecimalField(max_digits=12, decimal_places=2, coerce_to_string=True, **extra)
 
 
+@extend_schema_serializer(component_name="AprovacoesPessoa")
 class PessoaSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     nome = serializers.CharField()
@@ -129,6 +132,7 @@ class ItemDaListaSerializer(serializers.Serializer[Any]):
     atualizada_em = serializers.DateTimeField()
 
 
+@extend_schema_serializer(component_name="AprovacoesPagina")
 class PaginaSerializer(serializers.Serializer[Any]):
     itens = ItemDaListaSerializer(many=True)
     tem_mais = serializers.BooleanField()
@@ -158,6 +162,7 @@ class VersaoInfoSerializer(serializers.Serializer[Any]):
     decisao = DecisaoInfoSerializer(allow_null=True)
 
 
+@extend_schema_serializer(component_name="AprovacoesDetalhe")
 class DetalheSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     tipo = serializers.CharField()
@@ -174,6 +179,7 @@ class DetalheSerializer(serializers.Serializer[Any]):
     acoes = serializers.ListField(child=serializers.CharField())
 
 
+@extend_schema_serializer(component_name="AprovacoesHistorico")
 class HistoricoSerializer(serializers.Serializer[Any]):
     """Uma ação do histórico. `ator` é nulo para ações do sistema."""
 
