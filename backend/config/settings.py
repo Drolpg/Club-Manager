@@ -158,9 +158,13 @@ SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 
 REST_FRAMEWORK = {
-    # Sessão no servidor (ADR-008). A permissão padrão nega tudo: cada rota aberta declara isso
+    # Token da sessão do aplicativo (ADR-023) e sessão do site no servidor (ADR-008). O token vem primeiro:
+    # com `Authorization: Bearer`, só ele decide. A permissão padrão nega tudo: cada rota aberta declara isso
     # explicitamente.
-    "DEFAULT_AUTHENTICATION_CLASSES": ["kernel.http.SessionAuthentication"],
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "acesso.http.autenticacao.AutenticacaoPorToken",
+        "kernel.http.SessionAuthentication",
+    ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
