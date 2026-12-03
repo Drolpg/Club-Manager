@@ -12,21 +12,21 @@ entradas e saídas escriturais, aprovação formal de gastos e eventos, e rastre
 Restrições que não mudam sem decisão registrada no [plano](02-plan.md):
 
 - custo mínimo: uma única instância AWS, só os ambientes local e produção;
-- uma API única serve o site e, depois, o aplicativo; regras de negócio, permissões e auditoria ficam sempre nela;
+- uma API única serve o site e o aplicativo; regras de negócio, permissões e auditoria ficam sempre nela;
 - os valores são escriturais: o sistema registra e o dinheiro se move por fora, na conta do clube;
 - nada é apagado: desativa-se, cancela-se ou estorna-se (a exceção é o arquivo derivado de um relatório, que
   expira com o pedido registrado, ADR-020);
 - o sistema não coleta CPF.
 
-Etapas futuras (aplicativo, torcedor e jogador, gestão do time, multi-cliente) não são implementadas, mas nada pode
-impedi-las.
+Etapas futuras (torcedor e jogador, gestão do time, multi-cliente) não são implementadas, mas nada pode
+impedi-las. O aplicativo (fase 2) tem tudo o que o site tem, pela mesma API.
 
 ## 2. Princípios
 
 1. **A spec é a fonte da verdade.** Se código e spec divergirem, para-se e reporta-se; não se corrige em silêncio.
 2. **Teste primeiro.** Os testes são o critério de aceite: escrevem-se antes e veem-se falhar pelo motivo certo.
    Nunca se altera teste, configuração de teste ou spec só para algo passar.
-3. **Regra de negócio só na API.** O site chama e mostra.
+3. **Regra de negócio só na API.** O site e o aplicativo chamam e mostram.
 4. **Auditoria na mesma transação** do caso de uso, para toda ação relevante.
 5. **Estado muda por intenção.** Funções ou métodos que revelam o que fazem, e não atualizações de campo espalhadas.
 6. **Registros liquidados são imutáveis.** Estorno e cancelamento são lançamentos novos ligados ao original.
@@ -45,6 +45,7 @@ serviços → modelos) nos demais.
 ```mermaid
 flowchart LR
   user(["Diretores e admin"])
+  mobile["Aplicativo<br/>Expo, Android"]
   subgraph app["Uma instância"]
     web["web<br/>Caddy + site React"]
     api["api<br/>Django + DRF"]
@@ -53,6 +54,8 @@ flowchart LR
     redis[("Redis, só fila")]
   end
   user --> web
+  user --> mobile
+  mobile -->|"/api"| web
   web -->|"/api"| api
   api --> db
   api --> redis
@@ -86,11 +89,13 @@ Regras de dependência:
 | Comunicação | Supporting | `comunicacao` | `permissoes`, `notificacoes`, `auditoria` |
 | Relatórios | Supporting | `relatorios` | todos, só para leitura |
 
-**Decidido contra** (adicionar qualquer um exige nova decisão no plano): port ou repository para o banco; entidade
-de domínio separada do modelo de persistência; interactors, presenters ou DTOs de boundary; container de injeção
-de dependência; aggregates, value objects ou eventos de domínio fora dos três módulos core; mensageria entre
-módulos, barramento de eventos ou outbox; event sourcing ou CQRS com read models; um segundo serviço de backend;
-coluna de cliente (tenant) ou schema por cliente; port de pagamento.
+**Decidido contra** (adicionar qualquer um exige nova decisão no plano): port ou repository para o banco;
+entidade de domínio separada do modelo de persistência; interactors, presenters ou DTOs de boundary; container
+de injeção de dependência; aggregates, value objects ou eventos de domínio fora dos três módulos core;
+mensageria entre módulos, barramento de eventos ou outbox; event sourcing ou CQRS com read models; um segundo
+serviço de backend; coluna de cliente (tenant) ou schema por cliente; port de pagamento; no aplicativo, regra
+de negócio, decisão de permissão, banco local, fila de ações offline ou dado financeiro e pessoal guardado no
+aparelho; JWT para o aplicativo.
 
 ## 4. Linguagem do domínio
 
@@ -105,7 +110,8 @@ coluna de cliente (tenant) ou schema por cliente; port de pagamento.
 - Funções pequenas e coesas, nomes explícitos, validação cedo em vez de condicionais aninhados.
 - Comentários explicam decisões não óbvias, não o que o código diz.
 - Linhas de até 110 colunas, inclusive em comentários, docstrings e textos longos.
-- Backend: Ruff (formato e lint, com as regras de segurança `S`), mypy em modo estrito. Site: oxlint e `tsc`.
+- Backend: Ruff (formato e lint, com as regras de segurança `S`), mypy em modo estrito. Site e
+  aplicativo: oxlint e `tsc`.
 - Cobertura mínima de 80%, sem reduzir a do código alterado.
 - Fakes só em fronteiras reais; banco real nos testes de integração; sem rede real em testes unitários.
 - Os fluxos críticos (aprovação, validação, permissões, recorrência) têm cobertura reforçada, porque não há ambiente
@@ -171,6 +177,7 @@ Uma feature só termina quando:
 **Branches** — modelo `main` + `dev`:
 
 - `main`: recebe um único merge, o final, quando a etapa 1 estiver pronta e com autorização explícita do dono;
+  o merge leva o que estiver na `dev`, inclusive a base do aplicativo;
   é dela que sai o deploy de produção. Nunca por marco, e nunca push ou merge sem autorização.
 - `dev`: branch de integração; toda feature nasce dela e volta para ela depois do checkpoint.
 - Nome: `<tipo>/<escopo>-<descricao-curta>`, tudo minúsculo. Ex.: `feat/financeiro-validacao-de-pagamento`.
@@ -188,12 +195,12 @@ Refs: RF-NN
 | Parâmetro | Regra |
 | --- | --- |
 | Tipos | `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`, `style`, `revert` |
-| Escopos | `acesso`, `permissoes`, `auditoria`, `notificacoes`, `aprovacoes`, `financeiro`, `eventos`, `comunicacao`, `marca`, `relatorios`, `web`, `metodo`, `platform`, `deps`, `readme` — obrigatório |
+| Escopos | `acesso`, `permissoes`, `auditoria`, `notificacoes`, `aprovacoes`, `financeiro`, `eventos`, `comunicacao`, `marca`, `relatorios`, `web`, `mobile`, `metodo`, `platform`, `deps`, `readme` — obrigatório |
 | Assunto | Português, imperativo, minúsculo, sem ponto final, até 72 caracteres |
 | Corpo | Quebra em 72–100 colunas; explica o porquê |
 | Rodapé | `Refs: RF-NN`, `RNF-NN` ou `RN-NN` quando houver requisito; `BREAKING CHANGE: …` quando quebrar contrato |
 
-`web` cobre o site e `platform` cobre Docker, CI, configuração e deploy.
+`web` cobre o site, `mobile` cobre o aplicativo e `platform` cobre Docker, CI, configuração e deploy.
 
 **Pull requests** — o título segue o formato de commit; a checklist de `.github/pull_request_template.md` é
 conferida antes de cada merge na `dev` e na `main`. Merge por merge commit, para preservar um commit por ciclo verde;
@@ -207,8 +214,10 @@ muda primeiro a spec, depois o teste, depois o código; mudou a arquitetura, o c
 atualizam-se também o README e os diagramas. Nenhum nome de pessoa (usam-se papéis), dado pessoal real, segredo,
 nem registro de processo entra no repositório.
 
-**Versões** — tag SemVer na `main`, só para mudança de versão do sistema pronto. A etapa 1 inteira é a `v1.0.0`: os
-marcos são integrados na `dev`, sem tag e sem merge na `main`. As tags `v0.1.0` (M1) e `v0.2.0` (M2) já existiam
+**Versões** — tag SemVer na `main`, só para mudança de versão do sistema pronto. A etapa 1 inteira é a
+`v1.0.0`, com a base do aplicativo que estiver na `dev` no merge final: os marcos da etapa 1 (M0 a M12) e os
+da fase 2 (A1 a A11) são integrados na `dev`, sem tag e sem merge na `main`. A `dev` fica sempre publicável: o
+que a fase 2 põe nela é aditivo e não age sem configuração. As tags `v0.1.0` (M1) e `v0.2.0` (M2) já existiam
 e ficam como estão.
 
 **Nunca**: commitar segredos, `.env`, credenciais ou dados pessoais reais; alterar testes ou a spec só para o build

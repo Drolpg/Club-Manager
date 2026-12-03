@@ -1,8 +1,9 @@
 # Tarefas e marcos
 
-Único lugar do repositório com os marcos, o andamento e as pendências. Os marcos vêm do enunciado da etapa 1 e
-seguem a ordem de dependência; um por vez. Cada marco passa por spec, plano, implementação com evidência, revisão
-de segurança e auditoria de coerência (ver a Definition of Done na [constituição](00-constitution.md)).
+Único lugar do repositório com os marcos, o andamento e as pendências. Os marcos M0 a M12 vêm do enunciado da
+etapa 1; os marcos A1 a A11 são os da fase 2 (o aplicativo). Seguem a ordem de dependência; um por vez. Cada
+marco passa por spec, plano, implementação com evidência, revisão de segurança e auditoria de coerência (ver a
+Definition of Done na [constituição](00-constitution.md)).
 
 Legenda do status: `Concluído`, `Em andamento`, `Spec aprovada`, `Pendente`. A coluna "Cartão" recebe o ID do cartão
 do board quando ele existir; até lá fica `—`.
@@ -26,7 +27,24 @@ do board quando ele existir; até lá fica `—`.
 | M11b Acabamento visual | Fontes locais, contraste WCAG AA em qualquer paleta, biblioteca de UI em todas as telas e responsividade | RNF-15, RF-113 | Concluído | 2026-11-28 | — |
 | M12 Produção | Deploy, backup, rollback, segurança, ponta a ponta, limpeza do legado | RNF-02, RNF-05, RNF-07, RNF-14 | Pendente | | — |
 
-Marcos concluídos foram aprovados pelo dono do projeto na data indicada. O próximo é o M12.
+Marcos concluídos foram aprovados pelo dono do projeto na data indicada. A fase 2 (o aplicativo) começa antes
+do M12: o M12 vem depois do A10 e antes do A11.
+
+### Fase 2: o aplicativo
+
+| Marco | Entregável | Requisitos | Status | Concluído em | Cartão |
+| --- | --- | --- | --- | --- | --- |
+| A1 Token do app | Sessão do aplicativo por senha e Google, encerramentos, rotas abertas do app, contrato exportável | RF-148 a RF-154, RN-028, RNF-17, RNF-18 | Pendente | | — |
+| A2 Fundação do app | `mobile/`, CI, cliente gerado do contrato, login, marca e tema, navegação | RF-162, RF-171, RNF-16, RNF-18 a RNF-21 | Pendente | | — |
+| A3 Notificações e push | Canais de envio, aparelho, push pelo FCM, preferência, caixa de entrada no app | RF-157 a RF-161, RN-029, RN-030 | Pendente | | — |
+| A4 Acesso pelo app | Convite, cadastro, verificação, recuperação, telefone | RF-155, RF-156 | Pendente | | — |
+| A5 Aprovações e cobranças | Solicitações e decisões; cobranças, pagamentos, recorrências, suspensões e entradas | RF-163, RF-164, RF-170 | Pendente | | — |
+| A6 Saídas e lançamentos | Saídas, prestação de contas e lançamentos | RF-165, RF-170 | Pendente | | — |
+| A7 Eventos e comunicação | Eventos, calendário, feed, documentos e atas | RF-166, RF-167, RF-170 | Pendente | | — |
+| A8 Dashboards, perfil e relatórios | Dashboards, perfil e relatórios | RF-167, RF-168 | Pendente | | — |
+| A9 Painel do admin | Usuários, convites, permissões, motivos, categorias, chaves Pix e marca | RF-169 | Pendente | | — |
+| A10 Qualidade e segurança do app | Ponta a ponta no emulador, revisão de segurança e LGPD da fase | RNF-17, RNF-19 | Pendente | | — |
+| A11 Distribuição | Release Android por HTTPS, canal de menor custo, guia | RNF-20, RNF-22 | Pendente | | — |
 
 ## Dependências
 
@@ -44,6 +62,15 @@ Marcos concluídos foram aprovados pelo dono do projeto na data indicada. O pró
 | M11 | M3 | O PDF com marca depende do M10 |
 | M11b | M11 | Aplica a biblioteca de UI e os tokens de contraste em todo o site |
 | M12 | Todos | A infraestrutura de deploy pode ser ensaiada a partir do M1 |
+| A1 | M2, M4 | Sessão do aplicativo ao lado da sessão do site |
+| A2 | A1 | O app entra com o token |
+| A3 | A1, A2 | O aparelho é ligado à sessão do aplicativo |
+| A4 | A1, A2 | Rotas abertas do app |
+| A5 | A2, A3 | Pagar e decidir pede a caixa de entrada e o push |
+| A6 | A5 | Componentes de comprovante e de valor |
+| A7, A8, A9 | A2 | Podem trocar de ordem; um marco por vez |
+| A10 | A1 a A9 | Fecha o app pronto |
+| A11 | M12, A10 | Precisa de HTTPS público |
 
 Contratos que mais de um marco consome, fixados na spec técnica do marco que os cria: API pública de permissões
 (M3), de auditoria (M3) e de notificações (M4); registro de tipo de solicitação e eventos de decisão (M5); catálogo
@@ -209,6 +236,51 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [ ] Remover os resquícios do legado
 - [ ] Revisão de segurança final e auditoria de coerência
 - [ ] Merge da `dev` na `main`, com autorização do dono, e tag `v1.0.0`
+
+### A1 — Token do app
+
+- [ ] Sessão do aplicativo com token guardado como hash e ID de instalação (ADR-023)
+- [ ] Login do app por senha e por Google em rotas abertas próprias, sem cookie e sem CSRF
+- [ ] Sair, sair de todos, encerrar pelo admin, encerrar ao redefinir a senha e ao desativar, prazo sem uso
+- [ ] Esquema OpenAPI versionado, com o Bearer e o envelope de erro, verificado no `verify`
+- [ ] Revisão de segurança e auditoria de coerência
+
+### A2 — Fundação do app
+
+- [ ] Constituição com o escopo `mobile`; `mobile/` com Expo, oxlint, `tsc`, Jest e cobertura de 80%
+- [ ] `mobile.yml` com filtro de caminho; tipos gerados do esquema e verificados
+- [ ] Login pelos dois modos, token no armazenamento seguro, marca e tema da API, navegação
+- [ ] Biblioteca gratuita de login do Google escolhida por teste de prova e registrada
+- [ ] Build de desenvolvimento no emulador Android contra a API local
+
+### A3 — Notificações e push
+
+- [ ] Envio por canal (e-mail e push), port `ProvedorDePush` com FCM e fake (ADR-024)
+- [ ] Aparelho ligado à sessão do aplicativo; token de push único e esvaziado ao desativar
+- [ ] Preferência de push; texto do push por tipo; varredura de envios pendentes
+- [ ] Caixa de entrada, push e abertura do item no app
+
+### A4 — Acesso pelo app
+
+- [ ] Consulta de convite, cadastro com senha e com Google, verificação, reenvio, recuperação e telefone
+
+### A5 a A9 — Paridade de telas
+
+- [ ] A5: aprovações; cobranças, pagamentos com foto, recorrências, suspensões e entradas
+- [ ] A6: saídas, prestação de contas e lançamentos
+- [ ] A7: eventos e calendário; feed, documentos e atas
+- [ ] A8: dashboards, perfil e relatórios
+- [ ] A9: painel do admin e marca
+
+### A10 — Qualidade e segurança do app
+
+- [ ] Ponta a ponta dos fluxos críticos com Maestro no emulador, no CI
+- [ ] Revisão de segurança e LGPD da fase (token, push, anexos, perda do aparelho) e auditoria de coerência
+
+### A11 — Distribuição
+
+- [ ] Build de release Android só com HTTPS (depois do M12)
+- [ ] Canal de distribuição de menor custo escolhido pelo dono; guia para os diretores
 
 ## Pendências
 
