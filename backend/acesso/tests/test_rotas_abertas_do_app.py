@@ -1,6 +1,6 @@
 """Rotas abertas do app sob `acesso/app/`: sem cookie e sem CSRF, com as regras do site.
 
-CA-12 a CA-15 e CA-25 a CA-28, e a sessão atual só com token (B1 da revisão técnica).
+CA-12 a CA-15 e CA-25 a CA-28, e a sessão atual (`GET` e `DELETE`) só com o token.
 """
 
 import itertools
