@@ -9,6 +9,7 @@ from typing import Any
 from django.conf import settings
 from drf_spectacular.extensions import OpenApiAuthenticationExtension
 from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiResponse
 
 
 # O `__init_subclass__` das extensões do drf-spectacular não tem tipo.
@@ -55,6 +56,7 @@ _DESCRICOES = {
     "404": "Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).",
     "409": "Conflito com o que já existe.",
     "422": "Regra de negócio violada pela situação atual do item.",
+    "415": "Tipo de conteúdo do corpo não aceito pela rota (`UNSUPPORTED_MEDIA_TYPE`).",
     "429": "Muitas tentativas (`MUITAS_TENTATIVAS`).",
     "500": "Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.",
 }
@@ -105,3 +107,15 @@ def declarar_erros(result: dict[str, Any], generator: Any, request: Any, public:
 def resposta_de_arquivo(*tipos: str) -> dict[tuple[int, str], Any]:
     """A resposta 200 de um download, com o tipo de conteúdo real de cada formato que a rota entrega."""
     return {(200, tipo): OpenApiTypes.BINARY for tipo in tipos}
+
+
+def erros_da_rota(*codigos: int) -> dict[int, OpenApiResponse]:
+    """Respostas de erro que a regra geral não cobre, declaradas na própria rota com o envelope `Erro`.
+
+    Por exemplo, o 401 do login, que é uma rota aberta, ou o 409 de um download que ainda não está pronto.
+    """
+    referencia = {"$ref": "#/components/schemas/Erro"}
+    return {
+        codigo: OpenApiResponse(response=referencia, description=_DESCRICOES[str(codigo)])
+        for codigo in codigos
+    }

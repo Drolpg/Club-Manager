@@ -25,6 +25,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/Situacao'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Conflito com o que já existe.
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -64,6 +76,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/LoginDoAppResposta'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Conflito com o que já existe.
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -99,6 +129,12 @@ paths:
       responses:
         '204':
           description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -248,6 +284,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/LoginDoAppResposta'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -333,6 +382,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/LoginDoAppResposta'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -441,6 +503,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/Situacao'
           description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Conflito com o que já existe.
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -480,6 +561,31 @@ paths:
               schema:
                 $ref: '#/components/schemas/Sessao'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Conflito com o que já existe.
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -788,6 +894,19 @@ paths:
       responses:
         '204':
           description: No response body
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -822,6 +941,13 @@ paths:
       responses:
         '204':
           description: No response body
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -857,6 +983,13 @@ paths:
       responses:
         '204':
           description: No response body
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -914,6 +1047,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/Sessao'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -996,6 +1142,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/Sessao'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -1734,6 +1893,13 @@ paths:
       responses:
         '204':
           description: No response body
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -1768,6 +1934,13 @@ paths:
       responses:
         '204':
           description: No response body
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:

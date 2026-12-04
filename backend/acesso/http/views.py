@@ -40,6 +40,7 @@ from acesso.http.serializers import (
 from acesso.models import Convite, SessaoDoAplicativo, Usuario
 from acesso.services import cadastro, convites, historico, senha, sessao, sessao_do_aplicativo, usuarios
 from acesso.services import google as servico_google
+from kernel.contrato import erros_da_rota
 
 
 def _ator(request: Request) -> Usuario:
@@ -67,7 +68,12 @@ class SessaoView(APIView):
         usuario = request.user if isinstance(request.user, Usuario) else None
         return Response(_sessao(usuario))
 
-    @extend_schema(summary="Entrar com senha", request=LoginSerializer, responses=SessaoSerializer, auth=[])
+    @extend_schema(
+        summary="Entrar com senha",
+        request=LoginSerializer,
+        responses={200: SessaoSerializer, **erros_da_rota(401, 403)},
+        auth=[],
+    )
     @method_decorator(csrf_protect)
     def post(self, request: Request) -> Response:
         limitar_por_ip(request)
@@ -127,7 +133,12 @@ class ConsultarConviteView(APIView):
 
     permission_classes = (AllowAny,)
 
-    @extend_schema(summary="Consultar convite", request=TokenSerializer, responses={204: None}, auth=[])
+    @extend_schema(
+        summary="Consultar convite",
+        request=TokenSerializer,
+        responses={204: None, **erros_da_rota(403, 404)},
+        auth=[],
+    )
     @method_decorator(csrf_protect)
     def post(self, request: Request) -> Response:
         limitar_por_ip(request)
@@ -157,7 +168,7 @@ class CadastrosView(RotaAbertaDeEscrita):
     @extend_schema(
         summary="Cadastrar-se pelo convite",
         request=CadastroSerializer,
-        responses={201: SituacaoSerializer},
+        responses={201: SituacaoSerializer, **erros_da_rota(403, 404, 409)},
         auth=[],
     )
     def post(self, request: Request) -> Response:
@@ -166,7 +177,12 @@ class CadastrosView(RotaAbertaDeEscrita):
 
 
 class VerificacoesView(RotaAbertaDeEscrita):
-    @extend_schema(summary="Verificar o e-mail", request=TokenSerializer, responses={204: None}, auth=[])
+    @extend_schema(
+        summary="Verificar o e-mail",
+        request=TokenSerializer,
+        responses={204: None, **erros_da_rota(403)},
+        auth=[],
+    )
     def post(self, request: Request) -> Response:
         cadastro.verificar(token=self.validar(request, TokenSerializer)["token"])
         return Response(status=204)
@@ -177,7 +193,7 @@ class ReenviarVerificacaoView(RotaAbertaDeEscrita):
         summary="Reenviar o link de verificação",
         description="Responde sempre 204, exista a conta ou não.",
         request=IdentificadorSerializer,
-        responses={204: None},
+        responses={204: None, **erros_da_rota(403)},
         auth=[],
     )
     def post(self, request: Request) -> Response:
@@ -191,7 +207,7 @@ class RecuperarSenhaView(RotaAbertaDeEscrita):
         summary="Pedir a recuperação de senha",
         description="Responde sempre 204, exista a conta ou não.",
         request=EmailSerializer,
-        responses={204: None},
+        responses={204: None, **erros_da_rota(403)},
         auth=[],
     )
     def post(self, request: Request) -> Response:
@@ -201,7 +217,10 @@ class RecuperarSenhaView(RotaAbertaDeEscrita):
 
 class RedefinirSenhaView(RotaAbertaDeEscrita):
     @extend_schema(
-        summary="Redefinir a senha", request=RedefinirSenhaSerializer, responses={204: None}, auth=[]
+        summary="Redefinir a senha",
+        request=RedefinirSenhaSerializer,
+        responses={204: None, **erros_da_rota(403)},
+        auth=[],
     )
     def post(self, request: Request) -> Response:
         senha.redefinir(**self.validar(request, RedefinirSenhaSerializer))
@@ -254,7 +273,10 @@ class TelefoneView(APIView):
 
 class SessaoGoogleView(RotaAbertaDeEscrita):
     @extend_schema(
-        summary="Entrar com o Google", request=CredencialGoogleSerializer, responses=SessaoSerializer, auth=[]
+        summary="Entrar com o Google",
+        request=CredencialGoogleSerializer,
+        responses={200: SessaoSerializer, **erros_da_rota(401, 403)},
+        auth=[],
     )
     def post(self, request: Request) -> Response:
         dados = self.validar(request, CredencialGoogleSerializer)
@@ -267,7 +289,7 @@ class CadastroGoogleView(RotaAbertaDeEscrita):
     @extend_schema(
         summary="Cadastrar-se pelo convite com o Google",
         request=CadastroGoogleSerializer,
-        responses={201: SessaoSerializer},
+        responses={201: SessaoSerializer, **erros_da_rota(401, 403, 404, 409)},
         auth=[],
     )
     def post(self, request: Request) -> Response:
