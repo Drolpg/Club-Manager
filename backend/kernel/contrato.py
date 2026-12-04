@@ -65,7 +65,7 @@ _ESCRITA = frozenset({"post", "put", "patch", "delete"})
 
 
 def _codigos(caminho: str, metodo: str, operacao: dict[str, Any]) -> set[str]:
-    """Os erros que a operação pode dar, pela regra geral (P1 da especificação do contrato)."""
+    """Os erros que a operação pode dar, pela regra geral de erros do contrato."""
     seguranca = operacao.get("security", [])
     logada = bool(seguranca) and {} not in seguranca
     codigos = {"500"}

@@ -1,4 +1,4 @@
-"""Plugin do pytest: confere cada resposta da API nos testes contra o contrato OpenAPI (Q5-A; CA-13).
+"""Plugin do pytest: confere cada resposta da API nos testes contra o contrato OpenAPI.
 
 Cada resposta produzida pelo cliente de teste (o `APIClient` do DRF passa pelo cliente do Django) é conferida
 logo depois de sair, sem mudar o que o teste recebe: a situação HTTP precisa estar declarada na operação, o

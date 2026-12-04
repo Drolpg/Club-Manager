@@ -21,7 +21,7 @@ class AutenticacaoPorToken(BaseAuthentication):
         partes = get_authorization_header(request).split()
         if not partes or partes[0].lower() != _ESQUEMA:
             return None
-        # Qualquer token que não vale recebe a mesma resposta de quem não mandou credencial (P3). O token só é
+        # Qualquer token que não vale recebe a mesma resposta de quem não mandou credencial. O token só é
         # lido do cabeçalho, nunca da URL.
         if len(partes) != 2:
             raise NotAuthenticated
