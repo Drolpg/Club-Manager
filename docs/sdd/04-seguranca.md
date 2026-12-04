@@ -407,6 +407,20 @@ da seção 1 e três ações novas cobrem as ameaças; abaixo, o que a implement
 | 401 sem `WWW-Authenticate` | Igual ao da sessão do site (o tratador do `kernel` não envia o cabeçalho); o status 401 e o código são os do contrato | Aceito (Adendo 1 da técnica) | `test_autenticacao_por_token.py` |
 | Log de acesso do proxy com o cabeçalho `Authorization` | Hoje o Caddy não grava log de acesso; se o M12 ligar, o cabeçalho fica fora | Planejada (M12) | Técnica da sessão do aplicativo, "Segurança" |
 
+### A1: contrato da API
+
+Elementos novos: o contrato OpenAPI versionado em `backend/openapi.yaml`, gerado pelo comando `contrato` do
+`kernel` e conferido byte a byte no `verify` (`contrato-check`), com as extensões que declaram a sessão do
+site e o token do app, o gancho que declara o envelope e as respostas de erro, e o plugin do pytest que
+confere cada resposta dos testes contra o contrato. Nenhuma rota, permissão ou resposta da API muda.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| O contrato no repositório público revela a superfície da API | O código das rotas já é público no mesmo repositório; o arquivo não traz endereço de ambiente, segredo nem exemplo com dado real (teste do CA-10). A rota `schema/` e a página `docs/` continuam só para o admin (D-01) | Aceita (sem exposição nova) | `tests/test_contrato_da_api.py`; `acesso/tests/test_documentacao.py` |
+| O app trata como sucesso um erro que o contrato não descrevia | Toda operação declara o envelope `Erro` nas respostas de erro; o teste de contrato falha quando uma resposta real tem situação HTTP ou corpo fora do contrato | Implementada (A1) | `tests/conferencia_do_contrato.py` na suíte inteira |
+| Download declarado como JSON | Os downloads declaram o tipo real (anexos em PDF, PNG, JPEG ou WebP; recibo em PDF; relatório em PDF, CSV ou ZIP), conferido pelo teste de contrato | Implementada (A1) | `tests/test_contrato_da_api.py` (CA-09) |
+| Dependência nova | `jsonschema` só no grupo de desenvolvimento, na versão do `uv.lock`; não entra na imagem da API | Implementada (A1) | `uv run poe audit` |
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |
@@ -1491,3 +1505,65 @@ curl -s -i -X POST http://localhost:8080/api/v1/acesso/app/sessao/ -H "Content-T
 | --- | --- |
 | Verificação e auditoria de pacotes | `uv run poe verify` (`2774` testes, `94,95%`), `npm run verify` (`328` testes, `89,72%` Stmts / `91,35%` Lines), `uv run poe audit`, `uv run ruff check --select S .`, `npm audit --audit-level=high` (todos com saída 0) |
 | Sistema no ar | `docker compose up -d --build --wait` com o código desta feature; 16 passos pelo proxy em `http://localhost:8080`, todos aprovados: login do app com o token no corpo e `Cache-Control: no-store`; nenhuma resposta de `acesso/app/` com `Set-Cookie`, mesmo mandando o cookie do site; `GET` e `DELETE` da sessão atual só com o token (com o cookie, 401); escrita com o token sem CSRF; escrita do site sem CSRF recusada; o admin encerra as sessões do diretor e o token dele recebe 401; a sessão do site continua; nenhum token nos logs de `api`, `worker` e `web` (o log de acesso do gunicorn tem só a linha da requisição); migração `0004` revertida e reaplicada no contêiner |
+
+## 15. Relatório de vulnerabilidades — A1 (contrato da API)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Feature `platform/contrato-da-api`: o contrato OpenAPI versionado em `backend/openapi.yaml`, o comando que o gera e o confere no `verify`, as extensões de autenticação, o gancho do envelope de erro, as anotações das rotas e o plugin do pytest que confere as respostas dos testes contra o contrato |
+| Data da execução | 2026-12-03 |
+| Responsável | o dono do projeto |
+| Ferramentas | SCA: `pip-audit` (`uv run poe audit`). SAST: `ruff check --select S .`, `mypy .`, `lint-imports`. DAST: não executado (M12). Revisão por ameaça (seção 1, "A1: contrato da API") e teste de contrato na suíte inteira |
+| Especificação | ADR-025; RNF-01, RNF-18; [01-spec](01-spec.md) § 4 |
+| Achados aceitos sem correção | O contrato no repositório público, sem exposição nova (o código das rotas já é público) |
+
+### 1. Contexto e escopo
+
+A feature não muda nenhuma rota, permissão ou resposta da API: só a descrição. O site não muda. A única
+dependência nova é o `jsonschema`, no grupo de desenvolvimento, que não entra na imagem da API (`uv sync
+--frozen --no-dev`).
+
+### 2. Frentes
+
+| Frente | Ferramenta | O que cobre | Mapeamento OWASP |
+| --- | --- | --- | --- |
+| SCA | `pip-audit` | Dependências do backend, inclusive o `jsonschema` do grupo de desenvolvimento | A06 |
+| SAST e arquitetura | `ruff --select S`, `mypy`, `lint-imports` | Padrões inseguros, tipagem, fronteiras (o `kernel` não conhece módulos) | A03, A05 |
+| Teste de contrato | Plugin do pytest na suíte inteira | Situação HTTP, corpo e tipo de conteúdo de cada resposta dos testes contra o contrato | A04 |
+| DAST | Não executado | — | — |
+
+### 3. Como reproduzir
+
+```text
+# em backend/
+uv run poe audit
+uv run ruff check --select S .
+uv run poe contrato-check
+uv run poe verify
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| SCA backend (`pip-audit`) | Qualquer | 0 | 0 | — |
+| SAST (`ruff --select S`, `mypy`) | Qualquer | 0 | 0 | — |
+| Teste de contrato | — | 67 respostas fora do contrato | 0 | Todas eram erros que as rotas davam e o contrato não declarava; corrigidas só na descrição |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Conteúdo do contrato | Sem `servers`, sem segredo, sem exemplo com dado real | `tests/test_contrato_da_api.py` (CA-10) |
+| Acesso à rota `schema/` | Só o admin, como antes | `acesso/tests/test_documentacao.py`; contêineres no checkpoint final |
+| Downloads | Tipo real de cada arquivo declarado, conferido pelo teste de contrato | CA-09 |
+| Envelope de erro | Declarado em toda operação; o código é texto, não enum | CA-06 |
+| DAST | Previsto para o M12 | [02-plan](02-plan.md) § 6 |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação e auditoria de pacotes | `uv run poe verify` (`2811` testes, `94,99%`, com o `contrato-check`), `uv run poe audit` e `uv run ruff check --select S .` (todos com saída 0) |
+| Teste de contrato | Suíte inteira com o plugin: `2811` passaram, nenhuma diferença; tempo com o plugin `757,8 s` contra `748,6 s` sem ele |
