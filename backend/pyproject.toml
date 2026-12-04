@@ -23,6 +23,7 @@ dev = [
     "django-stubs>=6.1.2",
     "djangorestframework-stubs>=3.18.2",
     "import-linter>=2.16",
+    "jsonschema>=4.26.0",
     "mypy>=2.4.1",
     "pip-audit>=2.10.1",
     "poethepoet>=0.49.0",
@@ -95,7 +96,7 @@ plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
 exclude = ["\\.venv", "migrations"]
 
 [[tool.mypy.overrides]]
-module = ["celery.*", "grimp.*", "google.*", "reportlab.*"]
+module = ["celery.*", "grimp.*", "google.*", "reportlab.*", "jsonschema.*"]
 ignore_missing_imports = true
 
 # O Celery não tem tipos: o decorador de tarefa deixa a função sem tipo.
