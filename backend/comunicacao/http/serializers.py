@@ -7,6 +7,7 @@ trata como texto (R9).
 
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 _TEXTO_LONGO = 50_000  # só barra abuso; o limite de cada campo é do domínio
@@ -100,6 +101,7 @@ class ConsultaDeCategoriasSerializer(serializers.Serializer[Any]):
 # --- saída ---
 
 
+@extend_schema_serializer(component_name="ComunicacaoPessoa")
 class PessoaSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     nome = serializers.CharField(allow_blank=True)
@@ -110,6 +112,7 @@ class ItemDeReferenciaSerializer(serializers.Serializer[Any]):
     rotulo = serializers.CharField()
 
 
+@extend_schema_serializer(component_name="ComunicacaoCategoria")
 class CategoriaSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     nome = serializers.CharField()
@@ -121,6 +124,7 @@ class CategoriaDaReferenciaSerializer(serializers.Serializer[Any]):
     nome = serializers.CharField()
 
 
+@extend_schema_serializer(component_name="ComunicacaoReferencias")
 class ReferenciasSerializer(serializers.Serializer[Any]):
     categorias = CategoriaDaReferenciaSerializer(many=True)
     tipos = ItemDeReferenciaSerializer(many=True)

@@ -38,9 +38,12 @@ from acesso.http.serializers import (
 from acesso.models import SessaoDoAplicativo, Usuario
 from acesso.services import cadastro, convites, senha
 from acesso.services import sessao_do_aplicativo as servico
+from kernel.contrato import erros_da_rota
 
 # Métodos da sessão atual que só aceitam o token; o POST do mesmo caminho é o login, aberto.
 _METODOS_COM_TOKEN = frozenset({"GET", "DELETE"})
+# O drf-spectacular põe o valor de `auth` direto em `security` (a anotação de tipo dele diz lista de textos).
+_SO_O_TOKEN: Any = [{"token": []}]
 
 
 def _sessao(sessao: SessaoDoAplicativo) -> dict[str, Any]:
@@ -99,7 +102,7 @@ class SessaoDoAppView(RotaAbertaDoApp):
     @extend_schema(
         summary="Entrar no app com senha",
         request=LoginDoAppSerializer,
-        responses=LoginDoAppRespostaSerializer,
+        responses={200: LoginDoAppRespostaSerializer, **erros_da_rota(401, 403)},
         auth=[],
     )
     def post(self, request: Request) -> Response:
@@ -114,12 +117,17 @@ class SessaoDoAppView(RotaAbertaDoApp):
         )
         return _login_do_app(sessao, token)
 
-    @extend_schema(summary="A sessão do aplicativo atual", responses=SessaoAtualDoAppSerializer)
+    # Só o token, explícito no contrato: não depende de como o gerador instancia a view.
+    @extend_schema(
+        summary="A sessão do aplicativo atual",
+        responses=SessaoAtualDoAppSerializer,
+        auth=_SO_O_TOKEN,
+    )
     def get(self, request: Request) -> Response:
         sessao = _sessao_atual(request)
         return Response({"usuario": UsuarioSerializer(sessao.usuario).data, "sessao": _sessao(sessao)})
 
-    @extend_schema(summary="Sair do app", responses={204: None})
+    @extend_schema(summary="Sair do app", responses={204: None}, auth=_SO_O_TOKEN)
     def delete(self, request: Request) -> Response:
         sessao = _sessao_atual(request)
         servico.sair(ator=sessao.usuario, sessao_id=sessao.id)
@@ -137,7 +145,7 @@ class SessaoGoogleDoAppView(RotaAbertaDoApp):
     @extend_schema(
         summary="Entrar no app com o Google",
         request=CredencialGoogleDoAppSerializer,
-        responses=LoginDoAppRespostaSerializer,
+        responses={200: LoginDoAppRespostaSerializer, **erros_da_rota(401, 403)},
         auth=[],
     )
     def post(self, request: Request) -> Response:
@@ -154,7 +162,10 @@ class SessaoGoogleDoAppView(RotaAbertaDoApp):
 
 class ConsultarConviteDoAppView(RotaAbertaDoApp):
     @extend_schema(
-        summary="Consultar convite pelo app", request=TokenSerializer, responses={204: None}, auth=[]
+        summary="Consultar convite pelo app",
+        request=TokenSerializer,
+        responses={204: None, **erros_da_rota(404)},
+        auth=[],
     )
     def post(self, request: Request) -> Response:
         convites.consultar(token=self.validar(request, TokenSerializer)["token"])
@@ -165,7 +176,7 @@ class CadastrosDoAppView(RotaAbertaDoApp):
     @extend_schema(
         summary="Cadastrar-se pelo convite, pelo app",
         request=CadastroSerializer,
-        responses={201: SituacaoSerializer},
+        responses={201: SituacaoSerializer, **erros_da_rota(404, 409)},
         auth=[],
     )
     def post(self, request: Request) -> Response:
@@ -177,7 +188,7 @@ class CadastroGoogleDoAppView(RotaAbertaDoApp):
     @extend_schema(
         summary="Cadastrar-se pelo convite com o Google, pelo app",
         request=CadastroGoogleDoAppSerializer,
-        responses={201: LoginDoAppRespostaSerializer},
+        responses={201: LoginDoAppRespostaSerializer, **erros_da_rota(401, 404, 409)},
         auth=[],
     )
     def post(self, request: Request) -> Response:

@@ -16,6 +16,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from kernel.anexos import resposta_anexo
+from kernel.contrato import erros_da_rota, resposta_de_arquivo
 from relatorios import tipos
 from relatorios.domain import parametros
 from relatorios.http.permissoes import UsuarioAtivo
@@ -74,7 +75,9 @@ def _perfil(ator_id: uuid.UUID, alvo_id: uuid.UUID) -> Response:
 class MeuPerfilView(APIView):
     permission_classes = (UsuarioAtivo,)
 
-    @extend_schema(summary="O próprio perfil", responses=PerfilSerializer)
+    @extend_schema(
+        operation_id="relatorios_meu_perfil", summary="O próprio perfil", responses=PerfilSerializer
+    )
     def get(self, request: Request) -> Response:
         ator_id = _ator_id(request)
         return _perfil(ator_id, ator_id)
@@ -92,9 +95,10 @@ class MinhasCobrancasView(APIView):
     permission_classes = (UsuarioAtivo,)
 
     @extend_schema(
+        operation_id="relatorios_minhas_cobrancas",
         summary="Próxima página das próprias cobranças",
         parameters=_PARAMETROS,
-        responses=PaginaDeCobrancasSerializer,
+        responses={200: PaginaDeCobrancasSerializer, **erros_da_rota(404)},
     )
     def get(self, request: Request) -> Response:
         ator_id = _ator_id(request)
@@ -119,9 +123,10 @@ class MeusEventosView(APIView):
     permission_classes = (UsuarioAtivo,)
 
     @extend_schema(
+        operation_id="relatorios_meus_eventos",
         summary="Próxima página dos próprios eventos",
         parameters=_PARAMETROS,
-        responses=PaginaDeEventosSerializer,
+        responses={200: PaginaDeEventosSerializer, **erros_da_rota(404)},
     )
     def get(self, request: Request) -> Response:
         ator_id = _ator_id(request)
@@ -246,9 +251,10 @@ class PedidosDeRelatorioView(APIView):
     permission_classes = (UsuarioAtivo,)
 
     @extend_schema(
+        operation_id="relatorios_pedidos_listar",
         summary="Os próprios pedidos, mais novos primeiro",
         parameters=_PARAMETROS_DOS_PEDIDOS,
-        responses=PaginaDePedidosSerializer,
+        responses={200: PaginaDePedidosSerializer, **erros_da_rota(404)},
     )
     def get(self, request: Request) -> Response:
         consulta = _pagina(request)
@@ -286,7 +292,11 @@ class ArquivoDoRelatorioView(APIView):
     permission_classes = (UsuarioAtivo,)
 
     @extend_schema(
-        summary="Baixar o arquivo do relatório", responses={(200, "application/octet-stream"): bytes}
+        summary="Baixar o arquivo do relatório",
+        responses={
+            **resposta_de_arquivo("application/pdf", "text/csv", "application/zip"),
+            **erros_da_rota(409),
+        },
     )
     def get(self, request: Request, pedido_id: uuid.UUID) -> HttpResponse:
         arquivo = download.baixar(_ator_id(request), pedido_id)

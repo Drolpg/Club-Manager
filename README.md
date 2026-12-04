@@ -43,6 +43,10 @@ npm run verify
 Cada `verify` roda formato, lint, tipos, testes com cobertura e verificação de vulnerabilidades. O CI roda os mesmos
 dois comandos. Não rode os dois ao mesmo tempo.
 
+O `verify` do backend também confere o contrato da API, `backend/openapi.yaml`: mudou uma rota, rode `uv run
+poe contrato` em `backend/` e inclua o arquivo no commit. Os testes do backend conferem cada resposta da API
+contra esse contrato.
+
 ## Como o sistema roda
 
 ```mermaid

@@ -186,6 +186,17 @@ SPECTACULAR_SETTINGS = {
     "SWAGGER_UI_DIST": "SIDECAR",
     "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
     "SCHEMA_PATH_PREFIX": "/api/v1",
+    # Contrato versionado em backend/openapi.yaml (ADR-025): JSON Schema puro, e componentes de entrada
+    # (`...Request`) separados dos de saída, para o app gerar tipos sem confundir os dois.
+    "OAS_VERSION": "3.1.0",
+    "COMPONENT_SPLIT_REQUEST": True,
+    # Nomes de enum que colidiam entre componentes (o gerador desempataria com um número).
+    "ENUM_NAME_OVERRIDES": {"TipoDeChavePixEnum": "financeiro.domain.pix.TipoChavePix"},
+    # O primeiro é o padrão do drf-spectacular; o segundo declara o envelope e as respostas de erro.
+    "POSTPROCESSING_HOOKS": [
+        "drf_spectacular.hooks.postprocess_schema_enums",
+        "kernel.contrato.declarar_erros",
+    ],
 }
 
 # Fila e agendador (ADR-006).

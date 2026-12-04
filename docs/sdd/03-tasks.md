@@ -242,7 +242,7 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [x] Sessão do aplicativo com token guardado como hash e ID de instalação (ADR-023)
 - [x] Login do app por senha e por Google em rotas abertas próprias, sem cookie e sem CSRF
 - [x] Sair, sair de todos, encerrar pelo admin, encerrar ao redefinir a senha e ao desativar, prazo sem uso
-- [ ] Esquema OpenAPI versionado, com o Bearer e o envelope de erro, verificado no `verify`
+- [x] Esquema OpenAPI versionado, com o Bearer e o envelope de erro, verificado no `verify`
 - [ ] Revisão de segurança e auditoria de coerência
 
 ### A2 — Fundação do app

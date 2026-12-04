@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 from financeiro.domain.competencia import Periodicidade
@@ -25,11 +26,13 @@ def _dinheiro(**extra: Any) -> serializers.DecimalField:
     return serializers.DecimalField(max_digits=12, decimal_places=2, coerce_to_string=True, **extra)
 
 
+@extend_schema_serializer(component_name="FinanceiroPessoa")
 class PessoaSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     nome = serializers.CharField()
 
 
+@extend_schema_serializer(component_name="FinanceiroHistorico")
 class HistoricoSerializer(serializers.Serializer[Any]):
     """Uma ação do histórico. `ator` é nulo para ações automáticas do sistema."""
 
@@ -52,6 +55,7 @@ class EstornoResumoSerializer(serializers.Serializer[Any]):
 # --- Categorias ---
 
 
+@extend_schema_serializer(component_name="FinanceiroCategoria")
 class CategoriaSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     nome = serializers.CharField()
@@ -65,10 +69,12 @@ class ConsultaCategoriasSerializer(serializers.Serializer[Any]):
     todas = serializers.BooleanField(required=False, default=False)
 
 
+@extend_schema_serializer(component_name="FinanceiroNomeCategoria")
 class NomeCategoriaSerializer(serializers.Serializer[Any]):
     nome = serializers.CharField(min_length=2, max_length=80)
 
 
+@extend_schema_serializer(component_name="NovaCategoria")
 class NovaCategoriaSerializer(NomeCategoriaSerializer):
     natureza = serializers.ChoiceField(choices=_NATUREZAS)
 
@@ -122,6 +128,7 @@ class CobrancaItemSerializer(serializers.Serializer[Any]):
     criada_em = serializers.DateTimeField()
 
 
+@extend_schema_serializer(component_name="FinanceiroPagamento")
 class PagamentoSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     forma = serializers.CharField()

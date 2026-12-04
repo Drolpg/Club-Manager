@@ -9,7 +9,6 @@ import uuid
 from typing import Any
 
 from django.http import HttpResponse
-from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import NotAuthenticated
@@ -53,6 +52,8 @@ from comunicacao.http.serializers import (
     TextoSerializer,
 )
 from comunicacao.services import categorias, comentarios, comunicados, consulta, documentos, reacoes
+from kernel.anexos import TIPOS_DE_ANEXO
+from kernel.contrato import erros_da_rota, resposta_de_arquivo
 
 
 def _ator_id(request: Request) -> uuid.UUID:
@@ -100,9 +101,10 @@ class ComunicadosView(APIView):
         return [LeGestao()] if self.request.method == "GET" else [exige_permissao(PERM_PUBLICAR)()]
 
     @extend_schema(
+        operation_id="comunicacao_comunicados_listar",
         summary="O feed: fixados (só na primeira página) e os demais",
         parameters=[ConsultaDoFeedSerializer],
-        responses=PaginaDoFeedSerializer,
+        responses={200: PaginaDoFeedSerializer, **erros_da_rota(404)},
     )
     def get(self, request: Request) -> Response:
         filtros = _validar(ConsultaDoFeedSerializer, request.query_params)
@@ -294,6 +296,7 @@ class DocumentosView(APIView):
         return [exige_permissao(PERM_ENVIAR_DOCUMENTOS)()]
 
     @extend_schema(
+        operation_id="comunicacao_documentos_listar",
         summary="A aba de documentos, com filtros",
         parameters=[ConsultaDeDocumentosSerializer],
         responses=PaginaDeDocumentosSerializer,
@@ -305,7 +308,7 @@ class DocumentosView(APIView):
     @extend_schema(
         summary="Enviar documento",
         request={"multipart/form-data": DocumentoEntradaSerializer},
-        responses={201: DetalheDoDocumentoSerializer},
+        responses={201: DetalheDoDocumentoSerializer, **erros_da_rota(415)},
     )
     def post(self, request: Request) -> Response:
         dados = _validar(DocumentoEntradaSerializer, request.data)
@@ -321,7 +324,7 @@ class AtasView(APIView):
     @extend_schema(
         summary="Registrar ata",
         request={"multipart/form-data": AtaEntradaSerializer},
-        responses={201: DetalheDoDocumentoSerializer},
+        responses={201: DetalheDoDocumentoSerializer, **erros_da_rota(415)},
     )
     def post(self, request: Request) -> Response:
         dados = _validar(AtaEntradaSerializer, request.data)
@@ -338,7 +341,7 @@ class DocumentoDetalheView(APIView):
         return _documento(_ator_id(request), documento_id)
 
 
-_RESPOSTA_DO_ARQUIVO = {(200, "application/octet-stream"): OpenApiTypes.BINARY}
+_RESPOSTA_DO_ARQUIVO = resposta_de_arquivo(*TIPOS_DE_ANEXO)
 
 
 class ArquivoVigenteView(APIView):
@@ -364,7 +367,7 @@ class NovaVersaoView(APIView):
     @extend_schema(
         summary="Enviar nova versão do documento",
         request={"multipart/form-data": NovaVersaoEntradaSerializer},
-        responses={201: DetalheDoDocumentoSerializer},
+        responses={201: DetalheDoDocumentoSerializer, **erros_da_rota(415)},
     )
     def post(self, request: Request, documento_id: uuid.UUID) -> Response:
         dados = _validar(NovaVersaoEntradaSerializer, request.data)

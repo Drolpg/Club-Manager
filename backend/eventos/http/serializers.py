@@ -3,6 +3,7 @@
 import re
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 from eventos.domain.situacao import SituacaoDoEvento
@@ -29,6 +30,7 @@ class PropostaSerializer(DadosDoEventoSerializer):
     aprovador_indicado_id = serializers.UUIDField(required=False, allow_null=True, default=None)
 
 
+@extend_schema_serializer(component_name="EventosEdicao")
 class EdicaoSerializer(DadosDoEventoSerializer):
     justificativa = serializers.CharField(allow_blank=True, required=False, default="", max_length=1000)
 
@@ -88,6 +90,7 @@ class ConsultaCategoriasSerializer(serializers.Serializer[Any]):
     todas = serializers.BooleanField(required=False, default=False)
 
 
+@extend_schema_serializer(component_name="EventosNomeCategoria")
 class NomeCategoriaSerializer(serializers.Serializer[Any]):
     nome = serializers.CharField(allow_blank=True, max_length=200)
 
@@ -95,6 +98,7 @@ class NomeCategoriaSerializer(serializers.Serializer[Any]):
 # --- saída ---
 
 
+@extend_schema_serializer(component_name="EventosPessoa")
 class PessoaSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     nome = serializers.CharField()
@@ -105,6 +109,7 @@ class ItemSimplesSerializer(serializers.Serializer[Any]):
     nome = serializers.CharField()
 
 
+@extend_schema_serializer(component_name="EventosReferencias")
 class ReferenciasSerializer(serializers.Serializer[Any]):
     categorias = ItemSimplesSerializer(many=True)
     aprovadores_eventos = PessoaSerializer(many=True)
@@ -162,6 +167,7 @@ class CancelamentoSerializer(serializers.Serializer[Any]):
     em = serializers.DateTimeField()
 
 
+@extend_schema_serializer(component_name="EventosDetalhe")
 class DetalheSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField(source="evento.id")
     titulo = serializers.CharField(source="evento.titulo")
@@ -182,6 +188,7 @@ class DetalheSerializer(serializers.Serializer[Any]):
     acoes = serializers.ListField(child=serializers.CharField())
 
 
+@extend_schema_serializer(component_name="EventosHistorico")
 class HistoricoSerializer(serializers.Serializer[Any]):
     """Uma ação do histórico. `ator` é nulo para ações do sistema."""
 
@@ -191,6 +198,7 @@ class HistoricoSerializer(serializers.Serializer[Any]):
     criado_em = serializers.DateTimeField()
 
 
+@extend_schema_serializer(component_name="EventosCategoria")
 class CategoriaSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     nome = serializers.CharField()

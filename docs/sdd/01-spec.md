@@ -364,9 +364,12 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 
 ## 4. Contrato da API
 
-O contrato completo, rota a rota, é o gerado pela aplicação: com o sistema no ar e um admin logado, abra
-`/api/v1/docs/` (navegável) ou `/api/v1/schema/` (OpenAPI). Todas as rotas ficam sob `/api/v1/`, falam JSON e usam
-nomes de recursos e campos em português.
+O contrato completo, rota a rota, é o gerado pela aplicação e versionado em `backend/openapi.yaml` (OpenAPI
+3.1): o `verify` do backend falha se o arquivo não for igual ao gerado, e os testes conferem cada resposta da
+API contra ele. Com o sistema no ar e um admin logado, ele também sai em `/api/v1/docs/` (navegável) e
+`/api/v1/schema/`. Todas as rotas ficam sob `/api/v1/`, falam JSON e usam nomes de recursos e campos em
+português. O contrato declara a sessão do site e o token do app em cada rota logada, e o envelope de erro
+(`Erro`) nas respostas de erro de cada operação.
 
 ### Autenticação
 
@@ -623,3 +626,5 @@ Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo re
 | `RF-155, RF-156` | Aprovado (API no A1; telas no A4) | `backend/acesso/tests/test_rotas_abertas_do_app.py` |
 | `RN-028` | Implementado | `backend/acesso/tests/test_encerramento_pelo_sistema.py`, `backend/acesso/tests/test_instalacao_e_limite.py` |
 | `RNF-17` | Implementado no servidor (o aparelho no A2) | `backend/acesso/tests/test_auditoria_e_evento_da_sessao_do_aplicativo.py`, `backend/acesso/tests/test_login_do_app.py`, `backend/acesso/tests/test_rotas_abertas_do_app.py` |
+| `RNF-18` | Implementado no backend (os tipos do app no A2) | `backend/tests/test_comando_do_contrato.py`, `backend/tests/test_contrato_da_api.py`; o `contrato-check` do `verify` |
+| `RNF-01` | Implementado | `backend/tests/conferencia_do_contrato.py` (o teste de contrato, em toda a suíte do backend), `backend/tests/test_conferencia_do_contrato.py` |

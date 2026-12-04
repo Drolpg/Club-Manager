@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 
@@ -18,6 +19,7 @@ class DadosSerializer(serializers.Serializer[Any]):
     setores = serializers.ListField(child=serializers.CharField())
 
 
+@extend_schema_serializer(component_name="RelatoriosPagamento")
 class PagamentoSerializer(serializers.Serializer[Any]):
     forma = serializers.CharField()
     data_pagamento = serializers.DateField()

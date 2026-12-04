@@ -15,6 +15,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from kernel.contrato import erros_da_rota
 from marca.domain.ativos import validar_tipo_de_ativo
 from marca.http.permissions import PodeGerenciarMarca
 from marca.http.serializers import (
@@ -111,7 +112,7 @@ class MarcaAtivosUploadView(APIView):
     @extend_schema(
         summary="Envia imagem PNG ou WebP para um slot de marca",
         request=UploadAtivoEntradaSerializer,
-        responses={201: AtivoUploadSaidaSerializer},
+        responses={201: AtivoUploadSaidaSerializer, **erros_da_rota(415)},
     )
     def post(self, request: Request) -> Response:
         entrada = UploadAtivoEntradaSerializer(data=request.data)

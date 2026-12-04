@@ -82,6 +82,7 @@ class EventosView(APIView):
         return [LeGestao()] if self.request.method == "GET" else [exige_permissao(PERM_PROPOR)()]
 
     @extend_schema(
+        operation_id="eventos_listar",
         summary="Histórico de eventos, com filtros",
         parameters=[ConsultaHistoricoSerializer],
         responses=PaginaEventosSerializer,
