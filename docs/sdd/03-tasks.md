@@ -34,7 +34,7 @@ do M12: o M12 vem depois do A10 e antes do A11.
 
 | Marco | Entregável | Requisitos | Status | Concluído em | Cartão |
 | --- | --- | --- | --- | --- | --- |
-| A1 Token do app | Sessão do aplicativo por senha e Google, encerramentos, rotas abertas do app, contrato exportável | RF-148 a RF-154, RN-028, RNF-17, RNF-18 | Em andamento | | — |
+| A1 Token do app | Sessão do aplicativo por senha e Google, encerramentos, rotas abertas do app, contrato exportável | RF-148 a RF-154, RN-028, RNF-17, RNF-18 | Concluído | 2026-12-04 | — |
 | A2 Fundação do app | `mobile/`, CI, cliente gerado do contrato, login, marca e tema, navegação | RF-162, RF-171, RNF-16, RNF-18 a RNF-21 | Pendente | | — |
 | A3 Notificações e push | Canais de envio, aparelho, push pelo FCM, preferência, caixa de entrada no app | RF-157 a RF-161, RN-029, RN-030 | Pendente | | — |
 | A4 Acesso pelo app | Convite, cadastro, verificação, recuperação, telefone | RF-155, RF-156 | Pendente | | — |
@@ -243,7 +243,7 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [x] Login do app por senha e por Google em rotas abertas próprias, sem cookie e sem CSRF
 - [x] Sair, sair de todos, encerrar pelo admin, encerrar ao redefinir a senha e ao desativar, prazo sem uso
 - [x] Esquema OpenAPI versionado, com o Bearer e o envelope de erro, verificado no `verify`
-- [ ] Revisão de segurança e auditoria de coerência
+- [x] Revisão de segurança e auditoria de coerência
 
 ### A2 — Fundação do app
 
@@ -259,6 +259,8 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [ ] Aparelho ligado à sessão do aplicativo; token de push único e esvaziado ao desativar
 - [ ] Preferência de push; texto do push por tipo; varredura de envios pendentes
 - [ ] Caixa de entrada, push e abertura do item no app
+- [ ] Rever o context map, porque os eventos de integração passaram de um punhado (gatilho da ADR-003, adiado
+  do A1 para cá)
 
 ### A4 — Acesso pelo app
 
