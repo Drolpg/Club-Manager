@@ -16,7 +16,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from kernel.anexos import resposta_anexo
-from kernel.contrato import resposta_de_arquivo
+from kernel.contrato import erros_da_rota, resposta_de_arquivo
 from relatorios import tipos
 from relatorios.domain import parametros
 from relatorios.http.permissoes import UsuarioAtivo
@@ -98,7 +98,7 @@ class MinhasCobrancasView(APIView):
         operation_id="relatorios_minhas_cobrancas",
         summary="Próxima página das próprias cobranças",
         parameters=_PARAMETROS,
-        responses=PaginaDeCobrancasSerializer,
+        responses={200: PaginaDeCobrancasSerializer, **erros_da_rota(404)},
     )
     def get(self, request: Request) -> Response:
         ator_id = _ator_id(request)
@@ -126,7 +126,7 @@ class MeusEventosView(APIView):
         operation_id="relatorios_meus_eventos",
         summary="Próxima página dos próprios eventos",
         parameters=_PARAMETROS,
-        responses=PaginaDeEventosSerializer,
+        responses={200: PaginaDeEventosSerializer, **erros_da_rota(404)},
     )
     def get(self, request: Request) -> Response:
         ator_id = _ator_id(request)
@@ -254,7 +254,7 @@ class PedidosDeRelatorioView(APIView):
         operation_id="relatorios_pedidos_listar",
         summary="Os próprios pedidos, mais novos primeiro",
         parameters=_PARAMETROS_DOS_PEDIDOS,
-        responses=PaginaDePedidosSerializer,
+        responses={200: PaginaDePedidosSerializer, **erros_da_rota(404)},
     )
     def get(self, request: Request) -> Response:
         consulta = _pagina(request)
@@ -293,7 +293,10 @@ class ArquivoDoRelatorioView(APIView):
 
     @extend_schema(
         summary="Baixar o arquivo do relatório",
-        responses=resposta_de_arquivo("application/pdf", "text/csv", "application/zip"),
+        responses={
+            **resposta_de_arquivo("application/pdf", "text/csv", "application/zip"),
+            **erros_da_rota(409),
+        },
     )
     def get(self, request: Request, pedido_id: uuid.UUID) -> HttpResponse:
         arquivo = download.baixar(_ator_id(request), pedido_id)

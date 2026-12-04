@@ -12492,6 +12492,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginaDePedidos'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -12659,6 +12665,12 @@ paths:
                 type: string
                 format: binary
           description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Conflito com o que já existe.
         '401':
           description: Sem credencial válida (`NOT_AUTHENTICATED`).
           content:
@@ -12925,6 +12937,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginaDeCobrancas'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -12978,6 +12996,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginaDeEventos'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
