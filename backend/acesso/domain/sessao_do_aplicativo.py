@@ -1,4 +1,4 @@
-"""Prazo sem uso, último uso e limite da sessão do aplicativo (ADR-023; respostas Q1 e Q2 da funcional)."""
+"""Prazo sem uso, último uso e limite da sessão do aplicativo (ADR-023)."""
 
 import uuid
 from collections.abc import Sequence

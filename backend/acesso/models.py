@@ -157,7 +157,7 @@ class SessaoDoAplicativo(models.Model):
     token_hash = models.CharField(max_length=64, unique=True)
     instalacao_id = models.UUIDField()
     plataforma = models.CharField(max_length=10, choices=Plataforma.choices)
-    # O modelo do aparelho, como o app informa; nunca o nome que o dono deu a ele (P13).
+    # O modelo do aparelho, como o app informa; nunca o nome que o dono deu a ele.
     modelo = models.CharField(max_length=80)
     modo = models.CharField(max_length=10, choices=ModoDeEntrada.choices)
     criada_em = models.DateTimeField()

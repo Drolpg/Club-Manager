@@ -34,7 +34,7 @@ def _nao_encontrada() -> BusinessError:
 def _encerrar(
     sessao: SessaoDoAplicativo, *, motivo: MotivoDoEncerramento, ator_id: uuid.UUID | None, agora: datetime
 ) -> bool:
-    """O único caminho que encerra. Repetir não grava de novo, nem audita, nem publica (P7)."""
+    """O único caminho que encerra. Repetir não grava de novo, nem audita, nem publica."""
     if not sessao.encerrar(agora=agora, motivo=motivo):
         return False
     sessao.save(update_fields=["encerrada_em", "motivo_do_encerramento"])
@@ -56,7 +56,7 @@ def _validas(usuario_id: uuid.UUID, agora: datetime) -> QuerySet[SessaoDoAplicat
 
 
 def _liberar_instalacao(instalacao_id: uuid.UUID, *, ator_id: uuid.UUID, agora: datetime) -> None:
-    """Uma instalação tem no máximo uma sessão não encerrada: a anterior sai, de qualquer usuário (P4)."""
+    """Uma instalação tem no máximo uma sessão não encerrada: a anterior sai, de qualquer usuário."""
     anterior = (
         SessaoDoAplicativo.objects.select_for_update()
         .filter(instalacao_id=instalacao_id, encerrada_em__isnull=True)
@@ -219,7 +219,7 @@ def cadastrar_com_google(
 
 
 def autenticar(*, token: str, agora: datetime | None = None) -> tuple[Usuario, SessaoDoAplicativo] | None:
-    """O dono da sessão e a sessão, ou `None` para qualquer token que não vale (mesma resposta, P3)."""
+    """O dono da sessão e a sessão, ou `None` para qualquer token que não vale (mesma resposta)."""
     if not token_de_acesso.formato_valido(token):
         return None
     agora = _agora(agora)
@@ -231,7 +231,7 @@ def autenticar(*, token: str, agora: datetime | None = None) -> tuple[Usuario, S
     if sessao is None or not sessao.vale_em(agora) or not sessao.usuario.is_active:
         return None
     if regras.precisa_gravar_uso(agora=agora, ultimo_uso_em=sessao.ultimo_uso_em):
-        # Condicional: requisições paralelas não gravam duas vezes (P8).
+        # Condicional: requisições paralelas não gravam duas vezes.
         SessaoDoAplicativo.objects.filter(
             pk=sessao.pk,
             encerrada_em__isnull=True,
@@ -257,7 +257,7 @@ def listar_minhas(*, ator: Usuario, agora: datetime | None = None) -> list[Sessa
 
 @transaction.atomic
 def encerrar_minha(*, ator: Usuario, sessao_id: uuid.UUID, agora: datetime | None = None) -> None:
-    """Só as do ator; a de outro responde como inexistente. Já encerrada: nada muda (P7)."""
+    """Só as do ator; a de outro responde como inexistente. Já encerrada: nada muda."""
     sessao = SessaoDoAplicativo.objects.select_for_update().filter(pk=sessao_id, usuario_id=ator.id).first()
     if sessao is None:
         raise _nao_encontrada()
@@ -267,7 +267,7 @@ def encerrar_minha(*, ator: Usuario, sessao_id: uuid.UUID, agora: datetime | Non
 
 
 def encerrar_todas_as_minhas(*, ator: Usuario, agora: datetime | None = None) -> int:
-    """Sair de todos os aparelhos, inclusive o atual (P6)."""
+    """Sair de todos os aparelhos, inclusive o atual."""
     return encerrar_todas(
         usuario_id=ator.id, motivo=MotivoDoEncerramento.ENCERRADA_PELO_USUARIO, ator_id=ator.id, agora=agora
     )
@@ -316,7 +316,7 @@ def encerrar_todas(
     ator_id: uuid.UUID | None,
     agora: datetime | None = None,
 ) -> int:
-    """Encerra as sessões não encerradas do usuário, com um registro e um evento por sessão (P10)."""
+    """Encerra as sessões não encerradas do usuário, com um registro e um evento por sessão."""
     agora = _agora(agora)
     sessoes = SessaoDoAplicativo.objects.select_for_update().filter(
         usuario_id=usuario_id, encerrada_em__isnull=True
