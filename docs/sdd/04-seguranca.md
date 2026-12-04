@@ -1556,7 +1556,7 @@ uv run poe verify
 | Controle ou lacuna | Resultado / Situação | Evidência |
 | --- | --- | --- |
 | Conteúdo do contrato | Sem `servers`, sem segredo, sem exemplo com dado real | `tests/test_contrato_da_api.py` (CA-10) |
-| Acesso à rota `schema/` | Só o admin, como antes | `acesso/tests/test_documentacao.py`; contêineres no checkpoint final |
+| Acesso à rota `schema/` | Só o admin, como antes | `acesso/tests/test_documentacao.py`; conferido com o sistema no ar |
 | Downloads | Tipo real de cada arquivo declarado, conferido pelo teste de contrato | CA-09 |
 | Envelope de erro | Declarado em toda operação; o código é texto, não enum | CA-06 |
 | DAST | Previsto para o M12 | [02-plan](02-plan.md) § 6 |

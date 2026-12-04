@@ -9,6 +9,9 @@ from rest_framework.test import APIClient
 from acesso.models import Usuario
 from tests import apoio
 
+# Confere cada resposta da API nos testes contra o contrato OpenAPI (Q5-A e Q6-A do contrato da API).
+pytest_plugins = ["tests.conferencia_do_contrato"]
+
 
 @pytest.fixture(autouse=True)
 def _contadores_zerados() -> Iterator[None]:
