@@ -53,7 +53,7 @@ from comunicacao.http.serializers import (
 )
 from comunicacao.services import categorias, comentarios, comunicados, consulta, documentos, reacoes
 from kernel.anexos import TIPOS_DE_ANEXO
-from kernel.contrato import resposta_de_arquivo
+from kernel.contrato import erros_da_rota, resposta_de_arquivo
 
 
 def _ator_id(request: Request) -> uuid.UUID:
@@ -104,7 +104,7 @@ class ComunicadosView(APIView):
         operation_id="comunicacao_comunicados_listar",
         summary="O feed: fixados (só na primeira página) e os demais",
         parameters=[ConsultaDoFeedSerializer],
-        responses=PaginaDoFeedSerializer,
+        responses={200: PaginaDoFeedSerializer, **erros_da_rota(404)},
     )
     def get(self, request: Request) -> Response:
         filtros = _validar(ConsultaDoFeedSerializer, request.query_params)
@@ -308,7 +308,7 @@ class DocumentosView(APIView):
     @extend_schema(
         summary="Enviar documento",
         request={"multipart/form-data": DocumentoEntradaSerializer},
-        responses={201: DetalheDoDocumentoSerializer},
+        responses={201: DetalheDoDocumentoSerializer, **erros_da_rota(415)},
     )
     def post(self, request: Request) -> Response:
         dados = _validar(DocumentoEntradaSerializer, request.data)
@@ -324,7 +324,7 @@ class AtasView(APIView):
     @extend_schema(
         summary="Registrar ata",
         request={"multipart/form-data": AtaEntradaSerializer},
-        responses={201: DetalheDoDocumentoSerializer},
+        responses={201: DetalheDoDocumentoSerializer, **erros_da_rota(415)},
     )
     def post(self, request: Request) -> Response:
         dados = _validar(AtaEntradaSerializer, request.data)
@@ -367,7 +367,7 @@ class NovaVersaoView(APIView):
     @extend_schema(
         summary="Enviar nova versão do documento",
         request={"multipart/form-data": NovaVersaoEntradaSerializer},
-        responses={201: DetalheDoDocumentoSerializer},
+        responses={201: DetalheDoDocumentoSerializer, **erros_da_rota(415)},
     )
     def post(self, request: Request, documento_id: uuid.UUID) -> Response:
         dados = _validar(NovaVersaoEntradaSerializer, request.data)
