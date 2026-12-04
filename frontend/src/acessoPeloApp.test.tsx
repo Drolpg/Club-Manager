@@ -13,7 +13,7 @@ function abrir(caminho: string) {
   )
 }
 
-describe('aviso de privacidade do cadastro (P12 da sessão do aplicativo)', () => {
+describe('aviso de privacidade do cadastro (sessão do aplicativo)', () => {
   it('avisa que o app guarda o modelo, o sistema e o último uso do aparelho', () => {
     render(<AvisoDePrivacidade />)
 
