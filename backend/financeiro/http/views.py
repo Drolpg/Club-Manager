@@ -113,7 +113,7 @@ from financeiro.services import (
     suspensoes,
 )
 from kernel.anexos import TIPOS_DE_ANEXO
-from kernel.contrato import resposta_de_arquivo
+from kernel.contrato import erros_da_rota, resposta_de_arquivo
 from kernel.dinheiro import Dinheiro
 
 
@@ -318,7 +318,7 @@ class MinhasCobrancasView(APIView):
     @extend_schema(
         summary="Listar cobranças do próprio usuário",
         parameters=[ConsultaMinhasCobrancasSerializer],
-        responses=PaginaCobrancasSerializer,
+        responses={200: PaginaCobrancasSerializer, **erros_da_rota(404)},
     )
     def get(self, request: Request) -> Response:
         filtros = _validar(ConsultaMinhasCobrancasSerializer, request.query_params)
@@ -341,7 +341,7 @@ class CobrancasView(APIView):
         operation_id="financeiro_cobrancas_listar",
         summary="Listar todas as cobranças (gestão)",
         parameters=[ConsultaCobrancasSerializer],
-        responses=PaginaCobrancasSerializer,
+        responses={200: PaginaCobrancasSerializer, **erros_da_rota(404)},
     )
     def get(self, request: Request) -> Response:
         filtros = _validar(ConsultaCobrancasSerializer, request.query_params)
@@ -662,7 +662,8 @@ class CobrancaReciboView(APIView):
     permission_classes = (DiretorAtivo,)
 
     @extend_schema(
-        summary="Emitir recibo PDF da cobrança paga", responses=resposta_de_arquivo("application/pdf")
+        summary="Emitir recibo PDF da cobrança paga",
+        responses={**resposta_de_arquivo("application/pdf"), **erros_da_rota(422)},
     )
     def get(self, request: Request, cobranca_id: uuid.UUID) -> HttpResponse:
         return pagamentos.emitir_recibo(_ator_id(request), cobranca_id)
@@ -995,7 +996,7 @@ class CotacoesView(APIView):
     @extend_schema(
         summary="Enviar arquivo de cotação",
         request=UploadCotacaoSerializer,
-        responses={201: CotacaoSerializer},
+        responses={201: CotacaoSerializer, **erros_da_rota(415)},
     )
     def post(self, request: Request) -> Response:
         dados = _validar(UploadCotacaoSerializer, request.data)
@@ -1332,7 +1333,7 @@ class LancamentosView(APIView):
     @extend_schema(
         summary="Lançamentos (cobranças, entradas, saídas e estornos) com filtros",
         parameters=[ConsultaLancamentosSerializer],
-        responses=PaginaDeLancamentosSerializer,
+        responses={200: PaginaDeLancamentosSerializer, **erros_da_rota(404)},
     )
     def get(self, request: Request) -> Response:
         filtros = _validar(ConsultaLancamentosSerializer, request.query_params)

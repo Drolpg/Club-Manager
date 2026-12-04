@@ -7057,6 +7057,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginaCobrancas'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -7983,6 +7989,12 @@ paths:
                 type: string
                 format: binary
           description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Regra de negócio violada pela situação atual do item.
         '401':
           description: Sem credencial válida (`NOT_AUTHENTICATED`).
           content:
@@ -8310,6 +8322,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Cotacao'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Tipo de conteúdo do corpo não aceito pela rota (`UNSUPPORTED_MEDIA_TYPE`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -9193,6 +9211,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginaDeLancamentos'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -9272,6 +9296,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginaCobrancas'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
