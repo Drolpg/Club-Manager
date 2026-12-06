@@ -1,0 +1,5 @@
+export { ALVO_MINIMO, Botao } from './Botao'
+export { Campo } from './Campo'
+export { Escudo } from './Escudo'
+export { Tela } from './Tela'
+export { Texto } from './Texto'

@@ -3,6 +3,7 @@ import { createContext, useContext, useMemo, useRef, type ReactNode } from 'reac
 import { criarClientes, type ClienteDaApi } from './cliente'
 
 interface Api {
+  endereco: string
   aberta: ClienteDaApi
   logada: ClienteDaApi
   /** O token em uso, só em memória; a cópia durável fica no armazenamento seguro. */
@@ -32,6 +33,7 @@ export function ProvedorDaApi({
       aoNaoAutenticado: () => tratarNaoAutenticado.current(),
     })
     return {
+      endereco,
       ...clientes,
       definirToken: (novo) => {
         token.current = novo

@@ -18,6 +18,19 @@ describe('configuração do app', () => {
     expect(config.android?.package).toBe('app.clubmanager')
   })
 
+  it('usa ícone, ícone adaptativo e tela de abertura neutros, do próprio projeto', () => {
+    expect(config.icon).toBe('./assets/icone.png')
+    expect(config.android?.adaptiveIcon).toEqual({
+      foregroundImage: './assets/icone-adaptativo.png',
+      backgroundColor: '#1D4ED8',
+    })
+    const abertura = config.plugins?.find((item) => Array.isArray(item) && item[0] === 'expo-splash-screen')
+    expect(abertura).toEqual([
+      'expo-splash-screen',
+      { image: './assets/abertura.png', imageWidth: 160, backgroundColor: '#F8FAFC' },
+    ])
+  })
+
   it('fica em retrato e com o backup automático do Android desligado', () => {
     expect(config.orientation).toBe('portrait')
     expect(config.android?.allowBackup).toBe(false)

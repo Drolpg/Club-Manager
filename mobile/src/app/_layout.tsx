@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { ProvedorDaApi } from '@/api/ProvedorDaApi'
 import { lerAmbiente } from '@/config/ambiente'
 import { validarConfiguracao } from '@/config/configuracao'
+import { ProvedorDeMarca } from '@/marca/ProvedorDeMarca'
 import { ProvedorDeSessao } from '@/sessao/ProvedorDeSessao'
 import { TEXTOS } from '@/textos'
 
@@ -22,9 +23,12 @@ function App({ endereco }: { endereco: string }) {
   return (
     <ProvedorDaApi endereco={endereco}>
       <QueryClientProvider client={cliente}>
-        <ProvedorDeSessao>
-          <Slot />
-        </ProvedorDeSessao>
+        {/* A marca fica acima da sessão: é pública e continua depois da saída. */}
+        <ProvedorDeMarca>
+          <ProvedorDeSessao>
+            <Slot />
+          </ProvedorDeSessao>
+        </ProvedorDeMarca>
       </QueryClientProvider>
     </ProvedorDaApi>
   )

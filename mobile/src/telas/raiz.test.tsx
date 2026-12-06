@@ -7,15 +7,19 @@ jest.mock('@/sessao/google', () => jest.requireActual('@/test/googleFalso').goog
 
 const { lerAmbiente } = jest.requireMock('@/config/ambiente') as { lerAmbiente: jest.Mock }
 
+// Nenhum teste fala com a rede de verdade: o fetch global recusa tudo.
+beforeEach(() => {
+  jest.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Network request failed'))
+})
+
 describe('raiz do app', () => {
   it('mostra "Configuração inválida" com endereço inseguro fora do desenvolvimento', async () => {
-    const fetchEspiao = jest.spyOn(globalThis, 'fetch')
     lerAmbiente.mockReturnValue({ endereco: 'http://api.exemplo.org', desenvolvimento: false })
     await renderRouter('./src/app')
     expect(await screen.findByText('Configuração inválida')).toBeOnTheScreen()
     const texto = 'Este aplicativo não está configurado para um servidor seguro.'
     expect(screen.getByText(texto)).toBeOnTheScreen()
-    expect(fetchEspiao).not.toHaveBeenCalled()
+    expect(globalThis.fetch).not.toHaveBeenCalled()
   })
 
   it('abre o app com a configuração válida', async () => {

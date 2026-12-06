@@ -17,8 +17,10 @@ export default function configuracaoDoApp(): ExpoConfig {
     scheme: 'clubmanager',
     version: '0.1.0',
     orientation: 'portrait',
+    icon: './assets/icone.png',
     android: {
       package: 'app.clubmanager',
+      adaptiveIcon: { foregroundImage: './assets/icone-adaptativo.png', backgroundColor: '#1D4ED8' },
       // O token e o ID de instalação não podem voltar em outro aparelho por backup.
       allowBackup: false,
       // Permissões que o modelo do projeto nativo e as bibliotecas trazem e que nenhuma tela usa (a biometria
@@ -36,7 +38,7 @@ export default function configuracaoDoApp(): ExpoConfig {
       'expo-router',
       'expo-secure-store',
       ['expo-font', { fonts: FONTES }],
-      ['expo-splash-screen', { backgroundColor: '#F8FAFC' }],
+      ['expo-splash-screen', { image: './assets/abertura.png', imageWidth: 160, backgroundColor: '#F8FAFC' }],
       '@react-native-google-signin/google-signin',
       './plugins/cmake-do-sdk',
     ],
