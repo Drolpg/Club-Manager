@@ -1,0 +1,65 @@
+import configuracaoDoApp from './app.config'
+
+const config = configuracaoDoApp()
+
+function chavesDe(valor: unknown, caminho = ''): string[] {
+  if (Array.isArray(valor)) return valor.flatMap((item, indice) => chavesDe(item, `${caminho}[${indice}]`))
+  if (typeof valor !== 'object' || valor === null) return []
+  return Object.entries(valor).flatMap(([chave, filho]) => {
+    const aqui = `${caminho}.${chave}`
+    return [aqui, ...chavesDe(filho, aqui)]
+  })
+}
+
+describe('configuração do app', () => {
+  it('tem nome e identificador neutros, sem identidade de clube', () => {
+    expect(config.name).toBe('Club Manager')
+    expect(config.slug).toBe('club-manager')
+    expect(config.android?.package).toBe('app.clubmanager')
+  })
+
+  it('fica em retrato e com o backup automático do Android desligado', () => {
+    expect(config.orientation).toBe('portrait')
+    expect(config.android?.allowBackup).toBe(false)
+  })
+
+  it('não liga tráfego sem TLS em lugar nenhum', () => {
+    expect(JSON.stringify(config)).not.toMatch(/cleartext/i)
+  })
+
+  it('bloqueia as permissões do modelo nativo que o app não usa e nunca pede localização nem contas', () => {
+    expect(config.android?.blockedPermissions?.slice().sort()).toEqual([
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.USE_BIOMETRIC',
+      'android.permission.USE_FINGERPRINT',
+      'android.permission.VIBRATE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+    ])
+    expect(JSON.stringify(config.android?.permissions ?? [])).not.toMatch(/LOCATION|ACCOUNTS|CONTACTS/)
+  })
+
+  it('não guarda client id nem segredo', () => {
+    expect(chavesDe(config).filter((chave) => /client|secret|segredo|key/i.test(chave))).toEqual([])
+    expect(JSON.stringify(config)).not.toMatch(/googleusercontent/)
+  })
+
+  it('aponta o CMake do SDK pelo plugin do próprio app, sem caminho da máquina', () => {
+    expect(config.plugins).toContain('./plugins/cmake-do-sdk')
+    expect(JSON.stringify(config)).not.toMatch(/cmake[\\/]\d/i)
+  })
+
+  it('embute as cinco fontes no build pelo plugin do expo-font', () => {
+    const plugin = config.plugins?.find((item) => Array.isArray(item) && item[0] === 'expo-font')
+    expect(plugin).toBeDefined()
+    const { fonts } = (plugin as [string, { fonts: string[] }])[1]
+    const fontes = fonts.map((caminho) => caminho.split('/').pop())
+    expect(fontes.sort()).toEqual([
+      'Inter_400Regular.ttf',
+      'Inter_600SemiBold.ttf',
+      'Inter_700Bold.ttf',
+      'PlusJakartaSans_500Medium.ttf',
+      'PlusJakartaSans_700Bold.ttf',
+    ])
+  })
+})
