@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native
 import { resultado } from '@/api/cliente'
 import { useApi } from '@/api/ProvedorDaApi'
 import { useMarca } from '@/marca/ProvedorDeMarca'
+import { useConectado } from '@/rede/conexao'
 import * as google from '@/sessao/google'
 import { useSessao } from '@/sessao/ProvedorDeSessao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
@@ -19,6 +20,9 @@ export default function Entrar() {
   const [erro, definirErro] = useState<unknown>(null)
   const [enviando, definirEnviando] = useState(false)
   const [googleNoAparelho, definirGoogleNoAparelho] = useState(false)
+  // Sem rede, os botões que dependem da API ficam bloqueados até a rede voltar.
+  const conectado = useConectado()
+  const bloqueado = enviando || !conectado
 
   const configuracao = useQuery({
     queryKey: ['configuracao'],
@@ -94,7 +98,7 @@ export default function Entrar() {
           <Botao
             rotulo={TEXTOS.botaoEntrar}
             aoTocar={() => void tentar(() => entrarComSenha(identificador, senha))}
-            desabilitado={enviando}
+            desabilitado={bloqueado}
             testID="entrada-botao-entrar"
           />
           {clientIdDoGoogle && googleNoAparelho && (
@@ -106,7 +110,7 @@ export default function Entrar() {
                 rotulo={TEXTOS.botaoGoogle}
                 variante="secundario"
                 aoTocar={() => void tentar(entrarComGoogle)}
-                desabilitado={enviando}
+                desabilitado={bloqueado}
                 testID="entrada-botao-google"
               />
             </>

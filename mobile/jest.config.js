@@ -8,5 +8,6 @@ module.exports = {
   },
   // A primeira renderização do roteador, com a cobertura ligada, passa de 5 s no Windows.
   testTimeout: 30000,
+  setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
   testPathIgnorePatterns: ['/node_modules/', '/android/', '/ios/'],
 }
