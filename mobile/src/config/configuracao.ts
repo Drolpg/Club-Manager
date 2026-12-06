@@ -1,6 +1,6 @@
 // Endereço da API fixado no build (ADR-025). Fora do pacote de desenvolvimento, só HTTPS (RNF-22).
 
-export const ENDERECO_DO_DESENVOLVIMENTO = 'http://localhost:8080'
+export const ENDERECO_DO_DESENVOLVIMENTO = 'http://localhost:8000'
 
 export type Configuracao = { valida: true; endereco: string } | { valida: false }
 

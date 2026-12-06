@@ -7,7 +7,7 @@ import { ProvedorDeMarca } from '@/marca/ProvedorDeMarca'
 
 import type { apiFalsa } from './apiFalsa'
 
-export const ENDERECO_DE_TESTE = 'http://localhost:8080'
+export const ENDERECO_DE_TESTE = 'http://localhost:8000'
 
 export function criarProvedores(api: ReturnType<typeof apiFalsa>, extra?: (filhos: ReactNode) => ReactNode) {
   const cliente = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })

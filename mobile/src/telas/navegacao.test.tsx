@@ -7,7 +7,7 @@ import { guardado, limparArmazenamento } from '@/test/armazenamentoFalso'
 import { marcaDoClube } from '@/test/marcaFalsa'
 
 jest.mock('@/config/ambiente', () => ({
-  lerAmbiente: () => ({ endereco: 'http://localhost:8080', desenvolvimento: true }),
+  lerAmbiente: () => ({ endereco: 'http://localhost:8000', desenvolvimento: true }),
 }))
 jest.mock('expo-secure-store', () => jest.requireActual('@/test/armazenamentoFalso').armazenamentoSeguroFalso)
 jest.mock('@/sessao/google', () => jest.requireActual('@/test/googleFalso').googleFalso)
@@ -33,6 +33,8 @@ describe('navegação', () => {
     )
     expect(await screen.findByText('Olá, Ana Diretora.')).toBeOnTheScreen()
     expect(screen.getByRole('tab', { name: 'Início' })).toBeOnTheScreen()
+    expect(screen.getAllByTestId('aba-inicio-icone').length).toBeGreaterThan(0)
+    expect(screen.getAllByTestId('aba-mais-icone').length).toBeGreaterThan(0)
     await fireEvent.press(screen.getByRole('tab', { name: 'Mais' }))
     await fireEvent.press(await screen.findByRole('radio', { name: 'Neutro' }))
     await waitFor(() => expect(guardado.get('cm.tema')).toBe('neutro'))

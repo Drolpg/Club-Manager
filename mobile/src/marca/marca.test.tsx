@@ -28,7 +28,7 @@ describe('marca e tema', () => {
     expect(result.current.marca.nomeDoTema).toBe('claro')
     expect(result.current.marca.tema.fundo).toBe('#F0FDF4')
     expect(result.current.marca.tema.marcaPrimaria).toBe('#0A7D32')
-    expect(result.current.marca.escudoUrl).toBe(`http://localhost:8080${MARCA_DO_CLUBE.escudo_url}`)
+    expect(result.current.marca.escudoUrl).toBe(`http://localhost:8000${MARCA_DO_CLUBE.escudo_url}`)
     expect(api.pedidos.every((pedido) => pedido.autorizacao === null)).toBe(true)
   })
 

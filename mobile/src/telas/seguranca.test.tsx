@@ -8,7 +8,7 @@ import { googleFalso } from '@/test/googleFalso'
 import { marcaDoClube } from '@/test/marcaFalsa'
 
 jest.mock('@/config/ambiente', () => ({
-  lerAmbiente: () => ({ endereco: 'http://localhost:8080', desenvolvimento: true }),
+  lerAmbiente: () => ({ endereco: 'http://localhost:8000', desenvolvimento: true }),
 }))
 jest.mock('expo-secure-store', () => jest.requireActual('@/test/armazenamentoFalso').armazenamentoSeguroFalso)
 jest.mock('@/sessao/google', () => jest.requireActual('@/test/googleFalso').googleFalso)

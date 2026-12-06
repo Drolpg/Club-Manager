@@ -44,7 +44,7 @@ async function montar(api: ReturnType<typeof apiFalsa>) {
   const cliente = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
   function Provedores({ children }: { children: ReactNode }) {
     return (
-      <ProvedorDaApi endereco="http://localhost:8080" fetch={api.fetch}>
+      <ProvedorDaApi endereco="http://localhost:8000" fetch={api.fetch}>
         <QueryClientProvider client={cliente}>
           <ProvedorDeSessao>{children}</ProvedorDeSessao>
         </QueryClientProvider>

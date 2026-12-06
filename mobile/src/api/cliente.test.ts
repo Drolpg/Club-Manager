@@ -20,7 +20,7 @@ function json(status: number, corpo: unknown): Response {
   return new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json' } })
 }
 
-const ENDERECO = 'http://localhost:8080'
+const ENDERECO = 'http://localhost:8000'
 
 function clientes(
   fetchFalso: (pedido: Request) => Promise<Response>,

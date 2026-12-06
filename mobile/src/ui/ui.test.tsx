@@ -81,7 +81,7 @@ describe('componentes do app', () => {
     const escudo = await screen.findByLabelText('Escudo do clube')
     await waitFor(() =>
       expect(escudo.props.source).toEqual({
-        uri: 'http://localhost:8080/api/v1/marca/ativos/0190a0b0-0000-7000-8000-0000000000e5/',
+        uri: 'http://localhost:8000/api/v1/marca/ativos/0190a0b0-0000-7000-8000-0000000000e5/',
       }),
     )
   })
