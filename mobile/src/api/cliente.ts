@@ -21,12 +21,14 @@ export function criarClientes(opcoes: OpcoesDosClientes): { aberta: ClienteDaApi
   const aberta = createClient<paths>(base)
   const logada = createClient<paths>(base)
   const tokenDoPedido = new WeakMap<Request, string | null>()
+  // Os intermediários não devolvem nada: o pedido muda no lugar e a resposta segue como veio. No aparelho, a
+  // resposta do fetch do Expo não é instância do Response global, e o openapi-fetch recusa devolvê-la.
   logada.use({
     onRequest({ request }) {
       const token = opcoes.lerToken()
       tokenDoPedido.set(request, token)
       if (token) request.headers.set('Authorization', `Bearer ${token}`)
-      return request
+      return undefined
     },
     onResponse({ request, response }) {
       // A resposta de um pedido feito por outra sessão (a pessoa saiu ou outra entrou) não vale mais:
@@ -35,7 +37,7 @@ export function criarClientes(opcoes: OpcoesDosClientes): { aberta: ClienteDaApi
         throw new ErroDaApi(0, 'SESSAO_TROCADA', 'A sessão mudou durante o pedido.')
       }
       if (response.status === 401) opcoes.aoNaoAutenticado()
-      return response
+      return undefined
     },
   })
   return { aberta, logada }

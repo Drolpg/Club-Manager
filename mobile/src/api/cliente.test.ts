@@ -118,4 +118,25 @@ describe('cliente da API', () => {
     await expect(pedido).rejects.toMatchObject({ codigo: 'SESSAO_TROCADA' })
     expect(aoNaoAutenticado).not.toHaveBeenCalled()
   })
+
+  it('aceita a resposta de outra implementação de fetch, como a do Expo no aparelho', async () => {
+    // No aparelho, a resposta do fetch do Expo não é instância do Response global.
+    function respostaDeOutraImplementacao(status: number, corpo: unknown) {
+      const texto = JSON.stringify(corpo)
+      return {
+        ok: status >= 200 && status < 300,
+        status,
+        headers: new Headers({ 'Content-Type': 'application/json' }),
+        text: async () => texto,
+        json: async () => JSON.parse(texto),
+        clone() {
+          return this
+        },
+      } as unknown as Response
+    }
+    const corpo = { usuario: { nome: 'Ana' } }
+    const fetchDoAparelho = jest.fn(async () => respostaDeOutraImplementacao(200, corpo))
+    const { logada } = clientes(fetchDoAparelho, { token: 'cma_x' })
+    await expect(resultado(logada.GET('/api/v1/acesso/app/sessao/'))).resolves.toEqual(corpo)
+  })
 })
