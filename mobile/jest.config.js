@@ -1,6 +1,7 @@
 /** @type {import('jest').Config} */
 module.exports = {
-  preset: 'jest-expo',
+  // O app é Android primeiro: os testes rodam com Platform.OS = 'android'.
+  preset: 'jest-expo/android',
   collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/api/esquema.ts', '!src/test/**', '!src/**/*.d.ts'],
   coverageThreshold: {
     global: { lines: 80, branches: 80, functions: 80, statements: 80 },

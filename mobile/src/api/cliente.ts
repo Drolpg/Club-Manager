@@ -20,13 +20,20 @@ export function criarClientes(opcoes: OpcoesDosClientes): { aberta: ClienteDaApi
   const base = { baseUrl: opcoes.endereco, ...(opcoes.fetch ? { fetch: opcoes.fetch } : {}) }
   const aberta = createClient<paths>(base)
   const logada = createClient<paths>(base)
+  const tokenDoPedido = new WeakMap<Request, string | null>()
   logada.use({
     onRequest({ request }) {
       const token = opcoes.lerToken()
+      tokenDoPedido.set(request, token)
       if (token) request.headers.set('Authorization', `Bearer ${token}`)
       return request
     },
-    onResponse({ response }) {
+    onResponse({ request, response }) {
+      // A resposta de um pedido feito por outra sessão (a pessoa saiu ou outra entrou) não vale mais:
+      // descartada, ela não repovoa o cache nem encerra a sessão nova.
+      if (tokenDoPedido.get(request) !== opcoes.lerToken()) {
+        throw new ErroDaApi(0, 'SESSAO_TROCADA', 'A sessão mudou durante o pedido.')
+      }
       if (response.status === 401) opcoes.aoNaoAutenticado()
       return response
     },

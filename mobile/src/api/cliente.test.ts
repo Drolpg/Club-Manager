@@ -101,4 +101,21 @@ describe('cliente da API', () => {
     await expect(resultado(logada.GET('/api/v1/acesso/app/sessao/'))).rejects.toMatchObject({ status: 401 })
     expect(aoNaoAutenticado).toHaveBeenCalledTimes(1)
   })
+
+  it('descarta a resposta de um pedido feito com um token que já não é o guardado', async () => {
+    let liberar: (resposta: Response) => void = () => undefined
+    const { fetchFalso } = simularApi({
+      'GET /api/v1/acesso/app/sessao/': () => new Promise<Response>((resolver) => (liberar = resolver)),
+    })
+    let token: string | null = 'cma_de_A'
+    const aoNaoAutenticado = jest.fn()
+    const lerToken = () => token
+    const { logada } = criarClientes({ endereco: ENDERECO, lerToken, aoNaoAutenticado, fetch: fetchFalso })
+    const pedido = resultado(logada.GET('/api/v1/acesso/app/sessao/'))
+    await new Promise((resolver) => setTimeout(resolver, 0))
+    token = null
+    liberar(json(401, NAO_AUTENTICADO))
+    await expect(pedido).rejects.toMatchObject({ codigo: 'SESSAO_TROCADA' })
+    expect(aoNaoAutenticado).not.toHaveBeenCalled()
+  })
 })

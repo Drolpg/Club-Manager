@@ -15,12 +15,13 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   NOT_AUTHENTICATED: 'Sua sessão terminou. Entre de novo.',
   NETWORK_ERROR: SEM_SERVIDOR,
   UNEXPECTED_RESPONSE: ALGO_DEU_ERRADO,
+  GOOGLE_INDISPONIVEL_NO_APARELHO: 'Não foi possível usar o Google neste aparelho.',
 }
 
 export const TEXTOS = {
   algoDeuErrado: ALGO_DEU_ERRADO,
   sessaoTerminou: MENSAGENS_POR_CODIGO.NOT_AUTHENTICATED as string,
-  googleIndisponivel: 'Não foi possível usar o Google neste aparelho.',
+  googleIndisponivel: MENSAGENS_POR_CODIGO.GOOGLE_INDISPONIVEL_NO_APARELHO as string,
   faixaSemConexao: 'Sem conexão. Você vê o que já foi carregado; as ações voltam com a conexão.',
   semConexaoTitulo: 'Sem conexão',
   semConexaoTexto: SEM_SERVIDOR,

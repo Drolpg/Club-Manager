@@ -1,15 +1,33 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Slot } from 'expo-router'
+import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
+import { ProvedorDaApi } from '@/api/ProvedorDaApi'
 import { lerAmbiente } from '@/config/ambiente'
 import { validarConfiguracao } from '@/config/configuracao'
+import { ProvedorDeSessao } from '@/sessao/ProvedorDeSessao'
 import { TEXTOS } from '@/textos'
 
 export default function Raiz() {
   // A configuração é conferida antes de qualquer provedor que fale com a API (RNF-22).
   const configuracao = validarConfiguracao(lerAmbiente())
   if (!configuracao.valida) return <ConfiguracaoInvalida />
-  return <Slot />
+  return <App endereco={configuracao.endereco} />
+}
+
+function App({ endereco }: { endereco: string }) {
+  // Cache só em memória (ADR-025): nada de persistência no aparelho.
+  const [cliente] = useState(() => new QueryClient())
+  return (
+    <ProvedorDaApi endereco={endereco}>
+      <QueryClientProvider client={cliente}>
+        <ProvedorDeSessao>
+          <Slot />
+        </ProvedorDeSessao>
+      </QueryClientProvider>
+    </ProvedorDaApi>
+  )
 }
 
 function ConfiguracaoInvalida() {
