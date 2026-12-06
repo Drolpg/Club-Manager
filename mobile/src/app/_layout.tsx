@@ -1,13 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Slot } from 'expo-router'
+import { Stack } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
 import { ProvedorDaApi } from '@/api/ProvedorDaApi'
 import { lerAmbiente } from '@/config/ambiente'
 import { validarConfiguracao } from '@/config/configuracao'
-import { ProvedorDeMarca } from '@/marca/ProvedorDeMarca'
-import { ProvedorDeSessao } from '@/sessao/ProvedorDeSessao'
+import { ProvedorDeMarca, useMarca } from '@/marca/ProvedorDeMarca'
+import { ProvedorDeSessao, useSessao } from '@/sessao/ProvedorDeSessao'
 import { TEXTOS } from '@/textos'
 
 export default function Raiz() {
@@ -26,12 +26,36 @@ function App({ endereco }: { endereco: string }) {
         {/* A marca fica acima da sessão: é pública e continua depois da saída. */}
         <ProvedorDeMarca>
           <ProvedorDeSessao>
-            <Slot />
+            <Navegacao />
           </ProvedorDeSessao>
         </ProvedorDeMarca>
       </QueryClientProvider>
     </ProvedorDaApi>
   )
+}
+
+// A área logada só existe com a sessão confirmada; fora dela, só a entrada. Nada aqui depende de cargo ou de
+// papel de admin (RNF-12): todo usuário ativo vê as mesmas abas.
+function Navegacao() {
+  const { estado } = useSessao()
+  if (estado !== 'DENTRO' && estado !== 'FORA') return <Abertura />
+  const dentro = estado === 'DENTRO'
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={dentro}>
+        <Stack.Screen name="(logado)" />
+      </Stack.Protected>
+      <Stack.Protected guard={!dentro}>
+        <Stack.Screen name="entrar" />
+      </Stack.Protected>
+    </Stack>
+  )
+}
+
+// Enquanto a sessão é conferida, só o fundo do tema, como a tela de abertura.
+function Abertura() {
+  const { tema } = useMarca()
+  return <View testID="abertura" style={[estilos.abertura, { backgroundColor: tema.fundo }]} />
 }
 
 function ConfiguracaoInvalida() {
@@ -46,4 +70,5 @@ function ConfiguracaoInvalida() {
 const estilos = StyleSheet.create({
   centro: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
   titulo: { fontSize: 20, fontWeight: '700' },
+  abertura: { flex: 1 },
 })

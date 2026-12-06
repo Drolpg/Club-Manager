@@ -25,7 +25,7 @@ describe('raiz do app', () => {
   it('abre o app com a configuração válida', async () => {
     lerAmbiente.mockReturnValue({ endereco: 'http://localhost:8080', desenvolvimento: true })
     await renderRouter('./src/app')
-    expect(await screen.findByTestId('abertura')).toBeOnTheScreen()
+    expect(await screen.findByLabelText('Nome de usuário ou e-mail')).toBeOnTheScreen()
     expect(screen.queryByText('Configuração inválida')).toBeNull()
   })
 })

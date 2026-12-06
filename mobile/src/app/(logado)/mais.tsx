@@ -1,0 +1,54 @@
+import Constants from 'expo-constants'
+import { Alert, ScrollView, StyleSheet } from 'react-native'
+
+import { useMarca } from '@/marca/ProvedorDeMarca'
+import type { NomeDoTema } from '@/sessao/armazenamento'
+import { useSessao } from '@/sessao/ProvedorDeSessao'
+import { TEXTOS } from '@/textos'
+import { Botao, ItemDeEscolha, Linha, Secao, Tela, Texto } from '@/ui'
+
+const TEMAS: readonly NomeDoTema[] = ['claro', 'escuro', 'neutro']
+
+export default function Mais() {
+  const { nomeDoTema, temaPadrao, escolherTema } = useMarca()
+  const { usuario, sair } = useSessao()
+
+  function confirmarSaida() {
+    Alert.alert(TEXTOS.confirmarSaidaTitulo, TEXTOS.confirmarSaidaTexto, [
+      { text: TEXTOS.cancelar, style: 'cancel' },
+      { text: TEXTOS.confirmarSair, style: 'destructive', onPress: () => void sair() },
+    ])
+  }
+
+  return (
+    <Tela>
+      <ScrollView contentContainerStyle={estilos.conteudo}>
+        {usuario && (
+          <Secao titulo={TEXTOS.secaoConta}>
+            <Linha rotulo={TEXTOS.rotuloNome} valor={usuario.nome} />
+            <Linha rotulo={TEXTOS.rotuloNomeDeUsuario} valor={usuario.nome_de_usuario} />
+            <Linha rotulo={TEXTOS.rotuloEmail} valor={usuario.email} />
+          </Secao>
+        )}
+        <Secao titulo={TEXTOS.secaoTema}>
+          {TEMAS.map((nome) => (
+            <ItemDeEscolha
+              key={nome}
+              rotulo={TEXTOS.temas[nome]}
+              observacao={nome === temaPadrao ? TEXTOS.padraoDoClube : undefined}
+              escolhido={nome === nomeDoTema}
+              aoEscolher={() => void escolherTema(nome)}
+              testID={`mais-tema-${nome}`}
+            />
+          ))}
+        </Secao>
+        <Secao titulo={TEXTOS.secaoSobre}>
+          <Texto>{TEXTOS.versao(Constants.expoConfig?.version ?? '')}</Texto>
+        </Secao>
+        <Botao rotulo={TEXTOS.botaoSair} variante="secundario" aoTocar={confirmarSaida} testID="mais-sair" />
+      </ScrollView>
+    </Tela>
+  )
+}
+
+const estilos = StyleSheet.create({ conteudo: { padding: 24, gap: 24 } })
