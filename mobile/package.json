@@ -8,9 +8,11 @@
     "android": "expo run:android",
     "lint": "oxlint --deny-warnings",
     "types": "tsc --noEmit",
+    "contrato": "node scripts/contrato.mjs",
+    "contrato-check": "node scripts/contrato.mjs --conferir",
     "test": "jest",
     "coverage": "jest --coverage",
-    "verify": "npm run lint && npm run types && npm run coverage"
+    "verify": "npm run lint && npm run types && npm run contrato-check && npm run coverage"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "0.4.2",
