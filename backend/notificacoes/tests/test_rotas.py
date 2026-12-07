@@ -373,4 +373,11 @@ def test_ca19_o_put_de_preferencias_ignora_campo_que_tentaria_desligar_o_registr
 def test_ca19_as_rotas_do_modulo_sao_so_as_da_especificacao() -> None:
     caminhos = sorted(str(p.pattern) for p in urls.urlpatterns)
 
-    assert caminhos == ["", "<uuid:notificacao_id>/ler/", "ler-todas/", "preferencias/", "resumo/"]
+    assert caminhos == [
+        "",
+        "<uuid:notificacao_id>/ler/",
+        "aparelhos/",
+        "ler-todas/",
+        "preferencias/",
+        "resumo/",
+    ]

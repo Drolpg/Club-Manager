@@ -129,6 +129,15 @@ def sessao_do_aplicativo_vale(sessao_id: uuid.UUID, *, agora: datetime) -> bool:
     )
 
 
+def id_da_sessao_do_aplicativo(credencial: object) -> uuid.UUID | None:
+    """O ID da sessão do aplicativo que autenticou a requisição, ou None na sessão do site e sem login.
+
+    Recebe a credencial da requisição (o `request.auth` do DRF), e não a requisição: a API pública não depende
+    do DRF, e quem chama não precisa conhecer o modelo da sessão (ADR-024).
+    """
+    return credencial.id if isinstance(credencial, SessaoDoAplicativo) else None
+
+
 def historico_com_nomes(item_tipo: str, item_id: uuid.UUID) -> list[RegistroDoHistorico]:
     """O histórico de um item, do mais recente para o mais antigo, com o nome de quem agiu."""
     return com_nomes(item_tipo, item_id)
@@ -150,6 +159,7 @@ __all__ = (
     "UsuarioInfo",
     "admins_ativos",
     "historico_com_nomes",
+    "id_da_sessao_do_aplicativo",
     "ids_ativos",
     "pode_gerenciar_convites",
     "registrar_portas",

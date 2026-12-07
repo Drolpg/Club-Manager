@@ -191,7 +191,12 @@ SPECTACULAR_SETTINGS = {
     "OAS_VERSION": "3.1.0",
     "COMPONENT_SPLIT_REQUEST": True,
     # Nomes de enum que colidiam entre componentes (o gerador desempataria com um número).
-    "ENUM_NAME_OVERRIDES": {"TipoDeChavePixEnum": "financeiro.domain.pix.TipoChavePix"},
+    "ENUM_NAME_OVERRIDES": {
+        "TipoDeChavePixEnum": "financeiro.domain.pix.TipoChavePix",
+        # A plataforma da sessão do aplicativo e a do aparelho de push têm escolhas diferentes.
+        "PlataformaEnum": "acesso.models.Plataforma",
+        "PlataformaDoAparelhoDePushEnum": "notificacoes.models.Plataforma",
+    },
     # O primeiro é o padrão do drf-spectacular; o segundo declara o envelope e as respostas de erro.
     "POSTPROCESSING_HOOKS": [
         "drf_spectacular.hooks.postprocess_schema_enums",

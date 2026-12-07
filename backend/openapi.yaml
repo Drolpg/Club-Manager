@@ -11210,6 +11210,63 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+  /api/v1/notificacoes/aparelhos/:
+    post:
+      operationId: notificacoes_aparelhos_create
+      description: Só com o token de acesso de uma sessão do aplicativo; a sessão
+        do site recebe 403.
+      summary: Registrar o aparelho para push
+      tags:
+      - notificacoes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistroDoAparelhoRequest'
+        required: true
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          description: Entrada inválida (`VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '409':
+          description: Conflito com o que já existe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Regra de negócio violada pela situação atual do item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/notificacoes/ler-todas/:
     post:
       operationId: notificacoes_ler_todas_create
@@ -17482,6 +17539,23 @@ components:
       - motivo_texto
       - por
       - texto
+    RegistroDoAparelhoPlataformaEnum:
+      enum:
+      - ANDROID
+      type: string
+      description: '* `ANDROID` - ANDROID'
+    RegistroDoAparelhoRequest:
+      type: object
+      properties:
+        token_de_push:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        plataforma:
+          $ref: '#/components/schemas/RegistroDoAparelhoPlataformaEnum'
+      required:
+      - plataforma
+      - token_de_push
     RegistroHistoricoMarca:
       type: object
       properties:

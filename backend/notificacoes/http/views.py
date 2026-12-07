@@ -7,12 +7,13 @@ import uuid
 from typing import Any
 
 from drf_spectacular.utils import extend_schema
-from rest_framework.exceptions import NotAuthenticated
+from rest_framework.exceptions import NotAuthenticated, PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from acesso import public as acesso
 from notificacoes.http.serializers import (
     ConsultaDaCaixaSerializer,
     ItemSerializer,
@@ -20,9 +21,10 @@ from notificacoes.http.serializers import (
     PaginaSerializer,
     PreferenciasEntradaSerializer,
     PreferenciasSerializer,
+    RegistroDoAparelhoSerializer,
     ResumoSerializer,
 )
-from notificacoes.services import consulta, preferencias
+from notificacoes.services import aparelhos, consulta, preferencias
 
 
 def _usuario_id(request: Request) -> uuid.UUID:
@@ -98,3 +100,32 @@ class PreferenciasView(APIView):
         dados = _validar(PreferenciasEntradaSerializer, request.data)
         atuais = preferencias.alterar(_usuario_id(request), **dados)
         return Response(PreferenciasSerializer(atuais).data)
+
+
+class AparelhosView(APIView):
+    """O app registra o aparelho de push da sessão do aplicativo em que está (RF-157; ADR-024).
+
+    Só a sessão do aplicativo registra: o aparelho é desativado quando ela acaba, e a sessão do site não teria
+    como desativá-lo. A resposta não devolve o token de push.
+    """
+
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(
+        summary="Registrar o aparelho para push",
+        description="Só com o token de acesso de uma sessão do aplicativo; a sessão do site recebe 403.",
+        request=RegistroDoAparelhoSerializer,
+        responses={204: None},
+    )
+    def post(self, request: Request) -> Response:
+        sessao_id = acesso.id_da_sessao_do_aplicativo(request.auth)
+        if sessao_id is None:
+            raise PermissionDenied("O aparelho só é registrado pela sessão do aplicativo.")
+        dados = _validar(RegistroDoAparelhoSerializer, request.data)
+        aparelhos.registrar(
+            usuario_id=_usuario_id(request),
+            sessao_id=sessao_id,
+            token_de_push=dados["token_de_push"],
+            plataforma=dados["plataforma"],
+        )
+        return Response(status=204)

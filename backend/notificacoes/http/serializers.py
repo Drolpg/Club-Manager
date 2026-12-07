@@ -4,6 +4,8 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_field, extend_schema_serializer
 from rest_framework import serializers
 
+from notificacoes.domain.push import TOKEN_MAXIMO, token_valido
+from notificacoes.models import Plataforma
 from notificacoes.services.consulta import LIMITE_MAXIMO, LIMITE_PADRAO
 
 
@@ -20,6 +22,17 @@ class _Booleano(serializers.Field[bool, bool, bool, Any]):
 
     def to_representation(self, value: bool) -> bool:
         return bool(value)
+
+
+class RegistroDoAparelhoSerializer(serializers.Serializer[Any]):
+    token_de_push = serializers.CharField(max_length=TOKEN_MAXIMO, trim_whitespace=False)
+    # Só o Android até a distribuição do iPhone (ADR-022).
+    plataforma = serializers.ChoiceField(choices=[Plataforma.ANDROID])
+
+    def validate_token_de_push(self, valor: str) -> str:
+        if not token_valido(valor):
+            raise serializers.ValidationError("Token de push fora do formato.")
+        return valor
 
 
 class ConsultaDaCaixaSerializer(serializers.Serializer[Any]):
