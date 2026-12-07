@@ -195,9 +195,9 @@ def test_ca08_sessao_vencida_desativa_o_aparelho_e_dispensa(diretor: Usuario) ->
     )
 
 
-@pytest.mark.parametrize("ca", ["CA-09", "CA-32"])
-def test_token_recusado_falha_o_envio_e_desativa_o_aparelho(diretor: Usuario, ca: str) -> None:
-    # CA-32: o token apagado no celular (saída sem rede) é recusado pelo provedor do mesmo jeito.
+@pytest.mark.parametrize("origem", ["token inválido", "token apagado no celular ao sair sem rede"])
+def test_token_recusado_falha_o_envio_e_desativa_o_aparelho(diretor: Usuario, origem: str) -> None:
+    # O provedor recusa do mesmo jeito o token inválido e o que o app apagou ao sair sem rede.
     aparelho = _aparelho(diretor)
     _notificar(PEDE_ACAO, diretor)
     ProvedorDePushFalso.reiniciar(TipoDeResultado.TOKEN_RECUSADO)
