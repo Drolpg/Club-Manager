@@ -104,14 +104,16 @@ class Notificacao(models.Model):
 
 
 class PreferenciaDeAlerta(models.Model):
-    """Como o usuário quer ser alertado. Nenhuma chave desliga o registro (RN 1, CA-19).
+    """Como o usuário quer ser alertado. Nenhuma chave desliga o registro (RN-009).
 
-    A linha é criada quando o usuário altera algo; sem linha, valem os padrões (os dois ligados).
+    A linha é criada quando o usuário altera algo; sem linha, valem os padrões (todos ligados). O `push`
+    desliga todo push, inclusive o do que pede ação; o e-mail do que pede ação continua (RF-159).
     """
 
     usuario_id = models.UUIDField(primary_key=True)
     aviso_na_tela = models.BooleanField(default=True)
     email_informativos = models.BooleanField(default=True)
+    push = models.BooleanField(default=True)
 
     def __str__(self) -> str:
         return f"Preferências de {self.usuario_id}"

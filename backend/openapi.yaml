@@ -16990,15 +16990,20 @@ components:
           type: boolean
         email_informativos:
           type: boolean
+        push:
+          type: boolean
       required:
       - aviso_na_tela
       - email_informativos
+      - push
     PreferenciasEntradaRequest:
       type: object
       properties:
         aviso_na_tela:
           type: boolean
         email_informativos:
+          type: boolean
+        push:
           type: boolean
     PresencaEntradaRequest:
       type: object

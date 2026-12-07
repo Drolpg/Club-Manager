@@ -69,8 +69,10 @@ class MarcadasSerializer(serializers.Serializer[Any]):
 class PreferenciasSerializer(serializers.Serializer[Any]):
     aviso_na_tela = serializers.BooleanField()
     email_informativos = serializers.BooleanField()
+    push = serializers.BooleanField()
 
 
 class PreferenciasEntradaSerializer(serializers.Serializer[Any]):
     aviso_na_tela = _Booleano(required=False)
     email_informativos = _Booleano(required=False)
+    push = _Booleano(required=False)

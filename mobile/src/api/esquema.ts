@@ -5021,10 +5021,12 @@ export interface components {
         Preferencias: {
             aviso_na_tela: boolean;
             email_informativos: boolean;
+            push: boolean;
         };
         PreferenciasEntradaRequest: {
             aviso_na_tela?: boolean;
             email_informativos?: boolean;
+            push?: boolean;
         };
         PresencaEntradaRequest: {
             resposta: components["schemas"]["RespostaEnum"];
