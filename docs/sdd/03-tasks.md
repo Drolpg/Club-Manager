@@ -35,7 +35,7 @@ do M12: o M12 vem depois do A10 e antes do A11.
 | Marco | Entregável | Requisitos | Status | Concluído em | Cartão |
 | --- | --- | --- | --- | --- | --- |
 | A1 Token do app | Sessão do aplicativo por senha e Google, encerramentos, rotas abertas do app, contrato exportável | RF-148 a RF-154, RN-028, RNF-17, RNF-18 | Concluído | 2026-12-04 | — |
-| A2 Fundação do app | `mobile/`, CI, cliente gerado do contrato, login, marca e tema, navegação | RF-162, RF-171, RNF-16, RNF-18 a RNF-21 | Pendente | | — |
+| A2 Fundação do app | `mobile/`, CI, cliente gerado do contrato, login, marca e tema, navegação | RF-162, RF-171, RNF-16, RNF-18 a RNF-21 | Concluído | 2026-12-07 | — |
 | A3 Notificações e push | Canais de envio, aparelho, push pelo FCM, preferência, caixa de entrada no app | RF-157 a RF-161, RN-029, RN-030 | Pendente | | — |
 | A4 Acesso pelo app | Convite, cadastro, verificação, recuperação, telefone | RF-155, RF-156 | Pendente | | — |
 | A5 Aprovações e cobranças | Solicitações e decisões; cobranças, pagamentos, recorrências, suspensões e entradas | RF-163, RF-164, RF-170 | Pendente | | — |
@@ -254,6 +254,7 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [x] Biblioteca gratuita de login do Google escolhida por teste de prova e registrada (adendo 1 da ADR-022)
 - [x] Build de desenvolvimento no emulador Android contra a API local
 - [x] Revisão de segurança
+- [x] Auditoria de coerência
 
 ### A3 — Notificações e push
 
