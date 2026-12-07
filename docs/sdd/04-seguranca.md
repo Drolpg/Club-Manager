@@ -1784,5 +1784,5 @@ git grep -nE 'BEGIN (RSA |)PRIVATE KEY|"private_key"|service_account' -- . ':!*.
 | Evidência | Onde |
 | --- | --- |
 | Verificação e auditoria de pacotes | `uv run poe verify` (`2963` testes, `95,04%`), `uv run ruff check --select S .` e `npm audit --audit-level=high` com saída 0; `uv run poe audit` com saída 1 só pelo `filelock` da seção 5 |
-| Sistema no ar | Registrado na verificação final da feature |
+| Sistema no ar | `docker compose up -d --build --wait` com o código desta feature, pelo proxy em `http://localhost:8080`: registro do aparelho pelo app 204 e pela sessão do site 403 `PERMISSION_DENIED`; `IOS` recusado com 400; o mesmo token registrado de novo desativa o registro anterior; a caixa traz `item_tipo` e `item_id`; sem `FCM_CONTA_DE_SERVICO`, os envios ficam dispensados como "provedor não configurado"; com o push desligado, "push desligado"; sair do app desativa o aparelho e apaga o token; a varredura roda no worker e registra só contagens; a subida com uma conta de serviço inválida para com a mensagem da configuração, sem repetir o conteúdo; o JSON da conta numa linha do `.env` chega inteiro pelo compose; nenhum token de acesso, token de push ou chave nos logs de `api`, `worker` e `web`; migrações `0002` e `0003` revertidas e reaplicadas |
 

@@ -89,7 +89,11 @@ referência entre módulos por ID, sem chave estrangeira.
   transação do caso de uso (`notificar`), com uma `chave` que identifica o fato e impede a duplicata. Módulos
   abaixo publicam um evento definido no próprio `public.py` (`kernel.events.publish`), tratado por `notificacoes`
   na mesma transação. Eventos de hoje: `CadastroConcluido`, `PapelDeAdminAlterado`, `ClassificacaoAlterada`,
-  `ConcessaoIndividualAlterada`. O e-mail só é enfileirado depois do commit.
+  `ConcessaoIndividualAlterada` e `SessaoDoAplicativoEncerrada` (desativa o aparelho de push da sessão). Cada
+  tipo declara também o título e o texto fixos do push (`TextoDoPush`), conferidos contra um catálogo por
+  teste. O e-mail e o push só são enfileirados depois do commit; o envio de cada canal trava a linha, e uma
+  varredura agendada a cada 15 minutos retoma o que a fila perdeu. O push sai pela port `ProvedorDePush` (FCM
+  HTTP v1), com a conta de serviço em `FCM_CONTA_DE_SERVICO`; sem ela, o push fica dispensado.
 - **Motor de aprovações.** O módulo dono de um tipo chama `aprovacoes.public.registrar_tipo(codigo, nome,
   permissao_de_aprovar, tem_valor, preparar, ao_mudar, permissao_de_enviar)`. `preparar` valida e normaliza o
   conteúdo; `ao_mudar` recebe cada mudança, na mesma transação. Só o módulo dono põe em execução e encerra.
@@ -283,5 +287,5 @@ retomar. Uma decisão em aberto que bloqueia trabalho fica na tabela da seção 
 | D-27 | O teste de contrato só confere as respostas que a suíte exercita, e os erros de cada rota são declarados por regra geral, podendo listar códigos que a rota nunca dá | Débito | A conferência valida as respostas dos testes de API contra o esquema, sem gerar casos novos | Um erro de tipo no app que o contrato não previu, ou uma rota nova sem teste de resposta | Aberto |
 | D-28 | Anonimização a pedido do modelo, da plataforma e do ID de instalação das sessões do aplicativo | Débito | Esses dados ficam com o histórico da conta, como os demais registros | M12, no item de LGPD que decide a anonimização a pedido | Aberto |
 | D-29 | O `npm audit` do app aponta 22 vulnerabilidades moderadas, todas em ferramentas de teste e de build (`jest`, `jest-expo`, `@react-native/jest-preset`, `expo` via `@expo/fingerprint`, e transitivas de `glob` e `minimatch`); nenhuma está no pacote que vai para o aparelho | Débito | O SDK do Expo fixa essas versões; corrigir à força quebraria o preset de testes | Uma vulnerabilidade alta ou crítica em dependência do app, a troca do SDK, ou a revisão de segurança do app (A10) | Aberto |
-| D-30 | Nenhum passo do CI compila o app nativo: um defeito de build (dependência nativa nova, caminho longo, CMake) só aparece na máquina de quem constrói | Débito | O build do Android no CI gasta minutos e exige o SDK; o CI do app roda lint, tipos, contrato, testes e auditoria | A primeira dependência nativa nova (A3, com o push) ou a distribuição (A11) | Aberto |
+| D-30 | Nenhum passo do CI compila o app nativo: um defeito de build (dependência nativa nova, caminho longo, CMake) só aparece na máquina de quem constrói | Débito | O build do Android no CI gasta minutos e exige o SDK; o CI do app roda lint, tipos, contrato, testes e auditoria | O A10 (decisão do dono no A3: o build nativo fica fora do CI até lá, e a evidência do A3 é o build de desenvolvimento local) | Aberto |
 | D-31 | As rotas tipadas do Expo Router não estão ligadas: um `href` com rota inexistente só falha em execução | Melhoria | Os tipos das rotas são gerados pelo servidor de desenvolvimento, que não roda no CI | O app passar de duas abas e ter rotas com parâmetros (A5 em diante) | Aberto |

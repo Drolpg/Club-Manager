@@ -257,7 +257,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-158 | O sistema envia push ao aparelho ativo do usuário para cada notificação registrada, conforme as preferências | Aprovado |
 | RF-159 | O usuário liga e desliga o push sem desligar o registro da notificação | Aprovado |
 | RF-160 | O usuário abre a caixa de entrada no app, com o indicador de não lidas, marca como lida e vai ao item relacionado | Aprovado |
-| RF-161 | O sistema desativa o aparelho quando a sessão do aplicativo dele é encerrada ou vence, ou quando o provedor recusa o token de push | Aprovado |
+| RF-161 | O sistema desativa o aparelho quando a sessão do aplicativo dele é encerrada ou vence, ou quando o provedor recusa o token de push | Implementado |
 
 ##### Aplicativo — paridade com o site (A2, A5 a A9)
 
@@ -359,7 +359,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | M10 | O que entra no dashboard básico, qual o período exibido e como se calcula o saldo acumulado? |
 | M12 | Qual provedor de e-mail, qual dimensionamento da instância e qual a base legal da LGPD? |
 | A1 | Qual o prazo sem uso da sessão do aplicativo e quantas sessões ativas um usuário pode ter? Resolvida: 30 dias sem uso, renovados no uso, e 5 sessões válidas por usuário, com a de último uso mais antigo encerrada no login seguinte |
-| A3 | O push de uma notificação que pede ação pode ser desligado? |
+| A3 | O push de uma notificação que pede ação pode ser desligado? Resolvida (spec aprovada em 2026-12-07): sim, a preferência `push` desliga todo push, inclusive o do que pede ação; o registro, a caixa e o e-mail do que pede ação continuam |
 | A11 | Qual o canal de distribuição do Android, e quando o iPhone entra? |
 
 ## 4. Contrato da API
@@ -495,8 +495,9 @@ convite) ou não.
 | Catálogo e concessões | `GET permissoes/catalogo/`; `GET`, `POST permissoes/concessoes/` (201 se criou, 200 se já existia); `POST permissoes/concessoes/{id}/revogar/` | Admin |
 | Classificação e permissões de um usuário | `GET permissoes/usuarios/{id}/`; `PUT permissoes/usuarios/{id}/classificacao/` (`cargo_id` nulo tira o cargo e os setores) | Admin |
 | Minhas permissões | `GET permissoes/minhas/` | Logado: só as próprias |
-| Caixa de notificações | `GET notificacoes/` (`?antes=<id da última recebida>&limite=20`, de 1 a 50), `GET notificacoes/resumo/` (`nao_lidas` e `mais_recente_id`), `POST notificacoes/{id}/ler/`, `POST notificacoes/ler-todas/` (`marcadas`) | Logado: só as próprias. A de outro usuário responde 404 `NOT_FOUND`, inclusive para o admin |
-| Preferências de alerta | `GET`, `PUT notificacoes/preferencias/` (`aviso_na_tela`, `email_informativos`; só as chaves enviadas mudam, e só `true` ou `false`) | Logado: só as próprias |
+| Caixa de notificações | `GET notificacoes/` (`?antes=<id da última recebida>&limite=20`, de 1 a 50), `GET notificacoes/resumo/` (`nao_lidas` e `mais_recente_id`), `POST notificacoes/{id}/ler/`, `POST notificacoes/ler-todas/` (`marcadas`). Cada item traz o tipo e o ID do item (`item_tipo`, `item_id`), para o app abrir a própria tela, e o `caminho` do site | Logado: só as próprias. A de outro usuário responde 404 `NOT_FOUND`, inclusive para o admin |
+| Preferências de alerta | `GET`, `PUT notificacoes/preferencias/` (`aviso_na_tela`, `email_informativos`, `push`; só as chaves enviadas mudam, e só `true` ou `false`; `push` desligado dispensa todo push) | Logado: só as próprias |
+| Aparelho de push | `POST notificacoes/aparelhos/` (`token_de_push`, `plataforma` `ANDROID`; 204, sem corpo): registra o aparelho da sessão do aplicativo atual para receber push | Só com o token de acesso de uma sessão do aplicativo; a sessão do site recebe 403 `PERMISSION_DENIED` |
 | Tipos de solicitação | `GET aprovacoes/tipos/` (`codigo`, `nome`, `tem_valor`) | Admin ou diretor ativo com cargo |
 | Solicitações | `GET aprovacoes/solicitacoes/` (`?tipo=`, `?situacao=`, `?minhas=1`, `?antes=<id>`, `?limite=` de 1 a 50); `GET aprovacoes/solicitacoes/{id}/` (versões, decisões, indicação e `acoes`); `GET …/{id}/historico/` | Admin ou diretor ativo com cargo |
 | Enviar | `POST aprovacoes/solicitacoes/` (`tipo`, `conteudo`, `aprovador_indicado_id`) | Quem lê gestão e, se o tipo pede, tem a permissão de enviar |
@@ -624,6 +625,13 @@ Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo re
 | `RF-153` | Implementado | `backend/acesso/tests/test_encerramento_pelo_sistema.py` |
 | `RF-154` | Implementado | `backend/acesso/tests/test_encerramento_pelo_sistema.py`, `backend/acesso/tests/test_dominio_sessao_do_aplicativo.py` |
 | `RF-155, RF-156` | Aprovado (API no A1; telas no A4) | `backend/acesso/tests/test_rotas_abertas_do_app.py` |
+| `RF-157` | Aprovado (API no A3; telas na feature do app) | `backend/notificacoes/tests/test_registro_do_aparelho.py`, `backend/acesso/tests/test_sessao_da_requisicao.py` |
+| `RF-158` | Aprovado (envio no servidor no A3; entrega real no aparelho na feature do app) | `backend/notificacoes/tests/test_envio_de_push.py`, `backend/notificacoes/tests/test_fcm.py`, `backend/notificacoes/tests/test_preferencia_de_push.py`, `backend/notificacoes/tests/test_varredura.py` |
+| `RF-159` | Aprovado (preferência na API no A3; tela no app) | `backend/notificacoes/tests/test_preferencia_de_push.py`, `backend/notificacoes/tests/test_rotas.py`; `frontend/src/preferenciasDeAlerta.test.tsx` |
+| `RF-160` | Aprovado (item na caixa no A3; telas do item do A5 ao A9) | `backend/notificacoes/tests/test_destino_na_caixa.py` |
+| `RF-161` | Implementado | `backend/notificacoes/tests/test_desativacao_do_aparelho.py`, `backend/tests/test_push_ao_encerrar_sessoes.py`, `backend/notificacoes/tests/test_envio_de_push.py` |
+| `RN-029` | Implementado no servidor | `backend/notificacoes/tests/test_registro_do_aparelho.py`, `backend/notificacoes/tests/test_modelos_de_push.py`, `backend/tests/test_push_ao_encerrar_sessoes.py` |
+| `RN-030` | Implementado | `backend/notificacoes/tests/test_catalogo_do_push.py`, `backend/notificacoes/tests/test_envio_de_push.py`, `backend/notificacoes/tests/test_fcm.py` |
 | `RN-028` | Implementado | `backend/acesso/tests/test_encerramento_pelo_sistema.py`, `backend/acesso/tests/test_instalacao_e_limite.py`; no app, o fim da sessão em qualquer 401: `mobile/src/sessao/sessao.test.tsx` |
 | `RNF-17` | Implementado | `backend/acesso/tests/test_auditoria_e_evento_da_sessao_do_aplicativo.py`, `backend/acesso/tests/test_login_do_app.py`, `backend/acesso/tests/test_rotas_abertas_do_app.py`; aparelho: `mobile/src/sessao/armazenamento.test.ts`, `mobile/src/sessao/sessao.test.tsx`, `mobile/src/telas/seguranca.test.tsx`, `mobile/app.config.test.ts` |
 | `RNF-18` | Implementado | `backend/tests/test_comando_do_contrato.py`, `backend/tests/test_contrato_da_api.py`; o `contrato-check` do `verify` do backend e do app; `mobile/scripts/contrato.test.js` |
