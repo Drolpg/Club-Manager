@@ -12,6 +12,7 @@ from acesso import public as acesso
 from kernel import events
 from notificacoes import tipos
 from notificacoes.services import envio
+from notificacoes.tipos import TextoDoPush
 from permissoes import public as permissoes
 
 CADASTRO_CONCLUIDO = "acesso.cadastro_concluido"
@@ -22,6 +23,16 @@ CONCESSAO_INDIVIDUAL_ALTERADA = "permissoes.concessao_individual_alterada"
 # O texto da notificação cabe em 500 caracteres; o nome do usuário (até 120) é a única parte variável longa.
 _NOME_MAXIMO = 200
 
+# O título e o texto do push de cada tipo: fixos, sem valor, nome ou dado pessoal (RN-030).
+TEXTOS_DO_PUSH: dict[str, TextoDoPush] = {
+    CADASTRO_CONCLUIDO: TextoDoPush(
+        "Cadastro para classificar", "Um novo cadastro aguarda a sua classificação."
+    ),
+    PAPEL_DE_ADMIN_ALTERADO: TextoDoPush("Papel de administrador", "Seu papel de administrador mudou."),
+    CLASSIFICACAO_ALTERADA: TextoDoPush("Classificação alterada", "Seu cargo ou seus setores mudaram."),
+    CONCESSAO_INDIVIDUAL_ALTERADA: TextoDoPush("Permissões alteradas", "Suas permissões mudaram."),
+}
+
 
 def registrar() -> None:
     """Declara os tipos e registra os tratadores. Pode rodar mais de uma vez sem duplicar nada."""
@@ -29,21 +40,25 @@ def registrar() -> None:
         CADASTRO_CONCLUIDO,
         pede_acao=True,
         descricao="Um diretor concluiu o cadastro e aguarda a classificação pelo admin.",
+        push=TEXTOS_DO_PUSH[CADASTRO_CONCLUIDO],
     )
     tipos.registrar_tipo(
         CLASSIFICACAO_ALTERADA,
         pede_acao=False,
         descricao="O diretor foi classificado, reclassificado ou ficou sem cargo.",
+        push=TEXTOS_DO_PUSH[CLASSIFICACAO_ALTERADA],
     )
     tipos.registrar_tipo(
         PAPEL_DE_ADMIN_ALTERADO,
         pede_acao=False,
         descricao="O usuário ganhou ou perdeu o papel de admin.",
+        push=TEXTOS_DO_PUSH[PAPEL_DE_ADMIN_ALTERADO],
     )
     tipos.registrar_tipo(
         CONCESSAO_INDIVIDUAL_ALTERADA,
         pede_acao=False,
         descricao="O usuário ganhou ou perdeu uma permissão concedida a ele.",
+        push=TEXTOS_DO_PUSH[CONCESSAO_INDIVIDUAL_ALTERADA],
     )
     events.subscribe(acesso.CadastroConcluido, ao_concluir_o_cadastro)
     events.subscribe(permissoes.ClassificacaoAlterada, ao_alterar_a_classificacao)

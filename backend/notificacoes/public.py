@@ -5,7 +5,8 @@
 
 - `notificar(...)`: registra a notificação para cada destinatário ativo e agenda o e-mail depois do commit.
   Chame dentro da transação do caso de uso; a `chave` identifica o fato e impede a duplicata.
-- `registrar_tipo(...)`: cada módulo declara os seus tipos de notificação ao iniciar.
+- `registrar_tipo(...)`: cada módulo declara os seus tipos de notificação ao iniciar, com o `TextoDoPush`: o
+  título e o texto fixos que aparecem no celular, sem valor, nome ou dado pessoal (RN-030).
 - `resumo_da_caixa(usuario_id)`: só a quantidade de não lidas, para o perfil. Só leitura; quem pode ver é de
   quem chama.
 """
@@ -15,9 +16,9 @@ from dataclasses import dataclass
 
 from notificacoes.services import consulta
 from notificacoes.services.envio import notificar
-from notificacoes.tipos import registrar_tipo
+from notificacoes.tipos import TextoDoPush, registrar_tipo
 
-__all__ = ("ResumoDaCaixa", "notificar", "registrar_tipo", "resumo_da_caixa")
+__all__ = ("ResumoDaCaixa", "TextoDoPush", "notificar", "registrar_tipo", "resumo_da_caixa")
 
 
 @dataclass(frozen=True)
