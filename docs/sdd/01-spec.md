@@ -263,7 +263,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 
 | ID | Requisito | Status |
 | --- | --- | --- |
-| RF-162 | O app aplica a marca e os temas entregues pela API | Aprovado |
+| RF-162 | O app aplica a marca e os temas entregues pela API | Implementado |
 | RF-163 | O usuário faz pelo app o que o site permite nas aprovações | Aprovado |
 | RF-164 | O usuário faz pelo app o que o site permite em cobranças, pagamentos, recorrências, suspensões e entradas | Aprovado |
 | RF-165 | O usuário faz pelo app o que o site permite nas saídas e na prestação de contas | Aprovado |
@@ -616,15 +616,22 @@ Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo re
 | Requisito | Status | Testes que o cobrem |
 | --- | --- | --- |
 | `RNF-15` | Implementado | `backend/marca/tests/test_dominio_cores.py` (contraste WCAG AA nos três temas e em paletas extremas para `--marca-texto-destaque`, `--texto-sobre-erro`, `--borda-campo`, `--ok`, `--aviso` e `--erro`); `frontend/src/ui.test.tsx`, `frontend/src/moldura.test.tsx`, `frontend/src/notificacoes.test.tsx`, `frontend/src/App.test.tsx`, `frontend/src/dashboard.test.tsx`, `frontend/src/aprovacoes.test.tsx`, `frontend/src/financeiro.test.tsx`, `frontend/src/saidas.test.tsx`, `frontend/src/eventos.test.tsx`, `frontend/src/feed.test.tsx`, `frontend/src/permissoes.test.tsx` e `frontend/src/marcaAdmin.test.tsx` |
-| `RF-148` | Implementado | `backend/acesso/tests/test_login_do_app.py`, `backend/acesso/tests/test_autenticacao_por_token.py`, `backend/acesso/tests/test_dominio_sessao_do_aplicativo.py` |
-| `RF-149` | Implementado | `backend/acesso/tests/test_login_do_app.py` |
-| `RF-150` | Implementado | `backend/acesso/tests/test_encerrar_sessoes_do_aplicativo.py`, `backend/acesso/tests/test_rotas_abertas_do_app.py` |
+| `RF-148` | Implementado | `backend/acesso/tests/test_login_do_app.py`, `backend/acesso/tests/test_autenticacao_por_token.py`, `backend/acesso/tests/test_dominio_sessao_do_aplicativo.py`; app: `mobile/src/telas/entrada.test.tsx`, `mobile/src/sessao/sessao.test.tsx` |
+| `RF-149` | Implementado | `backend/acesso/tests/test_login_do_app.py`; app: `mobile/src/telas/entrada.test.tsx`, `mobile/src/sessao/sessao.test.tsx`, `mobile/src/sessao/google.test.ts` |
+| `RF-150` | Implementado | `backend/acesso/tests/test_encerrar_sessoes_do_aplicativo.py`, `backend/acesso/tests/test_rotas_abertas_do_app.py`; app: `mobile/src/telas/mais.test.tsx`, `mobile/src/sessao/sessao.test.tsx` |
 | `RF-151` | Implementado | `backend/acesso/tests/test_encerrar_sessoes_do_aplicativo.py`; `frontend/src/acessoPeloApp.test.tsx` (rótulos do histórico) |
 | `RF-152` | Implementado | `backend/acesso/tests/test_encerrar_sessoes_do_aplicativo.py` |
 | `RF-153` | Implementado | `backend/acesso/tests/test_encerramento_pelo_sistema.py` |
 | `RF-154` | Implementado | `backend/acesso/tests/test_encerramento_pelo_sistema.py`, `backend/acesso/tests/test_dominio_sessao_do_aplicativo.py` |
 | `RF-155, RF-156` | Aprovado (API no A1; telas no A4) | `backend/acesso/tests/test_rotas_abertas_do_app.py` |
-| `RN-028` | Implementado | `backend/acesso/tests/test_encerramento_pelo_sistema.py`, `backend/acesso/tests/test_instalacao_e_limite.py` |
-| `RNF-17` | Implementado no servidor (o aparelho no A2) | `backend/acesso/tests/test_auditoria_e_evento_da_sessao_do_aplicativo.py`, `backend/acesso/tests/test_login_do_app.py`, `backend/acesso/tests/test_rotas_abertas_do_app.py` |
-| `RNF-18` | Implementado no backend (os tipos do app no A2) | `backend/tests/test_comando_do_contrato.py`, `backend/tests/test_contrato_da_api.py`; o `contrato-check` do `verify` |
+| `RN-028` | Implementado | `backend/acesso/tests/test_encerramento_pelo_sistema.py`, `backend/acesso/tests/test_instalacao_e_limite.py`; no app, o fim da sessão em qualquer 401: `mobile/src/sessao/sessao.test.tsx` |
+| `RNF-17` | Implementado | `backend/acesso/tests/test_auditoria_e_evento_da_sessao_do_aplicativo.py`, `backend/acesso/tests/test_login_do_app.py`, `backend/acesso/tests/test_rotas_abertas_do_app.py`; aparelho: `mobile/src/sessao/armazenamento.test.ts`, `mobile/src/sessao/sessao.test.tsx`, `mobile/src/telas/seguranca.test.tsx`, `mobile/app.config.test.ts` |
+| `RNF-18` | Implementado | `backend/tests/test_comando_do_contrato.py`, `backend/tests/test_contrato_da_api.py`; o `contrato-check` do `verify` do backend e do app; `mobile/scripts/contrato.test.js` |
+| `RF-162` | Implementado | `mobile/src/marca/tema.test.ts`, `mobile/src/marca/marca.test.tsx`, `mobile/src/ui/ui.test.tsx` |
+| `RF-171` | Aprovado (base no A2; telas do A5 ao A9) | `mobile/src/telas/semConexao.test.tsx`, `mobile/src/sessao/sessao.test.tsx` |
+| `RNF-16` | Implementado no A2 (vale para todo marco do app) | `mobile/src/telas/codigo.test.js` (nenhuma tela decide por cargo, papel de admin ou código de permissão), `mobile/src/telas/navegacao.test.tsx` |
+| `RNF-19` | Implementado no A2 (ponta a ponta no A10) | `npm run verify` em `mobile/` (lint, tipos, contrato, testes com cobertura mínima de 80%) |
+| `RNF-20` | Implementado no A2 (distribuição no A11) | `.github/workflows/mobile.yml` com filtro de caminho, nos runners gratuitos; nenhuma conta paga |
+| `RNF-21` | Implementado | `mobile/src/ui/ui.test.tsx` (alvos de 44 e rótulos), `mobile/src/marca/marca.test.tsx`, `mobile/app.config.test.ts` (fontes embutidas) |
+| `RNF-22` | Aprovado (trava no A2; release no A11) | `mobile/src/config/configuracao.test.ts`, `mobile/src/telas/raiz.test.tsx` |
 | `RNF-01` | Implementado | `backend/tests/conferencia_do_contrato.py` (o teste de contrato, em toda a suíte do backend), `backend/tests/test_conferencia_do_contrato.py` |

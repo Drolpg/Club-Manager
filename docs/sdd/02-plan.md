@@ -111,7 +111,11 @@ referência entre módulos por ID, sem chave estrangeira.
 │   ├── tests/                Testes da base técnica e de arquitetura
 │   └── scripts/              Utilitários de desenvolvimento
 ├── frontend/src/             api/ (cliente, sem regra), paginas/ (telas), test/
-├── mobile/                   Aplicativo (Expo): telas, dados, cliente gerado do contrato; sem regra
+├── mobile/                   Aplicativo (Expo); sem regra de negócio
+│   ├── app.config.ts         Nome e pacote neutros, retrato, backup desligado, permissões, plugins
+│   ├── plugins/              Plugin que aponta o CMake do SDK (variável ANDROID_CMAKE_DIR)
+│   ├── scripts/contrato.mjs  Gera os tipos de backend/openapi.yaml; --conferir falha se divergirem
+│   └── src/                  app/ (rotas), api/ (cliente gerado), sessao/, marca/, rede/, ui/, textos.ts
 └── docs/sdd/                 Esta documentação
 ```
 
@@ -147,7 +151,7 @@ dependência (as fronteiras trocam por configuração do Django).
 | E-mail | SMTP por `EMAIL_URL`; sem ela, sai no log; em desenvolvimento, Mailpit |
 | Qualidade do backend | Ruff (com regras `S`), mypy estrito, pytest, pytest-django, pytest-cov, import-linter, pip-audit |
 | Site | React 19, React Router 8, Vite 8, TypeScript 7, Vitest, Testing Library, oxlint, Caddy 2 |
-| Aplicativo | Expo (React Native, TypeScript), Expo Router, TanStack Query (cache só em memória), tipos gerados do contrato com `openapi-typescript`, Jest e Testing Library de React Native, oxlint, Maestro no emulador Android |
+| Aplicativo | Expo SDK 58 (React Native 0.88.1, React 19.3.0), TypeScript 6.0.3, Expo Router, TanStack Query (cache só em memória), tipos gerados do contrato com `openapi-typescript` e chamadas tipadas com `openapi-fetch`, armazenamento seguro do Expo, login do Google com `@react-native-google-signin/google-signin` (versão gratuita), Jest e Testing Library de React Native, oxlint; Maestro no emulador Android (A10). Documentação da versão fixada: <https://docs.expo.dev/versions/v58.0.0/> e <https://reactnative.dev/docs/0.88/>; trocar o SDK é decisão do dono |
 | Push | FCM HTTP v1 pelo `google-auth`, atrás da port `ProvedorDePush` (fake nos testes) |
 | CI | GitHub Actions, um workflow por pasta |
 
@@ -160,6 +164,7 @@ Comandos do dia a dia:
 | Verificação completa do backend | `uv run poe verify` (em `backend/`) |
 | Verificação completa do site | `npm run verify` (em `frontend/`) |
 | Verificação completa do aplicativo | `npm run verify` (em `mobile/`) |
+| Regerar os tipos do aplicativo depois de mudar o contrato | `npm run contrato` (em `mobile/`) |
 
 ## 4. Decisões
 
@@ -204,19 +209,22 @@ Só o dono do projeto muda um status para aceito ou resolvido.
 | Arquitetura | Fronteiras de módulo, `domain` sem framework, `public.py` obrigatório, migrações pendentes | `backend/tests/`, `poe imports`, `poe migrations-check` |
 | Tarefas agendadas | Cada tarefa roda duas vezes e não duplica efeito; nos testes, rodam na hora, sem worker | `<modulo>/tests/` |
 | Site | Vitest e Testing Library, com a API simulada; nenhum teste de regra de negócio | `frontend/src/**/*.test.tsx` |
+| Aplicativo | Jest com o preset do Expo e Testing Library de React Native; fronteiras falsas só no armazenamento seguro, no Google, na rede e na API; nenhum teste de regra de negócio | `mobile/src/**/*.test.ts(x)` |
 | Fluxos críticos | Aprovação, validação, permissões e recorrência com teste de ponta a ponta (RNF-14), a consolidar no M12 | CI |
 | Sistema no ar | Subir os contêineres e percorrer o fluxo antes de fechar um marco; o CI não faz isso | Manual, com evidência |
 
-Regras: banco real nos testes de integração; fakes só em fronteiras reais (e-mail, armazenamento, Google); sem rede
-real em testes unitários; hash de senha de custo mínimo nos testes. Cobertura mínima de 80%, com ramos, no backend
-e no site.
+Regras: banco real nos testes de integração; fakes só em fronteiras reais (e-mail, armazenamento, Google); sem
+rede real em testes unitários; hash de senha de custo mínimo nos testes. Cobertura mínima de 80%, com ramos,
+no backend, no site e no aplicativo.
 
 Verificação completa, a mesma na máquina e no CI:
 
 - backend: formato, lint, tipos, fronteiras de módulo, migrações pendentes, testes com cobertura e `pip-audit`;
 - site: lint, tipos, testes com cobertura, build e `npm audit --audit-level=high`.
+- aplicativo: lint, tipos, conferência dos tipos do contrato e testes com cobertura; no CI, também a
+  compatibilidade com o SDK do Expo e `npm audit --audit-level=high`.
 
-Os dois conjuntos não rodam ao mesmo tempo na mesma máquina: os testes do site ficam instáveis. No Windows, os
+Os conjuntos não rodam ao mesmo tempo na mesma máquina: os testes do site ficam instáveis. No Windows, os
 comandos do site rodam num terminal aberto em `C:\…` com a letra maiúscula, e o banco e o Redis de desenvolvimento
 são acessados por `127.0.0.1`, porque `localhost` tenta IPv6 primeiro.
 
@@ -236,6 +244,8 @@ são acessados por `127.0.0.1`, porque `localhost` tenta IPv6 primeiro.
 | 10 | Em desenvolvimento, os links dos e-mails saem quebrados no log | Mitigado: Mailpit no compose de desenvolvimento |
 | 11 | Cancelar um evento ao mesmo tempo em que alguém decide a solicitação dele dá impasse de bloqueio no PostgreSQL | Aceito (M8): o banco desfaz uma das duas, o estado final continua coerente (teste com duas transações) e quem perdeu recebe `INTERNAL_ERROR` e tenta de novo; vazão de poucos eventos por mês |
 | 12 | O recurso do orçamento pode ser enviado antes de o evento ser publicado (ordem livre entre as aprovações) | Aceito (M8): se o evento for recusado ou cancelado, a saída segue a prestação de contas, e quem liquida é avisado |
+| 13 | A biblioteca gratuita de login do Google do app usa o SDK legado do Google no Android, marcado como obsoleto | Aceito (A2): gatilho de troca na ADR-022; alternativa, um módulo próprio sobre o Credential Manager |
+| 14 | O build nativo do app no Windows esbarra no limite de 260 caracteres de caminho do ninja do CMake padrão | Mitigado (A2): o plugin do app aponta um CMake mais novo do SDK pela variável `ANDROID_CMAKE_DIR` (passo a passo no README) |
 
 ## 7. Débitos e melhorias futuras
 

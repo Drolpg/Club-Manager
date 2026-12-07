@@ -29,6 +29,31 @@ lista as opções; os arquivos precisam estar dentro do contêiner, por exemplo 
 Para rodar só os testes, suba o banco e o Redis com `docker compose up -d db redis` e use `127.0.0.1` (e não
 `localhost`) para acessá-los no Windows.
 
+### O aplicativo (Android)
+
+Precisa do Android Studio com o SDK (Platform-Tools, Build-Tools, Emulator, NDK, a plataforma Android mais
+recente e um CMake 3.31 ou mais novo), de um emulador com Google Play ou de um celular com a depuração USB
+ligada, e do sistema no ar (`docker compose up --build`). No Windows, ligue os caminhos longos e defina
+`ANDROID_HOME` e `ANDROID_CMAKE_DIR` (a pasta do CMake novo, dentro do SDK): o ninja do CMake padrão do
+Android não aceita caminhos acima de 260 caracteres.
+
+```text
+cd mobile
+npm ci
+adb reverse tcp:8000 tcp:8000
+npm run android
+```
+
+`npm run android` gera o projeto nativo a partir do `app.config.ts`, compila o build de desenvolvimento e o
+instala no aparelho. O app fala com a API em `http://localhost:8000` (publicada só na máquina pelo
+`compose.override.yaml`); o `adb reverse` leva essa porta do aparelho para a máquina, a cada conexão. Para um
+celular pela Wi-Fi, use `EXPO_PUBLIC_API_URL=http://<IP da máquina>:8000` e acrescente o IP a
+`DJANGO_ALLOWED_HOSTS` no `.env`. Fora do build de desenvolvimento, o app só aceita `https://`.
+
+O login com o Google no app precisa, no Google Cloud, de um cliente OAuth do tipo Android com o pacote
+`app.clubmanager` e a impressão SHA-1 da chave que assina o build, no mesmo projeto do `GOOGLE_CLIENT_ID`. A
+chave de debug é pública: esse cliente fica só num projeto de desenvolvimento.
+
 ## Como testar
 
 ```text
@@ -38,20 +63,27 @@ uv run poe verify
 cd ../frontend
 npm install
 npm run verify
+
+cd ../mobile
+npm ci
+npm run verify
 ```
 
-Cada `verify` roda formato, lint, tipos, testes com cobertura e verificação de vulnerabilidades. O CI roda os mesmos
-dois comandos. Não rode os dois ao mesmo tempo.
+Cada `verify` roda lint, tipos e testes com cobertura (o do backend também o formato e as vulnerabilidades; o
+do site, o build; o do app, a conferência dos tipos do contrato). O CI roda os mesmos comandos. Não rode dois
+ao mesmo tempo.
 
 O `verify` do backend também confere o contrato da API, `backend/openapi.yaml`: mudou uma rota, rode `uv run
 poe contrato` em `backend/` e inclua o arquivo no commit. Os testes do backend conferem cada resposta da API
-contra esse contrato.
+contra esse contrato. O app gera os tipos dele a partir do mesmo arquivo: depois, rode `npm run contrato` em
+`mobile/` e inclua `mobile/src/api/esquema.ts` no commit.
 
 ## Como o sistema roda
 
 ```mermaid
 flowchart LR
   user(["Diretores e admin"])
+  mobile["Aplicativo<br/>Expo, Android"]
   subgraph app["Uma instância"]
     web["web<br/>Caddy + site React"]
     api["api<br/>Django + DRF"]
@@ -60,6 +92,8 @@ flowchart LR
     redis[("Redis, só fila")]
   end
   user --> web
+  user --> mobile
+  mobile -->|"/api"| api
   web -->|"/api"| api
   api --> db
   api --> redis
@@ -67,7 +101,7 @@ flowchart LR
   worker --> db
 ```
 
-Toda regra de negócio, permissão e auditoria fica na API. O site só chama e mostra.
+Toda regra de negócio, permissão e auditoria fica na API. O site e o aplicativo só chamam e mostram.
 
 ## Como o código é dividido
 
