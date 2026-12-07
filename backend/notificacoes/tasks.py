@@ -68,3 +68,10 @@ def enviar_push(envio_id: str) -> None:
     from notificacoes.services import push
 
     push.enviar(uuid.UUID(envio_id))
+
+
+@shared_task(name="notificacoes.varrer_envios_pendentes")
+def varrer_envios_pendentes() -> None:
+    from notificacoes.services import varredura
+
+    varredura.varrer()
