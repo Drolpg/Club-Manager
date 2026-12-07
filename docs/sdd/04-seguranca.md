@@ -441,8 +441,8 @@ STRIDE da seção 1 cobre as ameaças; abaixo, o que a implementação conferiu.
 | Tráfego sem TLS | Só o manifesto de debug libera HTTP; o manifesto mesclado da release não tem `usesCleartextTraffic` nem `networkSecurityConfig`; fora do pacote de desenvolvimento, `http://` leva a "Configuração inválida" sem nenhuma requisição | Implementada (A2) / release real no A11 | `src/config/configuracao.test.ts`, `src/telas/raiz.test.tsx` |
 | Permissões além do necessário | A release pede só `INTERNET`, `ACCESS_NETWORK_STATE` e `ACCESS_WIFI_STATE` (detecção de rede); armazenamento externo, sobreposição de tela, vibração e biometria bloqueados no `app.config.ts`; nenhuma de localização ou contas | Implementada (A2) | `app.config.test.ts`, manifesto mesclado da release |
 | Imagem carregada de outro servidor | Escudo só por URL relativa à API; absoluta ou de outro esquema vale o escudo padrão | Implementada (A2) | `src/marca/marca.test.tsx` |
-| Chave de debug pública e o login do Google | Cliente OAuth Android da chave de debug só no projeto Google de desenvolvimento; produção com outro client id web e a chave de release | Aceita (resposta Q11 da funcional) / produção no A11 | Técnica da fundação do app, "Cliente OAuth Android e a chave de debug" |
-| Biblioteca do Google sobre o SDK legado do Google | Gatilho de troca na ADR-022; alternativa: módulo próprio sobre o Credential Manager | Aceita (resposta Q3 da funcional) | ADR-022, adendo 1 |
+| Chave de debug pública e o login do Google | Cliente OAuth Android da chave de debug só no projeto Google de desenvolvimento; produção com outro client id web e a chave de release | Aceita por decisão do dono: cliente da chave de debug só no projeto de desenvolvimento / produção no A11 | README, "O aplicativo (Android)"; tarefa do A11 no `03-tasks.md` |
+| Biblioteca do Google sobre o SDK legado do Google | Gatilho de troca na ADR-022; alternativa: módulo próprio sobre o Credential Manager | Aceita: biblioteca gratuita, com o gatilho de troca da ADR-022 | ADR-022, adendo 1 |
 | Arquivo de chave ou do Google no repositório público | `mobile/.gitignore` com `google-services.json`, `GoogleService-Info.plist`, `*.keystore`, `*.jks` e `.env*`; nenhum client id nem segredo no código | Implementada (A2) | `git check-ignore`, busca no repositório |
 
 ## 2. Avaliação de LGPD
@@ -1650,12 +1650,12 @@ cd android
 
 | Controle ou lacuna | Resultado / Situação | Evidência |
 | --- | --- | --- |
-| Limpeza do cache na saída com resposta em voo | Achado na revisão da técnica: a limpeza total apagaria a marca pública e uma resposta em voo repovoaria o cache. Tratado com cancelamento antes da remoção por predicado e o descarte de resposta de outro token | `src/sessao/sessao.test.tsx` |
-| Senha nas `variables` do cache de mutações | Achado na revisão da técnica. Tratado com o login fora do cache de mutações | `src/sessao/sessao.test.tsx` |
-| Leitura de abertura e saída pausadas sem rede | Achado na revisão da técnica. Tratado: a leitura de abertura não pausa sem rede, e a saída chama a API direto | `src/sessao/sessao.test.tsx`, `src/telas/semConexao.test.tsx` |
+| Limpeza do cache na saída com resposta em voo | A limpeza total apagaria a marca pública, e uma resposta em voo repovoaria o cache. Tratado com cancelamento antes da remoção por predicado e o descarte de resposta de outro token | `src/sessao/sessao.test.tsx` |
+| Senha nas `variables` do cache de mutações | Tratado com o login fora do cache de mutações | `src/sessao/sessao.test.tsx` |
+| Leitura de abertura e saída pausadas sem rede | Tratado: a leitura de abertura não pausa sem rede, e a saída chama a API direto | `src/sessao/sessao.test.tsx`, `src/telas/semConexao.test.tsx` |
 | Permissões do modelo nativo | Seis permissões sem uso bloqueadas; a release pede só três, de rede | `app.config.test.ts`, manifesto mesclado da release |
 | Pacote de desenvolvimento pede "dispositivos próximos" | O cliente de desenvolvimento do Expo declara rede local e multicast só na variante de debug; não chega à release | Manifesto mesclado da release |
-| Chave de debug pública | Aceita só no projeto Google de desenvolvimento; a produção é do A11 | Técnica, resposta Q11 |
+| Chave de debug pública | Aceita por decisão do dono, só no projeto Google de desenvolvimento; a produção é do A11 | Tarefa do A11 no `03-tasks.md` |
 | Release real só com HTTPS, captura de tela nas telas financeiras, biometria para abrir o app | Fora deste marco | A10, A11 |
 
 ### 6. Evidências
