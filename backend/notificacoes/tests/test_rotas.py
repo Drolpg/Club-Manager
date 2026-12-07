@@ -18,7 +18,18 @@ from tests.apoio import Usuario, cliente_de, criar_diretor
 pytestmark = pytest.mark.django_db
 
 BASE = "/api/v1/notificacoes/"
-CAMPOS_DO_ITEM = {"id", "tipo", "pede_acao", "titulo", "texto", "caminho", "criada_em", "lida_em"}
+CAMPOS_DO_ITEM = {
+    "id",
+    "tipo",
+    "pede_acao",
+    "titulo",
+    "texto",
+    "item_tipo",
+    "item_id",
+    "caminho",
+    "criada_em",
+    "lida_em",
+}
 
 
 def _criar(usuario: Usuario, chave: str, tipo: str, titulo: str = "Título") -> Notificacao:

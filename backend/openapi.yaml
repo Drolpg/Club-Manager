@@ -15873,6 +15873,11 @@ components:
           type: string
         texto:
           type: string
+        item_tipo:
+          type: string
+        item_id:
+          type: string
+          format: uuid
         caminho:
           type: string
         criada_em:
@@ -15887,6 +15892,8 @@ components:
       - caminho
       - criada_em
       - id
+      - item_id
+      - item_tipo
       - lida_em
       - pede_acao
       - texto

@@ -46,6 +46,8 @@ class ItemSerializer(serializers.Serializer[Any]):
     pede_acao = serializers.BooleanField()
     titulo = serializers.CharField()
     texto = serializers.CharField()
+    item_tipo = serializers.CharField()
+    item_id = serializers.UUIDField()
     caminho = serializers.CharField()
     criada_em = serializers.DateTimeField()
     lida_em = serializers.DateTimeField(allow_null=True)

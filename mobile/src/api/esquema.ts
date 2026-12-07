@@ -4591,6 +4591,9 @@ export interface components {
             pede_acao: boolean;
             titulo: string;
             texto: string;
+            item_tipo: string;
+            /** Format: uuid */
+            item_id: string;
             caminho: string;
             /** Format: date-time */
             criada_em: string;
