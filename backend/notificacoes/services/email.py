@@ -9,6 +9,8 @@ import uuid
 
 from django.conf import settings
 from django.core.mail import send_mail
+from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 
 from acesso import public as acesso
@@ -21,13 +23,8 @@ def _corpo(notificacao: Notificacao) -> str:
     return f"{notificacao.texto}\n\n{settings.SITE_URL}{notificacao.caminho}"
 
 
-def enviar(notificacao_id: uuid.UUID) -> None:
-    """Envia o e-mail de uma notificação pendente. Idempotente: só a situação `PENDENTE` é enviada.
-
-    Toda chamada que chega ao envio conta uma tentativa. Se o servidor falhar, a exceção sobe para a tarefa
-    tentar de novo; a tentativa já fica gravada.
-    """
-    notificacao = Notificacao.objects.filter(pk=notificacao_id).first()
+def _enviar_travado(notificacao_id: uuid.UUID) -> None:
+    notificacao = Notificacao.objects.select_for_update().filter(pk=notificacao_id).first()
     if notificacao is None or notificacao.email_situacao != SituacaoDoEmail.PENDENTE:
         return
     notificacao.email_tentativas += 1
@@ -37,26 +34,43 @@ def enviar(notificacao_id: uuid.UUID) -> None:
         notificacao.email_situacao = SituacaoDoEmail.DISPENSADO
         notificacao.save(update_fields=["email_situacao", "email_tentativas"])
         return
-    try:
-        send_mail(
-            subject=notificacao.titulo,
-            message=_corpo(notificacao),
-            from_email=None,
-            recipient_list=[destinatario.email],
-        )
-    except Exception as erro:
-        notificacao.save(update_fields=["email_tentativas"])
-        # Só o ID e o tipo do erro: a mensagem do servidor pode trazer o endereço do destinatário.
-        logger.warning(
-            "Falha ao enviar o e-mail da notificação %s (tentativa %d): %s",
-            notificacao.id,
-            notificacao.email_tentativas,
-            type(erro).__name__,
-        )
-        raise
+    send_mail(
+        subject=notificacao.titulo,
+        message=_corpo(notificacao),
+        from_email=None,
+        recipient_list=[destinatario.email],
+    )
     notificacao.email_situacao = SituacaoDoEmail.ENVIADO
     notificacao.email_enviado_em = timezone.now()
     notificacao.save(update_fields=["email_situacao", "email_enviado_em", "email_tentativas"])
+
+
+def enviar(notificacao_id: uuid.UUID) -> None:
+    """Envia o e-mail de uma notificação pendente. Idempotente: só a situação `PENDENTE` é enviada.
+
+    A linha fica travada durante o envio: uma segunda execução (a varredura junto com a tarefa) espera e
+    encontra a situação já gravada. Toda chamada que chega ao envio conta uma tentativa. Se o servidor falhar,
+    a transação é desfeita, a tentativa é gravada numa atualização própria e a exceção sobe para a tarefa
+    tentar de novo.
+    """
+    try:
+        with transaction.atomic():
+            _enviar_travado(notificacao_id)
+    except Exception as erro:
+        Notificacao.objects.filter(pk=notificacao_id, email_situacao=SituacaoDoEmail.PENDENTE).update(
+            email_tentativas=F("email_tentativas") + 1
+        )
+        tentativas = (
+            Notificacao.objects.filter(pk=notificacao_id).values_list("email_tentativas", flat=True).first()
+        )
+        # Só o ID e o tipo do erro: a mensagem do servidor pode trazer o endereço do destinatário.
+        logger.warning(
+            "Falha ao enviar o e-mail da notificação %s (tentativa %s): %s",
+            notificacao_id,
+            tentativas,
+            type(erro).__name__,
+        )
+        raise
 
 
 def registrar_falha(notificacao_id: uuid.UUID) -> None:

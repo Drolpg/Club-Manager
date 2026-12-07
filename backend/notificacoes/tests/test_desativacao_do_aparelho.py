@@ -3,6 +3,7 @@
 import uuid
 
 import pytest
+from django.test import override_settings
 from rest_framework.test import APIClient
 
 from acesso import public as acesso
@@ -10,6 +11,7 @@ from kernel import events
 from notificacoes import handlers
 from notificacoes.models import AparelhoDePush, MotivoDaDesativacao
 from notificacoes.services import aparelhos
+from notificacoes.tests.provedor_de_push_falso import ProvedorDePushFalso
 from tests.apoio import SENHA, Usuario
 
 pytestmark = pytest.mark.django_db
@@ -94,3 +96,14 @@ def test_ca10_encerrar_de_novo_nao_muda_o_aparelho_ja_desativado(diretor: Usuari
     )
 
     assert AparelhoDePush.objects.get(sessao_id=sessao_id).desativado_em == antes
+
+
+def test_ca29_o_tratador_nao_chama_o_provedor_de_push(diretor: Usuario) -> None:
+    ProvedorDePushFalso.reiniciar()
+    cliente, sessao_id = _com_aparelho(diretor)
+
+    with override_settings(PROVEDOR_DE_PUSH="notificacoes.tests.provedor_de_push_falso.ProvedorDePushFalso"):
+        assert cliente.delete(ENTRAR_NO_APP).status_code == 204
+
+    assert ProvedorDePushFalso.pedidos == []
+    assert AparelhoDePush.objects.get(sessao_id=sessao_id).desativado_em is not None

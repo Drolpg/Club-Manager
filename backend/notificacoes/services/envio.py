@@ -71,9 +71,11 @@ def _criar_envios_de_push(
         situacao, motivo = SituacaoDoPush.PENDENTE, ""
     agora = timezone.now()
     for aparelho in aparelhos:
-        EnvioDePush.objects.create(
+        envio = EnvioDePush.objects.create(
             notificacao=notificacao, aparelho=aparelho, situacao=situacao, motivo=motivo, criado_em=agora
         )
+        if situacao == SituacaoDoPush.PENDENTE:
+            _agendar_push(envio.id)
 
 
 def notificar(
@@ -127,6 +129,11 @@ def notificar(
             push_desligado=destinatario_id in sem_push,
         )
     return criadas
+
+
+def _agendar_push(envio_id: uuid.UUID) -> None:
+    # Só o ID vai para a fila; o pedido ao provedor é montado na hora de enviar.
+    transaction.on_commit(lambda: tasks.enviar_push.delay(str(envio_id)))
 
 
 def _agendar_email(notificacao_id: uuid.UUID) -> None:

@@ -1,7 +1,9 @@
 """Configuração do Django. Tudo que varia por ambiente vem de variável de ambiente."""
 
+import json
 import os
 from pathlib import Path
+from typing import Any
 from urllib.parse import ParseResult, parse_qs, unquote, urlparse
 
 from celery.schedules import crontab
@@ -255,6 +257,33 @@ MAILERS = {
     else {"BACKEND": "django.core.mail.backends.console.EmailBackend"}
 }
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Club Manager <nao-responda@localhost>")
+
+
+def _conta_de_servico_do_fcm(conteudo: str) -> dict[str, Any] | None:
+    """O JSON da conta de serviço do FCM, numa linha (ADR-024). Vazio: o push não está configurado.
+
+    Conteúdo que não é uma conta de serviço completa para a subida, sem repetir nada dele na mensagem.
+    """
+    if not conteudo.strip():
+        return None
+    erro = ImproperlyConfigured(
+        "FCM_CONTA_DE_SERVICO precisa ser o JSON da conta de serviço numa linha, com type, project_id, "
+        "client_email e private_key"
+    )
+    try:
+        conta = json.loads(conteudo)
+    except ValueError:
+        raise erro from None
+    if not isinstance(conta, dict) or conta.get("type") != "service_account":
+        raise erro
+    if not all(conta.get(campo) for campo in ("project_id", "client_email", "private_key")):
+        raise erro
+    return conta
+
+
+# Push pelo FCM (ADR-024). Sem a conta de serviço, o push fica dispensado e nada mais muda.
+FCM_CONTA_DE_SERVICO = _conta_de_servico_do_fcm(os.environ.get("FCM_CONTA_DE_SERVICO", ""))
+PROVEDOR_DE_PUSH = "notificacoes.fcm.ProvedorFcm" if FCM_CONTA_DE_SERVICO else None
 
 CELERY_BEAT_SCHEDULE = {
     "acesso.descartar_cadastros_vencidos": {
