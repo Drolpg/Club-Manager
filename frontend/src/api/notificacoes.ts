@@ -40,5 +40,10 @@ export const notificacoes = {
   ler: (id: string) => apiPost<Notificacao>(`${base}/${id}/ler/`),
   lerTodas: () => apiPost<{ marcadas: number }>(`${base}/ler-todas/`),
   preferencias: () => apiGet<Preferencias>(`${base}/preferencias/`),
-  salvarPreferencias: (preferencias: Preferencias) => apiPut<Preferencias>(`${base}/preferencias/`, preferencias),
+  /**
+   * Manda só as chaves que o site mostra: a API também devolve a do push, que só o app muda, e reenviar o valor
+   * lido desfaria uma mudança feita no app enquanto a página estava aberta (RF-159).
+   */
+  salvarPreferencias: ({ aviso_na_tela, email_informativos }: Preferencias) =>
+    apiPut<Preferencias>(`${base}/preferencias/`, { aviso_na_tela, email_informativos }),
 }
