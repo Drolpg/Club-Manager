@@ -1,0 +1,75 @@
+// Os temas da API vêm com nomes de variáveis CSS (ADR-021); o app os traduz para o próprio tema (ADR-025).
+// O contraste já vem garantido pela API: o app não recalcula cor.
+import type { NomeDoTema } from '@/sessao/armazenamento'
+
+export interface Tema {
+  fundo: string
+  superficie: string
+  superficieSutil: string
+  borda: string
+  bordaCampo: string
+  texto: string
+  textoSuave: string
+  ok: string
+  aviso: string
+  erro: string
+  textoSobreErro: string
+  marcaPrimaria: string
+  marcaPrimariaPressionada: string
+  textoSobrePrimaria: string
+  marcaSecundaria: string
+  textoSobreSecundaria: string
+  marcaAcento: string
+  textoSobreAcento: string
+  superficieDestaque: string
+  textoDestaque: string
+}
+
+// "hover" não existe no toque: a cor vira a do botão pressionado.
+const DA_API: Record<keyof Tema, string> = {
+  fundo: '--fundo',
+  superficie: '--superficie',
+  superficieSutil: '--superficie-sutil',
+  borda: '--borda',
+  bordaCampo: '--borda-campo',
+  texto: '--texto',
+  textoSuave: '--texto-suave',
+  ok: '--ok',
+  aviso: '--aviso',
+  erro: '--erro',
+  textoSobreErro: '--texto-sobre-erro',
+  marcaPrimaria: '--marca-primaria',
+  marcaPrimariaPressionada: '--marca-primaria-hover',
+  textoSobrePrimaria: '--texto-sobre-primaria',
+  marcaSecundaria: '--marca-secundaria',
+  textoSobreSecundaria: '--texto-sobre-secundaria',
+  marcaAcento: '--marca-acento',
+  textoSobreAcento: '--texto-sobre-acento',
+  superficieDestaque: '--marca-superficie-destaque',
+  textoDestaque: '--marca-texto-destaque',
+}
+
+const COR = /^#[0-9A-Fa-f]{6}$/
+
+// Valor ausente ou fora de #RRGGBB usa o do tema neutro; chave que o app não conhece é ignorada.
+export function temaDoApp(tokens: Record<string, string> | undefined, neutro: Record<string, string>): Tema {
+  const tema = {} as Tema
+  for (const [campo, chave] of Object.entries(DA_API) as [keyof Tema, string][]) {
+    const valor = tokens?.[chave]
+    tema[campo] = valor && COR.test(valor) ? valor : (neutro[chave] ?? '#000000')
+  }
+  return tema
+}
+
+export function estiloDaBarra(nome: NomeDoTema): 'light' | 'dark' {
+  return nome === 'escuro' ? 'light' : 'dark'
+}
+
+// Os nomes de família são os dos arquivos embutidos pelo plugin do expo-font.
+export const FONTES = {
+  titulo: 'PlusJakartaSans_700Bold',
+  tituloMedio: 'PlusJakartaSans_500Medium',
+  texto: 'Inter_400Regular',
+  textoForte: 'Inter_600SemiBold',
+  textoNegrito: 'Inter_700Bold',
+} as const

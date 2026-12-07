@@ -1,0 +1,48 @@
+import { Pressable, StyleSheet, View } from 'react-native'
+
+import { useMarca } from '@/marca/ProvedorDeMarca'
+
+import { ALVO_MINIMO } from './Botao'
+import { Texto } from './Texto'
+
+interface Props {
+  rotulo: string
+  /** Texto curto ao lado do rótulo (por exemplo, "padrão do clube"). */
+  observacao?: string
+  escolhido: boolean
+  aoEscolher: () => void
+  testID?: string
+}
+
+export function ItemDeEscolha({ rotulo, observacao, escolhido, aoEscolher, testID }: Props) {
+  const { tema } = useMarca()
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="radio"
+      accessibilityLabel={observacao ? `${rotulo}, ${observacao}` : rotulo}
+      accessibilityState={{ checked: escolhido }}
+      onPress={aoEscolher}
+      style={estilos.item}
+    >
+      <View style={[estilos.marcador, { borderColor: escolhido ? tema.marcaAcento : tema.bordaCampo }]}>
+        {escolhido && <View style={[estilos.ponto, { backgroundColor: tema.marcaAcento }]} />}
+      </View>
+      <Texto>{rotulo}</Texto>
+      {observacao && <Texto variante="suave">{observacao}</Texto>}
+    </Pressable>
+  )
+}
+
+const estilos = StyleSheet.create({
+  item: { minHeight: ALVO_MINIMO, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  marcador: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ponto: { width: 10, height: 10, borderRadius: 5 },
+})

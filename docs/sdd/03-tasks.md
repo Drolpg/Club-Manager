@@ -247,11 +247,13 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 
 ### A2 — Fundação do app
 
-- [ ] Constituição com o escopo `mobile`; `mobile/` com Expo, oxlint, `tsc`, Jest e cobertura de 80%
-- [ ] `mobile.yml` com filtro de caminho; tipos gerados do esquema e verificados
-- [ ] Login pelos dois modos, token no armazenamento seguro, marca e tema da API, navegação
-- [ ] Biblioteca gratuita de login do Google escolhida por teste de prova e registrada
-- [ ] Build de desenvolvimento no emulador Android contra a API local
+- [x] Constituição com o escopo `mobile` (já estava); `mobile/` com Expo SDK 58, oxlint, `tsc`, Jest e
+  cobertura de 80%
+- [x] `mobile.yml` com filtro de caminho; tipos gerados do esquema e verificados
+- [x] Login pelos dois modos, token no armazenamento seguro, marca e tema da API, navegação, sem rede
+- [x] Biblioteca gratuita de login do Google escolhida por teste de prova e registrada (adendo 1 da ADR-022)
+- [x] Build de desenvolvimento no emulador Android contra a API local
+- [x] Revisão de segurança
 
 ### A3 — Notificações e push
 
@@ -282,6 +284,8 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 ### A11 — Distribuição
 
 - [ ] Build de release Android só com HTTPS (depois do M12)
+- [ ] Login do Google de produção com outro client id web e o SHA-1 da chave de release; o cliente Android da
+  chave de debug fica só no projeto Google de desenvolvimento
 - [ ] Canal de distribuição de menor custo escolhido pelo dono; guia para os diretores
 
 ## Pendências

@@ -1,0 +1,40 @@
+name: mobile
+
+# Roda só quando o app ou o contrato mudam, para caber no plano gratuito (RNF-20).
+on:
+  push:
+    branches: [main, dev]
+    paths: ["mobile/**", "backend/openapi.yaml", ".github/workflows/mobile.yml"]
+  pull_request:
+    paths: ["mobile/**", "backend/openapi.yaml", ".github/workflows/mobile.yml"]
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Instalar dependências
+        run: npm ci
+      - name: Lint, tipos, contrato e testes com cobertura
+        run: npm run verify
+      # Consulta a rede do Expo: se o serviço estiver fora do ar, o passo falha sem defeito no código.
+      - name: Versões compatíveis com o SDK do Expo
+        run: npx expo install --check
+      - name: Vulnerabilidades nas dependências
+        run: npm audit --audit-level=high

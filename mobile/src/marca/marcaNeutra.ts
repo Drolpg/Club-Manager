@@ -1,0 +1,82 @@
+// Cópia da marca neutra do site (frontend/src/api/marca.ts), que a ADR-025 aceita: vale enquanto a marca da
+// API não chega e completa qualquer valor que falte nela. Nenhuma identidade de clube (RNF-12).
+import type { NomeDoTema } from '@/sessao/armazenamento'
+
+export const MARCA_NEUTRA: {
+  nome_do_clube: string
+  tema_padrao: NomeDoTema
+  escudo_url: string | null
+  temas: Record<NomeDoTema, Record<string, string>>
+} = {
+  nome_do_clube: 'Club Manager',
+  tema_padrao: 'claro',
+  escudo_url: null,
+  temas: {
+    claro: {
+      '--fundo': '#F8FAFC',
+      '--superficie': '#FFFFFF',
+      '--superficie-sutil': '#F1F5F9',
+      '--borda': '#CBD5E1',
+      '--borda-campo': '#7D8DA1',
+      '--texto': '#0F172A',
+      '--texto-suave': '#475569',
+      '--ok': '#146C34',
+      '--aviso': '#9A4206',
+      '--erro': '#B91C1C',
+      '--texto-sobre-erro': '#FFFFFF',
+      '--marca-primaria': '#1D4ED8',
+      '--marca-primaria-hover': '#1944BD',
+      '--texto-sobre-primaria': '#FFFFFF',
+      '--marca-secundaria': '#334155',
+      '--texto-sobre-secundaria': '#FFFFFF',
+      '--marca-acento': '#0369A1',
+      '--texto-sobre-acento': '#FFFFFF',
+      '--marca-superficie-destaque': '#E8EDFB',
+      '--marca-texto-destaque': '#1D4ED8',
+    },
+    escuro: {
+      '--fundo': '#0B1120',
+      '--superficie': '#111827',
+      '--superficie-sutil': '#1E293B',
+      '--borda': '#334155',
+      '--borda-campo': '#64748B',
+      '--texto': '#F8FAFC',
+      '--texto-suave': '#CBD5E1',
+      '--ok': '#4ADE80',
+      '--aviso': '#FBBF24',
+      '--erro': '#F87171',
+      '--texto-sobre-erro': '#0F172A',
+      '--marca-primaria': '#547BE8',
+      '--marca-primaria-hover': '#6F90EC',
+      '--texto-sobre-primaria': '#0F172A',
+      '--marca-secundaria': '#6982A5',
+      '--texto-sobre-secundaria': '#0F172A',
+      '--marca-acento': '#0487CE',
+      '--texto-sobre-acento': '#0F172A',
+      '--marca-superficie-destaque': '#1B2744',
+      '--marca-texto-destaque': '#688BEB',
+    },
+    neutro: {
+      '--fundo': '#F4F4F5',
+      '--superficie': '#FFFFFF',
+      '--superficie-sutil': '#E4E4E7',
+      '--borda': '#D4D4D8',
+      '--borda-campo': '#7B7B85',
+      '--texto': '#18181B',
+      '--texto-suave': '#52525B',
+      '--ok': '#126330',
+      '--aviso': '#8C3B05',
+      '--erro': '#A91919',
+      '--texto-sobre-erro': '#FFFFFF',
+      '--marca-primaria': '#3E5EB7',
+      '--marca-primaria-hover': '#3652A0',
+      '--texto-sobre-primaria': '#FFFFFF',
+      '--marca-secundaria': '#334155',
+      '--texto-sobre-secundaria': '#FFFFFF',
+      '--marca-acento': '#1F6185',
+      '--texto-sobre-acento': '#FFFFFF',
+      '--marca-superficie-destaque': '#F0F2F9',
+      '--marca-texto-destaque': '#3E5EB7',
+    },
+  },
+}

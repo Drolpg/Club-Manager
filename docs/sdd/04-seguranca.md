@@ -42,6 +42,7 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Sessão | Roubar o cookie → `HttpOnly`, `Secure`, `SameSite=Lax`; nova chave no login | Forjar requisição em nome do usuário (CSRF) → token CSRF em toda escrita | — | — | — | Sessão de usuário desativado → conferida no banco a cada requisição |
 | Sessão do aplicativo | Roubo do token no aparelho → armazenamento seguro do app; o usuário ou o admin encerra à distância; prazo de 30 dias sem uso. Token no caminho → HTTPS (M12) e o app de release recusa `http://` (RNF-22). Adivinhar o token → 256 bits | Forjar ou estender a sessão → o servidor decide prazo, dono e situação; o token não carrega dado | Quem abriu e encerrou → auditoria, um registro por sessão | Vazamento do banco → só o hash SHA-256 do token; token em log, URL, fila ou erro → nunca; a listagem não traz token, hash nem instalação | Encher de sessões → limite de 5 sessões válidas por usuário, com a mais antiga encerrada; limite por IP no login. Encerrar a sessão de outro pelo ID de instalação dele → o ID é aleatório e fica no armazenamento seguro (aceito) | Token de usuário desativado → `is_active` a cada requisição e encerramento explícito; token depois de redefinir a senha → encerramento explícito, na mesma transação |
 | Rotas abertas do app (`acesso/app/`) | Login forjado a partir de outro site → as rotas não declaram autenticação e um middleware tira os cookies de sessão e de CSRF antes da sessão do Django, então não há sessão a fixar nem cookie gravado | — | Iguais às do site | Respostas e tempos iguais às do site (mesmos serviços) | Mesmos limites por IP e por conta, compartilhados com o site | Nenhuma regra própria: os serviços do M2 decidem |
+| App no aparelho (`mobile/`) | App de terceiro assinado com a chave de debug pública e o mesmo pacote pedindo credencial Google com o mesmo público → o cliente OAuth Android da chave de debug só existe num projeto Google de desenvolvimento, cujo client id web só a API local usa; produção com outro client id web e a chave de release (A11) | Build adulterado apontando para outro servidor → release só pelo canal do A11; fora do pacote de desenvolvimento o app recusa `http://` e não faz nenhuma requisição; escudo só por URL relativa à API | — (a auditoria é da API) | Token ou dado pessoal no aparelho → token e ID de instalação só no armazenamento seguro (Keystore), dados da API só em memória e limpos ao sair e em qualquer 401, backup do Android desligado, nenhum log no código do app; senha e credencial fora do cache de mutações; aparelho perdido → encerrar à distância (A1) | — | O app não decide permissão: a API recusa (RNF-16); nenhuma tela lê cargo, papel de admin ou código de permissão |
 | Administração de usuários | — | Alterar outro usuário sem ser admin → permissão na view e no serviço | Quem desativou ou deu o papel → auditoria | Listar usuários sem ser admin → negado | Trancar todos para fora → ninguém desativa a si mesmo nem tira o próprio papel; o comando do servidor recupera | Diretor se tornar admin → só um admin dá o papel |
 | Auditoria | — | Alterar ou apagar registro → gatilho no banco recusa `UPDATE` e `DELETE`; o modelo não oferece esses caminhos | É a própria mitigação de repúdio | Dado pessoal no registro → só IDs e códigos | — | — |
 | Banco, Redis | Acesso direto pela rede → em produção nenhuma porta é publicada; em desenvolvimento, só em `127.0.0.1` | Idem | — | Vazamento do banco → senhas em Argon2, convites em hash; os demais dados pessoais ficam em claro (ver ações) | — | — |
@@ -420,6 +421,29 @@ confere cada resposta dos testes contra o contrato. Nenhuma rota, permissão ou 
 | O app trata como sucesso um erro que o contrato não descrevia | Toda operação declara o envelope `Erro` nas respostas de erro; o teste de contrato falha quando uma resposta real tem situação HTTP ou corpo fora do contrato | Implementada (A1) | `tests/conferencia_do_contrato.py` na suíte inteira |
 | Download declarado como JSON | Os downloads declaram o tipo real (anexos em PDF, PNG, JPEG ou WebP; recibo em PDF; relatório em PDF, CSV ou ZIP), conferido pelo teste de contrato | Implementada (A1) | `tests/test_contrato_da_api.py` (CA-09) |
 | Dependência nova | `jsonschema` só no grupo de desenvolvimento, na versão do `uv.lock`; não entra na imagem da API | Implementada (A1) | `uv run poe audit` |
+
+### A2: fundação do app
+
+Elementos novos: o app em `mobile/` (Expo SDK 58, React Native 0.88.1) com o token de acesso e o ID de
+instalação no armazenamento seguro do aparelho, o tema escolhido no mesmo armazenamento, os dados da API só em
+memória (TanStack Query), o cliente tipado pelo contrato com duas instâncias (rotas abertas sem token, rotas
+logadas com `Bearer`), o login por senha e pelo Google (biblioteca gratuita, adendo 1 da ADR-022), a trava de
+`http://` fora do pacote de desenvolvimento e o workflow `mobile.yml`. A linha "App no aparelho" da tabela
+STRIDE da seção 1 cobre as ameaças; abaixo, o que a implementação conferiu.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Token no aparelho ou em backup | Token e ID de instalação só no armazenamento seguro; `android:allowBackup="false"` no manifesto mesclado da release; leitura que falha vale como sem sessão | Implementada (A2) | `src/sessao/armazenamento.test.ts`, `app.config.test.ts`, manifesto mesclado da release |
+| Dado da pessoa que sobrevive à troca de usuário | Limpeza ao sair e em qualquer 401: cancela as consultas, remove tudo menos a marca e a configuração públicas, descarta resposta de pedido feito com outro token | Implementada (A2) | `src/sessao/sessao.test.tsx` (resposta em voo de A depois da saída) |
+| Senha ou credencial do Google em memória | Login por chamada direta, fora do cache de mutações; nenhuma das duas guardada | Implementada (A2) | `src/sessao/sessao.test.tsx` |
+| Token, senha ou credencial em log ou URL | `no-console` como erro no lint; nenhum `console` no código do app; token só no cabeçalho | Implementada (A2) | `src/telas/seguranca.test.tsx`, `src/api/cliente.test.ts` |
+| Token mandado a uma rota aberta | Cliente das rotas abertas nunca manda o cabeçalho de autorização | Implementada (A2) | `src/api/cliente.test.ts`, `src/marca/marca.test.tsx` |
+| Tráfego sem TLS | Só o manifesto de debug libera HTTP; o manifesto mesclado da release não tem `usesCleartextTraffic` nem `networkSecurityConfig`; fora do pacote de desenvolvimento, `http://` leva a "Configuração inválida" sem nenhuma requisição | Implementada (A2) / release real no A11 | `src/config/configuracao.test.ts`, `src/telas/raiz.test.tsx` |
+| Permissões além do necessário | A release pede só `INTERNET`, `ACCESS_NETWORK_STATE` e `ACCESS_WIFI_STATE` (detecção de rede); armazenamento externo, sobreposição de tela, vibração e biometria bloqueados no `app.config.ts`; nenhuma de localização ou contas | Implementada (A2) | `app.config.test.ts`, manifesto mesclado da release |
+| Imagem carregada de outro servidor | Escudo só por URL relativa à API; absoluta ou de outro esquema vale o escudo padrão | Implementada (A2) | `src/marca/marca.test.tsx` |
+| Chave de debug pública e o login do Google | Cliente OAuth Android da chave de debug só no projeto Google de desenvolvimento; produção com outro client id web e a chave de release | Aceita por decisão do dono: cliente da chave de debug só no projeto de desenvolvimento / produção no A11 | README, "O aplicativo (Android)"; tarefa do A11 no `03-tasks.md` |
+| Biblioteca do Google sobre o SDK legado do Google | Gatilho de troca na ADR-022; alternativa: módulo próprio sobre o Credential Manager | Aceita: biblioteca gratuita, com o gatilho de troca da ADR-022 | ADR-022, adendo 1 |
+| Arquivo de chave ou do Google no repositório público | `mobile/.gitignore` com `google-services.json`, `GoogleService-Info.plist`, `*.keystore`, `*.jks` e `.env*`; nenhum client id nem segredo no código | Implementada (A2) | `git check-ignore`, busca no repositório |
 
 ## 2. Avaliação de LGPD
 
@@ -1567,3 +1591,77 @@ uv run poe verify
 | --- | --- |
 | Verificação e auditoria de pacotes | `uv run poe verify` (`2811` testes, `94,99%`, com o `contrato-check`), `uv run poe audit` e `uv run ruff check --select S .` (todos com saída 0) |
 | Teste de contrato | Suíte inteira com o plugin: `2811` passaram, nenhuma diferença; tempo com o plugin `757,8 s` contra `748,6 s` sem ele |
+
+## 16. Relatório de vulnerabilidades — A2 (fundação do app)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Feature `mobile/fundacao-do-app`: a pasta `mobile/` (Expo SDK 58), o login por senha e pelo Google, a sessão no aparelho, a marca e os temas, as abas, o comportamento sem rede e o workflow `mobile.yml`. Nenhuma mudança no backend nem no site |
+| Data da execução | 2026-12-06 |
+| Responsável | o dono do projeto |
+| Ferramentas | SCA: `npm audit` (npm 10.9.8) e `npx expo install --check`. SAST: `oxlint` 1.96.0 (com `no-console` como erro), `tsc` 6.0.3 estrito. Conferência de licenças das dependências diretas. Manifesto mesclado da variante release (`./gradlew :app:processReleaseMainManifest`). Revisão por ameaça (seção 1, "A2: fundação do app") e testes de segurança automatizados. DAST: não se aplica ao app (a API não mudou) |
+| Especificação | ADR-022, ADR-023, ADR-025; RF-148 a RF-150 (telas), RF-162, RF-171, RNF-16 a RNF-22; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | 22 vulnerabilidades moderadas em ferramentas de desenvolvimento e build (sem alta nem crítica); a chave de debug pública no projeto Google de desenvolvimento; a biblioteca do Google sobre o SDK legado |
+
+### 1. Contexto e escopo
+
+O marco A2 cria a terceira base de código, o app. Ele guarda no aparelho só o token de acesso, o ID de
+instalação e o tema escolhido, no armazenamento seguro; tudo o que vem da API fica em memória. O app não
+decide permissão nem regra de negócio (RNF-16). Dependências novas, todas MIT (as fontes também OFL-1.1; o
+TypeScript, Apache-2.0), com versões exatas no `package-lock.json`.
+
+### 2. Frentes
+
+| Frente | Ferramenta | O que cobre | Mapeamento OWASP |
+| --- | --- | --- | --- |
+| SCA | `npm audit`; `npx expo install --check` | Dependências do app e a compatibilidade com o SDK fixado | A06 |
+| SAST | `oxlint --deny-warnings` (com `no-console`), `tsc --noEmit` estrito | Padrões inseguros, log no código, tipagem pelo contrato | A03, A05, A09 |
+| Configuração nativa | Manifesto mesclado da variante release | Tráfego sem TLS, backup e permissões declaradas | A05 |
+| Testes de segurança | Suíte do app | Token só no cabeçalho e só nas rotas logadas, segredo fora de log e de cache, limpeza na saída e no 401 (com resposta em voo), escudo só relativo, só três chaves no armazenamento seguro, nenhuma decisão por cargo ou permissão | A01, A02, A07 |
+| DAST | Não se aplica | A API não mudou neste marco | — |
+
+### 3. Como reproduzir
+
+```text
+# em mobile/
+npm audit --audit-level=high
+npx expo install --check
+npm run verify
+
+# manifesto da release (com o projeto nativo gerado e o CMake do SDK apontado por ANDROID_CMAKE_DIR)
+npx expo prebuild --platform android --clean --no-install
+cd android
+./gradlew :app:processReleaseMainManifest
+# app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| SCA (`npm audit`) | Crítica, alta | 0 | 0 | — |
+| SCA (`npm audit`) | Moderada | 22 | 22 | Aceitas: todas do `glob` e do `minimatch` dentro do Jest e do `@expo/fingerprint` (ferramentas de teste e de build); nenhuma entra no app em execução |
+| SAST (`oxlint`, `tsc`) | Qualquer | 0 | 0 | — |
+| Manifesto da release | Qualquer | 6 permissões a mais | 0 a mais | Armazenamento externo, sobreposição de tela, vibração e biometria bloqueados no `app.config.ts`, com teste |
+| Revisão por ameaça | Qualquer | 3 | 0 abertos | Seção 5 |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Limpeza do cache na saída com resposta em voo | A limpeza total apagaria a marca pública, e uma resposta em voo repovoaria o cache. Tratado com cancelamento antes da remoção por predicado e o descarte de resposta de outro token | `src/sessao/sessao.test.tsx` |
+| Senha nas `variables` do cache de mutações | Tratado com o login fora do cache de mutações | `src/sessao/sessao.test.tsx` |
+| Leitura de abertura e saída pausadas sem rede | Tratado: a leitura de abertura não pausa sem rede, e a saída chama a API direto | `src/sessao/sessao.test.tsx`, `src/telas/semConexao.test.tsx` |
+| Permissões do modelo nativo | Seis permissões sem uso bloqueadas; a release pede só três, de rede | `app.config.test.ts`, manifesto mesclado da release |
+| Pacote de desenvolvimento pede "dispositivos próximos" | O cliente de desenvolvimento do Expo declara rede local e multicast só na variante de debug; não chega à release | Manifesto mesclado da release |
+| Chave de debug pública | Aceita por decisão do dono, só no projeto Google de desenvolvimento; a produção é do A11 | Tarefa do A11 no `03-tasks.md` |
+| Release real só com HTTPS, captura de tela nas telas financeiras, biometria para abrir o app | Fora deste marco | A10, A11 |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação e auditoria de pacotes | `npm run verify` em `mobile/` (`143` testes, `98,03%` instruções / `95,58%` ramos / `99,18%` funções / `100%` linhas), `npm audit --audit-level=high` e `npx expo install --check` (todos com saída 0) |
+| Manifesto mesclado da release | Permissões `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE` e a interna do AndroidX; sem `usesCleartextTraffic` nem `networkSecurityConfig`; `allowBackup="false"` |
+| Arquivos sensíveis | `git check-ignore` confirma `google-services.json`, `GoogleService-Info.plist`, `*.keystore`, `*.jks` e `.env*` fora do git; nenhum client id, chave privada ou token no código do app |
