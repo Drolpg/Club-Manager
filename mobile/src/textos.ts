@@ -20,6 +20,8 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   NOME_DE_USUARIO_EM_USO: 'Este nome de usuário já está em uso.',
   EMAIL_EM_USO: 'Este e-mail já está em uso.',
   CONTA_JA_EXISTE: 'Já existe uma conta com este e-mail. Entre por ela.',
+  // Sem o "Peça outro." da mensagem da API: a tela diz o que fazer.
+  LINK_INVALIDO: 'Este link é inválido ou venceu.',
 }
 
 export const TEXTOS = {
@@ -126,6 +128,14 @@ export const TEXTOS = {
   continuarComGoogle: 'Continuar com o Google',
   contaGoogleConfirmada: 'Conta Google confirmada. Complete os dados abaixo.',
   irParaEntrada: 'Ir para a entrada',
+  reenviarLinkDeVerificacao: 'Reenviar o link de verificação',
+  reenvioFeito: 'Se a conta aguarda verificação, enviamos outro link para o e-mail dela.',
+  colarLinkDeVerificacao: 'Colar o link de verificação',
+  reenviarLink: 'Reenviar o link',
+  verificando: 'Verificando…',
+  emailVerificado: 'E-mail verificado. Seu cadastro está concluído.',
+  linkInvalido: MENSAGENS_POR_CODIGO.LINK_INVALIDO as string,
+  tenteEntrar: 'Tente entrar: a tela oferece o reenvio do link.',
 } as const
 
 // Erro só nos dados do aparelho é defeito do app: o usuário não tem o que corrigir.

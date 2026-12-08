@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native'
 
 import { useGoogleDisponivel } from '@/acesso/googleDisponivel'
+import { Reenvio } from '@/acesso/Reenvio'
+import { ErroDaApi } from '@/api/erros'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { useConectado } from '@/rede/conexao'
 import { useSessao } from '@/sessao/ProvedorDeSessao'
@@ -16,6 +18,8 @@ export default function Entrar() {
   const [senha, definirSenha] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
   const [enviando, definirEnviando] = useState(false)
+  // Cada tentativa de entrar recomeça o reenvio da verificação.
+  const [tentativa, definirTentativa] = useState(0)
   // Sem rede, os botões que dependem da API ficam bloqueados até a rede voltar.
   const conectado = useConectado()
   const bloqueado = enviando || !conectado
@@ -25,6 +29,7 @@ export default function Entrar() {
 
   async function tentar(pedido: () => Promise<unknown>) {
     definirErro(null)
+    definirTentativa((atual) => atual + 1)
     definirEnviando(true)
     try {
       await pedido()
@@ -38,6 +43,7 @@ export default function Entrar() {
   }
 
   const campos = errosPorCampo(erro)
+  const faltaVerificar = erro instanceof ErroDaApi && erro.codigo === 'EMAIL_NAO_VERIFICADO'
 
   return (
     <Tela>
@@ -80,6 +86,14 @@ export default function Entrar() {
             <Texto variante="erro" testID="entrada-erro" accessibilityRole="alert">
               {mensagemDoErro(erro)}
             </Texto>
+          )}
+          {faltaVerificar && (
+            <Reenvio
+              key={tentativa}
+              identificador={identificador}
+              rotulo={TEXTOS.reenviarLinkDeVerificacao}
+              testID="entrada-reenviar-verificacao"
+            />
           )}
           <Botao
             rotulo={TEXTOS.botaoEntrar}

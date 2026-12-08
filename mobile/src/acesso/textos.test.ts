@@ -25,6 +25,14 @@ describe('textos do acesso pelo app', () => {
     ['continuarComGoogle', 'Continuar com o Google'],
     ['contaGoogleConfirmada', 'Conta Google confirmada. Complete os dados abaixo.'],
     ['irParaEntrada', 'Ir para a entrada'],
+    ['reenviarLinkDeVerificacao', 'Reenviar o link de verificação'],
+    ['reenvioFeito', 'Se a conta aguarda verificação, enviamos outro link para o e-mail dela.'],
+    ['colarLinkDeVerificacao', 'Colar o link de verificação'],
+    ['reenviarLink', 'Reenviar o link'],
+    ['verificando', 'Verificando…'],
+    ['emailVerificado', 'E-mail verificado. Seu cadastro está concluído.'],
+    ['linkInvalido', 'Este link é inválido ou venceu.'],
+    ['tenteEntrar', 'Tente entrar: a tela oferece o reenvio do link.'],
   ] as const)('%s tem o texto do catálogo', (chave, texto) => {
     expect(TEXTOS[chave]).toBe(texto)
   })
@@ -34,6 +42,7 @@ describe('textos do acesso pelo app', () => {
     ['NOME_DE_USUARIO_EM_USO', 'Este nome de usuário já está em uso.'],
     ['EMAIL_EM_USO', 'Este e-mail já está em uso.'],
     ['CONTA_JA_EXISTE', 'Já existe uma conta com este e-mail. Entre por ela.'],
+    ['LINK_INVALIDO', 'Este link é inválido ou venceu.'],
   ])('%s mostra o texto do site', (codigo, texto) => {
     expect(mensagemDoErro(new ErroDaApi(400, codigo, 'mensagem da API'))).toBe(texto)
   })

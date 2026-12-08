@@ -16,6 +16,15 @@ export async function cadastrar(api: Api, dados: DadosDoCadastro): Promise<void>
   await resultado(api.aberta.POST('/api/v1/acesso/app/cadastros/', { body: dados }))
 }
 
+export async function verificar(api: Api, token: string): Promise<void> {
+  await resultado(api.aberta.POST('/api/v1/acesso/app/verificacoes/', { body: { token } }))
+}
+
+// A resposta é a mesma, exista ou não a conta (RN-025).
+export async function reenviarVerificacao(api: Api, identificador: string): Promise<void> {
+  await resultado(api.aberta.POST('/api/v1/acesso/app/verificacoes/reenviar/', { body: { identificador } }))
+}
+
 const TOKEN_QUE_NAO_VALE = new Set(['CONVITE_INVALIDO', 'LINK_INVALIDO'])
 
 /** O convite ou o link não vale. Um token recusado pelo formato é, para o usuário, um link que não vale. */
