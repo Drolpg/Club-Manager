@@ -115,7 +115,13 @@ export default function Entrar() {
               />
             </>
           )}
-          {/* Não fala com a API: fica ativo sem rede. */}
+          {/* Não falam com a API: ficam ativos sem rede. */}
+          <Botao
+            rotulo={TEXTOS.esqueciASenha}
+            variante="secundario"
+            aoTocar={() => router.push('/recuperar-senha')}
+            testID="entrada-botao-esqueci"
+          />
           <Botao
             rotulo={TEXTOS.tenhoUmConvite}
             variante="secundario"

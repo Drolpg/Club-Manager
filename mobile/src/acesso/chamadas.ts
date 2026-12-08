@@ -25,6 +25,15 @@ export async function reenviarVerificacao(api: Api, identificador: string): Prom
   await resultado(api.aberta.POST('/api/v1/acesso/app/verificacoes/reenviar/', { body: { identificador } }))
 }
 
+// A resposta é a mesma, exista ou não a conta (RN-025).
+export async function recuperarSenha(api: Api, email: string): Promise<void> {
+  await resultado(api.aberta.POST('/api/v1/acesso/app/senhas/recuperar/', { body: { email } }))
+}
+
+export async function redefinirSenha(api: Api, token: string, senha: string): Promise<void> {
+  await resultado(api.aberta.POST('/api/v1/acesso/app/senhas/redefinir/', { body: { token, senha } }))
+}
+
 const TOKEN_QUE_NAO_VALE = new Set(['CONVITE_INVALIDO', 'LINK_INVALIDO'])
 
 /** O convite ou o link não vale. Um token recusado pelo formato é, para o usuário, um link que não vale. */

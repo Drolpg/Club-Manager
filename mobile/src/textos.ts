@@ -136,6 +136,14 @@ export const TEXTOS = {
   emailVerificado: 'E-mail verificado. Seu cadastro está concluído.',
   linkInvalido: MENSAGENS_POR_CODIGO.LINK_INVALIDO as string,
   tenteEntrar: 'Tente entrar: a tela oferece o reenvio do link.',
+  esqueciASenha: 'Esqueci a senha',
+  recuperarTitulo: 'Recuperar a senha',
+  enviarInstrucoes: 'Enviar instruções',
+  recuperacaoFeita: 'Se houver uma conta com esse e-mail, enviamos as instruções para redefinir a senha.',
+  colarLinkRecebido: 'Colar o link recebido',
+  campoNovaSenha: 'Nova senha',
+  trocarASenha: 'Trocar a senha',
+  senhaTrocada: 'Senha trocada. As sessões abertas foram encerradas.',
 } as const
 
 // Erro só nos dados do aparelho é defeito do app: o usuário não tem o que corrigir.

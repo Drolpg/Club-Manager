@@ -33,6 +33,17 @@ describe('textos do acesso pelo app', () => {
     ['emailVerificado', 'E-mail verificado. Seu cadastro está concluído.'],
     ['linkInvalido', 'Este link é inválido ou venceu.'],
     ['tenteEntrar', 'Tente entrar: a tela oferece o reenvio do link.'],
+    ['esqueciASenha', 'Esqueci a senha'],
+    ['recuperarTitulo', 'Recuperar a senha'],
+    ['enviarInstrucoes', 'Enviar instruções'],
+    [
+      'recuperacaoFeita',
+      'Se houver uma conta com esse e-mail, enviamos as instruções para redefinir a senha.',
+    ],
+    ['colarLinkRecebido', 'Colar o link recebido'],
+    ['campoNovaSenha', 'Nova senha'],
+    ['trocarASenha', 'Trocar a senha'],
+    ['senhaTrocada', 'Senha trocada. As sessões abertas foram encerradas.'],
   ] as const)('%s tem o texto do catálogo', (chave, texto) => {
     expect(TEXTOS[chave]).toBe(texto)
   })
