@@ -44,8 +44,9 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Recuperação de senha | Tomar a conta pelo link → link de 1 hora e uso único, enviado só ao e-mail da conta | — | Redefinição → auditoria | Descobrir se o e-mail existe → resposta igual | Disparar e-mails em massa para alguém → 3 por hora por e-mail | — |
 | Sessão | Roubar o cookie → `HttpOnly`, `Secure`, `SameSite=Lax`; nova chave no login | Forjar requisição em nome do usuário (CSRF) → token CSRF em toda escrita | — | — | — | Sessão de usuário desativado → conferida no banco a cada requisição |
 | Sessão do aplicativo | Roubo do token no aparelho → armazenamento seguro do app; o usuário ou o admin encerra à distância; prazo de 30 dias sem uso. Token no caminho → HTTPS (M12) e o app de release recusa `http://` (RNF-22). Adivinhar o token → 256 bits | Forjar ou estender a sessão → o servidor decide prazo, dono e situação; o token não carrega dado | Quem abriu e encerrou → auditoria, um registro por sessão | Vazamento do banco → só o hash SHA-256 do token; token em log, URL, fila ou erro → nunca; a listagem não traz token, hash nem instalação | Encher de sessões → limite de 5 sessões válidas por usuário, com a mais antiga encerrada; limite por IP no login. Encerrar a sessão de outro pelo ID de instalação dele → o ID é aleatório e fica no armazenamento seguro (aceito) | Token de usuário desativado → `is_active` a cada requisição e encerramento explícito; token depois de redefinir a senha → encerramento explícito, na mesma transação |
-| Rotas abertas do app (`acesso/app/`) | Login forjado a partir de outro site → as rotas não declaram autenticação e um middleware tira os cookies de sessão e de CSRF antes da sessão do Django, então não há sessão a fixar nem cookie gravado | — | Iguais às do site | Respostas e tempos iguais às do site (mesmos serviços) | Mesmos limites por IP e por conta, compartilhados com o site | Nenhuma regra própria: os serviços do M2 decidem |
+| Rotas abertas do app (`acesso/app/`), usadas pelo site e, desde o A4, pelo app | Login forjado a partir de outro site → as rotas não declaram autenticação e um middleware tira os cookies de sessão e de CSRF antes da sessão do Django, então não há sessão a fixar nem cookie gravado | — | Iguais às do site | Respostas e tempos iguais às do site (mesmos serviços) | Mesmos limites por IP e por conta, compartilhados com o site | Nenhuma regra própria: os serviços do M2 decidem |
 | App no aparelho (`mobile/`) | App de terceiro assinado com a chave de debug pública e o mesmo pacote pedindo credencial Google com o mesmo público → o cliente OAuth Android da chave de debug só existe num projeto Google de desenvolvimento, cujo client id web só a API local usa; produção com outro client id web e a chave de release (A11) | Build adulterado apontando para outro servidor → release só pelo canal do A11; fora do pacote de desenvolvimento o app recusa `http://` e não faz nenhuma requisição; escudo só por URL relativa à API | — (a auditoria é da API) | Token ou dado pessoal no aparelho → token e ID de instalação só no armazenamento seguro (Keystore), dados da API só em memória e limpos ao sair e em qualquer 401, backup do Android desligado, nenhum log no código do app; senha e credencial fora do cache de mutações; aparelho perdido → encerrar à distância (A1) | — | O app não decide permissão: a API recusa (RNF-16); nenhuma tela lê cargo, papel de admin ou código de permissão |
+| Links de uso único no app | Link de outro endereço colado → o app só extrai o token pela forma do caminho e o manda à própria API, pela instância aberta; nunca abre nem pede o endereço colado. Outro app abrindo uma tela de token pelo esquema `clubmanager://` → nenhuma tela lê parâmetro de rota, tela de token sem o link colado em memória volta a "Abrir um link", e a rota inexistente só redireciona, sem mostrar o endereço | Token alterado ou cortado → a API decide (`CONVITE_INVALIDO`, `LINK_INVALIDO`); o app não confere o formato | — (a auditoria é da API) | Token do link em rota, parâmetro, cache, armazenamento, log ou URL → nunca: só no estado do fluxo, em memória, descartado no fim do fluxo, ao voltar a "Abrir um link", ao sair das telas do fluxo e ao abrir a sessão; só no corpo do pedido. Interceptação por outro app → os links não abrem o app (sem filtro de intenção), o usuário cola; App Links verificados no A11. Senha e credencial do Google → só no estado da tela, fora do cache, tiradas dele antes da resposta. Enumeração → reenvio e recuperação mostram a mesma frase em toda resposta da API. Histórico da área de transferência do teclado e miniatura de apps recentes → riscos propostos (ações) | Os limites por IP e por conta da API, compartilhados com o site | O app não decide nada: convite, cadastro, verificação, recuperação e telefone são decididos pela API (RNF-16); nenhuma tela lê cargo, papel de admin ou permissão; as telas do fluxo só existem fora da sessão (RN-028) |
 | Administração de usuários | — | Alterar outro usuário sem ser admin → permissão na view e no serviço | Quem desativou ou deu o papel → auditoria | Listar usuários sem ser admin → negado | Trancar todos para fora → ninguém desativa a si mesmo nem tira o próprio papel; o comando do servidor recupera | Diretor se tornar admin → só um admin dá o papel |
 | Auditoria | — | Alterar ou apagar registro → gatilho no banco recusa `UPDATE` e `DELETE`; o modelo não oferece esses caminhos | É a própria mitigação de repúdio | Dado pessoal no registro → só IDs e códigos | — | — |
 | Banco, Redis | Acesso direto pela rede → em produção nenhuma porta é publicada; em desenvolvimento, só em `127.0.0.1` | Idem | — | Vazamento do banco → senhas em Argon2, convites em hash; os demais dados pessoais ficam em claro (ver ações) | — | — |
@@ -84,6 +85,11 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Token de push guardado sem uso | Apagado ao desativar o aparelho; a linha fica (RNF-07) | Implementada (A3) | `notificacoes/tests/test_modelos_de_push.py` |
 | Registro do token de push de outra pessoa | O token não sai por nenhuma rota | Risco aceito pelo dono | `notificacoes/tests/test_registro_do_aparelho.py` |
 | Transação aberta durante o pedido ao provedor | A trava de linha do envio segura a transação até o tempo limite de 10 s; com o worker em concorrência 1, ninguém mais espera a linha | Aceita no tamanho de hoje; rever se o worker crescer (ADR-006) | `notificacoes/tests/test_envio_de_push.py`, `test_trava_do_email.py` |
+| Token do link interceptado por outro app | Os links do site não abrem o app (sem filtro de intenção nem esquema próprio nos links); o usuário copia e cola; App Links verificados | Planejada (A11) | ADR-023 |
+| Esquema `clubmanager://` como entrada de token | Nenhuma tela lê parâmetro de rota; tela de token sem o link colado volta a "Abrir um link"; rota inexistente só redireciona, sem mostrar o endereço | Implementada (A4) | `src/telas/esquema.test.tsx` |
+| Token do link, senha ou credencial do Google no aparelho | Só em memória, fora de rota, cache, armazenamento, log e URL; descartados no fim do fluxo | Implementada (A4) | `src/telas/segurancaDoAcesso.test.tsx`, `src/telas/abrirLink.test.tsx` |
+| Token do link no histórico da área de transferência do teclado | O app não lê a área de transferência sozinho nem a limpa (é do usuário e do sistema); o link vale uma vez e por pouco tempo (convite e verificação 24 horas, redefinição 1 hora); o campo do link não tem sugestão nem aprendizado do teclado | Risco aceito pelo dono em 2026-12-08 | Rever se surgir um uso real de leitura automática do link (A11) |
+| Link visível na miniatura de apps recentes do Android | O campo do link é limpo ao perder o foco; o bloqueio de captura de tela é do A10 | Risco aceito pelo dono em 2026-12-08 | Rever no A10 |
 
 ### M3: permissões e auditoria
 
@@ -503,6 +509,31 @@ implementação conferiu.
 | Permissões além das do push | Bloqueadas as 20 permissões de selo no ícone de fabricantes e a de origem da instalação, que as bibliotecas das notificações acrescentam; `VIBRATE` continua bloqueada, e os canais funcionam sem ela. O `RECEIVE_BOOT_COMPLETED` da biblioteca fica, sem uso pelo app (ela o usa para avisos locais agendados) | Implementada (A3); o `RECEIVE_BOOT_COMPLETED` aceito | `app.config.test.ts`, manifesto mesclado da release |
 | Arquivo do Firebase no repositório | Fora do repositório, lido de `GOOGLE_SERVICES_JSON` em `mobile/.env.local`; `google-services.json` e `.env*` no `mobile/.gitignore` | Implementada (A3) | `src/notificacoes/configuracao.test.ts`, `git check-ignore` |
 | Build sem o Firebase | Nenhum token pedido nem registrado, sem cartão, a frase de indisponível em "Mais"; a biblioteca nem é carregada | Implementada (A3) | `src/notificacoes/semFirebase.test.tsx` |
+
+### A4: acesso pelo app
+
+Elementos novos no app: "Abrir um link", que reconhece o link colado de convite, verificação ou redefinição;
+o cadastro com senha e pelo Google; a verificação do e-mail e o reenvio; a recuperação e a redefinição da
+senha; e o telefone em "Mais". O token do link vive só no estado do fluxo, em memória, montado no grupo de
+telas de fora da sessão. Nenhuma dependência nova, nenhuma mudança na API, no site, no `app.config.ts` ou no
+manifesto, e nenhuma chave nova no armazenamento seguro. A linha "Links de uso único no app" da tabela STRIDE
+cobre as ameaças; abaixo, o que a implementação conferiu.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Token do link vindo de fora do app | Nenhuma tela de `(acesso)` lê parâmetro de rota; as telas de token sem o link colado em memória voltam a "Abrir um link" antes de qualquer pedido; com um link colado, a tela usa só ele; `+not-found.tsx` substitui a tela padrão do Expo Router, que mostraria o endereço recebido com o token | Implementada (A4) | `src/telas/esquema.test.tsx` |
+| Token do link, senha ou credencial do Google em cache, log, armazenamento, URL ou rota | Chamadas diretas às rotas abertas, fora do cache de consultas e de mutações; nenhum `console` no código; o armazenamento continua com as mesmas chaves; espiões no cache, no log, no armazenamento, nas URLs e na rota da tela durante os fluxos inteiros | Implementada (A4) | `src/telas/segurancaDoAcesso.test.tsx` |
+| Token do link esquecido em memória | Descartado no fim de cada fluxo, ao voltar a "Abrir um link", ao sair das telas do fluxo (o grupo é desmontado) e ao abrir a sessão pelo Google | Implementada (A4) | `src/telas/abrirLink.test.tsx`, `cadastro.test.tsx`, `verificacao.test.tsx`, `recuperacao.test.tsx` |
+| Cabeçalho de autorização numa rota aberta | As chamadas usam a instância aberta, que nunca manda o token de acesso, mesmo com um token no cliente | Implementada (A4) | `src/telas/segurancaDoAcesso.test.tsx` |
+| Endereço colado aberto ou pedido | O reconhecimento é uma função de texto, sem rede; só `http` e `https`, pela forma do caminho; o token vai só à API do build | Implementada (A4) | `src/acesso/link.test.ts`, `src/telas/abrirLink.test.tsx` |
+| Enumeração de contas pelo reenvio e pela recuperação | A mesma frase em toda resposta da API; só a falta de rede, o limite e o erro do servidor mostram outro texto, que não fala da conta (RN-025) | Implementada (A4) | `src/telas/reenvio.test.tsx`, `src/telas/recuperacao.test.tsx` |
+| Teclado aprendendo o token | Campo do link sem correção, sem preenchimento (`importantForAutofill="no"`) e com a variação de senha visível; senhas escondidas, como senha nova | Implementada (A4); o teclado do emulador é conferido na evidência | `src/telas/camposDoAcesso.test.tsx` |
+| Telas do fluxo dentro da sessão | O grupo `(acesso)` fica no mesmo guarda de fora da sessão que a entrada; com a sessão confirmada, as rotas dele levam a "Início" | Implementada (A4) | `src/telas/esquema.test.tsx` |
+| Histórico da área de transferência; miniatura de apps recentes | Seção 1, ações | Risco aceito pelo dono em 2026-12-08 | — |
+
+O cadastro pelo app mostra o mesmo aviso de privacidade do site (seção 2), conferido palavra por palavra
+contra o `AvisoDePrivacidade` do site. A LGPD não muda: nenhum dado pessoal novo nem gravado; o telefone lido
+do perfil fica só em memória e sai com a sessão.
 
 ## 2. Avaliação de LGPD
 
@@ -1888,3 +1919,71 @@ git grep -nE 'firebase|google-services|BEGIN (RSA |)PRIVATE KEY' -- mobile
 | Verificação e auditoria de pacotes | `npm run verify` em `mobile/`, `npm audit --audit-level=high` (saída 0; 22 moderadas) e `npx expo install --check` |
 | Manifesto mesclado da release | Permissões `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE` e a interna do AndroidX (A2); do push, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK` e `com.google.android.c2dm.permission.RECEIVE`; `VIBRATE` fora |
 | Arquivos sensíveis | `git check-ignore` confirma `mobile/google-services.json` e `mobile/.env.local` fora do git; no repositório, só o nome da variável `GOOGLE_SERVICES_JSON` |
+
+## 19. Relatório de vulnerabilidades — A4 (acesso pelo app)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Feature `mobile/acesso-pelo-app`: "Abrir um link", o cadastro com senha e pelo Google, a verificação do e-mail e o reenvio, a recuperação e a redefinição da senha, o telefone em "Mais", a rota inexistente e o esquema `clubmanager://`. Nenhuma mudança no backend, no site, no `app.config.ts` ou nas dependências |
+| Data da execução | 2026-12-08 |
+| Responsável | o dono do projeto |
+| Ferramentas | SCA: `npm audit --audit-level=high`. SAST: `oxlint` 1.96.0 (com `no-console` como erro), `tsc` 6.0.3 estrito. Revisão por ameaça (seção 1, "A4: acesso pelo app"), testes de segurança automatizados com espiões no cache, no log, no armazenamento, nas URLs e na rota da tela, e revisão do catálogo de textos. DAST: não se aplica (a API não mudou) |
+| Especificação | ADR-022, ADR-023, ADR-025; RF-143, RF-155, RF-156, RF-171, RN-001, RN-003, RN-025, RN-028, RNF-12, RNF-16, RNF-17, RNF-19, RNF-21; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | O token do link no histórico da área de transferência e o link na miniatura de apps recentes (aceitos pelo dono; seção 1, ações) |
+
+### 1. Contexto e escopo
+
+O app passa a abrir os fluxos de acesso de fora da sessão. Os links de convite, verificação e redefinição
+chegam por e-mail ou mensagem e não abrem o app: o usuário copia o link e o cola. O token de uso único do
+link é o segredo novo que o app manipula; ele vive só em memória e vai só no corpo do pedido à rota aberta. A
+senha do cadastro, a nova senha e a credencial do Google seguem a regra do login do A2.
+
+### 2. Frentes
+
+| Frente | Ferramenta | O que cobre | Mapeamento OWASP |
+| --- | --- | --- | --- |
+| SCA | `npm audit --audit-level=high` | Nenhuma dependência nova; o resultado precisa ser o do A3 | A06 |
+| SAST | `oxlint --deny-warnings` (com `no-console`), `tsc --noEmit` estrito | Padrões inseguros, log no código, tipagem pelo contrato | A03, A05, A09 |
+| Testes de segurança | Suíte do app | Token do link, senha e credencial fora de cache, log, armazenamento, URL e rota; nenhum cabeçalho de autorização nas rotas abertas; esquema e rota inexistente sem token; telas do fluxo fora da sessão; campos sem sugestão nem preenchimento | A01, A02, A04, A07 |
+| Revisão do catálogo | Leitura das telas novas e do aviso | Nenhum texto literal fora de `src/textos.ts`; o aviso de privacidade igual ao do site | — |
+| DAST | Não se aplica | A API não mudou nesta feature | — |
+
+### 3. Como reproduzir
+
+```text
+# em mobile/
+npm audit --audit-level=high
+npm run verify
+
+# na raiz: nenhum parâmetro de rota nas telas do fluxo
+git grep -nE 'useLocalSearchParams|useGlobalSearchParams' -- 'mobile/src/app/(acesso)'
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| SCA (`npm audit`) | Crítica, alta | 0 | 0 | — |
+| SCA (`npm audit`) | Moderada | 22 | 22 | Sem variação: as mesmas do A2, em ferramentas de teste e de build |
+| SAST (`oxlint`, `tsc`) | Qualquer | 0 | 0 | — |
+| Revisão por ameaça | Qualquer | 1 | 0 abertos | Seção 5 |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Destino do guarda da área logada | Achado na implementação: com o grupo `(acesso)` no guarda de fora da sessão, uma rota logada aberta fora da sessão passou a levar a "Abrir um link", e não à entrada, porque o destino padrão do guarda é o primeiro grupo. Corrigido com o destino explícito da entrada | `src/telas/esquema.test.tsx`, `src/telas/navegacao.test.tsx` |
+| Esquema `clubmanager://` com token | Conferido pelo roteador nos testes e no emulador, no build de desenvolvimento: endereços do esquema com um token inventado não mostram o token em nenhuma tela nem o levam à API | `src/telas/esquema.test.tsx` |
+| Teclado no campo do link e texto colado com quebras de linha | Props conferidas nos testes; no emulador, o teclado do sistema não sugeriu palavras no campo do link. O gesto real de colar e o texto colado com quebras de linha não foram conferidos no aparelho (o link foi digitado no campo) | `src/telas/camposDoAcesso.test.tsx` |
+| Escolha de conta Google sem envio | Achado na revisão: se a pessoa escolhia a conta Google no cadastro e saía da tela sem enviar, a escolha de conta ficava no Google do aparelho até o próximo uso. Corrigido: sair da tela com uma conta escolhida desfaz a escolha; sem conta escolhida, o Google não é chamado | `src/telas/cadastroGoogle.test.tsx` |
+| Histórico da área de transferência e miniatura de apps recentes | Riscos aceitos pelo dono em 2026-12-08; rever no A11 (leitura automática do link) e no A10 (bloqueio de captura de tela) | Seção 1, ações |
+| Aparelho físico e release instalada | Não conferidos nesta feature (A10 e A11) | — |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação e auditoria de pacotes | `npm run verify` em `mobile/`; `npm audit --audit-level=high` (saída 0; 22 moderadas, as do A2) |
+| Testes de segurança | `src/telas/segurancaDoAcesso.test.tsx`, `src/telas/camposDoAcesso.test.tsx`, `src/telas/esquema.test.tsx` |
+| Catálogo e aviso | `src/acesso/textos.test.ts`; os seis parágrafos do aviso iguais aos do `AvisoDePrivacidade` do site |

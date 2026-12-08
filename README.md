@@ -65,6 +65,11 @@ O login com o Google no app precisa, no Google Cloud, de um cliente OAuth do tip
 `app.clubmanager` e a impressão SHA-1 da chave que assina o build, no mesmo projeto do `GOOGLE_CLIENT_ID`. A
 chave de debug é pública: esse cliente fica só num projeto de desenvolvimento.
 
+Para cadastrar-se, verificar o e-mail ou trocar a senha pelo app, copie o link do convite (gerado pelo admin
+no site) ou do e-mail (no Mailpit, `http://127.0.0.1:8025`) e cole em "Tenho um convite ou um link", na
+entrada; "Esqueci a senha" pede o e-mail de recuperação. Os links não abrem o app sozinhos: o app reconhece o
+link colado e manda o token só à API.
+
 ## Como testar
 
 ```text

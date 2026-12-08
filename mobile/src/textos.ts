@@ -16,6 +16,12 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   NETWORK_ERROR: SEM_SERVIDOR,
   UNEXPECTED_RESPONSE: ALGO_DEU_ERRADO,
   GOOGLE_INDISPONIVEL_NO_APARELHO: 'Não foi possível usar o Google neste aparelho.',
+  CONVITE_INVALIDO: 'Convite inválido ou expirado.',
+  NOME_DE_USUARIO_EM_USO: 'Este nome de usuário já está em uso.',
+  EMAIL_EM_USO: 'Este e-mail já está em uso.',
+  CONTA_JA_EXISTE: 'Já existe uma conta com este e-mail. Entre por ela.',
+  // Sem o "Peça outro." da mensagem da API: a tela diz o que fazer.
+  LINK_INVALIDO: 'Este link é inválido ou venceu.',
 }
 
 export const TEXTOS = {
@@ -83,6 +89,64 @@ export const TEXTOS = {
   escudoDoClube: 'Escudo do clube',
   mostrarSenha: 'Mostrar senha',
   ocultarSenha: 'Ocultar senha',
+  tenhoUmConvite: 'Tenho um convite ou um link',
+  abrirLinkTitulo: 'Abrir um link',
+  abrirLinkAjuda: 'Recebeu um convite ou um e-mail do Club Manager? Copie o link e cole aqui.',
+  campoLink: 'Link',
+  continuar: 'Continuar',
+  linkNaoReconhecido: 'Não reconhecemos este link. Cole o link inteiro do convite ou do e-mail.',
+  cadastroTitulo: 'Cadastro',
+  verificacaoTitulo: 'Verificação',
+  novaSenhaTitulo: 'Nova senha',
+  conferindoConvite: 'Conferindo o convite…',
+  conviteInvalido: MENSAGENS_POR_CODIGO.CONVITE_INVALIDO as string,
+  conviteInvalidoAjuda: 'Peça outro convite ao administrador do clube.',
+  campoTelefone: 'Telefone',
+  cadastrar: 'Cadastrar',
+  // O mesmo aviso do site, palavra por palavra (RN-003).
+  avisoPrivacidadeTitulo: 'Seus dados no Club Manager',
+  avisoPrivacidade: [
+    'Para você participar da gestão do clube, guardamos seu nome, nome de usuário, e-mail e telefone. Eles ' +
+      'são usados para identificar você nas decisões e nos registros financeiros, para o login e para ' +
+      'avisos do sistema.',
+    'Se você usar o aplicativo no celular, guardamos também o modelo e o sistema do aparelho e quando ' +
+      'ele foi usado pela última vez, para você ou o administrador poderem encerrar o acesso de um ' +
+      'aparelho perdido.',
+    'Se você permitir as notificações do aplicativo, guardamos o endereço de entrega do seu celular ' +
+      'enquanto você estiver conectado nele. Os avisos passam pelo serviço de notificações do Google, só ' +
+      'com um título e um texto curtos, sem valores nem nomes.',
+    'Os outros diretores veem seu nome nas decisões e nos registros. Seu perfil completo só é visto por ' +
+      'você e pelo administrador.',
+    'As ações feitas no sistema ficam registradas, porque a rastreabilidade é o propósito dele. Se você ' +
+      'deixar a diretoria, sua conta é desativada e o histórico é mantido.',
+    'Para ver, corrigir ou pedir a anonimização dos seus dados, fale com o administrador do clube.',
+  ],
+  verifiqueTitulo: 'Verifique seu e-mail',
+  enviamosUmLink: (email: string) =>
+    `Enviamos um link para ${email}. Abra-o em até 24 horas para concluir o cadastro.`,
+  voltarAEntrada: 'Voltar à entrada',
+  continuarComGoogle: 'Continuar com o Google',
+  contaGoogleConfirmada: 'Conta Google confirmada. Complete os dados abaixo.',
+  irParaEntrada: 'Ir para a entrada',
+  reenviarLinkDeVerificacao: 'Reenviar o link de verificação',
+  reenvioFeito: 'Se a conta aguarda verificação, enviamos outro link para o e-mail dela.',
+  colarLinkDeVerificacao: 'Colar o link de verificação',
+  reenviarLink: 'Reenviar o link',
+  verificando: 'Verificando…',
+  emailVerificado: 'E-mail verificado. Seu cadastro está concluído.',
+  linkInvalido: MENSAGENS_POR_CODIGO.LINK_INVALIDO as string,
+  tenteEntrar: 'Tente entrar: a tela oferece o reenvio do link.',
+  esqueciASenha: 'Esqueci a senha',
+  recuperarTitulo: 'Recuperar a senha',
+  enviarInstrucoes: 'Enviar instruções',
+  recuperacaoFeita: 'Se houver uma conta com esse e-mail, enviamos as instruções para redefinir a senha.',
+  colarLinkRecebido: 'Colar o link recebido',
+  campoNovaSenha: 'Nova senha',
+  trocarASenha: 'Trocar a senha',
+  senhaTrocada: 'Senha trocada. As sessões abertas foram encerradas.',
+  trocarTelefone: 'Trocar telefone',
+  salvarTelefone: 'Salvar telefone',
+  telefoneAtualizado: 'Telefone atualizado.',
 } as const
 
 // Erro só nos dados do aparelho é defeito do app: o usuário não tem o que corrigir.

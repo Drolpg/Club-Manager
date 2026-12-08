@@ -1,44 +1,35 @@
-import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { router } from 'expo-router'
+import { useState } from 'react'
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native'
 
-import { resultado } from '@/api/cliente'
-import { useApi } from '@/api/ProvedorDaApi'
+import { useGoogleDisponivel } from '@/acesso/googleDisponivel'
+import { Reenvio } from '@/acesso/Reenvio'
+import { ErroDaApi } from '@/api/erros'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { useConectado } from '@/rede/conexao'
-import * as google from '@/sessao/google'
 import { useSessao } from '@/sessao/ProvedorDeSessao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Campo, Escudo, Tela, Texto } from '@/ui'
 
 export default function Entrar() {
-  const api = useApi()
   const { nomeDoClube } = useMarca()
   const { aviso, entrarComSenha, entrarComGoogle } = useSessao()
   const [identificador, definirIdentificador] = useState('')
   const [senha, definirSenha] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
   const [enviando, definirEnviando] = useState(false)
-  const [googleNoAparelho, definirGoogleNoAparelho] = useState(false)
+  // Cada tentativa de entrar recomeça o reenvio da verificação.
+  const [tentativa, definirTentativa] = useState(0)
   // Sem rede, os botões que dependem da API ficam bloqueados até a rede voltar.
   const conectado = useConectado()
   const bloqueado = enviando || !conectado
 
-  const configuracao = useQuery({
-    queryKey: ['configuracao'],
-    queryFn: () => resultado(api.aberta.GET('/api/v1/acesso/configuracao/')),
-  })
-  const clientIdDoGoogle = configuracao.data?.google_client_id ?? null
-
   // Sem client id na API (como no site) ou sem o Google no aparelho, o botão não aparece.
-  useEffect(() => {
-    if (!clientIdDoGoogle) return
-    google.configurar(clientIdDoGoogle)
-    void google.disponivel().then(definirGoogleNoAparelho)
-  }, [clientIdDoGoogle])
+  const googleDisponivel = useGoogleDisponivel()
 
   async function tentar(pedido: () => Promise<unknown>) {
     definirErro(null)
+    definirTentativa((atual) => atual + 1)
     definirEnviando(true)
     try {
       await pedido()
@@ -52,6 +43,7 @@ export default function Entrar() {
   }
 
   const campos = errosPorCampo(erro)
+  const faltaVerificar = erro instanceof ErroDaApi && erro.codigo === 'EMAIL_NAO_VERIFICADO'
 
   return (
     <Tela>
@@ -95,13 +87,21 @@ export default function Entrar() {
               {mensagemDoErro(erro)}
             </Texto>
           )}
+          {faltaVerificar && (
+            <Reenvio
+              key={tentativa}
+              identificador={identificador}
+              rotulo={TEXTOS.reenviarLinkDeVerificacao}
+              testID="entrada-reenviar-verificacao"
+            />
+          )}
           <Botao
             rotulo={TEXTOS.botaoEntrar}
             aoTocar={() => void tentar(() => entrarComSenha(identificador, senha))}
             desabilitado={bloqueado}
             testID="entrada-botao-entrar"
           />
-          {clientIdDoGoogle && googleNoAparelho && (
+          {googleDisponivel && (
             <>
               <Texto variante="suave" style={estilos.divisor}>
                 {TEXTOS.divisor}
@@ -115,6 +115,19 @@ export default function Entrar() {
               />
             </>
           )}
+          {/* Não falam com a API: ficam ativos sem rede. */}
+          <Botao
+            rotulo={TEXTOS.esqueciASenha}
+            variante="secundario"
+            aoTocar={() => router.push('/recuperar-senha')}
+            testID="entrada-botao-esqueci"
+          />
+          <Botao
+            rotulo={TEXTOS.tenhoUmConvite}
+            variante="secundario"
+            aoTocar={() => router.push('/abrir-link')}
+            testID="entrada-botao-convite"
+          />
         </ScrollView>
       </KeyboardAvoidingView>
     </Tela>

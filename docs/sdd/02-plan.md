@@ -119,8 +119,8 @@ referência entre módulos por ID, sem chave estrangeira.
 │   ├── app.config.ts         Nome e pacote neutros, retrato, backup desligado, permissões, plugins
 │   ├── plugins/              Plugin que aponta o CMake do SDK (variável ANDROID_CMAKE_DIR)
 │   ├── scripts/contrato.mjs  Gera os tipos de backend/openapi.yaml; --conferir falha se divergirem
-│   └── src/                  app/ (rotas), api/ (cliente gerado), sessao/, marca/, notificacoes/, rede/, ui/,
-│                             textos.ts
+│   └── src/                  app/ (rotas; (acesso)/ são as telas de fora da sessão), api/ (cliente gerado),
+│                             acesso/, sessao/, marca/, notificacoes/, rede/, ui/, textos.ts
 └── docs/sdd/                 Esta documentação
 ```
 
