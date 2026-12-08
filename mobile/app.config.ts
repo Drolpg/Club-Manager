@@ -58,6 +58,9 @@ export default function configuracaoDoApp(): ExpoConfig {
         'com.sonymobile.home.permission.PROVIDER_INSERT_BADGE',
         'me.everything.badger.permission.BADGE_COUNT_READ',
         'me.everything.badger.permission.BADGE_COUNT_WRITE',
+        // Vínculo com a loja para saber a origem da instalação, trazido junto com as notificações: o app não
+        // usa.
+        'com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE',
       ],
     },
     plugins: [

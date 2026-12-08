@@ -54,6 +54,7 @@ describe('configuração do app', () => {
       'com.android.launcher.permission.READ_SETTINGS',
       'com.android.launcher.permission.UNINSTALL_SHORTCUT',
       'com.android.launcher.permission.WRITE_SETTINGS',
+      'com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE',
       'com.htc.launcher.permission.READ_SETTINGS',
       'com.htc.launcher.permission.UPDATE_SHORTCUT',
       'com.huawei.android.launcher.permission.CHANGE_BADGE',
