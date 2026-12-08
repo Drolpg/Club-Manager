@@ -26,6 +26,8 @@ export const TEXTOS = {
   semConexaoTitulo: 'Sem conexão',
   semConexaoTexto: SEM_SERVIDOR,
   tentarDeNovo: 'Tentar de novo',
+  canalPedemAcao: 'Pedem sua ação',
+  canalInformativos: 'Informativos',
   configuracaoInvalidaTitulo: 'Configuração inválida',
   configuracaoInvalidaTexto: 'Este aplicativo não está configurado para um servidor seguro.',
   carregando: 'Carregando',

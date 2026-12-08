@@ -11,6 +11,9 @@ const FONTES = [
 
 // Nome e identificador neutros: a identidade do clube vem da API, nunca do build (RNF-12).
 export default function configuracaoDoApp(): ExpoConfig {
+  // Caminho local do arquivo do Firebase, fora do repositório (mobile/.env.local). Sem ele, o build não tem
+  // push e o resto do app funciona igual (ADR-024).
+  const arquivoDoFirebase = process.env.GOOGLE_SERVICES_JSON
   return {
     name: 'Club Manager',
     slug: 'club-manager',
@@ -23,6 +26,7 @@ export default function configuracaoDoApp(): ExpoConfig {
       adaptiveIcon: { foregroundImage: './assets/icone-adaptativo.png', backgroundColor: '#1D4ED8' },
       // O token e o ID de instalação não podem voltar em outro aparelho por backup.
       allowBackup: false,
+      ...(arquivoDoFirebase ? { googleServicesFile: arquivoDoFirebase } : {}),
       // Permissões que o modelo do projeto nativo e as bibliotecas trazem e que nenhuma tela usa (a biometria
       // vem do armazenamento seguro, sem uso aqui). Localização e contas nunca.
       blockedPermissions: [
@@ -32,6 +36,28 @@ export default function configuracaoDoApp(): ExpoConfig {
         'android.permission.VIBRATE',
         'android.permission.USE_BIOMETRIC',
         'android.permission.USE_FINGERPRINT',
+        // Selo no ícone de fabricantes, da biblioteca de selos que as notificações trazem: o app não usa
+        // selo, e o ponto de notificação do Android 8 em diante não depende delas.
+        'android.permission.READ_APP_BADGE',
+        'com.anddoes.launcher.permission.UPDATE_COUNT',
+        'com.android.launcher.permission.INSTALL_SHORTCUT',
+        'com.android.launcher.permission.READ_SETTINGS',
+        'com.android.launcher.permission.UNINSTALL_SHORTCUT',
+        'com.android.launcher.permission.WRITE_SETTINGS',
+        'com.htc.launcher.permission.READ_SETTINGS',
+        'com.htc.launcher.permission.UPDATE_SHORTCUT',
+        'com.huawei.android.launcher.permission.CHANGE_BADGE',
+        'com.huawei.android.launcher.permission.READ_SETTINGS',
+        'com.huawei.android.launcher.permission.WRITE_SETTINGS',
+        'com.majeur.launcher.permission.UPDATE_BADGE',
+        'com.oppo.launcher.permission.READ_SETTINGS',
+        'com.oppo.launcher.permission.WRITE_SETTINGS',
+        'com.sec.android.provider.badge.permission.READ',
+        'com.sec.android.provider.badge.permission.WRITE',
+        'com.sonyericsson.home.permission.BROADCAST_BADGE',
+        'com.sonymobile.home.permission.PROVIDER_INSERT_BADGE',
+        'me.everything.badger.permission.BADGE_COUNT_READ',
+        'me.everything.badger.permission.BADGE_COUNT_WRITE',
       ],
     },
     plugins: [
@@ -41,6 +67,11 @@ export default function configuracaoDoApp(): ExpoConfig {
       ['expo-splash-screen', { image: './assets/abertura.png', imageWidth: 160, backgroundColor: '#F8FAFC' }],
       '@react-native-google-signin/google-signin',
       './plugins/cmake-do-sdk',
+      [
+        'expo-notifications',
+        { icon: './assets/icone-do-aviso.png', color: '#1D4ED8', defaultChannel: 'informativos' },
+      ],
     ],
+    extra: { pushDisponivel: Boolean(arquivoDoFirebase) },
   }
 }
