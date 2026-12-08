@@ -88,8 +88,8 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Token do link interceptado por outro app | Os links do site não abrem o app (sem filtro de intenção nem esquema próprio nos links); o usuário copia e cola; App Links verificados | Planejada (A11) | ADR-023 |
 | Esquema `clubmanager://` como entrada de token | Nenhuma tela lê parâmetro de rota; tela de token sem o link colado volta a "Abrir um link"; rota inexistente só redireciona, sem mostrar o endereço | Implementada (A4) | `src/telas/esquema.test.tsx` |
 | Token do link, senha ou credencial do Google no aparelho | Só em memória, fora de rota, cache, armazenamento, log e URL; descartados no fim do fluxo | Implementada (A4) | `src/telas/segurancaDoAcesso.test.tsx`, `src/telas/abrirLink.test.tsx` |
-| Token do link no histórico da área de transferência do teclado | O app não lê a área de transferência sozinho nem a limpa (é do usuário e do sistema); o link vale uma vez e por pouco tempo (convite e verificação 24 horas, redefinição 1 hora); o campo do link não tem sugestão nem aprendizado do teclado | Proposta: aceite pendente do dono | Rever se surgir um uso real de leitura automática do link (A11) |
-| Link visível na miniatura de apps recentes do Android | O campo do link é limpo ao perder o foco; o bloqueio de captura de tela é do A10 | Proposta: aceite pendente do dono | Rever no A10 |
+| Token do link no histórico da área de transferência do teclado | O app não lê a área de transferência sozinho nem a limpa (é do usuário e do sistema); o link vale uma vez e por pouco tempo (convite e verificação 24 horas, redefinição 1 hora); o campo do link não tem sugestão nem aprendizado do teclado | Risco aceito pelo dono em 2026-12-08 | Rever se surgir um uso real de leitura automática do link (A11) |
+| Link visível na miniatura de apps recentes do Android | O campo do link é limpo ao perder o foco; o bloqueio de captura de tela é do A10 | Risco aceito pelo dono em 2026-12-08 | Rever no A10 |
 
 ### M3: permissões e auditoria
 
@@ -529,7 +529,7 @@ cobre as ameaças; abaixo, o que a implementação conferiu.
 | Enumeração de contas pelo reenvio e pela recuperação | A mesma frase em toda resposta da API; só a falta de rede, o limite e o erro do servidor mostram outro texto, que não fala da conta (RN-025) | Implementada (A4) | `src/telas/reenvio.test.tsx`, `src/telas/recuperacao.test.tsx` |
 | Teclado aprendendo o token | Campo do link sem correção, sem preenchimento (`importantForAutofill="no"`) e com a variação de senha visível; senhas escondidas, como senha nova | Implementada (A4); o teclado do emulador é conferido na evidência | `src/telas/camposDoAcesso.test.tsx` |
 | Telas do fluxo dentro da sessão | O grupo `(acesso)` fica no mesmo guarda de fora da sessão que a entrada; com a sessão confirmada, as rotas dele levam a "Início" | Implementada (A4) | `src/telas/esquema.test.tsx` |
-| Histórico da área de transferência; miniatura de apps recentes | Seção 1, ações | Proposta: aceite pendente do dono | — |
+| Histórico da área de transferência; miniatura de apps recentes | Seção 1, ações | Risco aceito pelo dono em 2026-12-08 | — |
 
 O cadastro pelo app mostra o mesmo aviso de privacidade do site (seção 2), conferido palavra por palavra
 contra o `AvisoDePrivacidade` do site. A LGPD não muda: nenhum dado pessoal novo nem gravado; o telefone lido
@@ -1930,7 +1930,7 @@ git grep -nE 'firebase|google-services|BEGIN (RSA |)PRIVATE KEY' -- mobile
 | Responsável | o dono do projeto |
 | Ferramentas | SCA: `npm audit --audit-level=high`. SAST: `oxlint` 1.96.0 (com `no-console` como erro), `tsc` 6.0.3 estrito. Revisão por ameaça (seção 1, "A4: acesso pelo app"), testes de segurança automatizados com espiões no cache, no log, no armazenamento, nas URLs e na rota da tela, e revisão do catálogo de textos. DAST: não se aplica (a API não mudou) |
 | Especificação | ADR-022, ADR-023, ADR-025; RF-143, RF-155, RF-156, RF-171, RN-001, RN-003, RN-025, RN-028, RNF-12, RNF-16, RNF-17, RNF-19, RNF-21; [01-spec](01-spec.md) |
-| Achados aceitos sem correção | Nenhum até aqui; dois riscos propostos ao dono (seção 1, ações) |
+| Achados aceitos sem correção | O token do link no histórico da área de transferência e o link na miniatura de apps recentes (aceitos pelo dono; seção 1, ações) |
 
 ### 1. Contexto e escopo
 
@@ -1974,10 +1974,10 @@ git grep -nE 'useLocalSearchParams|useGlobalSearchParams' -- 'mobile/src/app/(ac
 | Controle ou lacuna | Resultado / Situação | Evidência |
 | --- | --- | --- |
 | Destino do guarda da área logada | Achado na implementação: com o grupo `(acesso)` no guarda de fora da sessão, uma rota logada aberta fora da sessão passou a levar a "Abrir um link", e não à entrada, porque o destino padrão do guarda é o primeiro grupo. Corrigido com o destino explícito da entrada | `src/telas/esquema.test.tsx`, `src/telas/navegacao.test.tsx` |
-| Esquema `clubmanager://` com token | Conferido pelo roteador nos testes; no aparelho, conferido na evidência do marco | `src/telas/esquema.test.tsx` |
-| Teclado no campo do link e texto colado com quebras de linha | Props conferidas nos testes; o comportamento do teclado do sistema é conferido no emulador | `src/telas/camposDoAcesso.test.tsx` |
-| Escolha de conta Google sem envio | Se a pessoa escolhe a conta Google no cadastro e sai da tela sem enviar, a credencial sai da memória com a tela, mas a escolha de conta fica na biblioteca até o próximo uso do Google, que a desfaz | Observação, sem mudança |
-| Histórico da área de transferência e miniatura de apps recentes | Riscos propostos ao dono (seção 1, ações) | — |
+| Esquema `clubmanager://` com token | Conferido pelo roteador nos testes e no emulador, no build de desenvolvimento: endereços do esquema com um token inventado não mostram o token em nenhuma tela nem o levam à API | `src/telas/esquema.test.tsx` |
+| Teclado no campo do link e texto colado com quebras de linha | Props conferidas nos testes; no emulador, o teclado do sistema não sugeriu palavras no campo do link. O gesto real de colar e o texto colado com quebras de linha não foram conferidos no aparelho (o link foi digitado no campo) | `src/telas/camposDoAcesso.test.tsx` |
+| Escolha de conta Google sem envio | Achado na revisão: se a pessoa escolhia a conta Google no cadastro e saía da tela sem enviar, a escolha de conta ficava no Google do aparelho até o próximo uso. Corrigido: sair da tela com uma conta escolhida desfaz a escolha; sem conta escolhida, o Google não é chamado | `src/telas/cadastroGoogle.test.tsx` |
+| Histórico da área de transferência e miniatura de apps recentes | Riscos aceitos pelo dono em 2026-12-08; rever no A11 (leitura automática do link) e no A10 (bloqueio de captura de tela) | Seção 1, ações |
 | Aparelho físico e release instalada | Não conferidos nesta feature (A10 e A11) | — |
 
 ### 6. Evidências

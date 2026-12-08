@@ -269,7 +269,11 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 
 ### A4 — Acesso pelo app
 
-- [ ] Consulta de convite, cadastro com senha e com Google, verificação, reenvio, recuperação e telefone
+- [x] Colar o link do convite ou do e-mail no app, com o token só em memória; o esquema do app e a rota
+  inexistente sem token
+- [x] Consulta de convite, cadastro com senha e com Google, verificação, reenvio, recuperação e telefone
+- [x] Revisão de segurança
+- [ ] Auditoria de coerência
 
 ### A5 a A9 — Paridade de telas
 
