@@ -36,7 +36,7 @@ do M12: o M12 vem depois do A10 e antes do A11.
 | --- | --- | --- | --- | --- | --- |
 | A1 Token do app | Sessão do aplicativo por senha e Google, encerramentos, rotas abertas do app, contrato exportável | RF-148 a RF-154, RN-028, RNF-17, RNF-18 | Concluído | 2026-12-04 | — |
 | A2 Fundação do app | `mobile/`, CI, cliente gerado do contrato, login, marca e tema, navegação | RF-162, RF-171, RNF-16, RNF-18 a RNF-21 | Concluído | 2026-12-07 | — |
-| A3 Notificações e push | Canais de envio, aparelho, push pelo FCM, preferência, caixa de entrada no app | RF-157 a RF-161, RN-029, RN-030 | Pendente | | — |
+| A3 Notificações e push | Canais de envio, aparelho, push pelo FCM, preferência, caixa de entrada no app | RF-157 a RF-161, RN-029, RN-030 | Concluído | 2026-12-08 | — |
 | A4 Acesso pelo app | Convite, cadastro, verificação, recuperação, telefone | RF-155, RF-156 | Pendente | | — |
 | A5 Aprovações e cobranças | Solicitações e decisões; cobranças, pagamentos, recorrências, suspensões e entradas | RF-163, RF-164, RF-170 | Pendente | | — |
 | A6 Saídas e lançamentos | Saídas, prestação de contas e lançamentos | RF-165, RF-170 | Pendente | | — |
@@ -261,9 +261,11 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [x] Envio por canal (e-mail e push), port `ProvedorDePush` com FCM e fake (ADR-024)
 - [x] Aparelho ligado à sessão do aplicativo; token de push único e esvaziado ao desativar
 - [x] Preferência de push; texto do push por tipo; varredura de envios pendentes
-- [x] Caixa de entrada, push e abertura do item no app
-- [ ] Rever o context map, porque os eventos de integração passaram de um punhado (gatilho da ADR-003, adiado
+- [x] Caixa de entrada, push e notificação aberta no app (a tela do item vem do A5 ao A9)
+- [x] Rever o context map, porque os eventos de integração passaram de um punhado (gatilho da ADR-003, adiado
   do A1 para cá)
+- [x] Revisão de segurança
+- [x] Auditoria de coerência
 
 ### A4 — Acesso pelo app
 

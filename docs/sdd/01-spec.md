@@ -253,9 +253,9 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 
 | ID | Requisito | Status |
 | --- | --- | --- |
-| RF-157 | O app registra o aparelho para receber push quando o usuário entra e quando o token de push muda | Aprovado |
-| RF-158 | O sistema envia push ao aparelho ativo do usuário para cada notificação registrada, conforme as preferências | Aprovado |
-| RF-159 | O usuário liga e desliga o push sem desligar o registro da notificação | Aprovado |
+| RF-157 | O app registra o aparelho para receber push quando o usuário entra e quando o token de push muda | Implementado |
+| RF-158 | O sistema envia push ao aparelho ativo do usuário para cada notificação registrada, conforme as preferências | Implementado |
+| RF-159 | O usuário liga e desliga o push sem desligar o registro da notificação | Implementado |
 | RF-160 | O usuário abre a caixa de entrada no app, com o indicador de não lidas, marca como lida e vai ao item relacionado | Aprovado |
 | RF-161 | O sistema desativa o aparelho quando a sessão do aplicativo dele é encerrada ou vence, ou quando o provedor recusa o token de push | Implementado |
 
