@@ -261,7 +261,7 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [x] Envio por canal (e-mail e push), port `ProvedorDePush` com FCM e fake (ADR-024)
 - [x] Aparelho ligado à sessão do aplicativo; token de push único e esvaziado ao desativar
 - [x] Preferência de push; texto do push por tipo; varredura de envios pendentes
-- [ ] Caixa de entrada, push e abertura do item no app
+- [x] Caixa de entrada, push e abertura do item no app
 - [ ] Rever o context map, porque os eventos de integração passaram de um punhado (gatilho da ADR-003, adiado
   do A1 para cá)
 

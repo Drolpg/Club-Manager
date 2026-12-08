@@ -1,9 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { Tabs } from 'expo-router'
-import type { ComponentProps } from 'react'
+import { router, Tabs } from 'expo-router'
+import { useEffect, type ComponentProps } from 'react'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { FONTES } from '@/marca/tema'
+import { numeroDaAba, useResumo } from '@/notificacoes/caixa'
+import { useNotificacoes } from '@/notificacoes/ProvedorDeNotificacoes'
 import { TEXTOS } from '@/textos'
 
 // O lugar único das abas. As áreas dos marcos seguintes entram aqui; neste marco, todo usuário ativo vê as
@@ -12,11 +14,26 @@ type Icone = ComponentProps<typeof Ionicons>['name']
 
 const ABAS: readonly { nome: string; rotulo: string; icone: Icone; testID: string }[] = [
   { nome: 'index', rotulo: TEXTOS.abaInicio, icone: 'home-outline', testID: 'aba-inicio' },
+  {
+    nome: 'notificacoes',
+    rotulo: TEXTOS.abaNotificacoes,
+    icone: 'notifications-outline',
+    testID: 'aba-notificacoes',
+  },
   { nome: 'mais', rotulo: TEXTOS.abaMais, icone: 'ellipsis-horizontal', testID: 'aba-mais' },
 ]
 
 export default function AreaLogada() {
   const { tema } = useMarca()
+  // O número de não lidas; se a leitura falhar, a aba fica sem número, sem texto de erro.
+  const naoLidas = useResumo().data?.nao_lidas ?? 0
+  // Um toque no push só é aberto aqui, com a sessão confirmada: o fluxo é o mesmo da caixa (RF-160).
+  const { toqueEmEspera, atenderToque } = useNotificacoes()
+  useEffect(() => {
+    if (!toqueEmEspera) return
+    atenderToque()
+    router.push({ pathname: '/notificacoes/[id]', params: { id: toqueEmEspera, origem: 'push' } })
+  }, [toqueEmEspera, atenderToque])
   return (
     <Tabs
       screenOptions={{
@@ -33,7 +50,9 @@ export default function AreaLogada() {
           name={aba.nome}
           options={{
             title: aba.rotulo,
-            tabBarAccessibilityLabel: aba.rotulo,
+            tabBarAccessibilityLabel:
+              aba.nome === 'notificacoes' && naoLidas > 0 ? TEXTOS.naoLidas(naoLidas) : aba.rotulo,
+            tabBarBadge: aba.nome === 'notificacoes' ? numeroDaAba(naoLidas) : undefined,
             tabBarButtonTestID: aba.testID,
             tabBarIcon: ({ color, size }) => (
               <Ionicons name={aba.icone} color={String(color)} size={size} testID={`${aba.testID}-icone`} />

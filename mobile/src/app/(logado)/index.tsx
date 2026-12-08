@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
+import { CartaoDePermissao } from '@/notificacoes/CartaoDePermissao'
 import { useSessao } from '@/sessao/ProvedorDeSessao'
 import { TEXTOS } from '@/textos'
 import { Escudo, Tela, Texto } from '@/ui'
@@ -14,6 +15,7 @@ export default function Inicio() {
         <Escudo tamanho={96} />
         <Texto variante="destaque">{nomeDoClube}</Texto>
         {usuario && <Texto variante="titulo">{TEXTOS.saudacao(usuario.nome)}</Texto>}
+        <CartaoDePermissao />
       </View>
     </Tela>
   )

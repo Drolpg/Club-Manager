@@ -1,11 +1,17 @@
-// Único ponto que toca o armazenamento seguro do aparelho (Keystore). Só o token, o ID de instalação e o
-// tema escolhido ficam no aparelho (RNF-17, ADR-023); nada da pessoa nem da API.
+// Único ponto que toca o armazenamento seguro do aparelho (Keystore). Só o token, o ID de instalação, o
+// tema escolhido e, depois de uma saída que a API não confirmou, o token a encerrar ficam no aparelho
+// (RNF-17, ADR-023); nada da pessoa nem da API.
 import * as SecureStore from 'expo-secure-store'
 
 export type NomeDoTema = 'claro' | 'escuro' | 'neutro'
 
 const TEMAS: readonly NomeDoTema[] = ['claro', 'escuro', 'neutro']
-const CHAVES = { token: 'cm.token', instalacao: 'cm.instalacao', tema: 'cm.tema' } as const
+const CHAVES = {
+  token: 'cm.token',
+  instalacao: 'cm.instalacao',
+  tema: 'cm.tema',
+  encerramento: 'cm.encerramento',
+} as const
 
 async function apagar(chave: string): Promise<void> {
   try {
@@ -28,6 +34,12 @@ async function ler(chave: string): Promise<string | null> {
 export const lerToken = () => ler(CHAVES.token)
 export const gravarToken = (token: string) => SecureStore.setItemAsync(CHAVES.token, token)
 export const apagarToken = () => apagar(CHAVES.token)
+
+// O token de uma sessão que saiu sem a API confirmar, guardado só para repetir o encerramento (RN-029).
+export const lerEncerramentoPendente = () => ler(CHAVES.encerramento)
+export const gravarEncerramentoPendente = (token: string) =>
+  SecureStore.setItemAsync(CHAVES.encerramento, token)
+export const apagarEncerramentoPendente = () => apagar(CHAVES.encerramento)
 
 export async function lerTema(): Promise<NomeDoTema | null> {
   const tema = await ler(CHAVES.tema)
