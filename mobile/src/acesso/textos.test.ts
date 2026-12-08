@@ -22,6 +22,9 @@ describe('textos do acesso pelo app', () => {
     ['avisoPrivacidadeTitulo', 'Seus dados no Club Manager'],
     ['verifiqueTitulo', 'Verifique seu e-mail'],
     ['voltarAEntrada', 'Voltar à entrada'],
+    ['continuarComGoogle', 'Continuar com o Google'],
+    ['contaGoogleConfirmada', 'Conta Google confirmada. Complete os dados abaixo.'],
+    ['irParaEntrada', 'Ir para a entrada'],
   ] as const)('%s tem o texto do catálogo', (chave, texto) => {
     expect(TEXTOS[chave]).toBe(texto)
   })
@@ -30,6 +33,7 @@ describe('textos do acesso pelo app', () => {
     ['CONVITE_INVALIDO', 'Convite inválido ou expirado.'],
     ['NOME_DE_USUARIO_EM_USO', 'Este nome de usuário já está em uso.'],
     ['EMAIL_EM_USO', 'Este e-mail já está em uso.'],
+    ['CONTA_JA_EXISTE', 'Já existe uma conta com este e-mail. Entre por ela.'],
   ])('%s mostra o texto do site', (codigo, texto) => {
     expect(mensagemDoErro(new ErroDaApi(400, codigo, 'mensagem da API'))).toBe(texto)
   })

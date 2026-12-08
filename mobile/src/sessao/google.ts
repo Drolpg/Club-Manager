@@ -8,7 +8,7 @@ import {
 } from '@react-native-google-signin/google-signin'
 
 export type ResultadoDoGoogle =
-  | { tipo: 'credencial'; credencial: string }
+  | { tipo: 'credencial'; credencial: string; nome?: string }
   | { tipo: 'cancelado' }
   | { tipo: 'indisponivel' }
 
@@ -30,7 +30,10 @@ export async function entrar(): Promise<ResultadoDoGoogle> {
     const resposta = await GoogleSignin.signIn()
     if (!isSuccessResponse(resposta)) return { tipo: 'cancelado' }
     const credencial = resposta.data.idToken
-    return credencial ? { tipo: 'credencial', credencial } : { tipo: 'indisponivel' }
+    if (!credencial) return { tipo: 'indisponivel' }
+    // O nome da conta só preenche o campo vazio do cadastro; quem decide o cadastro é a API.
+    const nome = resposta.data.user?.name
+    return nome ? { tipo: 'credencial', credencial, nome } : { tipo: 'credencial', credencial }
   } catch (erro) {
     if (isErrorWithCode(erro) && erro.code === statusCodes.SIGN_IN_CANCELLED) return { tipo: 'cancelado' }
     return { tipo: 'indisponivel' }

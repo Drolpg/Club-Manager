@@ -4,11 +4,14 @@ import { useEffect, useRef, useState } from 'react'
 import { AvisoDePrivacidade } from '@/acesso/AvisoDePrivacidade'
 import { cadastrar, consultarConvite, tokenRecusado } from '@/acesso/chamadas'
 import { useFluxo, useTokenDo } from '@/acesso/fluxo'
-import { voltar } from '@/acesso/navegacao'
+import { useGoogleDisponivel } from '@/acesso/googleDisponivel'
+import { levarAEntrada, voltar } from '@/acesso/navegacao'
 import { TelaDoFluxo } from '@/acesso/TelaDoFluxo'
 import { ErroDaApi } from '@/api/erros'
 import { useApi } from '@/api/ProvedorDaApi'
 import { useConectado } from '@/rede/conexao'
+import * as google from '@/sessao/google'
+import { useSessao } from '@/sessao/ProvedorDeSessao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Campo, Texto } from '@/ui'
 
@@ -100,11 +103,16 @@ function CadastroPorConvite() {
 
 function Formulario({ aoConviteInvalido }: { aoConviteInvalido: () => void }) {
   const api = useApi()
+  const { cadastrarComGoogle } = useSessao()
   const { descartar, informarEmail } = useFluxo()
   const token = useTokenDo('convite')
   const conectado = useConectado()
+  const googleDisponivel = useGoogleDisponivel()
   const [dados, definirDados] = useState({ nome: '', nome_de_usuario: '', telefone: '', email: '' })
   const [senha, definirSenha] = useState('')
+  // A credencial do Google fica em memória só até o envio do cadastro (RNF-17).
+  const [credencial, definirCredencial] = useState<string | null>(null)
+  const [peloGoogle, definirPeloGoogle] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
   const [enviando, definirEnviando] = useState(false)
   const bloqueado = enviando || !conectado
@@ -112,19 +120,50 @@ function Formulario({ aoConviteInvalido }: { aoConviteInvalido: () => void }) {
   const mudar = (campo: keyof typeof dados) => (valor: string) =>
     definirDados((atuais) => ({ ...atuais, [campo]: valor }))
 
+  // Cancelar a escolha de conta não faz nada nem mostra texto.
+  async function continuarComGoogle() {
+    definirErro(null)
+    const escolha = await google.entrar()
+    if (escolha.tipo === 'cancelado') return
+    if (escolha.tipo === 'indisponivel') {
+      definirErro(new ErroDaApi(0, 'GOOGLE_INDISPONIVEL_NO_APARELHO', TEXTOS.googleIndisponivel))
+      return
+    }
+    definirCredencial(escolha.credencial)
+    definirPeloGoogle(true)
+    const { nome } = escolha
+    if (nome) definirDados((atuais) => (atuais.nome ? atuais : { ...atuais, nome }))
+  }
+
   async function enviar() {
     if (!token) return
-    // A senha sai do estado da tela antes de esperar a resposta, com sucesso ou erro (RNF-17).
+    // A senha e a credencial saem do estado da tela antes de esperar a resposta, com sucesso ou erro
+    // (RNF-17). Recusado o envio, quem quiser segue pelo Google de novo ou com senha.
     const senhaDigitada = senha
+    const credencialEscolhida = peloGoogle ? credencial : null
     definirSenha('')
+    definirCredencial(null)
     definirErro(null)
     definirEnviando(true)
     try {
+      if (credencialEscolhida) {
+        // A sessão abre e as telas do fluxo saem da pilha; a conta usa o e-mail do Google.
+        await cadastrarComGoogle({
+          token,
+          credencial: credencialEscolhida,
+          nome: dados.nome,
+          nome_de_usuario: dados.nome_de_usuario,
+          telefone: dados.telefone,
+          senha: senhaDigitada,
+        })
+        return
+      }
       await cadastrar(api, { token, ...dados, senha: senhaDigitada })
       informarEmail(dados.email)
       descartar()
       router.replace('/verifique-o-email')
     } catch (falha) {
+      definirPeloGoogle(false)
       if (tokenRecusado(falha)) aoConviteInvalido()
       else definirErro(falha)
     } finally {
@@ -134,10 +173,21 @@ function Formulario({ aoConviteInvalido }: { aoConviteInvalido: () => void }) {
 
   const campoEmUso = campoDoErro(erro)
   const campos = campoEmUso ? { [campoEmUso]: [mensagemDoErro(erro)] } : errosPorCampo(erro)
+  const contaJaExiste = erro instanceof ErroDaApi && erro.codigo === 'CONTA_JA_EXISTE'
 
   return (
     <>
       <AvisoDePrivacidade />
+      {googleDisponivel && !peloGoogle && (
+        <Botao
+          rotulo={TEXTOS.continuarComGoogle}
+          variante="secundario"
+          aoTocar={() => void continuarComGoogle()}
+          desabilitado={bloqueado}
+          testID="cadastro-google"
+        />
+      )}
+      {peloGoogle && <Texto testID="cadastro-google-confirmada">{TEXTOS.contaGoogleConfirmada}</Texto>}
       <Campo
         rotulo={TEXTOS.rotuloNome}
         valor={dados.nome}
@@ -163,15 +213,17 @@ function Formulario({ aoConviteInvalido }: { aoConviteInvalido: () => void }) {
         erros={campos.telefone}
         testID="cadastro-telefone"
       />
-      <Campo
-        rotulo={TEXTOS.rotuloEmail}
-        valor={dados.email}
-        aoMudar={mudar('email')}
-        autoComplete="email"
-        keyboardType="email-address"
-        erros={campos.email}
-        testID="cadastro-email"
-      />
+      {!peloGoogle && (
+        <Campo
+          rotulo={TEXTOS.rotuloEmail}
+          valor={dados.email}
+          aoMudar={mudar('email')}
+          autoComplete="email"
+          keyboardType="email-address"
+          erros={campos.email}
+          testID="cadastro-email"
+        />
+      )}
       <Campo
         rotulo={TEXTOS.campoSenha}
         valor={senha}
@@ -185,6 +237,14 @@ function Formulario({ aoConviteInvalido }: { aoConviteInvalido: () => void }) {
         <Texto variante="erro" accessibilityRole="alert" testID="cadastro-erro">
           {mensagemDoErro(erro)}
         </Texto>
+      )}
+      {contaJaExiste && (
+        <Botao
+          rotulo={TEXTOS.irParaEntrada}
+          variante="secundario"
+          aoTocar={levarAEntrada}
+          testID="cadastro-ir-para-entrada"
+        />
       )}
       <Botao
         rotulo={TEXTOS.cadastrar}

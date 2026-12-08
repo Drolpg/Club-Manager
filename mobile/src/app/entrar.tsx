@@ -1,42 +1,27 @@
-import { useQuery } from '@tanstack/react-query'
 import { router } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native'
 
-import { resultado } from '@/api/cliente'
-import { useApi } from '@/api/ProvedorDaApi'
+import { useGoogleDisponivel } from '@/acesso/googleDisponivel'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { useConectado } from '@/rede/conexao'
-import * as google from '@/sessao/google'
 import { useSessao } from '@/sessao/ProvedorDeSessao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Campo, Escudo, Tela, Texto } from '@/ui'
 
 export default function Entrar() {
-  const api = useApi()
   const { nomeDoClube } = useMarca()
   const { aviso, entrarComSenha, entrarComGoogle } = useSessao()
   const [identificador, definirIdentificador] = useState('')
   const [senha, definirSenha] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
   const [enviando, definirEnviando] = useState(false)
-  const [googleNoAparelho, definirGoogleNoAparelho] = useState(false)
   // Sem rede, os botões que dependem da API ficam bloqueados até a rede voltar.
   const conectado = useConectado()
   const bloqueado = enviando || !conectado
 
-  const configuracao = useQuery({
-    queryKey: ['configuracao'],
-    queryFn: () => resultado(api.aberta.GET('/api/v1/acesso/configuracao/')),
-  })
-  const clientIdDoGoogle = configuracao.data?.google_client_id ?? null
-
   // Sem client id na API (como no site) ou sem o Google no aparelho, o botão não aparece.
-  useEffect(() => {
-    if (!clientIdDoGoogle) return
-    google.configurar(clientIdDoGoogle)
-    void google.disponivel().then(definirGoogleNoAparelho)
-  }, [clientIdDoGoogle])
+  const googleDisponivel = useGoogleDisponivel()
 
   async function tentar(pedido: () => Promise<unknown>) {
     definirErro(null)
@@ -102,7 +87,7 @@ export default function Entrar() {
             desabilitado={bloqueado}
             testID="entrada-botao-entrar"
           />
-          {clientIdDoGoogle && googleNoAparelho && (
+          {googleDisponivel && (
             <>
               <Texto variante="suave" style={estilos.divisor}>
                 {TEXTOS.divisor}

@@ -27,6 +27,7 @@ import * as google from './google'
 
 export type Usuario = components['schemas']['Usuario']
 type RespostaDeLogin = components['schemas']['LoginDoAppResposta']
+export type DadosDoCadastroComGoogle = Omit<components['schemas']['CadastroGoogleDoAppRequest'], 'aparelho'>
 
 export const CHAVE_DA_SESSAO = ['sessao'] as const
 // Públicas: continuam em memória depois da saída, para a tela de entrada não piscar.
@@ -39,6 +40,8 @@ interface Sessao {
   aviso: string | null
   entrarComSenha: (identificador: string, senha: string) => Promise<void>
   entrarComGoogle: () => Promise<'cancelado' | void>
+  /** O cadastro pelo convite com o Google, que já abre a sessão como o login. */
+  cadastrarComGoogle: (dados: DadosDoCadastroComGoogle) => Promise<void>
   sair: () => Promise<void>
   tentarDeNovo: () => Promise<void>
   /** Quem acompanha a repetição de um encerramento pendente (por exemplo, para esquecer o token de push). */
@@ -207,6 +210,23 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     }
   }, [api, concluirLogin])
 
+  // O mesmo caminho do login: token no armazenamento seguro, encerramento pendente apagado e a sessão no
+  // cache, sem o token. A escolha de conta é desfeita com qualquer resposta (RF-155, ADR-023).
+  const cadastrarComGoogle = useCallback(
+    async (dados: DadosDoCadastroComGoogle) => {
+      try {
+        const aparelho = await dadosDoAparelho()
+        const resposta = await resultado(
+          api.aberta.POST('/api/v1/acesso/app/cadastros/google/', { body: { ...dados, aparelho } }),
+        )
+        await concluirLogin(resposta)
+      } finally {
+        await google.desfazer()
+      }
+    },
+    [api, concluirLogin],
+  )
+
   // Sair vale com qualquer resposta, inclusive sem rede: o token sai da sessão e não serve a mais nenhum
   // pedido. Sem a confirmação da API, ele fica só como encerramento pendente, até a API confirmar.
   const sair = useCallback(async () => {
@@ -244,11 +264,22 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
       aviso,
       entrarComSenha,
       entrarComGoogle,
+      cadastrarComGoogle,
       sair,
       tentarDeNovo,
       aoRepetirEncerramento,
     }),
-    [estado, usuario, aviso, entrarComSenha, entrarComGoogle, sair, tentarDeNovo, aoRepetirEncerramento],
+    [
+      estado,
+      usuario,
+      aviso,
+      entrarComSenha,
+      entrarComGoogle,
+      cadastrarComGoogle,
+      sair,
+      tentarDeNovo,
+      aoRepetirEncerramento,
+    ],
   )
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>
 }

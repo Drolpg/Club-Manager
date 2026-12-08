@@ -19,6 +19,7 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   CONVITE_INVALIDO: 'Convite inválido ou expirado.',
   NOME_DE_USUARIO_EM_USO: 'Este nome de usuário já está em uso.',
   EMAIL_EM_USO: 'Este e-mail já está em uso.',
+  CONTA_JA_EXISTE: 'Já existe uma conta com este e-mail. Entre por ela.',
 }
 
 export const TEXTOS = {
@@ -122,6 +123,9 @@ export const TEXTOS = {
   enviamosUmLink: (email: string) =>
     `Enviamos um link para ${email}. Abra-o em até 24 horas para concluir o cadastro.`,
   voltarAEntrada: 'Voltar à entrada',
+  continuarComGoogle: 'Continuar com o Google',
+  contaGoogleConfirmada: 'Conta Google confirmada. Complete os dados abaixo.',
+  irParaEntrada: 'Ir para a entrada',
 } as const
 
 // Erro só nos dados do aparelho é defeito do app: o usuário não tem o que corrigir.
