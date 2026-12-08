@@ -52,7 +52,8 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | E-mail | Falsificar o remetente para enganar diretores → SPF e DKIM do domínio (M12) | — | — | Link interceptado no caminho → validade curta; TLS com o servidor SMTP | — | — |
 | Comando `criar_admin` | — | — | Admin criado fora do sistema → auditoria, com ator "sistema" | Senha no histórico do terminal → o comando lê sem ecoar e não aceita senha por argumento | — | Quem tem o servidor cria um admin → é o controle esperado: o acesso ao servidor é a raiz de confiança |
 | Registro do aparelho de push | Registrar um aparelho em nome de outro → só com o token de acesso, ligado à sessão do próprio usuário. Registrar o token de push de outra pessoa → o token não é devolvido por nenhuma rota; se alguém o obtiver fora do sistema, receberia no aparelho dela os pushes de quem registrou (sem conteúdo sensível) e desativaria o registro dela até o próximo login (risco a aceitar pelo dono) | O sistema decide usuário e sessão pelo token de acesso; o corpo não escolhe usuário nem sessão | Datas e motivo no aparelho; a sessão é auditada (A1) | Token de push em log, erro ou resposta → nunca; a resposta do registro não o devolve | Muitos registros → um ativo por sessão e cinco sessões por usuário (A1) | Nenhuma regra de permissão nova |
-| Envio de push | Push forjado → só a conta de serviço do clube envia pelo projeto; a credencial fica só em variável de ambiente | O push leva só o ID; o app busca o conteúdo pela API com a própria sessão | Situação, motivo e tentativas no envio | **Tela de bloqueio:** título e texto fixos por tipo, sem valor nem nome; os que revelam a situação financeira do próprio destinatário usam o texto neutro da área (RN-030). **Push no aparelho de outro:** token único entre ativos, aparelho desativado ao encerrar a sessão e sessão conferida no envio (RN-029). **Saída sem rede:** o app apaga o token de push do aparelho; o envio seguinte é recusado pelo provedor e o aparelho é desativado. **Google:** recebe token, texto fixo e um ID opaco (suboperador, seção 2) | Provedor fora do ar → novas tentativas e falhou; o negócio não espera o push. Rajada de notificações (cobranças em lote) → uma tarefa por envio, na fila de sempre | — |
+| Envio de push | Push forjado → só a conta de serviço do clube envia pelo projeto; a credencial fica só em variável de ambiente | O push leva só o ID; o app busca o conteúdo pela API com a própria sessão | Situação, motivo e tentativas no envio | **Tela de bloqueio:** título e texto fixos por tipo, sem valor nem nome; os que revelam a situação financeira do próprio destinatário usam o texto neutro da área (RN-030). **Push no aparelho de outro:** token único entre ativos, aparelho desativado ao encerrar a sessão e sessão conferida no envio (RN-029). **Saída sem rede:** o pedido que apaga o token de push não chega ao provedor; o app o repete com o encerramento pendente quando a rede volta (linha "Push no aparelho"). **Google:** recebe token, texto fixo e um ID opaco (suboperador, seção 2) | Provedor fora do ar → novas tentativas e falhou; o negócio não espera o push. Rajada de notificações (cobranças em lote) → uma tarefa por envio, na fila de sempre | — |
+| Push no aparelho (app) | Toque com o ID de uma notificação de outra pessoa → a API responde 404 e o app abre a caixa, sem texto; toque sem sessão → descartado, e o login seguinte não o recupera | Dados do push alterados → o app lê só o ID (UUID) e busca o conteúdo pela API, com a própria sessão | — (a auditoria é da API) | **Bandeja e tela de bloqueio:** título e texto fixos do servidor; a bandeja é limpa ao sair, em qualquer 401 e ao marcar todas. **Troca de usuário:** o token de push é apagado no provedor ao sair; quem entra depois registra o dele. **Saída sem rede:** o token de acesso fica só como encerramento pendente no armazenamento seguro, repetido na abertura e na volta da rede; cada repetição apaga de novo o token de push e limpa a bandeja; os avisos que o provedor guardou enquanto o aparelho estava sem rede podem aparecer uma vez (risco aceito). O token de push nunca é gravado pelo app nem vai para log | — | O app não decide permissão; a aba é de todo usuário ativo (RNF-12, RNF-16) |
 | Tratador de `SessaoDoAplicativoEncerrada` | — | Tratador com erro desfaz o encerramento da sessão → só desativa linhas do próprio módulo, sem rede; testado | — | — | — | — |
 | Varredura dos envios pendentes | — | — | — | — | Varredura em dobro (agendador disparou duas vezes), ou varredura junto com a tarefa → o envio trava a linha e confere a situação antes de mandar; no máximo um pedido ao provedor por execução, e o mesmo envio só sai duas vezes se o processo cair entre a resposta do provedor e a gravação | — |
 
@@ -76,7 +77,8 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | CSRF nas rotas do app | Rotas sem autenticação e sem cookie; escrita com token sem cookie | Implementada (A1) | CA-12 a CA-14 |
 | Token em log, banco ou erro | Só o hash; nunca em log, URL, fila, erro ou listagem | Implementada (A1) | CA-29, CA-30 |
 | Sem verificação em duas etapas | — | Aceita | Backlog |
-| Push de um usuário no aparelho de outro | Token de push único entre os ativos; aparelho desativado ao encerrar a sessão do aplicativo; sessão conferida no envio; token recusado desativa o aparelho (RN-029, RF-161) | Implementada no servidor (A3); o token apagado no celular ao sair sem rede é da parte do app | `notificacoes/tests/test_registro_do_aparelho.py`, `test_desativacao_do_aparelho.py`, `test_envio_de_push.py`; `tests/test_push_ao_encerrar_sessoes.py` |
+| Push de um usuário no aparelho de outro | Token de push único entre os ativos; aparelho desativado ao encerrar a sessão do aplicativo; sessão conferida no envio; token recusado desativa o aparelho (RN-029, RF-161) | Implementada (A3: servidor e app) | `notificacoes/tests/test_registro_do_aparelho.py`, `test_desativacao_do_aparelho.py`, `test_envio_de_push.py`; `tests/test_push_ao_encerrar_sessoes.py`; no app, `src/telas/saidaComPush.test.tsx` |
+| Avisos guardados pelo provedor depois de uma saída sem rede | Encerramento pendente repetido na abertura e na volta da rede, com o token de push apagado de novo e a bandeja limpa com o app aberto; texto fixo e neutro; visibilidade privada na tela de bloqueio segura; o toque pede login | Aceita pelo dono (2026-12-07) | Rever se o push passar a levar dado sensível; `src/sessao/encerramentoPendente.test.tsx` |
 | Conteúdo na tela de bloqueio | Título e texto fixos por tipo, sem valor, nome ou dado pessoal; texto neutro da área para a situação financeira do próprio destinatário (RN-030) | Implementada (A3) | `notificacoes/tests/test_catalogo_do_push.py`, `test_envio_de_push.py` |
 | Credencial do provedor vazada | Só em variável de ambiente, conferida na subida sem repetir o conteúdo; conta de serviço só com o papel do FCM; troca da chave pelo dono | Implementada (A3) | `tests/test_configuracao_do_push.py`, `notificacoes/tests/test_fcm.py` |
 | Token de push guardado sem uso | Apagado ao desativar o aparelho; a linha fica (RNF-07) | Implementada (A3) | `notificacoes/tests/test_modelos_de_push.py` |
@@ -479,6 +481,28 @@ tabela STRIDE e as ações novas cobrem as ameaças; abaixo, o que a implementa�
 | Envio em dobro | Trava de linha no push e no e-mail; a varredura só repõe na fila | Implementada (A3) | `test_envio_de_push.py`, `test_trava_do_email.py`, `test_varredura.py` |
 | Testes falando com o Google | Sem a variável, `PROVEDOR_DE_PUSH` é nulo; o adaptador é testado com sessão falsa | Implementada (A3) | `tests/test_configuracao_do_push.py`, `test_fcm.py` |
 | O 400 do FCM tratado como token recusado | O provedor avisa que o 400 também pode ser defeito do corpo; o corpo é montado pelo sistema com texto fixo e testado, e o efeito é desativar o aparelho até o próximo registro | Aceita (técnica do A3) | `test_fcm.py` |
+
+### A3: caixa e push no app
+
+Elementos novos no app: a caixa de notificações e a notificação aberta, o cartão de permissão, o registro do
+token de push, os canais do sistema, o toque no push, as preferências em "Mais", a limpeza da bandeja e do
+token de push na saída e o encerramento pendente da saída que a API não confirmou (a quarta chave do
+armazenamento seguro, `cm.encerramento`). A dependência nova é o `expo-notifications` 58.1.11; a fronteira
+com ele é um arquivo só (`src/notificacoes/sistema.ts`), que não carrega a biblioteca sem o arquivo do
+Firebase no build. A linha "Push no aparelho" da tabela STRIDE cobre as ameaças; abaixo, o que a
+implementação conferiu.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Toque com o ID de outra pessoa ou com dados alterados | O app lê do push só o ID, aceito só como UUID, e busca a notificação pela API com a própria sessão; o 404 de um toque abre a caixa sem texto | Implementada (A3) | `src/notificacoes/sistema.test.ts`, `src/telas/toque.test.tsx` |
+| Toque que abre a notificação depois de outra pessoa entrar | O toque espera em memória só enquanto a sessão é conferida ou sem rede; sem sessão, é descartado, e o login seguinte não o abre | Implementada (A3) | `src/telas/toque.test.tsx` |
+| Aviso de uma pessoa na bandeja ou no aparelho da seguinte | Ao sair e em qualquer 401, a bandeja é limpa e o token de push é apagado no provedor; quem entra registra o próprio token para a própria sessão | Implementada (A3) | `src/telas/saidaComPush.test.tsx` |
+| Saída sem rede | O token de acesso sai da sessão e fica só como encerramento pendente, usado só no pedido de encerramento, pela instância aberta (o 401 dele não encerra a sessão de quem entrou depois); a confirmação, o 401 e o login seguinte o apagam | Implementada (A3) | `src/sessao/encerramentoPendente.test.tsx`, `src/telas/saidaComPush.test.tsx` |
+| Avisos guardados pelo provedor durante a saída sem rede | A prova no emulador mostrou que, sem rede, o apagamento do token não chega ao provedor e que os avisos aceitos nesse período aparecem cerca de 2 segundos depois de a rede voltar; cada repetição do encerramento apaga de novo o token e limpa a bandeja com o app aberto | Aceita pelo dono (2026-12-07) | Seção 1, ações |
+| Token de push ou token pendente em log, URL ou armazenamento | O token de push só vai no corpo do registro; o app guarda em memória só qual registrou; nenhum `console` no código; só quatro chaves no armazenamento seguro | Implementada (A3) | `src/notificacoes/seguranca.test.tsx` |
+| Permissões além das do push | Bloqueadas as 20 permissões de selo no ícone de fabricantes e a de origem da instalação, que as bibliotecas das notificações acrescentam; `VIBRATE` continua bloqueada, e os canais funcionam sem ela. O `RECEIVE_BOOT_COMPLETED` da biblioteca fica, sem uso pelo app (ela o usa para avisos locais agendados) | Implementada (A3); o `RECEIVE_BOOT_COMPLETED` aceito | `app.config.test.ts`, manifesto mesclado da release |
+| Arquivo do Firebase no repositório | Fora do repositório, lido de `GOOGLE_SERVICES_JSON` em `mobile/.env.local`; `google-services.json` e `.env*` no `mobile/.gitignore` | Implementada (A3) | `src/notificacoes/configuracao.test.ts`, `git check-ignore` |
+| Build sem o Firebase | Nenhum token pedido nem registrado, sem cartão, a frase de indisponível em "Mais"; a biblioteca nem é carregada | Implementada (A3) | `src/notificacoes/semFirebase.test.tsx` |
 
 ## 2. Avaliação de LGPD
 
@@ -1786,3 +1810,80 @@ git grep -nE 'BEGIN (RSA |)PRIVATE KEY|"private_key"|service_account' -- . ':!*.
 | Verificação e auditoria de pacotes | `uv run poe verify` (`2963` testes, `95,04%`), `uv run ruff check --select S .` e `npm audit --audit-level=high` com saída 0; `uv run poe audit` com saída 1 só pelo `filelock` da seção 5 |
 | Sistema no ar | `docker compose up -d --build --wait` com o código desta feature, pelo proxy em `http://localhost:8080`: registro do aparelho pelo app 204 e pela sessão do site 403 `PERMISSION_DENIED`; `IOS` recusado com 400; o mesmo token registrado de novo desativa o registro anterior; a caixa traz `item_tipo` e `item_id`; sem `FCM_CONTA_DE_SERVICO`, os envios ficam dispensados como "provedor não configurado"; com o push desligado, "push desligado"; sair do app desativa o aparelho e apaga o token; a varredura roda no worker e registra só contagens; a subida com uma conta de serviço inválida para com a mensagem da configuração, sem repetir o conteúdo; o JSON da conta numa linha do `.env` chega inteiro pelo compose; nenhum token de acesso, token de push ou chave nos logs de `api`, `worker` e `web`; migrações `0002` e `0003` revertidas e reaplicadas |
 
+## 18. Relatório de vulnerabilidades — A3 (caixa e push no app)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Feature `mobile/caixa-e-push`: a aba "Notificações" com a caixa e a notificação aberta, o cartão de permissão, o registro do token de push, os canais, o toque no push, as preferências em "Mais", a limpeza da bandeja e do token na saída e o encerramento pendente. Nenhuma mudança no backend nem no site |
+| Data da execução | 2026-12-08 |
+| Responsável | o dono do projeto |
+| Ferramentas | SCA: `npm audit --audit-level=high` e `npx expo install --check`. SAST: `oxlint` 1.96.0 (com `no-console` como erro), `tsc` 6.0.3 estrito. Licenças das dependências novas pelo `package-lock.json`. Manifestos mesclados de debug e de release (`./gradlew :app:processDebugManifest :app:processReleaseManifest`). Revisão por ameaça (seção 1, "A3: caixa e push no app"), testes de segurança automatizados, busca de segredos e prova do push no emulador. DAST: não se aplica (a API não mudou) |
+| Especificação | ADR-022 a ADR-025; RF-157 a RF-160, RF-171, RN-029, RN-030, RNF-12, RNF-16, RNF-17, RNF-21; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | Os avisos guardados pelo provedor durante uma saída sem rede (aceito pelo dono); o `RECEIVE_BOOT_COMPLETED` da biblioteca; as 22 vulnerabilidades moderadas de ferramentas de desenvolvimento, já registradas no A2 |
+
+### 1. Contexto e escopo
+
+O app passa a receber push pelo token nativo do FCM (ADR-024). O token de push é dado pessoal: o app não o
+grava, guarda em memória só qual registrou e o apaga no provedor ao sair. A dependência nova é o
+`expo-notifications` 58.1.11, que traz o `expo-application` 58.1.2, o `badgin` 1.2.3, o `abort-controller`
+3.0.0 e o `event-target-shim` 5.0.1, todos MIT, com versões exatas no `package-lock.json`.
+
+### 2. Frentes
+
+| Frente | Ferramenta | O que cobre | Mapeamento OWASP |
+| --- | --- | --- | --- |
+| SCA | `npm audit --audit-level=high`; `npx expo install --check` | Dependências novas e a compatibilidade com o SDK fixado | A06 |
+| SAST | `oxlint --deny-warnings` (com `no-console`), `tsc --noEmit` estrito | Padrões inseguros, log no código, tipagem pelo contrato | A03, A05, A09 |
+| Configuração nativa | Manifestos mesclados de debug e de release | Permissões declaradas pelas bibliotecas novas | A05 |
+| Testes de segurança | Suíte do app | Token de push e token pendente fora de log, de URL e do armazenamento; só o ID lido do push; bandeja e token limpos na saída e no 401; encerramento pendente pela instância aberta; build sem o Firebase sem carregar a biblioteca | A01, A02, A07 |
+| Prova no emulador | Build de desenvolvimento, FCM real e a API local | O token esquecido com rede é recusado pelo provedor; o comportamento da saída sem rede | A07 |
+| DAST | Não se aplica | A API não mudou nesta feature | — |
+
+### 3. Como reproduzir
+
+```text
+# em mobile/
+npm audit --audit-level=high
+npx expo install --check
+npm run verify
+
+# manifestos (com o projeto nativo gerado e o CMake do SDK apontado por ANDROID_CMAKE_DIR)
+npx expo prebuild --platform android
+cd android
+./gradlew :app:processDebugManifest :app:processReleaseManifest
+# app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml
+
+# segredos (na raiz)
+git grep -nE 'firebase|google-services|BEGIN (RSA |)PRIVATE KEY' -- mobile
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| SCA (`npm audit`) | Crítica, alta | 0 | 0 | — |
+| SCA (`npm audit`) | Moderada | 22 | 22 | Sem variação: as mesmas do A2, em ferramentas de teste e de build |
+| SAST (`oxlint`, `tsc`) | Qualquer | 0 | 0 | — |
+| Manifesto da release | Qualquer | 21 permissões a mais | 0 a mais | As de selo no ícone de fabricantes e a de origem da instalação bloqueadas no `app.config.ts`, com teste; ficam as do push (seção 6) |
+| Revisão por ameaça | Qualquer | 2 | 0 abertos | Seção 5 |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Token esquecido com rede | A prova no emulador: depois do apagamento, o envio ao mesmo token volta como token recusado; o seguinte login gera token novo | Prova no emulador, registrada fora do git |
+| Saída sem rede | Achado na prova: sem rede, o apagamento não chega ao provedor, e os avisos aceitos nesse período aparecem quando a rede volta. Tratado com a repetição do apagamento e da limpeza da bandeja junto com o encerramento pendente; o resíduo foi aceito pelo dono | `src/sessao/encerramentoPendente.test.tsx`, `src/telas/saidaComPush.test.tsx` |
+| Permissões das bibliotecas novas | Achado: a biblioteca de selos trazida pelas notificações declara 20 permissões de fabricantes, e o `expo-application` declara a de origem da instalação. Tratado com o bloqueio no `app.config.ts`, autorizado pelo dono | `app.config.test.ts`, manifestos mesclados |
+| `RECEIVE_BOOT_COMPLETED` | Aceito: a biblioteca o usa para refazer avisos locais agendados, que o app não usa | Manifesto mesclado da release |
+| Canais sem `VIBRATE` | Os dois canais funcionam sem a permissão de vibração; o aviso chega com a vibração desligada | Prova no emulador |
+| Biblioteca carregada nos testes e no build sem Firebase | A fronteira só carrega a biblioteca depois de confirmar o push no build | `src/notificacoes/semFirebase.test.tsx` |
+| Toque fora do pacote de desenvolvimento, aparelho físico, release instalada | Não conferidos nesta feature | — |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação e auditoria de pacotes | `npm run verify` em `mobile/`, `npm audit --audit-level=high` (saída 0; 22 moderadas) e `npx expo install --check` |
+| Manifesto mesclado da release | Permissões `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE` e a interna do AndroidX (A2); do push, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK` e `com.google.android.c2dm.permission.RECEIVE`; `VIBRATE` fora |
+| Arquivos sensíveis | `git check-ignore` confirma `mobile/google-services.json` e `mobile/.env.local` fora do git; no repositório, só o nome da variável `GOOGLE_SERVICES_JSON` |
