@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 
-import { apiFalsa, json, sessaoAtual } from '@/test/apiFalsa'
+import { apiFalsa, json, semConteudo, sessaoAtual } from '@/test/apiFalsa'
 import { guardado, limparArmazenamento } from '@/test/armazenamentoFalso'
 import { marcaDoClube } from '@/test/marcaFalsa'
 
@@ -12,11 +12,14 @@ jest.mock('@/config/ambiente', () => ({
 jest.mock('expo-secure-store', () => jest.requireActual('@/test/armazenamentoFalso').armazenamentoSeguroFalso)
 jest.mock('@/sessao/google', () => jest.requireActual('@/test/googleFalso').googleFalso)
 
+const CONSULTA = 'POST /api/v1/acesso/app/convites/consultar/'
+
 function rotas() {
   return {
     'GET /api/v1/marca/': marcaDoClube(),
     'GET /api/v1/acesso/configuracao/': () => json(200, { google_client_id: null }),
     'GET /api/v1/acesso/app/sessao/': sessaoAtual(),
+    [CONSULTA]: semConteudo,
   }
 }
 
@@ -59,10 +62,14 @@ describe('endereços do esquema do app', () => {
     await fireEvent.changeText(await screen.findByLabelText('Link'), link)
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }))
     await screen.findByRole('header', { name: 'Cadastro' })
-    await act(async () => router.navigate('/cadastro?token=outro'))
+    await act(async () => router.navigate('/cadastro?token=token-de-fora'))
     expect(await screen.findByRole('header', { name: 'Cadastro' })).toBeOnTheScreen()
-    expect(screen.queryByText(/outro/)).toBeNull()
-    expect(algumPedidoCom(api, 'outro')).toBe(false)
+    await screen.findByRole('button', { name: 'Cadastrar' })
+    const consultas = api.pedidos.filter((pedido) => pedido.rota === CONSULTA)
+    expect(consultas.length).toBeGreaterThan(0)
+    expect(consultas.every((pedido) => JSON.stringify(pedido.corpo) === '{"token":"meu-token"}')).toBe(true)
+    expect(screen.queryByText(/token-de-fora/)).toBeNull()
+    expect(algumPedidoCom(api, 'token-de-fora')).toBe(false)
   })
 
   it.each([

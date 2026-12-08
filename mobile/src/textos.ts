@@ -16,6 +16,9 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   NETWORK_ERROR: SEM_SERVIDOR,
   UNEXPECTED_RESPONSE: ALGO_DEU_ERRADO,
   GOOGLE_INDISPONIVEL_NO_APARELHO: 'Não foi possível usar o Google neste aparelho.',
+  CONVITE_INVALIDO: 'Convite inválido ou expirado.',
+  NOME_DE_USUARIO_EM_USO: 'Este nome de usuário já está em uso.',
+  EMAIL_EM_USO: 'Este e-mail já está em uso.',
 }
 
 export const TEXTOS = {
@@ -92,6 +95,33 @@ export const TEXTOS = {
   cadastroTitulo: 'Cadastro',
   verificacaoTitulo: 'Verificação',
   novaSenhaTitulo: 'Nova senha',
+  conferindoConvite: 'Conferindo o convite…',
+  conviteInvalido: MENSAGENS_POR_CODIGO.CONVITE_INVALIDO as string,
+  conviteInvalidoAjuda: 'Peça outro convite ao administrador do clube.',
+  campoTelefone: 'Telefone',
+  cadastrar: 'Cadastrar',
+  // O mesmo aviso do site, palavra por palavra (RN-003).
+  avisoPrivacidadeTitulo: 'Seus dados no Club Manager',
+  avisoPrivacidade: [
+    'Para você participar da gestão do clube, guardamos seu nome, nome de usuário, e-mail e telefone. Eles ' +
+      'são usados para identificar você nas decisões e nos registros financeiros, para o login e para ' +
+      'avisos do sistema.',
+    'Se você usar o aplicativo no celular, guardamos também o modelo e o sistema do aparelho e quando ' +
+      'ele foi usado pela última vez, para você ou o administrador poderem encerrar o acesso de um ' +
+      'aparelho perdido.',
+    'Se você permitir as notificações do aplicativo, guardamos o endereço de entrega do seu celular ' +
+      'enquanto você estiver conectado nele. Os avisos passam pelo serviço de notificações do Google, só ' +
+      'com um título e um texto curtos, sem valores nem nomes.',
+    'Os outros diretores veem seu nome nas decisões e nos registros. Seu perfil completo só é visto por ' +
+      'você e pelo administrador.',
+    'As ações feitas no sistema ficam registradas, porque a rastreabilidade é o propósito dele. Se você ' +
+      'deixar a diretoria, sua conta é desativada e o histórico é mantido.',
+    'Para ver, corrigir ou pedir a anonimização dos seus dados, fale com o administrador do clube.',
+  ],
+  verifiqueTitulo: 'Verifique seu e-mail',
+  enviamosUmLink: (email: string) =>
+    `Enviamos um link para ${email}. Abra-o em até 24 horas para concluir o cadastro.`,
+  voltarAEntrada: 'Voltar à entrada',
 } as const
 
 // Erro só nos dados do aparelho é defeito do app: o usuário não tem o que corrigir.
