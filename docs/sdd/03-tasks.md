@@ -37,7 +37,7 @@ do M12: o M12 vem depois do A10 e antes do A11.
 | A1 Token do app | Sessão do aplicativo por senha e Google, encerramentos, rotas abertas do app, contrato exportável | RF-148 a RF-154, RN-028, RNF-17, RNF-18 | Concluído | 2026-12-04 | — |
 | A2 Fundação do app | `mobile/`, CI, cliente gerado do contrato, login, marca e tema, navegação | RF-162, RF-171, RNF-16, RNF-18 a RNF-21 | Concluído | 2026-12-07 | — |
 | A3 Notificações e push | Canais de envio, aparelho, push pelo FCM, preferência, caixa de entrada no app | RF-157 a RF-161, RN-029, RN-030 | Concluído | 2026-12-08 | — |
-| A4 Acesso pelo app | Convite, cadastro, verificação, recuperação, telefone | RF-155, RF-156 | Pendente | | — |
+| A4 Acesso pelo app | Convite, cadastro, verificação, recuperação, telefone | RF-155, RF-156 | Concluído | 2026-12-08 | — |
 | A5 Aprovações e cobranças | Solicitações e decisões; cobranças, pagamentos, recorrências, suspensões e entradas | RF-163, RF-164, RF-170 | Pendente | | — |
 | A6 Saídas e lançamentos | Saídas, prestação de contas e lançamentos | RF-165, RF-170 | Pendente | | — |
 | A7 Eventos e comunicação | Eventos, calendário, feed, documentos e atas | RF-166, RF-167, RF-170 | Pendente | | — |
@@ -227,6 +227,8 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 ### M12 — Produção
 
 - [ ] Deploy na instância única, HTTPS e publicação das imagens (ADR-016)
+- [ ] Servir `https://<domínio>/.well-known/assetlinks.json` (JSON, sem redirecionamento) com o pacote do app
+  e a impressão SHA-256 do certificado que assina o app instalado, para os App Links do Android
 - [ ] Backup e rollback ensaiados (RNF-05)
 - [ ] Medir a memória na instância (risco 1) e conferir o free tier (risco 2)
 - [ ] Escolher o provedor de e-mail e configurar SPF e DKIM (ADR-015)
@@ -273,7 +275,7 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   inexistente sem token
 - [x] Consulta de convite, cadastro com senha e com Google, verificação, reenvio, recuperação e telefone
 - [x] Revisão de segurança
-- [ ] Auditoria de coerência
+- [x] Auditoria de coerência
 
 ### A5 a A9 — Paridade de telas
 
@@ -287,6 +289,8 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 
 - [ ] Ponta a ponta dos fluxos críticos com Maestro no emulador, no CI
 - [ ] Revisão de segurança e LGPD da fase (token, push, anexos, perda do aparelho) e auditoria de coerência
+- [ ] Bloquear a captura de tela onde há link, token ou senha visível (miniatura de apps recentes do Android)
+- [ ] Conferir no aparelho o que o acesso pelo app não conferiu no emulador (débito D-34)
 
 ### A11 — Distribuição
 
@@ -294,6 +298,20 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [ ] Login do Google de produção com outro client id web e o SHA-1 da chave de release; o cliente Android da
   chave de debug fica só no projeto Google de desenvolvimento
 - [ ] Canal de distribuição de menor custo escolhido pelo dono; guia para os diretores
+- [ ] App Links verificados do Android: o `app.config.ts` declara o filtro com verificação automática para
+  `https://<domínio>` e os caminhos `/convite/`, `/verificar/` e `/redefinir-senha/`; um
+  `+native-intent.tsx` traduz esses caminhos para o estado do fluxo de acesso, sem criar uma tela por
+  caminho; o link recebido segue o mesmo fluxo do link colado, com o token só em memória; conferir no
+  aparelho com `adb shell pm get-app-links app.clubmanager` (domínio `verified`)
+- [ ] Com a sessão confirmada, um link de convite, verificação ou redefinição não age sobre ela: o app mostra
+  "Este link é para usar fora da sua conta. Saia do app para continuar." com "Cancelar" e descarta o token
+- [ ] Impressão SHA-256 do `assetlinks.json`: a da chave de assinatura de apps do Google Play, se a
+  distribuição for pelo Google Play; a da chave de release, se for por arquivo instalado direto (junto com
+  a escolha do canal)
+- [ ] Rever o risco de o link ficar no histórico da área de transferência do teclado, se o app passar a lê-lo
+  automaticamente
+- [ ] iPhone, se o dono decidir: Universal Links, com o arquivo `apple-app-site-association` no mesmo domínio
+  (exige a conta Apple); o colar do link funciona igual
 
 ## Pendências
 
