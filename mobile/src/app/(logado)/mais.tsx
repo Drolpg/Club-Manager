@@ -1,6 +1,7 @@
 import Constants from 'expo-constants'
 import { Alert, ScrollView, StyleSheet } from 'react-native'
 
+import { TelefoneDaConta } from '@/acesso/TelefoneDaConta'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { SecaoDeNotificacoes } from '@/notificacoes/SecaoDeNotificacoes'
 import type { NomeDoTema } from '@/sessao/armazenamento'
@@ -29,6 +30,7 @@ export default function Mais() {
             <Linha rotulo={TEXTOS.rotuloNome} valor={usuario.nome} />
             <Linha rotulo={TEXTOS.rotuloNomeDeUsuario} valor={usuario.nome_de_usuario} />
             <Linha rotulo={TEXTOS.rotuloEmail} valor={usuario.email} />
+            <TelefoneDaConta />
           </Secao>
         )}
         <Secao titulo={TEXTOS.secaoTema}>

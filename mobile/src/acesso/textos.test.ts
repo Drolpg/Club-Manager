@@ -44,6 +44,9 @@ describe('textos do acesso pelo app', () => {
     ['campoNovaSenha', 'Nova senha'],
     ['trocarASenha', 'Trocar a senha'],
     ['senhaTrocada', 'Senha trocada. As sessões abertas foram encerradas.'],
+    ['trocarTelefone', 'Trocar telefone'],
+    ['salvarTelefone', 'Salvar telefone'],
+    ['telefoneAtualizado', 'Telefone atualizado.'],
   ] as const)('%s tem o texto do catálogo', (chave, texto) => {
     expect(TEXTOS[chave]).toBe(texto)
   })

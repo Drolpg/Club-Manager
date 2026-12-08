@@ -144,6 +144,9 @@ export const TEXTOS = {
   campoNovaSenha: 'Nova senha',
   trocarASenha: 'Trocar a senha',
   senhaTrocada: 'Senha trocada. As sessões abertas foram encerradas.',
+  trocarTelefone: 'Trocar telefone',
+  salvarTelefone: 'Salvar telefone',
+  telefoneAtualizado: 'Telefone atualizado.',
 } as const
 
 // Erro só nos dados do aparelho é defeito do app: o usuário não tem o que corrigir.
