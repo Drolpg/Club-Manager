@@ -8,6 +8,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query'
+import { useCallback } from 'react'
 
 import { resultado } from '@/api/cliente'
 import type { components } from '@/api/esquema'
@@ -87,6 +88,22 @@ export function useLerTodas() {
       retirarDaBandeja().catch(() => undefined)
     },
   })
+}
+
+// Registro do aparelho para push, fora do cache: o token de push vai só no corpo, com o token de acesso, e
+// sempre com a plataforma ANDROID, a única aceita (RF-157).
+export function useRegistrarAparelho(): (tokenDePush: string) => Promise<void> {
+  const api = useApi()
+  return useCallback(
+    async (tokenDePush: string) => {
+      await resultado(
+        api.logada.POST('/api/v1/notificacoes/aparelhos/', {
+          body: { token_de_push: tokenDePush, plataforma: 'ANDROID' },
+        }),
+      )
+    },
+    [api],
+  )
 }
 
 const dataEHora = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })

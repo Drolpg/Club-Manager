@@ -15,6 +15,10 @@ describe('textos das notificações', () => {
     ['notificacaoTitulo', 'Notificação'],
     ['itemAindaNaoAbreNoApp', 'Este item ainda não abre no app.'],
     ['voltar', 'Voltar'],
+    ['cartaoPermissaoTitulo', 'Ative as notificações'],
+    ['cartaoPermissaoTexto', 'Saiba na hora quando algo pede a sua ação.'],
+    ['ativar', 'Ativar'],
+    ['agoraNao', 'Agora não'],
   ] as const)('%s tem o texto do catálogo', (chave, texto) => {
     expect(TEXTOS[chave]).toBe(texto)
   })
