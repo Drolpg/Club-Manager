@@ -246,8 +246,8 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 
 | ID | Requisito | Status |
 | --- | --- | --- |
-| RF-155 | O convidado consulta o convite e se cadastra pelo app, com senha ou pelo Google | Aprovado |
-| RF-156 | O usuário verifica o e-mail, pede o reenvio da verificação, recupera a senha e troca o próprio telefone pelo app | Aprovado |
+| RF-155 | O convidado consulta o convite e se cadastra pelo app, com senha ou pelo Google | Implementado |
+| RF-156 | O usuário verifica o e-mail, pede o reenvio da verificação, recupera a senha e troca o próprio telefone pelo app | Implementado |
 
 ##### Aplicativo — notificações e push (A3)
 
@@ -624,7 +624,7 @@ Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo re
 | `RF-152` | Implementado | `backend/acesso/tests/test_encerrar_sessoes_do_aplicativo.py` |
 | `RF-153` | Implementado | `backend/acesso/tests/test_encerramento_pelo_sistema.py` |
 | `RF-154` | Implementado | `backend/acesso/tests/test_encerramento_pelo_sistema.py`, `backend/acesso/tests/test_dominio_sessao_do_aplicativo.py` |
-| `RF-155, RF-156` | Implementado (API no A1; telas no A4) | `backend/acesso/tests/test_rotas_abertas_do_app.py`; app: `mobile/src/acesso/link.test.ts`, `mobile/src/telas/abrirLink.test.tsx`, `mobile/src/telas/esquema.test.tsx`, `mobile/src/telas/cadastro.test.tsx`, `mobile/src/telas/cadastroGoogle.test.tsx`, `mobile/src/telas/verificacao.test.tsx`, `mobile/src/telas/reenvio.test.tsx`, `mobile/src/telas/recuperacao.test.tsx`, `mobile/src/telas/telefone.test.tsx` |
+| `RF-155, RF-156` | Implementado (API no A1; telas no A4, com RF-143 no app pela troca do telefone) | `backend/acesso/tests/test_rotas_abertas_do_app.py`; app: `mobile/src/acesso/link.test.ts`, `mobile/src/telas/abrirLink.test.tsx`, `mobile/src/telas/esquema.test.tsx`, `mobile/src/telas/cadastro.test.tsx`, `mobile/src/telas/cadastroGoogle.test.tsx`, `mobile/src/telas/verificacao.test.tsx`, `mobile/src/telas/reenvio.test.tsx`, `mobile/src/telas/recuperacao.test.tsx`, `mobile/src/telas/telefone.test.tsx` |
 | `RF-157` | Implementado | `backend/notificacoes/tests/test_registro_do_aparelho.py`, `backend/acesso/tests/test_sessao_da_requisicao.py`; app: `mobile/src/telas/permissao.test.tsx`, `mobile/src/notificacoes/sistema.test.ts` |
 | `RF-158` | Implementado (entrega real conferida no emulador com o build de desenvolvimento) | `backend/notificacoes/tests/test_envio_de_push.py`, `backend/notificacoes/tests/test_fcm.py`, `backend/notificacoes/tests/test_preferencia_de_push.py`, `backend/notificacoes/tests/test_varredura.py`; app: `mobile/src/telas/toque.test.tsx` |
 | `RF-159` | Implementado | `backend/notificacoes/tests/test_preferencia_de_push.py`, `backend/notificacoes/tests/test_rotas.py`; `frontend/src/preferenciasDeAlerta.test.tsx`; app: `mobile/src/telas/preferencias.test.tsx` |
@@ -640,6 +640,6 @@ Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo re
 | `RNF-16` | Implementado no A2 (vale para todo marco do app) | `mobile/src/telas/codigo.test.js` (nenhuma tela decide por cargo, papel de admin ou código de permissão), `mobile/src/telas/navegacao.test.tsx` |
 | `RNF-19` | Implementado no A2 (ponta a ponta no A10) | `npm run verify` em `mobile/` (lint, tipos, contrato, testes com cobertura mínima de 80%) |
 | `RNF-20` | Implementado no A2 (distribuição no A11) | `.github/workflows/mobile.yml` com filtro de caminho, nos runners gratuitos; nenhuma conta paga |
-| `RNF-21` | Implementado | `mobile/src/ui/ui.test.tsx` (alvos de 44 e rótulos), `mobile/src/marca/marca.test.tsx`, `mobile/app.config.test.ts` (fontes embutidas) |
+| `RNF-21` | Implementado | `mobile/src/ui/ui.test.tsx` (alvos de 44 e rótulos), `mobile/src/marca/marca.test.tsx`, `mobile/app.config.test.ts` (fontes embutidas), `mobile/src/telas/camposDoAcesso.test.tsx` (rótulo e papel dos tocáveis do acesso) |
 | `RNF-22` | Aprovado (trava no A2; release no A11) | `mobile/src/config/configuracao.test.ts`, `mobile/src/telas/raiz.test.tsx` |
 | `RNF-01` | Implementado | `backend/tests/conferencia_do_contrato.py` (o teste de contrato, em toda a suíte do backend), `backend/tests/test_conferencia_do_contrato.py` |
