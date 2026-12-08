@@ -104,6 +104,15 @@ describe('saída com o push', () => {
     expect(sistemaFalso.esquecerToken).toHaveBeenCalledTimes(1)
   })
 
+  it('a sessão guardada recusada na abertura também limpa a bandeja e esquece o token de push', async () => {
+    guardado.set('cm.token', 'cma_de_A')
+    const falsa = api({ 'GET /api/v1/acesso/app/sessao/': erroDaApi(401, 'NOT_AUTHENTICATED') })
+    await abrirApp(falsa)
+    expect(await screen.findByText('Sua sessão terminou. Entre de novo.')).toBeOnTheScreen()
+    await waitFor(() => expect(sistemaFalso.retirarDaBandeja).toHaveBeenCalledTimes(1))
+    expect(sistemaFalso.esquecerToken).toHaveBeenCalledTimes(1)
+  })
+
   it('A sai e B entra: B não vê nada de A e o registro do push é feito para a sessão de B', async () => {
     const falsa = api()
     await abrirCaixaDeA(falsa)

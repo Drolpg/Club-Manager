@@ -11,9 +11,10 @@ import { destinoDoItem } from '@/notificacoes/destino'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { ALVO_MINIMO, Tela, Texto } from '@/ui'
 
+// Voltar sempre leva à caixa, venha a notificação da caixa ou de um toque no push: assim a aba não fica
+// presa na notificação aberta.
 function voltar() {
-  if (router.canGoBack()) router.back()
-  else router.replace('/notificacoes')
+  router.navigate('/notificacoes')
 }
 
 // Abrir pela caixa e abrir pelo push chegam aqui: a tela lê a notificação na API (o que a marca como lida) e

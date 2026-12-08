@@ -60,7 +60,8 @@ async function prepararCanais(permissao: EstadoDaPermissao): Promise<void> {
 }
 
 export function ProvedorDeNotificacoes({ children }: { children: ReactNode }) {
-  const { estado, aoRepetirEncerramento } = useSessao()
+  // O aviso de sessão terminada só existe quando a sessão acabou sem a pessoa sair (um 401).
+  const { estado, aviso, aoRepetirEncerramento } = useSessao()
   const cliente = useQueryClient()
   const registrarAparelho = useRegistrarAparelho()
   const [permissao, definirPermissao] = useState<EstadoDaPermissao | null>(null)
@@ -69,6 +70,7 @@ export function ProvedorDeNotificacoes({ children }: { children: ReactNode }) {
   const estadoAtual = useRef(estado)
   estadoAtual.current = estado
   const estadoAnterior = useRef(estado)
+  const limpouNaSaida = useRef(false)
   // Só qual token já foi registrado nesta sessão, em memória, para não repetir o pedido.
   const registrado = useRef<string | null>(null)
   const registrando = useRef<Promise<void> | null>(null)
@@ -138,15 +140,22 @@ export function ProvedorDeNotificacoes({ children }: { children: ReactNode }) {
     }
   }, [cliente, guardarToque, lerPermissao, registrar])
 
-  // Saída ou 401: os avisos do app saem da bandeja e o token de push é apagado no provedor, para o próximo
-  // usuário do aparelho não ver nem receber nada do anterior (RN-029, RNF-17).
+  // Saída ou 401 (inclusive o da sessão guardada, na conferência da abertura): os avisos do app saem da
+  // bandeja e o token de push é apagado no provedor, para o próximo usuário do aparelho não ver nem receber
+  // nada do anterior (RN-029, RNF-17).
   useEffect(() => {
-    const saiu = estadoAnterior.current === 'DENTRO' && estado === 'FORA'
+    const anterior = estadoAnterior.current
     estadoAnterior.current = estado
-    if (!saiu) return
+    if (estado !== 'FORA') {
+      limpouNaSaida.current = false
+      return
+    }
+    const sessaoAcabou = anterior === 'DENTRO' || anterior === 'CONFERINDO' || aviso !== null
+    if (!sessaoAcabou || limpouNaSaida.current) return
+    limpouNaSaida.current = true
     retirarDaBandeja().catch(() => undefined)
     void esquecerToken()
-  }, [estado])
+  }, [estado, aviso])
 
   // Sem rede na saída, o apagamento do token não chega ao provedor: ele é refeito junto com o encerramento
   // pendente, e a bandeja é limpa de novo com o app aberto.

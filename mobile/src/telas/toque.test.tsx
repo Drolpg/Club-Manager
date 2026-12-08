@@ -104,6 +104,19 @@ describe('toque no push', () => {
     expect(contar(falsa, LER)).toBe(1)
   })
 
+  it('aberta pelo toque, "Voltar" leva à caixa, e a aba mostra a caixa depois', async () => {
+    await abrirDentro(api())
+    await screen.findByText(/^Olá/)
+    await act(async () => tocarNoAviso(AVISO.id))
+    await screen.findByText('Seu papel de administrador mudou.')
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }))
+    expect(await screen.findByRole('button', { name: 'Marcar todas como lidas' })).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('tab', { name: 'Início' }))
+    await fireEvent.press(screen.getByRole('tab', { name: /^Notificações/ }))
+    expect(await screen.findByRole('button', { name: 'Marcar todas como lidas' })).toBeOnTheScreen()
+    expect(screen.queryByText('Este item ainda não abre no app.')).toBeNull()
+  })
+
   it('enquanto a abertura confere a sessão, o toque espera e é atendido depois da confirmação', async () => {
     let liberar: () => void = () => undefined
     const falsa = api({
