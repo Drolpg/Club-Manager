@@ -55,6 +55,12 @@ instala no aparelho. O app fala com a API em `http://localhost:8000` (publicada 
 celular pela Wi-Fi, use `EXPO_PUBLIC_API_URL=http://<IP da máquina>:8000` e acrescente o IP a
 `DJANGO_ALLOWED_HOSTS` no `.env`. Fora do build de desenvolvimento, o app só aceita `https://`.
 
+O push no app usa o projeto Firebase de desenvolvimento. Guarde o `google-services.json` dele fora do
+repositório e ponha o caminho em `mobile/.env.local`, numa linha `GOOGLE_SERVICES_JSON=<caminho do arquivo>`;
+o `.gitignore` do `mobile/` já ignora os dois. Sem a variável, o build sai sem push e o resto do app funciona
+igual. Para receber push no emulador, use uma imagem com Google Play e a API com `FCM_CONTA_DE_SERVICO`; o app
+pede a permissão de notificação só quando a pessoa toca em "Ativar", no Início.
+
 O login com o Google no app precisa, no Google Cloud, de um cliente OAuth do tipo Android com o pacote
 `app.clubmanager` e a impressão SHA-1 da chave que assina o build, no mesmo projeto do `GOOGLE_CLIENT_ID`. A
 chave de debug é pública: esse cliente fica só num projeto de desenvolvimento.
