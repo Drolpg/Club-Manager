@@ -21,13 +21,19 @@ LIMITE_MAXIMO = 50
 
 @dataclass(frozen=True)
 class ItemDaCaixa:
-    """O que a API mostra de uma notificação. Não expõe a chave, o item nem o estado do e-mail."""
+    """O que a API mostra de uma notificação. Não expõe a chave nem o estado dos envios.
+
+    O item vai pelo tipo e pelo ID, para o app abrir a própria tela, e pelo `caminho`, a rota do site
+    (RF-160).
+    """
 
     id: uuid.UUID
     tipo: str
     pede_acao: bool
     titulo: str
     texto: str
+    item_tipo: str
+    item_id: uuid.UUID
     caminho: str
     criada_em: datetime
     lida_em: datetime | None
@@ -56,6 +62,8 @@ def _item(notificacao: Notificacao) -> ItemDaCaixa:
         pede_acao=notificacao.pede_acao,
         titulo=notificacao.titulo,
         texto=notificacao.texto,
+        item_tipo=notificacao.item_tipo,
+        item_id=notificacao.item_id,
         caminho=notificacao.caminho,
         criada_em=notificacao.criada_em,
         lida_em=notificacao.lida_em,

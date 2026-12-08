@@ -40,13 +40,35 @@ TIPOS_DE_NOTIFICACAO: dict[str, tuple[bool, str]] = {
 }
 
 
+# O título e o texto do push de cada tipo: fixos, sem valor, nome ou dado pessoal (RN-030).
+TEXTOS_DO_PUSH: dict[str, notificacoes.TextoDoPush] = {
+    NOTIF_MONTAR_ORCAMENTO: notificacoes.TextoDoPush("Orçamento de evento", "Um evento espera o orçamento."),
+    NOTIF_PUBLICADO: notificacoes.TextoDoPush("Evento no calendário", "Um evento entrou no calendário."),
+    NOTIF_DESPUBLICADO: notificacoes.TextoDoPush(
+        "Evento fora do calendário", "Um evento em que você disse que vai saiu do calendário."
+    ),
+    NOTIF_REALIZACAO_PENDENTE: notificacoes.TextoDoPush(
+        "Confirmar evento", "A data de um evento chegou: confirme se ele aconteceu."
+    ),
+    NOTIF_REALIZADO: notificacoes.TextoDoPush(
+        "Evento realizado", "Um evento seu foi confirmado como realizado."
+    ),
+    NOTIF_CANCELADO: notificacoes.TextoDoPush("Evento cancelado", "Um evento foi cancelado."),
+    NOTIF_CANCELADO_PELA_DATA: notificacoes.TextoDoPush(
+        "Evento cancelado", "Um evento seu foi cancelado porque a data passou sem aprovação."
+    ),
+}
+
+
 def registrar_catalogos() -> None:
     from eventos import handlers
 
     for codigo, nome, descricao in PERMISSOES:
         permissoes.registrar_permissao(codigo, nome, descricao)
     for codigo, (pede_acao, descricao) in TIPOS_DE_NOTIFICACAO.items():
-        notificacoes.registrar_tipo(codigo, pede_acao=pede_acao, descricao=descricao)
+        notificacoes.registrar_tipo(
+            codigo, pede_acao=pede_acao, descricao=descricao, push=TEXTOS_DO_PUSH[codigo]
+        )
     aprovacoes.registrar_tipo(
         codigo=TIPO_EVENTO,
         nome="Evento",

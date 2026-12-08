@@ -2995,6 +2995,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notificacoes/aparelhos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registrar o aparelho para push
+         * @description Só com o token de acesso de uma sessão do aplicativo; a sessão do site recebe 403.
+         */
+        post: operations["notificacoes_aparelhos_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notificacoes/ler-todas/": {
         parameters: {
             query?: never;
@@ -4571,6 +4591,9 @@ export interface components {
             pede_acao: boolean;
             titulo: string;
             texto: string;
+            item_tipo: string;
+            /** Format: uuid */
+            item_id: string;
             caminho: string;
             /** Format: date-time */
             criada_em: string;
@@ -5001,10 +5024,12 @@ export interface components {
         Preferencias: {
             aviso_na_tela: boolean;
             email_informativos: boolean;
+            push: boolean;
         };
         PreferenciasEntradaRequest: {
             aviso_na_tela?: boolean;
             email_informativos?: boolean;
+            push?: boolean;
         };
         PresencaEntradaRequest: {
             resposta: components["schemas"]["RespostaEnum"];
@@ -5216,6 +5241,15 @@ export interface components {
             por: components["schemas"]["FinanceiroPessoa"];
             motivo_texto: string;
             texto: string;
+        };
+        /**
+         * @description * `ANDROID` - ANDROID
+         * @enum {string}
+         */
+        RegistroDoAparelhoPlataformaEnum: "ANDROID";
+        RegistroDoAparelhoRequest: {
+            token_de_push: string;
+            plataforma: components["schemas"]["RegistroDoAparelhoPlataformaEnum"];
         };
         RegistroHistoricoMarca: {
             /** Format: uuid */
@@ -18912,6 +18946,82 @@ export interface operations {
             };
             /** @description Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`). */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflito com o que já existe. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Regra de negócio violada pela situação atual do item. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    notificacoes_aparelhos_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistroDoAparelhoRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Entrada inválida (`VALIDATION_ERROR`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

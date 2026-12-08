@@ -22,9 +22,18 @@ TIPOS_DE_NOTIFICACAO: dict[str, str] = {
 }
 
 
+# O título e o texto do push de cada tipo: fixos, sem valor, nome ou dado pessoal (RN-030).
+TEXTOS_DO_PUSH: dict[str, notificacoes.TextoDoPush] = {
+    NOTIF_PRONTO: notificacoes.TextoDoPush("Relatório pronto", "Um relatório que você pediu está pronto."),
+    NOTIF_FALHOU: notificacoes.TextoDoPush(
+        "Relatório não gerado", "Um relatório que você pediu não pôde ser gerado."
+    ),
+}
+
+
 def registrar_tipos() -> None:
     for codigo, descricao in TIPOS_DE_NOTIFICACAO.items():
-        notificacoes.registrar_tipo(codigo, pede_acao=False, descricao=descricao)
+        notificacoes.registrar_tipo(codigo, pede_acao=False, descricao=descricao, push=TEXTOS_DO_PUSH[codigo])
 
 
 def _data(iso: str) -> str:

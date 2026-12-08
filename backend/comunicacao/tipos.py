@@ -39,8 +39,21 @@ TIPOS_DE_NOTIFICACAO: dict[str, tuple[bool, str]] = {
 }
 
 
+# O título e o texto do push de cada tipo: fixos, sem valor, nome ou dado pessoal (RN-030).
+TEXTOS_DO_PUSH: dict[str, notificacoes.TextoDoPush] = {
+    NOTIF_COMUNICADO_PUBLICADO: notificacoes.TextoDoPush(
+        "Publicação nova", "Há uma publicação nova no feed."
+    ),
+    NOTIF_COMENTARIO_NOVO: notificacoes.TextoDoPush(
+        "Comentário novo", "Há um comentário novo numa publicação sua."
+    ),
+}
+
+
 def registrar_catalogos() -> None:
     for codigo, nome, descricao in PERMISSOES:
         permissoes.registrar_permissao(codigo, nome, descricao)
     for codigo, (pede_acao, descricao) in TIPOS_DE_NOTIFICACAO.items():
-        notificacoes.registrar_tipo(codigo, pede_acao=pede_acao, descricao=descricao)
+        notificacoes.registrar_tipo(
+            codigo, pede_acao=pede_acao, descricao=descricao, push=TEXTOS_DO_PUSH[codigo]
+        )

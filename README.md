@@ -26,6 +26,11 @@ clube pode ser carregada em `/admin/marca` ou com
 lista as opções; os arquivos precisam estar dentro do contêiner, por exemplo copiados com
 `docker compose cp`).
 
+O push no celular (FCM) é opcional: com `FCM_CONTA_DE_SERVICO` vazia, o sistema funciona e o push fica
+desligado. Para ligar, ponha no `.env` o JSON da conta de serviço do Firebase numa linha, sem aspas em volta
+(ela só precisa do papel do Firebase Cloud Messaging), e suba de novo a `api` e o `worker`. A chave nunca vai
+para o git.
+
 Para rodar só os testes, suba o banco e o Redis com `docker compose up -d db redis` e use `127.0.0.1` (e não
 `localhost`) para acessá-los no Windows.
 

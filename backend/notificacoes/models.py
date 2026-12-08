@@ -104,14 +104,170 @@ class Notificacao(models.Model):
 
 
 class PreferenciaDeAlerta(models.Model):
-    """Como o usuário quer ser alertado. Nenhuma chave desliga o registro (RN 1, CA-19).
+    """Como o usuário quer ser alertado. Nenhuma chave desliga o registro (RN-009).
 
-    A linha é criada quando o usuário altera algo; sem linha, valem os padrões (os dois ligados).
+    A linha é criada quando o usuário altera algo; sem linha, valem os padrões (todos ligados). O `push`
+    desliga todo push, inclusive o do que pede ação; o e-mail do que pede ação continua (RF-159).
     """
 
     usuario_id = models.UUIDField(primary_key=True)
     aviso_na_tela = models.BooleanField(default=True)
     email_informativos = models.BooleanField(default=True)
+    push = models.BooleanField(default=True)
 
     def __str__(self) -> str:
         return f"Preferências de {self.usuario_id}"
+
+
+class RegistroDePushPermanente(Exception):
+    """Aparelho e envio de push nunca são apagados: desativar e registrar a situação, não apagar (RN-014)."""
+
+
+class Plataforma(models.TextChoices):
+    # Só o Android até a distribuição do iPhone (ADR-022).
+    ANDROID = "ANDROID", "Android"
+
+
+class MotivoDaDesativacao(models.TextChoices):
+    SESSAO_ENCERRADA = "SESSAO_ENCERRADA", "Sessão encerrada"
+    SESSAO_SEM_VALIDADE = "SESSAO_SEM_VALIDADE", "Sessão sem validade"
+    TOKEN_EM_OUTRO_REGISTRO = "TOKEN_EM_OUTRO_REGISTRO", "Token em outro registro"
+    TOKEN_SUBSTITUIDO = "TOKEN_SUBSTITUIDO", "Token substituído"
+    TOKEN_RECUSADO = "TOKEN_RECUSADO", "Token recusado"
+
+
+class SituacaoDoPush(models.TextChoices):
+    PENDENTE = "PENDENTE", "Pendente"
+    ENVIADO = "ENVIADO", "Enviado"
+    DISPENSADO = "DISPENSADO", "Dispensado"
+    FALHOU = "FALHOU", "Falhou"
+
+
+class MotivoDoPush(models.TextChoices):
+    PUSH_DESLIGADO = "PUSH_DESLIGADO", "Push desligado"
+    PROVEDOR_NAO_CONFIGURADO = "PROVEDOR_NAO_CONFIGURADO", "Provedor não configurado"
+    DESTINATARIO_INATIVO = "DESTINATARIO_INATIVO", "Destinatário inativo"
+    APARELHO_INATIVO = "APARELHO_INATIVO", "Aparelho inativo"
+    SESSAO_SEM_VALIDADE = "SESSAO_SEM_VALIDADE", "Sessão sem validade"
+    TENTATIVAS_ESGOTADAS = "TENTATIVAS_ESGOTADAS", "Tentativas esgotadas"
+    TOKEN_RECUSADO = "TOKEN_RECUSADO", "Token recusado"
+    FORA_DO_PRAZO = "FORA_DO_PRAZO", "Fora do prazo"
+
+
+_ATIVO = Q(desativado_em__isnull=True)
+
+
+class AparelhoDePushQuerySet(models.QuerySet["AparelhoDePush"]):
+    def ativos(self) -> AparelhoDePushQuerySet:
+        return self.filter(_ATIVO)
+
+    def desativar(self, *, agora: datetime, motivo: str) -> int:
+        """Desativa os ativos do conjunto num `UPDATE` só: data, motivo e o token apagado (RF-161)."""
+        return self.filter(_ATIVO).update(desativado_em=agora, motivo_da_desativacao=motivo, token_de_push="")
+
+
+class AparelhoDePush(models.Model):
+    """O registro que liga um token de push a uma sessão do aplicativo (ADR-024; RN-029).
+
+    O usuário e a sessão são de `acesso`: referência por ID, sem chave estrangeira. O token só fica enquanto o
+    aparelho está ativo; ao desativar, ele é apagado e a linha fica, com a data e o motivo.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
+    usuario_id = models.UUIDField()
+    sessao_id = models.UUIDField()
+    token_de_push = models.CharField(max_length=1024, blank=True)
+    plataforma = models.CharField(max_length=10, choices=Plataforma.choices)
+    registrado_em = models.DateTimeField()
+    desativado_em = models.DateTimeField(null=True, blank=True)
+    motivo_da_desativacao = models.CharField(max_length=30, choices=MotivoDaDesativacao.choices, blank=True)
+
+    objects = AparelhoDePushQuerySet.as_manager()
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(
+                fields=["token_de_push"], condition=_ATIVO, name="aparelho_de_push_token_unico_entre_ativos"
+            ),
+            models.UniqueConstraint(
+                fields=["sessao_id"], condition=_ATIVO, name="aparelho_de_push_um_ativo_por_sessao"
+            ),
+            models.CheckConstraint(
+                condition=(Q(desativado_em__isnull=True, motivo_da_desativacao="") & ~Q(token_de_push=""))
+                | Q(desativado_em__isnull=False, token_de_push="") & ~Q(motivo_da_desativacao=""),
+                name="aparelho_de_push_situacao_coerente",
+            ),
+        )
+        indexes = (
+            models.Index(fields=["usuario_id"], condition=_ATIVO, name="aparelho_push_ativos_usuario"),
+        )
+
+    def __str__(self) -> str:
+        return f"Aparelho de push {self.id}"
+
+    def delete(self, *args: Any, **kwargs: Any) -> NoReturn:
+        raise RegistroDePushPermanente("Aparelho de push não pode ser apagado.")
+
+    def desativar(self, *, agora: datetime, motivo: str) -> bool:
+        """Desativa e apaga o token. Desativar de novo não muda nada e devolve False."""
+        if self.desativado_em is not None:
+            return False
+        self.desativado_em = agora
+        self.motivo_da_desativacao = motivo
+        self.token_de_push = ""
+        return True
+
+
+class EnvioDePush(models.Model):
+    """A tentativa de entregar uma notificação a um aparelho de push, com a situação e o motivo (ADR-024)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
+    notificacao = models.ForeignKey(Notificacao, on_delete=models.PROTECT, related_name="envios_de_push")
+    aparelho = models.ForeignKey(AparelhoDePush, on_delete=models.PROTECT, related_name="envios")
+    situacao = models.CharField(max_length=10, choices=SituacaoDoPush.choices)
+    motivo = models.CharField(max_length=30, choices=MotivoDoPush.choices, blank=True)
+    tentativas = models.PositiveSmallIntegerField(default=0)
+    criado_em = models.DateTimeField()
+    enviado_em = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(fields=["notificacao", "aparelho"], name="envio_de_push_um_por_aparelho"),
+            models.CheckConstraint(
+                condition=Q(situacao__in=["PENDENTE", "ENVIADO"], motivo="")
+                | Q(situacao__in=["DISPENSADO", "FALHOU"]) & ~Q(motivo=""),
+                name="envio_de_push_motivo_coerente",
+            ),
+        )
+        indexes = (
+            models.Index(
+                fields=["criado_em"], condition=Q(situacao="PENDENTE"), name="envio_de_push_pendentes"
+            ),
+        )
+
+    def __str__(self) -> str:
+        return f"Envio de push {self.id}"
+
+    def delete(self, *args: Any, **kwargs: Any) -> NoReturn:
+        raise RegistroDePushPermanente("Envio de push não pode ser apagado.")
+
+    def marcar_enviado(self, agora: datetime) -> bool:
+        """O provedor aceitou. Só sai de `PENDENTE`; devolve False se já tinha saído."""
+        if self.situacao != SituacaoDoPush.PENDENTE:
+            return False
+        self.situacao = SituacaoDoPush.ENVIADO
+        self.enviado_em = agora
+        return True
+
+    def dispensar(self, motivo: str) -> bool:
+        return self._encerrar(SituacaoDoPush.DISPENSADO, motivo)
+
+    def falhar(self, motivo: str) -> bool:
+        return self._encerrar(SituacaoDoPush.FALHOU, motivo)
+
+    def _encerrar(self, situacao: str, motivo: str) -> bool:
+        if self.situacao != SituacaoDoPush.PENDENTE:
+            return False
+        self.situacao = situacao
+        self.motivo = motivo
+        return True

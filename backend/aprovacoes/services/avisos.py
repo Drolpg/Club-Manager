@@ -46,9 +46,39 @@ _TITULO = 120
 _TEXTO = 500
 
 
+# O título e o texto do push de cada tipo: fixos, sem valor, nome ou dado pessoal (RN-030).
+TEXTOS_DO_PUSH: dict[str, notificacoes.TextoDoPush] = {
+    PARA_DECIDIR: notificacoes.TextoDoPush(
+        "Solicitação para decidir", "Uma solicitação espera a sua decisão."
+    ),
+    DECIDIDA: notificacoes.TextoDoPush("Solicitação decidida", "Uma solicitação sua foi decidida."),
+    CONTESTADA: notificacoes.TextoDoPush(
+        "Solicitação contestada", "Uma solicitação sua foi contestada: corrija e reenvie."
+    ),
+    APROVADOR_INDICADO: notificacoes.TextoDoPush(
+        "Indicação para decidir", "Você recebeu a indicação para decidir uma solicitação."
+    ),
+    INDICACAO_FEITA: notificacoes.TextoDoPush(
+        "Aprovador indicado", "Um solicitante indicou outra pessoa para decidir o próprio pedido."
+    ),
+    APROVACAO_PROPRIA: notificacoes.TextoDoPush(
+        "Decisão do próprio pedido", "Uma solicitação foi decidida por quem a enviou."
+    ),
+    LEMBRETE: notificacoes.TextoDoPush(
+        "Solicitação esperando", "Uma solicitação espera a sua decisão há 3 dias."
+    ),
+    PARADA: notificacoes.TextoDoPush("Solicitação parada", "Uma solicitação está há 7 dias sem decisão."),
+    SAIU_DA_FILA: notificacoes.TextoDoPush(
+        "Solicitação retirada", "Uma solicitação que você podia decidir saiu da fila."
+    ),
+}
+
+
 def registrar_tipos() -> None:
     for codigo, (pede_acao, descricao) in TIPOS.items():
-        notificacoes.registrar_tipo(codigo, pede_acao=pede_acao, descricao=descricao)
+        notificacoes.registrar_tipo(
+            codigo, pede_acao=pede_acao, descricao=descricao, push=TEXTOS_DO_PUSH[codigo]
+        )
 
 
 def _cortar(texto: str, limite: int) -> str:

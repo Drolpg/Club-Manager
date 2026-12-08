@@ -1,7 +1,9 @@
 """Configuração do Django. Tudo que varia por ambiente vem de variável de ambiente."""
 
+import json
 import os
 from pathlib import Path
+from typing import Any
 from urllib.parse import ParseResult, parse_qs, unquote, urlparse
 
 from celery.schedules import crontab
@@ -191,7 +193,12 @@ SPECTACULAR_SETTINGS = {
     "OAS_VERSION": "3.1.0",
     "COMPONENT_SPLIT_REQUEST": True,
     # Nomes de enum que colidiam entre componentes (o gerador desempataria com um número).
-    "ENUM_NAME_OVERRIDES": {"TipoDeChavePixEnum": "financeiro.domain.pix.TipoChavePix"},
+    "ENUM_NAME_OVERRIDES": {
+        "TipoDeChavePixEnum": "financeiro.domain.pix.TipoChavePix",
+        # A plataforma da sessão do aplicativo e a do aparelho de push têm escolhas diferentes.
+        "PlataformaEnum": "acesso.models.Plataforma",
+        "PlataformaDoAparelhoDePushEnum": "notificacoes.models.Plataforma",
+    },
     # O primeiro é o padrão do drf-spectacular; o segundo declara o envelope e as respostas de erro.
     "POSTPROCESSING_HOOKS": [
         "drf_spectacular.hooks.postprocess_schema_enums",
@@ -251,7 +258,39 @@ MAILERS = {
 }
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Club Manager <nao-responda@localhost>")
 
+
+def _conta_de_servico_do_fcm(conteudo: str) -> dict[str, Any] | None:
+    """O JSON da conta de serviço do FCM, numa linha (ADR-024). Vazio: o push não está configurado.
+
+    Conteúdo que não é uma conta de serviço completa para a subida, sem repetir nada dele na mensagem.
+    """
+    if not conteudo.strip():
+        return None
+    erro = ImproperlyConfigured(
+        "FCM_CONTA_DE_SERVICO precisa ser o JSON da conta de serviço numa linha, com type, project_id, "
+        "client_email e private_key"
+    )
+    try:
+        conta = json.loads(conteudo)
+    except ValueError:
+        raise erro from None
+    if not isinstance(conta, dict) or conta.get("type") != "service_account":
+        raise erro
+    if not all(conta.get(campo) for campo in ("project_id", "client_email", "private_key")):
+        raise erro
+    return conta
+
+
+# Push pelo FCM (ADR-024). Sem a conta de serviço, o push fica dispensado e nada mais muda.
+FCM_CONTA_DE_SERVICO = _conta_de_servico_do_fcm(os.environ.get("FCM_CONTA_DE_SERVICO", ""))
+PROVEDOR_DE_PUSH = "notificacoes.fcm.ProvedorFcm" if FCM_CONTA_DE_SERVICO else None
+
 CELERY_BEAT_SCHEDULE = {
+    # A cada 15 minutos: retoma o e-mail e o push que a fila perdeu (ADR-006, ADR-024).
+    "notificacoes.varrer_envios_pendentes": {
+        "task": "notificacoes.varrer_envios_pendentes",
+        "schedule": 15 * 60,
+    },
     "acesso.descartar_cadastros_vencidos": {
         "task": "acesso.descartar_cadastros_vencidos",
         "schedule": 60 * 60,

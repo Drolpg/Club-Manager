@@ -1,17 +1,20 @@
 """Tratadores dos eventos de integração de `acesso` e `permissoes` (ADR-003).
 
-Rodam na transação de quem publicou o evento: um erro aqui desfaz a operação que gerou o fato. Por isso só
-montam o texto e chamam `notificar`, que faz o resto (filtro de ativos, preferências, e-mail depois do
-commit).
+Rodam na transação de quem publicou o evento: um erro aqui desfaz a operação que gerou o fato. Por isso são
+curtos: os de aviso só montam o texto e chamam `notificar`, que faz o resto (filtro de ativos, preferências,
+envios depois do commit); o do fim da sessão do aplicativo só desativa o aparelho de push dela.
 Os quatro tipos são declarados aqui porque `acesso` e `permissoes` estão abaixo e não conhecem `notificacoes`.
 """
 
 import uuid
 
+from django.utils import timezone
+
 from acesso import public as acesso
 from kernel import events
 from notificacoes import tipos
-from notificacoes.services import envio
+from notificacoes.services import aparelhos, envio
+from notificacoes.tipos import TextoDoPush
 from permissoes import public as permissoes
 
 CADASTRO_CONCLUIDO = "acesso.cadastro_concluido"
@@ -22,6 +25,16 @@ CONCESSAO_INDIVIDUAL_ALTERADA = "permissoes.concessao_individual_alterada"
 # O texto da notificação cabe em 500 caracteres; o nome do usuário (até 120) é a única parte variável longa.
 _NOME_MAXIMO = 200
 
+# O título e o texto do push de cada tipo: fixos, sem valor, nome ou dado pessoal (RN-030).
+TEXTOS_DO_PUSH: dict[str, TextoDoPush] = {
+    CADASTRO_CONCLUIDO: TextoDoPush(
+        "Cadastro para classificar", "Um novo cadastro aguarda a sua classificação."
+    ),
+    PAPEL_DE_ADMIN_ALTERADO: TextoDoPush("Papel de administrador", "Seu papel de administrador mudou."),
+    CLASSIFICACAO_ALTERADA: TextoDoPush("Classificação alterada", "Seu cargo ou seus setores mudaram."),
+    CONCESSAO_INDIVIDUAL_ALTERADA: TextoDoPush("Permissões alteradas", "Suas permissões mudaram."),
+}
+
 
 def registrar() -> None:
     """Declara os tipos e registra os tratadores. Pode rodar mais de uma vez sem duplicar nada."""
@@ -29,26 +42,31 @@ def registrar() -> None:
         CADASTRO_CONCLUIDO,
         pede_acao=True,
         descricao="Um diretor concluiu o cadastro e aguarda a classificação pelo admin.",
+        push=TEXTOS_DO_PUSH[CADASTRO_CONCLUIDO],
     )
     tipos.registrar_tipo(
         CLASSIFICACAO_ALTERADA,
         pede_acao=False,
         descricao="O diretor foi classificado, reclassificado ou ficou sem cargo.",
+        push=TEXTOS_DO_PUSH[CLASSIFICACAO_ALTERADA],
     )
     tipos.registrar_tipo(
         PAPEL_DE_ADMIN_ALTERADO,
         pede_acao=False,
         descricao="O usuário ganhou ou perdeu o papel de admin.",
+        push=TEXTOS_DO_PUSH[PAPEL_DE_ADMIN_ALTERADO],
     )
     tipos.registrar_tipo(
         CONCESSAO_INDIVIDUAL_ALTERADA,
         pede_acao=False,
         descricao="O usuário ganhou ou perdeu uma permissão concedida a ele.",
+        push=TEXTOS_DO_PUSH[CONCESSAO_INDIVIDUAL_ALTERADA],
     )
     events.subscribe(acesso.CadastroConcluido, ao_concluir_o_cadastro)
     events.subscribe(permissoes.ClassificacaoAlterada, ao_alterar_a_classificacao)
     events.subscribe(acesso.PapelDeAdminAlterado, ao_alterar_o_papel_de_admin)
     events.subscribe(permissoes.ConcessaoIndividualAlterada, ao_alterar_a_concessao_individual)
+    events.subscribe(acesso.SessaoDoAplicativoEncerrada, ao_encerrar_sessao_do_aplicativo)
 
 
 def _avisar_o_usuario(usuario_id: uuid.UUID, *, tipo: str, titulo: str, texto: str, fato: str) -> None:
@@ -125,3 +143,8 @@ def ao_alterar_a_concessao_individual(evento: permissoes.ConcessaoIndividualAlte
         texto=f"Você {verbo} a permissão “{nome}”.",
         fato="concessao-individual-alterada",
     )
+
+
+def ao_encerrar_sessao_do_aplicativo(evento: acesso.SessaoDoAplicativoEncerrada) -> None:
+    """O aparelho de push da sessão encerrada deixa de receber push na mesma transação (RF-161, RN-029)."""
+    aparelhos.desativar_da_sessao(evento.sessao_id, agora=timezone.now())

@@ -271,7 +271,7 @@ def test_ca19_nenhuma_preferencia_impede_o_registro(
 
     assert criadas == 1
     campos = {campo.name for campo in PreferenciaDeAlerta._meta.get_fields()}
-    assert campos == {"usuario_id", "aviso_na_tela", "email_informativos"}
+    assert campos == {"usuario_id", "aviso_na_tela", "email_informativos", "push"}
 
 
 def test_a_data_de_criacao_e_a_do_registro(tipos_de_teste: tuple[str, str], diretor: Usuario) -> None:

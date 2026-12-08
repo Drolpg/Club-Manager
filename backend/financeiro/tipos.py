@@ -158,6 +158,71 @@ class OrcamentoDeEventoMudou:
     aprovador_id: uuid.UUID | None
 
 
+# Os tipos que revelam a situação financeira do próprio destinatário (cobrança, vencimento, atraso, dívida,
+# pagamento, prestação de contas, saída ou lançamento dele) usam um texto neutro: o detalhe só aparece dentro
+# do app (RN-030).
+NOVIDADE_NO_FINANCEIRO = notificacoes.TextoDoPush(
+    "Novidade no financeiro", "Há uma novidade para você no financeiro. Abra o app para ver."
+)
+# O título e o texto do push de cada tipo: fixos, sem valor, nome ou dado pessoal (RN-030).
+TEXTOS_DO_PUSH: dict[str, notificacoes.TextoDoPush] = {
+    NOTIF_COBRANCA_CRIADA: NOVIDADE_NO_FINANCEIRO,
+    NOTIF_LEMBRETE_3_DIAS: NOVIDADE_NO_FINANCEIRO,
+    NOTIF_VENCIMENTO_HOJE: NOVIDADE_NO_FINANCEIRO,
+    NOTIF_PAGAMENTO_REGISTRADO: notificacoes.TextoDoPush(
+        "Pagamento para validar", "Um pagamento registrado espera validação."
+    ),
+    NOTIF_PAGAMENTO_VALIDADO: NOVIDADE_NO_FINANCEIRO,
+    NOTIF_PAGAMENTO_REJEITADO: NOVIDADE_NO_FINANCEIRO,
+    NOTIF_ATRASADA_DEVEDOR: NOVIDADE_NO_FINANCEIRO,
+    NOTIF_ATRASADA_FINANCEIRO: notificacoes.TextoDoPush(
+        "Cobrança atrasada no clube", "Uma cobrança do clube ficou atrasada."
+    ),
+    NOTIF_QUESTIONADA: notificacoes.TextoDoPush(
+        "Cobrança questionada", "Uma cobrança foi questionada e espera decisão."
+    ),
+    NOTIF_QUESTIONAMENTO_DECIDIDO: NOVIDADE_NO_FINANCEIRO,
+    NOTIF_DEVEDOR_CONVOCADO: NOVIDADE_NO_FINANCEIRO,
+    NOTIF_CONVOCACAO_FINANCEIRO: notificacoes.TextoDoPush(
+        "Convocação gerada", "Uma cobrança atingiu o limite e gerou convocação."
+    ),
+    NOTIF_DIVIDA_JUSTIFICADA: notificacoes.TextoDoPush(
+        "Justificativa registrada", "Uma justificativa de convocação espera decisão."
+    ),
+    NOTIF_DIVIDA_DECIDIDA: NOVIDADE_NO_FINANCEIRO,
+    NOTIF_ENTRADA_REGISTRADA: notificacoes.TextoDoPush(
+        "Entrada para validar", "Uma entrada registrada espera validação."
+    ),
+    NOTIF_ENTRADA_DECIDIDA: notificacoes.TextoDoPush(
+        "Entrada decidida", "Uma entrada que você registrou foi decidida."
+    ),
+    NOTIF_DIRETOR_DESATIVADO: notificacoes.TextoDoPush(
+        "Cobranças de diretor desativado", "Um diretor com cobranças em aberto foi desativado."
+    ),
+    NOTIF_SAIDA_AGUARDANDO_ENVIO: notificacoes.TextoDoPush(
+        "Recurso para enviar", "Um gasto aprovado espera o envio do recurso."
+    ),
+    NOTIF_RECURSO_ENVIADO: NOVIDADE_NO_FINANCEIRO,
+    NOTIF_PRESTACAO_LEMBRETE_5_DIAS: NOVIDADE_NO_FINANCEIRO,
+    NOTIF_PRESTACAO_VENCIDA: NOVIDADE_NO_FINANCEIRO,
+    NOTIF_PRESTACAO_VENCIDA_FIN: notificacoes.TextoDoPush(
+        "Prestação em atraso", "Uma saída está com a prestação de contas em atraso."
+    ),
+    NOTIF_PRESTACAO_REGISTRADA: notificacoes.TextoDoPush(
+        "Prestação para conferir", "Uma prestação de contas espera conferência."
+    ),
+    NOTIF_PRESTACAO_DEVOLVIDA: NOVIDADE_NO_FINANCEIRO,
+    NOTIF_COMPLEMENTO_APROVADO: notificacoes.TextoDoPush(
+        "Complemento para enviar", "Um complemento de saída aprovado espera envio."
+    ),
+    NOTIF_SAIDA_LIQUIDADA: NOVIDADE_NO_FINANCEIRO,
+    NOTIF_REGISTRO_ESTORNADO: NOVIDADE_NO_FINANCEIRO,
+    NOTIF_ORCAMENTO_DE_EVENTO_CANCELADO: notificacoes.TextoDoPush(
+        "Evento cancelado com recurso", "Um evento foi cancelado depois do envio do recurso do orçamento."
+    ),
+}
+
+
 def registrar_catalogos() -> None:
     """Declara permissões, tipos de decisão, notificações e solicitações no boot do Django."""
     from financeiro import handlers
@@ -168,7 +233,9 @@ def registrar_catalogos() -> None:
     for codigo, nome in TIPOS_DE_DECISAO:
         aprovacoes.registrar_tipo_de_decisao(codigo, nome)
     for codigo, pede_acao, descricao in TIPOS_DE_NOTIFICACAO:
-        notificacoes.registrar_tipo(codigo, pede_acao=pede_acao, descricao=descricao)
+        notificacoes.registrar_tipo(
+            codigo, pede_acao=pede_acao, descricao=descricao, push=TEXTOS_DO_PUSH[codigo]
+        )
     aprovacoes.registrar_tipo(
         codigo=gastos.TIPO_GASTO,
         nome="Solicitação de gasto",

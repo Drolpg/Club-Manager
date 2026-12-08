@@ -29,6 +29,9 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | `api` → `redis` → `worker` | Fila | IDs de usuário e tipo de e-mail; contadores de tentativas |
 | Operador → servidor | Quem tem acesso ao servidor e o comando `criar_admin` | Senha do admin, digitada |
 | Admin → convidado | Link de convite, enviado por fora (WhatsApp, e-mail pessoal) | Token de convite |
+| `worker` → provedor de push | Sistema e o FCM, do Google | Credencial de curta duração obtida com a conta de serviço; token de push; título e texto fixos do tipo; ID da notificação |
+| Provedor de push → aparelho | FCM e o celular | Os mesmos, sem a credencial |
+| App → `api` (registro do aparelho) | O app e a API | Token de push e plataforma, com o token de acesso |
 
 ### STRIDE por elemento
 
@@ -48,6 +51,10 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Banco, Redis | Acesso direto pela rede → em produção nenhuma porta é publicada; em desenvolvimento, só em `127.0.0.1` | Idem | — | Vazamento do banco → senhas em Argon2, convites em hash; os demais dados pessoais ficam em claro (ver ações) | — | — |
 | E-mail | Falsificar o remetente para enganar diretores → SPF e DKIM do domínio (M12) | — | — | Link interceptado no caminho → validade curta; TLS com o servidor SMTP | — | — |
 | Comando `criar_admin` | — | — | Admin criado fora do sistema → auditoria, com ator "sistema" | Senha no histórico do terminal → o comando lê sem ecoar e não aceita senha por argumento | — | Quem tem o servidor cria um admin → é o controle esperado: o acesso ao servidor é a raiz de confiança |
+| Registro do aparelho de push | Registrar um aparelho em nome de outro → só com o token de acesso, ligado à sessão do próprio usuário. Registrar o token de push de outra pessoa → o token não é devolvido por nenhuma rota; se alguém o obtiver fora do sistema, receberia no aparelho dela os pushes de quem registrou (sem conteúdo sensível) e desativaria o registro dela até o próximo login (risco a aceitar pelo dono) | O sistema decide usuário e sessão pelo token de acesso; o corpo não escolhe usuário nem sessão | Datas e motivo no aparelho; a sessão é auditada (A1) | Token de push em log, erro ou resposta → nunca; a resposta do registro não o devolve | Muitos registros → um ativo por sessão e cinco sessões por usuário (A1) | Nenhuma regra de permissão nova |
+| Envio de push | Push forjado → só a conta de serviço do clube envia pelo projeto; a credencial fica só em variável de ambiente | O push leva só o ID; o app busca o conteúdo pela API com a própria sessão | Situação, motivo e tentativas no envio | **Tela de bloqueio:** título e texto fixos por tipo, sem valor nem nome; os que revelam a situação financeira do próprio destinatário usam o texto neutro da área (RN-030). **Push no aparelho de outro:** token único entre ativos, aparelho desativado ao encerrar a sessão e sessão conferida no envio (RN-029). **Saída sem rede:** o app apaga o token de push do aparelho; o envio seguinte é recusado pelo provedor e o aparelho é desativado. **Google:** recebe token, texto fixo e um ID opaco (suboperador, seção 2) | Provedor fora do ar → novas tentativas e falhou; o negócio não espera o push. Rajada de notificações (cobranças em lote) → uma tarefa por envio, na fila de sempre | — |
+| Tratador de `SessaoDoAplicativoEncerrada` | — | Tratador com erro desfaz o encerramento da sessão → só desativa linhas do próprio módulo, sem rede; testado | — | — | — | — |
+| Varredura dos envios pendentes | — | — | — | — | Varredura em dobro (agendador disparou duas vezes), ou varredura junto com a tarefa → o envio trava a linha e confere a situação antes de mandar; no máximo um pedido ao provedor por execução, e o mesmo envio só sai duas vezes se o processo cair entre a resposta do provedor e a gravação | — |
 
 ### Ações
 
@@ -69,6 +76,12 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | CSRF nas rotas do app | Rotas sem autenticação e sem cookie; escrita com token sem cookie | Implementada (A1) | CA-12 a CA-14 |
 | Token em log, banco ou erro | Só o hash; nunca em log, URL, fila, erro ou listagem | Implementada (A1) | CA-29, CA-30 |
 | Sem verificação em duas etapas | — | Aceita | Backlog |
+| Push de um usuário no aparelho de outro | Token de push único entre os ativos; aparelho desativado ao encerrar a sessão do aplicativo; sessão conferida no envio; token recusado desativa o aparelho (RN-029, RF-161) | Implementada no servidor (A3); o token apagado no celular ao sair sem rede é da parte do app | `notificacoes/tests/test_registro_do_aparelho.py`, `test_desativacao_do_aparelho.py`, `test_envio_de_push.py`; `tests/test_push_ao_encerrar_sessoes.py` |
+| Conteúdo na tela de bloqueio | Título e texto fixos por tipo, sem valor, nome ou dado pessoal; texto neutro da área para a situação financeira do próprio destinatário (RN-030) | Implementada (A3) | `notificacoes/tests/test_catalogo_do_push.py`, `test_envio_de_push.py` |
+| Credencial do provedor vazada | Só em variável de ambiente, conferida na subida sem repetir o conteúdo; conta de serviço só com o papel do FCM; troca da chave pelo dono | Implementada (A3) | `tests/test_configuracao_do_push.py`, `notificacoes/tests/test_fcm.py` |
+| Token de push guardado sem uso | Apagado ao desativar o aparelho; a linha fica (RNF-07) | Implementada (A3) | `notificacoes/tests/test_modelos_de_push.py` |
+| Registro do token de push de outra pessoa | O token não sai por nenhuma rota | Risco a aceitar pelo dono | `notificacoes/tests/test_registro_do_aparelho.py` |
+| Transação aberta durante o pedido ao provedor | A trava de linha do envio segura a transação até o tempo limite de 10 s; com o worker em concorrência 1, ninguém mais espera a linha | Aceita no tamanho de hoje; rever se o worker crescer (ADR-006) | `notificacoes/tests/test_envio_de_push.py`, `test_trava_do_email.py` |
 
 ### M3: permissões e auditoria
 
@@ -445,6 +458,28 @@ STRIDE da seção 1 cobre as ameaças; abaixo, o que a implementação conferiu.
 | Biblioteca do Google sobre o SDK legado do Google | Gatilho de troca na ADR-022; alternativa: módulo próprio sobre o Credential Manager | Aceita: biblioteca gratuita, com o gatilho de troca da ADR-022 | ADR-022, adendo 1 |
 | Arquivo de chave ou do Google no repositório público | `mobile/.gitignore` com `google-services.json`, `GoogleService-Info.plist`, `*.keystore`, `*.jks` e `.env*`; nenhum client id nem segredo no código | Implementada (A2) | `git check-ignore`, busca no repositório |
 
+### A3: push e canais
+
+Elementos novos: o aparelho de push (`AparelhoDePush`, ligado à sessão do aplicativo, com o token de push
+apagado ao desativar), o envio de push (`EnvioDePush`, um por notificação e aparelho, com situação e motivo),
+a rota de registro `notificacoes/aparelhos/` (só com o token de acesso), o port `ProvedorDePush` com o
+adaptador do FCM HTTP v1 pelo `google-auth` e a conta de serviço em `FCM_CONTA_DE_SERVICO`, a preferência
+`push`, o texto fixo do push em cada tipo de notificação, `item_tipo` e `item_id` na caixa, a trava de linha
+no envio do e-mail e do push, e a varredura agendada dos envios pendentes. As linhas "Registro do aparelho de
+push", "Envio de push", "Tratador de `SessaoDoAplicativoEncerrada`" e "Varredura dos envios pendentes" da
+tabela STRIDE e as ações novas cobrem as ameaças; abaixo, o que a implementação conferiu.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Push no aparelho em que outro usuário está logado | O token de push é único entre os aparelhos ativos (índice parcial no banco); uma sessão tem um aparelho ativo; o fim da sessão do aplicativo, por qualquer motivo, desativa o aparelho na mesma transação; o envio confere a sessão e desativa o aparelho se ela não vale | Implementada (A3) | `test_registro_do_aparelho.py`, `tests/test_push_ao_encerrar_sessoes.py`, `test_envio_de_push.py` |
+| Registro pela sessão do site | 403: o aparelho só existe ligado a uma sessão do aplicativo | Implementada (A3) | `test_registro_do_aparelho.py` |
+| Conteúdo da caixa no push | O pedido ao provedor leva só o título e o texto fixos do tipo, o canal e o ID da notificação; nunca o título e o texto da caixa, o item, o caminho, nome, e-mail ou valor | Implementada (A3) | `test_envio_de_push.py`, `test_fcm.py` |
+| Tipo novo sem texto do push, ou texto com parte variável | O catálogo dos 52 tipos é conferido por teste, inteiro; texto com chave de formatação é recusado no registro do tipo | Implementada (A3) | `test_catalogo_do_push.py`, `test_tipos_com_push.py` |
+| Token de push, texto ou credencial em log | O adaptador não loga nada do pedido; a falha passageira leva só o status HTTP e o código do provedor; a configuração inválida não repete o conteúdo | Implementada (A3) | `test_fcm.py` (`caplog`), `tests/test_configuracao_do_push.py` |
+| Envio em dobro | Trava de linha no push e no e-mail; a varredura só repõe na fila | Implementada (A3) | `test_envio_de_push.py`, `test_trava_do_email.py`, `test_varredura.py` |
+| Testes falando com o Google | Sem a variável, `PROVEDOR_DE_PUSH` é nulo; o adaptador é testado com sessão falsa | Implementada (A3) | `tests/test_configuracao_do_push.py`, `test_fcm.py` |
+| O 400 do FCM tratado como token recusado | O provedor avisa que o 400 também pode ser defeito do corpo; o corpo é montado pelo sistema com texto fixo e testado, e o efeito é desativar o aparelho até o próximo registro | Aceita (técnica do A3) | `test_fcm.py` |
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |
@@ -464,6 +499,7 @@ STRIDE da seção 1 cobre as ameaças; abaixo, o que a implementação conferiu.
 | Controlador | O clube que usa o sistema (hoje, o time do dono) |
 | Titulares | Os diretores cadastrados |
 | Operador | Quem hospeda e mantém o sistema para o clube (hoje, o próprio dono) |
+| Suboperadores | O Google: valida o login com o Google (M2) e entrega o push no celular pelo FCM (A3), recebendo o token de push, o título e o texto fixos do tipo e o ID da notificação. O provedor de e-mail, quando escolhido (M12) |
 
 ### Dados pessoais tratados
 
@@ -477,6 +513,7 @@ STRIDE da seção 1 cobre as ameaças; abaixo, o que a implementação conferiu.
 | Cobranças, pagamentos e comprovantes do diretor | Controle financeiro do clube (download restrito e sigilo contra terceiros) | M6, M7 |
 | Comunicados, reações, comentários e documentos (texto livre e arquivos) | Comunicação entre os diretores e acervo do clube; tudo visível a todos os diretores com cargo, com aviso de dado pessoal na tela de envio de documento; nada é apagado | M9 |
 | Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; entra na anonimização a pedido do M12 | A1 |
+| Token de push, plataforma, datas e motivo da desativação do aparelho de push; situação e motivo de cada envio de push; a preferência de push | Entregar o aviso no celular certo e provar que ele foi tentado. O token fica só enquanto o aparelho está ativo e é apagado ao desativar; ninguém o vê na tela. O Google recebe o token e um texto fixo, sem dado pessoal | A3 |
 
 O sistema não trata dado sensível (saúde, biometria, religião) e não coleta CPF cadastral de usuários
 (RN-003); a única exceção é a chave Pix do clube tipo CPF cadastrada pelo admin, com aviso específico na tela.
@@ -525,6 +562,10 @@ ser identificável.
 >
 > Se você usar o aplicativo no celular, guardamos também o modelo e o sistema do aparelho e quando ele foi
 > usado pela última vez, para você ou o administrador poderem encerrar o acesso de um aparelho perdido.
+>
+> Se você permitir as notificações do aplicativo, guardamos o endereço de entrega do seu celular enquanto você
+> estiver conectado nele. Os avisos passam pelo serviço de notificações do Google, só com um título e um texto
+> curtos, sem valores nem nomes.
 >
 > Os outros diretores veem seu nome nas decisões e nos registros. Seu perfil completo só é visto por você e pelo
 > administrador.
@@ -1665,3 +1706,83 @@ cd android
 | Verificação e auditoria de pacotes | `npm run verify` em `mobile/` (`143` testes, `98,03%` instruções / `95,58%` ramos / `99,18%` funções / `100%` linhas), `npm audit --audit-level=high` e `npx expo install --check` (todos com saída 0) |
 | Manifesto mesclado da release | Permissões `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE` e a interna do AndroidX; sem `usesCleartextTraffic` nem `networkSecurityConfig`; `allowBackup="false"` |
 | Arquivos sensíveis | `git check-ignore` confirma `google-services.json`, `GoogleService-Info.plist`, `*.keystore`, `*.jks` e `.env*` fora do git; nenhum client id, chave privada ou token no código do app |
+
+## 17. Relatório de vulnerabilidades — A3 (push e canais)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Feature `notificacoes/push-e-canais`: aparelho de push ligado à sessão do aplicativo, envio de push pelo FCM HTTP v1 atrás do port `ProvedorDePush`, preferência `push`, texto fixo do push por tipo, `item_tipo` e `item_id` na caixa, trava de linha no e-mail e no push, varredura dos envios pendentes; no site, o `PUT` das preferências só com as chaves do site e a frase nova do aviso de privacidade |
+| Data da execução | 2026-12-07 |
+| Responsável | o dono do projeto |
+| Ferramentas | SCA: `pip-audit` (`uv run poe audit`) e `npm audit --audit-level=high`. SAST: `ruff check --select S .`, `mypy .`, `lint-imports`, `oxlint`, `tsc -b`. DAST: não executado (M12). Revisão por ameaça (seção 1, "A3: push e canais"), testes de segurança automatizados, busca de segredos no repositório e conferência com o sistema no ar |
+| Especificação | ADR-024; RF-157 a RF-161, RN-029, RN-030, RNF-07, RNF-10, RNF-13; [01-spec](01-spec.md) § 1 e § 4 |
+| Achados aceitos sem correção | O 400 do FCM tratado como token recusado; a transação aberta até 10 s durante o pedido ao provedor; o registro do token de push de outra pessoa (a aceitar pelo dono); o `filelock` 4.2.10 do `pip-audit` (seção 5) |
+
+### 1. Contexto e escopo
+
+O marco A3 acrescenta o terceiro canal da notificação, o push no celular, com o FCM do Google como provedor e
+nenhuma dependência nova no backend: a autenticação usa o `google-auth[requests]` que o login com o Google já
+usava. A conta de serviço só existe em variável de ambiente; sem ela, o push fica dispensado e o resto do
+sistema funciona como antes. O token de push é dado pessoal: fica só enquanto o aparelho está ativo e é
+apagado ao desativar.
+
+### 2. Frentes
+
+| Frente | Ferramenta | O que cobre | Mapeamento OWASP |
+| --- | --- | --- | --- |
+| SCA | `pip-audit`; `npm audit --audit-level=high` | Dependências do backend e do site (nenhuma nova) | A06 |
+| SAST e arquitetura | `ruff --select S`, `mypy`, `lint-imports`, `oxlint`, `tsc -b` | Padrões inseguros, tipagem, fronteiras `.public` (a sessão do aplicativo consultada só pela API pública de `acesso`) | A03, A05 |
+| Testes de segurança | Suíte do backend e do site | Registro só pela sessão do aplicativo, token único entre os ativos, desativação pelo fim da sessão, sessão conferida no envio, conteúdo do pedido ao provedor, nada em log, configuração inválida sem repetir o conteúdo, envio em dobro | A01, A02, A04, A09 |
+| Busca de segredos | `git grep` por chave privada e conta de serviço | Nenhuma chave no repositório; só os nomes dos campos na validação e dados inventados nos testes | A02 |
+| Revisão por ameaça e sistema no ar | Checklist da feature; contêineres | STRIDE das linhas novas; registro, dispensa sem provedor, preferência, desativação e varredura no ar | A01, A04 |
+| DAST | Não executado | — | — |
+
+### 3. Como reproduzir
+
+```text
+# em backend/
+uv run poe audit
+uv run ruff check --select S .
+uv run poe verify
+
+# em frontend/
+npm audit --audit-level=high
+npm run verify
+
+# segredos (na raiz)
+git grep -nE 'BEGIN (RSA |)PRIVATE KEY|"private_key"|service_account' -- . ':!*.md'
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| SCA backend (`pip-audit`) | Qualquer | 1 pacote (4 avisos) | 1 pacote (4 avisos) | Sem variação: o `filelock` já estava assim antes do A3 (seção 5) |
+| SCA site (`npm audit --audit-level=high`) | Crítica, alta | 0 | 0 | — |
+| SAST (`ruff --select S`, `mypy`, `oxlint`) | Qualquer | 0 | 0 | — |
+| Revisão por ameaça | Qualquer | 2 | 0 abertos | Os dois achados da implementação foram tratados antes do commit (seção 5) |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Nome do enum da plataforma no contrato | Achado na implementação: o enum novo renomeava o da sessão do aplicativo no contrato. Tratado com nomes fixos na configuração do gerador; o contrato da sessão do aplicativo não mudou | `backend/openapi.yaml`; `npm run verify` em `mobile/` |
+| Envio em dobro do e-mail | Achado na implementação: sem a trava, duas execuções ao mesmo tempo mandavam dois e-mails. Tratado com a trava de linha; os testes do e-mail de antes passam sem mudança | `test_trava_do_email.py` |
+| Push no aparelho de outro usuário | Token único entre os ativos, um aparelho por sessão, desativação pelo fim da sessão em todos os motivos, sessão conferida no envio, token recusado desativa | `test_registro_do_aparelho.py`, `tests/test_push_ao_encerrar_sessoes.py`, `test_envio_de_push.py` |
+| Conteúdo na tela de bloqueio | Texto fixo por tipo, conferido contra o catálogo; 15 tipos com o texto neutro da área financeira | `test_catalogo_do_push.py` |
+| Credencial do provedor | Só em `FCM_CONTA_DE_SERVICO`, conferida na subida; o adaptador não loga o pedido | `tests/test_configuracao_do_push.py`, `test_fcm.py` |
+| `filelock` 4.2.10 (quatro avisos, corrigidos na 4.3.0) | Não corrigido: só entra pelo `pip-audit`, no grupo de desenvolvimento, e não vai para a imagem da API; já estava na versão de antes do A3. A atualização é mudança de dependência e fica para decisão do dono | `uv tree --invert --package filelock` |
+| O 400 do FCM como token recusado | Aceito na técnica do A3: o corpo é fixo e testado; o efeito é desativar o aparelho até o próximo registro | `test_fcm.py` |
+| Transação aberta durante o pedido ao provedor | Aceito no tamanho de hoje (worker com concorrência 1); rever se o worker crescer (ADR-006) | Técnica do A3 |
+| Registro do token de push de outra pessoa | Risco a aceitar pelo dono: o token não sai por nenhuma rota | `test_registro_do_aparelho.py` |
+| Entrega real pelo FCM e o esquecimento do token no celular | Não conferidos aqui: dependem do projeto Firebase do dono e do app; ficam para a feature do app | — |
+| DAST, HTTPS/HSTS | Previsto para o M12 | [02-plan](02-plan.md) § 6 |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação e auditoria de pacotes | `uv run poe verify` (`2963` testes, `95,04%`), `uv run ruff check --select S .` e `npm audit --audit-level=high` com saída 0; `uv run poe audit` com saída 1 só pelo `filelock` da seção 5 |
+| Sistema no ar | `docker compose up -d --build --wait` com o código desta feature, pelo proxy em `http://localhost:8080`: registro do aparelho pelo app 204 e pela sessão do site 403 `PERMISSION_DENIED`; `IOS` recusado com 400; o mesmo token registrado de novo desativa o registro anterior; a caixa traz `item_tipo` e `item_id`; sem `FCM_CONTA_DE_SERVICO`, os envios ficam dispensados como "provedor não configurado"; com o push desligado, "push desligado"; sair do app desativa o aparelho e apaga o token; a varredura roda no worker e registra só contagens; a subida com uma conta de serviço inválida para com a mensagem da configuração, sem repetir o conteúdo; o JSON da conta numa linha do `.env` chega inteiro pelo compose; nenhum token de acesso, token de push ou chave nos logs de `api`, `worker` e `web`; migrações `0002` e `0003` revertidas e reaplicadas |
+

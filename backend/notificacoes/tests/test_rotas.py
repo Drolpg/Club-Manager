@@ -18,7 +18,18 @@ from tests.apoio import Usuario, cliente_de, criar_diretor
 pytestmark = pytest.mark.django_db
 
 BASE = "/api/v1/notificacoes/"
-CAMPOS_DO_ITEM = {"id", "tipo", "pede_acao", "titulo", "texto", "caminho", "criada_em", "lida_em"}
+CAMPOS_DO_ITEM = {
+    "id",
+    "tipo",
+    "pede_acao",
+    "titulo",
+    "texto",
+    "item_tipo",
+    "item_id",
+    "caminho",
+    "criada_em",
+    "lida_em",
+}
 
 
 def _criar(usuario: Usuario, chave: str, tipo: str, titulo: str = "Título") -> Notificacao:
@@ -282,7 +293,7 @@ def test_ca16_as_preferencias_de_um_usuario_novo_estao_ligadas(client_diretor: A
     resposta = client_diretor.get(f"{BASE}preferencias/")
 
     assert resposta.status_code == 200
-    assert resposta.json() == {"aviso_na_tela": True, "email_informativos": True}
+    assert resposta.json() == {"aviso_na_tela": True, "email_informativos": True, "push": True}
 
 
 def test_ca17_alterar_as_preferencias_muda_so_as_do_usuario(
@@ -293,14 +304,16 @@ def test_ca17_alterar_as_preferencias_muda_so_as_do_usuario(
     )
 
     assert resposta.status_code == 200
-    assert resposta.json() == {"aviso_na_tela": False, "email_informativos": False}
+    assert resposta.json() == {"aviso_na_tela": False, "email_informativos": False, "push": True}
     assert client_diretor.get(f"{BASE}preferencias/").json() == {
         "aviso_na_tela": False,
         "email_informativos": False,
+        "push": True,
     }
     assert client_admin.get(f"{BASE}preferencias/").json() == {
         "aviso_na_tela": True,
         "email_informativos": True,
+        "push": True,
     }
 
 
@@ -309,7 +322,7 @@ def test_ca17_o_put_aceita_so_uma_chave_e_deixa_a_outra_como_esta(client_diretor
 
     resposta = client_diretor.put(f"{BASE}preferencias/", {"email_informativos": False})
 
-    assert resposta.json() == {"aviso_na_tela": False, "email_informativos": False}
+    assert resposta.json() == {"aviso_na_tela": False, "email_informativos": False, "push": True}
 
 
 def test_ca17_a_mudanca_vale_para_as_proximas_notificacoes(
@@ -337,6 +350,7 @@ def test_preferencia_que_nao_e_booleana_responde_400_e_nao_muda_nada(
     assert client_diretor.get(f"{BASE}preferencias/").json() == {
         "aviso_na_tela": True,
         "email_informativos": True,
+        "push": True,
     }
 
 
@@ -366,11 +380,18 @@ def test_ca19_o_put_de_preferencias_ignora_campo_que_tentaria_desligar_o_registr
     )
 
     assert resposta.status_code == 200
-    assert set(resposta.json()) == {"aviso_na_tela", "email_informativos"}
+    assert set(resposta.json()) == {"aviso_na_tela", "email_informativos", "push"}
     assert _criar(diretor, "a", informativo).pk is not None
 
 
 def test_ca19_as_rotas_do_modulo_sao_so_as_da_especificacao() -> None:
     caminhos = sorted(str(p.pattern) for p in urls.urlpatterns)
 
-    assert caminhos == ["", "<uuid:notificacao_id>/ler/", "ler-todas/", "preferencias/", "resumo/"]
+    assert caminhos == [
+        "",
+        "<uuid:notificacao_id>/ler/",
+        "aparelhos/",
+        "ler-todas/",
+        "preferencias/",
+        "resumo/",
+    ]
