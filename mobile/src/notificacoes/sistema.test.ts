@@ -1,12 +1,20 @@
 import * as Notifications from 'expo-notifications'
 
 import {
+  aoChegarComAppAberto,
+  aoTocar,
+  aoTrocarToken,
   criarCanais,
   esquecerToken,
+  esquecerUltimoToque,
+  estadoDaPermissao,
   idDaNotificacao,
+  naoMostrarComAppAberto,
   obterToken,
   pedirPermissao,
   pushDisponivel,
+  retirarDaBandeja,
+  ultimoToque,
 } from './sistema'
 
 const extra: { pushDisponivel?: boolean } = {}
@@ -19,6 +27,13 @@ jest.mock('expo-notifications', () => ({
   requestPermissionsAsync: jest.fn(),
   getDevicePushTokenAsync: jest.fn(),
   unregisterForNotificationsAsync: jest.fn(async () => undefined),
+  addPushTokenListener: jest.fn(() => ({ remove: jest.fn() })),
+  addNotificationReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  getLastNotificationResponseAsync: jest.fn(async () => null),
+  clearLastNotificationResponseAsync: jest.fn(async () => undefined),
+  setNotificationHandler: jest.fn(),
+  dismissAllNotificationsAsync: jest.fn(async () => undefined),
 }))
 
 const biblioteca = Notifications as unknown as Record<string, jest.Mock>
@@ -98,15 +113,86 @@ describe('fronteira das notificações do sistema', () => {
     expect(idDaNotificacao(resposta({ caminho: '/financeiro', id: UUID }))).toBeNull()
   })
 
+  it.each([
+    [{ granted: true, canAskAgain: false }, 'concedida'],
+    [{ granted: false, canAskAgain: true }, 'pode_pedir'],
+    [{ granted: false, canAskAgain: false }, 'bloqueada'],
+  ])('lê a permissão do sistema (%o) como %s', async (resposta, estado) => {
+    biblioteca.getPermissionsAsync?.mockResolvedValueOnce(resposta)
+    expect(await estadoDaPermissao()).toBe(estado)
+  })
+
+  it('avisa o toque só com o ID da notificação, e ignora toque sem ID válido', () => {
+    const tocado = jest.fn()
+    const parar = aoTocar(tocado)
+    const ouvinte = biblioteca.addNotificationResponseReceivedListener?.mock.calls[0]?.[0]
+    ouvinte(resposta({ notificacao_id: UUID }))
+    ouvinte(resposta({ notificacao_id: 'outra-coisa' }))
+    expect(tocado).toHaveBeenCalledTimes(1)
+    expect(tocado).toHaveBeenCalledWith(UUID)
+    parar()
+    const inscricao = biblioteca.addNotificationResponseReceivedListener?.mock.results[0]?.value
+    expect(inscricao.remove).toHaveBeenCalled()
+  })
+
+  it('lê e esquece o último toque, o que abriu o app fechado', async () => {
+    biblioteca.getLastNotificationResponseAsync?.mockResolvedValueOnce(resposta({ notificacao_id: UUID }))
+    expect(await ultimoToque()).toBe(UUID)
+    expect(await ultimoToque()).toBeNull()
+    await esquecerUltimoToque()
+    expect(biblioteca.clearLastNotificationResponseAsync).toHaveBeenCalled()
+  })
+
+  it('avisa a troca de token só com um token nativo do Android, sem pedir o token de novo', () => {
+    const trocado = jest.fn()
+    aoTrocarToken(trocado)
+    const ouvinte = biblioteca.addPushTokenListener?.mock.calls[0]?.[0]
+    ouvinte({ type: 'android', data: 'token-novo' })
+    ouvinte({ type: 'ios', data: 'outro' })
+    expect(trocado).toHaveBeenCalledTimes(1)
+    expect(trocado).toHaveBeenCalledWith('token-novo')
+    expect(biblioteca.getDevicePushTokenAsync).not.toHaveBeenCalled()
+  })
+
+  it('avisa a chegada de um push com o app aberto', () => {
+    const chegou = jest.fn()
+    aoChegarComAppAberto(chegou)
+    biblioteca.addNotificationReceivedListener?.mock.calls[0]?.[0]({})
+    expect(chegou).toHaveBeenCalledTimes(1)
+  })
+
+  it('com o app aberto, o push não vira aviso do sistema, nem som, nem selo', async () => {
+    naoMostrarComAppAberto()
+    const tratador = biblioteca.setNotificationHandler?.mock.calls[0]?.[0]
+    expect(await tratador.handleNotification({})).toEqual({
+      shouldShowBanner: false,
+      shouldShowList: false,
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+    })
+  })
+
+  it('retira da bandeja os avisos do app', async () => {
+    await retirarDaBandeja()
+    expect(biblioteca.dismissAllNotificationsAsync).toHaveBeenCalledTimes(1)
+  })
+
   it('sem o push no build, nada toca a biblioteca', async () => {
     extra.pushDisponivel = false
     await criarCanais()
     expect(await pedirPermissao()).toBe('recusada')
     expect(await obterToken()).toBeNull()
+    expect(await estadoDaPermissao()).toBe('bloqueada')
+    expect(await ultimoToque()).toBeNull()
     await esquecerToken()
-    expect(biblioteca.setNotificationChannelAsync).not.toHaveBeenCalled()
-    expect(biblioteca.requestPermissionsAsync).not.toHaveBeenCalled()
-    expect(biblioteca.getDevicePushTokenAsync).not.toHaveBeenCalled()
-    expect(biblioteca.unregisterForNotificationsAsync).not.toHaveBeenCalled()
+    await esquecerUltimoToque()
+    await retirarDaBandeja()
+    naoMostrarComAppAberto()
+    aoTocar(jest.fn())()
+    aoTrocarToken(jest.fn())()
+    aoChegarComAppAberto(jest.fn())()
+    for (const funcao of Object.values(biblioteca)) {
+      if (jest.isMockFunction(funcao)) expect(funcao).not.toHaveBeenCalled()
+    }
   })
 })

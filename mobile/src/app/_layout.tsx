@@ -7,6 +7,7 @@ import { ProvedorDaApi } from '@/api/ProvedorDaApi'
 import { lerAmbiente } from '@/config/ambiente'
 import { validarConfiguracao } from '@/config/configuracao'
 import { ProvedorDeMarca, useMarca } from '@/marca/ProvedorDeMarca'
+import { ProvedorDeNotificacoes } from '@/notificacoes/ProvedorDeNotificacoes'
 import { ligarConexaoAoCache } from '@/rede/conexao'
 import { ProvedorDeSessao, useSessao } from '@/sessao/ProvedorDeSessao'
 import { TEXTOS } from '@/textos'
@@ -29,7 +30,9 @@ function App({ endereco }: { endereco: string }) {
         {/* A marca fica acima da sessão: é pública e continua depois da saída. */}
         <ProvedorDeMarca>
           <ProvedorDeSessao>
-            <Navegacao />
+            <ProvedorDeNotificacoes>
+              <Navegacao />
+            </ProvedorDeNotificacoes>
           </ProvedorDeSessao>
         </ProvedorDeMarca>
       </QueryClientProvider>
