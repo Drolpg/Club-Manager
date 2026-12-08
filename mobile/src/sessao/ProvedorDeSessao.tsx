@@ -1,5 +1,6 @@
 // A sessão do aplicativo no aparelho: abrir, entrar, sair e o fim da sessão em qualquer 401 (RN-028, ADR-023,
 // ADR-025). Nada da pessoa fica no aparelho além do token; os dados ficam só em memória.
+import NetInfo from '@react-native-community/netinfo'
 import { focusManager, isCancelledError, useQueryClient } from '@tanstack/react-query'
 import {
   createContext,
@@ -40,6 +41,8 @@ interface Sessao {
   entrarComGoogle: () => Promise<'cancelado' | void>
   sair: () => Promise<void>
   tentarDeNovo: () => Promise<void>
+  /** Quem acompanha a repetição de um encerramento pendente (por exemplo, para esquecer o token de push). */
+  aoRepetirEncerramento: (ouvinte: () => void) => () => void
 }
 
 const Contexto = createContext<Sessao | null>(null)
@@ -53,6 +56,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const estadoAtual = useRef<EstadoDaSessao>('INICIANDO')
   // Ligado do início do encerramento até o próximo login: vários 401 juntos encerram uma vez só.
   const encerrando = useRef(false)
+  const ouvintesDaRepeticao = useRef(new Set<() => void>())
 
   const aplicar = useCallback((evento: EventoDaSessao) => {
     estadoAtual.current = proximo(estadoAtual.current, evento)
@@ -102,10 +106,37 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     }
   }, [api, aplicar, cliente])
 
+  // A saída que a API não confirmou é repetida com o token guardado só para isso, pela instância aberta: o
+  // 401 dela não encerra a sessão de quem entrou depois. 2xx ou 401 encerram de vez; sem rede, fica.
+  const repetirEncerramento = useCallback(async () => {
+    const pendente = await armazenamento.lerEncerramentoPendente()
+    if (!pendente) return
+    for (const ouvinte of ouvintesDaRepeticao.current) ouvinte()
+    try {
+      const { response } = await api.aberta.DELETE('/api/v1/acesso/app/sessao/', {
+        headers: { Authorization: `Bearer ${pendente}` },
+      })
+      if (response.ok || response.status === 401) await armazenamento.apagarEncerramentoPendente()
+    } catch {
+      // Sem rede: repete na próxima abertura ou quando a rede voltar.
+    }
+  }, [api])
+
+  // A cada volta da rede, um encerramento pendente é repetido.
+  useEffect(() => {
+    let conectado: boolean | null = null
+    return NetInfo.addEventListener((situacao) => {
+      const agora = situacao.isConnected !== false
+      if (conectado === false && agora) void repetirEncerramento()
+      conectado = agora
+    })
+  }, [repetirEncerramento])
+
   useEffect(() => {
     let ativo = true
     void (async () => {
       await garantirInstalacao()
+      void repetirEncerramento()
       const token = await armazenamento.lerToken()
       if (!ativo) return
       if (!token) {
@@ -135,6 +166,8 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const concluirLogin = useCallback(
     async (resposta: RespostaDeLogin) => {
       await armazenamento.gravarToken(resposta.token_de_acesso)
+      // O login na mesma instalação já encerra, na API, a sessão anterior dela.
+      await armazenamento.apagarEncerramentoPendente()
       api.definirToken(resposta.token_de_acesso)
       encerrando.current = false
       // O token não vai para o cache: só o usuário e a sessão.
@@ -174,14 +207,19 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     }
   }, [api, concluirLogin])
 
-  // Sair vale com qualquer resposta, inclusive sem rede: o token apagado não pode mais ser usado por ninguém.
+  // Sair vale com qualquer resposta, inclusive sem rede: o token sai da sessão e não serve a mais nenhum
+  // pedido. Sem a confirmação da API, ele fica só como encerramento pendente, até a API confirmar.
   const sair = useCallback(async () => {
     encerrando.current = true
+    const token = await armazenamento.lerToken()
+    let confirmado = false
     try {
       await resultado(api.logada.DELETE('/api/v1/acesso/app/sessao/'))
-    } catch {
-      // A sessão na API acaba pelo prazo sem uso ou em "meus aparelhos".
+      confirmado = true
+    } catch (erro) {
+      confirmado = erro instanceof ErroDaApi && erro.status === 401
     }
+    if (!confirmado && token) await armazenamento.gravarEncerramentoPendente(token)
     await limparDadosDoUsuario()
     definirAviso(null)
     aplicar('SAIU')
@@ -192,9 +230,25 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     await conferir()
   }, [aplicar, conferir])
 
+  const aoRepetirEncerramento = useCallback((ouvinte: () => void) => {
+    ouvintesDaRepeticao.current.add(ouvinte)
+    return () => {
+      ouvintesDaRepeticao.current.delete(ouvinte)
+    }
+  }, [])
+
   const valor = useMemo<Sessao>(
-    () => ({ estado, usuario, aviso, entrarComSenha, entrarComGoogle, sair, tentarDeNovo }),
-    [estado, usuario, aviso, entrarComSenha, entrarComGoogle, sair, tentarDeNovo],
+    () => ({
+      estado,
+      usuario,
+      aviso,
+      entrarComSenha,
+      entrarComGoogle,
+      sair,
+      tentarDeNovo,
+      aoRepetirEncerramento,
+    }),
+    [estado, usuario, aviso, entrarComSenha, entrarComGoogle, sair, tentarDeNovo, aoRepetirEncerramento],
   )
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>
 }

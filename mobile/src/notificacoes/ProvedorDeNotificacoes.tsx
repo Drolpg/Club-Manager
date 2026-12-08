@@ -22,12 +22,14 @@ import {
   aoTocar,
   aoTrocarToken,
   criarCanais,
+  esquecerToken,
   esquecerUltimoToque,
   estadoDaPermissao,
   naoMostrarComAppAberto,
   obterToken,
   pedirPermissao,
   pushDisponivel,
+  retirarDaBandeja,
   ultimoToque,
   type EstadoDaPermissao,
 } from './sistema'
@@ -58,7 +60,7 @@ async function prepararCanais(permissao: EstadoDaPermissao): Promise<void> {
 }
 
 export function ProvedorDeNotificacoes({ children }: { children: ReactNode }) {
-  const { estado } = useSessao()
+  const { estado, aoRepetirEncerramento } = useSessao()
   const cliente = useQueryClient()
   const registrarAparelho = useRegistrarAparelho()
   const [permissao, definirPermissao] = useState<EstadoDaPermissao | null>(null)
@@ -66,6 +68,7 @@ export function ProvedorDeNotificacoes({ children }: { children: ReactNode }) {
   const [decididaNestaAbertura, definirDecidida] = useState(false)
   const estadoAtual = useRef(estado)
   estadoAtual.current = estado
+  const estadoAnterior = useRef(estado)
   // Só qual token já foi registrado nesta sessão, em memória, para não repetir o pedido.
   const registrado = useRef<string | null>(null)
   const registrando = useRef<Promise<void> | null>(null)
@@ -134,6 +137,27 @@ export function ProvedorDeNotificacoes({ children }: { children: ReactNode }) {
       pararChegada()
     }
   }, [cliente, guardarToque, lerPermissao, registrar])
+
+  // Saída ou 401: os avisos do app saem da bandeja e o token de push é apagado no provedor, para o próximo
+  // usuário do aparelho não ver nem receber nada do anterior (RN-029, RNF-17).
+  useEffect(() => {
+    const saiu = estadoAnterior.current === 'DENTRO' && estado === 'FORA'
+    estadoAnterior.current = estado
+    if (!saiu) return
+    retirarDaBandeja().catch(() => undefined)
+    void esquecerToken()
+  }, [estado])
+
+  // Sem rede na saída, o apagamento do token não chega ao provedor: ele é refeito junto com o encerramento
+  // pendente, e a bandeja é limpa de novo com o app aberto.
+  useEffect(
+    () =>
+      aoRepetirEncerramento(() => {
+        void esquecerToken()
+        if (AppState.currentState !== 'background') retirarDaBandeja().catch(() => undefined)
+      }),
+    [aoRepetirEncerramento],
+  )
 
   // Sessão confirmada (entrada ou abertura): registra com a permissão concedida. Fora dela, nada fica.
   useEffect(() => {
