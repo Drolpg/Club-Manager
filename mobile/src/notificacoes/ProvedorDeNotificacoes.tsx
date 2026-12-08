@@ -18,8 +18,11 @@ import { useSessao } from '@/sessao/ProvedorDeSessao'
 
 import { atualizarNotificacoes, useRegistrarAparelho } from './caixa'
 import {
+  aoChegarComAppAberto,
+  aoTocar,
   aoTrocarToken,
   criarCanais,
+  esquecerUltimoToque,
   estadoDaPermissao,
   naoMostrarComAppAberto,
   obterToken,
@@ -40,6 +43,10 @@ interface Notificacoes {
   dispensarCartao: () => void
   /** Pede a permissão do sistema; só por um toque da pessoa (RF-157). */
   pedir: () => Promise<void>
+  /** O ID da notificação de um toque no push, à espera da área logada para ser aberto. */
+  toqueEmEspera: string | null
+  /** Tira o toque da espera: a área logada já o abriu. */
+  atenderToque: () => void
 }
 
 const Contexto = createContext<Notificacoes | null>(null)
@@ -62,8 +69,23 @@ export function ProvedorDeNotificacoes({ children }: { children: ReactNode }) {
   // Só qual token já foi registrado nesta sessão, em memória, para não repetir o pedido.
   const registrado = useRef<string | null>(null)
   const registrando = useRef<Promise<void> | null>(null)
-  // O toque que abriu o app fechado, só em memória, à espera da sessão confirmada.
-  const toqueEmEspera = useRef<string | null>(null)
+  // O toque no push, só em memória, à espera da sessão confirmada; sem sessão, é descartado (RN-029).
+  const [toqueEmEspera, definirToque] = useState<string | null>(null)
+
+  // Fora da sessão o toque não espera: o login seguinte não abre aquela notificação.
+  const descartarToque = useCallback(() => {
+    definirToque(null)
+    esquecerUltimoToque().catch(() => undefined)
+  }, [])
+
+  const guardarToque = useCallback(
+    (id: string | null) => {
+      if (!id) return
+      if (estadoAtual.current === 'FORA') descartarToque()
+      else definirToque(id)
+    },
+    [descartarToque],
+  )
 
   const lerPermissao = useCallback(async () => {
     const atual = await estadoDaPermissao()
@@ -98,15 +120,24 @@ export function ProvedorDeNotificacoes({ children }: { children: ReactNode }) {
       .then(prepararCanais)
       .catch(() => undefined)
     ultimoToque()
-      .then((id) => {
-        if (id) toqueEmEspera.current = id
-      })
+      .then((id) => guardarToque(id))
       .catch(() => undefined)
-    return aoTrocarToken((token) => void registrar(token))
-  }, [lerPermissao, registrar])
+    const pararTroca = aoTrocarToken((token) => void registrar(token))
+    const pararToque = aoTocar((id) => guardarToque(id))
+    // Com o app aberto, o push só atualiza o número e a caixa (RF-160).
+    const pararChegada = aoChegarComAppAberto(() => {
+      if (estadoAtual.current === 'DENTRO') atualizarNotificacoes(cliente)
+    })
+    return () => {
+      pararTroca()
+      pararToque()
+      pararChegada()
+    }
+  }, [cliente, guardarToque, lerPermissao, registrar])
 
   // Sessão confirmada (entrada ou abertura): registra com a permissão concedida. Fora dela, nada fica.
   useEffect(() => {
+    if (estado === 'FORA') descartarToque()
     if (estado !== 'DENTRO') {
       registrado.current = null
       return
@@ -114,7 +145,7 @@ export function ProvedorDeNotificacoes({ children }: { children: ReactNode }) {
     lerPermissao()
       .then((atual) => (atual === 'concedida' ? registrar() : undefined))
       .catch(() => undefined)
-  }, [estado, lerPermissao, registrar])
+  }, [estado, descartarToque, lerPermissao, registrar])
 
   // De volta ao primeiro plano: a permissão pode ter mudado nas configurações do celular.
   useEffect(() => {
@@ -132,6 +163,9 @@ export function ProvedorDeNotificacoes({ children }: { children: ReactNode }) {
     return () => assinatura.remove()
   }, [cliente, lerPermissao, registrar])
 
+  // A área logada abriu o toque: sai da espera, como o descartado.
+  const atenderToque = descartarToque
+
   const pedir = useCallback(async () => {
     definirDecidida(true)
     const resposta = await pedirPermissao()
@@ -145,8 +179,10 @@ export function ProvedorDeNotificacoes({ children }: { children: ReactNode }) {
       cartaoVisivel: pushDisponivel() && permissao === 'pode_pedir' && !decididaNestaAbertura,
       dispensarCartao: () => definirDecidida(true),
       pedir,
+      toqueEmEspera,
+      atenderToque,
     }),
-    [permissao, decididaNestaAbertura, pedir],
+    [permissao, decididaNestaAbertura, pedir, toqueEmEspera, atenderToque],
   )
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>
 }

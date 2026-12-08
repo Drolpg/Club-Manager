@@ -19,7 +19,8 @@ function voltar() {
 // Abrir pela caixa e abrir pelo push chegam aqui: a tela lê a notificação na API (o que a marca como lida) e
 // segue para o destino do tipo de item, se houver um.
 export default function NotificacaoAberta() {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const { id, origem } = useLocalSearchParams<{ id: string; origem?: string }>()
+  const veioDoPush = origem === 'push'
   const { tema } = useMarca()
   const cliente = useQueryClient()
   const notificacao = useNotificacao(id)
@@ -35,6 +36,11 @@ export default function NotificacaoAberta() {
   useEffect(() => {
     if (destino) router.replace(destino)
   }, [destino])
+
+  // A notificação de um toque que a API não conhece (de outra pessoa ou ID inválido): a caixa, sem texto.
+  useEffect(() => {
+    if (naoExisteMais && veioDoPush) router.replace('/notificacoes')
+  }, [naoExisteMais, veioDoPush])
 
   return (
     <Tela>
@@ -63,7 +69,7 @@ export default function NotificacaoAberta() {
             <Texto variante="suave">{TEXTOS.itemAindaNaoAbreNoApp}</Texto>
           </>
         )}
-        {notificacao.isError && (
+        {notificacao.isError && !(naoExisteMais && veioDoPush) && (
           <Texto variante="erro">
             {naoExisteMais ? TEXTOS.algoDeuErrado : mensagemDoErro(notificacao.error)}
           </Texto>
