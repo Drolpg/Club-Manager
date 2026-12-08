@@ -113,9 +113,18 @@ function Formulario({ aoConviteInvalido }: { aoConviteInvalido: () => void }) {
   // A credencial do Google fica em memória só até o envio do cadastro (RNF-17).
   const [credencial, definirCredencial] = useState<string | null>(null)
   const [peloGoogle, definirPeloGoogle] = useState(false)
+  // Uma conta escolhida que ainda não foi enviada: sair da tela também desfaz a escolha na biblioteca.
+  const escolhaPendente = useRef(false)
   const [erro, definirErro] = useState<unknown>(null)
   const [enviando, definirEnviando] = useState(false)
   const bloqueado = enviando || !conectado
+
+  useEffect(
+    () => () => {
+      if (escolhaPendente.current) void google.desfazer()
+    },
+    [],
+  )
 
   const mudar = (campo: keyof typeof dados) => (valor: string) =>
     definirDados((atuais) => ({ ...atuais, [campo]: valor }))
@@ -129,6 +138,7 @@ function Formulario({ aoConviteInvalido }: { aoConviteInvalido: () => void }) {
       definirErro(new ErroDaApi(0, 'GOOGLE_INDISPONIVEL_NO_APARELHO', TEXTOS.googleIndisponivel))
       return
     }
+    escolhaPendente.current = true
     definirCredencial(escolha.credencial)
     definirPeloGoogle(true)
     const { nome } = escolha
@@ -141,6 +151,8 @@ function Formulario({ aoConviteInvalido }: { aoConviteInvalido: () => void }) {
     // (RNF-17). Recusado o envio, quem quiser segue pelo Google de novo ou com senha.
     const senhaDigitada = senha
     const credencialEscolhida = peloGoogle ? credencial : null
+    // Enviada, a escolha é desfeita pela sessão, com sucesso ou erro.
+    escolhaPendente.current = false
     definirSenha('')
     definirCredencial(null)
     definirErro(null)

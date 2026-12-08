@@ -242,4 +242,22 @@ describe('cadastro pelo Google', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Continuar com o Google' }))
     expect(await screen.findByText('Não foi possível usar o Google neste aparelho.')).toBeOnTheScreen()
   })
+
+  it('sair da tela com a conta escolhida e sem enviar desfaz a escolha, sem pedido', async () => {
+    const api = apiFalsa(rotas())
+    await abrirCadastro(api)
+    await escolherContaGoogle()
+    expect(googleFalso.desfazer).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }))
+    await waitFor(() => expect(screen).toHavePathname('/abrir-link'))
+    expect(googleFalso.desfazer).toHaveBeenCalledTimes(1)
+    expect(pedidosA(api, CADASTRO_GOOGLE)).toHaveLength(0)
+  })
+
+  it('sair da tela sem conta escolhida não chama o Google', async () => {
+    await abrirCadastro(apiFalsa(rotas()))
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }))
+    await waitFor(() => expect(screen).toHavePathname('/abrir-link'))
+    expect(googleFalso.desfazer).not.toHaveBeenCalled()
+  })
 })
