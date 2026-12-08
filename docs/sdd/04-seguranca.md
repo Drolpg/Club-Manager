@@ -82,7 +82,7 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Conteúdo na tela de bloqueio | Título e texto fixos por tipo, sem valor, nome ou dado pessoal; texto neutro da área para a situação financeira do próprio destinatário (RN-030) | Implementada (A3) | `notificacoes/tests/test_catalogo_do_push.py`, `test_envio_de_push.py` |
 | Credencial do provedor vazada | Só em variável de ambiente, conferida na subida sem repetir o conteúdo; conta de serviço só com o papel do FCM; troca da chave pelo dono | Implementada (A3) | `tests/test_configuracao_do_push.py`, `notificacoes/tests/test_fcm.py` |
 | Token de push guardado sem uso | Apagado ao desativar o aparelho; a linha fica (RNF-07) | Implementada (A3) | `notificacoes/tests/test_modelos_de_push.py` |
-| Registro do token de push de outra pessoa | O token não sai por nenhuma rota | Risco a aceitar pelo dono | `notificacoes/tests/test_registro_do_aparelho.py` |
+| Registro do token de push de outra pessoa | O token não sai por nenhuma rota | Risco aceito pelo dono | `notificacoes/tests/test_registro_do_aparelho.py` |
 | Transação aberta durante o pedido ao provedor | A trava de linha do envio segura a transação até o tempo limite de 10 s; com o worker em concorrência 1, ninguém mais espera a linha | Aceita no tamanho de hoje; rever se o worker crescer (ADR-006) | `notificacoes/tests/test_envio_de_push.py`, `test_trava_do_email.py` |
 
 ### M3: permissões e auditoria
@@ -1741,7 +1741,7 @@ cd android
 | Responsável | o dono do projeto |
 | Ferramentas | SCA: `pip-audit` (`uv run poe audit`) e `npm audit --audit-level=high`. SAST: `ruff check --select S .`, `mypy .`, `lint-imports`, `oxlint`, `tsc -b`. DAST: não executado (M12). Revisão por ameaça (seção 1, "A3: push e canais"), testes de segurança automatizados, busca de segredos no repositório e conferência com o sistema no ar |
 | Especificação | ADR-024; RF-157 a RF-161, RN-029, RN-030, RNF-07, RNF-10, RNF-13; [01-spec](01-spec.md) § 1 e § 4 |
-| Achados aceitos sem correção | O 400 do FCM tratado como token recusado; a transação aberta até 10 s durante o pedido ao provedor; o registro do token de push de outra pessoa (a aceitar pelo dono); o `filelock` 4.2.10 do `pip-audit` (seção 5) |
+| Achados aceitos sem correção | O 400 do FCM tratado como token recusado; a transação aberta até 10 s durante o pedido ao provedor; o registro do token de push de outra pessoa (aceito pelo dono) |
 
 ### 1. Contexto e escopo
 
@@ -1782,7 +1782,7 @@ git grep -nE 'BEGIN (RSA |)PRIVATE KEY|"private_key"|service_account' -- . ':!*.
 
 | Frente | Severidade | Inicial | Final | Variação |
 | --- | --- | --- | --- | --- |
-| SCA backend (`pip-audit`) | Qualquer | 1 pacote (4 avisos) | 1 pacote (4 avisos) | Sem variação: o `filelock` já estava assim antes do A3 (seção 5) |
+| SCA backend (`pip-audit`) | Qualquer | 1 pacote (4 avisos) | 0 | O `filelock` foi atualizado para a 4.3.3 |
 | SCA site (`npm audit --audit-level=high`) | Crítica, alta | 0 | 0 | — |
 | SAST (`ruff --select S`, `mypy`, `oxlint`) | Qualquer | 0 | 0 | — |
 | Revisão por ameaça | Qualquer | 2 | 0 abertos | Os dois achados da implementação foram tratados antes do commit (seção 5) |
@@ -1796,10 +1796,10 @@ git grep -nE 'BEGIN (RSA |)PRIVATE KEY|"private_key"|service_account' -- . ':!*.
 | Push no aparelho de outro usuário | Token único entre os ativos, um aparelho por sessão, desativação pelo fim da sessão em todos os motivos, sessão conferida no envio, token recusado desativa | `test_registro_do_aparelho.py`, `tests/test_push_ao_encerrar_sessoes.py`, `test_envio_de_push.py` |
 | Conteúdo na tela de bloqueio | Texto fixo por tipo, conferido contra o catálogo; 15 tipos com o texto neutro da área financeira | `test_catalogo_do_push.py` |
 | Credencial do provedor | Só em `FCM_CONTA_DE_SERVICO`, conferida na subida; o adaptador não loga o pedido | `tests/test_configuracao_do_push.py`, `test_fcm.py` |
-| `filelock` 4.2.10 (quatro avisos, corrigidos na 4.3.0) | Não corrigido: só entra pelo `pip-audit`, no grupo de desenvolvimento, e não vai para a imagem da API; já estava na versão de antes do A3. A atualização é mudança de dependência e fica para decisão do dono | `uv tree --invert --package filelock` |
+| `filelock` 4.2.10 (quatro avisos, corrigidos na 4.3.0) | Corrigido: atualizado para a 4.3.3 no próprio A3 | `uv tree --invert --package filelock` |
 | O 400 do FCM como token recusado | Aceito na técnica do A3: o corpo é fixo e testado; o efeito é desativar o aparelho até o próximo registro | `test_fcm.py` |
 | Transação aberta durante o pedido ao provedor | Aceito no tamanho de hoje (worker com concorrência 1); rever se o worker crescer (ADR-006) | Técnica do A3 |
-| Registro do token de push de outra pessoa | Risco a aceitar pelo dono: o token não sai por nenhuma rota | `test_registro_do_aparelho.py` |
+| Registro do token de push de outra pessoa | Risco aceito pelo dono: o token não sai por nenhuma rota | `test_registro_do_aparelho.py` |
 | Entrega real pelo FCM e o esquecimento do token no celular | Não conferidos aqui: dependem do projeto Firebase do dono e do app; ficam para a feature do app | — |
 | DAST, HTTPS/HSTS | Previsto para o M12 | [02-plan](02-plan.md) § 6 |
 
@@ -1807,7 +1807,7 @@ git grep -nE 'BEGIN (RSA |)PRIVATE KEY|"private_key"|service_account' -- . ':!*.
 
 | Evidência | Onde |
 | --- | --- |
-| Verificação e auditoria de pacotes | `uv run poe verify` (`2963` testes, `95,04%`), `uv run ruff check --select S .` e `npm audit --audit-level=high` com saída 0; `uv run poe audit` com saída 1 só pelo `filelock` da seção 5 |
+| Verificação e auditoria de pacotes | `uv run poe verify` (`2963` testes, `95,04%`), `uv run ruff check --select S .` e `npm audit --audit-level=high` com saída 0; `uv run poe audit` com saída 0 |
 | Sistema no ar | `docker compose up -d --build --wait` com o código desta feature, pelo proxy em `http://localhost:8080`: registro do aparelho pelo app 204 e pela sessão do site 403 `PERMISSION_DENIED`; `IOS` recusado com 400; o mesmo token registrado de novo desativa o registro anterior; a caixa traz `item_tipo` e `item_id`; sem `FCM_CONTA_DE_SERVICO`, os envios ficam dispensados como "provedor não configurado"; com o push desligado, "push desligado"; sair do app desativa o aparelho e apaga o token; a varredura roda no worker e registra só contagens; a subida com uma conta de serviço inválida para com a mensagem da configuração, sem repetir o conteúdo; o JSON da conta numa linha do `.env` chega inteiro pelo compose; nenhum token de acesso, token de push ou chave nos logs de `api`, `worker` e `web`; migrações `0002` e `0003` revertidas e reaplicadas |
 
 ## 18. Relatório de vulnerabilidades — A3 (caixa e push no app)
@@ -1878,7 +1878,8 @@ git grep -nE 'firebase|google-services|BEGIN (RSA |)PRIVATE KEY' -- mobile
 | `RECEIVE_BOOT_COMPLETED` | Aceito: a biblioteca o usa para refazer avisos locais agendados, que o app não usa | Manifesto mesclado da release |
 | Canais sem `VIBRATE` | Os dois canais funcionam sem a permissão de vibração; o aviso chega com a vibração desligada | Prova no emulador |
 | Biblioteca carregada nos testes e no build sem Firebase | A fronteira só carrega a biblioteca depois de confirmar o push no build | `src/notificacoes/semFirebase.test.tsx` |
-| Toque fora do pacote de desenvolvimento, aparelho físico, release instalada | Não conferidos nesta feature | — |
+| Aparelho físico e release instalada | Não conferidos nesta feature (A10 e A11) | — |
+| Toque fora do pacote de desenvolvimento | Conferido no emulador, em segundo plano e com o app fechado | — |
 
 ### 6. Evidências
 
