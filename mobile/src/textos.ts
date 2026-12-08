@@ -83,6 +83,15 @@ export const TEXTOS = {
   escudoDoClube: 'Escudo do clube',
   mostrarSenha: 'Mostrar senha',
   ocultarSenha: 'Ocultar senha',
+  tenhoUmConvite: 'Tenho um convite ou um link',
+  abrirLinkTitulo: 'Abrir um link',
+  abrirLinkAjuda: 'Recebeu um convite ou um e-mail do Club Manager? Copie o link e cole aqui.',
+  campoLink: 'Link',
+  continuar: 'Continuar',
+  linkNaoReconhecido: 'Não reconhecemos este link. Cole o link inteiro do convite ou do e-mail.',
+  cadastroTitulo: 'Cadastro',
+  verificacaoTitulo: 'Verificação',
+  novaSenhaTitulo: 'Nova senha',
 } as const
 
 // Erro só nos dados do aparelho é defeito do app: o usuário não tem o que corrigir.

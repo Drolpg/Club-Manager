@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native'
 
@@ -115,6 +116,13 @@ export default function Entrar() {
               />
             </>
           )}
+          {/* Não fala com a API: fica ativo sem rede. */}
+          <Botao
+            rotulo={TEXTOS.tenhoUmConvite}
+            variante="secundario"
+            aoTocar={() => router.push('/abrir-link')}
+            testID="entrada-botao-convite"
+          />
         </ScrollView>
       </KeyboardAvoidingView>
     </Tela>

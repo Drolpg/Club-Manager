@@ -8,7 +8,8 @@ import { TEXTOS } from '@/textos'
 import { ALVO_MINIMO } from './Botao'
 import { Texto } from './Texto'
 
-interface Props extends Pick<TextInputProps, 'autoComplete' | 'textContentType' | 'keyboardType'> {
+interface Props
+  extends Pick<TextInputProps, 'autoComplete' | 'textContentType' | 'keyboardType' | 'importantForAutofill'> {
   rotulo: string
   valor: string
   aoMudar: (valor: string) => void

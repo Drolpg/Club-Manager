@@ -40,8 +40,9 @@ function App({ endereco }: { endereco: string }) {
   )
 }
 
-// A área logada só existe com a sessão confirmada; fora dela, só a entrada. Nada aqui depende de cargo ou de
-// papel de admin (RNF-12): todo usuário ativo vê as mesmas abas.
+// A área logada só existe com a sessão confirmada; fora dela, só a entrada e as telas do fluxo de acesso
+// (convite, cadastro, verificação, recuperação e redefinição), que com a sessão confirmada não são
+// alcançáveis (RN-028). Nada aqui depende de cargo ou de papel de admin (RNF-12): todo usuário ativo vê as mesmas abas.
 function Navegacao() {
   const { estado } = useSessao()
   if (estado === 'SEM_CONEXAO') return <SemConexao />
@@ -49,11 +50,13 @@ function Navegacao() {
   const dentro = estado === 'DENTRO'
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={dentro}>
+      {/* Fora da sessão, uma rota logada leva à entrada, e não à primeira tela do fluxo de acesso. */}
+      <Stack.Protected guard={dentro} redirectTo="/entrar">
         <Stack.Screen name="(logado)" />
       </Stack.Protected>
       <Stack.Protected guard={!dentro}>
         <Stack.Screen name="entrar" />
+        <Stack.Screen name="(acesso)" />
       </Stack.Protected>
     </Stack>
   )
