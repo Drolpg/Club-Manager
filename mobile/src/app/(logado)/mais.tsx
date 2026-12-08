@@ -2,6 +2,7 @@ import Constants from 'expo-constants'
 import { Alert, ScrollView, StyleSheet } from 'react-native'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
+import { SecaoDeNotificacoes } from '@/notificacoes/SecaoDeNotificacoes'
 import type { NomeDoTema } from '@/sessao/armazenamento'
 import { useSessao } from '@/sessao/ProvedorDeSessao'
 import { TEXTOS } from '@/textos'
@@ -42,6 +43,7 @@ export default function Mais() {
             />
           ))}
         </Secao>
+        <SecaoDeNotificacoes />
         <Secao titulo={TEXTOS.secaoSobre}>
           <Texto>{TEXTOS.versao(Constants.expoConfig?.version ?? '')}</Texto>
         </Secao>

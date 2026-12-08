@@ -19,6 +19,15 @@ describe('textos das notificações', () => {
     ['cartaoPermissaoTexto', 'Saiba na hora quando algo pede a sua ação.'],
     ['ativar', 'Ativar'],
     ['agoraNao', 'Agora não'],
+    ['secaoNotificacoes', 'Notificações'],
+    ['pushNoCelular', 'Push no celular'],
+    ['pushNoCelularAjuda', 'Vale para todos os seus aparelhos. A notificação continua na caixa.'],
+    ['emailInformativos', 'E-mail de avisos informativos'],
+    ['emailInformativosAjuda', 'Os avisos que pedem a sua ação sempre chegam por e-mail.'],
+    ['notificacoesBloqueadas', 'As notificações estão bloqueadas neste aparelho.'],
+    ['permitirNotificacoes', 'Permitir notificações'],
+    ['abrirConfiguracoes', 'Abrir configurações'],
+    ['pushIndisponivel', 'O push não está disponível nesta versão do app.'],
   ] as const)('%s tem o texto do catálogo', (chave, texto) => {
     expect(TEXTOS[chave]).toBe(texto)
   })

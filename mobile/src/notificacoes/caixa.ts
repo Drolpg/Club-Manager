@@ -90,6 +90,48 @@ export function useLerTodas() {
   })
 }
 
+export type Preferencias = components['schemas']['Preferencias']
+export type ChaveDaPreferencia = 'push' | 'email_informativos'
+
+const CHAVE_DAS_PREFERENCIAS = ['notificacoes', 'preferencias'] as const
+
+export function usePreferencias() {
+  const api = useApi()
+  return useQuery({
+    queryKey: CHAVE_DAS_PREFERENCIAS,
+    queryFn: () => resultado(api.logada.GET('/api/v1/notificacoes/preferencias/')),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+/** Refaz a leitura das preferências só se a anterior falhou; lê o estado do cache na hora da chamada. */
+export function useRefazerPreferenciasSeFalharam(): () => void {
+  const cliente = useQueryClient()
+  return useCallback(() => {
+    if (cliente.getQueryState(CHAVE_DAS_PREFERENCIAS)?.status !== 'error') return
+    void cliente.refetchQueries({ queryKey: CHAVE_DAS_PREFERENCIAS })
+  }, [cliente])
+}
+
+// Cada chave é salva sozinha, enviando só ela; com falha, volta ao valor anterior (RF-159, RF-032).
+export function useAlterarPreferencia() {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: ({ chave, valor }: { chave: ChaveDaPreferencia; valor: boolean }) =>
+      resultado(api.logada.PUT('/api/v1/notificacoes/preferencias/', { body: { [chave]: valor } })),
+    onMutate: ({ chave, valor }) => {
+      const anteriores = cliente.getQueryData<Preferencias>(CHAVE_DAS_PREFERENCIAS)
+      if (anteriores) cliente.setQueryData(CHAVE_DAS_PREFERENCIAS, { ...anteriores, [chave]: valor })
+      return { anteriores }
+    },
+    onError: (_erro, _variaveis, contexto) => {
+      if (contexto?.anteriores) cliente.setQueryData(CHAVE_DAS_PREFERENCIAS, contexto.anteriores)
+    },
+    onSuccess: (salvas) => cliente.setQueryData(CHAVE_DAS_PREFERENCIAS, salvas),
+  })
+}
+
 // Registro do aparelho para push, fora do cache: o token de push vai só no corpo, com o token de acesso, e
 // sempre com a plataforma ANDROID, a única aceita (RF-157).
 export function useRegistrarAparelho(): (tokenDePush: string) => Promise<void> {
