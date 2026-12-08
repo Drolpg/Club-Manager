@@ -1,0 +1,10 @@
+// O ponto único de destino por tipo de item (RF-160). Os marcos que entregam telas de item acrescentam aqui o
+// seu tipo; nada navega pelo caminho do site. Sem destino, a notificação aberta é a tela.
+import type { Href } from 'expo-router'
+
+export const DESTINOS: Partial<Record<string, (itemId: string) => Href>> = {}
+
+export function destinoDoItem(itemTipo: string, itemId: string): Href | null {
+  const destino = DESTINOS[itemTipo]
+  return destino ? destino(itemId) : null
+}
