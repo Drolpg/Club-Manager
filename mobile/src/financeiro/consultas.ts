@@ -201,3 +201,83 @@ export function useChavesPix(habilitada = true) {
     ...SEM_ATUALIZACAO_AUTOMATICA,
   })
 }
+
+export const chaveDoDetalheCobranca = (id: string) => ['financeiro', 'cobranca', id] as const
+export const chaveDoHistoricoCobranca = (id: string) => ['financeiro', 'cobranca', id, 'historico'] as const
+
+export function useDetalheDaCobranca(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: chaveDoDetalheCobranca(id),
+    queryFn: () =>
+      daAreaFinanceira(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/financeiro/cobrancas/{cobranca_id}/', {
+            params: { path: { cobranca_id: id } },
+          }),
+        ),
+      ),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+export function useHistoricoDaCobranca(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: chaveDoHistoricoCobranca(id),
+    queryFn: () =>
+      daAreaFinanceira(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/financeiro/cobrancas/{cobranca_id}/historico/', {
+            params: { path: { cobranca_id: id } },
+          }),
+        ),
+      ),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+// Comprovante de um pagamento pela rota autenticada, devolvendo bytes e Content-Type (ADR-025).
+export async function baixarComprovante(
+  api: ReturnType<typeof useApi>,
+  cobrancaId: string,
+  pagamentoId: string,
+): Promise<{ bytes: ArrayBuffer; tipo: string }> {
+  let tipo = ''
+  const bytes = await resultado(
+    api.logada
+      .GET('/api/v1/financeiro/cobrancas/{cobranca_id}/pagamentos/{pagamento_id}/comprovante/', {
+        params: { path: { cobranca_id: cobrancaId, pagamento_id: pagamentoId } },
+        parseAs: 'arrayBuffer',
+      })
+      .then((resposta) => {
+        tipo = resposta.response.headers.get('Content-Type') ?? ''
+        return resposta
+      }),
+  )
+  return { bytes, tipo }
+}
+
+// Recibo em PDF de uma cobrança paga pela rota autenticada (ADR-025).
+export async function baixarRecibo(
+  api: ReturnType<typeof useApi>,
+  cobrancaId: string,
+): Promise<{ bytes: ArrayBuffer; tipo: string }> {
+  let tipo = ''
+  const bytes = await resultado(
+    api.logada
+      .GET('/api/v1/financeiro/cobrancas/{cobranca_id}/recibo/', {
+        params: { path: { cobranca_id: cobrancaId } },
+        parseAs: 'arrayBuffer',
+      })
+      .then((resposta) => {
+        tipo = resposta.response.headers.get('Content-Type') ?? ''
+        return resposta
+      }),
+  )
+  return { bytes, tipo }
+}
