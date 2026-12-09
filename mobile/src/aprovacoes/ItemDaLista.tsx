@@ -14,10 +14,23 @@ import { textoDaSituacao, tomDaSituacao } from './rotulos'
 export function ItemDaLista({ item, emPendencias }: { item: Item; emPendencias: boolean }) {
   const { tema } = useMarca()
   const situacao = textoDaSituacao(item.situacao)
+  const quando = emPendencias
+    ? TEXTOS.aguardandoDesde(dataCurta(item.aguardando_desde))
+    : TEXTOS.atualizadaEm(dataCurta(item.atualizada_em))
+  // O rótulo do botão traz tudo, inclusive a situação: no Android, o selo dentro do botão ficaria de fora.
+  const rotulo = [
+    item.resumo,
+    item.tipo_nome,
+    item.solicitante.nome,
+    ...(item.valor !== null ? [reais(item.valor)] : []),
+    ...(emPendencias ? [] : [TEXTOS.seloDeSituacao(situacao)]),
+    quando,
+  ].join(', ')
   return (
     <Pressable
       testID={`solicitacao-${item.id}`}
       accessibilityRole="button"
+      accessibilityLabel={rotulo}
       onPress={() => router.push({ pathname: '/solicitacao/[id]', params: { id: item.id } })}
       style={[estilos.item, { backgroundColor: tema.superficie, borderColor: tema.borda }]}
     >
@@ -26,7 +39,7 @@ export function ItemDaLista({ item, emPendencias }: { item: Item; emPendencias: 
       <Texto>{item.solicitante.nome}</Texto>
       {item.valor !== null && <Texto>{reais(item.valor)}</Texto>}
       {emPendencias ? (
-        <Texto variante="suave">{TEXTOS.aguardandoDesde(dataCurta(item.aguardando_desde))}</Texto>
+        <Texto variante="suave">{quando}</Texto>
       ) : (
         <>
           <Selo
@@ -34,7 +47,7 @@ export function ItemDaLista({ item, emPendencias }: { item: Item; emPendencias: 
             tom={tomDaSituacao(item.situacao)}
             rotulo={TEXTOS.seloDeSituacao(situacao)}
           />
-          <Texto variante="suave">{TEXTOS.atualizadaEm(dataCurta(item.atualizada_em))}</Texto>
+          <Texto variante="suave">{quando}</Texto>
         </>
       )}
     </Pressable>

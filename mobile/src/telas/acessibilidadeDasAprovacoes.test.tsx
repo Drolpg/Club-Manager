@@ -56,6 +56,10 @@ describe('acessibilidade das aprovações no app', () => {
     tamanhoMinimo(linha)
     await fireEvent.press(screen.getByRole('tab', { name: 'Todas' }))
     expect(await screen.findByRole('button', { name: 'Carregar mais' })).toBeOnTheScreen()
+    // O rótulo do item traz a situação, que o selo dentro do botão não daria ao leitor de tela.
+    const naLista = screen.getAllByTestId(`solicitacao-${item.id}`).at(-1)!
+    expect(naLista.props.accessibilityLabel).toMatch(/^Bolas de treino, Pedido de teste, Bruno Solicitante, /)
+    expect(naLista.props.accessibilityLabel).toContain('Situação: Em análise')
     await fireEvent.press(screen.getByRole('button', { name: 'Filtros' }))
     expect(screen.getByLabelText('Só as minhas')).toBeOnTheScreen()
     expect(screen.getAllByRole('radio').length).toBeGreaterThan(0)

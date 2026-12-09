@@ -70,6 +70,10 @@ no site) ou do e-mail (no Mailpit, `http://127.0.0.1:8025`) e cole em "Tenho um 
 entrada; "Esqueci a senha" pede o e-mail de recuperação. Os links não abrem o app sozinhos: o app reconhece o
 link colado e manda o token só à API.
 
+Quem vê a gestão tem a aba "Aprovações", que a API informa (`GET aprovacoes/acoes/`): a fila, a lista, o
+detalhe e as decisões. A cotação de um gasto abre no visualizador de PDF ou de imagem do aparelho; no
+emulador, use uma imagem com Google Play, que traz o visualizador de PDF do Drive.
+
 ## Como testar
 
 ```text

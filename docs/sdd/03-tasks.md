@@ -280,6 +280,8 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 ### A5 a A9 — Paridade de telas
 
 - [ ] A5: aprovações; cobranças, pagamentos com foto, recorrências, suspensões e entradas
+  - [x] Aprovações no app: ações gerais da API (ADR-026), fila, lista, detalhe, decisões, comandos, cotação
+    no cache privado e a solicitação aberta pela notificação
 - [ ] A6: saídas, prestação de contas e lançamentos
 - [ ] A7: eventos e calendário; feed, documentos e atas
 - [ ] A8: dashboards, perfil e relatórios
