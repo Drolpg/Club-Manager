@@ -54,6 +54,8 @@ function Navegacao() {
       {/* Fora da sessão, uma rota logada leva à entrada, e não à primeira tela do fluxo de acesso. */}
       <Stack.Protected guard={dentro} redirectTo="/entrar">
         <Stack.Screen name="(logado)" />
+        {/* O detalhe de uma solicitação fica sobre as abas: aberto da lista, da caixa ou do push. */}
+        <Stack.Screen name="solicitacao/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={!dentro}>
         <Stack.Screen name="entrar" />

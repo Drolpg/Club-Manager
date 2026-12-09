@@ -12,6 +12,7 @@ import { useMarca } from '@/marca/ProvedorDeMarca'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { ALVO_MINIMO, Selo, Tela, Texto } from '@/ui'
 
+// O detalhe fica sobre as abas: voltar leva à tela de onde ele foi aberto (a fila, a lista ou a caixa).
 function voltar() {
   if (router.canGoBack()) router.back()
   else router.navigate('/aprovacoes')

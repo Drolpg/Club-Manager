@@ -18,7 +18,7 @@ export function ItemDaLista({ item, emPendencias }: { item: Item; emPendencias: 
     <Pressable
       testID={`solicitacao-${item.id}`}
       accessibilityRole="button"
-      onPress={() => router.push({ pathname: '/aprovacoes/[id]', params: { id: item.id } })}
+      onPress={() => router.push({ pathname: '/solicitacao/[id]', params: { id: item.id } })}
       style={[estilos.item, { backgroundColor: tema.superficie, borderColor: tema.borda }]}
     >
       <Texto variante="forte">{item.resumo}</Texto>

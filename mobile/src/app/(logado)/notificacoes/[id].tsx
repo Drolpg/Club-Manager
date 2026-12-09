@@ -34,8 +34,12 @@ export default function NotificacaoAberta() {
     if (notificacao.isSuccess || naoExisteMais) atualizarNotificacoes(cliente)
   }, [notificacao.isSuccess, naoExisteMais, cliente])
 
+  // O destino fica sobre as abas: a pilha das notificações volta à caixa antes, para o "Voltar" do destino
+  // encontrar a caixa, e não esta tela, que levaria ao destino de novo.
   useEffect(() => {
-    if (destino) router.replace(destino)
+    if (!destino) return
+    router.dismissTo('/notificacoes')
+    router.push(destino)
   }, [destino])
 
   // A notificação de um toque que a API não conhece (de outra pessoa ou ID inválido): a caixa, sem texto.
@@ -67,7 +71,8 @@ export default function NotificacaoAberta() {
             <Texto variante="suave" testID="notificacao-data">
               {dataCurta(notificacao.data.criada_em)}
             </Texto>
-            <Texto variante="suave">{TEXTOS.itemAindaNaoAbreNoApp}</Texto>
+            {/* Com destino, a tela segue para ele logo: o aviso piscaria e não seria verdade. */}
+            {!destino && <Texto variante="suave">{TEXTOS.itemAindaNaoAbreNoApp}</Texto>}
           </>
         )}
         {notificacao.isError && !(naoExisteMais && veioDoPush) && (
