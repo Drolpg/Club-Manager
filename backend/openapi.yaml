@@ -6236,6 +6236,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+  /api/v1/financeiro/acoes/:
+    get:
+      operationId: financeiro_acoes_gerais
+      description: 'O que quem pergunta pode ver ou iniciar no financeiro agora: `ver_cobrancas`,
+        `criar_cobranca` e `criar_cobrancas_em_lote`. Quem não vê a gestão nem cria
+        cobranças recebe a lista vazia, e não 403. Cada comando continua conferido
+        na própria rota.'
+      summary: Ações gerais no financeiro
+      tags:
+      - financeiro
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinanceiroAcoesGerais'
+          description: ''
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/financeiro/caixa/:
     get:
       operationId: financeiro_caixa_retrieve
@@ -9364,6 +9403,65 @@ paths:
               schema:
                 $ref: '#/components/schemas/Erro'
           description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
+        '400':
+          description: Entrada inválida (`VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /api/v1/financeiro/pessoas/:
+    get:
+      operationId: financeiro_pessoas_listar
+      description: Devolve apenas id e nome das pessoas elegíveis para a finalidade
+        pedida (`devedor` para quem pode criar cobranças; `recebedor` para quem tem
+        cobrança própria pagável). Quem está fora do escopo recebe a lista vazia.
+      summary: Listar pessoas para escolha no financeiro
+      parameters:
+      - in: query
+        name: finalidade
+        schema:
+          enum:
+          - devedor
+          - recebedor
+          type: string
+          minLength: 1
+        description: |-
+          * `devedor` - devedor
+          * `recebedor` - recebedor
+        required: true
+      tags:
+      - financeiro
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FinanceiroPessoa'
+          description: ''
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -15699,6 +15797,15 @@ components:
       - aprovadores_eventos
       - categorias
       - precisa_indicar_aprovador
+    FinanceiroAcoesGerais:
+      type: object
+      properties:
+        acoes:
+          type: array
+          items:
+            type: string
+      required:
+      - acoes
     FinanceiroCategoria:
       type: object
       properties:

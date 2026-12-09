@@ -5,6 +5,7 @@ from typing import Any
 from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
+from financeiro.domain.autorizacao import FinalidadePessoa
 from financeiro.domain.competencia import Periodicidade
 from financeiro.domain.pix import TipoChavePix
 from financeiro.domain.realizado import EstadoDoLancamento, TipoDeLancamento
@@ -20,6 +21,7 @@ _ALVOS_ESTORNO = [a.value for a in AlvoEstorno]
 _FORMAS_PAGAMENTO = [f.value for f in FormaPagamento]
 _PERIODICIDADES = [p.value for p in Periodicidade]
 _DECISOES_QUESTIONAMENTO = [d.value for d in DecisaoQuestionamento]
+_FINALIDADES_PESSOA = [f.value for f in FinalidadePessoa]
 
 
 def _dinheiro(**extra: Any) -> serializers.DecimalField:
@@ -749,3 +751,12 @@ class LancamentoSerializer(serializers.Serializer[Any]):
 class PaginaDeLancamentosSerializer(serializers.Serializer[Any]):
     itens = LancamentoSerializer(many=True)
     tem_mais = serializers.BooleanField()
+
+
+@extend_schema_serializer(component_name="FinanceiroAcoesGerais")
+class AcoesGeraisSerializer(serializers.Serializer[Any]):
+    acoes = serializers.ListField(child=serializers.CharField())
+
+
+class ConsultaPessoasSerializer(serializers.Serializer[Any]):
+    finalidade = serializers.ChoiceField(choices=_FINALIDADES_PESSOA)

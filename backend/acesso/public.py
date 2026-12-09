@@ -109,6 +109,11 @@ def admins_ativos() -> list[UsuarioInfo]:
     return [_info(u) for u in Usuario.objects.filter(admin=True, situacao=Situacao.ATIVO)]
 
 
+def usuarios_ativos() -> list[UsuarioInfo]:
+    """Todos os usuários ativos, ordenados por nome. Quem pode consultar é decisão do chamador."""
+    return [_info(u) for u in Usuario.objects.filter(situacao=Situacao.ATIVO).order_by("nome", "id")]
+
+
 def ids_ativos(usuario_ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
     """Dos IDs recebidos, os que são de usuários ativos."""
     return set(
@@ -166,5 +171,6 @@ __all__ = (
     "restaurar_portas",
     "sessao_do_aplicativo_vale",
     "usuario_por_id",
+    "usuarios_ativos",
     "usuarios_com_cargo",
 )
