@@ -202,6 +202,21 @@ export function useChavesPix(habilitada = true) {
   })
 }
 
+export function usePessoasEscolha(finalidade: 'devedor' | 'recebedor', habilitada = true) {
+  const api = useApi()
+  return useQuery({
+    queryKey: ['financeiro', 'pessoas', finalidade],
+    queryFn: () =>
+      resultado(
+        api.logada.GET('/api/v1/financeiro/pessoas/', {
+          params: { query: { finalidade } },
+        }),
+      ),
+    enabled: habilitada,
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
 export const chaveDoDetalheCobranca = (id: string) => ['financeiro', 'cobranca', id] as const
 export const chaveDoHistoricoCobranca = (id: string) => ['financeiro', 'cobranca', id, 'historico'] as const
 

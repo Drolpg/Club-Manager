@@ -16,6 +16,7 @@ export class SemVisualizador extends Error {}
 export class AnexoNaoAbriu extends Error {}
 
 const pasta = () => new Directory(Paths.cache, 'anexos')
+const pastaDeEnvios = () => new Directory(Paths.cache, 'envios')
 
 /** Grava os bytes no cache privado e entrega o arquivo ao visualizador do sistema. */
 export async function abrirAnexo(bytes: ArrayBuffer, tipo: string): Promise<void> {
@@ -44,6 +45,16 @@ export async function abrirAnexo(bytes: ArrayBuffer, tipo: string): Promise<void
 export function apagarAnexos(): void {
   try {
     const destino = pasta()
+    if (destino.exists) destino.delete()
+  } catch {
+    // Nada a fazer: o sistema também limpa o cache quando precisa de espaço.
+  }
+}
+
+/** Apaga a pasta privada de comprovantes preparados para envio (RF-170, RNF-17, ADR-025). */
+export function apagarEnvios(): void {
+  try {
+    const destino = pastaDeEnvios()
     if (destino.exists) destino.delete()
   } catch {
     // Nada a fazer: o sistema também limpa o cache quando precisa de espaço.

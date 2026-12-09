@@ -157,10 +157,15 @@ function extrairPartes(valor: unknown): Record<string, unknown> | null {
   return null
 }
 
-function lerMultipartDeTexto(texto: string): Record<string, unknown> | null {
+async function lerMultipartDeTexto(
+  texto: string,
+  tipoConteudo: string | null,
+  anexosCapturados: Map<string, unknown>,
+): Promise<Record<string, unknown> | null> {
   if (!texto.includes('Content-Disposition: form-data')) return null
+  const boundary = /boundary=([^\s;]+)/i.exec(tipoConteudo ?? '')?.[1]
+  const partes = boundary ? texto.split(`--${boundary}`) : texto.split(/--[^\r\n]+/)
   const mapa: Record<string, unknown> = {}
-  const partes = texto.split(/--[^\r\n-]+/)
   for (const parte of partes) {
     const cab = /name="([^"]+)"(?:;\s*filename="([^"]+)")?/.exec(parte)
     if (!cab) continue
@@ -168,10 +173,24 @@ function lerMultipartDeTexto(texto: string): Record<string, unknown> | null {
     const ct = /Content-Type:\s*([^\r\n]+)/i.exec(parte)?.[1]?.trim()
     const sep = parte.indexOf('\r\n\r\n')
     const valor = sep >= 0 ? parte.slice(sep + 4).replace(/\r\n$/, '') : ''
-    if (arquivo) {
-      mapa[nome ?? ''] = { name: arquivo, type: ct ?? '', conteudo: valor }
+    if (arquivo && nome) {
+      mapa[nome] = { name: arquivo, type: ct ?? '', conteudo: valor }
     } else if (nome) {
-      mapa[nome] = valor
+      if (valor === '[object Object]' && anexosCapturados.has(nome)) {
+        const capturado = anexosCapturados.get(nome) as {
+          name: string
+          type: string
+          bytes?: () => Promise<Uint8Array>
+        }
+        if (typeof capturado.bytes === 'function') {
+          const dados = await capturado.bytes()
+          mapa[nome] = { name: capturado.name, type: capturado.type, bytes: dados }
+        } else {
+          mapa[nome] = capturado
+        }
+      } else {
+        mapa[nome] = valor
+      }
     }
   }
   return mapa
@@ -183,6 +202,26 @@ function lerMultipartDeTexto(texto: string): Record<string, unknown> | null {
  */
 export function apiFinanceiroFalsa(rotas: Record<string, Responder> = {}) {
   const pedidos: PedidoFinanceiro[] = []
+  const anexosCapturados = new Map<string, unknown>()
+  const appendOriginal = FormData.prototype.append
+  jest.spyOn(FormData.prototype, 'append').mockImplementation(function (
+    this: FormData,
+    chave: string,
+    valor: unknown,
+    ...resto: unknown[]
+  ) {
+    if (
+      valor &&
+      typeof valor === 'object' &&
+      ('uri' in valor || 'bytes' in valor) &&
+      'name' in valor &&
+      'type' in valor
+    ) {
+      anexosCapturados.set(chave, valor)
+    }
+    return (appendOriginal as (...args: unknown[]) => void).apply(this, [chave, valor, ...resto])
+  })
+
   let semRede = false
   const fetch = jest.fn(async (pedido: Request) => {
     const parsed = new URL(pedido.url)
@@ -201,7 +240,7 @@ export function apiFinanceiroFalsa(rotas: Record<string, Responder> = {}) {
         const texto = await pedido.clone().text()
         if (texto) {
           if (tipoConteudo?.includes('multipart/form-data') || texto.includes('Content-Disposition:')) {
-            camposMultipart = lerMultipartDeTexto(texto)
+            camposMultipart = await lerMultipartDeTexto(texto, tipoConteudo, anexosCapturados)
             corpo = camposMultipart ?? texto
           } else {
             try {

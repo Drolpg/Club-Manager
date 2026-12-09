@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
 import { useApi } from '@/api/ProvedorDaApi'
 import { abrirAnexo, AnexoNaoAbriu, SemVisualizador } from '@/arquivos/anexos'
-import { AcoesDaCobranca } from '@/financeiro/AcoesDaCobranca'
+import { recuperarFotoPendente } from '@/arquivos/comprovantes'
+import { AcoesDaCobranca, type FotoPendenteInicial } from '@/financeiro/AcoesDaCobranca'
 import { CartaoPix } from '@/financeiro/CartaoPix'
 import {
   baixarRecibo,
@@ -44,6 +45,29 @@ export default function DetalheDaCobrancaTela() {
   const situacao = dados ? textoDaSituacaoDaCobranca(dados.situacao) : ''
   const [baixandoRecibo, definirBaixandoRecibo] = useState(false)
   const [erroRecibo, definirErroRecibo] = useState<string | null>(null)
+  const [atualizada, definirAtualizada] = useState(false)
+  const [fotoPendente, definirFotoPendente] = useState<FotoPendenteInicial | null>(null)
+  const conferiuPendente = useRef(false)
+  const podeRegistrarPagamento = Boolean(dados?.acoes.includes('registrar_pagamento'))
+
+  useEffect(() => {
+    if (!podeRegistrarPagamento || conferiuPendente.current) return
+    conferiuPendente.current = true
+    let ativo = true
+    void recuperarFotoPendente().then((resultado) => {
+      if (!ativo || resultado.tipo === 'nenhum') return
+      if (resultado.tipo === 'ok') {
+        definirFotoPendente({ comprovante: resultado.comprovante, erro: null })
+      } else if (resultado.tipo === 'erro_sistema') {
+        definirFotoPendente({ comprovante: null, erro: TEXTOS.fotoPerdida })
+      } else {
+        definirFotoPendente({ comprovante: null, erro: TEXTOS.falhaPrepararFoto })
+      }
+    })
+    return () => {
+      ativo = false
+    }
+  }, [podeRegistrarPagamento])
 
   async function abrirRecibo() {
     if (!dados) return
@@ -128,7 +152,16 @@ export default function DetalheDaCobrancaTela() {
 
           {dados.acoes.includes('registrar_pagamento') && <CartaoPix detalhe={dados} />}
 
-          <AcoesDaCobranca detalhe={dados} />
+          {atualizada && <Texto variante="forte">{TEXTOS.cobrancaAtualizada}</Texto>}
+
+          <AcoesDaCobranca
+            detalhe={dados}
+            fotoPendente={fotoPendente}
+            aoConcluir={() => {
+              definirFotoPendente(null)
+              definirAtualizada(true)
+            }}
+          />
 
           <SecoesDaCobranca detalhe={dados} historico={historico.data} />
         </ScrollView>

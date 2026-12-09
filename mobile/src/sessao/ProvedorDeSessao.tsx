@@ -18,7 +18,7 @@ import { resultado } from '@/api/cliente'
 import { ErroDaApi } from '@/api/erros'
 import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
-import { apagarAnexos } from '@/arquivos/anexos'
+import { apagarAnexos, apagarEnvios } from '@/arquivos/anexos'
 import { TEXTOS } from '@/textos'
 
 import { dadosDoAparelho, garantirInstalacao } from './aparelho'
@@ -74,8 +74,9 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     await cliente.cancelQueries()
     cliente.removeQueries({ predicate: (consulta) => !CONSULTAS_PUBLICAS.has(String(consulta.queryKey[0])) })
     cliente.getMutationCache().clear()
-    // Os anexos baixados saem junto com os dados do usuário (ADR-025).
+    // Os anexos baixados e comprovantes de envio saem junto com os dados do usuário (ADR-025).
     apagarAnexos()
+    apagarEnvios()
     definirUsuario(null)
   }, [api, cliente])
 
@@ -140,8 +141,9 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let ativo = true
-    // Anexos que tenham ficado de uma execução anterior saem na abertura (ADR-025).
+    // Anexos e envios que tenham ficado de uma execução anterior saem na abertura (ADR-025).
     apagarAnexos()
+    apagarEnvios()
     void (async () => {
       await garantirInstalacao()
       void repetirEncerramento()

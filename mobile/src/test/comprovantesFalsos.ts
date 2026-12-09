@@ -83,6 +83,8 @@ interface ContextoManipulador {
   resize: jest.Mock<ContextoManipulador, [{ width?: number; height?: number }]>
   renderAsync: jest.Mock<
     Promise<{
+      width: number
+      height: number
       saveAsync: jest.Mock<
         Promise<{ uri: string; width: number; height: number }>,
         [{ compress?: number; format?: string }?]
@@ -109,6 +111,8 @@ export const imageManipulatorFalso = {
         renderAsync: jest.fn(async () => {
           if (imageManipulatorEstado.falhar) throw new Error('falha_ao_renderizar')
           return {
+            width: registro.redimensionamento?.width ?? 2400,
+            height: registro.redimensionamento?.height ?? 1600,
             saveAsync: jest.fn(async (opcoes?: { compress?: number; format?: string }) => {
               if (imageManipulatorEstado.falhar) throw new Error('falha_ao_salvar')
               registro.opcoesSalvar = opcoes ?? null
@@ -173,7 +177,12 @@ class FileFalso {
   write(bytes: Uint8Array) {
     gravados.set(this.uri, bytes)
   }
-  copy(destino: FileFalso) {
+  async bytes(): Promise<Uint8Array> {
+    const dados = gravados.get(this.uri)
+    if (!dados) throw new Error(`Arquivo ausente: ${this.uri}`)
+    return dados
+  }
+  async copy(destino: FileFalso): Promise<void> {
     const bytes = gravados.get(this.uri) ?? new Uint8Array([1, 2, 3])
     gravados.set(destino.uri, bytes)
   }
