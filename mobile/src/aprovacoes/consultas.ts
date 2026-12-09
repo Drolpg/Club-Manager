@@ -207,3 +207,23 @@ export function useMotivos(tipoDeDecisao: string | null) {
     ...SEM_ATUALIZACAO_AUTOMATICA,
   })
 }
+
+// O arquivo da cotação de um gasto, em bytes, pela rota autenticada; o tipo vem da resposta.
+export async function baixarCotacao(
+  api: ReturnType<typeof useApi>,
+  cotacaoId: string,
+): Promise<{ bytes: ArrayBuffer; tipo: string }> {
+  let tipo = ''
+  const bytes = await resultado(
+    api.logada
+      .GET('/api/v1/financeiro/cotacoes/{cotacao_id}/', {
+        params: { path: { cotacao_id: cotacaoId } },
+        parseAs: 'arrayBuffer',
+      })
+      .then((resposta) => {
+        tipo = resposta.response.headers.get('Content-Type') ?? ''
+        return resposta
+      }),
+  )
+  return { bytes, tipo }
+}

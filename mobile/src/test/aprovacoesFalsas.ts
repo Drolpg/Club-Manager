@@ -66,6 +66,7 @@ export function consultasDe(api: ReturnType<typeof apiFalsa>, caminho: string): 
 }
 
 export const CAIXA = 'GET /api/v1/financeiro/caixa/'
+export const COTACAO = 'GET /api/v1/financeiro/cotacoes/0190a0b0-0000-7000-8000-00000000c003/'
 export const MOTIVOS = 'GET /api/v1/aprovacoes/motivos/'
 export const ID_DA_SOLICITACAO = '0190a0b0-0000-7000-8000-0000000005a1'
 export const DETALHE = `GET /api/v1/aprovacoes/solicitacoes/${ID_DA_SOLICITACAO}/`

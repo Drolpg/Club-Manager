@@ -4,6 +4,7 @@ import { reais } from '@/formatos/dinheiro'
 import { TEXTOS } from '@/textos'
 import { Linha, Texto } from '@/ui'
 
+import { AbrirCotacao } from './AbrirCotacao'
 import type { ConteudoDoGasto as Gasto } from './conteudo'
 
 // O total é o valor que a API calculou para a versão: o app não soma os itens (RNF-16).
@@ -28,6 +29,7 @@ export function ConteudoDoGasto({ gasto, total }: { gasto: Gasto; total: string 
         </Texto>
         <Texto variante="forte">{reais(total)}</Texto>
       </View>
+      {gasto.cotacao && <AbrirCotacao id={gasto.cotacao.id} nome={gasto.cotacao.nome} />}
     </View>
   )
 }
