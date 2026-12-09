@@ -64,3 +64,88 @@ export function consultasDe(api: ReturnType<typeof apiFalsa>, caminho: string): 
     .filter((url) => url.pathname === caminho)
     .map((url) => url.searchParams)
 }
+
+export const CAIXA = 'GET /api/v1/financeiro/caixa/'
+export const MOTIVOS = 'GET /api/v1/aprovacoes/motivos/'
+export const ID_DA_SOLICITACAO = '0190a0b0-0000-7000-8000-0000000005a1'
+export const DETALHE = `GET /api/v1/aprovacoes/solicitacoes/${ID_DA_SOLICITACAO}/`
+export const HISTORICO = `GET /api/v1/aprovacoes/solicitacoes/${ID_DA_SOLICITACAO}/historico/`
+
+export function comando(acao: string) {
+  return `POST /api/v1/aprovacoes/solicitacoes/${ID_DA_SOLICITACAO}/${acao}/`
+}
+
+export const PESSOA_SOLICITANTE = { id: '0190a0b0-0000-7000-8000-0000000000b2', nome: 'Bruno Solicitante' }
+export const PESSOA_APROVADORA = { id: '0190a0b0-0000-7000-8000-0000000000d4', nome: 'Dora Aprovadora' }
+
+export const CONTEUDO_DO_GASTO = {
+  descricao: 'Bolas de treino',
+  categoria_id: '0190a0b0-0000-7000-8000-00000000c001',
+  categoria_nome: 'Material esportivo',
+  setor_id: '0190a0b0-0000-7000-8000-00000000c002',
+  setor_nome: 'Futebol',
+  itens: [
+    { descricao: 'Bola oficial', valor: '100.00' },
+    { descricao: 'Bomba de ar', valor: '50.00' },
+  ],
+  cotacao_id: '0190a0b0-0000-7000-8000-00000000c003',
+  cotacao_nome: 'cotacao.pdf',
+  saida_origem_id: null,
+}
+
+export function versao(dados: Record<string, unknown> = {}) {
+  return {
+    numero: 1,
+    conteudo: { descricao: 'Pedido de teste', valor: '150.00' },
+    valor: '150.00',
+    resumo: 'Pedido de teste',
+    autor: PESSOA_SOLICITANTE,
+    justificativa: '',
+    criada_em: '2026-12-01T13:00:00Z',
+    decisao: null,
+    ...dados,
+  }
+}
+
+export function detalhe(dados: Record<string, unknown> = {}) {
+  return {
+    id: ID_DA_SOLICITACAO,
+    tipo: 'teste.pedido',
+    tipo_nome: 'Pedido de teste',
+    tem_valor: true,
+    situacao: 'EM_ANALISE',
+    solicitante: PESSOA_SOLICITANTE,
+    aprovador_indicado: null,
+    numero_da_versao_atual: 1,
+    criada_em: '2026-12-01T13:00:00Z',
+    atualizada_em: '2026-12-01T13:00:00Z',
+    versoes: [versao()],
+    acoes: [],
+    ...dados,
+  }
+}
+
+/** A API falsa com a fila trazendo a solicitação do detalhe, para abri-la pelo toque. */
+export function apiDoDetalhe(
+  dadosDoDetalhe: Record<string, unknown> = {},
+  extras: Record<string, Responder> = {},
+) {
+  const atual = detalhe(dadosDoDetalhe)
+  return apiDasAprovacoes({
+    [FILA]: () => json(200, [itemDaLista({ id: ID_DA_SOLICITACAO, resumo: 'Abrir esta' })]),
+    [DETALHE]: () => json(200, atual),
+    [HISTORICO]: () => json(200, []),
+    [CAIXA]: () =>
+      json(200, {
+        total_entradas_validadas: '5000.00',
+        total_saidas_liquidadas: '1200.00',
+        total_comprometido: '300.00',
+      }),
+    ...extras,
+  })
+}
+
+export async function abrirDetalhe(api: ReturnType<typeof apiFalsa>) {
+  await abrirAprovacoes(api)
+  await fireEvent.press(await screen.findByText('Abrir esta'))
+}

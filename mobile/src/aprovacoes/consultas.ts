@@ -10,6 +10,9 @@ import { useApi } from '@/api/ProvedorDaApi'
 import { CHAVE_DAS_ACOES_GERAIS } from './acoesGerais'
 
 export type ItemDaLista = components['schemas']['ItemDaLista']
+export type Detalhe = components['schemas']['AprovacoesDetalhe']
+export type Versao = components['schemas']['VersaoInfo']
+export type RegistroDoHistorico = components['schemas']['AprovacoesHistorico']
 
 export const POR_PAGINA = 20
 
@@ -128,6 +131,59 @@ export function useTipos() {
   return useQuery({
     queryKey: ['aprovacoes', 'tipos'],
     queryFn: () => daArea(cliente, resultado(api.logada.GET('/api/v1/aprovacoes/tipos/'))),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+export const chaveDoDetalhe = (id: string) => ['aprovacoes', 'detalhe', id] as const
+export const chaveDoHistorico = (id: string) => ['aprovacoes', 'historico', id] as const
+
+// Versões, decisões, indicação e o campo `acoes`, com o que quem pergunta pode fazer agora (RF-043).
+export function useDetalhe(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: chaveDoDetalhe(id),
+    queryFn: () =>
+      daArea(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/aprovacoes/solicitacoes/{solicitacao_id}/', {
+            params: { path: { solicitacao_id: id } },
+          }),
+        ),
+      ),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+// Do mais recente para o mais antigo; o ator nulo é o sistema.
+export function useHistorico(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: chaveDoHistorico(id),
+    queryFn: () =>
+      daArea(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/aprovacoes/solicitacoes/{solicitacao_id}/historico/', {
+            params: { path: { solicitacao_id: id } },
+          }),
+        ),
+      ),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+// Apoio à decisão de um gasto em análise. Uma recusa aqui não diz nada sobre a área de aprovações: a seção
+// só some, sem erro, e as ações gerais não são consultadas de novo.
+export function useVisaoDoCaixa(habilitada: boolean) {
+  const api = useApi()
+  return useQuery({
+    queryKey: ['aprovacoes', 'caixa'],
+    queryFn: () => resultado(api.logada.GET('/api/v1/financeiro/caixa/')),
+    enabled: habilitada,
     ...SEM_ATUALIZACAO_AUTOMATICA,
   })
 }
