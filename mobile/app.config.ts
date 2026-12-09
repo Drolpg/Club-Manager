@@ -74,6 +74,13 @@ export default function configuracaoDoApp(): ExpoConfig {
         'expo-notifications',
         { icon: './assets/icone-do-aviso.png', color: '#1D4ED8', defaultChannel: 'informativos' },
       ],
+      [
+        'expo-image-picker',
+        {
+          cameraPermission: 'O Club Manager usa a câmera para fotografar comprovantes de pagamento.',
+          microphonePermission: false,
+        },
+      ],
     ],
     extra: { pushDisponivel: Boolean(arquivoDoFirebase) },
   }
