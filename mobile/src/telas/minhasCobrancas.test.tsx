@@ -40,7 +40,9 @@ async function abrirMinhas(extras: Record<string, Responder> = {}) {
 }
 
 describe('Minhas cobranças', () => {
-  it('lista 20 por vez com reais, vencimento sem fuso, situação e Carregar mais com cursor antes', async () => {
+  it(
+    'lista 20 por vez com reais, vencimento sem fuso, situação e Carregar mais com cursor antes',
+    async () => {
     const primeira = itemDeCobranca({
       id: '0190e000-0000-7000-8000-000000000010',
       descricao: 'Mensalidade novembro',

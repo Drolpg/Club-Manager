@@ -47,7 +47,9 @@ function criarApi() {
 }
 
 describe('destino de notificação para cobrança', () => {
-  it('na caixa, tocar na notificação de cobrança marca como lida, abre o detalhe e Voltar retorna à caixa', async () => {
+  it(
+    'na caixa, tocar na notificação de cobrança marca como lida, abre o detalhe e Voltar retorna à caixa',
+    async () => {
     const falsa = criarApi()
     await abrirApp(falsa)
     await screen.findByText(/^Olá/)

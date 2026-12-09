@@ -31,6 +31,23 @@ function erroDoArquivo(erro: unknown): string {
   return mensagemDoErroDaCobranca(erro)
 }
 
+function ordenarHistoricoMaisRecente(registros: RegistroDoHistorico[]): RegistroDoHistorico[] {
+  return registros
+    .map((registro, indice) => ({ registro, indice }))
+    .sort((a, b) => {
+      const tempoA = Date.parse(a.registro.criado_em)
+      const tempoB = Date.parse(b.registro.criado_em)
+      if (!Number.isNaN(tempoA) && !Number.isNaN(tempoB) && tempoA !== tempoB) {
+        return tempoB - tempoA
+      }
+      if (a.registro.criado_em !== b.registro.criado_em) {
+        return b.registro.criado_em.localeCompare(a.registro.criado_em)
+      }
+      return b.indice - a.indice
+    })
+    .map((item) => item.registro)
+}
+
 function ItemPagamento({ cobrancaId, pagamento }: { cobrancaId: string; pagamento: PagamentoDaCobranca }) {
   const api = useApi()
   const conectado = useConectado()
@@ -59,8 +76,12 @@ function ItemPagamento({ cobrancaId, pagamento }: { cobrancaId: string; pagament
   return (
     <View style={estilos.bloco} testID={`pagamento-${pagamento.id}`}>
       <Texto>{linha}</Texto>
-      {pagamento.decidido_por && <Texto variante="suave">{TEXTOS.decididoPorNome(pagamento.decidido_por.nome)}</Texto>}
-      {Boolean(pagamento.motivo_texto) && <Texto variante="suave">{TEXTOS.motivoDaDecisao(pagamento.motivo_texto)}</Texto>}
+      {pagamento.decidido_por && (
+        <Texto variante="suave">{TEXTOS.decididoPorNome(pagamento.decidido_por.nome)}</Texto>
+      )}
+      {Boolean(pagamento.motivo_texto) && (
+        <Texto variante="suave">{TEXTOS.motivoDaDecisao(pagamento.motivo_texto)}</Texto>
+      )}
       {Boolean(pagamento.decisao_texto) && <Texto variante="suave">{pagamento.decisao_texto}</Texto>}
       {pagamento.comprovante_disponivel && (
         <Botao
@@ -189,7 +210,7 @@ export function SecoesDaCobranca({
       {historico && (
         <View testID="historico-da-cobranca">
           <Secao titulo={TEXTOS.historicoTitulo}>
-            {historico.map((registro, indice) => {
+            {ordenarHistoricoMaisRecente(historico).map((registro, indice) => {
               const titulo = `${textoDaAcaoNoHistoricoCobranca(registro.acao)} — ${
                 registro.ator?.nome ?? TEXTOS.sistema
               }`

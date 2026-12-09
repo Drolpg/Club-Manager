@@ -65,7 +65,9 @@ async function abrirDetalhe(extras: Record<string, Responder> = {}) {
 }
 
 describe('detalhe da cobrança, Pix, recibo e comprovante', () => {
-  it('mostra todas as seções quando preenchidas, os 16 códigos do histórico, Sistema e texto literal com HTML', async () => {
+  it(
+    'mostra todas as seções quando preenchidas, os 16 códigos do histórico, Sistema e texto com HTML',
+    async () => {
     const todosCodigos = [
       'COBRANCA_CRIADA',
       'COBRANCA_PAGAMENTO_REGISTRADO',
@@ -234,7 +236,9 @@ describe('detalhe da cobrança, Pix, recibo e comprovante', () => {
     })
   })
 
-  it('mostra Pix só com registrar_pagamento em acoes e copia com isSensitive sem ler a área de transferência', async () => {
+  it(
+    'mostra Pix só com registrar_pagamento e copia com isSensitive sem ler a área de transferência',
+    async () => {
     const detalhe = detalheDaCobranca({ id: ID, acoes: ['registrar_pagamento'] })
     await abrirDetalhe({ [DETALHE]: () => json(200, detalhe) })
 
@@ -250,7 +254,9 @@ describe('detalhe da cobrança, Pix, recibo e comprovante', () => {
     expect(clipboardFalso.leituras).toBe(0)
   })
 
-  it('esconde Pix quando registrar_pagamento não está em acoes e abre recibo e comprovante no visualizador', async () => {
+  it(
+    'esconde Pix sem registrar_pagamento e abre recibo e comprovante no visualizador do sistema',
+    async () => {
     const pagId = '0190f000-0000-7000-8000-000000000011'
     const rotaComp = `GET /api/v1/financeiro/cobrancas/${ID}/pagamentos/${pagId}/comprovante/`
     const pdfBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46])
@@ -307,5 +313,46 @@ describe('detalhe da cobrança, Pix, recibo e comprovante', () => {
     expect(await screen.findByText(txt)).toBeOnTheScreen()
     expect(screen.getByRole('header', { name: 'Cobrança' })).toBeOnTheScreen()
     expect(screen.queryByTestId('detalhe-da-cobranca')).toBeNull()
+  })
+
+  it('exibe o histórico do mais recente para o mais antigo, desempatando na ordem reversa', async () => {
+    await abrirDetalhe({
+      [HISTORICO]: () =>
+        json(200, [
+          registroDoHistorico({
+            acao: 'COBRANCA_CRIADA',
+            ator: null,
+            criado_em: '2026-12-01T10:00:00Z',
+          }),
+          registroDoHistorico({
+            acao: 'COBRANCA_ATRASADA',
+            ator: null,
+            criado_em: '2026-12-05T14:00:00Z',
+          }),
+          registroDoHistorico({
+            acao: 'COBRANCA_PAGAMENTO_REGISTRADO',
+            ator: PESSOA_BRUNO,
+            criado_em: '2026-12-05T14:00:00Z',
+          }),
+          registroDoHistorico({
+            acao: 'COBRANCA_PAGAMENTO_VALIDADO',
+            ator: PESSOA_CARLA,
+            criado_em: '2026-12-09T16:11:00Z',
+          }),
+        ]),
+    })
+
+    await screen.findByText('Pagamento validado — Carla Secretaria')
+    const secao = screen.getByTestId('historico-da-cobranca')
+    const textos = within(secao)
+      .getAllByText(/—/)
+      .map((item) => String(item.props.children))
+
+    expect(textos).toEqual([
+      'Pagamento validado — Carla Secretaria',
+      'Pagamento registrado — Bruno Tesoureiro',
+      'Cobrança atrasada — Sistema',
+      'Cobrança criada — Sistema',
+    ])
   })
 })

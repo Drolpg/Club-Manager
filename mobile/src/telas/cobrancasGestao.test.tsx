@@ -51,7 +51,9 @@ async function abrirGestao(extras: Record<string, Responder> = {}) {
 }
 
 describe('Cobranças (gestão)', () => {
-  it('mostra devedor, aplica filtros de situação, categoria, período e inadimplentes e limpa filtros', async () => {
+  it(
+    'mostra devedor, aplica filtros de situação, categoria, período e inadimplentes e limpa filtros',
+    async () => {
     const item = itemDeCobranca({
       id: '0190e000-0000-7000-8000-000000000051',
       devedor: PESSOA_CARLA,

@@ -62,7 +62,9 @@ describe('aba Financeiro e ações gerais', () => {
     expect(await screen.findByText('Nenhuma cobrança encontrada.')).toBeOnTheScreen()
   })
 
-  it('mostra Cobranças com ver_cobrancas e esconde botões de criar sem as ações correspondentes', async () => {
+  it(
+    'mostra Cobranças com ver_cobrancas e esconde botões de criar sem as ações correspondentes',
+    async () => {
     const falsa = criarApi({ [ACOES]: () => json(200, { acoes: ['ver_cobrancas'] }) })
     await abrirFinanceiro(falsa)
 
@@ -102,7 +104,9 @@ describe('aba Financeiro e ações gerais', () => {
     await waitFor(() => expect(screen.queryByRole('tab', { name: 'Cobranças' })).toBeNull())
   })
 
-  it('ao receber 403 em Cobranças, reconsulta ações gerais, exibe erro e volta para Minhas cobranças', async () => {
+  it(
+    'ao receber 403 em Cobranças, reconsulta ações gerais, exibe erro e volta para Minhas cobranças',
+    async () => {
     const falsa = criarApi({
       [ACOES]: () => json(200, { acoes: ['ver_cobrancas'] }),
       [COBRANCAS]: erroDaApi(403, 'PERMISSION_DENIED'),
