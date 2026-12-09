@@ -148,6 +148,17 @@ def acoes_disponiveis(fatos: Fatos) -> tuple[Comando, ...]:
     return tuple(comando for comando in COMANDOS_DO_USUARIO if avaliar(comando, fatos).pode)
 
 
+ACAO_VER_SOLICITACOES = "ver_solicitacoes"
+
+
+def acoes_gerais(le_gestao: bool) -> tuple[str, ...]:
+    """O que o ator pode ver ou iniciar em aprovações agora (ADR-026).
+
+    A mesma leitura de gestão que as rotas do motor exigem: quem não a tem recebe a lista vazia.
+    """
+    return (ACAO_VER_SOLICITACOES,) if le_gestao else ()
+
+
 def avaliar_envio(fatos: FatosDoEnvio) -> Avaliacao:
     """Envio: leitura de gestão e permissão de enviar (adendo 1, A3); depois a indicação (INV-SOL-10 e 15).
 

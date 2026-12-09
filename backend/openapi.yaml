@@ -1959,6 +1959,44 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+  /api/v1/aprovacoes/acoes/:
+    get:
+      operationId: aprovacoes_acoes_gerais
+      description: 'O que quem pergunta pode ver ou iniciar em aprovações agora. `ver_solicitacoes`:
+        vê a fila e a lista de solicitações. Quem não vê a gestão recebe a lista vazia,
+        e não 403. Cada comando continua conferido na própria rota.'
+      summary: Ações gerais em aprovações
+      tags:
+      - aprovacoes
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AprovacoesAcoesGerais'
+          description: ''
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/aprovacoes/fila/:
     get:
       operationId: aprovacoes_fila_list
@@ -13244,6 +13282,15 @@ components:
       - instalacao_id
       - modelo
       - plataforma
+    AprovacoesAcoesGerais:
+      type: object
+      properties:
+        acoes:
+          type: array
+          items:
+            type: string
+      required:
+      - acoes
     AprovacoesDetalhe:
       type: object
       properties:
