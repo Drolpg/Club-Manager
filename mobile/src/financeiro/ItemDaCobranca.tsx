@@ -54,5 +54,12 @@ export function ItemDaCobranca({
 }
 
 const estilos = StyleSheet.create({
-  item: { minHeight: ALVO_MINIMO, borderWidth: 1, borderRadius: 8, padding: 12, gap: 4 },
+  item: {
+    minHeight: ALVO_MINIMO,
+    minWidth: ALVO_MINIMO,
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 12,
+    gap: 4,
+  },
 })

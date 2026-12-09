@@ -1,10 +1,12 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { Alert } from 'react-native'
 
 import { erroDaApi, json, type Responder } from '@/test/apiFalsa'
 import { abrirApp } from '@/test/app'
 import { guardado, limparArmazenamento } from '@/test/armazenamentoFalso'
 import {
   arquivosEnvioEstado,
+  clipboardFalso,
   imagePickerEstado,
   limparComprovantesFalsos,
 } from '@/test/comprovantesFalsos'
@@ -54,7 +56,10 @@ function enviosNoCache(): string[] {
   return [...arquivosEnvioEstado.gravados.keys()].filter((k) => k.startsWith('file:///cache/envios/'))
 }
 
-async function abrirDetalheComFoto(extras: Record<string, Responder> = {}) {
+async function abrirDetalheComFoto(
+  extras: Record<string, Responder> = {},
+  titulo = 'Mensalidade de dezembro',
+) {
   imagePickerEstado.resultadoCamera = {
     canceled: false,
     assets: [{ uri: 'file:///tmp/sigilo.jpg', width: 1200, height: 900, fileName: 'sigilo.jpg' }],
@@ -72,7 +77,7 @@ async function abrirDetalheComFoto(extras: Record<string, Responder> = {}) {
   await screen.findByText(/^Olá/)
   await fireEvent.press(await screen.findByRole('tab', { name: 'Financeiro' }))
   await fireEvent.press(await screen.findByTestId(`cobranca-${ID}`))
-  await screen.findByRole('header', { name: 'Mensalidade de dezembro' })
+  await screen.findByRole('header', { name: titulo })
   await fireEvent.press(screen.getByRole('button', { name: 'Registrar pagamento' }))
   await fireEvent.press(screen.getByRole('button', { name: 'Tirar foto' }))
   await screen.findByText('Comprovante escolhido: sigilo.jpg')
@@ -129,5 +134,62 @@ describe('segurança e limpeza de comprovantes das cobranças', () => {
     expect(arquivosEnvioEstado.gravados.size).toBe(0)
     expect(arquivosEnvioEstado.apagadas).toContain('file:///cache/envios')
     expect(arquivosEnvioEstado.apagadas).toContain('file:///cache/anexos')
+  })
+
+  it('sair da sessão apaga envios/ e anexos/ no cache privado', async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, botoes) => void botoes?.[1]?.onPress?.())
+    arquivosEnvioEstado.pastas.add('file:///cache/envios')
+    arquivosEnvioEstado.gravados.set('file:///cache/envios/pendente.jpg', new Uint8Array([1]))
+    arquivosEnvioEstado.pastas.add('file:///cache/anexos')
+    arquivosEnvioEstado.gravados.set('file:///cache/anexos/recibo.pdf', new Uint8Array([2]))
+
+    const falsa = apiFinanceiroFalsa(rotasBaseFinanceiro())
+    await abrirApp(falsa)
+    await screen.findByText(/^Olá/)
+    // Recria arquivos após limpeza inicial de abertura para provar limpeza na saída explícita
+    arquivosEnvioEstado.pastas.add('file:///cache/envios')
+    arquivosEnvioEstado.gravados.set('file:///cache/envios/sessao.jpg', new Uint8Array([3]))
+    arquivosEnvioEstado.pastas.add('file:///cache/anexos')
+    arquivosEnvioEstado.gravados.set('file:///cache/anexos/sessao.pdf', new Uint8Array([4]))
+
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Mais' }))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Sair' }))
+    await screen.findByLabelText('Nome de usuário ou e-mail')
+
+    expect(enviosNoCache()).toEqual([])
+    expect(arquivosEnvioEstado.gravados.size).toBe(0)
+    expect(arquivosEnvioEstado.pastas.has('file:///cache/envios')).toBe(false)
+    expect(arquivosEnvioEstado.pastas.has('file:///cache/anexos')).toBe(false)
+  })
+
+  it(
+    'renderiza marcação HTML como texto, não grava log nos fluxos e não lê área de transferência',
+    async () => {
+    const espioes = (['log', 'info', 'warn', 'error', 'debug'] as const).map((nivel) =>
+      jest.spyOn(console, nivel).mockImplementation(() => undefined),
+    )
+    const marcado = '<img src=x onerror=alert(1)>'
+    await abrirDetalheComFoto(
+      {
+        [DETALHE]: () =>
+          json(200, detalheDaCobranca({ id: ID, descricao: marcado, acoes: ['registrar_pagamento'] })),
+        [PAGAMENTOS]: () =>
+          json(201, detalheDaCobranca({ id: ID, descricao: marcado, situacao: 'EM_VALIDACAO', acoes: [] })),
+      },
+      marcado,
+    )
+
+    expect(screen.getByRole('header', { name: marcado })).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Copiar código Pix' }))
+    expect(await screen.findByText('Código Pix copiado.')).toBeOnTheScreen()
+    expect(clipboardFalso.leituras).toBe(0)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }))
+    expect(await screen.findByText('Pronto: a cobrança foi atualizada.')).toBeOnTheScreen()
+
+    const escrito = espioes.flatMap((e) => e.mock.calls.flat().map(String)).join('\n')
+    expect(escrito).not.toContain('sigilo.jpg')
+    expect(escrito).not.toContain('br.gov.bcb.pix')
+    expect(escrito).not.toContain(ID)
   })
 })
