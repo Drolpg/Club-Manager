@@ -42,8 +42,8 @@ function App({ endereco }: { endereco: string }) {
 
 // A área logada só existe com a sessão confirmada; fora dela, só a entrada e as telas do fluxo de acesso
 // (convite, cadastro, verificação, recuperação e redefinição), que com a sessão confirmada não são
-// alcançáveis (RN-028). Nada aqui depende de cargo ou de papel de admin (RNF-12): todo usuário ativo vê
-// as mesmas abas.
+// alcançáveis (RN-028). Nada aqui depende de cargo ou de papel de admin (RNF-12): as abas que variam
+// seguem só o que a API informa (ADR-026).
 function Navegacao() {
   const { estado } = useSessao()
   if (estado === 'SEM_CONEXAO') return <SemConexao />
