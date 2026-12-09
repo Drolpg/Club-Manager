@@ -187,3 +187,23 @@ export function useVisaoDoCaixa(habilitada: boolean) {
     ...SEM_ATUALIZACAO_AUTOMATICA,
   })
 }
+
+// Os motivos ativos de um tipo de decisão, para a escolha do motivo (RN-011).
+export function useMotivos(tipoDeDecisao: string | null) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: ['aprovacoes', 'motivos', tipoDeDecisao],
+    queryFn: () =>
+      daArea(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/aprovacoes/motivos/', {
+            params: { query: { tipo_de_decisao: tipoDeDecisao ?? '' } },
+          }),
+        ),
+      ),
+    enabled: tipoDeDecisao !== null,
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}

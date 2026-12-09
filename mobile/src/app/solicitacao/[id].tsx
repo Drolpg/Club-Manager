@@ -1,7 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, useLocalSearchParams } from 'expo-router'
+import { useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
+import { AcoesDaSolicitacao } from '@/aprovacoes/AcoesDaSolicitacao'
 import { conteudoDoGasto } from '@/aprovacoes/conteudo'
 import { useDetalhe, useHistorico, useVisaoDoCaixa } from '@/aprovacoes/consultas'
 import { Historico } from '@/aprovacoes/Historico'
@@ -30,6 +32,7 @@ export default function DetalheDaSolicitacao() {
   const gastoEmAnalise = dados?.situacao === 'EM_ANALISE' && conteudoDoGasto(atual?.conteudo) !== null
   const caixa = useVisaoDoCaixa(gastoEmAnalise)
   const situacao = dados ? textoDaSituacao(dados.situacao) : ''
+  const [atualizada, definirAtualizada] = useState(false)
 
   return (
     <Tela>
@@ -85,6 +88,8 @@ export default function DetalheDaSolicitacao() {
             )}
           </View>
           {gastoEmAnalise && caixa.data ? <VisaoDoCaixa visao={caixa.data} /> : null}
+          {atualizada && <Texto variante="forte">{TEXTOS.solicitacaoAtualizada}</Texto>}
+          <AcoesDaSolicitacao detalhe={dados} aoConcluir={() => definirAtualizada(true)} />
           <Texto variante="subtitulo" accessibilityRole="header">
             {TEXTOS.versoesTitulo}
           </Texto>
