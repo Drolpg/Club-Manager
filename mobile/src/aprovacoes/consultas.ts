@@ -1,6 +1,6 @@
 // As consultas das aprovações, só em memória (ADR-025). Nenhuma se refaz sozinha: um pedido só acontece na
 // montagem de quem usa a consulta, ao puxar a lista para baixo ou quando o próprio app a invalida.
-import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 
 import { resultado } from '@/api/cliente'
 import { ErroDaApi } from '@/api/erros'
@@ -10,6 +10,29 @@ import { useApi } from '@/api/ProvedorDaApi'
 import { CHAVE_DAS_ACOES_GERAIS } from './acoesGerais'
 
 export type ItemDaLista = components['schemas']['ItemDaLista']
+
+export const POR_PAGINA = 20
+
+export const SITUACOES = [
+  'EM_ANALISE',
+  'RETIRADA',
+  'CONTESTADA',
+  'RECUSADA',
+  'APROVADA',
+  'EM_EXECUCAO',
+  'ENCERRADA',
+  'CANCELADA',
+] as const
+
+export type Situacao = (typeof SITUACOES)[number]
+
+export interface Filtros {
+  tipo: string | null
+  situacao: Situacao | null
+  minhas: boolean
+}
+
+export const SEM_FILTROS: Filtros = { tipo: null, situacao: null, minhas: false }
 
 export const SEM_ATUALIZACAO_AUTOMATICA = {
   retry: false,
@@ -45,6 +68,66 @@ export function useFila() {
   return useQuery({
     queryKey: ['aprovacoes', 'fila'],
     queryFn: () => daArea(cliente, resultado(api.logada.GET('/api/v1/aprovacoes/fila/'))),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+// Da mais recente para a mais antiga, 20 por vez; a página seguinte começa depois da última recebida
+// (RF-122). Cada combinação de filtros é uma consulta própria, que recomeça do começo.
+export function useSolicitacoes(filtros: Filtros) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useInfiniteQuery({
+    queryKey: ['aprovacoes', 'lista', filtros],
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      daArea(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/aprovacoes/solicitacoes/', {
+            params: {
+              query: {
+                limite: POR_PAGINA,
+                ...(pageParam ? { antes: pageParam } : {}),
+                ...(filtros.tipo ? { tipo: filtros.tipo } : {}),
+                ...(filtros.situacao ? { situacao: filtros.situacao } : {}),
+                ...(filtros.minhas ? { minhas: true } : {}),
+              },
+            },
+          }),
+        ),
+      ),
+    getNextPageParam: (ultima) => (ultima.tem_mais ? (ultima.itens.at(-1)?.id ?? null) : null),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+/**
+ * Troca os filtros da lista: as listas guardadas de outras combinações são descartadas, para a nova
+ * combinação recomeçar do começo, com um pedido novo, mesmo que já tenha sido vista antes.
+ */
+export function useTrocarFiltros(
+  atuais: Filtros,
+  definir: (novos: Filtros) => void,
+): (novos: Filtros) => void {
+  const cliente = useQueryClient()
+  return (novos) => {
+    const chaveAtual = JSON.stringify(['aprovacoes', 'lista', atuais])
+    cliente.removeQueries({
+      queryKey: ['aprovacoes', 'lista'],
+      predicate: (consulta) => JSON.stringify(consulta.queryKey) !== chaveAtual,
+    })
+    definir(novos)
+  }
+}
+
+// Os tipos registrados, para a escolha "Tipo" dos filtros.
+export function useTipos() {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: ['aprovacoes', 'tipos'],
+    queryFn: () => daArea(cliente, resultado(api.logada.GET('/api/v1/aprovacoes/tipos/'))),
     ...SEM_ATUALIZACAO_AUTOMATICA,
   })
 }
