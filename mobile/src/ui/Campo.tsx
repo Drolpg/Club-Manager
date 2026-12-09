@@ -11,7 +11,13 @@ import { Texto } from './Texto'
 interface Props
   extends Pick<
     TextInputProps,
-    'autoComplete' | 'textContentType' | 'keyboardType' | 'importantForAutofill' | 'maxLength' | 'multiline'
+    | 'autoComplete'
+    | 'textContentType'
+    | 'keyboardType'
+    | 'importantForAutofill'
+    | 'maxLength'
+    | 'multiline'
+    | 'placeholder'
   > {
   rotulo: string
   valor: string
@@ -43,6 +49,7 @@ export function Campo({ rotulo, valor, aoMudar, segredo = false, erros = [], tes
           secureTextEntry={segredo && !visivel}
           autoCapitalize="none"
           autoCorrect={false}
+          placeholderTextColor={tema.textoSuave}
           style={[estilos.entrada, { color: tema.texto }]}
         />
         {segredo && (

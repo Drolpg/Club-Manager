@@ -1,0 +1,203 @@
+// Consultas do módulo financeiro, só em memória (ADR-025). Nenhuma se refaz sozinha fora de montagem,
+// puxar para atualizar ou invalidação explícita.
+import { useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+
+import { resultado } from '@/api/cliente'
+import { ErroDaApi } from '@/api/erros'
+import type { components } from '@/api/esquema'
+import { useApi } from '@/api/ProvedorDaApi'
+import { dataOpcionalParaApi } from '@/formatos/data'
+
+import { CHAVE_DAS_ACOES_DO_FINANCEIRO } from './acoesGerais'
+
+export type ItemDeCobranca = components['schemas']['CobrancaItem']
+export type DetalheDaCobranca = components['schemas']['CobrancaDetalhe']
+export type CategoriaEntrada = components['schemas']['FinanceiroCategoria']
+export type ChavePix = components['schemas']['ChavePix']
+export type PessoaEscolha = components['schemas']['FinanceiroPessoa']
+export type RegistroDoHistorico = components['schemas']['FinanceiroHistorico']
+export type PagamentoDaCobranca = components['schemas']['FinanceiroPagamento']
+
+export const POR_PAGINA = 20
+
+export const SITUACOES_DA_COBRANCA = [
+  'ABERTA',
+  'EM_VALIDACAO',
+  'ATRASADA',
+  'PAGA',
+  'ISENTA',
+  'CANCELADA',
+  'PERDOADA',
+  'RENEGOCIADA',
+  'ESTORNADA',
+] as const
+
+export type SituacaoDaCobranca = (typeof SITUACOES_DA_COBRANCA)[number]
+
+export interface FiltrosMinhasCobrancas {
+  situacao: SituacaoDaCobranca | null
+}
+
+export interface FiltrosCobrancasGestao {
+  situacao: SituacaoDaCobranca | null
+  categoriaId: string | null
+  de: string
+  ate: string
+  inadimplentes: boolean
+}
+
+export const SEM_FILTROS_MINHAS: FiltrosMinhasCobrancas = { situacao: null }
+
+export const SEM_FILTROS_GESTAO: FiltrosCobrancasGestao = {
+  situacao: null,
+  categoriaId: null,
+  de: '',
+  ate: '',
+  inadimplentes: false,
+}
+
+export const SEM_ATUALIZACAO_AUTOMATICA = {
+  retry: false,
+  staleTime: Infinity,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+} as const
+
+/**
+ * Uma recusa por falta de permissão numa rota da gestão indica que o acesso mudou: reconsulta as ações
+ * gerais do financeiro para que opções sem acesso desapareçam (ADR-026).
+ */
+export function aoRecusarAcessoFinanceiro(cliente: QueryClient, erro: unknown): void {
+  if (erro instanceof ErroDaApi && erro.status === 403) {
+    void cliente.invalidateQueries({ queryKey: CHAVE_DAS_ACOES_DO_FINANCEIRO })
+  }
+}
+
+export async function daAreaFinanceira<T>(cliente: QueryClient, pedido: Promise<T>): Promise<T> {
+  try {
+    return await pedido
+  } catch (erro) {
+    aoRecusarAcessoFinanceiro(cliente, erro)
+    throw erro
+  }
+}
+
+// Próprias cobranças do usuário ativo, 20 por vez, com cursor `antes` igual ao ID do último item (RF-124).
+export function useMinhasCobrancas(filtros: FiltrosMinhasCobrancas) {
+  const api = useApi()
+  return useInfiniteQuery({
+    queryKey: ['financeiro', 'minhas-cobrancas', filtros],
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      resultado(
+        api.logada.GET('/api/v1/financeiro/minhas-cobrancas/', {
+          params: {
+            query: {
+              limite: POR_PAGINA,
+              ...(pageParam ? { antes: pageParam } : {}),
+              ...(filtros.situacao ? { situacao: filtros.situacao } : {}),
+            },
+          },
+        }),
+      ),
+    getNextPageParam: (ultima) => (ultima.tem_mais ? (ultima.itens.at(-1)?.id ?? null) : null),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+// Lista de gestão de cobranças do clube, 20 por vez, com filtros de situação, categoria, período e atraso.
+export function useCobrancas(filtros: FiltrosCobrancasGestao) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  const de = dataOpcionalParaApi(filtros.de)
+  const ate = dataOpcionalParaApi(filtros.ate)
+  return useInfiniteQuery({
+    queryKey: ['financeiro', 'cobrancas', { ...filtros, de, ate }],
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      daAreaFinanceira(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/financeiro/cobrancas/', {
+            params: {
+              query: {
+                limite: POR_PAGINA,
+                ...(pageParam ? { antes: pageParam } : {}),
+                ...(filtros.situacao ? { situacao: filtros.situacao } : {}),
+                ...(filtros.categoriaId ? { categoria_id: filtros.categoriaId } : {}),
+                ...(de ? { de } : {}),
+                ...(ate ? { ate } : {}),
+                ...(filtros.inadimplentes ? { inadimplentes: true } : {}),
+              },
+            },
+          }),
+        ),
+      ),
+    getNextPageParam: (ultima) => (ultima.tem_mais ? (ultima.itens.at(-1)?.id ?? null) : null),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+export function useTrocarFiltrosMinhas(
+  atuais: FiltrosMinhasCobrancas,
+  definir: (novos: FiltrosMinhasCobrancas) => void,
+): (novos: FiltrosMinhasCobrancas) => void {
+  const cliente = useQueryClient()
+  return (novos) => {
+    const chaveAtual = JSON.stringify(['financeiro', 'minhas-cobrancas', atuais])
+    cliente.removeQueries({
+      queryKey: ['financeiro', 'minhas-cobrancas'],
+      predicate: (consulta) => JSON.stringify(consulta.queryKey) !== chaveAtual,
+    })
+    definir(novos)
+  }
+}
+
+export function useTrocarFiltrosGestao(
+  atuais: FiltrosCobrancasGestao,
+  definir: (novos: FiltrosCobrancasGestao) => void,
+): (novos: FiltrosCobrancasGestao) => void {
+  const cliente = useQueryClient()
+  return (novos) => {
+    const chaveAtual = JSON.stringify([
+      'financeiro',
+      'cobrancas',
+      { ...atuais, de: dataOpcionalParaApi(atuais.de), ate: dataOpcionalParaApi(atuais.ate) },
+    ])
+    cliente.removeQueries({
+      queryKey: ['financeiro', 'cobrancas'],
+      predicate: (consulta) => JSON.stringify(consulta.queryKey) !== chaveAtual,
+    })
+    definir(novos)
+  }
+}
+
+export function useCategoriasEntrada(habilitada = true) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: ['financeiro', 'categorias', 'ENTRADA'],
+    queryFn: () =>
+      daAreaFinanceira(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/financeiro/categorias/', {
+            params: { query: { natureza: 'ENTRADA' } },
+          }),
+        ),
+      ),
+    enabled: habilitada,
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+export function useChavesPix(habilitada = true) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: ['financeiro', 'chaves-pix'],
+    queryFn: () => daAreaFinanceira(cliente, resultado(api.logada.GET('/api/v1/financeiro/chaves-pix/'))),
+    enabled: habilitada,
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
