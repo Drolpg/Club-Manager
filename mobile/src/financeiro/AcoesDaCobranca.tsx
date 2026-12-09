@@ -9,10 +9,26 @@ import { Botao, Campo, Secao, Texto } from '@/ui'
 import { useComandoDaCobranca } from './comandos'
 import type { DetalheDaCobranca } from './consultas'
 import { mensagemDoErroDaCobranca } from './erros'
+import { FormularioDeAcao, type AcaoDeGestao } from './FormularioDeAcao'
 import { FormularioDePagamento } from './FormularioDePagamento'
 import { textoDaAcaoDaCobranca } from './rotulos'
 
 const ACOES_CONHECIDAS = new Set(Object.keys(TEXTOS.acoesDaCobranca))
+const ACOES_DE_GESTAO = new Set<AcaoDeGestao>([
+  'validar_pagamento',
+  'rejeitar_pagamento',
+  'decidir_questionamento',
+  'isentar',
+  'cancelar',
+  'perdoar',
+  'renegociar',
+  'manter_divida',
+  'estornar',
+])
+
+function eAcaoDeGestao(acao: string | null): acao is AcaoDeGestao {
+  return acao !== null && ACOES_DE_GESTAO.has(acao as AcaoDeGestao)
+}
 
 export interface FotoPendenteInicial {
   comprovante: ComprovanteEscolhido | null
@@ -135,6 +151,18 @@ export function AcoesDaCobranca({
       {(aberta === 'questionar' || aberta === 'justificar_divida') && (
         <View style={estilos.formulario}>
           <FormularioDeTextoDoDevedor
+            key={aberta}
+            cobrancaId={detalhe.id}
+            acao={aberta}
+            aoFechar={() => definirAberta(null)}
+            aoConcluir={concluir}
+          />
+        </View>
+      )}
+
+      {eAcaoDeGestao(aberta) && (
+        <View style={estilos.formulario}>
+          <FormularioDeAcao
             key={aberta}
             cobrancaId={detalhe.id}
             acao={aberta}

@@ -104,4 +104,28 @@ describe('cobranças sem conexão', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }))
     expect(await screen.findByText('Pronto: a cobrança foi atualizada.')).toBeOnTheScreen()
   })
+
+  it('bloqueia botões de decisão da gestão sem rede e preserva o texto digitado no formulário', async () => {
+    const rotaIsentar = `POST /api/v1/financeiro/cobrancas/${ID}/isentar/`
+    await abrirDetalhe({
+      [DETALHE]: () => json(200, detalheDaCobranca({ id: ID, acoes: ['isentar', 'cancelar'] })),
+      [rotaIsentar]: () => json(200, detalheDaCobranca({ id: ID, situacao: 'ISENTA', acoes: [] })),
+    })
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Isentar' }))
+    await fireEvent.changeText(screen.getByLabelText('Justificativa'), 'Texto preservado sem conexão')
+
+    await act(async () => definirRede(false))
+    expect(screen.getByRole('button', { name: 'Cancelar' }).props.accessibilityState).toMatchObject({
+      disabled: true,
+    })
+    expect(screen.getByRole('button', { name: 'Confirmar' }).props.accessibilityState).toMatchObject({
+      disabled: true,
+    })
+    expect(screen.getByLabelText('Justificativa').props.value).toBe('Texto preservado sem conexão')
+
+    await act(async () => definirRede(true))
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }))
+    expect(await screen.findByText('Pronto: a cobrança foi atualizada.')).toBeOnTheScreen()
+  })
 })

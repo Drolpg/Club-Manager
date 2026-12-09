@@ -217,6 +217,26 @@ export function usePessoasEscolha(finalidade: 'devedor' | 'recebedor', habilitad
   })
 }
 
+// Os motivos ativos para uma decisão financeira (RN-011).
+export function useMotivosFinanceiro(tipoDeDecisao: string | null) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: ['financeiro', 'motivos', tipoDeDecisao],
+    queryFn: () =>
+      daAreaFinanceira(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/aprovacoes/motivos/', {
+            params: { query: { tipo_de_decisao: tipoDeDecisao ?? '' } },
+          }),
+        ),
+      ),
+    enabled: tipoDeDecisao !== null,
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
 export const chaveDoDetalheCobranca = (id: string) => ['financeiro', 'cobranca', id] as const
 export const chaveDoHistoricoCobranca = (id: string) => ['financeiro', 'cobranca', id, 'historico'] as const
 

@@ -27,13 +27,22 @@ export type PedidoDaCobranca =
     }
   | { acao: 'questionar'; corpo: Esquemas['QuestionarCobrancaRequest'] }
   | { acao: 'justificar_divida'; corpo: Esquemas['JustificarDividaRequest'] }
+  | { acao: 'validar_pagamento'; corpo: Esquemas['DecidirPagamentoRequest'] }
+  | { acao: 'rejeitar_pagamento'; corpo: Esquemas['DecidirPagamentoRequest'] }
+  | { acao: 'decidir_questionamento'; corpo: Esquemas['DecidirQuestionamentoRequest'] }
+  | { acao: 'isentar'; corpo: Esquemas['IsentarCobrancaRequest'] }
+  | { acao: 'cancelar'; corpo: Esquemas['CancelarCobrancaRequest'] }
+  | { acao: 'perdoar'; corpo: Esquemas['DecidirDividaRequest'] }
+  | { acao: 'renegociar'; corpo: Esquemas['RenegociarDividaRequest'] }
+  | { acao: 'manter_divida'; corpo: Esquemas['DecidirDividaRequest'] }
+  | { acao: 'estornar'; corpo: Esquemas['RegistrarEstornoRequest'] }
 
 export function useComandoDaCobranca(id: string) {
   const api = useApi()
   const cliente = useQueryClient()
 
   return useMutation({
-    mutationFn: (pedido: PedidoDaCobranca) => {
+    mutationFn: async (pedido: PedidoDaCobranca): Promise<unknown> => {
       const params = { path: { cobranca_id: id } }
       const raiz = '/api/v1/financeiro/cobrancas/{cobranca_id}'
       switch (pedido.acao) {
@@ -73,6 +82,26 @@ export function useComandoDaCobranca(id: string) {
           return resultado(api.logada.POST(`${raiz}/questionar/`, { params, body: pedido.corpo }))
         case 'justificar_divida':
           return resultado(api.logada.POST(`${raiz}/justificar-divida/`, { params, body: pedido.corpo }))
+        case 'validar_pagamento':
+          return resultado(api.logada.POST(`${raiz}/validar-pagamento/`, { params, body: pedido.corpo }))
+        case 'rejeitar_pagamento':
+          return resultado(api.logada.POST(`${raiz}/rejeitar-pagamento/`, { params, body: pedido.corpo }))
+        case 'decidir_questionamento':
+          return resultado(
+            api.logada.POST(`${raiz}/questionamento/decidir/`, { params, body: pedido.corpo }),
+          )
+        case 'isentar':
+          return resultado(api.logada.POST(`${raiz}/isentar/`, { params, body: pedido.corpo }))
+        case 'cancelar':
+          return resultado(api.logada.POST(`${raiz}/cancelar/`, { params, body: pedido.corpo }))
+        case 'perdoar':
+          return resultado(api.logada.POST(`${raiz}/perdoar/`, { params, body: pedido.corpo }))
+        case 'renegociar':
+          return resultado(api.logada.POST(`${raiz}/renegociar/`, { params, body: pedido.corpo }))
+        case 'manter_divida':
+          return resultado(api.logada.POST(`${raiz}/manter-divida/`, { params, body: pedido.corpo }))
+        case 'estornar':
+          return resultado(api.logada.POST(`${raiz}/estornar/`, { params, body: pedido.corpo }))
       }
     },
     onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
