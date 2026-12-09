@@ -113,3 +113,27 @@ export function useComandoDaCobranca(id: string) {
     },
   })
 }
+
+export function useCriarCobranca() {
+  const api = useApi()
+  const cliente = useQueryClient()
+
+  return useMutation({
+    mutationFn: (corpo: Esquemas['NovaCobrancaRequest']) =>
+      resultado(api.logada.POST('/api/v1/financeiro/cobrancas/', { body: corpo })),
+    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
+    onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
+  })
+}
+
+export function useCriarLote() {
+  const api = useApi()
+  const cliente = useQueryClient()
+
+  return useMutation({
+    mutationFn: (corpo: Esquemas['NovoLoteCobrancasRequest']) =>
+      resultado(api.logada.POST('/api/v1/financeiro/cobrancas/lote/', { body: corpo })),
+    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
+    onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
+  })
+}
