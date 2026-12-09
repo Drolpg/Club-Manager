@@ -33,8 +33,11 @@ jobs:
         run: npm ci
       - name: Lint, tipos, contrato e testes com cobertura
         run: npm run verify
-      # Consulta a rede do Expo: se o serviço estiver fora do ar, o passo falha sem defeito no código.
+      # Confere contra a tabela do expo instalado, sem a rede: a tabela online muda a cada patch publicado do
+      # SDK e quebraria o CI sem mudança no código. Os patches entram num checkpoint planejado.
       - name: Versões compatíveis com o SDK do Expo
+        env:
+          EXPO_OFFLINE: '1'
         run: npx expo install --check
       - name: Vulnerabilidades nas dependências
         run: npm audit --audit-level=high

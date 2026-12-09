@@ -2,7 +2,9 @@
 // seu tipo; nada navega pelo caminho do site. Sem destino, a notificação aberta é a tela.
 import type { Href } from 'expo-router'
 
-export const DESTINOS: Partial<Record<string, (itemId: string) => Href>> = {}
+export const DESTINOS: Partial<Record<string, (itemId: string) => Href>> = {
+  solicitacao: (id) => ({ pathname: '/solicitacao/[id]', params: { id } }),
+}
 
 export function destinoDoItem(itemTipo: string, itemId: string): Href | null {
   const destino = DESTINOS[itemTipo]

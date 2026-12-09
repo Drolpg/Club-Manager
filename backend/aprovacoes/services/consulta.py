@@ -15,6 +15,7 @@ from django.db.models import Count, F, OuterRef, Q, QuerySet, Subquery
 from acesso import public as acesso
 from aprovacoes import demonstracao, tipos
 from aprovacoes.domain.decisores import acoes_disponiveis
+from aprovacoes.domain.decisores import acoes_gerais as calcular_acoes_gerais
 from aprovacoes.domain.transicoes import Situacao
 from aprovacoes.models import Decisao, Solicitacao, TipoDaDecisao, Versao
 from aprovacoes.services.autorizacao import exigir_leitura_de_gestao, fatos_de
@@ -155,6 +156,14 @@ def _item(solicitacao: Any, nomes: _Nomes) -> ItemDaLista:
         criada_em=solicitacao.criada_em,
         atualizada_em=solicitacao.atualizada_em,
     )
+
+
+def acoes_gerais(ator_id: uuid.UUID) -> list[str]:
+    """O que o ator pode ver ou iniciar em aprovações (ADR-026), pela mesma leitura de gestão das rotas.
+
+    Não exige a leitura de gestão: quem não a tem recebe a lista vazia.
+    """
+    return list(calcular_acoes_gerais(permissoes.le_gestao(ator_id)))
 
 
 def listar_tipos(ator_id: uuid.UUID) -> list[TipoInfo]:

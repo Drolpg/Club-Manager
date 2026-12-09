@@ -47,6 +47,7 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Rotas abertas do app (`acesso/app/`), usadas pelo site e, desde o A4, pelo app | Login forjado a partir de outro site → as rotas não declaram autenticação e um middleware tira os cookies de sessão e de CSRF antes da sessão do Django, então não há sessão a fixar nem cookie gravado | — | Iguais às do site | Respostas e tempos iguais às do site (mesmos serviços) | Mesmos limites por IP e por conta, compartilhados com o site | Nenhuma regra própria: os serviços do M2 decidem |
 | App no aparelho (`mobile/`) | App de terceiro assinado com a chave de debug pública e o mesmo pacote pedindo credencial Google com o mesmo público → o cliente OAuth Android da chave de debug só existe num projeto Google de desenvolvimento, cujo client id web só a API local usa; produção com outro client id web e a chave de release (A11) | Build adulterado apontando para outro servidor → release só pelo canal do A11; fora do pacote de desenvolvimento o app recusa `http://` e não faz nenhuma requisição; escudo só por URL relativa à API | — (a auditoria é da API) | Token ou dado pessoal no aparelho → token e ID de instalação só no armazenamento seguro (Keystore), dados da API só em memória e limpos ao sair e em qualquer 401, backup do Android desligado, nenhum log no código do app; senha e credencial fora do cache de mutações; aparelho perdido → encerrar à distância (A1) | — | O app não decide permissão: a API recusa (RNF-16); nenhuma tela lê cargo, papel de admin ou código de permissão |
 | Links de uso único no app | Link de outro endereço colado → o app só extrai o token pela forma do caminho e o manda à própria API, pela instância aberta; nunca abre nem pede o endereço colado. Outro app abrindo uma tela de token pelo esquema `clubmanager://` → nenhuma tela lê parâmetro de rota, tela de token sem o link colado em memória volta a "Abrir um link", e a rota inexistente só redireciona, sem mostrar o endereço | Token alterado ou cortado → a API decide (`CONVITE_INVALIDO`, `LINK_INVALIDO`); o app não confere o formato | — (a auditoria é da API) | Token do link em rota, parâmetro, cache, armazenamento, log ou URL → nunca: só no estado do fluxo, em memória, descartado no fim do fluxo, ao voltar a "Abrir um link", ao sair das telas do fluxo e ao abrir a sessão; só no corpo do pedido. Interceptação por outro app → os links não abrem o app (sem filtro de intenção), o usuário cola; App Links verificados no A11. Senha e credencial do Google → só no estado da tela, fora do cache, tiradas dele antes da resposta. Enumeração → reenvio e recuperação mostram a mesma frase em toda resposta da API. Histórico da área de transferência do teclado e miniatura de apps recentes → riscos aceitos pelo dono em 2026-12-08 (ações) | Os limites por IP e por conta da API, compartilhados com o site | O app não decide nada: convite, cadastro, verificação, recuperação e telefone são decididos pela API (RNF-16); nenhuma tela lê cargo, papel de admin ou permissão; as telas do fluxo só existem fora da sessão (RN-028) |
+| Aprovações e anexos no app | Outro app abrindo o detalhe pelo esquema `clubmanager://solicitacao/<id>` → o ID não é segredo; fora da sessão, a rota leva à entrada; dentro, a API decide se quem pergunta vê a solicitação | Corpo de comando alterado → os corpos são os tipos do contrato e a API confere quem pode e a situação em cada comando; o app só troca a forma do teto digitado, sem cálculo | — (a auditoria é da API) | **Anexo no aparelho:** a cotação é baixada com o token para uma pasta do cache privado, com nome opaco, e apagada ao sair, em qualquer 401, no fim da sessão e na abertura seguinte; nada na galeria nem nos downloads; nada em log. **Visualizador do sistema:** o arquivo vai a outro app por `content://`, com leitura concedida; cópias feitas por esse app fogem do controle do app (risco aceito pelo dono em 2026-12-09, com revisão no A10; ações). **Cache HTTP do Android:** todo pedido do app diz `no-store`, e o cliente HTTP do sistema não grava a resposta em disco | Os limites da API, os de sempre | O app não decide nada (RNF-16): a aba aparece pelas ações gerais da API (ADR-026), e os botões do detalhe são os do campo `acoes`; nenhuma tela lê cargo, papel de admin ou código de permissão |
 | Administração de usuários | — | Alterar outro usuário sem ser admin → permissão na view e no serviço | Quem desativou ou deu o papel → auditoria | Listar usuários sem ser admin → negado | Trancar todos para fora → ninguém desativa a si mesmo nem tira o próprio papel; o comando do servidor recupera | Diretor se tornar admin → só um admin dá o papel |
 | Auditoria | — | Alterar ou apagar registro → gatilho no banco recusa `UPDATE` e `DELETE`; o modelo não oferece esses caminhos | É a própria mitigação de repúdio | Dado pessoal no registro → só IDs e códigos | — | — |
 | Banco, Redis | Acesso direto pela rede → em produção nenhuma porta é publicada; em desenvolvimento, só em `127.0.0.1` | Idem | — | Vazamento do banco → senhas em Argon2, convites em hash; os demais dados pessoais ficam em claro (ver ações) | — | — |
@@ -90,6 +91,8 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Token do link, senha ou credencial do Google no aparelho | Só em memória, fora de rota, cache, armazenamento, log e URL; descartados no fim do fluxo | Implementada (A4) | `src/telas/segurancaDoAcesso.test.tsx`, `src/telas/abrirLink.test.tsx` |
 | Token do link no histórico da área de transferência do teclado | O app não lê a área de transferência sozinho nem a limpa (é do usuário e do sistema); o link vale uma vez e por pouco tempo (convite e verificação 24 horas, redefinição 1 hora); o campo do link não tem sugestão nem aprendizado do teclado | Risco aceito pelo dono em 2026-12-08 | Rever se surgir um uso real de leitura automática do link (A11) |
 | Link visível na miniatura de apps recentes do Android | O campo do link é limpo ao perder o foco; o bloqueio de captura de tela é do A10 | Risco aceito pelo dono em 2026-12-08 | Rever no A10 |
+| Respostas da API no cache HTTP em disco do Android | Achado na revisão do A5: o cliente HTTP do sistema gravava as respostas JSON da API (detalhes, caixa, filas, notificações, perfil) num cache em disco que continuava depois de sair. Todo pedido do app passa a levar `Cache-Control: no-store`, e o sistema não grava nem usa a resposta guardada; as entradas gravadas antes da correção ficam até o sistema limpar o cache | Implementada (A5) | `src/api/semCacheEmDisco.test.ts`; conferido no emulador. Proposta ao dono: a API também mandar `no-store` nas respostas JSON (defesa em profundidade) |
+| Anexo copiado pelo visualizador do sistema | O app entrega o arquivo ao visualizador por `content://`, com leitura concedida, a partir do cache privado; o visualizador pode oferecer guardar uma cópia (o do Drive oferece "Add to Drive"), e essa cópia foge do controle do app | Risco aceito pelo dono em 2026-12-09 | Rever no A10 (revisão de segurança e LGPD da fase) |
 
 ### M3: permissões e auditoria
 
@@ -534,6 +537,29 @@ cobre as ameaças; abaixo, o que a implementação conferiu.
 O cadastro pelo app mostra o mesmo aviso de privacidade do site (seção 2), conferido palavra por palavra
 contra o `AvisoDePrivacidade` do site. A LGPD não muda: nenhum dado pessoal novo nem gravado; o telefone lido
 do perfil fica só em memória e sai com a sessão.
+
+### A5: aprovações no app
+
+Elementos novos: na API, a rota de leitura das ações gerais de `aprovacoes` (`GET aprovacoes/acoes/`,
+ADR-026); no app, a aba "Aprovações", condicionada a essa rota, a fila e a lista de solicitações, o detalhe
+(versões, conteúdo do gasto, visão do caixa, histórico), os comandos (aprovar, contestar, recusar, retirar,
+reabrir, cancelar) e a cotação do gasto aberta pelo visualizador do sistema. A dependência declarada é o
+`expo-file-system` 58.0.16, que o `expo` já trazia no build. A linha "Aprovações e anexos no app" da tabela
+STRIDE cobre as ameaças; abaixo, o que a implementação conferiu.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Rota de ações gerais revelando mais que o necessário | Só leitura, todo usuário ativo, sem dado pessoal; devolve só códigos de ação, calculados pela mesma leitura de gestão das rotas do motor; quem não vê a gestão recebe a lista vazia, o que o `403` das rotas já revelava; nenhuma auditoria | Implementada (A5) | `aprovacoes/tests/test_acoes_gerais.py` |
+| Decisão de permissão no app | A aba segue só a rota de ações gerais e os botões só o campo `acoes`; um `403` numa rota da área faz o app consultar as ações gerais de novo; o teste de código do app continua sem cargo, admin ou código de permissão | Implementada (A5) | `src/telas/abaAprovacoes.test.tsx`, `src/telas/comandosDaSolicitacao.test.tsx`, `src/telas/codigo.test.js` |
+| Anexo deixado no aparelho | Cache privado, pasta própria, nome opaco (UUID), arquivo só do app (`-rw-------` no emulador); apagado ao sair, em qualquer 401 e na abertura seguinte | Implementada (A5); conferido no emulador | `src/telas/segurancaDasAprovacoes.test.tsx`, `src/telas/cotacao.test.tsx` |
+| Endereço, ID ou nome do anexo em log | Nenhum `console` no código; espião do log no download | Implementada (A5) | `src/telas/segurancaDasAprovacoes.test.tsx` |
+| Respostas da API no cache HTTP em disco | `Cache-Control: no-store` em todo pedido do app | Implementada (A5) | Seção 1, ações |
+| Anexo copiado pelo visualizador | Seção 1, ações | Risco aceito pelo dono em 2026-12-09; revisão no A10 | — |
+| Texto da API interpretado como marcação | Todo texto da API em componente de texto; marcação aparece como texto | Implementada (A5) | `src/telas/detalheDaSolicitacao.test.tsx` |
+| Dinheiro alterado por conversão | Formatação e troca de forma por texto, sem ponto flutuante; o total do gasto é o da API | Implementada (A5) | `src/formatos/dinheiro.test.ts`, `src/aprovacoes/conteudo.test.ts` |
+
+A LGPD não muda: nenhum dado pessoal novo; os dados das telas ficam só em memória e saem com a sessão, e o
+anexo baixado sai do cache nos mesmos momentos.
 
 ## 2. Avaliação de LGPD
 
@@ -1987,3 +2013,73 @@ git grep -nE 'useLocalSearchParams|useGlobalSearchParams' -- 'mobile/src/app/(ac
 | Verificação e auditoria de pacotes | `npm run verify` em `mobile/`; `npm audit --audit-level=high` (saída 0; 22 moderadas, as do A2) |
 | Testes de segurança | `src/telas/segurancaDoAcesso.test.tsx`, `src/telas/camposDoAcesso.test.tsx`, `src/telas/esquema.test.tsx` |
 | Catálogo e aviso | `src/acesso/textos.test.ts`; os seis parágrafos do aviso iguais aos do `AvisoDePrivacidade` do site |
+
+## 20. Relatório de vulnerabilidades — A5 (aprovações no app)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Feature `mobile/aprovacoes-no-app`: a rota `GET aprovacoes/acoes/`; no app, a aba "Aprovações", a fila, a lista com filtros, o detalhe, os comandos, a cotação no cache privado e o destino da notificação de solicitação; a declaração do `expo-file-system` |
+| Data da execução | 2026-12-09 |
+| Responsável | o dono do projeto |
+| Ferramentas | SCA: `npm audit --audit-level=high`; no backend, os scans do `uv run poe verify`. SAST: `oxlint` 1.96.0 (com `no-console` como erro), `tsc` 6.0.3 estrito, Ruff e mypy estrito. Revisão por ameaça (seção 1, "A5: aprovações no app"), testes de segurança automatizados e conferência no emulador do cache privado e do cache HTTP |
+| Especificação | ADR-025, ADR-026; RF-043, RF-044, RF-122, RF-160, RF-163, RF-171, RNF-12, RNF-16, RNF-17, RNF-21; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | O anexo copiado pelo visualizador do sistema (aceito pelo dono em 2026-12-09; revisão no A10; seção 1, ações) |
+
+### 1. Contexto e escopo
+
+O app passa a mostrar e conduzir solicitações. A rota nova da API só informa o que o usuário vê; cada comando
+continua conferido na rota e no serviço. O dado novo que o app grava no aparelho é o anexo aberto, no cache
+privado, por pouco tempo.
+
+### 2. Frentes
+
+| Frente | Ferramenta | O que cobre | Mapeamento OWASP |
+| --- | --- | --- | --- |
+| SCA | `npm audit --audit-level=high` | `expo-file-system` declarado, a versão que já estava no build | A06 |
+| SAST | `oxlint --deny-warnings`, `tsc --noEmit`; Ruff e mypy no backend | Padrões inseguros, log no código, tipagem pelo contrato | A03, A05, A09 |
+| Testes de segurança | Suítes do backend e do app | Rota de ações gerais (quem vê, lista vazia, a mesma regra da fila, sem auditoria); aba e botões só pela API; anexo com nome opaco no cache privado, apagado ao sair, no 401 e na abertura; nada em log; `no-store` em todo pedido; texto da API como texto | A01, A02, A04 |
+| Conferência no emulador | `adb` com `run-as` | O arquivo no cache privado, só do app, apagado ao sair; nenhuma resposta nova no cache HTTP depois da correção | A02 |
+| DAST | Não se aplica | A rota nova é de leitura e está coberta pelos testes de integração com o banco real | — |
+
+### 3. Como reproduzir
+
+```text
+# em backend/
+uv run poe verify
+
+# em mobile/
+npm audit --audit-level=high
+npm run verify
+
+# no emulador, com o build de desenvolvimento
+adb shell run-as app.clubmanager ls -la cache/anexos
+adb shell run-as app.clubmanager ls -lat cache/http-cache
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| SCA (`npm audit`) | Crítica, alta | 0 | 0 | — |
+| SCA (`npm audit`) | Moderada | 22 | 22 | Sem variação: as mesmas do A2, em ferramentas de teste e de build |
+| SAST | Qualquer | 0 | 0 | — |
+| Revisão por ameaça | Qualquer | 2 | 0 abertos; 1 aceito | Seção 5 |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Cache HTTP do Android | Achado na revisão: respostas JSON da API (inclusive o detalhe, a visão do caixa e as filas) gravadas em disco pelo cliente HTTP do sistema e mantidas depois de sair. Corrigido com `no-store` em todo pedido; no emulador, nenhuma entrada nova depois da correção | `src/api/semCacheEmDisco.test.ts` |
+| Visualizador do sistema | O PDF abriu no visualizador do Drive, com o nome opaco; o visualizador oferece guardar no Drive. Risco aceito pelo dono em 2026-12-09; revisão no A10 | Seção 1, ações |
+| Tipo do arquivo para o visualizador | Achado no emulador: sem o tipo informado, o módulo de arquivos não achava o visualizador; o app passa o tipo da resposta da API | `src/telas/cotacao.test.tsx` |
+| Imagem no visualizador | A cotação em PNG não abriu no emulador ("Nenhum app deste aparelho abre este arquivo."), com o Photos instalado e visível ao app; a causa não foi achada | Não conferido |
+| Aparelho físico e release instalada | Não conferidos nesta feature (A10 e A11) | — |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação e auditoria de pacotes | `uv run poe verify` em `backend/`; `npm run verify` em `mobile/`; `npm audit --audit-level=high` (saída 0; 22 moderadas, as do A2) |
+| Testes de segurança | `aprovacoes/tests/test_acoes_gerais.py`; `src/telas/segurancaDasAprovacoes.test.tsx`, `src/telas/cotacao.test.tsx`, `src/api/semCacheEmDisco.test.ts` |
+| Catálogo | `src/aprovacoes/textos.test.ts` |

@@ -11,8 +11,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from aprovacoes import tipos
-from aprovacoes.http.permissions import EhAdmin, LeGestao
+from aprovacoes.http.permissions import EhAdmin, LeGestao, UsuarioAtivo
 from aprovacoes.http.serializers import (
+    AcoesGeraisSerializer,
     CancelamentoSerializer,
     ConsultaDaListaSerializer,
     ConsultaDeMotivosSerializer,
@@ -103,6 +104,21 @@ class TiposDeDecisaoView(APIView):
     @extend_schema(summary="Tipos de decisão", responses=TipoDeDecisaoSerializer(many=True))
     def get(self, request: Request) -> Response:
         return Response(TipoDeDecisaoSerializer(tipos.listar_tipos_de_decisao(), many=True).data)
+
+
+class AcoesGeraisView(APIView):
+    permission_classes = (UsuarioAtivo,)
+
+    @extend_schema(
+        operation_id="aprovacoes_acoes_gerais",
+        summary="Ações gerais em aprovações",
+        description="O que quem pergunta pode ver ou iniciar em aprovações agora. `ver_solicitacoes`: vê a "
+        "fila e a lista de solicitações. Quem não vê a gestão recebe a lista vazia, e não 403. Cada comando "
+        "continua conferido na própria rota.",
+        responses=AcoesGeraisSerializer,
+    )
+    def get(self, request: Request) -> Response:
+        return Response(AcoesGeraisSerializer({"acoes": consulta.acoes_gerais(_ator_id(request))}).data)
 
 
 class TiposView(APIView):

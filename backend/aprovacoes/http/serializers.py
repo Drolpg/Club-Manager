@@ -104,6 +104,12 @@ class PessoaSerializer(serializers.Serializer[Any]):
     nome = serializers.CharField()
 
 
+@extend_schema_serializer(component_name="AprovacoesAcoesGerais")
+class AcoesGeraisSerializer(serializers.Serializer[Any]):
+    # Os códigos do que o usuário pode ver ou iniciar em aprovações; vazia para quem não vê (ADR-026).
+    acoes = serializers.ListField(child=serializers.CharField())
+
+
 class TipoDeSolicitacaoSerializer(serializers.Serializer[Any]):
     codigo = serializers.CharField()
     nome = serializers.CharField()

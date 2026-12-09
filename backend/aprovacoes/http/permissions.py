@@ -14,6 +14,13 @@ def _usuario_ativo(request: Request) -> bool:
     return bool(getattr(request.user, "is_active", False))
 
 
+class UsuarioAtivo(BasePermission):
+    """Qualquer usuário ativo autenticado, pela sessão do site ou pelo token do app."""
+
+    def has_permission(self, request: Request, view: APIView) -> bool:
+        return _usuario_ativo(request)
+
+
 class EhAdmin(BasePermission):
     def has_permission(self, request: Request, view: APIView) -> bool:
         return _usuario_ativo(request) and bool(getattr(request.user, "admin", False))

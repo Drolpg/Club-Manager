@@ -17,7 +17,13 @@ export interface OpcoesDosClientes {
 // Duas instâncias: a aberta nunca manda o token (com o token, a API decide só por ele, e um token vencido
 // recusaria até a marca); a logada manda o token e avisa a sessão a cada 401 (ADR-023).
 export function criarClientes(opcoes: OpcoesDosClientes): { aberta: ClienteDaApi; logada: ClienteDaApi } {
-  const base = { baseUrl: opcoes.endereco, ...(opcoes.fetch ? { fetch: opcoes.fetch } : {}) }
+  // "no-store" em todo pedido: no Android, o cliente HTTP do sistema guardaria a resposta num cache em disco,
+  // que continua lá depois de sair; os dados da API ficam só em memória (RNF-17, ADR-025).
+  const base = {
+    baseUrl: opcoes.endereco,
+    headers: { 'Cache-Control': 'no-store' },
+    ...(opcoes.fetch ? { fetch: opcoes.fetch } : {}),
+  }
   const aberta = createClient<paths>(base)
   const logada = createClient<paths>(base)
   const tokenDoPedido = new WeakMap<Request, string | null>()
