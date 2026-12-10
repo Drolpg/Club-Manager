@@ -481,6 +481,7 @@ export const TEXTOS = {
   salvarAlteracoes: 'Salvar alterações',
   historicoDaRecorrencia: 'Histórico da recorrência',
   nenhumRegistro: 'Nenhum registro encontrado.',
+  naoEncontrado: MENSAGENS_POR_CODIGO.NOT_FOUND as string,
   recorrenciaCriada: 'Recorrência criada.',
   recorrenciaAtualizada: 'Pronto: a recorrência foi atualizada.',
   periodicidades: {

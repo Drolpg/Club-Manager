@@ -70,3 +70,44 @@ export function rotasDoDetalheDaEntrada(
     [`GET /api/v1/financeiro/entradas/${entrada.id}/historico/`]: () => json(200, historico),
   }
 }
+
+export type RecorrenciaFalsa = components['schemas']['Recorrencia']
+export type SuspensaoFalsa = components['schemas']['Suspensao']
+
+export function recorrenciaFalsa(parcial: Partial<RecorrenciaFalsa> = {}): RecorrenciaFalsa {
+  return {
+    id: '0190f100-0000-7000-8000-000000000001',
+    devedor: PESSOA_BRUNO,
+    categoria_id: CATEGORIA_MENSALIDADE.id,
+    categoria_nome: CATEGORIA_MENSALIDADE.nome,
+    descricao: 'Mensalidade do clube',
+    valor: '150.50',
+    periodicidade: 'MENSAL',
+    dia_vencimento: 10,
+    mes_vencimento: null,
+    antecedencia_dias: 5,
+    limite_de_inadimplencia: 30,
+    chave_pix_id: '0190d000-0000-7000-8000-000000000001',
+    ativa: true,
+    a_partir_de: '2026-12-01',
+    criada_em: '2026-12-01T10:00:00Z',
+    acoes: [],
+    ...parcial,
+  }
+}
+
+export function suspensaoFalsa(parcial: Partial<SuspensaoFalsa> = {}): SuspensaoFalsa {
+  return {
+    id: '0190f200-0000-7000-8000-000000000001',
+    diretor: PESSOA_BRUNO,
+    recorrencia_id: null,
+    inicio: '2026-12-01',
+    fim: null,
+    justificativa: 'Afastamento por viagem.',
+    situacao: 'VIGENTE',
+    criada_em: '2026-12-01T10:00:00Z',
+    encerrada_em: null,
+    acoes: [],
+    ...parcial,
+  }
+}

@@ -205,3 +205,45 @@ export function useRegistrarEntrada() {
     onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
   })
 }
+
+export function useCriarRecorrencia() {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: (corpo: Esquemas['NovaRecorrenciaRequest']) =>
+      resultado(api.logada.POST('/api/v1/financeiro/recorrencias/', { body: corpo })),
+    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
+    onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
+  })
+}
+
+export function useEditarRecorrencia(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: (corpo: Esquemas['EditarRecorrenciaRequest']) =>
+      resultado(
+        api.logada.POST('/api/v1/financeiro/recorrencias/{recorrencia_id}/editar/', {
+          params: { path: { recorrencia_id: id } },
+          body: corpo,
+        }),
+      ),
+    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
+    onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
+  })
+}
+
+export function useDesativarRecorrencia(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      resultado(
+        api.logada.POST('/api/v1/financeiro/recorrencias/{recorrencia_id}/desativar/', {
+          params: { path: { recorrencia_id: id } },
+        }),
+      ),
+    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
+    onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
+  })
+}

@@ -5,6 +5,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-nat
 import {
   usePodeCriarCobranca,
   usePodeCriarLote,
+  usePodeCriarRecorrencia,
   usePodeRegistrarEntrada,
   useVeCobrancas,
   useVeEntradas,
@@ -13,11 +14,14 @@ import {
 } from '@/financeiro/acoesGerais'
 import {
   SEM_FILTROS_ENTRADAS,
+  pessoasDistintas,
   SEM_FILTROS_GESTAO,
   SEM_FILTROS_MINHAS,
+  SEM_FILTROS_POR_SITUACAO_E_PESSOA,
   useCobrancas,
   useEntradas,
   useMinhasCobrancas,
+  useRecorrencias,
   useResumoEntradas,
   useTrocarFiltrosEntradas,
   useTrocarFiltrosGestao,
@@ -25,10 +29,13 @@ import {
   type FiltrosCobrancasGestao,
   type FiltrosEntradas,
   type FiltrosMinhasCobrancas,
+  type FiltrosPorSituacaoEPessoa,
 } from '@/financeiro/consultas'
+import { CartaoDeRecorrencia } from '@/financeiro/CartaoDeRecorrencia'
 import { mensagemDoErroDaCobranca } from '@/financeiro/erros'
 import { FiltrosGestao, FiltrosMinhas } from '@/financeiro/FiltrosDeCobrancas'
 import { FiltrosDeEntradas } from '@/financeiro/FiltrosDeEntradas'
+import { FiltrosDeSituacaoEPessoa } from '@/financeiro/FiltrosDeSituacaoEPessoa'
 import { ItemDaCobranca } from '@/financeiro/ItemDaCobranca'
 import { ItemDaEntrada } from '@/financeiro/ItemDaEntrada'
 import { reais } from '@/formatos/dinheiro'
@@ -108,6 +115,7 @@ function Area({ opcao }: { opcao: Opcao }) {
   if (opcao === 'gestao') return <CobrancasGestao />
   if (opcao === 'minhas') return <MinhasCobrancas />
   if (opcao === 'entradas') return <Entradas />
+  if (opcao === 'recorrencias') return <Recorrencias />
   return null
 }
 
@@ -327,6 +335,69 @@ function Entradas() {
         ) : undefined
       }
       renderItem={({ item }) => <ItemDaEntrada item={item} />}
+    />
+  )
+}
+
+// A lista sem filtro de pessoa, no mesmo estado de ativas ou todas, dá as pessoas do filtro (RNF-12).
+function Recorrencias() {
+  const conectado = useConectado()
+  const podeCriar = usePodeCriarRecorrencia()
+  const [filtros, definirFiltros] = useState<FiltrosPorSituacaoEPessoa>(SEM_FILTROS_POR_SITUACAO_E_PESSOA)
+  const [aviso, definirAviso] = useState<string | null>(null)
+  const semPessoa = useRecorrencias({ ...filtros, pessoaId: null })
+  const lista = useRecorrencias(filtros)
+  const pessoas = pessoasDistintas((semPessoa.data ?? []).map((item) => item.devedor))
+  const cabecalho = (
+    <View style={estilos.cabecalho}>
+      {podeCriar && (
+        <Botao
+          rotulo={TEXTOS.novaRecorrencia}
+          aoTocar={() => router.push('/recorrencia/nova')}
+          desabilitado={!conectado}
+          testID="recorrencias-nova"
+        />
+      )}
+      {aviso && <Texto variante="forte">{aviso}</Texto>}
+      <FiltrosDeSituacaoEPessoa
+        filtros={filtros}
+        pessoas={pessoas}
+        rotuloEmVigor={TEXTOS.opcaoAtivas}
+        prefixo="recorrencias"
+        aoMudar={definirFiltros}
+      />
+    </View>
+  )
+
+  if (lista.isError && !lista.data) {
+    return (
+      <View style={estilos.lista}>
+        {cabecalho}
+        <Falha erro={lista.error} aoTentar={() => void lista.refetch()} />
+      </View>
+    )
+  }
+
+  return (
+    <FlatList
+      testID="recorrencias-lista"
+      data={lista.data ?? []}
+      keyExtractor={(item) => item.id}
+      contentContainerStyle={estilos.lista}
+      refreshControl={
+        <RefreshControl
+          refreshing={lista.isRefetching}
+          onRefresh={() => {
+            void lista.refetch()
+            void semPessoa.refetch()
+          }}
+        />
+      }
+      ListHeaderComponent={cabecalho}
+      ListEmptyComponent={lista.data ? <Texto>{TEXTOS.nenhumaRecorrencia}</Texto> : undefined}
+      renderItem={({ item }) => (
+        <CartaoDeRecorrencia item={item} aoAtualizar={() => definirAviso(TEXTOS.recorrenciaAtualizada)} />
+      )}
     />
   )
 }

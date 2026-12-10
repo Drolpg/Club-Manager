@@ -473,3 +473,63 @@ export async function baixarComprovanteDaEntrada(
   )
   return { bytes, tipo }
 }
+
+// Recorrências e suspensões (RF-050, RF-064): listas completas da API, sem paginação.
+export type ItemDeRecorrencia = components['schemas']['Recorrencia']
+export type ItemDeSuspensao = components['schemas']['Suspensao']
+
+// "todas" inclui as inativas (recorrências) ou as encerradas (suspensões); sem ele, só as em vigor.
+export interface FiltrosPorSituacaoEPessoa {
+  todas: boolean
+  pessoaId: string | null
+}
+
+export const SEM_FILTROS_POR_SITUACAO_E_PESSOA: FiltrosPorSituacaoEPessoa = { todas: false, pessoaId: null }
+
+export function useRecorrencias(filtros: FiltrosPorSituacaoEPessoa, habilitada = true) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: ['financeiro', 'recorrencias', filtros],
+    queryFn: () =>
+      daAreaFinanceira(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/financeiro/recorrencias/', {
+            params: {
+              query: {
+                ...(filtros.todas ? { todas: true } : {}),
+                ...(filtros.pessoaId ? { devedor_id: filtros.pessoaId } : {}),
+              },
+            },
+          }),
+        ),
+      ),
+    enabled: habilitada,
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+export function useHistoricoDaRecorrencia(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: ['financeiro', 'recorrencia', id, 'historico'],
+    queryFn: () =>
+      daAreaFinanceira(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/financeiro/recorrencias/{recorrencia_id}/historico/', {
+            params: { path: { recorrencia_id: id } },
+          }),
+        ),
+      ),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+/** As pessoas distintas de uma lista já carregada, por nome, sem consultar a lista geral (RNF-12). */
+export function pessoasDistintas(pessoas: PessoaEscolha[]): PessoaEscolha[] {
+  const porId = new Map(pessoas.map((pessoa) => [pessoa.id, pessoa]))
+  return [...porId.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+}
