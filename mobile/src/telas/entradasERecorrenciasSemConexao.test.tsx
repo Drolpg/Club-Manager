@@ -8,10 +8,17 @@ import { imagePickerEstado, limparComprovantesFalsos } from '@/test/comprovantes
 import {
   CATEGORIA_PATROCINIO,
   entradaFalsa,
+  recorrenciaFalsa,
   rotasDeEntradas,
   rotasDoDetalheDaEntrada,
+  suspensaoFalsa,
 } from '@/test/entradasERecorrenciasFalso'
-import { apiFinanceiroFalsa, rotasBaseFinanceiro } from '@/test/financeiroFalso'
+import {
+  apiFinanceiroFalsa,
+  CHAVE_PIX_PADRAO,
+  PESSOA_BRUNO,
+  rotasBaseFinanceiro,
+} from '@/test/financeiroFalso'
 import { limparNotificacoes } from '@/test/notificacoesFalsas'
 import { definirRede } from '@/test/redeFalsa'
 
@@ -122,5 +129,84 @@ describe('entradas sem conexão (RF-171)', () => {
     expect(screen.getByText('Comprovante escolhido: offline.jpg')).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Registrar entrada' }))
     expect(await screen.findByText('Entrada registrada.')).toBeOnTheScreen()
+  })
+})
+
+describe('recorrências e suspensões sem conexão (RF-171)', () => {
+  const RECORRENCIA = recorrenciaFalsa({ acoes: ['editar', 'desativar'] })
+  const SUSPENSAO = suspensaoFalsa({ acoes: ['encerrar'] })
+
+  function criarApiDeGestao() {
+    return apiFinanceiroFalsa(
+      rotasBaseFinanceiro({
+        'GET /api/v1/financeiro/acoes/': () =>
+          json(200, {
+            acoes: ['ver_recorrencias', 'criar_recorrencia', 'ver_suspensoes', 'criar_suspensao'],
+          }),
+        'GET /api/v1/financeiro/recorrencias/': () => json(200, [RECORRENCIA]),
+        'GET /api/v1/financeiro/suspensoes/': () => json(200, [SUSPENSAO]),
+        'GET /api/v1/financeiro/pessoas/': () => json(200, [PESSOA_BRUNO]),
+        'GET /api/v1/financeiro/categorias/': () => json(200, [CATEGORIA_PATROCINIO]),
+        'GET /api/v1/financeiro/chaves-pix/': () => json(200, [CHAVE_PIX_PADRAO]),
+      }),
+    )
+  }
+
+  async function abrirArea(rotulo: string) {
+    await abrirApp(criarApiDeGestao())
+    await screen.findByText(/^Olá/)
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Financeiro' }))
+    await fireEvent.press(await screen.findByRole('tab', { name: rotulo }))
+  }
+
+  it('nas recorrências, o carregado continua e criar, editar e desativar ficam bloqueados', async () => {
+    await abrirArea('Recorrências')
+    await screen.findByTestId(`recorrencia-${RECORRENCIA.id}`)
+    await fireEvent.press(screen.getByRole('button', { name: 'Desativar' }))
+
+    await act(async () => definirRede(false))
+    expect(await screen.findByText(FAIXA)).toBeOnTheScreen()
+    expect(screen.getByTestId(`recorrencia-${RECORRENCIA.id}`)).toBeOnTheScreen()
+    expect(desabilitado('Nova recorrência')).toBe(true)
+    expect(desabilitado('Editar')).toBe(true)
+    expect(desabilitado('Confirmar')).toBe(true)
+    expect(desabilitado('Histórico')).toBe(false)
+
+    await act(async () => definirRede(true))
+    expect(desabilitado('Confirmar')).toBe(false)
+  })
+
+  it('nas suspensões, o carregado continua e criar e encerrar ficam bloqueados', async () => {
+    await abrirArea('Suspensões')
+    await screen.findByTestId(`suspensao-${SUSPENSAO.id}`)
+
+    await act(async () => definirRede(false))
+    expect(await screen.findByText(FAIXA)).toBeOnTheScreen()
+    expect(screen.getByTestId(`suspensao-${SUSPENSAO.id}`)).toBeOnTheScreen()
+    expect(desabilitado('Nova suspensão')).toBe(true)
+    expect(desabilitado('Encerrar')).toBe(true)
+  })
+
+  it('nos formulários, o digitado fica e o envio só volta com a rede', async () => {
+    await abrirApp(criarApiDeGestao())
+    await screen.findByText(/^Olá/)
+    await act(async () => router.push('/recorrencia/nova'))
+    await fireEvent.press(await screen.findByRole('radio', { name: PESSOA_BRUNO.nome }))
+    await fireEvent.press(await screen.findByRole('radio', { name: CATEGORIA_PATROCINIO.nome }))
+    await fireEvent.changeText(screen.getByLabelText('Descrição'), 'Mensalidade preservada')
+
+    await act(async () => definirRede(false))
+    expect(await screen.findByText(FAIXA)).toBeOnTheScreen()
+    expect(desabilitado('Criar recorrência')).toBe(true)
+    expect(screen.getByLabelText('Descrição').props.value).toBe('Mensalidade preservada')
+    await act(async () => definirRede(true))
+    expect(desabilitado('Criar recorrência')).toBe(false)
+
+    await act(async () => router.push('/suspensao/nova'))
+    await fireEvent.press(await screen.findByRole('radio', { name: PESSOA_BRUNO.nome }))
+    await fireEvent.changeText(screen.getByLabelText('Justificativa'), 'Justificativa preservada')
+    await act(async () => definirRede(false))
+    expect(desabilitado('Suspender')).toBe(true)
+    expect(screen.getByLabelText('Justificativa').props.value).toBe('Justificativa preservada')
   })
 })
