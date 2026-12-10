@@ -17,6 +17,7 @@ import {
   type RegistroDoHistorico,
 } from './consultas'
 import { mensagemDoErroDaCobranca } from './erros'
+import { ordenarHistoricoMaisRecente } from './historico'
 import {
   textoDaAcaoNoHistoricoCobranca,
   textoDaDecisaoDoQuestionamento,
@@ -29,23 +30,6 @@ function erroDoArquivo(erro: unknown): string {
   if (erro instanceof SemVisualizador) return TEXTOS.semVisualizador
   if (erro instanceof AnexoNaoAbriu) return TEXTOS.naoAbriuArquivo
   return mensagemDoErroDaCobranca(erro)
-}
-
-function ordenarHistoricoMaisRecente(registros: RegistroDoHistorico[]): RegistroDoHistorico[] {
-  return registros
-    .map((registro, indice) => ({ registro, indice }))
-    .sort((a, b) => {
-      const tempoA = Date.parse(a.registro.criado_em)
-      const tempoB = Date.parse(b.registro.criado_em)
-      if (!Number.isNaN(tempoA) && !Number.isNaN(tempoB) && tempoA !== tempoB) {
-        return tempoB - tempoA
-      }
-      if (a.registro.criado_em !== b.registro.criado_em) {
-        return b.registro.criado_em.localeCompare(a.registro.criado_em)
-      }
-      return b.indice - a.indice
-    })
-    .map((item) => item.registro)
 }
 
 function ItemPagamento({ cobrancaId, pagamento }: { cobrancaId: string; pagamento: PagamentoDaCobranca }) {

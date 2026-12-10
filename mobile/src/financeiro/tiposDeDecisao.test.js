@@ -1,4 +1,4 @@
-// Garante que tiposDeDecisao.ts contenha apenas o mapa fechado dos 6 tipos de decisão do financeiro (RN-011).
+// Garante que tiposDeDecisao.ts contenha apenas o mapa fechado dos 8 tipos de decisão do financeiro (RN-011).
 const { readFileSync } = require('node:fs')
 const { join } = require('node:path')
 
@@ -10,10 +10,12 @@ const TIPOS_ESPERADOS = new Set([
   'financeiro.questionamento_decidir',
   'financeiro.divida_decidir',
   'financeiro.estornar',
+  'financeiro.entrada_validar',
+  'financeiro.entrada_rejeitar',
 ])
 
 describe('tiposDeDecisao.ts', () => {
-  it('contém apenas os 6 códigos de tipo de decisão do financeiro, sem lógica nem permissões', () => {
+  it('contém apenas os 8 códigos de tipo de decisão do financeiro, sem lógica nem permissões', () => {
     const conteudo = readFileSync(ARQUIVO, 'utf8')
     expect(conteudo).not.toMatch(/\bimport\b|\brequire\s*\(/)
     expect(conteudo).not.toMatch(/\bfunction\b|=>/)

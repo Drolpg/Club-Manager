@@ -2,7 +2,14 @@ import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native'
 
-import { usePodeCriarCobranca, usePodeCriarLote, useVeCobrancas } from '@/financeiro/acoesGerais'
+import {
+  usePodeCriarCobranca,
+  usePodeCriarLote,
+  useVeCobrancas,
+  useVeEntradas,
+  useVeRecorrencias,
+  useVeSuspensoes,
+} from '@/financeiro/acoesGerais'
 import {
   SEM_FILTROS_GESTAO,
   SEM_FILTROS_MINHAS,
@@ -21,22 +28,39 @@ import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
 import { ALVO_MINIMO, Botao, Tela, Texto } from '@/ui'
 
-type Opcao = 'minhas' | 'gestao'
+type Opcao = 'minhas' | 'gestao' | 'entradas' | 'recorrencias' | 'suspensoes'
+
+// "Minhas cobranças" vale para todo usuário ativo; as outras áreas aparecem só pelo que a API devolve em
+// GET financeiro/acoes/ (ADR-026). O app não lê cargo, papel de admin nem permissão (RNF-16).
+function useOpcoesVisiveis(): { valor: Opcao; rotulo: string }[] {
+  const veCobrancas = useVeCobrancas()
+  const veEntradas = useVeEntradas()
+  const veRecorrencias = useVeRecorrencias()
+  const veSuspensoes = useVeSuspensoes()
+  const condicionais: { valor: Opcao; rotulo: string; visivel: boolean }[] = [
+    { valor: 'gestao', rotulo: TEXTOS.opcaoCobrancas, visivel: veCobrancas },
+    { valor: 'entradas', rotulo: TEXTOS.opcaoEntradas, visivel: veEntradas },
+    { valor: 'recorrencias', rotulo: TEXTOS.opcaoRecorrencias, visivel: veRecorrencias },
+    { valor: 'suspensoes', rotulo: TEXTOS.opcaoSuspensoes, visivel: veSuspensoes },
+  ]
+  return [
+    { valor: 'minhas', rotulo: TEXTOS.opcaoMinhasCobrancas },
+    ...condicionais.filter((item) => item.visivel).map(({ valor, rotulo }) => ({ valor, rotulo })),
+  ]
+}
 
 export default function Financeiro() {
   const { tema } = useMarca()
-  const veCobrancas = useVeCobrancas()
+  const opcoes = useOpcoesVisiveis()
   const [opcao, definirOpcao] = useState<Opcao>('minhas')
+  const disponivel = opcoes.some((item) => item.valor === opcao)
 
+  // Quando a área escolhida some das ações reconsultadas (por exemplo, depois de um 403), volta ao início.
   useEffect(() => {
-    if (!veCobrancas && opcao === 'gestao') definirOpcao('minhas')
-  }, [veCobrancas, opcao])
+    if (!disponivel) definirOpcao('minhas')
+  }, [disponivel])
 
-  const opcaoAtiva: Opcao = veCobrancas ? opcao : 'minhas'
-  const opcoes: { valor: Opcao; rotulo: string }[] = [
-    { valor: 'minhas', rotulo: TEXTOS.opcaoMinhasCobrancas },
-    ...(veCobrancas ? [{ valor: 'gestao' as const, rotulo: TEXTOS.opcaoCobrancas }] : []),
-  ]
+  const opcaoAtiva: Opcao = disponivel ? opcao : 'minhas'
 
   return (
     <Tela>
@@ -44,7 +68,7 @@ export default function Financeiro() {
         <Texto variante="titulo" accessibilityRole="header">
           {TEXTOS.financeiroTitulo}
         </Texto>
-        <View style={estilos.opcoes} accessibilityRole="tablist">
+        <View style={estilos.opcoes} accessibilityRole="tablist" testID="financeiro-opcoes">
           {opcoes.map((item) => {
             const escolhida = item.valor === opcaoAtiva
             return (
@@ -66,9 +90,15 @@ export default function Financeiro() {
           })}
         </View>
       </View>
-      {opcaoAtiva === 'minhas' ? <MinhasCobrancas /> : <CobrancasGestao />}
+      <Area opcao={opcaoAtiva} />
     </Tela>
   )
+}
+
+function Area({ opcao }: { opcao: Opcao }) {
+  if (opcao === 'gestao') return <CobrancasGestao />
+  if (opcao === 'minhas') return <MinhasCobrancas />
+  return null
 }
 
 function Falha({ erro, aoTentar }: { erro: unknown; aoTentar: () => void }) {
@@ -206,11 +236,14 @@ function CobrancasGestao() {
   )
 }
 
+const ALTURA_DA_OPCAO = 48
+
 const estilos = StyleSheet.create({
   topo: { paddingHorizontal: 24, paddingTop: 16, gap: 12 },
-  opcoes: { flexDirection: 'row', gap: 16 },
+  // As opções quebram de linha em 360 dp com a fonte do sistema aumentada, sem truncar (RF-171, RNF-21).
+  opcoes: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4 },
   opcao: {
-    minHeight: ALVO_MINIMO,
+    minHeight: ALTURA_DA_OPCAO,
     minWidth: ALVO_MINIMO,
     justifyContent: 'center',
     borderBottomWidth: 2,
