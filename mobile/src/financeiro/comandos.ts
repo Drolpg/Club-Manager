@@ -171,3 +171,37 @@ export function useComandoDaEntrada(id: string) {
     },
   })
 }
+
+export interface PedidoNovaEntrada {
+  corpo: Omit<Esquemas['NovaEntradaRequest'], 'comprovante'>
+  comprovante: ComprovanteEscolhido | null
+}
+
+// Com comprovante, vai multipart com a parte do arquivo; sem ele, JSON. A exigência de evidência em texto
+// ou comprovante é da API, que devolve o erro no campo (RF-071, RF-170).
+export function useRegistrarEntrada() {
+  const api = useApi()
+  const cliente = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ corpo, comprovante }: PedidoNovaEntrada) => {
+      if (!comprovante) {
+        return resultado(api.logada.POST('/api/v1/financeiro/entradas/', { body: corpo }))
+      }
+      return resultado(
+        api.logada.POST('/api/v1/financeiro/entradas/', {
+          body: corpo,
+          bodySerializer: () => {
+            const dados = new FormData()
+            for (const [campo, valor] of Object.entries(corpo)) dados.append(campo, valor)
+            // Parte compatível com o fetch do Expo SDK 58: name, type e bytes() do File.
+            dados.append('comprovante', parteDoComprovante(comprovante) as unknown as Blob)
+            return dados
+          },
+        }),
+      )
+    },
+    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
+    onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
+  })
+}

@@ -5,6 +5,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-nat
 import {
   usePodeCriarCobranca,
   usePodeCriarLote,
+  usePodeRegistrarEntrada,
   useVeCobrancas,
   useVeEntradas,
   useVeRecorrencias,
@@ -266,6 +267,7 @@ function ResumoDeEntradas({ resumo }: { resumo: ReturnType<typeof useResumoEntra
 
 function Entradas() {
   const conectado = useConectado()
+  const podeRegistrar = usePodeRegistrarEntrada()
   const [filtros, definirFiltros] = useState<FiltrosEntradas>(SEM_FILTROS_ENTRADAS)
   const lista = useEntradas(filtros)
   const resumo = useResumoEntradas(filtros)
@@ -273,6 +275,14 @@ function Entradas() {
   const itens = lista.data?.pages.flatMap((pagina) => pagina.itens) ?? []
   const cabecalho = (
     <View style={estilos.cabecalho}>
+      {podeRegistrar && (
+        <Botao
+          rotulo={TEXTOS.novaEntrada}
+          aoTocar={() => router.push('/entrada/nova')}
+          desabilitado={!conectado}
+          testID="entradas-nova"
+        />
+      )}
       <ResumoDeEntradas resumo={resumo} />
       <FiltrosDeEntradas filtros={filtros} aoMudar={trocarFiltros} />
       {lista.isFetchNextPageError && <Texto variante="erro">{mensagemDoErro(lista.error)}</Texto>}

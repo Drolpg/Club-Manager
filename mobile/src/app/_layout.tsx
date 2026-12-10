@@ -62,6 +62,7 @@ function Navegacao() {
         <Stack.Screen name="cobranca/lote" />
         {/* Detalhe de entrada sobre as abas: aberto da lista, da caixa ou do push. */}
         <Stack.Screen name="entrada/[id]" />
+        <Stack.Screen name="entrada/nova" />
       </Stack.Protected>
       <Stack.Protected guard={!dentro}>
         <Stack.Screen name="entrar" />
