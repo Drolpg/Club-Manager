@@ -773,7 +773,7 @@ def pessoas_para_escolha(ator_id: uuid.UUID, *, finalidade: FinalidadePessoa) ->
     ):
         return []
     ativos = acesso.usuarios_ativos()
-    if finalidade == FinalidadePessoa.DEVEDOR:
+    if finalidade in (FinalidadePessoa.DEVEDOR, FinalidadePessoa.SUSPENSAO):
         return [{"id": pessoa.id, "nome": pessoa.nome} for pessoa in ativos]
     ids_gestao = set(permissoes.usuarios_ativos_com_cargo())
     ids_admins = {adm.id for adm in acesso.admins_ativos()}

@@ -1,5 +1,6 @@
-// Comandos do módulo financeiro sobre cobranças (RNF-16): o app envia apenas o que foi preenchido,
-// incluindo envio multipart de comprovante (RF-170), e a API confere permissão, formato e transições.
+// Comandos do módulo financeiro sobre cobranças e entradas (RNF-16): o app envia apenas o que foi
+// preenchido, incluindo envio multipart de comprovante (RF-170), e a API confere permissão, formato e
+// transições.
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { resultado } from '@/api/cliente'
@@ -8,7 +9,7 @@ import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
 import { parteDoComprovante, type ComprovanteEscolhido } from '@/arquivos/comprovantes'
 
-import { aoRecusarAcessoFinanceiro, chaveDoDetalheCobranca } from './consultas'
+import { aoRecusarAcessoFinanceiro, chaveDoDetalheCobranca, chaveDoDetalheEntrada } from './consultas'
 
 type Esquemas = components['schemas']
 
@@ -133,6 +134,141 @@ export function useCriarLote() {
   return useMutation({
     mutationFn: (corpo: Esquemas['NovoLoteCobrancasRequest']) =>
       resultado(api.logada.POST('/api/v1/financeiro/cobrancas/lote/', { body: corpo })),
+    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
+    onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
+  })
+}
+
+export type PedidoDaEntrada =
+  | { acao: 'validar'; corpo: Esquemas['DecidirEntradaRequest'] }
+  | { acao: 'rejeitar'; corpo: Esquemas['DecidirEntradaRequest'] }
+  | { acao: 'estornar'; corpo: Esquemas['RegistrarEstornoRequest'] }
+
+// Validar e rejeitar enviam { motivo_id, texto }; o estorno envia { motivo_id, justificativa } (RF-083).
+export function useComandoDaEntrada(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+
+  return useMutation({
+    mutationFn: (pedido: PedidoDaEntrada): Promise<unknown> => {
+      const params = { path: { entrada_id: id } }
+      const raiz = '/api/v1/financeiro/entradas/{entrada_id}'
+      switch (pedido.acao) {
+        case 'validar':
+          return resultado(api.logada.POST(`${raiz}/validar/`, { params, body: pedido.corpo }))
+        case 'rejeitar':
+          return resultado(api.logada.POST(`${raiz}/rejeitar/`, { params, body: pedido.corpo }))
+        case 'estornar':
+          return resultado(api.logada.POST(`${raiz}/estornar/`, { params, body: pedido.corpo }))
+      }
+    },
+    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
+    onError: (erro) => {
+      aoRecusarAcessoFinanceiro(cliente, erro)
+      if (erro instanceof ErroDaApi && erro.status === 422) {
+        void cliente.invalidateQueries({ queryKey: chaveDoDetalheEntrada(id) })
+      }
+    },
+  })
+}
+
+export interface PedidoNovaEntrada {
+  corpo: Omit<Esquemas['NovaEntradaRequest'], 'comprovante'>
+  comprovante: ComprovanteEscolhido | null
+}
+
+// Com comprovante, vai multipart com a parte do arquivo; sem ele, JSON. A exigência de evidência em texto
+// ou comprovante é da API, que devolve o erro no campo (RF-071, RF-170).
+export function useRegistrarEntrada() {
+  const api = useApi()
+  const cliente = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ corpo, comprovante }: PedidoNovaEntrada) => {
+      if (!comprovante) {
+        return resultado(api.logada.POST('/api/v1/financeiro/entradas/', { body: corpo }))
+      }
+      return resultado(
+        api.logada.POST('/api/v1/financeiro/entradas/', {
+          body: corpo,
+          bodySerializer: () => {
+            const dados = new FormData()
+            for (const [campo, valor] of Object.entries(corpo)) dados.append(campo, valor)
+            // Parte compatível com o fetch do Expo SDK 58: name, type e bytes() do File.
+            dados.append('comprovante', parteDoComprovante(comprovante) as unknown as Blob)
+            return dados
+          },
+        }),
+      )
+    },
+    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
+    onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
+  })
+}
+
+export function useCriarRecorrencia() {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: (corpo: Esquemas['NovaRecorrenciaRequest']) =>
+      resultado(api.logada.POST('/api/v1/financeiro/recorrencias/', { body: corpo })),
+    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
+    onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
+  })
+}
+
+export function useEditarRecorrencia(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: (corpo: Esquemas['EditarRecorrenciaRequest']) =>
+      resultado(
+        api.logada.POST('/api/v1/financeiro/recorrencias/{recorrencia_id}/editar/', {
+          params: { path: { recorrencia_id: id } },
+          body: corpo,
+        }),
+      ),
+    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
+    onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
+  })
+}
+
+export function useDesativarRecorrencia(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      resultado(
+        api.logada.POST('/api/v1/financeiro/recorrencias/{recorrencia_id}/desativar/', {
+          params: { path: { recorrencia_id: id } },
+        }),
+      ),
+    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
+    onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
+  })
+}
+
+export function useCriarSuspensao() {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: (corpo: Esquemas['NovaSuspensaoRequest']) =>
+      resultado(api.logada.POST('/api/v1/financeiro/suspensoes/', { body: corpo })),
+    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
+    onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
+  })
+}
+
+export function useEncerrarSuspensao(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      resultado(
+        api.logada.POST('/api/v1/financeiro/suspensoes/{suspensao_id}/encerrar/', {
+          params: { path: { suspensao_id: id } },
+        }),
+      ),
     onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
     onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
   })

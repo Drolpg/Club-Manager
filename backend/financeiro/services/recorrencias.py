@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from acesso import public as acesso
 from auditoria import public as auditoria
-from financeiro.domain.autorizacao import PERM_COBRANCAS_CRIAR
+from financeiro.domain.autorizacao import PERM_COBRANCAS_CRIAR, acoes_recorrencia_disponiveis
 from financeiro.domain.competencia import Periodicidade
 from financeiro.erros import erro, erro_validacao
 from financeiro.models import CategoriaFinanceira, ChavePix, NaturezaCategoria, Recorrencia
@@ -59,6 +59,8 @@ def _chave_pix_ativa(chave_pix_id: uuid.UUID | None) -> ChavePix:
 def serializar_recorrencia(
     rec: Recorrencia,
     nomes: dict[uuid.UUID, str] | None = None,
+    *,
+    acoes: list[str] | None = None,
 ) -> dict[str, Any]:
     """Serializa uma recorrência para resposta HTTP sem expor o ORM."""
     if nomes is not None and rec.devedor_id in nomes:
@@ -84,7 +86,16 @@ def serializar_recorrencia(
         "ativa": rec.ativa,
         "a_partir_de": rec.a_partir_de,
         "criada_em": rec.criada_em,
+        "acoes": list(acoes) if acoes is not None else [],
     }
+
+
+def _serializar_para_ator(rec: Recorrencia, ator_id: uuid.UUID) -> dict[str, Any]:
+    admin, le_gestao, perms = autorizacao.contexto_ator(ator_id)
+    acoes = acoes_recorrencia_disponiveis(
+        ativa=rec.ativa, ator_admin=admin, ator_le_gestao=le_gestao, permissoes_ator=perms
+    )
+    return serializar_recorrencia(rec, acoes=acoes)
 
 
 def listar(
@@ -94,14 +105,23 @@ def listar(
     incluir_inativas: bool = False,
 ) -> list[dict[str, Any]]:
     """Lista recorrências para leitura da gestão."""
-    autorizacao.exigir_leitura_gestao(ator_id)
+    admin, le_gestao, perms = autorizacao.contexto_leitura_gestao(ator_id)
     qs = Recorrencia.objects.select_related("categoria", "chave_pix").all()
     if not incluir_inativas:
         qs = qs.filter(ativa=True)
     if devedor_id is not None:
         qs = qs.filter(devedor_id=devedor_id)
     cache: dict[uuid.UUID, str] = {}
-    return [serializar_recorrencia(rec, cache) for rec in qs]
+    return [
+        serializar_recorrencia(
+            rec,
+            cache,
+            acoes=acoes_recorrencia_disponiveis(
+                ativa=rec.ativa, ator_admin=admin, ator_le_gestao=le_gestao, permissoes_ator=perms
+            ),
+        )
+        for rec in qs
+    ]
 
 
 @transaction.atomic
@@ -153,7 +173,7 @@ def criar(
             "valor": str(rec.valor),
         },
     )
-    return serializar_recorrencia(rec)
+    return _serializar_para_ator(rec, ator_id)
 
 
 @transaction.atomic
@@ -197,7 +217,7 @@ def editar(
         item_id=rec.id,
         dados={"valor": str(rec.valor), "dia_vencimento": rec.dia_vencimento},
     )
-    return serializar_recorrencia(rec)
+    return _serializar_para_ator(rec, ator_id)
 
 
 @transaction.atomic
@@ -216,7 +236,7 @@ def desativar(ator_id: uuid.UUID, recorrencia_id: uuid.UUID) -> dict[str, Any]:
         item_tipo="recorrencia",
         item_id=rec.id,
     )
-    return serializar_recorrencia(rec)
+    return _serializar_para_ator(rec, ator_id)
 
 
 def historico(ator_id: uuid.UUID, recorrencia_id: uuid.UUID) -> list[auditoria.Registro]:

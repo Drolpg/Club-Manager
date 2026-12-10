@@ -60,6 +60,15 @@ function Navegacao() {
         <Stack.Screen name="cobranca/[id]" />
         <Stack.Screen name="cobranca/nova" />
         <Stack.Screen name="cobranca/lote" />
+        {/* Detalhe de entrada sobre as abas: aberto da lista, da caixa ou do push. */}
+        <Stack.Screen name="entrada/[id]" />
+        <Stack.Screen name="entrada/nova" />
+        {/* Recorrências não têm detalhe na API: criar, editar e histórico ficam sobre as abas. */}
+        <Stack.Screen name="recorrencia/nova" />
+        <Stack.Screen name="recorrencia/[id]/editar" />
+        <Stack.Screen name="recorrencia/[id]/historico" />
+        <Stack.Screen name="suspensao/nova" />
+        <Stack.Screen name="suspensao/[id]/historico" />
       </Stack.Protected>
       <Stack.Protected guard={!dentro}>
         <Stack.Screen name="entrar" />

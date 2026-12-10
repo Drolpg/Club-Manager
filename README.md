@@ -76,7 +76,9 @@ emulador, use uma imagem com Google Play, que traz o visualizador de PDF do Driv
 
 Todo usuário ativo tem a aba "Financeiro" com "Minhas cobranças" (Pix, envio de comprovante por foto, galeria
 ou arquivo PDF/imagem e pagamento em mão, recibo em PDF e questionamento); quem vê ou cria cobranças tem
-também "Cobranças" conforme `GET financeiro/acoes/`. A permissão de câmera é pedida só ao tocar em "Tirar
+também "Cobranças", "Entradas" (resumo validado, registro com foto ou arquivo, validar, rejeitar e estornar),
+"Recorrências" e "Suspensões" conforme `GET financeiro/acoes/`; as opções quebram de linha em telas estreitas.
+A permissão de câmera é pedida só ao tocar em "Tirar
 foto" (microfone desligado e armazenamento externo bloqueado), e as cópias temporárias ficam só no cache
 privado do app até o envio ou encerramento.
 

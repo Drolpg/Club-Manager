@@ -188,3 +188,8 @@ _TRANSICOES_SAIDA: dict[SituacaoSaida, frozenset[ComandoSaida]] = {
 def transicao_saida_permitida(situacao: SituacaoSaida, comando: ComandoSaida) -> bool:
     """Informa se a situação atual da saída aceita o comando (INV-SAI-07, INV-SAI-08)."""
     return comando in _TRANSICOES_SAIDA.get(situacao, frozenset())
+
+
+class SituacaoSuspensao(StrEnum):
+    VIGENTE = "VIGENTE"
+    ENCERRADA = "ENCERRADA"

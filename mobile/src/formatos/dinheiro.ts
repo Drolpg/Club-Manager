@@ -27,3 +27,15 @@ export function valorParaApi(digitado: string): string | null {
   if (!limpo) return null
   return limpo.replace(/\./g, '').replace(',', '.')
 }
+
+/**
+ * O valor da API como texto editável na escrita brasileira, sem passar por número: "1500.00" → "1500,00",
+ * "150" → "150,00", "150.5" → "150,50". O que não for número da API segue como veio.
+ */
+export function valorParaEdicao(textoDaApi: string): string {
+  const limpo = textoDaApi.trim()
+  const partes = NUMERO_DA_API.exec(limpo)
+  if (!partes) return limpo
+  const [, sinal, inteiro, decimais = ''] = partes
+  return `${sinal}${inteiro},${decimais.padEnd(2, '0')}`
+}

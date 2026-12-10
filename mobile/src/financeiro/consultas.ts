@@ -202,7 +202,10 @@ export function useChavesPix(habilitada = true) {
   })
 }
 
-export function usePessoasEscolha(finalidade: 'devedor' | 'recebedor', habilitada = true) {
+export function usePessoasEscolha(
+  finalidade: 'devedor' | 'recebedor' | 'suspensao',
+  habilitada = true,
+) {
   const api = useApi()
   return useQuery({
     queryKey: ['financeiro', 'pessoas', finalidade],
@@ -315,4 +318,262 @@ export async function baixarRecibo(
       }),
   )
   return { bytes, tipo }
+}
+
+// Entradas sem devedor e devoluções (RF-071, RF-164): lista, resumo, detalhe, histórico e comprovante.
+export type ItemDeEntrada = components['schemas']['Entrada']
+
+export const SITUACOES_DA_ENTRADA = ['EM_VALIDACAO', 'VALIDADA', 'REJEITADA', 'ESTORNADA'] as const
+
+export type SituacaoDaEntrada = (typeof SITUACOES_DA_ENTRADA)[number]
+
+export interface FiltrosEntradas {
+  situacao: SituacaoDaEntrada | null
+  categoriaId: string | null
+  de: string
+  ate: string
+}
+
+export const SEM_FILTROS_ENTRADAS: FiltrosEntradas = { situacao: null, categoriaId: null, de: '', ate: '' }
+
+function filtrosDeEntradasParaApi(filtros: FiltrosEntradas) {
+  return { ...filtros, de: dataOpcionalParaApi(filtros.de), ate: dataOpcionalParaApi(filtros.ate) }
+}
+
+export function useEntradas(filtros: FiltrosEntradas) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  const paraApi = filtrosDeEntradasParaApi(filtros)
+  return useInfiniteQuery({
+    queryKey: ['financeiro', 'entradas', paraApi],
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      daAreaFinanceira(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/financeiro/entradas/', {
+            params: {
+              query: {
+                limite: POR_PAGINA,
+                ...(pageParam ? { antes: pageParam } : {}),
+                ...(paraApi.situacao ? { situacao: paraApi.situacao } : {}),
+                ...(paraApi.categoriaId ? { categoria_id: paraApi.categoriaId } : {}),
+                ...(paraApi.de ? { de: paraApi.de } : {}),
+                ...(paraApi.ate ? { ate: paraApi.ate } : {}),
+              },
+            },
+          }),
+        ),
+      ),
+    getNextPageParam: (ultima) => (ultima.tem_mais ? (ultima.itens.at(-1)?.id ?? null) : null),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+// O resumo consolida só as entradas validadas, então a situação escolhida na lista não vai para ele.
+export function useResumoEntradas(filtros: FiltrosEntradas) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  const { categoriaId, de, ate } = filtrosDeEntradasParaApi(filtros)
+  return useQuery({
+    queryKey: ['financeiro', 'entradas-resumo', { categoriaId, de, ate }],
+    queryFn: () =>
+      daAreaFinanceira(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/financeiro/entradas/resumo/', {
+            params: {
+              query: {
+                ...(categoriaId ? { categoria_id: categoriaId } : {}),
+                ...(de ? { de } : {}),
+                ...(ate ? { ate } : {}),
+              },
+            },
+          }),
+        ),
+      ),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+export function useTrocarFiltrosEntradas(
+  atuais: FiltrosEntradas,
+  definir: (novos: FiltrosEntradas) => void,
+): (novos: FiltrosEntradas) => void {
+  const cliente = useQueryClient()
+  // Lista e resumo recomeçam a cada troca de filtro; só a consulta em tela fica até a nova chegar.
+  return (novos) => {
+    const { categoriaId, de, ate } = filtrosDeEntradasParaApi(atuais)
+    const listaAtual = JSON.stringify(['financeiro', 'entradas', filtrosDeEntradasParaApi(atuais)])
+    const resumoAtual = JSON.stringify(['financeiro', 'entradas-resumo', { categoriaId, de, ate }])
+    for (const [prefixo, atual] of [
+      ['entradas', listaAtual],
+      ['entradas-resumo', resumoAtual],
+    ] as const) {
+      cliente.removeQueries({
+        queryKey: ['financeiro', prefixo],
+        predicate: (consulta) => JSON.stringify(consulta.queryKey) !== atual,
+      })
+    }
+    definir(novos)
+  }
+}
+
+export const chaveDoDetalheEntrada = (id: string) => ['financeiro', 'entrada', id] as const
+
+export function useDetalheDaEntrada(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: chaveDoDetalheEntrada(id),
+    queryFn: () =>
+      daAreaFinanceira(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/financeiro/entradas/{entrada_id}/', {
+            params: { path: { entrada_id: id } },
+          }),
+        ),
+      ),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+export function useHistoricoDaEntrada(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: ['financeiro', 'entrada', id, 'historico'],
+    queryFn: () =>
+      daAreaFinanceira(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/financeiro/entradas/{entrada_id}/historico/', {
+            params: { path: { entrada_id: id } },
+          }),
+        ),
+      ),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+// Comprovante de uma entrada pela rota autenticada, devolvendo bytes e Content-Type (ADR-025).
+export async function baixarComprovanteDaEntrada(
+  api: ReturnType<typeof useApi>,
+  entradaId: string,
+): Promise<{ bytes: ArrayBuffer; tipo: string }> {
+  let tipo = ''
+  const bytes = await resultado(
+    api.logada
+      .GET('/api/v1/financeiro/entradas/{entrada_id}/comprovante/', {
+        params: { path: { entrada_id: entradaId } },
+        parseAs: 'arrayBuffer',
+      })
+      .then((resposta) => {
+        tipo = resposta.response.headers.get('Content-Type') ?? ''
+        return resposta
+      }),
+  )
+  return { bytes, tipo }
+}
+
+// Recorrências e suspensões (RF-050, RF-064): listas completas da API, sem paginação.
+export type ItemDeRecorrencia = components['schemas']['Recorrencia']
+export type ItemDeSuspensao = components['schemas']['Suspensao']
+
+// "todas" inclui as inativas (recorrências) ou as encerradas (suspensões); sem ele, só as em vigor.
+export interface FiltrosPorSituacaoEPessoa {
+  todas: boolean
+  pessoaId: string | null
+}
+
+export const SEM_FILTROS_POR_SITUACAO_E_PESSOA: FiltrosPorSituacaoEPessoa = { todas: false, pessoaId: null }
+
+export function useRecorrencias(filtros: FiltrosPorSituacaoEPessoa, habilitada = true) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: ['financeiro', 'recorrencias', filtros],
+    queryFn: () =>
+      daAreaFinanceira(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/financeiro/recorrencias/', {
+            params: {
+              query: {
+                ...(filtros.todas ? { todas: true } : {}),
+                ...(filtros.pessoaId ? { devedor_id: filtros.pessoaId } : {}),
+              },
+            },
+          }),
+        ),
+      ),
+    enabled: habilitada,
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+export function useHistoricoDaRecorrencia(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: ['financeiro', 'recorrencia', id, 'historico'],
+    queryFn: () =>
+      daAreaFinanceira(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/financeiro/recorrencias/{recorrencia_id}/historico/', {
+            params: { path: { recorrencia_id: id } },
+          }),
+        ),
+      ),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+/** As pessoas distintas de uma lista já carregada, por nome, sem consultar a lista geral (RNF-12). */
+export function pessoasDistintas(pessoas: PessoaEscolha[]): PessoaEscolha[] {
+  const porId = new Map(pessoas.map((pessoa) => [pessoa.id, pessoa]))
+  return [...porId.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+}
+
+export function useSuspensoes(filtros: FiltrosPorSituacaoEPessoa) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: ['financeiro', 'suspensoes', filtros],
+    queryFn: () =>
+      daAreaFinanceira(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/financeiro/suspensoes/', {
+            params: {
+              query: {
+                ...(filtros.todas ? { todas: true } : {}),
+                ...(filtros.pessoaId ? { diretor_id: filtros.pessoaId } : {}),
+              },
+            },
+          }),
+        ),
+      ),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+export function useHistoricoDaSuspensao(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: ['financeiro', 'suspensao', id, 'historico'],
+    queryFn: () =>
+      daAreaFinanceira(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/financeiro/suspensoes/{suspensao_id}/historico/', {
+            params: { path: { suspensao_id: id } },
+          }),
+        ),
+      ),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
 }

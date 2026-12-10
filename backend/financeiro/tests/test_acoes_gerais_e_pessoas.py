@@ -16,11 +16,21 @@ from rest_framework.test import APIClient
 from financeiro.domain.autorizacao import (
     ACAO_CRIAR_COBRANCA,
     ACAO_CRIAR_COBRANCAS_EM_LOTE,
+    ACAO_CRIAR_RECORRENCIA,
+    ACAO_CRIAR_SUSPENSAO,
+    ACAO_REGISTRAR_ENTRADA,
     ACAO_VER_COBRANCAS,
+    ACAO_VER_ENTRADAS,
+    ACAO_VER_RECORRENCIAS,
+    ACAO_VER_SUSPENSOES,
     PERM_COBRANCAS_CRIAR,
+    PERM_COBRANCAS_SUSPENDER,
+    PERM_ENTRADAS_REGISTRAR,
     PERM_PAGAMENTOS_VALIDAR,
     FinalidadePessoa,
     acoes_gerais_financeiro,
+    acoes_recorrencia_disponiveis,
+    acoes_suspensao_disponiveis,
     pode_escolher_pessoas,
 )
 from financeiro.models import Cobranca
@@ -43,8 +53,36 @@ ACOES = f"{BASE_FIN}acoes/"
 PESSOAS = f"{BASE_FIN}pessoas/"
 COBRANCAS = f"{BASE_FIN}cobrancas/"
 LOTE = f"{BASE_FIN}cobrancas/lote/"
+ENTRADAS = f"{BASE_FIN}entradas/"
+RECORRENCIAS = f"{BASE_FIN}recorrencias/"
+SUSPENSOES = f"{BASE_FIN}suspensoes/"
 
-TODAS_AS_ACOES = [ACAO_VER_COBRANCAS, ACAO_CRIAR_COBRANCA, ACAO_CRIAR_COBRANCAS_EM_LOTE]
+ACOES_LEITURA_GESTAO = [
+    ACAO_VER_COBRANCAS,
+    ACAO_VER_ENTRADAS,
+    ACAO_VER_RECORRENCIAS,
+    ACAO_VER_SUSPENSOES,
+]
+ACOES_CRIAR_COBRANCAS = [
+    ACAO_VER_COBRANCAS,
+    ACAO_CRIAR_COBRANCA,
+    ACAO_CRIAR_COBRANCAS_EM_LOTE,
+    ACAO_VER_ENTRADAS,
+    ACAO_VER_RECORRENCIAS,
+    ACAO_CRIAR_RECORRENCIA,
+    ACAO_VER_SUSPENSOES,
+]
+TODAS_AS_ACOES = [
+    ACAO_VER_COBRANCAS,
+    ACAO_CRIAR_COBRANCA,
+    ACAO_CRIAR_COBRANCAS_EM_LOTE,
+    ACAO_VER_ENTRADAS,
+    ACAO_REGISTRAR_ENTRADA,
+    ACAO_VER_RECORRENCIAS,
+    ACAO_CRIAR_RECORRENCIA,
+    ACAO_VER_SUSPENSOES,
+    ACAO_CRIAR_SUSPENSAO,
+]
 
 
 def _cliente_do_app(usuario: Usuario) -> APIClient:
@@ -88,16 +126,30 @@ def _inserts_auditoria(consultas: CaptureQueriesContext) -> list[str]:
 
 def test_acoes_gerais_financeiro_tabela_pura() -> None:
     perms_criar = frozenset({PERM_COBRANCAS_CRIAR})
+    perms_entrada = frozenset({PERM_ENTRADAS_REGISTRAR})
+    perms_suspender = frozenset({PERM_COBRANCAS_SUSPENDER})
+    perms_todas = perms_criar | perms_entrada | perms_suspender
     assert acoes_gerais_financeiro(
         ator_admin=True, ator_le_gestao=False, permissoes_ator=frozenset()
     ) == tuple(TODAS_AS_ACOES)
     assert acoes_gerais_financeiro(
-        ator_admin=False, ator_le_gestao=True, permissoes_ator=perms_criar
+        ator_admin=False, ator_le_gestao=True, permissoes_ator=perms_todas
     ) == tuple(TODAS_AS_ACOES)
-    assert acoes_gerais_financeiro(ator_admin=False, ator_le_gestao=True, permissoes_ator=frozenset()) == (
-        ACAO_VER_COBRANCAS,
+    assert acoes_gerais_financeiro(
+        ator_admin=False, ator_le_gestao=True, permissoes_ator=perms_criar
+    ) == tuple(ACOES_CRIAR_COBRANCAS)
+    assert acoes_gerais_financeiro(ator_admin=False, ator_le_gestao=True, permissoes_ator=perms_entrada) == (
+        *ACOES_LEITURA_GESTAO[:2],
+        ACAO_REGISTRAR_ENTRADA,
+        *ACOES_LEITURA_GESTAO[2:],
     )
-    assert acoes_gerais_financeiro(ator_admin=False, ator_le_gestao=False, permissoes_ator=perms_criar) == ()
+    assert acoes_gerais_financeiro(
+        ator_admin=False, ator_le_gestao=True, permissoes_ator=perms_suspender
+    ) == (*ACOES_LEITURA_GESTAO, ACAO_CRIAR_SUSPENSAO)
+    assert acoes_gerais_financeiro(
+        ator_admin=False, ator_le_gestao=True, permissoes_ator=frozenset()
+    ) == tuple(ACOES_LEITURA_GESTAO)
+    assert acoes_gerais_financeiro(ator_admin=False, ator_le_gestao=False, permissoes_ator=perms_todas) == ()
 
 
 def test_pode_escolher_pessoas_tabela_pura() -> None:
@@ -144,6 +196,90 @@ def test_pode_escolher_pessoas_tabela_pura() -> None:
         permissoes_ator=perms_criar,
         tem_cobranca_propria_pagavel=False,
     )
+    perms_suspender = frozenset({PERM_COBRANCAS_SUSPENDER})
+    assert pode_escolher_pessoas(
+        FinalidadePessoa.SUSPENSAO,
+        ator_admin=True,
+        ator_le_gestao=False,
+        permissoes_ator=frozenset(),
+        tem_cobranca_propria_pagavel=False,
+    )
+    assert pode_escolher_pessoas(
+        FinalidadePessoa.SUSPENSAO,
+        ator_admin=False,
+        ator_le_gestao=True,
+        permissoes_ator=perms_suspender,
+        tem_cobranca_propria_pagavel=False,
+    )
+    assert not pode_escolher_pessoas(
+        FinalidadePessoa.SUSPENSAO,
+        ator_admin=False,
+        ator_le_gestao=True,
+        permissoes_ator=perms_criar,
+        tem_cobranca_propria_pagavel=True,
+    )
+    assert not pode_escolher_pessoas(
+        FinalidadePessoa.SUSPENSAO,
+        ator_admin=False,
+        ator_le_gestao=False,
+        permissoes_ator=perms_suspender,
+        tem_cobranca_propria_pagavel=True,
+    )
+
+
+def test_acoes_recorrencia_e_suspensao_tabela_pura() -> None:
+    perms_criar = frozenset({PERM_COBRANCAS_CRIAR})
+    perms_suspender = frozenset({PERM_COBRANCAS_SUSPENDER})
+
+    assert acoes_recorrencia_disponiveis(
+        ativa=True, ator_admin=True, ator_le_gestao=False, permissoes_ator=frozenset()
+    ) == ["editar", "desativar"]
+    assert acoes_recorrencia_disponiveis(
+        ativa=True, ator_admin=False, ator_le_gestao=True, permissoes_ator=perms_criar
+    ) == ["editar", "desativar"]
+    assert (
+        acoes_recorrencia_disponiveis(
+            ativa=True, ator_admin=False, ator_le_gestao=True, permissoes_ator=frozenset()
+        )
+        == []
+    )
+    assert (
+        acoes_recorrencia_disponiveis(
+            ativa=True, ator_admin=False, ator_le_gestao=False, permissoes_ator=perms_criar
+        )
+        == []
+    )
+    assert (
+        acoes_recorrencia_disponiveis(
+            ativa=False, ator_admin=True, ator_le_gestao=True, permissoes_ator=perms_criar
+        )
+        == []
+    )
+
+    assert acoes_suspensao_disponiveis(
+        situacao="VIGENTE", ator_admin=True, ator_le_gestao=False, permissoes_ator=frozenset()
+    ) == ["encerrar"]
+    assert acoes_suspensao_disponiveis(
+        situacao="VIGENTE", ator_admin=False, ator_le_gestao=True, permissoes_ator=perms_suspender
+    ) == ["encerrar"]
+    assert (
+        acoes_suspensao_disponiveis(
+            situacao="VIGENTE", ator_admin=False, ator_le_gestao=True, permissoes_ator=frozenset()
+        )
+        == []
+    )
+    assert (
+        acoes_suspensao_disponiveis(
+            situacao="VIGENTE", ator_admin=False, ator_le_gestao=False, permissoes_ator=perms_suspender
+        )
+        == []
+    )
+    assert (
+        acoes_suspensao_disponiveis(
+            situacao="ENCERRADA", ator_admin=True, ator_le_gestao=True, permissoes_ator=perms_suspender
+        )
+        == []
+    )
 
 
 # --- GET /api/v1/financeiro/acoes/ ---
@@ -158,9 +294,18 @@ def test_acoes_gerais_por_perfil_e_perda_de_cargo() -> None:
     sem_cargo = novo_diretor("sem")
 
     assert _acoes(client(admin)) == {"acoes": TODAS_AS_ACOES}
-    assert _acoes(client(emissor)) == {"acoes": TODAS_AS_ACOES}
-    assert _acoes(client(gestor)) == {"acoes": [ACAO_VER_COBRANCAS]}
+    assert _acoes(client(emissor)) == {"acoes": ACOES_CRIAR_COBRANCAS}
+    assert _acoes(client(gestor)) == {"acoes": ACOES_LEITURA_GESTAO}
     assert _acoes(client(sem_cargo)) == {"acoes": []}
+
+    completo = novo_diretor("com")
+    conceder_permissoes(
+        completo,
+        PERM_COBRANCAS_CRIAR,
+        PERM_ENTRADAS_REGISTRAR,
+        PERM_COBRANCAS_SUSPENDER,
+    )
+    assert _acoes(client(completo)) == {"acoes": TODAS_AS_ACOES}
 
     retirada = client(admin).put(
         f"/api/v1/permissoes/usuarios/{emissor.id}/classificacao/",
@@ -182,8 +327,8 @@ def test_acoes_gerais_sem_autenticacao_e_pelo_token_do_app() -> None:
     dar_cargo(gestor)
     sem_cargo = novo_diretor("set")
 
-    assert _acoes(_cliente_do_app(emissor)) == {"acoes": TODAS_AS_ACOES}
-    assert _acoes(_cliente_do_app(gestor)) == {"acoes": [ACAO_VER_COBRANCAS]}
+    assert _acoes(_cliente_do_app(emissor)) == {"acoes": ACOES_CRIAR_COBRANCAS}
+    assert _acoes(_cliente_do_app(gestor)) == {"acoes": ACOES_LEITURA_GESTAO}
     assert _acoes(_cliente_do_app(sem_cargo)) == {"acoes": []}
 
 
@@ -207,6 +352,36 @@ def test_paridade_acoes_gerais_com_rotas_de_cobrancas() -> None:
 
         resp_lote = cli.post(LOTE, {}, format="json")
         assert resp_lote.status_code == (400 if ACAO_CRIAR_COBRANCAS_EM_LOTE in acoes else 403)
+
+
+def test_paridade_acoes_gerais_com_entradas_recorrencias_e_suspensoes() -> None:
+    admin = novo_diretor("eradm", admin=True)
+    registrador = novo_diretor("erreg")
+    conceder_permissoes(registrador, PERM_ENTRADAS_REGISTRAR)
+    criador = novo_diretor("ercri")
+    conceder_permissoes(criador, PERM_COBRANCAS_CRIAR)
+    suspensor = novo_diretor("ersus")
+    conceder_permissoes(suspensor, PERM_COBRANCAS_SUSPENDER)
+    gestor = novo_diretor("erges")
+    dar_cargo(gestor)
+    sem_cargo = novo_diretor("ersem")
+
+    for usuario in (admin, registrador, criador, suspensor, gestor, sem_cargo):
+        cli = client(usuario)
+        acoes = set(_acoes(cli)["acoes"])
+
+        assert cli.get(ENTRADAS).status_code == (200 if ACAO_VER_ENTRADAS in acoes else 403)
+        assert cli.post(ENTRADAS, {}, format="json").status_code == (
+            400 if ACAO_REGISTRAR_ENTRADA in acoes else 403
+        )
+        assert cli.get(RECORRENCIAS).status_code == (200 if ACAO_VER_RECORRENCIAS in acoes else 403)
+        assert cli.post(RECORRENCIAS, {}, format="json").status_code == (
+            400 if ACAO_CRIAR_RECORRENCIA in acoes else 403
+        )
+        assert cli.get(SUSPENSOES).status_code == (200 if ACAO_VER_SUSPENSOES in acoes else 403)
+        assert cli.post(SUSPENSOES, {}, format="json").status_code == (
+            400 if ACAO_CRIAR_SUSPENSAO in acoes else 403
+        )
 
 
 # --- GET /api/v1/financeiro/pessoas/ ---
@@ -235,6 +410,34 @@ def test_pessoas_finalidade_devedor_escopo_e_campos() -> None:
 
     assert _pessoas(client(gestor), "devedor") == []
     assert _pessoas(client(sem_cargo), "devedor") == []
+
+
+def test_pessoas_finalidade_suspensao_escopo_e_campos() -> None:
+    admin = novo_diretor("sadm", admin=True)
+    suspensor = novo_diretor("ssus")
+    conceder_permissoes(suspensor, PERM_COBRANCAS_SUSPENDER)
+    criador = novo_diretor("scri")
+    conceder_permissoes(criador, PERM_COBRANCAS_CRIAR)
+    gestor = novo_diretor("sges")
+    dar_cargo(gestor)
+    sem_cargo = novo_diretor("ssem")
+    inativo = novo_diretor("sina", situacao=Situacao.INATIVO)
+    pendente = novo_diretor("spen", situacao=Situacao.AGUARDANDO_VERIFICACAO)
+
+    esperados_ids = {str(admin.id), str(suspensor.id), str(criador.id), str(gestor.id), str(sem_cargo.id)}
+    excluidos_ids = {str(inativo.id), str(pendente.id)}
+
+    for quem in (admin, suspensor):
+        itens = _pessoas(client(quem), "suspensao")
+        assert [item["nome"] for item in itens] == sorted(item["nome"] for item in itens)
+        assert all(set(item.keys()) == {"id", "nome"} for item in itens)
+        ids = {item["id"] for item in itens}
+        assert esperados_ids <= ids
+        assert ids.isdisjoint(excluidos_ids)
+
+    assert _pessoas(client(criador), "suspensao") == []
+    assert _pessoas(client(gestor), "suspensao") == []
+    assert _pessoas(client(sem_cargo), "suspensao") == []
 
 
 def test_pessoas_finalidade_recebedor_escopo_e_situacoes() -> None:
@@ -345,6 +548,88 @@ def test_acoes_e_pessoas_nao_registram_auditoria() -> None:
     with CaptureQueriesContext(connection) as consultas:
         assert cli_admin.get(ACOES).status_code == 200
         assert cli_admin.get(PESSOAS, {"finalidade": "devedor"}).status_code == 200
+        assert cli_admin.get(PESSOAS, {"finalidade": "suspensao"}).status_code == 200
         assert client(devedor).get(PESSOAS, {"finalidade": "recebedor"}).status_code == 200
 
     assert _inserts_auditoria(consultas) == []
+
+
+def test_acoes_recorrencia_e_suspensao_na_api_e_paridade() -> None:
+    admin = novo_diretor("rsadm", admin=True)
+    cli_admin = client(admin)
+    criador = novo_diretor("rscri")
+    conceder_permissoes(criador, PERM_COBRANCAS_CRIAR)
+    suspensor = novo_diretor("rssus")
+    conceder_permissoes(suspensor, PERM_COBRANCAS_SUSPENDER)
+    gestor = novo_diretor("rsges")
+    dar_cargo(gestor)
+    alvo = novo_diretor("rsalv")
+
+    cat_id = garantir_categoria(cli_admin)
+    garantir_chave_pix(cli_admin)
+
+    resp_rec = cli_admin.post(
+        RECORRENCIAS,
+        {
+            "devedor_id": str(alvo.id),
+            "categoria_id": cat_id,
+            "descricao": "Mensalidade teste",
+            "valor": "100.00",
+            "periodicidade": "MENSAL",
+            "dia_vencimento": 10,
+        },
+        format="json",
+    )
+    assert resp_rec.status_code == 201, resp_rec.content
+    rec = resp_rec.json()
+    assert rec["acoes"] == ["editar", "desativar"]
+
+    resp_sus = cli_admin.post(
+        SUSPENSOES,
+        {
+            "diretor_id": str(alvo.id),
+            "recorrencia_id": rec["id"],
+            "inicio": hoje_local().isoformat(),
+            "justificativa": "Suspensao de teste",
+        },
+        format="json",
+    )
+    assert resp_sus.status_code == 201, resp_sus.content
+    sus = resp_sus.json()
+    assert sus["acoes"] == ["encerrar"]
+
+    for usuario, esp_rec, esp_sus in (
+        (admin, ["editar", "desativar"], ["encerrar"]),
+        (criador, ["editar", "desativar"], []),
+        (suspensor, [], ["encerrar"]),
+        (gestor, [], []),
+    ):
+        cli = client(usuario)
+        recs = cli.get(RECORRENCIAS).json()
+        item_rec = next(item for item in recs if item["id"] == rec["id"])
+        assert item_rec["acoes"] == esp_rec
+
+        suss = cli.get(SUSPENSOES).json()
+        item_sus = next(item for item in suss if item["id"] == sus["id"])
+        assert item_sus["acoes"] == esp_sus
+
+    resp_desativar_negado = client(gestor).post(f"{RECORRENCIAS}{rec['id']}/desativar/")
+    assert resp_desativar_negado.status_code == 403
+    resp_encerrar_negado = client(criador).post(f"{SUSPENSOES}{sus['id']}/encerrar/")
+    assert resp_encerrar_negado.status_code == 403
+
+    resp_desativar = client(criador).post(f"{RECORRENCIAS}{rec['id']}/desativar/")
+    assert resp_desativar.status_code == 200, resp_desativar.content
+    assert resp_desativar.json()["acoes"] == []
+
+    recs_todas = client(criador).get(RECORRENCIAS, {"todas": "true"}).json()
+    rec_inativa = next(item for item in recs_todas if item["id"] == rec["id"])
+    assert rec_inativa["acoes"] == []
+
+    resp_encerrar = client(suspensor).post(f"{SUSPENSOES}{sus['id']}/encerrar/")
+    assert resp_encerrar.status_code == 200, resp_encerrar.content
+    assert resp_encerrar.json()["acoes"] == []
+
+    suss_todas = client(suspensor).get(SUSPENSOES, {"todas": "true"}).json()
+    sus_encerrada = next(item for item in suss_todas if item["id"] == sus["id"])
+    assert sus_encerrada["acoes"] == []

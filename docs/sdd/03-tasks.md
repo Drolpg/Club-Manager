@@ -286,6 +286,10 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
     (`GET financeiro/pessoas/`), aba Financeiro ("Minhas cobranças" e "Cobranças"), detalhe com QR Code Pix
     local e cópia sensível, envio multipart de foto/galeria/arquivo e em mão, decisões da gestão com motivos,
     cobrança avulsa e lote, recibo/comprovante no cache privado e cobrança aberta pela notificação
+  - [x] Entradas, recorrências e suspensões no app: ações gerais ampliadas, pessoas para suspensão e
+    `acoes` nos itens (ADR-026), aba Financeiro com cinco opções, entradas com resumo, detalhe, decisões,
+    estorno e registro com foto/galeria/arquivo, entrada aberta pela notificação, recorrências (criar,
+    editar, desativar, histórico) e suspensões (criar, encerrar, histórico)
 - [ ] A6: saídas, prestação de contas e lançamentos
 - [ ] A7: eventos e calendário; feed, documentos e atas
 - [ ] A8: dashboards, perfil e relatórios

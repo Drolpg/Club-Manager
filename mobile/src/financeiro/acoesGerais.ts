@@ -10,6 +10,12 @@ export const CHAVE_DAS_ACOES_DO_FINANCEIRO = ['financeiro', 'acoes-gerais'] as c
 const VER_COBRANCAS = 'ver_cobrancas'
 const CRIAR_COBRANCA = 'criar_cobranca'
 const CRIAR_COBRANCAS_EM_LOTE = 'criar_cobrancas_em_lote'
+const VER_ENTRADAS = 'ver_entradas'
+const REGISTRAR_ENTRADA = 'registrar_entrada'
+const VER_RECORRENCIAS = 'ver_recorrencias'
+const CRIAR_RECORRENCIA = 'criar_recorrencia'
+const VER_SUSPENSOES = 'ver_suspensoes'
+const CRIAR_SUSPENSAO = 'criar_suspensao'
 
 // Consultada ao entrar na área logada, na volta ao primeiro plano e na volta da rede.
 export function useAcoesGeraisFinanceiro() {
@@ -24,17 +30,51 @@ export function useAcoesGeraisFinanceiro() {
   })
 }
 
+function useTemAcao(acao: string): boolean {
+  return useAcoesGeraisFinanceiro().data?.acoes.includes(acao) ?? false
+}
+
 /** Se a API diz que o usuário vê a lista de gestão de cobranças. Sem resposta, não vê. */
 export function useVeCobrancas(): boolean {
-  return useAcoesGeraisFinanceiro().data?.acoes.includes(VER_COBRANCAS) ?? false
+  return useTemAcao(VER_COBRANCAS)
 }
 
 /** Se a API diz que o usuário pode criar cobrança avulsa. */
 export function usePodeCriarCobranca(): boolean {
-  return useAcoesGeraisFinanceiro().data?.acoes.includes(CRIAR_COBRANCA) ?? false
+  return useTemAcao(CRIAR_COBRANCA)
 }
 
 /** Se a API diz que o usuário pode criar cobranças em lote. */
 export function usePodeCriarLote(): boolean {
-  return useAcoesGeraisFinanceiro().data?.acoes.includes(CRIAR_COBRANCAS_EM_LOTE) ?? false
+  return useTemAcao(CRIAR_COBRANCAS_EM_LOTE)
+}
+
+/** Se a API diz que o usuário vê as entradas sem devedor. */
+export function useVeEntradas(): boolean {
+  return useTemAcao(VER_ENTRADAS)
+}
+
+/** Se a API diz que o usuário pode registrar entrada sem devedor. */
+export function usePodeRegistrarEntrada(): boolean {
+  return useTemAcao(REGISTRAR_ENTRADA)
+}
+
+/** Se a API diz que o usuário vê as recorrências. */
+export function useVeRecorrencias(): boolean {
+  return useTemAcao(VER_RECORRENCIAS)
+}
+
+/** Se a API diz que o usuário pode criar recorrência. */
+export function usePodeCriarRecorrencia(): boolean {
+  return useTemAcao(CRIAR_RECORRENCIA)
+}
+
+/** Se a API diz que o usuário vê as suspensões. */
+export function useVeSuspensoes(): boolean {
+  return useTemAcao(VER_SUSPENSOES)
+}
+
+/** Se a API diz que o usuário pode criar suspensão. */
+export function usePodeCriarSuspensao(): boolean {
+  return useTemAcao(CRIAR_SUSPENSAO)
 }

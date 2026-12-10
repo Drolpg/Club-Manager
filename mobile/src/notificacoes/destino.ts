@@ -5,6 +5,7 @@ import type { Href } from 'expo-router'
 export const DESTINOS: Partial<Record<string, (itemId: string) => Href>> = {
   solicitacao: (id) => ({ pathname: '/solicitacao/[id]', params: { id } }),
   cobranca: (id) => ({ pathname: '/cobranca/[id]', params: { id } }),
+  entrada: (id) => ({ pathname: '/entrada/[id]', params: { id } }),
 }
 
 export function destinoDoItem(itemTipo: string, itemId: string): Href | null {

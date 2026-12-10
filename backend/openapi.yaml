@@ -9442,11 +9442,13 @@ paths:
           enum:
           - devedor
           - recebedor
+          - suspensao
           type: string
           minLength: 1
         description: |-
           * `devedor` - devedor
           * `recebedor` - recebedor
+          * `suspensao` - suspensao
         required: true
       tags:
       - financeiro
@@ -17504,8 +17506,13 @@ components:
         criada_em:
           type: string
           format: date-time
+        acoes:
+          type: array
+          items:
+            type: string
       required:
       - a_partir_de
+      - acoes
       - antecedencia_dias
       - ativa
       - categoria_id
@@ -18295,7 +18302,12 @@ components:
           - string
           - 'null'
           format: date-time
+        acoes:
+          type: array
+          items:
+            type: string
       required:
+      - acoes
       - criada_em
       - diretor
       - encerrada_em

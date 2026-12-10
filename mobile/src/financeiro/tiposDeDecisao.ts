@@ -10,3 +10,10 @@ export const TIPOS_DE_DECISAO_DA_COBRANCA = {
   manter_divida: 'financeiro.divida_decidir',
   estornar: 'financeiro.estornar',
 } as const
+
+// Validar e rejeitar entrada sem devedor têm tipos próprios; o estorno usa o mesmo tipo das cobranças.
+export const TIPOS_DE_DECISAO_DA_ENTRADA = {
+  validar: 'financeiro.entrada_validar',
+  rejeitar: 'financeiro.entrada_rejeitar',
+  estornar: 'financeiro.estornar',
+} as const
