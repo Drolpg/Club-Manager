@@ -35,7 +35,7 @@ const CONFIRMADA = 'Conta Google confirmada. Complete os dados abaixo.'
 const CONTA_JA_EXISTE = 'Já existe uma conta com este e-mail. Entre por ela.'
 const GOOGLE_INVALIDO = 'Não foi possível confirmar a sua conta Google.'
 const ESCOLHA = { tipo: 'credencial', credencial: 'credencial-do-google', nome: 'Carla' }
-const NOVO = { ...USUARIO_A, nome: 'Carla Convidada', nome_de_usuario: 'carla', email: 'carla@gmail.com' }
+const NOVO = { ...USUARIO_A, nome: 'Carla Convidada', nome_de_usuario: 'carla', email: 'carla@example.org' }
 
 function rotas(extra: Record<string, Responder> = {}) {
   return {
