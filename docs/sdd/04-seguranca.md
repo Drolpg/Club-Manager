@@ -587,6 +587,26 @@ A LGPD não ganha dado pessoal novo persistido; a rota de pessoas para escolha e
 escopo estrito por finalidade, e comprovantes em envio ficam somente no cache privado temporário até o envio
 ou encerramento.
 
+### A5: entradas, recorrências e suspensões no app
+
+Elementos novos: na API, a ampliação aditiva de `GET financeiro/acoes/` (ver e registrar entradas, ver e criar
+recorrências, ver e criar suspensões), a finalidade `suspensao` em `GET financeiro/pessoas/` e o campo `acoes`
+nos itens de recorrência e suspensão, calculados por funções puras do domínio sem consultas repetidas por item
+(ADR-026); no app, a aba "Financeiro" com até cinco opções, entradas sem devedor (resumo pronto da API, lista,
+detalhe, validar, rejeitar, estornar e registro com foto, galeria ou arquivo), entrada aberta pela notificação e
+pelo push (RF-160), recorrências (criar, editar, desativar e histórico) e suspensões (criar, encerrar e
+histórico). Nenhuma dependência nova nem mudança no manifesto do Android.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Ampliação do escopo da lista de pessoas com a finalidade de suspensão | Só quem pode criar suspensão (admin ou gestão com `cobrancas.suspender`) recebe os usuários ativos, com apenas `id` e `nome` e ordem por nome; os demais recebem lista vazia; sem auditoria (RNF-12) | Implementada (A5) | `financeiro/tests/test_acoes_gerais_e_pessoas.py` |
+| Botões de recorrência e suspensão decididos no app | `acoes` de cada item vêm das mesmas funções puras de autorização dos comandos, calculadas uma vez por listagem; o app só mostra o que vem no item e as ações gerais; `403` reconsulta as ações gerais e tira a área sem acesso (ADR-026, RNF-16) | Implementada (A5) | `financeiro/tests/test_acoes_gerais_e_pessoas.py`, `src/telas/navegacaoFinanceiro.test.tsx`, `src/telas/recorrenciasLista.test.tsx`, `src/telas/suspensoesLista.test.tsx` |
+| Uso indevido de códigos `modulo.acao` no app | Os tipos de decisão de validar e rejeitar entrada entram na lista fechada de `src/financeiro/tiposDeDecisao.ts`, agora com 8 literais, vigiada por teste próprio; nenhum outro arquivo do app tem código de permissão ou cargo (RN-011) | Implementada (A5) | `src/financeiro/tiposDeDecisao.test.js`, `src/telas/codigo.test.js` |
+| Comprovante de entrada deixado no aparelho | Reaproveita `cache/envios/` e `cache/anexos/` com nome opaco, apagados depois do envio, ao trocar, remover ou sair da tela, ao sair da sessão, em qualquer `401` e na abertura seguinte; nada vai para a galeria nem para log (RF-170, RNF-17, ADR-025) | Implementada (A5); conferida no emulador | `src/telas/novaEntrada.test.tsx`, `src/telas/segurancaDasEntradas.test.tsx` |
+| Resposta da API guardada em cache de disco | Todo pedido das telas novas leva `Cache-Control: no-store` e o token, como o cliente já fazia (ADR-025) | Implementada (A5) | `src/telas/segurancaDasEntradas.test.tsx` |
+| Injeção em textos da API ou erro de ponto flutuante em dinheiro | Origem, evidência, justificativa e nomes como texto; resumo de entradas pronto da API; valores convertidos por texto, inclusive o pré-preenchimento da edição de recorrência (RNF-16) | Implementada (A5) | `src/telas/segurancaDasEntradas.test.tsx`, `src/formatos/valorParaEdicao.test.ts` |
+| Comprovante de entrada copiado pelo visualizador do sistema | Mesmo `abrirAnexo` das cobranças; risco já aceito pelo dono em 2026-12-09 | Risco aceito pelo dono; revisão no A10 | Seção 1, ações |
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |
@@ -618,6 +638,7 @@ ou encerramento.
 | Hash da senha, identificador do Google | Autenticação | M2 |
 | Registros de auditoria (quem fez o quê) | Rastreabilidade das decisões do clube | M2 em diante |
 | Cobranças, pagamentos e comprovantes do diretor | Controle financeiro do clube (download restrito e sigilo contra terceiros); no app, a lista de pessoas para escolha por finalidade expõe só `id` e `nome`, sem dados de contato, e a foto/arquivo de comprovante fica só no cache privado temporário até o envio ou encerramento | M6, M7, A5 |
+| Entradas sem devedor, recorrências e suspensões | Controle financeiro do clube; no app, a lista de pessoas para suspensão expõe só `id` e `nome` a quem pode suspender, o filtro "Pessoa" usa só os nomes da lista já carregada e os rótulos próprios do app não usam "diretor"; o comprovante de entrada fica só no cache privado temporário | M6, M7, A5 |
 | Comunicados, reações, comentários e documentos (texto livre e arquivos) | Comunicação entre os diretores e acervo do clube; tudo visível a todos os diretores com cargo, com aviso de dado pessoal na tela de envio de documento; nada é apagado | M9 |
 | Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; entra na anonimização a pedido do M12 | A1 |
 | Token de push, plataforma, datas e motivo da desativação do aparelho de push; situação e motivo de cada envio de push; a preferência de push | Entregar o aviso no celular certo e provar que ele foi tentado. O token fica só enquanto o aparelho está ativo e é apagado ao desativar; ninguém o vê na tela. O Google recebe o token e um texto fixo, sem dado pessoal | A3 |
@@ -2185,3 +2206,76 @@ adb shell run-as app.clubmanager ls -la cache/envios cache/anexos
 | Verificação e auditoria de pacotes | `uv run poe verify` em `backend/`; `npm run verify`, `EXPO_OFFLINE=1 npx expo install --check` e `npm audit --audit-level=high` (saída 0; 22 moderadas, as do A2) em `mobile/` |
 | Testes de segurança e acessibilidade | `financeiro/tests/test_acoes_gerais_e_pessoas.py`; `src/telas/segurancaDasCobrancas.test.tsx`, `src/telas/acessibilidadeDasCobrancas.test.tsx`, `src/telas/codigo.test.js`, `src/financeiro/tiposDeDecisao.test.js` |
 | Catálogo | `src/financeiro/textos.test.ts` |
+
+## 22. Relatório de vulnerabilidades — A5 (entradas, recorrências e suspensões no app)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Feature `mobile/entradas-recorrencias-e-suspensoes`: ampliação aditiva de `GET financeiro/acoes/`, finalidade `suspensao` em `GET financeiro/pessoas/` e `acoes` nos itens de recorrência e suspensão; no app, aba "Financeiro" com até cinco opções, entradas sem devedor (resumo, lista, detalhe, decisões, estorno e registro com foto, galeria ou arquivo), destino `entrada` na caixa e no push, recorrências e suspensões |
+| Data da execução | 2026-12-10 |
+| Responsável | o dono do projeto |
+| Ferramentas | SCA: `npm audit --audit-level=high`, `EXPO_OFFLINE=1 npx expo install --check`; no backend, os scans do `uv run poe verify`. SAST: `oxlint --deny-warnings` (com `no-console`), `tsc --noEmit` estrito, Ruff, mypy estrito e `lint-imports`. Testes de segurança e acessibilidade e conferência `adb run-as` no emulador |
+| Especificação | ADR-004, ADR-022, ADR-025, ADR-026; RF-050, RF-064, RF-071, RF-072, RF-083, RF-160, RF-164, RF-170, RF-171, RN-011, RNF-12, RNF-16, RNF-17, RNF-18, RNF-21; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | Comprovante de entrada copiado pelo visualizador do sistema (o mesmo risco já aceito pelo dono em 2026-12-09; revisão no A10) |
+
+### 1. Contexto e escopo
+
+O app passa a cobrir as três áreas restantes do financeiro do marco A5: entradas sem devedor, recorrências e
+suspensões. No servidor, as mudanças são aditivas e só de leitura (`acoes/`, `pessoas/?finalidade=suspensao` e o
+campo `acoes` nos itens), sem migração e sem afrouxar nenhuma regra de escrita. No app, nenhuma dependência
+nova nem mudança no manifesto do Android: o comprovante de entrada reaproveita os módulos de câmera, galeria,
+arquivo e cache privado das cobranças.
+
+### 2. Frentes
+
+| Frente | Ferramenta | O que cobre | Mapeamento OWASP |
+| --- | --- | --- | --- |
+| SCA | `npm audit --audit-level=high`; `EXPO_OFFLINE=1 npx expo install --check` | Nenhum pacote novo; versões do Expo SDK 58 conferidas | A06 |
+| SAST | `oxlint --deny-warnings`, `tsc --noEmit`; Ruff, mypy estrito e `lint-imports` no backend | Padrões inseguros, ausência de logs, tipagem pelo contrato, fronteiras entre módulos (o domínio continua sem Django) e dinheiro só como texto | A03, A05, A09 |
+| Testes de segurança | Suítes do backend e do app | Paridade de `acoes` com os comandos reais, escopo de `pessoas/?finalidade=suspensao` (só `id` e `nome`, lista vazia fora do escopo, sem auditoria), lista fechada de 8 tipos de decisão, limpeza de `cache/envios/` e `cache/anexos/`, `Authorization` e `no-store` nos pedidos, marcação como texto, ausência de logs e de "diretor" nos rótulos próprios | A01, A02, A03, A04 |
+| Conferência no emulador | `adb shell run-as app.clubmanager` | Registro de entrada com foto da câmera virtual e pastas do cache privado inexistentes depois do envio, ao sair da tela e ao sair da sessão; recorrência e suspensão criadas, alteradas e encerradas pela API real | A02, A04 |
+| DAST | Não se aplica | As rotas ampliadas são só de leitura e cobertas por testes de integração com banco real | — |
+
+### 3. Como reproduzir
+
+```text
+# em backend/
+uv run poe verify
+
+# em mobile/
+EXPO_OFFLINE=1 npx expo install --check
+npm audit --audit-level=high
+npm run verify
+
+# no emulador, com o build de desenvolvimento
+adb shell run-as app.clubmanager ls -la cache/envios cache/anexos
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| SCA (`npm audit --audit-level=high`) | Crítica, alta | 0 | 0 | — |
+| SCA (`npm audit`) | Moderada | 22 | 22 | Sem variação: as mesmas do A2, em ferramentas de teste e build |
+| SAST (`oxlint`, `tsc`, Ruff, mypy) | Qualquer | 0 | 0 | — |
+| Revisão por ameaça | Qualquer | 1 | 0 abertos; 1 aceito | Seção 5 |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| `acoes` de recorrência e suspensão sem consultas repetidas | Calculadas uma vez por listagem por funções puras do domínio, com paridade conferida contra os comandos reais | `financeiro/tests/test_acoes_gerais_e_pessoas.py` |
+| Pessoas para suspensão | Só `id` e `nome`, ordem por nome, lista vazia a quem não pode suspender, sem auditoria; o filtro "Pessoa" das listas usa só os nomes já carregados | `financeiro/tests/test_acoes_gerais_e_pessoas.py`, `src/telas/recorrenciasLista.test.tsx`, `src/telas/suspensoesLista.test.tsx` |
+| Limpeza de `cache/envios/` e `cache/anexos/` no comprovante de entrada | Confirmada nos testes (envio, troca, remoção, saída da tela, `401`, saída da sessão e abertura seguinte) e no emulador via `adb shell run-as app.clubmanager` | `src/telas/novaEntrada.test.tsx`, `src/telas/segurancaDasEntradas.test.tsx`; inspeção `adb` |
+| Lista fechada de tipos de decisão | `src/financeiro/tiposDeDecisao.ts` com 8 literais, vigiado por teste próprio; nenhum código `modulo.acao` em outro arquivo do app | `src/financeiro/tiposDeDecisao.test.js`, `src/telas/codigo.test.js` |
+| Visualizador do sistema para o comprovante de entrada | Mesmo risco já aceito pelo dono em 2026-12-09 (revisão no A10) | Seção 1, ações |
+| Aparelho físico, release instalada e push real de entrada | Não conferidos nesta feature (A10 e A11); o destino `entrada` pelo push está coberto por teste | `src/telas/destinoDaEntrada.test.tsx` |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação e auditoria de pacotes | `uv run poe verify` em `backend/` (2985 testes, cobertura 95,12%); `npm run verify` em `frontend/` e em `mobile/` (853 testes); `EXPO_OFFLINE=1 npx expo install --check` e `npm audit --audit-level=high` (saída 0; 22 moderadas, as do A2) em `mobile/` |
+| Testes de segurança e acessibilidade | `financeiro/tests/test_acoes_gerais_e_pessoas.py`; `src/telas/segurancaDasEntradas.test.tsx`, `src/telas/acessibilidadeEntradasERecorrencias.test.tsx`, `src/telas/entradasERecorrenciasSemConexao.test.tsx`, `src/telas/codigo.test.js`, `src/financeiro/tiposDeDecisao.test.js` |
+| Catálogo | `src/financeiro/textosEntradasRecorrencias.test.ts` |
