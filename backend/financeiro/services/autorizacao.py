@@ -62,13 +62,26 @@ def permissao_ou_admin(usuario: acesso.UsuarioInfo, codigo: str) -> bool:
     return usuario.admin or permissoes.pode(usuario.id, codigo)
 
 
-def fatos_cobranca(cobranca: Cobranca, ator_id: uuid.UUID) -> FatosCobranca:
+def contexto_ator(ator_id: uuid.UUID) -> tuple[bool, bool, frozenset[str]]:
+    """Devolve (admin, le_gestao, permissoes) de um ator ativo sem consultas repetidas."""
     usuario = _usuario_ativo(ator_id)
     le_gestao = permissoes.le_gestao(ator_id)
     perms = frozenset(permissoes.permissoes_de(ator_id)) if le_gestao or usuario.admin else frozenset()
+    return usuario.admin, le_gestao, perms
+
+
+def contexto_leitura_gestao(ator_id: uuid.UUID) -> tuple[bool, bool, frozenset[str]]:
+    """Exige leitura de gestão e devolve (admin, True, permissoes) em uma única etapa."""
+    usuario = exigir_leitura_gestao(ator_id)
+    perms = frozenset(permissoes.permissoes_de(ator_id))
+    return usuario.admin, True, perms
+
+
+def fatos_cobranca(cobranca: Cobranca, ator_id: uuid.UUID) -> FatosCobranca:
+    ator_admin, le_gestao, perms = contexto_ator(ator_id)
     return FatosCobranca(
         ator_id=ator_id,
-        ator_admin=usuario.admin,
+        ator_admin=ator_admin,
         ator_le_gestao=le_gestao,
         permissoes_ator=perms,
         devedor_id=cobranca.devedor_id,
@@ -128,9 +141,7 @@ def _diferenca_pendente_para_liquidar(saida: Saida) -> bool:
 
 
 def fatos_saida(saida: Saida, ator_id: uuid.UUID) -> FatosSaida:
-    usuario = _usuario_ativo(ator_id)
-    le_gestao = permissoes.le_gestao(ator_id)
-    perms = frozenset(permissoes.permissoes_de(ator_id)) if le_gestao or usuario.admin else frozenset()
+    ator_admin, le_gestao, perms = contexto_ator(ator_id)
     prestacao = saida.prestacao_vigente()
     total_enviado = saida.total_enviado()
     tem_comp_pendente = saida.complemento_aprovado_pendente_envio() is not None
@@ -139,7 +150,7 @@ def fatos_saida(saida: Saida, ator_id: uuid.UUID) -> FatosSaida:
     situacao = SituacaoSaida(saida.situacao)
     return FatosSaida(
         ator_id=ator_id,
-        ator_admin=usuario.admin,
+        ator_admin=ator_admin,
         ator_le_gestao=le_gestao,
         permissoes_ator=perms,
         solicitante_id=saida.solicitante_id,

@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from acesso import public as acesso
 from auditoria import public as auditoria
-from financeiro.domain.autorizacao import PERM_COBRANCAS_SUSPENDER
+from financeiro.domain.autorizacao import PERM_COBRANCAS_SUSPENDER, acoes_suspensao_disponiveis
 from financeiro.domain.competencia import Periodo
 from financeiro.erros import erro, erro_validacao
 from financeiro.models import Recorrencia, SituacaoSuspensao, Suspensao
@@ -19,6 +19,8 @@ from financeiro.services import autorizacao
 def serializar_suspensao(
     suspensao: Suspensao,
     nomes: dict[uuid.UUID, str] | None = None,
+    *,
+    acoes: list[str] | None = None,
 ) -> dict[str, Any]:
     """Formata uma suspensão para o contrato JSON da API."""
     if nomes is not None and suspensao.diretor_id in nomes:
@@ -38,7 +40,16 @@ def serializar_suspensao(
         "situacao": suspensao.situacao,
         "criada_em": suspensao.criada_em,
         "encerrada_em": suspensao.encerrada_em,
+        "acoes": list(acoes) if acoes is not None else [],
     }
+
+
+def _serializar_para_ator(suspensao: Suspensao, ator_id: uuid.UUID) -> dict[str, Any]:
+    admin, le_gestao, perms = autorizacao.contexto_ator(ator_id)
+    acoes = acoes_suspensao_disponiveis(
+        situacao=suspensao.situacao, ator_admin=admin, ator_le_gestao=le_gestao, permissoes_ator=perms
+    )
+    return serializar_suspensao(suspensao, acoes=acoes)
 
 
 def listar(
@@ -48,14 +59,23 @@ def listar(
     incluir_encerradas: bool = False,
 ) -> list[dict[str, Any]]:
     """Lista suspensões vigentes ou todas, para leitura da gestão."""
-    autorizacao.exigir_leitura_gestao(ator_id)
+    admin, le_gestao, perms = autorizacao.contexto_leitura_gestao(ator_id)
     qs = Suspensao.objects.all()
     if not incluir_encerradas:
         qs = qs.filter(situacao=SituacaoSuspensao.VIGENTE)
     if diretor_id is not None:
         qs = qs.filter(diretor_id=diretor_id)
     cache: dict[uuid.UUID, str] = {}
-    return [serializar_suspensao(item, cache) for item in qs]
+    return [
+        serializar_suspensao(
+            item,
+            cache,
+            acoes=acoes_suspensao_disponiveis(
+                situacao=item.situacao, ator_admin=admin, ator_le_gestao=le_gestao, permissoes_ator=perms
+            ),
+        )
+        for item in qs
+    ]
 
 
 @transaction.atomic
@@ -104,7 +124,7 @@ def criar(
             "fim": fim.isoformat() if fim else None,
         },
     )
-    return serializar_suspensao(suspensao)
+    return _serializar_para_ator(suspensao, ator_id)
 
 
 @transaction.atomic
@@ -121,7 +141,7 @@ def encerrar(ator_id: uuid.UUID, suspensao_id: uuid.UUID) -> dict[str, Any]:
         item_tipo="suspensao",
         item_id=suspensao.id,
     )
-    return serializar_suspensao(suspensao)
+    return _serializar_para_ator(suspensao, ator_id)
 
 
 def historico(ator_id: uuid.UUID, suspensao_id: uuid.UUID) -> list[auditoria.Registro]:

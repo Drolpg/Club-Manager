@@ -327,6 +327,7 @@ class RecorrenciaSerializer(serializers.Serializer[Any]):
     ativa = serializers.BooleanField()
     a_partir_de = serializers.DateField()
     criada_em = serializers.DateTimeField()
+    acoes = serializers.ListField(child=serializers.CharField())
 
 
 class ConsultaRecorrenciasSerializer(serializers.Serializer[Any]):
@@ -363,6 +364,7 @@ class SuspensaoSerializer(serializers.Serializer[Any]):
     situacao = serializers.CharField()
     criada_em = serializers.DateTimeField()
     encerrada_em = serializers.DateTimeField(allow_null=True)
+    acoes = serializers.ListField(child=serializers.CharField())
 
 
 class ConsultaSuspensoesSerializer(serializers.Serializer[Any]):

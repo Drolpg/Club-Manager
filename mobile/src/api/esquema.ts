@@ -5234,6 +5234,7 @@ export interface components {
             a_partir_de: string;
             /** Format: date-time */
             criada_em: string;
+            acoes: string[];
         };
         RedefinirSenhaRequest: {
             token: string;
@@ -5547,6 +5548,7 @@ export interface components {
             criada_em: string;
             /** Format: date-time */
             encerrada_em: string | null;
+            acoes: string[];
         };
         /** @description Só `telefone`: qualquer outra chave é recusada, para ninguém mudar nome ou e-mail por esta rota. */
         Telefone: {
@@ -17020,8 +17022,9 @@ export interface operations {
                 /**
                  * @description * `devedor` - devedor
                  *     * `recebedor` - recebedor
+                 *     * `suspensao` - suspensao
                  */
-                finalidade: "devedor" | "recebedor";
+                finalidade: "devedor" | "recebedor" | "suspensao";
             };
             header?: never;
             path?: never;

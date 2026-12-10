@@ -11,6 +11,7 @@ from financeiro.domain.transicoes import (
     SituacaoCobranca,
     SituacaoEntrada,
     SituacaoSaida,
+    SituacaoSuspensao,
     transicao_cobranca_permitida,
     transicao_entrada_permitida,
     transicao_saida_permitida,
@@ -33,11 +34,18 @@ PERM_FINANCEIRO_ESTORNAR = "financeiro.estornar"
 ACAO_VER_COBRANCAS = "ver_cobrancas"
 ACAO_CRIAR_COBRANCA = "criar_cobranca"
 ACAO_CRIAR_COBRANCAS_EM_LOTE = "criar_cobrancas_em_lote"
+ACAO_VER_ENTRADAS = "ver_entradas"
+ACAO_REGISTRAR_ENTRADA = "registrar_entrada"
+ACAO_VER_RECORRENCIAS = "ver_recorrencias"
+ACAO_CRIAR_RECORRENCIA = "criar_recorrencia"
+ACAO_VER_SUSPENSOES = "ver_suspensoes"
+ACAO_CRIAR_SUSPENSAO = "criar_suspensao"
 
 
 class FinalidadePessoa(StrEnum):
     DEVEDOR = "devedor"
     RECEBEDOR = "recebedor"
+    SUSPENSAO = "suspensao"
 
 
 def acoes_gerais_financeiro(
@@ -45,11 +53,27 @@ def acoes_gerais_financeiro(
 ) -> tuple[str, ...]:
     """O que o ator pode ver ou iniciar no financeiro agora (ADR-026)."""
     acoes: list[str] = []
-    if ator_admin or ator_le_gestao:
+    leitura = ator_admin or ator_le_gestao
+    pode_criar_cob = ator_admin or (ator_le_gestao and PERM_COBRANCAS_CRIAR in permissoes_ator)
+    pode_registrar_ent = ator_admin or (ator_le_gestao and PERM_ENTRADAS_REGISTRAR in permissoes_ator)
+    pode_suspender = ator_admin or (ator_le_gestao and PERM_COBRANCAS_SUSPENDER in permissoes_ator)
+    if leitura:
         acoes.append(ACAO_VER_COBRANCAS)
-    if ator_admin or (ator_le_gestao and PERM_COBRANCAS_CRIAR in permissoes_ator):
+    if pode_criar_cob:
         acoes.append(ACAO_CRIAR_COBRANCA)
         acoes.append(ACAO_CRIAR_COBRANCAS_EM_LOTE)
+    if leitura:
+        acoes.append(ACAO_VER_ENTRADAS)
+    if pode_registrar_ent:
+        acoes.append(ACAO_REGISTRAR_ENTRADA)
+    if leitura:
+        acoes.append(ACAO_VER_RECORRENCIAS)
+    if pode_criar_cob:
+        acoes.append(ACAO_CRIAR_RECORRENCIA)
+    if leitura:
+        acoes.append(ACAO_VER_SUSPENSOES)
+    if pode_suspender:
+        acoes.append(ACAO_CRIAR_SUSPENSAO)
     return tuple(acoes)
 
 
@@ -64,7 +88,37 @@ def pode_escolher_pessoas(
     """Se o ator pode receber a lista de pessoas para a finalidade pedida (RNF-12, RNF-16)."""
     if finalidade == FinalidadePessoa.DEVEDOR:
         return ator_admin or (ator_le_gestao and PERM_COBRANCAS_CRIAR in permissoes_ator)
+    if finalidade == FinalidadePessoa.SUSPENSAO:
+        return ator_admin or (ator_le_gestao and PERM_COBRANCAS_SUSPENDER in permissoes_ator)
     return tem_cobranca_propria_pagavel
+
+
+def acoes_recorrencia_disponiveis(
+    *,
+    ativa: bool,
+    ator_admin: bool,
+    ator_le_gestao: bool,
+    permissoes_ator: frozenset[str],
+) -> list[str]:
+    """Ações disponíveis no item de recorrência para o ator (ADR-026, RF-164)."""
+    if ativa and (ator_admin or (ator_le_gestao and PERM_COBRANCAS_CRIAR in permissoes_ator)):
+        return ["editar", "desativar"]
+    return []
+
+
+def acoes_suspensao_disponiveis(
+    *,
+    situacao: str,
+    ator_admin: bool,
+    ator_le_gestao: bool,
+    permissoes_ator: frozenset[str],
+) -> list[str]:
+    """Ações disponíveis no item de suspensão para o ator (ADR-026, RF-164)."""
+    if situacao == SituacaoSuspensao.VIGENTE and (
+        ator_admin or (ator_le_gestao and PERM_COBRANCAS_SUSPENDER in permissoes_ator)
+    ):
+        return ["encerrar"]
+    return []
 
 
 @dataclass(frozen=True)
