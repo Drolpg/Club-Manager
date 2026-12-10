@@ -27,11 +27,13 @@ from financeiro.domain.autorizacao import (
     PERM_QUESTIONAMENTOS_DECIDIR,
     PERM_SAIDAS_ENVIAR,
     PERM_SAIDAS_LIQUIDAR,
+    FinalidadePessoa,
 )
 from financeiro.domain.realizado import EstadoDoLancamento, TipoDeLancamento
 from financeiro.erros import erro
 from financeiro.http.permissions import DiretorAtivo, EhAdmin, LeGestao, exige_permissao
 from financeiro.http.serializers import (
+    AcoesGeraisSerializer,
     CancelarCobrancaSerializer,
     CategoriaSerializer,
     ChavePixSerializer,
@@ -45,6 +47,7 @@ from financeiro.http.serializers import (
     ConsultaEstornosSerializer,
     ConsultaLancamentosSerializer,
     ConsultaMinhasCobrancasSerializer,
+    ConsultaPessoasSerializer,
     ConsultaRecorrenciasSerializer,
     ConsultaResumoEntradasSerializer,
     ConsultaSaidasSerializer,
@@ -80,6 +83,7 @@ from financeiro.http.serializers import (
     PaginaEstornosSerializer,
     PaginaSaidasSerializer,
     PedirComplementoSerializer,
+    PessoaSerializer,
     QuestionarCobrancaSerializer,
     RecorrenciaSerializer,
     ReferenciasGastosSerializer,
@@ -1349,3 +1353,47 @@ class LancamentosView(APIView):
         )
         corpo = {"itens": [_lancamento(i) for i in pagina.itens], "tem_mais": pagina.tem_mais}
         return Response(PaginaDeLancamentosSerializer(corpo).data)
+
+
+class AcoesGeraisView(APIView):
+    """O que o usuário pode ver ou iniciar no financeiro agora (ADR-026)."""
+
+    permission_classes = (DiretorAtivo,)
+
+    @extend_schema(
+        operation_id="financeiro_acoes_gerais",
+        summary="Ações gerais no financeiro",
+        description=(
+            "O que quem pergunta pode ver ou iniciar no financeiro agora: `ver_cobrancas`, "
+            "`criar_cobranca` e `criar_cobrancas_em_lote`. Quem não vê a gestão nem cria cobranças "
+            "recebe a lista vazia, e não 403. Cada comando continua conferido na própria rota."
+        ),
+        responses=AcoesGeraisSerializer,
+    )
+    def get(self, request: Request) -> Response:
+        acoes = consulta.acoes_gerais(_ator_id(request))
+        return Response(AcoesGeraisSerializer({"acoes": acoes}).data)
+
+
+class PessoasEscolhaView(APIView):
+    """Pessoas elegíveis para escolha em cobranças e pagamentos em mão (RNF-12, RNF-16)."""
+
+    permission_classes = (DiretorAtivo,)
+
+    @extend_schema(
+        operation_id="financeiro_pessoas_listar",
+        summary="Listar pessoas para escolha no financeiro",
+        description=(
+            "Devolve apenas id e nome das pessoas elegíveis para a finalidade pedida (`devedor` para "
+            "quem pode criar cobranças; `recebedor` para quem tem cobrança própria pagável). Quem está "
+            "fora do escopo recebe a lista vazia."
+        ),
+        parameters=[ConsultaPessoasSerializer],
+        responses=PessoaSerializer(many=True),
+    )
+    def get(self, request: Request) -> Response:
+        filtros = _validar(ConsultaPessoasSerializer, request.query_params)
+        itens = consulta.pessoas_para_escolha(
+            _ator_id(request), finalidade=FinalidadePessoa(filtros["finalidade"])
+        )
+        return Response(PessoaSerializer(itens, many=True).data)

@@ -56,6 +56,10 @@ function Navegacao() {
         <Stack.Screen name="(logado)" />
         {/* O detalhe de uma solicitação fica sobre as abas: aberto da lista, da caixa ou do push. */}
         <Stack.Screen name="solicitacao/[id]" />
+        {/* Detalhe e formulários de cobrança ficam sobre as abas, no mesmo padrão de solicitação. */}
+        <Stack.Screen name="cobranca/[id]" />
+        <Stack.Screen name="cobranca/nova" />
+        <Stack.Screen name="cobranca/lote" />
       </Stack.Protected>
       <Stack.Protected guard={!dentro}>
         <Stack.Screen name="entrar" />

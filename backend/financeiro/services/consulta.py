@@ -15,8 +15,11 @@ from auditoria import public as auditoria
 from financeiro.domain.autorizacao import (
     PERM_ENTRADAS_VALIDAR,
     PERM_PAGAMENTOS_VALIDAR,
+    FinalidadePessoa,
     acoes_cobranca_disponiveis,
+    acoes_gerais_financeiro,
     acoes_saida_disponiveis,
+    pode_escolher_pessoas,
     pode_ver_anexos_saida,
     pode_ver_comprovante_cobranca,
     pode_ver_comprovante_entrada,
@@ -26,7 +29,12 @@ from financeiro.domain.saidas import (
     PRAZO_VENCIMENTO_PRESTACAO_DIAS,
     prestacao_em_atraso,
 )
-from financeiro.domain.transicoes import SITUACOES_ATIVAS_SAIDA, SituacaoEntrada, SituacaoSaida
+from financeiro.domain.transicoes import (
+    SITUACOES_ATIVAS_SAIDA,
+    SituacaoCobranca,
+    SituacaoEntrada,
+    SituacaoSaida,
+)
 from financeiro.erros import erro
 from financeiro.models import (
     Cobranca,
@@ -727,3 +735,47 @@ def historico_saida(ator_id: uuid.UUID, saida_id: uuid.UUID) -> list[dict[str, A
     if not Saida.objects.filter(pk=saida_id).exists():
         raise erro("NOT_FOUND")
     return serializar_historico(auditoria.historico_do_item("saida", saida_id))
+
+
+def acoes_gerais(ator_id: uuid.UUID) -> list[str]:
+    """O que o ator pode ver ou iniciar no financeiro agora (ADR-026)."""
+    usuario = exigir_diretor_ativo(ator_id)
+    le_gestao = permissoes.le_gestao(ator_id)
+    perms = frozenset(permissoes.permissoes_de(ator_id)) if le_gestao or usuario.admin else frozenset()
+    return list(
+        acoes_gerais_financeiro(
+            ator_admin=usuario.admin,
+            ator_le_gestao=le_gestao,
+            permissoes_ator=perms,
+        )
+    )
+
+
+def pessoas_para_escolha(ator_id: uuid.UUID, *, finalidade: FinalidadePessoa) -> list[dict[str, Any]]:
+    """Lista apenas id e nome das pessoas elegíveis para a finalidade pedida (RNF-12, RNF-16)."""
+    usuario = exigir_diretor_ativo(ator_id)
+    le_gestao = permissoes.le_gestao(ator_id)
+    perms = frozenset(permissoes.permissoes_de(ator_id)) if le_gestao or usuario.admin else frozenset()
+    tem_pagavel = (
+        Cobranca.objects.filter(
+            devedor_id=ator_id,
+            situacao__in=(SituacaoCobranca.ABERTA.value, SituacaoCobranca.ATRASADA.value),
+        ).exists()
+        if finalidade == FinalidadePessoa.RECEBEDOR
+        else False
+    )
+    if not pode_escolher_pessoas(
+        finalidade,
+        ator_admin=usuario.admin,
+        ator_le_gestao=le_gestao,
+        permissoes_ator=perms,
+        tem_cobranca_propria_pagavel=tem_pagavel,
+    ):
+        return []
+    ativos = acesso.usuarios_ativos()
+    if finalidade == FinalidadePessoa.DEVEDOR:
+        return [{"id": pessoa.id, "nome": pessoa.nome} for pessoa in ativos]
+    ids_gestao = set(permissoes.usuarios_ativos_com_cargo())
+    ids_admins = {adm.id for adm in acesso.admins_ativos()}
+    permitidos = (ids_gestao | ids_admins) - {ator_id}
+    return [{"id": pessoa.id, "nome": pessoa.nome} for pessoa in ativos if pessoa.id in permitidos]

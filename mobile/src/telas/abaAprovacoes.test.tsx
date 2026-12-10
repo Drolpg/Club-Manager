@@ -69,7 +69,8 @@ describe('aba de aprovações', () => {
     expect(await screen.findByRole('tab', { name: 'Aprovações' })).toBeOnTheScreen()
     const abas = nomesDasAbas()
     expect(abas.indexOf('Aprovações')).toBe(abas.indexOf('Início') + 1)
-    expect(abas.indexOf('Notificações')).toBe(abas.indexOf('Aprovações') + 1)
+    expect(abas.indexOf('Financeiro')).toBe(abas.indexOf('Aprovações') + 1)
+    expect(abas.indexOf('Notificações')).toBe(abas.indexOf('Financeiro') + 1)
   })
 
   it('não aparece quando a API devolve a lista vazia', async () => {

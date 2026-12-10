@@ -3,6 +3,7 @@ import { router, Tabs } from 'expo-router'
 import { useEffect, type ComponentProps } from 'react'
 
 import { useVeSolicitacoes } from '@/aprovacoes/acoesGerais'
+import { useAcoesGeraisFinanceiro } from '@/financeiro/acoesGerais'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { FONTES } from '@/marca/tema'
 import { numeroDaAba, useResumo } from '@/notificacoes/caixa'
@@ -22,6 +23,12 @@ const ABAS: readonly { nome: string; rotulo: string; icone: Icone; testID: strin
     testID: 'aba-aprovacoes',
   },
   {
+    nome: 'financeiro',
+    rotulo: TEXTOS.abaFinanceiro,
+    icone: 'wallet-outline',
+    testID: 'aba-financeiro',
+  },
+  {
     nome: 'notificacoes',
     rotulo: TEXTOS.abaNotificacoes,
     icone: 'notifications-outline',
@@ -36,6 +43,8 @@ export default function AreaLogada() {
   const naoLidas = useResumo().data?.nao_lidas ?? 0
   // Escondida, a aba continua sendo uma rota: o destino da notificação a alcança, e a API decide o acesso.
   const veSolicitacoes = useVeSolicitacoes()
+  // As ações gerais do financeiro acompanham entrada, foco e volta da rede (ADR-026).
+  useAcoesGeraisFinanceiro()
   // Um toque no push só é aberto aqui, com a sessão confirmada: o fluxo é o mesmo da caixa (RF-160).
   const { toqueEmEspera, atenderToque } = useNotificacoes()
   useEffect(() => {

@@ -2,6 +2,7 @@
 
 import uuid
 from dataclasses import dataclass
+from enum import StrEnum
 
 from financeiro.domain.transicoes import (
     ComandoCobranca,
@@ -28,6 +29,42 @@ PERM_GASTOS_APROVAR = "gastos.aprovar"
 PERM_SAIDAS_ENVIAR = "saidas.enviar"
 PERM_SAIDAS_LIQUIDAR = "saidas.liquidar"
 PERM_FINANCEIRO_ESTORNAR = "financeiro.estornar"
+
+ACAO_VER_COBRANCAS = "ver_cobrancas"
+ACAO_CRIAR_COBRANCA = "criar_cobranca"
+ACAO_CRIAR_COBRANCAS_EM_LOTE = "criar_cobrancas_em_lote"
+
+
+class FinalidadePessoa(StrEnum):
+    DEVEDOR = "devedor"
+    RECEBEDOR = "recebedor"
+
+
+def acoes_gerais_financeiro(
+    *, ator_admin: bool, ator_le_gestao: bool, permissoes_ator: frozenset[str]
+) -> tuple[str, ...]:
+    """O que o ator pode ver ou iniciar no financeiro agora (ADR-026)."""
+    acoes: list[str] = []
+    if ator_admin or ator_le_gestao:
+        acoes.append(ACAO_VER_COBRANCAS)
+    if ator_admin or (ator_le_gestao and PERM_COBRANCAS_CRIAR in permissoes_ator):
+        acoes.append(ACAO_CRIAR_COBRANCA)
+        acoes.append(ACAO_CRIAR_COBRANCAS_EM_LOTE)
+    return tuple(acoes)
+
+
+def pode_escolher_pessoas(
+    finalidade: FinalidadePessoa,
+    *,
+    ator_admin: bool,
+    ator_le_gestao: bool,
+    permissoes_ator: frozenset[str],
+    tem_cobranca_propria_pagavel: bool,
+) -> bool:
+    """Se o ator pode receber a lista de pessoas para a finalidade pedida (RNF-12, RNF-16)."""
+    if finalidade == FinalidadePessoa.DEVEDOR:
+        return ator_admin or (ator_le_gestao and PERM_COBRANCAS_CRIAR in permissoes_ator)
+    return tem_cobranca_propria_pagavel
 
 
 @dataclass(frozen=True)

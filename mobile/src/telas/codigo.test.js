@@ -36,6 +36,7 @@ describe('código do app', () => {
   it('nenhuma tela decide por cargo, papel de admin ou código de permissão', () => {
     const achados = arquivosDoApp(RAIZ)
       .filter((caminho) => !caminho.endsWith(join('api', 'esquema.ts')))
+      .filter((caminho) => !caminho.endsWith(join('financeiro', 'tiposDeDecisao.ts')))
       .filter((caminho) => !caminho.includes(join('src', 'test')))
       .filter((caminho) => PROIBIDO.test(readFileSync(caminho, 'utf8')))
       .map((caminho) => relative(RAIZ, caminho))

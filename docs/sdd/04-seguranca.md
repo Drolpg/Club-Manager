@@ -561,6 +561,32 @@ STRIDE cobre as ameaças; abaixo, o que a implementação conferiu.
 A LGPD não muda: nenhum dado pessoal novo; os dados das telas ficam só em memória e saem com a sessão, e o
 anexo baixado sai do cache nos mesmos momentos.
 
+### A5: cobranças no app
+
+Elementos novos: na API, as rotas de leitura `GET financeiro/acoes/` (ADR-026) e
+`GET financeiro/pessoas/?finalidade=devedor|recebedor`, além da consulta pública `acesso.usuarios_ativos()`;
+no app, a aba "Financeiro" ("Minhas cobranças" para todo usuário ativo e "Cobranças" condicionada às ações
+gerais), detalhe da cobrança com QR Code Pix desenhado localmente sem HTML/WebView, cópia sensível do código
+Pix, envio de comprovante por foto/galeria/arquivo (RF-170) e em mão, decisões da gestão com motivos da API
+(RN-011), criação avulsa e em lote, abertura de comprovante/recibo pelo cache privado e destino `cobranca` na
+caixa e no push (RF-160). Dependências nativas novas: `expo-image-picker`, `expo-document-picker`,
+`expo-clipboard` e `expo-image-manipulator` (versões exatas do Expo SDK 58).
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Enumeração de usuários pela rota de pessoas | `finalidade` obrigatória (`devedor` ou `recebedor`); só `id` e `nome` (sem e-mail, telefone ou nome de usuário); `devedor` só para quem pode criar cobrança; `recebedor` só para quem tem cobrança própria pagável e lista apenas gestão e admins ativos excluindo o próprio ator; lista vazia fora do escopo; sem auditoria (RNF-12) | Implementada (A5) | `financeiro/tests/test_acoes_gerais_e_pessoas.py` |
+| Rota de ações gerais revelando além das rotas | Só leitura, usuário ativo, sem dado pessoal; mesma função pura de autorização das rotas de leitura e criação de cobranças; lista vazia a quem não vê ou cria; sem auditoria (ADR-026) | Implementada (A5) | `financeiro/tests/test_acoes_gerais_e_pessoas.py` |
+| Decisão de permissão no app ou uso indevido de códigos `modulo.acao` | Aba, opções e botões seguem só `GET financeiro/acoes/` e `detalhe.acoes`; `403` invalida ações gerais; tipos de decisão do financeiro isolados em `src/financeiro/tiposDeDecisao.ts` vigiado por teste próprio que bloqueia imports, funções e qualquer literal fora dos 6 tipos (RN-011, RNF-16) | Implementada (A5) | `src/telas/codigo.test.js`, `src/financeiro/tiposDeDecisao.test.js`, `src/telas/abaFinanceiro.test.tsx`, `src/telas/acoesDaCobranca.test.tsx` |
+| Foto ou arquivo de comprovante deixado no aparelho | Cópia temporária só em `Paths.cache/envios/` com nome opaco (UUID), apagada após envio aceito, ao trocar/remover, ao fechar ou sair da tela, ao sair da sessão, em qualquer `401` e na abertura seguinte; nada vai para a galeria nem para log (RF-170, RNF-17, ADR-025) | Implementada (A5); conferida no emulador | `src/telas/pagamentoDaCobranca.test.tsx`, `src/telas/segurancaDasCobrancas.test.tsx` |
+| Permissão excessiva no Android (microfone ou armazenamento) | `CAMERA` pedida só no toque em "Tirar foto"; `microphonePermission: false` remove `RECORD_AUDIO`; armazenamento externo continua bloqueado; galeria e arquivo usam os seletores do sistema (RNF-07, RNF-17) | Implementada (A5); manifesto da release conferido | `mobile/app.config.ts`, `mobile/app.config.test.ts` |
+| Exposição do código Pix na área de transferência ou leitura indevida | Gravação com `android: { isSensitive: true }` (sem prévia no Android 13+); o app não contém nenhuma chamada de leitura da área de transferência (RNF-17) | Implementada (A5) | `src/arquivos/areaDeTransferencia.ts`, `src/telas/detalheDaCobranca.test.tsx`, `src/telas/segurancaDasCobrancas.test.tsx` |
+| Injeção em QR Code, textos da API ou erro de ponto flutuante em dinheiro | Parser puro do SVG de QR Code desenhando apenas `<View>` nativos (sem HTML/WebView); textos em componente de texto; valores e datas convertidos por texto sem ponto flutuante nem soma de parcelas (RNF-16, RNF-17) | Implementada (A5) | `src/financeiro/qrcode.test.ts`, `src/formatos/data.test.ts`, `src/telas/segurancaDasCobrancas.test.tsx` |
+| Comprovante ou recibo copiado pelo visualizador do sistema | Reaproveita `abrirAnexo` (`Paths.cache/anexos/`, nome opaco, `Cache-Control: no-store`); risco já aceito pelo dono em 2026-12-09 | Risco aceito pelo dono; revisão no A10 | Seção 1, ações |
+
+A LGPD não ganha dado pessoal novo persistido; a rota de pessoas para escolha expõe apenas `id` e `nome` sob
+escopo estrito por finalidade, e comprovantes em envio ficam somente no cache privado temporário até o envio
+ou encerramento.
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |
@@ -591,7 +617,7 @@ anexo baixado sai do cache nos mesmos momentos.
 | Telefone | Contato entre diretores | M2 |
 | Hash da senha, identificador do Google | Autenticação | M2 |
 | Registros de auditoria (quem fez o quê) | Rastreabilidade das decisões do clube | M2 em diante |
-| Cobranças, pagamentos e comprovantes do diretor | Controle financeiro do clube (download restrito e sigilo contra terceiros) | M6, M7 |
+| Cobranças, pagamentos e comprovantes do diretor | Controle financeiro do clube (download restrito e sigilo contra terceiros); no app, a lista de pessoas para escolha por finalidade expõe só `id` e `nome`, sem dados de contato, e a foto/arquivo de comprovante fica só no cache privado temporário até o envio ou encerramento | M6, M7, A5 |
 | Comunicados, reações, comentários e documentos (texto livre e arquivos) | Comunicação entre os diretores e acervo do clube; tudo visível a todos os diretores com cargo, com aviso de dado pessoal na tela de envio de documento; nada é apagado | M9 |
 | Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; entra na anonimização a pedido do M12 | A1 |
 | Token de push, plataforma, datas e motivo da desativação do aparelho de push; situação e motivo de cada envio de push; a preferência de push | Entregar o aviso no celular certo e provar que ele foi tentado. O token fica só enquanto o aparelho está ativo e é apagado ao desativar; ninguém o vê na tela. O Google recebe o token e um texto fixo, sem dado pessoal | A3 |
@@ -2083,3 +2109,79 @@ adb shell run-as app.clubmanager ls -lat cache/http-cache
 | Verificação e auditoria de pacotes | `uv run poe verify` em `backend/`; `npm run verify` em `mobile/`; `npm audit --audit-level=high` (saída 0; 22 moderadas, as do A2) |
 | Testes de segurança | `aprovacoes/tests/test_acoes_gerais.py`; `src/telas/segurancaDasAprovacoes.test.tsx`, `src/telas/cotacao.test.tsx`, `src/api/semCacheEmDisco.test.ts` |
 | Catálogo | `src/aprovacoes/textos.test.ts` |
+
+## 21. Relatório de vulnerabilidades — A5 (cobranças no app)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Feature `mobile/cobrancas-no-app`: `acesso.usuarios_ativos()`, `GET financeiro/acoes/` e `GET financeiro/pessoas/`; no app, aba "Financeiro", listas, detalhe com Pix/QR Code/recibo/comprovante, envio multipart de foto/galeria/arquivo e em mão, decisões da gestão, criação avulsa e em lote, destino `cobranca` e pacotes nativos do Expo SDK 58 |
+| Data da execução | 2026-12-09 |
+| Responsável | o dono do projeto |
+| Ferramentas | SCA: `npm audit --audit-level=high`, `EXPO_OFFLINE=1 npx expo install --check`; no backend, os scans do `uv run poe verify`. SAST: `oxlint --deny-warnings` (com `no-console`), `tsc --noEmit` estrito, Ruff e mypy estrito. Inspeção do manifesto mesclado da release Android, testes de segurança/acessibilidade e conferência `adb run-as` no emulador |
+| Especificação | ADR-004, ADR-014, ADR-022, ADR-025, ADR-026; RF-052, RF-059, RF-124, RF-160, RF-164, RF-170, RF-171, RN-011, RN-012, RNF-07, RNF-12, RNF-16, RNF-17, RNF-21; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | Comprovante/recibo copiado pelo visualizador do sistema (risco já aceito pelo dono em 2026-12-09; revisão no A10) |
+
+### 1. Contexto e escopo
+
+O app passa a cobrir o ciclo completo de cobranças e recebimentos (devedor e gestão), incluindo captura de
+foto pela câmera, escolha da galeria e de arquivo PDF/imagem como comprovante (RF-170). No servidor entram
+apenas duas rotas de leitura (`GET financeiro/acoes/` e `GET financeiro/pessoas/?finalidade=`); nenhuma
+migração ou regra de negócio do servidor foi afrouxada.
+
+### 2. Frentes
+
+| Frente | Ferramenta | O que cobre | Mapeamento OWASP |
+| --- | --- | --- | --- |
+| SCA | `npm audit --audit-level=high`; `EXPO_OFFLINE=1 npx expo install --check` | Quatro pacotes nativos novos (`expo-image-picker`, `expo-document-picker`, `expo-clipboard`, `expo-image-manipulator`) e patches exatos do Expo SDK 58 / React Native 0.88.2 | A06 |
+| SAST | `oxlint --deny-warnings`, `tsc --noEmit`; Ruff, mypy estrito e `lint-imports` no backend | Padrões inseguros, ausência de logs, tipagem estrita pelo contrato, fronteiras entre módulos e ausência de ponto flutuante sobre dinheiro | A03, A05, A09 |
+| Manifesto Android | `gradlew processReleaseMainManifest` | Conferência das permissões mescladas na release: `CAMERA` presente; `RECORD_AUDIO` e permissões de armazenamento ausentes | A05 |
+| Testes de segurança | Suítes do backend e do app | Paridade de `acoes/` com rotas, escopo estrito de `pessoas/` por finalidade sem dados de contato, ausência de auditoria em leitura, isolamento de `tiposDeDecisao.ts`, limpeza de `cache/envios/` e `cache/anexos/` em todos os momentos, `isSensitive` no Pix sem leitura, marcação HTML como texto e ausência de logs | A01, A02, A03, A04 |
+| Conferência no emulador | `adb shell run-as app.clubmanager` | Envio multipart real de foto pela câmera virtual com redução JPEG em `cache/envios/` e limpeza imediata da pasta após envio e após sair | A02, A04 |
+| DAST | Não se aplica | Rotas novas são somente leitura e cobertas por testes de integração com banco real | — |
+
+### 3. Como reproduzir
+
+```text
+# em backend/
+uv run poe verify
+
+# em mobile/
+EXPO_OFFLINE=1 npx expo install --check
+npm audit --audit-level=high
+npm run verify
+
+# manifesto da release (em mobile/android/)
+.\gradlew.bat processReleaseMainManifest
+
+# no emulador, com o build de desenvolvimento
+adb shell run-as app.clubmanager ls -la cache/envios cache/anexos
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| SCA (`npm audit --audit-level=high`) | Crítica, alta | 0 | 0 | — |
+| SCA (`npm audit`) | Moderada | 22 | 22 | Sem variação: as mesmas do A2, em ferramentas de teste e build |
+| SAST (`oxlint`, `tsc`, Ruff, mypy) | Qualquer | 0 | 0 | — |
+| Manifesto da release Android | Média | 0 | 0 | `CAMERA` presente; `RECORD_AUDIO` e armazenamento ausentes |
+| Revisão por ameaça | Qualquer | 1 | 0 abertos; 1 aceito | Seção 5 |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Envio multipart no cliente nativo do Expo SDK 58 | Achado no teste real no emulador: o `fetch` do SDK 58 recusava partes de `FormData` com `{ uri, name, type }`. Ajustado na fronteira `src/arquivos/comprovantes.ts` para enviar `name`, `type` e `bytes()` de `File`, preservando `Authorization`, `Cache-Control: no-store`, `401` e validação por assinatura de bytes na API | `src/telas/pagamentoDaCobranca.test.tsx`; prova real no emulador (`POST .../pagamentos/` `201`) |
+| Limpeza de `cache/envios/` e `cache/anexos/` | Confirmada nos testes automatizados (trocar, remover, fechar/sair da tela, sair da sessão, `401` e abertura seguinte) e no emulador via `adb shell run-as app.clubmanager` | `src/telas/segurancaDasCobrancas.test.tsx`; inspeção `adb` |
+| Isolamento de `src/financeiro/tiposDeDecisao.ts` | Exceção restrita em `codigo.test.js` vigiada por teste dedicado que confere ausência de imports, funções, `tem_cargo`, `.admin` e qualquer literal fora dos 6 tipos de decisão | `src/telas/codigo.test.js`, `src/financeiro/tiposDeDecisao.test.js` |
+| Visualizador do sistema para comprovante/recibo | Risco já aceito pelo dono em 2026-12-09 (revisão no A10) | Seção 1, ações |
+| Aparelho físico e release instalada | Não conferidos nesta feature (A10 e A11) | — |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação e auditoria de pacotes | `uv run poe verify` em `backend/`; `npm run verify`, `EXPO_OFFLINE=1 npx expo install --check` e `npm audit --audit-level=high` (saída 0; 22 moderadas, as do A2) em `mobile/` |
+| Testes de segurança e acessibilidade | `financeiro/tests/test_acoes_gerais_e_pessoas.py`; `src/telas/segurancaDasCobrancas.test.tsx`, `src/telas/acessibilidadeDasCobrancas.test.tsx`, `src/telas/codigo.test.js`, `src/financeiro/tiposDeDecisao.test.js` |
+| Catálogo | `src/financeiro/textos.test.ts` |

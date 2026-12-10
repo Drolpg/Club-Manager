@@ -1,0 +1,139 @@
+// Comandos do módulo financeiro sobre cobranças (RNF-16): o app envia apenas o que foi preenchido,
+// incluindo envio multipart de comprovante (RF-170), e a API confere permissão, formato e transições.
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+
+import { resultado } from '@/api/cliente'
+import { ErroDaApi } from '@/api/erros'
+import type { components } from '@/api/esquema'
+import { useApi } from '@/api/ProvedorDaApi'
+import { parteDoComprovante, type ComprovanteEscolhido } from '@/arquivos/comprovantes'
+
+import { aoRecusarAcessoFinanceiro, chaveDoDetalheCobranca } from './consultas'
+
+type Esquemas = components['schemas']
+
+export type PedidoDaCobranca =
+  | {
+      acao: 'registrar_pagamento'
+      forma: 'COMPROVANTE'
+      data_pagamento: string
+      comprovante: ComprovanteEscolhido
+    }
+  | {
+      acao: 'registrar_pagamento'
+      forma: 'EM_MAO'
+      data_pagamento: string
+      recebedor_id: string
+    }
+  | { acao: 'questionar'; corpo: Esquemas['QuestionarCobrancaRequest'] }
+  | { acao: 'justificar_divida'; corpo: Esquemas['JustificarDividaRequest'] }
+  | { acao: 'validar_pagamento'; corpo: Esquemas['DecidirPagamentoRequest'] }
+  | { acao: 'rejeitar_pagamento'; corpo: Esquemas['DecidirPagamentoRequest'] }
+  | { acao: 'decidir_questionamento'; corpo: Esquemas['DecidirQuestionamentoRequest'] }
+  | { acao: 'isentar'; corpo: Esquemas['IsentarCobrancaRequest'] }
+  | { acao: 'cancelar'; corpo: Esquemas['CancelarCobrancaRequest'] }
+  | { acao: 'perdoar'; corpo: Esquemas['DecidirDividaRequest'] }
+  | { acao: 'renegociar'; corpo: Esquemas['RenegociarDividaRequest'] }
+  | { acao: 'manter_divida'; corpo: Esquemas['DecidirDividaRequest'] }
+  | { acao: 'estornar'; corpo: Esquemas['RegistrarEstornoRequest'] }
+
+export function useComandoDaCobranca(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (pedido: PedidoDaCobranca): Promise<unknown> => {
+      const params = { path: { cobranca_id: id } }
+      const raiz = '/api/v1/financeiro/cobrancas/{cobranca_id}'
+      switch (pedido.acao) {
+        case 'registrar_pagamento': {
+          if (pedido.forma === 'COMPROVANTE') {
+            const corpo = {
+              forma: 'COMPROVANTE' as const,
+              data_pagamento: pedido.data_pagamento,
+            }
+            return resultado(
+              api.logada.POST(`${raiz}/pagamentos/`, {
+                params,
+                body: corpo,
+                bodySerializer: () => {
+                  const dados = new FormData()
+                  dados.append('forma', 'COMPROVANTE')
+                  dados.append('data_pagamento', pedido.data_pagamento)
+                  // Parte compatível com o fetch do Expo SDK 58: name, type e bytes() do File.
+                  dados.append('comprovante', parteDoComprovante(pedido.comprovante) as unknown as Blob)
+                  return dados
+                },
+              }),
+            )
+          }
+          return resultado(
+            api.logada.POST(`${raiz}/pagamentos/`, {
+              params,
+              body: {
+                forma: 'EM_MAO',
+                data_pagamento: pedido.data_pagamento,
+                recebedor_id: pedido.recebedor_id,
+              },
+            }),
+          )
+        }
+        case 'questionar':
+          return resultado(api.logada.POST(`${raiz}/questionar/`, { params, body: pedido.corpo }))
+        case 'justificar_divida':
+          return resultado(api.logada.POST(`${raiz}/justificar-divida/`, { params, body: pedido.corpo }))
+        case 'validar_pagamento':
+          return resultado(api.logada.POST(`${raiz}/validar-pagamento/`, { params, body: pedido.corpo }))
+        case 'rejeitar_pagamento':
+          return resultado(api.logada.POST(`${raiz}/rejeitar-pagamento/`, { params, body: pedido.corpo }))
+        case 'decidir_questionamento':
+          return resultado(
+            api.logada.POST(`${raiz}/questionamento/decidir/`, { params, body: pedido.corpo }),
+          )
+        case 'isentar':
+          return resultado(api.logada.POST(`${raiz}/isentar/`, { params, body: pedido.corpo }))
+        case 'cancelar':
+          return resultado(api.logada.POST(`${raiz}/cancelar/`, { params, body: pedido.corpo }))
+        case 'perdoar':
+          return resultado(api.logada.POST(`${raiz}/perdoar/`, { params, body: pedido.corpo }))
+        case 'renegociar':
+          return resultado(api.logada.POST(`${raiz}/renegociar/`, { params, body: pedido.corpo }))
+        case 'manter_divida':
+          return resultado(api.logada.POST(`${raiz}/manter-divida/`, { params, body: pedido.corpo }))
+        case 'estornar':
+          return resultado(api.logada.POST(`${raiz}/estornar/`, { params, body: pedido.corpo }))
+      }
+    },
+    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
+    onError: (erro) => {
+      aoRecusarAcessoFinanceiro(cliente, erro)
+      if (erro instanceof ErroDaApi && erro.status === 422) {
+        void cliente.invalidateQueries({ queryKey: chaveDoDetalheCobranca(id) })
+      }
+    },
+  })
+}
+
+export function useCriarCobranca() {
+  const api = useApi()
+  const cliente = useQueryClient()
+
+  return useMutation({
+    mutationFn: (corpo: Esquemas['NovaCobrancaRequest']) =>
+      resultado(api.logada.POST('/api/v1/financeiro/cobrancas/', { body: corpo })),
+    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
+    onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
+  })
+}
+
+export function useCriarLote() {
+  const api = useApi()
+  const cliente = useQueryClient()
+
+  return useMutation({
+    mutationFn: (corpo: Esquemas['NovoLoteCobrancasRequest']) =>
+      resultado(api.logada.POST('/api/v1/financeiro/cobrancas/lote/', { body: corpo })),
+    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
+    onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
+  })
+}

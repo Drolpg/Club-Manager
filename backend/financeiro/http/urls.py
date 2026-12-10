@@ -1,6 +1,7 @@
 from django.urls import path
 
 from financeiro.http.views import (
+    AcoesGeraisView,
     CaixaView,
     CategoriaDesativarView,
     CategoriaHistoricoView,
@@ -45,6 +46,7 @@ from financeiro.http.views import (
     GastosView,
     LancamentosView,
     MinhasCobrancasView,
+    PessoasEscolhaView,
     RecorrenciaDesativarView,
     RecorrenciaEditarView,
     RecorrenciaHistoricoView,
@@ -68,6 +70,8 @@ from financeiro.http.views import (
 )
 
 urlpatterns = [
+    path("acoes/", AcoesGeraisView.as_view(), name="financeiro-acoes"),
+    path("pessoas/", PessoasEscolhaView.as_view(), name="financeiro-pessoas"),
     path("categorias/", CategoriasView.as_view(), name="financeiro-categorias"),
     path(
         "categorias/<uuid:categoria_id>/renomear/",
