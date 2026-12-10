@@ -202,7 +202,10 @@ export function useChavesPix(habilitada = true) {
   })
 }
 
-export function usePessoasEscolha(finalidade: 'devedor' | 'recebedor', habilitada = true) {
+export function usePessoasEscolha(
+  finalidade: 'devedor' | 'recebedor' | 'suspensao',
+  habilitada = true,
+) {
   const api = useApi()
   return useQuery({
     queryKey: ['financeiro', 'pessoas', finalidade],
@@ -532,4 +535,45 @@ export function useHistoricoDaRecorrencia(id: string) {
 export function pessoasDistintas(pessoas: PessoaEscolha[]): PessoaEscolha[] {
   const porId = new Map(pessoas.map((pessoa) => [pessoa.id, pessoa]))
   return [...porId.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+}
+
+export function useSuspensoes(filtros: FiltrosPorSituacaoEPessoa) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: ['financeiro', 'suspensoes', filtros],
+    queryFn: () =>
+      daAreaFinanceira(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/financeiro/suspensoes/', {
+            params: {
+              query: {
+                ...(filtros.todas ? { todas: true } : {}),
+                ...(filtros.pessoaId ? { diretor_id: filtros.pessoaId } : {}),
+              },
+            },
+          }),
+        ),
+      ),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+export function useHistoricoDaSuspensao(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: ['financeiro', 'suspensao', id, 'historico'],
+    queryFn: () =>
+      daAreaFinanceira(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/financeiro/suspensoes/{suspensao_id}/historico/', {
+            params: { path: { suspensao_id: id } },
+          }),
+        ),
+      ),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
 }

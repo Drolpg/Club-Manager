@@ -6,6 +6,7 @@ import {
   usePodeCriarCobranca,
   usePodeCriarLote,
   usePodeCriarRecorrencia,
+  usePodeCriarSuspensao,
   usePodeRegistrarEntrada,
   useVeCobrancas,
   useVeEntradas,
@@ -23,6 +24,7 @@ import {
   useMinhasCobrancas,
   useRecorrencias,
   useResumoEntradas,
+  useSuspensoes,
   useTrocarFiltrosEntradas,
   useTrocarFiltrosGestao,
   useTrocarFiltrosMinhas,
@@ -32,6 +34,7 @@ import {
   type FiltrosPorSituacaoEPessoa,
 } from '@/financeiro/consultas'
 import { CartaoDeRecorrencia } from '@/financeiro/CartaoDeRecorrencia'
+import { CartaoDeSuspensao } from '@/financeiro/CartaoDeSuspensao'
 import { mensagemDoErroDaCobranca } from '@/financeiro/erros'
 import { FiltrosGestao, FiltrosMinhas } from '@/financeiro/FiltrosDeCobrancas'
 import { FiltrosDeEntradas } from '@/financeiro/FiltrosDeEntradas'
@@ -116,7 +119,7 @@ function Area({ opcao }: { opcao: Opcao }) {
   if (opcao === 'minhas') return <MinhasCobrancas />
   if (opcao === 'entradas') return <Entradas />
   if (opcao === 'recorrencias') return <Recorrencias />
-  return null
+  return <Suspensoes />
 }
 
 function Falha({ erro, aoTentar }: { erro: unknown; aoTentar: () => void }) {
@@ -397,6 +400,69 @@ function Recorrencias() {
       ListEmptyComponent={lista.data ? <Texto>{TEXTOS.nenhumaRecorrencia}</Texto> : undefined}
       renderItem={({ item }) => (
         <CartaoDeRecorrencia item={item} aoAtualizar={() => definirAviso(TEXTOS.recorrenciaAtualizada)} />
+      )}
+    />
+  )
+}
+
+// Mesmo padrão de Recorrências: as pessoas do filtro vêm da lista sem filtro de pessoa (RNF-12).
+function Suspensoes() {
+  const conectado = useConectado()
+  const podeCriar = usePodeCriarSuspensao()
+  const [filtros, definirFiltros] = useState<FiltrosPorSituacaoEPessoa>(SEM_FILTROS_POR_SITUACAO_E_PESSOA)
+  const [aviso, definirAviso] = useState<string | null>(null)
+  const semPessoa = useSuspensoes({ ...filtros, pessoaId: null })
+  const lista = useSuspensoes(filtros)
+  const pessoas = pessoasDistintas((semPessoa.data ?? []).map((item) => item.diretor))
+  const cabecalho = (
+    <View style={estilos.cabecalho}>
+      {podeCriar && (
+        <Botao
+          rotulo={TEXTOS.novaSuspensao}
+          aoTocar={() => router.push('/suspensao/nova')}
+          desabilitado={!conectado}
+          testID="suspensoes-nova"
+        />
+      )}
+      {aviso && <Texto variante="forte">{aviso}</Texto>}
+      <FiltrosDeSituacaoEPessoa
+        filtros={filtros}
+        pessoas={pessoas}
+        rotuloEmVigor={TEXTOS.opcaoVigentes}
+        prefixo="suspensoes"
+        aoMudar={definirFiltros}
+      />
+    </View>
+  )
+
+  if (lista.isError && !lista.data) {
+    return (
+      <View style={estilos.lista}>
+        {cabecalho}
+        <Falha erro={lista.error} aoTentar={() => void lista.refetch()} />
+      </View>
+    )
+  }
+
+  return (
+    <FlatList
+      testID="suspensoes-lista"
+      data={lista.data ?? []}
+      keyExtractor={(item) => item.id}
+      contentContainerStyle={estilos.lista}
+      refreshControl={
+        <RefreshControl
+          refreshing={lista.isRefetching}
+          onRefresh={() => {
+            void lista.refetch()
+            void semPessoa.refetch()
+          }}
+        />
+      }
+      ListHeaderComponent={cabecalho}
+      ListEmptyComponent={lista.data ? <Texto>{TEXTOS.nenhumaSuspensao}</Texto> : undefined}
+      renderItem={({ item }) => (
+        <CartaoDeSuspensao item={item} aoAtualizar={() => definirAviso(TEXTOS.suspensaoAtualizada)} />
       )}
     />
   )

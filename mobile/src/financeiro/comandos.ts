@@ -247,3 +247,29 @@ export function useDesativarRecorrencia(id: string) {
     onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
   })
 }
+
+export function useCriarSuspensao() {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: (corpo: Esquemas['NovaSuspensaoRequest']) =>
+      resultado(api.logada.POST('/api/v1/financeiro/suspensoes/', { body: corpo })),
+    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
+    onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
+  })
+}
+
+export function useEncerrarSuspensao(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      resultado(
+        api.logada.POST('/api/v1/financeiro/suspensoes/{suspensao_id}/encerrar/', {
+          params: { path: { suspensao_id: id } },
+        }),
+      ),
+    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
+    onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
+  })
+}

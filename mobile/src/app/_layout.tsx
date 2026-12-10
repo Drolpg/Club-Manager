@@ -67,6 +67,8 @@ function Navegacao() {
         <Stack.Screen name="recorrencia/nova" />
         <Stack.Screen name="recorrencia/[id]/editar" />
         <Stack.Screen name="recorrencia/[id]/historico" />
+        <Stack.Screen name="suspensao/nova" />
+        <Stack.Screen name="suspensao/[id]/historico" />
       </Stack.Protected>
       <Stack.Protected guard={!dentro}>
         <Stack.Screen name="entrar" />
