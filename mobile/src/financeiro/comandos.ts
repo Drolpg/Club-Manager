@@ -1,5 +1,6 @@
-// Comandos do módulo financeiro sobre cobranças (RNF-16): o app envia apenas o que foi preenchido,
-// incluindo envio multipart de comprovante (RF-170), e a API confere permissão, formato e transições.
+// Comandos do módulo financeiro sobre cobranças e entradas (RNF-16): o app envia apenas o que foi
+// preenchido, incluindo envio multipart de comprovante (RF-170), e a API confere permissão, formato e
+// transições.
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { resultado } from '@/api/cliente'
@@ -8,7 +9,7 @@ import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
 import { parteDoComprovante, type ComprovanteEscolhido } from '@/arquivos/comprovantes'
 
-import { aoRecusarAcessoFinanceiro, chaveDoDetalheCobranca } from './consultas'
+import { aoRecusarAcessoFinanceiro, chaveDoDetalheCobranca, chaveDoDetalheEntrada } from './consultas'
 
 type Esquemas = components['schemas']
 
@@ -135,5 +136,38 @@ export function useCriarLote() {
       resultado(api.logada.POST('/api/v1/financeiro/cobrancas/lote/', { body: corpo })),
     onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
     onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
+  })
+}
+
+export type PedidoDaEntrada =
+  | { acao: 'validar'; corpo: Esquemas['DecidirEntradaRequest'] }
+  | { acao: 'rejeitar'; corpo: Esquemas['DecidirEntradaRequest'] }
+  | { acao: 'estornar'; corpo: Esquemas['RegistrarEstornoRequest'] }
+
+// Validar e rejeitar enviam { motivo_id, texto }; o estorno envia { motivo_id, justificativa } (RF-083).
+export function useComandoDaEntrada(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+
+  return useMutation({
+    mutationFn: (pedido: PedidoDaEntrada): Promise<unknown> => {
+      const params = { path: { entrada_id: id } }
+      const raiz = '/api/v1/financeiro/entradas/{entrada_id}'
+      switch (pedido.acao) {
+        case 'validar':
+          return resultado(api.logada.POST(`${raiz}/validar/`, { params, body: pedido.corpo }))
+        case 'rejeitar':
+          return resultado(api.logada.POST(`${raiz}/rejeitar/`, { params, body: pedido.corpo }))
+        case 'estornar':
+          return resultado(api.logada.POST(`${raiz}/estornar/`, { params, body: pedido.corpo }))
+      }
+    },
+    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
+    onError: (erro) => {
+      aoRecusarAcessoFinanceiro(cliente, erro)
+      if (erro instanceof ErroDaApi && erro.status === 422) {
+        void cliente.invalidateQueries({ queryKey: chaveDoDetalheEntrada(id) })
+      }
+    },
   })
 }

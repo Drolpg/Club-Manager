@@ -11,21 +11,29 @@ import {
   useVeSuspensoes,
 } from '@/financeiro/acoesGerais'
 import {
+  SEM_FILTROS_ENTRADAS,
   SEM_FILTROS_GESTAO,
   SEM_FILTROS_MINHAS,
   useCobrancas,
+  useEntradas,
   useMinhasCobrancas,
+  useResumoEntradas,
+  useTrocarFiltrosEntradas,
   useTrocarFiltrosGestao,
   useTrocarFiltrosMinhas,
   type FiltrosCobrancasGestao,
+  type FiltrosEntradas,
   type FiltrosMinhasCobrancas,
 } from '@/financeiro/consultas'
 import { mensagemDoErroDaCobranca } from '@/financeiro/erros'
 import { FiltrosGestao, FiltrosMinhas } from '@/financeiro/FiltrosDeCobrancas'
+import { FiltrosDeEntradas } from '@/financeiro/FiltrosDeEntradas'
 import { ItemDaCobranca } from '@/financeiro/ItemDaCobranca'
+import { ItemDaEntrada } from '@/financeiro/ItemDaEntrada'
+import { reais } from '@/formatos/dinheiro'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { useConectado } from '@/rede/conexao'
-import { TEXTOS } from '@/textos'
+import { mensagemDoErro, TEXTOS } from '@/textos'
 import { ALVO_MINIMO, Botao, Tela, Texto } from '@/ui'
 
 type Opcao = 'minhas' | 'gestao' | 'entradas' | 'recorrencias' | 'suspensoes'
@@ -98,6 +106,7 @@ export default function Financeiro() {
 function Area({ opcao }: { opcao: Opcao }) {
   if (opcao === 'gestao') return <CobrancasGestao />
   if (opcao === 'minhas') return <MinhasCobrancas />
+  if (opcao === 'entradas') return <Entradas />
   return null
 }
 
@@ -236,6 +245,82 @@ function CobrancasGestao() {
   )
 }
 
+// O resumo vem pronto da API; o app não soma valores nem conta itens (RNF-16). Uma falha dele não trava a
+// lista.
+function ResumoDeEntradas({ resumo }: { resumo: ReturnType<typeof useResumoEntradas> }) {
+  const { tema } = useMarca()
+  return (
+    <View
+      testID="entradas-resumo"
+      style={[estilos.resumo, { backgroundColor: tema.superficie, borderColor: tema.borda }]}
+    >
+      {resumo.data && (
+        <Texto variante="forte">
+          {TEXTOS.totalValidado(reais(resumo.data.total), resumo.data.quantidade)}
+        </Texto>
+      )}
+      {resumo.isError && <Texto variante="erro">{mensagemDoErro(resumo.error)}</Texto>}
+    </View>
+  )
+}
+
+function Entradas() {
+  const conectado = useConectado()
+  const [filtros, definirFiltros] = useState<FiltrosEntradas>(SEM_FILTROS_ENTRADAS)
+  const lista = useEntradas(filtros)
+  const resumo = useResumoEntradas(filtros)
+  const trocarFiltros = useTrocarFiltrosEntradas(filtros, definirFiltros)
+  const itens = lista.data?.pages.flatMap((pagina) => pagina.itens) ?? []
+  const cabecalho = (
+    <View style={estilos.cabecalho}>
+      <ResumoDeEntradas resumo={resumo} />
+      <FiltrosDeEntradas filtros={filtros} aoMudar={trocarFiltros} />
+      {lista.isFetchNextPageError && <Texto variante="erro">{mensagemDoErro(lista.error)}</Texto>}
+    </View>
+  )
+
+  if (lista.isError && !lista.data) {
+    return (
+      <View style={estilos.lista}>
+        {cabecalho}
+        <Falha erro={lista.error} aoTentar={() => void lista.refetch()} />
+      </View>
+    )
+  }
+
+  return (
+    <FlatList
+      testID="entradas-lista"
+      data={itens}
+      keyExtractor={(item) => item.id}
+      contentContainerStyle={estilos.lista}
+      refreshControl={
+        <RefreshControl
+          refreshing={lista.isRefetching}
+          onRefresh={() => {
+            void lista.refetch()
+            void resumo.refetch()
+          }}
+        />
+      }
+      ListHeaderComponent={cabecalho}
+      ListEmptyComponent={lista.data ? <Texto>{TEXTOS.nenhumaEntrada}</Texto> : undefined}
+      ListFooterComponent={
+        lista.hasNextPage ? (
+          <Botao
+            rotulo={TEXTOS.carregarMais}
+            variante="secundario"
+            aoTocar={() => void lista.fetchNextPage()}
+            desabilitado={!conectado || lista.isFetchingNextPage}
+            testID="entradas-carregar-mais"
+          />
+        ) : undefined
+      }
+      renderItem={({ item }) => <ItemDaEntrada item={item} />}
+    />
+  )
+}
+
 const ALTURA_DA_OPCAO = 48
 
 const estilos = StyleSheet.create({
@@ -252,4 +337,5 @@ const estilos = StyleSheet.create({
   lista: { padding: 24, gap: 12 },
   cabecalho: { gap: 8, marginBottom: 4 },
   acoesCriar: { gap: 8 },
+  resumo: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 4 },
 })

@@ -2,9 +2,10 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { focusManager } from '@tanstack/react-query'
 import { StyleSheet } from 'react-native'
 
-import { json, type Responder } from '@/test/apiFalsa'
+import { erroDaApi, json, type Responder } from '@/test/apiFalsa'
 import { abrirApp } from '@/test/app'
 import { guardado, limparArmazenamento } from '@/test/armazenamentoFalso'
+import { rotasDeEntradas } from '@/test/entradasERecorrenciasFalso'
 import {
   apiFinanceiroFalsa,
   CATEGORIA_MENSALIDADE,
@@ -40,6 +41,7 @@ function criarApi(acoes: string[], extras: Record<string, Responder> = {}) {
       [ACOES]: () => json(200, { acoes }),
       'GET /api/v1/financeiro/categorias/': () => json(200, [CATEGORIA_MENSALIDADE]),
       'GET /api/v1/financeiro/cobrancas/': paginaDeCobrancas([]),
+      ...rotasDeEntradas(),
       ...extras,
     }),
   )
@@ -120,6 +122,29 @@ describe('navegação da aba Financeiro (RF-164, ADR-026)', () => {
       selected: true,
     })
     expect(await screen.findByText('Nenhuma cobrança encontrada.')).toBeOnTheScreen()
+  })
+
+  it('com 403 em Entradas, mostra o erro, reconsulta as ações e volta a Minhas cobranças', async () => {
+    const falsa = criarApi(TODAS_AS_VISOES, {
+      'GET /api/v1/financeiro/entradas/': erroDaApi(403, 'PERMISSION_DENIED'),
+    })
+    await abrirFinanceiro(falsa)
+    const consultasAcoes = () => falsa.pedidos.filter((p) => p.rota === ACOES).length
+    const antes = consultasAcoes()
+
+    let liberar: () => void = () => undefined
+    falsa.rotas[ACOES] = () =>
+      new Promise((resolver) => (liberar = () => resolver(json(200, { acoes: ['ver_cobrancas'] }))))
+
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Entradas' }))
+    expect(await screen.findByText('Você não tem permissão para fazer isso.')).toBeOnTheScreen()
+    await waitFor(() => expect(consultasAcoes()).toBeGreaterThan(antes))
+
+    await act(async () => liberar())
+    await waitFor(() => expect(screen.queryByRole('tab', { name: 'Entradas' })).toBeNull())
+    expect(screen.getByTestId('financeiro-opcao-minhas').props.accessibilityState).toEqual({
+      selected: true,
+    })
   })
 
   it('quebra a barra de opções em linhas, com alvos de ao menos 48 de altura (RF-171, RNF-21)', async () => {
