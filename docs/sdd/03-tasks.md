@@ -282,6 +282,10 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [ ] A5: aprovações; cobranças, pagamentos com foto, recorrências, suspensões e entradas
   - [x] Aprovações no app: ações gerais da API (ADR-026), fila, lista, detalhe, decisões, comandos, cotação
     no cache privado e a solicitação aberta pela notificação
+  - [x] Cobranças no app: ações gerais (`GET financeiro/acoes/`) e pessoas por finalidade
+    (`GET financeiro/pessoas/`), aba Financeiro ("Minhas cobranças" e "Cobranças"), detalhe com QR Code Pix
+    local e cópia sensível, envio multipart de foto/galeria/arquivo e em mão, decisões da gestão com motivos,
+    cobrança avulsa e lote, recibo/comprovante no cache privado e cobrança aberta pela notificação
 - [ ] A6: saídas, prestação de contas e lançamentos
 - [ ] A7: eventos e calendário; feed, documentos e atas
 - [ ] A8: dashboards, perfil e relatórios

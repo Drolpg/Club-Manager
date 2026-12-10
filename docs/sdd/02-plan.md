@@ -119,8 +119,9 @@ referência entre módulos por ID, sem chave estrangeira.
 │   ├── app.config.ts         Nome e pacote neutros, retrato, backup desligado, permissões, plugins
 │   ├── plugins/              Plugin que aponta o CMake do SDK (variável ANDROID_CMAKE_DIR)
 │   ├── scripts/contrato.mjs  Gera os tipos de backend/openapi.yaml; --conferir falha se divergirem
-│   └── src/                  app/ (rotas; (acesso)/ são as telas de fora da sessão), api/ (cliente gerado),
-│                             acesso/, sessao/, marca/, notificacoes/, rede/, ui/, textos.ts
+│   └── src/                  app/ (rotas; (acesso)/ fora da sessão; solicitacao/ e cobranca/ sobre abas),
+│                             api/ (cliente gerado), acesso/, aprovacoes/, financeiro/, arquivos/, formatos/,
+│                             sessao/, marca/, notificacoes/, rede/, ui/, textos.ts
 └── docs/sdd/                 Esta documentação
 ```
 
@@ -156,7 +157,7 @@ dependência (as fronteiras trocam por configuração do Django).
 | E-mail | SMTP por `EMAIL_URL`; sem ela, sai no log; em desenvolvimento, Mailpit |
 | Qualidade do backend | Ruff (com regras `S`), mypy estrito, pytest, pytest-django, pytest-cov, import-linter, pip-audit |
 | Site | React 19, React Router 8, Vite 8, TypeScript 7, Vitest, Testing Library, oxlint, Caddy 2 |
-| Aplicativo | Expo SDK 58 (React Native 0.88.1, React 19.3.0), TypeScript 6.0.3, Expo Router, TanStack Query (cache só em memória), tipos gerados do contrato com `openapi-typescript` e chamadas tipadas com `openapi-fetch`, armazenamento seguro do Expo, notificações do sistema e push pelo token nativo do FCM com `expo-notifications` (arquivo do Firebase fora do repositório, por `GOOGLE_SERVICES_JSON`), login do Google com `@react-native-google-signin/google-signin` (versão gratuita), Jest e Testing Library de React Native, oxlint; Maestro no emulador Android (A10). Documentação da versão fixada: <https://docs.expo.dev/versions/v58.0.0/> e <https://reactnative.dev/docs/0.88/>; trocar o SDK é decisão do dono |
+| Aplicativo | Expo SDK 58 (React Native 0.88.2, React 19.3.0), TypeScript 6.0.3, Expo Router, TanStack Query (cache só em memória), tipos gerados do contrato com `openapi-typescript` e chamadas tipadas com `openapi-fetch`, armazenamento seguro do Expo, notificações do sistema e push pelo token nativo do FCM com `expo-notifications` (arquivo do Firebase fora do repositório, por `GOOGLE_SERVICES_JSON`), login do Google com `@react-native-google-signin/google-signin` (versão gratuita), arquivos e mídia de comprovantes com `expo-file-system`, `expo-image-picker`, `expo-document-picker`, `expo-image-manipulator` e `expo-clipboard` (só escrita sensível), Jest e Testing Library de React Native, oxlint; Maestro no emulador Android (A10). Documentação da versão fixada: <https://docs.expo.dev/versions/v58.0.0/> e <https://reactnative.dev/docs/0.88/>; trocar o SDK é decisão do dono |
 | Push | FCM HTTP v1 pelo `google-auth`, atrás da port `ProvedorDePush` (fake nos testes) |
 | CI | GitHub Actions, um workflow por pasta |
 
@@ -215,7 +216,7 @@ Só o dono do projeto muda um status para aceito ou resolvido.
 | Arquitetura | Fronteiras de módulo, `domain` sem framework, `public.py` obrigatório, migrações pendentes | `backend/tests/`, `poe imports`, `poe migrations-check` |
 | Tarefas agendadas | Cada tarefa roda duas vezes e não duplica efeito; nos testes, rodam na hora, sem worker | `<modulo>/tests/` |
 | Site | Vitest e Testing Library, com a API simulada; nenhum teste de regra de negócio | `frontend/src/**/*.test.tsx` |
-| Aplicativo | Jest com o preset do Expo e Testing Library de React Native; fronteiras falsas só no armazenamento seguro, no Google, na rede, nas notificações do sistema e na API; nenhum teste de regra de negócio | `mobile/src/**/*.test.ts(x)` |
+| Aplicativo | Jest com o preset do Expo e Testing Library de React Native; fronteiras falsas só no armazenamento seguro, no Google, na rede, nas notificações do sistema, nos arquivos/mídia, na área de transferência e na API; nenhum teste de regra de negócio | `mobile/src/**/*.test.ts(x)` |
 | Fluxos críticos | Aprovação, validação, permissões e recorrência com teste de ponta a ponta (RNF-14), a consolidar no M12 | CI |
 | Sistema no ar | Subir os contêineres e percorrer o fluxo antes de fechar um marco; o CI não faz isso | Manual, com evidência |
 
