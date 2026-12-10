@@ -576,7 +576,7 @@ caixa e no push (RF-160). Dependências nativas novas: `expo-image-picker`, `exp
 | --- | --- | --- | --- |
 | Enumeração de usuários pela rota de pessoas | `finalidade` obrigatória (`devedor` ou `recebedor`); só `id` e `nome` (sem e-mail, telefone ou nome de usuário); `devedor` só para quem pode criar cobrança; `recebedor` só para quem tem cobrança própria pagável e lista apenas gestão e admins ativos excluindo o próprio ator; lista vazia fora do escopo; sem auditoria (RNF-12) | Implementada (A5) | `financeiro/tests/test_acoes_gerais_e_pessoas.py` |
 | Rota de ações gerais revelando além das rotas | Só leitura, usuário ativo, sem dado pessoal; mesma função pura de autorização das rotas de leitura e criação de cobranças; lista vazia a quem não vê ou cria; sem auditoria (ADR-026) | Implementada (A5) | `financeiro/tests/test_acoes_gerais_e_pessoas.py` |
-| Decisão de permissão no app ou uso indevido de códigos `modulo.acao` | Aba, opções e botões seguem só `GET financeiro/acoes/` e `detalhe.acoes`; `403` invalida ações gerais; tipos de decisão do financeiro isolados em `src/financeiro/tiposDeDecisao.ts` vigiado por teste próprio que bloqueia imports, funções e qualquer literal fora dos 6 tipos (RN-011, RNF-16) | Implementada (A5) | `src/telas/codigo.test.js`, `src/financeiro/tiposDeDecisao.test.js`, `src/telas/abaFinanceiro.test.tsx`, `src/telas/acoesDaCobranca.test.tsx` |
+| Decisão de permissão no app ou uso indevido de códigos `modulo.acao` | Aba, opções e botões seguem só `GET financeiro/acoes/` e `detalhe.acoes`; `403` invalida ações gerais; tipos de decisão do financeiro isolados em `src/financeiro/tiposDeDecisao.ts` vigiado por teste próprio que bloqueia imports, funções e qualquer literal fora dos 8 tipos (os das cobranças e os das entradas) (RN-011, RNF-16) | Implementada (A5) | `src/telas/codigo.test.js`, `src/financeiro/tiposDeDecisao.test.js`, `src/telas/abaFinanceiro.test.tsx`, `src/telas/acoesDaCobranca.test.tsx` |
 | Foto ou arquivo de comprovante deixado no aparelho | Cópia temporária só em `Paths.cache/envios/` com nome opaco (UUID), apagada após envio aceito, ao trocar/remover, ao fechar ou sair da tela, ao sair da sessão, em qualquer `401` e na abertura seguinte; nada vai para a galeria nem para log (RF-170, RNF-17, ADR-025) | Implementada (A5); conferida no emulador | `src/telas/pagamentoDaCobranca.test.tsx`, `src/telas/segurancaDasCobrancas.test.tsx` |
 | Permissão excessiva no Android (microfone ou armazenamento) | `CAMERA` pedida só no toque em "Tirar foto"; `microphonePermission: false` remove `RECORD_AUDIO`; armazenamento externo continua bloqueado; galeria e arquivo usam os seletores do sistema (RNF-07, RNF-17) | Implementada (A5); manifesto da release conferido | `mobile/app.config.ts`, `mobile/app.config.test.ts` |
 | Exposição do código Pix na área de transferência ou leitura indevida | Gravação com `android: { isSensitive: true }` (sem prévia no Android 13+); o app não contém nenhuma chamada de leitura da área de transferência (RNF-17) | Implementada (A5) | `src/arquivos/areaDeTransferencia.ts`, `src/telas/detalheDaCobranca.test.tsx`, `src/telas/segurancaDasCobrancas.test.tsx` |
@@ -2195,7 +2195,7 @@ adb shell run-as app.clubmanager ls -la cache/envios cache/anexos
 | --- | --- | --- |
 | Envio multipart no cliente nativo do Expo SDK 58 | Achado no teste real no emulador: o `fetch` do SDK 58 recusava partes de `FormData` com `{ uri, name, type }`. Ajustado na fronteira `src/arquivos/comprovantes.ts` para enviar `name`, `type` e `bytes()` de `File`, preservando `Authorization`, `Cache-Control: no-store`, `401` e validação por assinatura de bytes na API | `src/telas/pagamentoDaCobranca.test.tsx`; prova real no emulador (`POST .../pagamentos/` `201`) |
 | Limpeza de `cache/envios/` e `cache/anexos/` | Confirmada nos testes automatizados (trocar, remover, fechar/sair da tela, sair da sessão, `401` e abertura seguinte) e no emulador via `adb shell run-as app.clubmanager` | `src/telas/segurancaDasCobrancas.test.tsx`; inspeção `adb` |
-| Isolamento de `src/financeiro/tiposDeDecisao.ts` | Exceção restrita em `codigo.test.js` vigiada por teste dedicado que confere ausência de imports, funções, `tem_cargo`, `.admin` e qualquer literal fora dos 6 tipos de decisão | `src/telas/codigo.test.js`, `src/financeiro/tiposDeDecisao.test.js` |
+| Isolamento de `src/financeiro/tiposDeDecisao.ts` | Exceção restrita em `codigo.test.js` vigiada por teste dedicado que confere ausência de imports, funções, `tem_cargo`, `.admin` e qualquer literal fora dos 6 tipos de decisão das cobranças (8 com os das entradas, § 22) | `src/telas/codigo.test.js`, `src/financeiro/tiposDeDecisao.test.js` |
 | Visualizador do sistema para comprovante/recibo | Risco já aceito pelo dono em 2026-12-09 (revisão no A10) | Seção 1, ações |
 | Aparelho físico e release instalada | Não conferidos nesta feature (A10 e A11) | — |
 
@@ -2222,8 +2222,8 @@ adb shell run-as app.clubmanager ls -la cache/envios cache/anexos
 ### 1. Contexto e escopo
 
 O app passa a cobrir as três áreas restantes do financeiro do marco A5: entradas sem devedor, recorrências e
-suspensões. No servidor, as mudanças são aditivas e só de leitura (`acoes/`, `pessoas/?finalidade=suspensao` e o
-campo `acoes` nos itens), sem migração e sem afrouxar nenhuma regra de escrita. No app, nenhuma dependência
+suspensões. No servidor, as mudanças são aditivas e só de leitura (`acoes/`, `pessoas/?finalidade=suspensao` e
+o campo `acoes` nos itens), sem migração e sem afrouxar nenhuma regra de escrita. No app, nenhuma dependência
 nova nem mudança no manifesto do Android: o comprovante de entrada reaproveita os módulos de câmera, galeria,
 arquivo e cache privado das cobranças.
 

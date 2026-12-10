@@ -38,7 +38,7 @@ do M12: o M12 vem depois do A10 e antes do A11.
 | A2 Fundação do app | `mobile/`, CI, cliente gerado do contrato, login, marca e tema, navegação | RF-162, RF-171, RNF-16, RNF-18 a RNF-21 | Concluído | 2026-12-07 | — |
 | A3 Notificações e push | Canais de envio, aparelho, push pelo FCM, preferência, caixa de entrada no app | RF-157 a RF-161, RN-029, RN-030 | Concluído | 2026-12-08 | — |
 | A4 Acesso pelo app | Convite, cadastro, verificação, recuperação, telefone | RF-155, RF-156 | Concluído | 2026-12-08 | — |
-| A5 Aprovações e cobranças | Solicitações e decisões; cobranças, pagamentos, recorrências, suspensões e entradas | RF-163, RF-164, RF-170 | Pendente | | — |
+| A5 Aprovações e cobranças | Solicitações e decisões; cobranças, pagamentos, recorrências, suspensões e entradas | RF-163, RF-164, RF-170 | Concluído | 2026-12-10 | — |
 | A6 Saídas e lançamentos | Saídas, prestação de contas e lançamentos | RF-165, RF-170 | Pendente | | — |
 | A7 Eventos e comunicação | Eventos, calendário, feed, documentos e atas | RF-166, RF-167, RF-170 | Pendente | | — |
 | A8 Dashboards, perfil e relatórios | Dashboards, perfil e relatórios | RF-167, RF-168 | Pendente | | — |
@@ -279,7 +279,7 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 
 ### A5 a A9 — Paridade de telas
 
-- [ ] A5: aprovações; cobranças, pagamentos com foto, recorrências, suspensões e entradas
+- [x] A5: aprovações; cobranças, pagamentos com foto, recorrências, suspensões e entradas
   - [x] Aprovações no app: ações gerais da API (ADR-026), fila, lista, detalhe, decisões, comandos, cotação
     no cache privado e a solicitação aberta pela notificação
   - [x] Cobranças no app: ações gerais (`GET financeiro/acoes/`) e pessoas por finalidade
@@ -290,7 +290,10 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
     `acoes` nos itens (ADR-026), aba Financeiro com cinco opções, entradas com resumo, detalhe, decisões,
     estorno e registro com foto/galeria/arquivo, entrada aberta pela notificação, recorrências (criar,
     editar, desativar, histórico) e suspensões (criar, encerrar, histórico)
-- [ ] A6: saídas, prestação de contas e lançamentos
+  - [x] Revisão de segurança
+  - [x] Auditoria de coerência
+- [ ] A6: saídas, prestação de contas e lançamentos; reenviar e editar a solicitação do gasto com o formulário
+  do gasto
 - [ ] A7: eventos e calendário; feed, documentos e atas
 - [ ] A8: dashboards, perfil e relatórios
 - [ ] A9: painel do admin e marca
@@ -301,6 +304,13 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [ ] Revisão de segurança e LGPD da fase (token, push, anexos, perda do aparelho) e auditoria de coerência
 - [ ] Bloquear a captura de tela onde há link, token ou senha visível (miniatura de apps recentes do Android)
 - [ ] Conferir no aparelho o que o acesso pelo app não conferiu no emulador (débito D-34)
+- [ ] Conferir no emulador ou no aparelho o que o aplicativo ainda não conferiu das aprovações, das cobranças,
+  das entradas, das recorrências e das suspensões (débito D-38)
+- [ ] Barra de abas inferior sem truncar os rótulos com a fonte do sistema em 200%
+- [ ] Rever o risco de o comprovante, o recibo ou a cotação copiados pelo visualizador do sistema (aceito em
+  2026-12-09)
+- [ ] A API passar a mandar `Cache-Control: no-store` nas respostas JSON: um middleware em `kernel/` que põe o
+  cabeçalho em toda resposta de `/api/` sem `Cache-Control`, preservando os que existem, com teste
 
 ### A11 — Distribuição
 
