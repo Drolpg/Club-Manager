@@ -17599,11 +17599,19 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FinanceiroPessoa'
+        precisa_indicar_aprovador:
+          type: boolean
+        aprovadores_elegiveis:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinanceiroPessoa'
       required:
+      - aprovadores_elegiveis
       - aprovadores_gastos
       - categorias_entrada
       - categorias_saida
       - diretores_ativos
+      - precisa_indicar_aprovador
       - setores
     RegistrarDevolucaoSaidaRequest:
       type: object

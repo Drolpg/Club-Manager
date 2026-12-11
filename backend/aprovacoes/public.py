@@ -16,6 +16,8 @@
   inexistente, inativo ou de outro tipo de decisão com `VALIDATION_ERROR` em `motivo_id`.
 - `quantidade_na_fila(usuario_id)` e `em_analise_por_tipo()`: contagens para o dashboard, só leitura; quem
   pode ver é de quem chama.
+- `indicacao_de_aprovador(ator_id, tipo)`: se quem vai enviar um pedido do tipo precisa indicar aprovador e
+  quem o motor aceitaria (`IndicacaoDeAprovador`), pelos mesmos fatos do envio. Só leitura.
 - `motivos_de_recusa(solicitacao_ids)`: o motivo do catálogo da recusa vigente, para o relatório de eventos.
   Só leitura, sem quem decidiu nem o texto livre.
 """
@@ -32,6 +34,7 @@ from aprovacoes.services.consulta import (
     quantidade_na_fila,
 )
 from aprovacoes.services.execucao import SolicitacaoInfo, obter_solicitacao, situacao_de
+from aprovacoes.services.indicacao import IndicacaoDeAprovador, indicacao_de_aprovador
 from aprovacoes.services.motivos import motivo_aplicado
 from aprovacoes.tipos import (
     Acontecimento,
@@ -108,6 +111,7 @@ __all__ = (
     "Acontecimento",
     "ConteudoPreparado",
     "EmAnalisePorTipo",
+    "IndicacaoDeAprovador",
     "MudancaDeSolicitacao",
     "Situacao",
     "SolicitacaoInfo",
@@ -116,6 +120,7 @@ __all__ = (
     "em_analise_por_tipo",
     "encerrar",
     "enviar",
+    "indicacao_de_aprovador",
     "iniciar_execucao",
     "motivo_aplicado",
     "motivos_de_recusa",

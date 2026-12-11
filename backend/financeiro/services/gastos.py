@@ -214,10 +214,15 @@ def referencias(ator_id: uuid.UUID) -> dict[str, Any]:
     setores = [{"id": s.id, "nome": s.nome} for s in permissoes.listar_setores_ativos()]
     aprovadores_ids = set(permissoes.quem_pode(PERM_GASTOS_APROVAR))
     diretores_ids = set(permissoes.usuarios_ativos_com_cargo()) | {a.id for a in acesso.admins_ativos()}
+    # Quem precisa indicar aprovador e quem pode ser indicado é regra do motor (RF-035): o financeiro só monta
+    # os nomes. `aprovadores_gastos` continua como o site o usa.
+    indicacao = aprovacoes.indicacao_de_aprovador(ator_id, TIPO_GASTO)
     return {
         "categorias_saida": categorias_saida,
         "categorias_entrada": categorias_entrada,
         "setores": setores,
         "aprovadores_gastos": _pessoas_por_ids(aprovadores_ids),
         "diretores_ativos": _pessoas_por_ids(diretores_ids),
+        "precisa_indicar_aprovador": indicacao.exigida,
+        "aprovadores_elegiveis": _pessoas_por_ids(set(indicacao.elegiveis)),
     }
