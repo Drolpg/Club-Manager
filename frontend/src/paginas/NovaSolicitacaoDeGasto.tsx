@@ -1,18 +1,14 @@
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { PERM_GASTOS_APROVAR, financeiro, type ReferenciasGastos } from '../api/financeiro'
+import { financeiro, type ReferenciasGastos } from '../api/financeiro'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
-import { useSessao } from '../sessao'
 import { Botao, Cartao } from '../ui'
-import { usePodeFinanceiro } from '../useFinanceiro'
 import { ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
 
 /** Formulário estruturado para abrir solicitação de gasto no motor de aprovações (CA-01, CA-02, CA-04). */
 export function NovaSolicitacaoDeGasto() {
   const navigate = useNavigate()
-  const { usuario } = useSessao()
-  const podeAprovar = usePodeFinanceiro(PERM_GASTOS_APROVAR)
   const fileId = useId()
 
   const [refs, definirRefs] = useState<ReferenciasGastos | null>(null)
@@ -22,6 +18,8 @@ export function NovaSolicitacaoDeGasto() {
   const [itens, definirItens] = useState<ItemEditavel[]>([{ chave: 1, descricao: '', valor: '' }])
   const [arquivoCotacao, definirArquivoCotacao] = useState<File | null>(null)
   const [aprovadorId, definirAprovadorId] = useState('')
+  // Cotação já aceita pela API para o arquivo escolhido: uma nova tentativa do pedido a reaproveita.
+  const cotacaoAceita = useRef<{ arquivo: File; id: string } | null>(null)
   const [enviando, definirEnviando] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
 
@@ -43,8 +41,11 @@ export function NovaSolicitacaoDeGasto() {
     try {
       let cotacaoId: string | null = null
       if (arquivoCotacao) {
-        const cotacao = await financeiro.enviarCotacao(arquivoCotacao)
-        cotacaoId = cotacao.id
+        if (cotacaoAceita.current?.arquivo !== arquivoCotacao) {
+          const cotacao = await financeiro.enviarCotacao(arquivoCotacao)
+          cotacaoAceita.current = { arquivo: arquivoCotacao, id: cotacao.id }
+        }
+        cotacaoId = cotacaoAceita.current.id
       }
       const payload = {
         descricao,
@@ -52,7 +53,7 @@ export function NovaSolicitacaoDeGasto() {
         setor_id: setorId,
         itens: itens.map((it) => ({ descricao: it.descricao, valor: it.valor })),
         cotacao_id: cotacaoId,
-        ...(aprovadorId ? { aprovador_indicado_id: aprovadorId } : {}),
+        ...(refs?.precisa_indicar_aprovador ? { aprovador_indicado_id: aprovadorId } : {}),
       }
       const criada = await financeiro.abrirGasto(payload)
       void navigate(`/solicitacoes/${criada.id}`)
@@ -64,8 +65,6 @@ export function NovaSolicitacaoDeGasto() {
   }
 
   const campos = errosPorCampo(erro)
-  const aprovadoresElegiveis = (refs?.aprovadores_gastos ?? []).filter((a) => a.id !== usuario?.id)
-  const mostrarAprovador = podeAprovar || !!usuario?.admin
 
   return (
     <Pagina titulo="Pedir gasto">
@@ -114,7 +113,10 @@ export function NovaSolicitacaoDeGasto() {
               id={fileId}
               type="file"
               accept=".pdf,.png,.jpg,.jpeg,.webp"
-              onChange={(e) => definirArquivoCotacao(e.target.files?.[0] ?? null)}
+              onChange={(e) => {
+                cotacaoAceita.current = null
+                definirArquivoCotacao(e.target.files?.[0] ?? null)
+              }}
             />
             {campos.cotacao_id?.map((msg) => (
               <p key={msg} className="erro-de-campo">
@@ -123,10 +125,15 @@ export function NovaSolicitacaoDeGasto() {
             ))}
           </div>
 
-          {mostrarAprovador && (
-            <Selecao rotulo="Aprovador indicado (opcional)" value={aprovadorId} aoMudar={definirAprovadorId}>
-              <option value="">Qualquer aprovador</option>
-              {aprovadoresElegiveis.map((a) => (
+          {refs?.precisa_indicar_aprovador && (
+            <Selecao
+              rotulo="Aprovador indicado"
+              value={aprovadorId}
+              aoMudar={definirAprovadorId}
+              required
+            >
+              <option value="">Escolha quem vai decidir</option>
+              {refs.aprovadores_elegiveis.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.nome}
                 </option>
