@@ -16,6 +16,8 @@ const VER_RECORRENCIAS = 'ver_recorrencias'
 const CRIAR_RECORRENCIA = 'criar_recorrencia'
 const VER_SUSPENSOES = 'ver_suspensoes'
 const CRIAR_SUSPENSAO = 'criar_suspensao'
+const VER_SAIDAS = 'ver_saidas'
+const VER_LANCAMENTOS = 'ver_lancamentos'
 
 // Consultada ao entrar na área logada, na volta ao primeiro plano e na volta da rede.
 export function useAcoesGeraisFinanceiro() {
@@ -77,4 +79,14 @@ export function useVeSuspensoes(): boolean {
 /** Se a API diz que o usuário pode criar suspensão. */
 export function usePodeCriarSuspensao(): boolean {
   return useTemAcao(CRIAR_SUSPENSAO)
+}
+
+/** Se a API diz que o usuário vê as saídas (com o caixa e os estornos registrados). */
+export function useVeSaidas(): boolean {
+  return useTemAcao(VER_SAIDAS)
+}
+
+/** Se a API diz que o usuário vê os lançamentos. */
+export function useVeLancamentos(): boolean {
+  return useTemAcao(VER_LANCAMENTOS)
 }

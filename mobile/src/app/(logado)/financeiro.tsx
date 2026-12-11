@@ -10,9 +10,13 @@ import {
   usePodeRegistrarEntrada,
   useVeCobrancas,
   useVeEntradas,
+  useVeLancamentos,
   useVeRecorrencias,
+  useVeSaidas,
   useVeSuspensoes,
 } from '@/financeiro/acoesGerais'
+import { AreaDeLancamentos } from '@/financeiro/AreaDeLancamentos'
+import { AreaDeSaidas } from '@/financeiro/AreaDeSaidas'
 import {
   SEM_FILTROS_ENTRADAS,
   pessoasDistintas,
@@ -47,7 +51,7 @@ import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { ALVO_MINIMO, Botao, Tela, Texto } from '@/ui'
 
-type Opcao = 'minhas' | 'gestao' | 'entradas' | 'recorrencias' | 'suspensoes'
+type Opcao = 'minhas' | 'gestao' | 'entradas' | 'recorrencias' | 'suspensoes' | 'saidas' | 'lancamentos'
 
 // "Minhas cobranças" vale para todo usuário ativo; as outras áreas aparecem só pelo que a API devolve em
 // GET financeiro/acoes/ (ADR-026). O app não lê cargo, papel de admin nem permissão (RNF-16).
@@ -56,11 +60,15 @@ function useOpcoesVisiveis(): { valor: Opcao; rotulo: string }[] {
   const veEntradas = useVeEntradas()
   const veRecorrencias = useVeRecorrencias()
   const veSuspensoes = useVeSuspensoes()
+  const veSaidas = useVeSaidas()
+  const veLancamentos = useVeLancamentos()
   const condicionais: { valor: Opcao; rotulo: string; visivel: boolean }[] = [
     { valor: 'gestao', rotulo: TEXTOS.opcaoCobrancas, visivel: veCobrancas },
     { valor: 'entradas', rotulo: TEXTOS.opcaoEntradas, visivel: veEntradas },
     { valor: 'recorrencias', rotulo: TEXTOS.opcaoRecorrencias, visivel: veRecorrencias },
     { valor: 'suspensoes', rotulo: TEXTOS.opcaoSuspensoes, visivel: veSuspensoes },
+    { valor: 'saidas', rotulo: TEXTOS.opcaoSaidas, visivel: veSaidas },
+    { valor: 'lancamentos', rotulo: TEXTOS.opcaoLancamentos, visivel: veLancamentos },
   ]
   return [
     { valor: 'minhas', rotulo: TEXTOS.opcaoMinhasCobrancas },
@@ -119,6 +127,8 @@ function Area({ opcao }: { opcao: Opcao }) {
   if (opcao === 'minhas') return <MinhasCobrancas />
   if (opcao === 'entradas') return <Entradas />
   if (opcao === 'recorrencias') return <Recorrencias />
+  if (opcao === 'saidas') return <AreaDeSaidas />
+  if (opcao === 'lancamentos') return <AreaDeLancamentos />
   return <Suspensoes />
 }
 

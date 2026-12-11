@@ -75,6 +75,18 @@ function Comprovante({ entrada }: { entrada: ItemDeEntrada }) {
   )
 }
 
+// A devolução leva à saída de origem por um botão próprio; o texto acima continua só texto.
+function AbrirASaida({ saidaId }: { saidaId: string }) {
+  return (
+    <Botao
+      rotulo={TEXTOS.abrirASaida}
+      variante="secundario"
+      aoTocar={() => router.push({ pathname: '/saida/[id]', params: { id: saidaId } })}
+      testID="entrada-abrir-saida"
+    />
+  )
+}
+
 function Decisao({ entrada }: { entrada: ItemDeEntrada }) {
   if (!entrada.decidido_por) return null
   const quando = entrada.decidido_em ? ` — ${dataCurta(entrada.decidido_em)}` : ''
@@ -167,6 +179,7 @@ export default function DetalheDaEntradaTela() {
               />
             </View>
             {devolucao && <Texto variante="forte">{TEXTOS.devolucaoVinculada}</Texto>}
+            {devolucao && dados.saida_id && <AbrirASaida saidaId={dados.saida_id} />}
             <Linha rotulo={TEXTOS.rotuloOrigem} valor={dados.origem} />
             <Linha rotulo={TEXTOS.rotuloCategoria} valor={dados.categoria_nome} />
             <Linha rotulo={TEXTOS.rotuloValor} valor={reais(dados.valor)} />

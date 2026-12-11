@@ -3930,6 +3930,12 @@ export interface components {
             oculto: components["schemas"]["Ocultacao"] | null;
             acoes: string[];
         };
+        ComplementoAEnviar: {
+            /** Format: uuid */
+            id: string;
+            /** Format: decimal */
+            valor: string;
+        };
         ComplementoCriado: {
             /** Format: uuid */
             id: string;
@@ -5429,6 +5435,7 @@ export interface components {
             prestacoes: components["schemas"]["PrestacaoSaida"][];
             devolucoes: components["schemas"]["DevolucaoSaida"][];
             complementos: components["schemas"]["ComplementoSaida"][];
+            complemento_a_enviar: components["schemas"]["ComplementoAEnviar"] | null;
             estorno: components["schemas"]["EstornoResumo"] | null;
             acoes: string[];
         };

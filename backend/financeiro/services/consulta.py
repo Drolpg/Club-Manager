@@ -555,9 +555,14 @@ def serializar_detalhe_saida(saida: Saida, *, ator_id: uuid.UUID) -> dict[str, A
     except BusinessError:
         itens = []
 
+    # O complemento aprovado que o próximo envio leva; o app não escolhe nada no aparelho (RNF-16).
+    a_enviar = saida.complemento_aprovado_pendente_envio()
     return {
         **base,
         "itens": itens,
+        "complemento_a_enviar": (
+            {"id": a_enviar.id, "valor": a_enviar.valor} if a_enviar is not None else None
+        ),
         "liquidacao_justificativa": saida.liquidacao_justificativa,
         "liquidada_por": _pessoa_dict(saida.liquidada_por_id, cache) if saida.liquidada_por_id else None,
         "liquidada_em": saida.liquidada_em,

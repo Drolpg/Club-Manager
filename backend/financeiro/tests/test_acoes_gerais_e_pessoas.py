@@ -21,7 +21,9 @@ from financeiro.domain.autorizacao import (
     ACAO_REGISTRAR_ENTRADA,
     ACAO_VER_COBRANCAS,
     ACAO_VER_ENTRADAS,
+    ACAO_VER_LANCAMENTOS,
     ACAO_VER_RECORRENCIAS,
+    ACAO_VER_SAIDAS,
     ACAO_VER_SUSPENSOES,
     PERM_COBRANCAS_CRIAR,
     PERM_COBRANCAS_SUSPENDER,
@@ -56,12 +58,16 @@ LOTE = f"{BASE_FIN}cobrancas/lote/"
 ENTRADAS = f"{BASE_FIN}entradas/"
 RECORRENCIAS = f"{BASE_FIN}recorrencias/"
 SUSPENSOES = f"{BASE_FIN}suspensoes/"
+SAIDAS = f"{BASE_FIN}saidas/"
+LANCAMENTOS = f"{BASE_FIN}lancamentos/"
 
 ACOES_LEITURA_GESTAO = [
     ACAO_VER_COBRANCAS,
     ACAO_VER_ENTRADAS,
     ACAO_VER_RECORRENCIAS,
     ACAO_VER_SUSPENSOES,
+    ACAO_VER_SAIDAS,
+    ACAO_VER_LANCAMENTOS,
 ]
 ACOES_CRIAR_COBRANCAS = [
     ACAO_VER_COBRANCAS,
@@ -71,6 +77,8 @@ ACOES_CRIAR_COBRANCAS = [
     ACAO_VER_RECORRENCIAS,
     ACAO_CRIAR_RECORRENCIA,
     ACAO_VER_SUSPENSOES,
+    ACAO_VER_SAIDAS,
+    ACAO_VER_LANCAMENTOS,
 ]
 TODAS_AS_ACOES = [
     ACAO_VER_COBRANCAS,
@@ -82,6 +90,8 @@ TODAS_AS_ACOES = [
     ACAO_CRIAR_RECORRENCIA,
     ACAO_VER_SUSPENSOES,
     ACAO_CRIAR_SUSPENSAO,
+    ACAO_VER_SAIDAS,
+    ACAO_VER_LANCAMENTOS,
 ]
 
 
@@ -145,7 +155,7 @@ def test_acoes_gerais_financeiro_tabela_pura() -> None:
     )
     assert acoes_gerais_financeiro(
         ator_admin=False, ator_le_gestao=True, permissoes_ator=perms_suspender
-    ) == (*ACOES_LEITURA_GESTAO, ACAO_CRIAR_SUSPENSAO)
+    ) == (*ACOES_LEITURA_GESTAO[:4], ACAO_CRIAR_SUSPENSAO, *ACOES_LEITURA_GESTAO[4:])
     assert acoes_gerais_financeiro(
         ator_admin=False, ator_le_gestao=True, permissoes_ator=frozenset()
     ) == tuple(ACOES_LEITURA_GESTAO)
@@ -382,6 +392,26 @@ def test_paridade_acoes_gerais_com_entradas_recorrencias_e_suspensoes() -> None:
         assert cli.post(SUSPENSOES, {}, format="json").status_code == (
             400 if ACAO_CRIAR_SUSPENSAO in acoes else 403
         )
+
+
+def test_paridade_acoes_gerais_com_saidas_e_lancamentos() -> None:
+    admin = novo_diretor("sladm", admin=True)
+    criador = novo_diretor("slcri")
+    conceder_permissoes(criador, PERM_COBRANCAS_CRIAR)
+    gestor = novo_diretor("slges")
+    dar_cargo(gestor)
+    sem_cargo = novo_diretor("slsem")
+
+    for usuario in (admin, criador, gestor, sem_cargo):
+        cli = client(usuario)
+        acoes = set(_acoes(cli)["acoes"])
+        assert cli.get(SAIDAS).status_code == (200 if ACAO_VER_SAIDAS in acoes else 403)
+        assert cli.get(LANCAMENTOS).status_code == (200 if ACAO_VER_LANCAMENTOS in acoes else 403)
+
+    assert ACAO_VER_SAIDAS in _acoes(_cliente_do_app(gestor))["acoes"]
+    assert ACAO_VER_LANCAMENTOS not in _acoes(_cliente_do_app(sem_cargo))["acoes"]
+    assert APIClient().get(SAIDAS).status_code == 401
+    assert APIClient().get(LANCAMENTOS).status_code == 401
 
 
 # --- GET /api/v1/financeiro/pessoas/ ---
