@@ -294,6 +294,10 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   - [x] Auditoria de coerência
 - [ ] A6: saídas, prestação de contas e lançamentos; reenviar e editar a solicitação do gasto com o formulário
   do gasto
+  - [x] Saídas e lançamentos no app: ações gerais `ver_saidas` e `ver_lancamentos` e o complemento a enviar
+    no detalhe da saída (ADR-026), aba Financeiro com sete opções, saídas com caixa, filas, filtros, detalhe e
+    histórico, envio do recurso, prestação de contas e devolução da sobra com foto/galeria/arquivo, devolução
+    da prestação, liquidação e estorno, estornos registrados, lançamentos e saída aberta pela notificação
 - [ ] A7: eventos e calendário; feed, documentos e atas
 - [ ] A8: dashboards, perfil e relatórios
 - [ ] A9: painel do admin e marca

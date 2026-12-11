@@ -607,6 +607,26 @@ histórico). Nenhuma dependência nova nem mudança no manifesto do Android.
 | Injeção em textos da API ou erro de ponto flutuante em dinheiro | Origem, evidência, justificativa e nomes como texto; resumo de entradas pronto da API; valores convertidos por texto, inclusive o pré-preenchimento da edição de recorrência (RNF-16) | Implementada (A5) | `src/telas/segurancaDasEntradas.test.tsx`, `src/formatos/valorParaEdicao.test.ts` |
 | Comprovante de entrada copiado pelo visualizador do sistema | Mesmo `abrirAnexo` das cobranças; risco já aceito pelo dono em 2026-12-09 | Risco aceito pelo dono; revisão no A10 | Seção 1, ações |
 
+### A6: saídas e lançamentos no app
+
+Elementos novos: na API, a ampliação aditiva de `GET financeiro/acoes/` (`ver_saidas` e `ver_lancamentos`,
+pela mesma conferência das rotas de saídas, estornos e lançamentos) e o campo `complemento_a_enviar` (`id` e
+`valor`) no detalhe da saída, o mesmo que o envio aceita (ADR-026); no app, as opções "Saídas" e "Lançamentos"
+na aba "Financeiro", a lista e o detalhe da saída com caixa, filas e filtros, o envio do recurso, a prestação
+de contas e a devolução da sobra com foto, galeria ou arquivo, a devolução da prestação, a liquidação e o
+estorno, os estornos registrados, os lançamentos e a saída aberta pela notificação e pelo push (RF-160).
+Nenhuma dependência nova nem mudança no manifesto do Android.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Áreas de saídas e lançamentos decididas no app | `ver_saidas` e `ver_lancamentos` vêm da mesma regra de leitura da gestão que as rotas, sem auditoria, com paridade conferida contra `GET saidas/` e `GET lancamentos/`; o app só mostra o que a API devolve e um `403` reconsulta as ações gerais (ADR-026, RNF-16) | Implementada (A6) | `financeiro/tests/test_acoes_gerais_e_pessoas.py`, `src/telas/navegacaoSaidasELancamentos.test.tsx` |
+| Complemento escolhido no aparelho | `complemento_a_enviar` vem pronto da API (o mais antigo aprovado sem envio), igual ao que o envio aceita e só com `id` e `valor`; o app não compara nem soma | Implementada (A6) | `financeiro/tests/test_complemento_a_enviar.py`, `src/telas/enviarRecurso.test.tsx` |
+| Uso indevido de códigos `modulo.acao` no app | O tipo de decisão de devolver a prestação entra na lista fechada de `src/financeiro/tiposDeDecisao.ts`, agora com 9 literais, vigiada por teste próprio (RN-011) | Implementada (A6) | `src/financeiro/tiposDeDecisao.test.js`, `src/telas/codigo.test.js` |
+| Comprovante de envio, de prestação ou de devolução deixado no aparelho | Reaproveita `cache/envios/` e `cache/anexos/` com as limpezas do A5 (envio, troca, remoção, fechar o formulário, sair da tela, `401`, sair da sessão e abertura seguinte); a foto recuperada abre só o formulário da primeira ação com comprovante, sem nada gravado para lembrar (RF-170, RNF-17, ADR-025) | Implementada (A6); conferida no emulador | `src/telas/segurancaDasSaidas.test.tsx`, `src/telas/devolverSobra.test.tsx` |
+| Resposta da API guardada em cache de disco | Todo pedido das telas novas leva `Cache-Control: no-store` e o token; listas e detalhes só em memória (ADR-025) | Implementada (A6) | `src/telas/segurancaDasSaidas.test.tsx` |
+| Erro de ponto flutuante ou troca de sinal em dinheiro | Caixa, totais da saída e valores dos lançamentos prontos da API; o estorno chega negativo e só é formatado; valores digitados convertidos por texto (RNF-16) | Implementada (A6) | `src/telas/lancamentos.test.tsx`, `src/telas/saidasLista.test.tsx` |
+| Comprovante de saída copiado pelo visualizador do sistema | Mesmo `abrirAnexo` das cobranças e das entradas; risco já aceito pelo dono em 2026-12-09 | Risco aceito pelo dono; revisão no A10 | Seção 1, ações |
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |
@@ -639,6 +659,7 @@ histórico). Nenhuma dependência nova nem mudança no manifesto do Android.
 | Registros de auditoria (quem fez o quê) | Rastreabilidade das decisões do clube | M2 em diante |
 | Cobranças, pagamentos e comprovantes do diretor | Controle financeiro do clube (download restrito e sigilo contra terceiros); no app, a lista de pessoas para escolha por finalidade expõe só `id` e `nome`, sem dados de contato, e a foto/arquivo de comprovante fica só no cache privado temporário até o envio ou encerramento | M6, M7, A5 |
 | Entradas sem devedor, recorrências e suspensões | Controle financeiro do clube; no app, a lista de pessoas para suspensão expõe só `id` e `nome` a quem pode suspender, o filtro "Pessoa" usa só os nomes da lista já carregada e os rótulos próprios do app não usam "diretor"; o comprovante de entrada fica só no cache privado temporário | M6, M7, A5 |
+| Saídas, prestações de contas, devoluções, estornos e lançamentos | Controle financeiro do clube; no app, só para quem já lê a gestão no site: nomes de solicitante, de quem registrou e das contrapartes, motivos e justificativas aparecem como a API devolve, sem dado de contato; os comprovantes ficam só no cache privado temporário | M7, M10, A6 |
 | Comunicados, reações, comentários e documentos (texto livre e arquivos) | Comunicação entre os diretores e acervo do clube; tudo visível a todos os diretores com cargo, com aviso de dado pessoal na tela de envio de documento; nada é apagado | M9 |
 | Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; entra na anonimização a pedido do M12 | A1 |
 | Token de push, plataforma, datas e motivo da desativação do aparelho de push; situação e motivo de cada envio de push; a preferência de push | Entregar o aviso no celular certo e provar que ele foi tentado. O token fica só enquanto o aparelho está ativo e é apagado ao desativar; ninguém o vê na tela. O Google recebe o token e um texto fixo, sem dado pessoal | A3 |
@@ -2279,3 +2300,76 @@ adb shell run-as app.clubmanager ls -la cache/envios cache/anexos
 | Verificação e auditoria de pacotes | `uv run poe verify` em `backend/` (2985 testes, cobertura 95,12%); `npm run verify` em `frontend/` e em `mobile/` (853 testes); `EXPO_OFFLINE=1 npx expo install --check` e `npm audit --audit-level=high` (saída 0; 22 moderadas, as do A2) em `mobile/` |
 | Testes de segurança e acessibilidade | `financeiro/tests/test_acoes_gerais_e_pessoas.py`; `src/telas/segurancaDasEntradas.test.tsx`, `src/telas/acessibilidadeEntradasERecorrencias.test.tsx`, `src/telas/entradasERecorrenciasSemConexao.test.tsx`, `src/telas/codigo.test.js`, `src/financeiro/tiposDeDecisao.test.js` |
 | Catálogo | `src/financeiro/textosEntradasRecorrencias.test.ts` |
+
+## 23. Relatório de vulnerabilidades — A6 (saídas e lançamentos no app)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Feature `mobile/saidas-e-lancamentos`: ampliação aditiva de `GET financeiro/acoes/` (`ver_saidas`, `ver_lancamentos`) e `complemento_a_enviar` no detalhe da saída; no app, as opções "Saídas" e "Lançamentos" na aba "Financeiro", lista e detalhe da saída, envio do recurso, prestação de contas e devolução da sobra com foto, galeria ou arquivo, devolução da prestação, liquidação, estorno, estornos registrados, lançamentos e destino `saida` na caixa e no push |
+| Data da execução | 2026-12-11 |
+| Responsável | o dono do projeto |
+| Ferramentas | SCA: `npm audit --audit-level=high`, `EXPO_OFFLINE=1 npx expo install --check`; no backend, os scans do `uv run poe verify`. SAST: `oxlint --deny-warnings` (com `no-console`), `tsc --noEmit` estrito, Ruff, mypy estrito e `lint-imports`. Testes de segurança e acessibilidade e conferência `adb run-as` no emulador |
+| Especificação | ADR-004, ADR-022, ADR-025, ADR-026; RF-074 a RF-083, RF-104, RF-160, RF-165, RF-168, RF-170, RF-171, RN-011, RNF-12, RNF-16, RNF-17, RNF-18, RNF-21; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | Comprovante de saída copiado pelo visualizador do sistema (o mesmo risco já aceito pelo dono em 2026-12-09; revisão no A10) |
+
+### 1. Contexto e escopo
+
+O app passa a cobrir as saídas, a prestação de contas e os lançamentos. No servidor, as mudanças são aditivas
+e só de leitura (dois códigos em `acoes/` e um campo no detalhe da saída), sem migração e sem afrouxar nenhuma
+regra de escrita: as seis ações da saída usam as rotas que o site já usa. No app, nenhuma dependência nova nem
+mudança no manifesto do Android: os três comprovantes reaproveitam os módulos de câmera, galeria, arquivo e
+cache privado das cobranças e das entradas.
+
+### 2. Frentes
+
+| Frente | Ferramenta | O que cobre | Mapeamento OWASP |
+| --- | --- | --- | --- |
+| SCA | `npm audit --audit-level=high`; `EXPO_OFFLINE=1 npx expo install --check` | Nenhum pacote novo; versões do Expo SDK 58 conferidas | A06 |
+| SAST | `oxlint --deny-warnings`, `tsc --noEmit`; Ruff, mypy estrito e `lint-imports` no backend | Padrões inseguros, ausência de logs, tipagem pelo contrato, fronteiras entre módulos e dinheiro só como texto | A03, A05, A09 |
+| Testes de segurança | Suítes do backend e do app | Paridade dos dois códigos com as rotas, sem auditoria; `complemento_a_enviar` igual ao que o envio aceita; lista fechada de 9 tipos de decisão; limpeza de `cache/envios/` e `cache/anexos/` nos três envios; `Authorization` e `no-store`; marcação como texto e ausência de logs | A01, A02, A03, A04 |
+| Conferência no emulador | `adb shell run-as app.clubmanager` | Envio com foto da câmera virtual, prestação com PDF e devolução da sobra com foto; pastas do cache privado vazias depois do envio e inexistentes depois de sair da sessão | A02, A04 |
+| DAST | Não se aplica | As rotas ampliadas são só de leitura e cobertas por testes de integração com banco real; as de escrita já existiam | — |
+
+### 3. Como reproduzir
+
+```text
+# em backend/
+uv run poe verify
+
+# em mobile/
+EXPO_OFFLINE=1 npx expo install --check
+npm audit --audit-level=high
+npm run verify
+
+# no emulador, com o build de desenvolvimento
+adb shell run-as app.clubmanager ls -la cache/envios cache/anexos
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| SCA (`npm audit --audit-level=high`) | Crítica, alta | 0 | 0 | — |
+| SCA (`npm audit`) | Moderada | 22 | 22 | Sem variação: as mesmas do A2, em ferramentas de teste e build |
+| SAST (`oxlint`, `tsc`, Ruff, mypy) | Qualquer | 0 | 0 | — |
+| Revisão por ameaça | Qualquer | 1 | 0 abertos; 1 aceito | Seção 5 |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Ações gerais das saídas e dos lançamentos | Só no servidor, pela mesma regra das rotas, sem auditoria e com lista vazia fora do escopo | `financeiro/tests/test_acoes_gerais_e_pessoas.py` |
+| Complemento a enviar | Sem dado pessoal, o mais antigo aprovado sem envio, igual ao que `POST envios/` aceita em cada momento do ciclo | `financeiro/tests/test_complemento_a_enviar.py` |
+| Limpeza de `cache/envios/` e `cache/anexos/` nos três comprovantes | Confirmada nos testes (envio, troca, remoção, fechar, sair da tela, `401`, saída da sessão) e no emulador via `adb shell run-as app.clubmanager` | `src/telas/segurancaDasSaidas.test.tsx`, `src/telas/enviarRecurso.test.tsx`, `src/telas/prestarContas.test.tsx`, `src/telas/devolverSobra.test.tsx`; inspeção `adb` |
+| Lista fechada de tipos de decisão | `src/financeiro/tiposDeDecisao.ts` com 9 literais, vigiado por teste próprio; nenhum código `modulo.acao` em outro arquivo do app | `src/financeiro/tiposDeDecisao.test.js`, `src/telas/codigo.test.js` |
+| Visualizador do sistema para os comprovantes de saída | Mesmo risco já aceito pelo dono em 2026-12-09 (revisão no A10) | Seção 1, ações |
+| Aparelho físico, release instalada e push real de saída | Não conferidos nesta feature (A10 e A11); o destino `saida` pelo push está coberto por teste | `src/telas/destinoDaSaida.test.tsx` |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação e auditoria de pacotes | `uv run poe verify` em `backend/` (2988 testes, cobertura 95,12%); `npm run verify` em `frontend/` (374 testes, sem mudança) e em `mobile/` (997 testes); `EXPO_OFFLINE=1 npx expo install --check` e `npm audit --audit-level=high` (saída 0; 22 moderadas, as do A2) em `mobile/` |
+| Testes de segurança e acessibilidade | `financeiro/tests/test_acoes_gerais_e_pessoas.py`, `financeiro/tests/test_complemento_a_enviar.py`; `src/telas/segurancaDasSaidas.test.tsx`, `src/telas/acessibilidadeDasSaidas.test.tsx`, `src/telas/saidasSemConexao.test.tsx`, `src/telas/codigo.test.js`, `src/financeiro/tiposDeDecisao.test.js` |
+| Catálogo | `src/financeiro/textosSaidasELancamentos.test.ts` |
