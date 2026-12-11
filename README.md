@@ -78,8 +78,10 @@ Todo usuário ativo tem a aba "Financeiro" com "Minhas cobranças" (Pix, envio d
 ou arquivo PDF/imagem e pagamento em mão, recibo em PDF e questionamento); quem vê ou cria cobranças tem
 também "Cobranças", "Entradas" (resumo validado, registro com foto ou arquivo, validar, rejeitar e estornar),
 "Recorrências" e "Suspensões" conforme `GET financeiro/acoes/`; quem lê a gestão tem ainda "Saídas" (caixa,
-filas, envio do recurso, prestação de contas e devolução da sobra com foto ou arquivo, liquidação, estorno e
-estornos registrados) e "Lançamentos"; as opções quebram de linha em telas estreitas.
+filas, pedir gasto e complemento com itens e cotação por foto ou arquivo, envio do recurso, prestação de
+contas e devolução da sobra com foto ou arquivo, liquidação, estorno e estornos registrados) e "Lançamentos";
+reenviar e editar uma solicitação de gasto ficam no detalhe dela; as opções quebram de linha em telas
+estreitas.
 A permissão de câmera é pedida só ao tocar em "Tirar
 foto" (microfone desligado e armazenamento externo bloqueado), e as cópias temporárias ficam só no cache
 privado do app até o envio ou encerramento.

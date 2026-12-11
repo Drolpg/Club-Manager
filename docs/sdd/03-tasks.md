@@ -298,6 +298,10 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
     no detalhe da saída (ADR-026), aba Financeiro com sete opções, saídas com caixa, filas, filtros, detalhe e
     histórico, envio do recurso, prestação de contas e devolução da sobra com foto/galeria/arquivo, devolução
     da prestação, liquidação e estorno, estornos registrados, lançamentos e saída aberta pela notificação
+  - [x] Formulário do gasto no app: `pedir_gasto` nas ações gerais, a indicação do aprovador pela regra do
+    motor (`aprovacoes.public`) e a lista dos elegíveis nas referências do gasto (ADR-026), pedir gasto com
+    itens, cotação por foto/galeria/arquivo e aprovador indicado quando exigido, pedir complemento na saída,
+    reenviar e editar a solicitação de gasto
 - [ ] A7: eventos e calendário; feed, documentos e atas
 - [ ] A8: dashboards, perfil e relatórios
 - [ ] A9: painel do admin e marca
