@@ -40,6 +40,8 @@ ACAO_VER_RECORRENCIAS = "ver_recorrencias"
 ACAO_CRIAR_RECORRENCIA = "criar_recorrencia"
 ACAO_VER_SUSPENSOES = "ver_suspensoes"
 ACAO_CRIAR_SUSPENSAO = "criar_suspensao"
+ACAO_VER_SAIDAS = "ver_saidas"
+ACAO_VER_LANCAMENTOS = "ver_lancamentos"
 
 
 class FinalidadePessoa(StrEnum):
@@ -74,6 +76,9 @@ def acoes_gerais_financeiro(
         acoes.append(ACAO_VER_SUSPENSOES)
     if pode_suspender:
         acoes.append(ACAO_CRIAR_SUSPENSAO)
+    if leitura:
+        acoes.append(ACAO_VER_SAIDAS)
+        acoes.append(ACAO_VER_LANCAMENTOS)
     return tuple(acoes)
 
 

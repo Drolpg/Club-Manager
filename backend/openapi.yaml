@@ -14163,6 +14163,19 @@ components:
       - oculto
       - situacao
       - texto
+    ComplementoAEnviar:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        valor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - id
+      - valor
     ComplementoCriado:
       type: object
       properties:
@@ -17979,6 +17992,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ComplementoSaida'
+        complemento_a_enviar:
+          oneOf:
+          - $ref: '#/components/schemas/ComplementoAEnviar'
+          - type: 'null'
         estorno:
           oneOf:
           - $ref: '#/components/schemas/EstornoResumo'
@@ -17993,6 +18010,7 @@ components:
       - cancelada_em
       - categoria_id
       - categoria_nome
+      - complemento_a_enviar
       - complementos
       - cotacao
       - criada_em

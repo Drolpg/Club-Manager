@@ -550,6 +550,11 @@ class PaginaSaidasSerializer(serializers.Serializer[Any]):
     tem_mais = serializers.BooleanField()
 
 
+class ComplementoAEnviarSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    valor = _dinheiro()
+
+
 class CotacaoResumoSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     nome = serializers.CharField()
@@ -620,6 +625,7 @@ class SaidaDetalheSerializer(SaidaItemSerializer):
     prestacoes = PrestacaoSaidaSerializer(many=True)
     devolucoes = DevolucaoSaidaSerializer(many=True)
     complementos = ComplementoSaidaSerializer(many=True)
+    complemento_a_enviar = ComplementoAEnviarSerializer(allow_null=True)
     estorno = EstornoResumoSerializer(allow_null=True)
     acoes = serializers.ListField(child=serializers.CharField())
 
