@@ -10,6 +10,7 @@ import {
   urlCotacao,
   type AcaoSaida,
   type HistoricoFinanceiro,
+  type ReferenciasGastos,
   type SaidaDetalhe,
 } from '../api/financeiro'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
@@ -88,9 +89,24 @@ function FormularioAcaoSaida({
   const [motivoId, definirMotivoId] = useState('')
   const [texto, definirTexto] = useState('')
   const [itens, definirItens] = useState<ItemEditavel[]>([{ chave: 1, descricao: '', valor: '' }])
+  const [refs, definirRefs] = useState<ReferenciasGastos | null>(null)
+  const [aprovadorId, definirAprovadorId] = useState('')
   const [enviando, definirEnviando] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
   const campos = errosPorCampo(erro)
+  const pedindoComplemento = acao === 'pedir_complemento'
+
+  useEffect(() => {
+    if (!pedindoComplemento) return
+    let vivo = true
+    financeiro
+      .referenciasGastos()
+      .then((dados) => vivo && definirRefs(dados))
+      .catch((falha) => vivo && definirErro(falha))
+    return () => {
+      vivo = false
+    }
+  }, [pedindoComplemento])
 
   async function confirmar(evento: FormEvent) {
     evento.preventDefault()
@@ -127,6 +143,7 @@ function FormularioAcaoSaida({
           await financeiro.pedirComplemento(detalhe.id, {
             itens: itens.map((it) => ({ descricao: it.descricao, valor: it.valor })),
             descricao,
+            ...(refs?.precisa_indicar_aprovador ? { aprovador_indicado_id: aprovadorId } : {}),
           })
           break
         case 'liquidar':
@@ -266,6 +283,16 @@ function FormularioAcaoSaida({
             erros={campos.descricao}
           />
           <ListaDeItensEditavel itens={itens} aoMudar={definirItens} erros={campos.itens} />
+          {refs?.precisa_indicar_aprovador && (
+            <Selecao rotulo="Aprovador indicado" value={aprovadorId} aoMudar={definirAprovadorId} required>
+              <option value="">Escolha quem vai decidir</option>
+              {refs.aprovadores_elegiveis.map((pessoa) => (
+                <option key={pessoa.id} value={pessoa.id}>
+                  {pessoa.nome}
+                </option>
+              ))}
+            </Selecao>
+          )}
         </>
       )}
 
@@ -289,7 +316,7 @@ function FormularioAcaoSaida({
         <Botao
           type="submit"
           variante={VARIANTE_ACAO_SAIDA[acao] === 'perigo' ? 'perigo' : 'primario'}
-          disabled={enviando}
+          disabled={enviando || (pedindoComplemento && !refs)}
         >
           Confirmar
         </Botao>

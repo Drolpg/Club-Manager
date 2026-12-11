@@ -333,6 +333,9 @@ export interface ReferenciasGastos {
   setores: ReferenciaItem[]
   aprovadores_gastos: PessoaFinanceira[]
   diretores_ativos: PessoaFinanceira[]
+  /** A API decide se quem pede precisa indicar o aprovador e quem pode ser indicado. */
+  precisa_indicar_aprovador: boolean
+  aprovadores_elegiveis: PessoaFinanceira[]
 }
 
 export interface Cotacao {

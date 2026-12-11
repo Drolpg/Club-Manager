@@ -40,6 +40,8 @@ const REFS_GASTOS = {
   setores: [{ id: 'set-1', nome: 'Logística' }],
   aprovadores_gastos: [CARLOS, DORA],
   diretores_ativos: [BIA, CARLOS, DORA],
+  precisa_indicar_aprovador: false,
+  aprovadores_elegiveis: [],
 }
 
 const CAIXA = {
@@ -137,7 +139,11 @@ describe('pedir gasto e acompanhamento do caixa nas aprovações', () => {
   it('calcula soma dos itens em tempo real, anexa cotação e envia solicitação com aprovador indicado', async () => {
     const chamadas = simularApi({
       ...comPermissoes('gastos.aprovar'),
-      'GET /financeiro/referencias-gastos/': REFS_GASTOS,
+      'GET /financeiro/referencias-gastos/': {
+        ...REFS_GASTOS,
+        precisa_indicar_aprovador: true,
+        aprovadores_elegiveis: [CARLOS, DORA],
+      },
       'POST /financeiro/cotacoes/': [201, { id: 'cot-1', nome: 'cot.pdf', mime: 'application/pdf', tamanho: 40, criada_em: '2026-11-15T10:00:00Z' }],
       'POST /financeiro/gastos/': [
         201,
@@ -211,7 +217,7 @@ describe('pedir gasto e acompanhamento do caixa nas aprovações', () => {
 
     const arquivo = new File(['%PDF-1.4'], 'cot.pdf', { type: 'application/pdf' })
     await user.upload(screen.getByLabelText('Cotação (PDF ou imagem, opcional)'), arquivo)
-    await user.selectOptions(screen.getByLabelText('Aprovador indicado (opcional)'), 'u-2')
+    await user.selectOptions(screen.getByLabelText('Aprovador indicado'), 'u-2')
     await user.click(screen.getByRole('button', { name: 'Enviar solicitação' }))
 
     await waitFor(() => expect(chamou(chamadas, 'POST', '/financeiro/cotacoes/')).toBe(true))
