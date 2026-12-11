@@ -20,8 +20,10 @@ export const ACOES_NO_APP: readonly string[] = [
   'cancelar',
 ]
 
-// Reenviar e editar mudam o conteúdo, que é do formulário do módulo dono do tipo; no app, ainda pelo site.
+// Reenviar e editar mudam o conteúdo, que é do formulário do módulo dono do tipo: no app, só o gasto tem
+// formulário; os demais conteúdos continuam pelo site.
 export const ACOES_NO_SITE: readonly string[] = ['reenviar', 'editar']
+export type AcaoDaVersao = 'reenviar' | 'editar'
 
 type Esquemas = components['schemas']
 
@@ -55,6 +57,50 @@ export function useComando(id: string) {
       }
     },
     onSuccess: () => void cliente.invalidateQueries({ queryKey: ['aprovacoes'] }),
+    onError: (erro) => {
+      aoRecusarAcesso(cliente, erro)
+      if (erro instanceof ErroDaApi && erro.status === 422) {
+        void cliente.invalidateQueries({ queryKey: chaveDoDetalhe(id) })
+      }
+    },
+  })
+}
+
+export interface NovaVersao {
+  acao: AcaoDaVersao
+  conteudo: Record<string, unknown>
+  justificativa: string
+}
+
+/**
+ * Reenviar ou editar com o conteúdo do formulário do gasto (RF-039, RF-041). Editar uma aprovada cancela a
+ * saída aberta dela na API: as saídas também são consultadas de novo.
+ */
+export function useNovaVersaoDoGasto(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: (pedido: NovaVersao) => {
+      const params = { path: { solicitacao_id: id } }
+      if (pedido.acao === 'reenviar') {
+        return resultado(
+          api.logada.POST('/api/v1/aprovacoes/solicitacoes/{solicitacao_id}/reenviar/', {
+            params,
+            body: { conteudo: pedido.conteudo },
+          }),
+        )
+      }
+      return resultado(
+        api.logada.POST('/api/v1/aprovacoes/solicitacoes/{solicitacao_id}/editar/', {
+          params,
+          body: { conteudo: pedido.conteudo, justificativa: pedido.justificativa },
+        }),
+      )
+    },
+    onSuccess: () => {
+      void cliente.invalidateQueries({ queryKey: ['aprovacoes'] })
+      void cliente.invalidateQueries({ queryKey: ['financeiro'] })
+    },
     onError: (erro) => {
       aoRecusarAcesso(cliente, erro)
       if (erro instanceof ErroDaApi && erro.status === 422) {
