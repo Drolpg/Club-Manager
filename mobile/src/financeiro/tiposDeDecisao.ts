@@ -17,3 +17,9 @@ export const TIPOS_DE_DECISAO_DA_ENTRADA = {
   rejeitar: 'financeiro.entrada_rejeitar',
   estornar: 'financeiro.estornar',
 } as const
+
+// Devolver a prestação de contas tem tipo próprio; o estorno da saída usa o mesmo tipo das cobranças.
+export const TIPOS_DE_DECISAO_DA_SAIDA = {
+  devolver_prestacao: 'financeiro.prestacao_devolver',
+  estornar: 'financeiro.estornar',
+} as const

@@ -91,3 +91,62 @@ export function textoDaSituacaoDaSuspensao(situacao: string): string {
 export function textoDaAcaoNoHistoricoSuspensao(acao: string): string {
   return TEXTOS.acoesDoHistoricoSuspensao[acao] ?? acao
 }
+
+// Saídas, estornos e lançamentos: só troca de texto e de cor; nada decide pela situação (RNF-16).
+const TOM_DA_SITUACAO_DA_SAIDA: Record<string, TomDeSituacao> = {
+  AGUARDANDO_ENVIO: 'marca',
+  RECURSO_ENVIADO: 'aviso',
+  EM_CONFERENCIA: 'aviso',
+  LIQUIDADA: 'ok',
+  CANCELADA: 'neutro',
+  ESTORNADA: 'erro',
+}
+
+export function tomDaSituacaoDaSaida(situacao: string): TomDeSituacao {
+  return TOM_DA_SITUACAO_DA_SAIDA[situacao] ?? 'neutro'
+}
+
+export function textoDaSituacaoDaSaida(situacao: string): string {
+  return TEXTOS.situacoesDaSaida[situacao] ?? situacao
+}
+
+export function textoDaAcaoDaSaida(acao: string): string {
+  return TEXTOS.acoesDaSaida[acao] ?? acao
+}
+
+export function textoDaAcaoNoHistoricoDaSaida(acao: string): string {
+  return TEXTOS.acoesDoHistoricoSaida[acao] ?? acao
+}
+
+export function textoDaSituacaoDaPrestacao(situacao: string): string {
+  return TEXTOS.situacoesDaPrestacao[situacao] ?? situacao
+}
+
+export function textoDaSituacaoDoComplemento(situacao: string): string {
+  return TEXTOS.situacoesDoComplemento[situacao] ?? situacao
+}
+
+export function textoDoAlvoDoEstorno(alvo: string): string {
+  return TEXTOS.alvosDoEstorno[alvo] ?? alvo
+}
+
+export function textoDoTipoDoLancamento(tipo: string, subtipo: string | null): string {
+  const texto = TEXTOS.tiposDoLancamento[tipo] ?? tipo
+  return subtipo === 'DEVOLUCAO' ? TEXTOS.tipoComDevolucao(texto) : texto
+}
+
+const TOM_DO_ESTADO_DO_LANCAMENTO: Record<string, TomDeSituacao> = {
+  EM_ABERTO: 'marca',
+  EM_VALIDACAO: 'aviso',
+  REALIZADO: 'ok',
+  ENCERRADO_SEM_VALOR: 'neutro',
+  ESTORNADO: 'erro',
+}
+
+export function textoDoEstadoDoLancamento(estado: string): string {
+  return TEXTOS.estadosDoLancamento[estado] ?? estado
+}
+
+export function tomDoEstadoDoLancamento(estado: string): TomDeSituacao {
+  return TOM_DO_ESTADO_DO_LANCAMENTO[estado] ?? 'neutro'
+}
