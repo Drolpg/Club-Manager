@@ -2,27 +2,39 @@ import { useState } from 'react'
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native'
 
 import { useConectado } from '@/rede/conexao'
-import { mensagemDoErro, TEXTOS } from '@/textos'
+import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Texto } from '@/ui'
 
-import { SEM_FILTROS_LANCAMENTOS, useLancamentos, type FiltrosLancamentos } from './consultasDeSaidas'
+import {
+  SEM_FILTROS_LANCAMENTOS,
+  useLancamentos,
+  useTrocarFiltrosLancamentos,
+  type FiltrosLancamentos,
+} from './consultasDeSaidas'
 import { FalhaDaArea } from './FalhaDaArea'
+import { FiltrosDeLancamentos } from './FiltrosDeLancamentos'
+import { ItemDoLancamento } from './ItemDoLancamento'
 
 // Área "Lançamentos" da aba Financeiro (RF-104, RF-168): cobranças, entradas, saídas e estornos, com o
 // valor e o sinal que a API manda.
 export function AreaDeLancamentos() {
   const conectado = useConectado()
-  const [filtros] = useState<FiltrosLancamentos>(SEM_FILTROS_LANCAMENTOS)
+  const [filtros, definirFiltros] = useState<FiltrosLancamentos>(SEM_FILTROS_LANCAMENTOS)
   const lista = useLancamentos(filtros)
+  const trocarFiltros = useTrocarFiltrosLancamentos(filtros, definirFiltros)
   const itens = lista.data?.pages.flatMap((pagina) => pagina.itens) ?? []
-
-  if (lista.isError && !lista.data) {
-    return (
-      <View style={estilos.lista}>
-        <FalhaDaArea erro={lista.error} aoTentar={() => void lista.refetch()} />
-      </View>
-    )
-  }
+  const campos = errosPorCampo(lista.error)
+  // A lista fica montada também no erro, para o painel de filtros continuar aberto com o erro do campo.
+  const cabecalho = (
+    <View style={estilos.cabecalho}>
+      <FiltrosDeLancamentos
+        filtros={filtros}
+        aoMudar={trocarFiltros}
+        errosDoPeriodo={{ de: campos.de, ate: campos.ate }}
+      />
+      {lista.isFetchNextPageError && <Texto variante="erro">{mensagemDoErro(lista.error)}</Texto>}
+    </View>
+  )
 
   return (
     <FlatList
@@ -33,10 +45,14 @@ export function AreaDeLancamentos() {
       refreshControl={
         <RefreshControl refreshing={lista.isRefetching} onRefresh={() => void lista.refetch()} />
       }
-      ListHeaderComponent={
-        lista.isFetchNextPageError ? <Texto variante="erro">{mensagemDoErro(lista.error)}</Texto> : undefined
+      ListHeaderComponent={cabecalho}
+      ListEmptyComponent={
+        lista.isError && !lista.data ? (
+          <FalhaDaArea erro={lista.error} aoTentar={() => void lista.refetch()} />
+        ) : lista.data ? (
+          <Texto>{TEXTOS.nenhumLancamento}</Texto>
+        ) : undefined
       }
-      ListEmptyComponent={lista.data ? <Texto>{TEXTOS.nenhumLancamento}</Texto> : undefined}
       ListFooterComponent={
         lista.hasNextPage ? (
           <Botao
@@ -48,9 +64,12 @@ export function AreaDeLancamentos() {
           />
         ) : undefined
       }
-      renderItem={({ item }) => <Texto>{item.descricao}</Texto>}
+      renderItem={({ item }) => <ItemDoLancamento item={item} />}
     />
   )
 }
 
-const estilos = StyleSheet.create({ lista: { padding: 24, gap: 12 } })
+const estilos = StyleSheet.create({
+  lista: { padding: 24, gap: 12 },
+  cabecalho: { gap: 8, marginBottom: 4 },
+})

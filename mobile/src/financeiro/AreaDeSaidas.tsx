@@ -1,3 +1,4 @@
+import { router } from 'expo-router'
 import { useState } from 'react'
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native'
 
@@ -35,6 +36,12 @@ export function AreaDeSaidas() {
   const cabecalho = (
     <View style={estilos.cabecalho}>
       <Caixa caixa={caixa} />
+      <Botao
+        rotulo={TEXTOS.estornosRegistrados}
+        variante="secundario"
+        aoTocar={() => router.push('/estornos')}
+        testID="saidas-estornos"
+      />
       <FiltrosDeSaidas filtros={filtros} aoMudar={trocarFiltros} />
       {lista.isFetchNextPageError && <Texto variante="erro">{mensagemDoErro(lista.error)}</Texto>}
     </View>

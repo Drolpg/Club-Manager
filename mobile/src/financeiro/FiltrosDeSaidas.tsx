@@ -25,7 +25,7 @@ function quantosAtivos(filtros: FiltrosSaidas): number {
   ].filter(Boolean).length
 }
 
-function Grupo<T extends string>({
+export function Grupo<T extends string>({
   titulo,
   todas,
   escolhido,

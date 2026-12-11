@@ -72,7 +72,7 @@ function abrirSolicitacao(id: string) {
   router.push({ pathname: '/solicitacao/[id]', params: { id } })
 }
 
-function quemEQuando(nome: string, instante: string | null): string {
+export function quemEQuando(nome: string, instante: string | null): string {
   return instante ? `${nome} — ${dataCurta(instante)}` : nome
 }
 

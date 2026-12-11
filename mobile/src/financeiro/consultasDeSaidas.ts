@@ -191,6 +191,83 @@ export function useLancamentos(filtros: FiltrosLancamentos) {
   })
 }
 
+/** Como nas saídas: cada troca de filtro recomeça a lista, e só a consulta em tela fica até a nova chegar. */
+export function useTrocarFiltrosLancamentos(
+  atuais: FiltrosLancamentos,
+  definir: (novos: FiltrosLancamentos) => void,
+): (novos: FiltrosLancamentos) => void {
+  const cliente = useQueryClient()
+  return (novos) => {
+    const atual = JSON.stringify([...CHAVE_DOS_LANCAMENTOS, filtrosDeLancamentosParaApi(atuais)])
+    cliente.removeQueries({
+      queryKey: CHAVE_DOS_LANCAMENTOS,
+      predicate: (consulta) => JSON.stringify(consulta.queryKey) !== atual,
+    })
+    definir(novos)
+  }
+}
+
+// As categorias ativas das duas naturezas, para o filtro dos lançamentos: uma consulta só, sem `natureza`.
+export function useCategoriasDosLancamentos(habilitada: boolean) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: ['financeiro', 'categorias', 'lancamentos'],
+    queryFn: () => daAreaFinanceira(cliente, resultado(api.logada.GET('/api/v1/financeiro/categorias/'))),
+    enabled: habilitada,
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+// Estornos registrados (RF-083): o cursor é o id do último item; "Todos" não manda o alvo.
+export const ALVOS_DO_ESTORNO = ['SAIDA', 'ENTRADA', 'COBRANCA'] as const
+
+export type AlvoDoEstorno = (typeof ALVOS_DO_ESTORNO)[number]
+
+const CHAVE_DOS_ESTORNOS = ['financeiro', 'estornos'] as const
+
+/** Como nas saídas: cada troca de alvo recomeça a lista. */
+export function useTrocarAlvoDosEstornos(
+  atual: AlvoDoEstorno | null,
+  definir: (novo: AlvoDoEstorno | null) => void,
+): (novo: AlvoDoEstorno | null) => void {
+  const cliente = useQueryClient()
+  return (novo) => {
+    const chaveAtual = JSON.stringify([...CHAVE_DOS_ESTORNOS, atual])
+    cliente.removeQueries({
+      queryKey: CHAVE_DOS_ESTORNOS,
+      predicate: (consulta) => JSON.stringify(consulta.queryKey) !== chaveAtual,
+    })
+    definir(novo)
+  }
+}
+
+export function useEstornos(alvo: AlvoDoEstorno | null) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useInfiniteQuery({
+    queryKey: [...CHAVE_DOS_ESTORNOS, alvo],
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      daAreaFinanceira(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/financeiro/estornos/', {
+            params: {
+              query: {
+                limite: POR_PAGINA,
+                ...(pageParam ? { antes: pageParam } : {}),
+                ...(alvo ? { alvo_tipo: alvo } : {}),
+              },
+            },
+          }),
+        ),
+      ),
+    getNextPageParam: (ultima) => (ultima.tem_mais ? (ultima.itens.at(-1)?.id ?? null) : null),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
 // Detalhe, histórico e comprovantes de uma saída (RF-165).
 export const chaveDoDetalheSaida = (id: string) => ['financeiro', 'saida', id] as const
 
