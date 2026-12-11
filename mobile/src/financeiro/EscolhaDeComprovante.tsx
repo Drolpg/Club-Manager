@@ -78,17 +78,19 @@ export function useEscolhaDoComprovante(
   }
 }
 
-/** Escolha do comprovante com câmera, galeria e arquivo, para os formulários da saída. */
+/** Escolha do comprovante ou da cotação com câmera, galeria e arquivo, nos formulários do financeiro. */
 export function EscolhaDeComprovante({
   escolha,
   rotulo,
   erros,
   prefixo,
+  textoEscolhido = TEXTOS.comprovanteEscolhido,
 }: {
   escolha: EscolhaDoComprovante
   rotulo: string
   erros: string[] | undefined
   prefixo: string
+  textoEscolhido?: (nome: string) => string
 }) {
   const conectado = useConectado()
   const { comprovante } = escolha
@@ -97,7 +99,7 @@ export function EscolhaDeComprovante({
       <Texto variante="forte">{rotulo}</Texto>
       {comprovante && (
         <View style={estilos.grupo}>
-          <Texto>{TEXTOS.comprovanteEscolhido(comprovante.nome)}</Texto>
+          <Texto>{textoEscolhido(comprovante.nome)}</Texto>
           <View style={estilos.linha}>
             <Botao
               rotulo={TEXTOS.trocar}

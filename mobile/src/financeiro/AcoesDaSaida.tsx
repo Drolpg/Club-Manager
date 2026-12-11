@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
 import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
 import { Botao, Secao, Texto } from '@/ui'
 
 import type { DetalheDaSaida } from './consultasDeSaidas'
+import type { FotoRecuperada } from './fotoRecuperada'
 import { FormularioDeDevolucaoDaPrestacao, FormularioDeEstorno } from './FormularioDeDecisaoDaSaida'
 import { FormularioDeDevolucaoDaSobra } from './FormularioDeDevolucaoDaSobra'
 import { FormularioDeLiquidacao } from './FormularioDeLiquidacao'
@@ -31,10 +31,6 @@ export type AcaoDaSaida = (typeof ACOES_DA_SAIDA)[number]
 /** As ações que levam comprovante, para onde vai uma foto recuperada depois de o Android fechar o app. */
 export const ACOES_COM_COMPROVANTE: readonly string[] = ['enviar_recurso', 'prestar_contas', 'devolver_sobra']
 
-export interface FotoRecuperada {
-  comprovante: ComprovanteEscolhido | null
-  erro: string | null
-}
 
 const FORMULARIOS: Record<AcaoDaSaida, (props: PropsDoFormulario) => React.JSX.Element> = {
   enviar_recurso: FormularioDeEnvio,

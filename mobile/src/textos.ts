@@ -62,6 +62,10 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   DEVOLUCAO_ACIMA_DO_ENVIADO: 'A devolução não pode ultrapassar o total enviado.',
   DEVOLUCAO_PENDENTE: 'Aguarde a validação da devolução pendente antes de liquidar.',
   DIFERENCA_NAO_ACERTADA: 'Informe justificativa ou resolva a diferença antes de liquidar.',
+  // Formulário do gasto: os textos do site. APROVADOR_NAO_INDICADO, NAO_ESTA_CONTESTADA_NEM_RETIRADA e
+  // NAO_PODE_EDITAR não têm texto no site; o app mostra a mensagem da API.
+  COMPLEMENTO_JA_EM_ANDAMENTO: 'Já existe um pedido de complemento em andamento nesta saída.',
+  NAO_HA_EXCESSO_PARA_COMPLEMENTO: 'Só é possível pedir complemento quando o gasto supera o enviado.',
 }
 
 export const TEXTOS = {
@@ -597,6 +601,7 @@ export const TEXTOS = {
     devolver_sobra: 'Devolver sobra',
     liquidar: 'Liquidar',
     estornar: 'Estornar',
+    pedir_complemento: 'Pedir complemento',
   } as Record<string, string>,
   campoValorEnviado: 'Valor enviado (R$)',
   complementoAprovado: (valor: string) => `Complemento aprovado: ${valor}`,
@@ -652,6 +657,31 @@ export const TEXTOS = {
   realizadoValor: (valor: string) => `Realizado: ${valor}`,
   realizadoEm: (data: string) => `Realizado em ${data}`,
   nenhumLancamento: 'Nenhum lançamento com esses filtros.',
+  // Formulário do gasto: pedir gasto, pedir complemento, reenviar e editar (RF-165, RF-163, RF-035).
+  pedirGasto: 'Pedir gasto',
+  acoesDaVersaoDoGasto: {
+    reenviar: 'Reenviar',
+    editar: 'Editar',
+  } as Record<string, string>,
+  campoDescricaoGeral: 'Descrição geral',
+  campoCategoriaDeSaida: 'Categoria de saída',
+  campoSetor: 'Setor',
+  itensDoGasto: 'Itens do gasto',
+  descricaoDoItem: (numero: number) => `Descrição do item ${numero}`,
+  valorDoItem: (numero: number) => `Valor do item ${numero} (R$)`,
+  adicionarItem: 'Adicionar item',
+  removerItem: (numero: number) => `Remover item ${numero}`,
+  campoCotacaoOpcional: 'Cotação (opcional)',
+  cotacaoEscolhida: (nome: string) => `Cotação escolhida: ${nome}`,
+  cotacaoMantida: (nome: string) => `Cotação mantida: ${nome}`,
+  campoAprovadorIndicado: 'Aprovador indicado',
+  escolhaQuemDecide: 'Escolha quem vai decidir este pedido.',
+  ninguemParaIndicar: 'Ninguém disponível para indicar.',
+  enviarSolicitacao: 'Enviar solicitação',
+  campoDescricaoDoComplemento: 'Descrição do complemento (opcional)',
+  complementoSolicitado: 'Complemento solicitado.',
+  campoJustificativaOpcional: 'Justificativa (opcional)',
+  confiraOsItens: 'Confira os itens.',
 } as const
 
 // Erro só nos dados do aparelho é defeito do app: o usuário não tem o que corrigir.
