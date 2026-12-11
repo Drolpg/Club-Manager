@@ -40,6 +40,7 @@ jest.mock(
 const BASE = `/api/v1/financeiro/saidas/${SAIDA_ID}`
 const ENVIAR = `POST ${BASE}/envios/`
 const PRESTAR = `POST ${BASE}/prestacoes/`
+const DEVOLVER = `POST ${BASE}/devolucoes/`
 const FOTO = { uri: 'file:///tmp/sigilo.jpg', width: 1200, height: 900, fileName: 'sigilo.jpg' }
 
 beforeEach(() => {
@@ -64,6 +65,7 @@ async function abrirDetalhe(detalhe: DetalheDaSaidaFalso, extras: Record<string,
       ...rotasDoDetalheDaSaida(detalhe),
       [ENVIAR]: () => json(201, detalheDaSaidaFalso()),
       [PRESTAR]: () => json(201, detalheDaSaidaFalso()),
+      [DEVOLVER]: () => json(201, {}),
       ...extras,
     }),
   )
@@ -145,6 +147,31 @@ describe('segurança e limpeza dos comprovantes da saída (RNF-17, ADR-025)', ()
 
     expect(await screen.findByText('A foto não chegou. Tente de novo.')).toBeOnTheScreen()
     expect(screen.getByLabelText('Valor enviado (R$)')).toBeOnTheScreen()
+  })
+
+  it('a devolução da sobra apaga envios/ depois do envio e ao fechar', async () => {
+    await abrirDetalhe(detalheDaSaidaFalso({ situacao: 'EM_CONFERENCIA', acoes: ['devolver_sobra'] }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Devolver sobra' }))
+    await escolherFoto()
+    await fireEvent.press(screen.getByRole('button', { name: 'Fechar' }))
+    await waitFor(() => expect(enviosNoCache()).toEqual([]))
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Devolver sobra' }))
+    await fireEvent.changeText(screen.getByLabelText('Valor devolvido (R$)'), '50')
+    await escolherFoto()
+    expect(enviosNoCache()).toHaveLength(1)
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }))
+    await screen.findByText('Devolução registrada.')
+    expect(enviosNoCache()).toEqual([])
+  })
+
+  it('a foto recuperada abre a devolução da sobra quando ela é a primeira com comprovante', async () => {
+    imagePickerEstado.resultadoPendente = { canceled: false, assets: [FOTO] }
+    await abrirDetalhe(detalheDaSaidaFalso({ acoes: ['estornar', 'devolver_sobra', 'prestar_contas'] }))
+
+    expect(await screen.findByLabelText('Valor devolvido (R$)')).toBeOnTheScreen()
+    expect(screen.getByText('Comprovante escolhido: sigilo.jpg')).toBeOnTheScreen()
+    expect(screen.queryByLabelText('Total gasto (R$)')).toBeNull()
   })
 
   it('sem ação com comprovante, não procura foto pendente', async () => {

@@ -7,6 +7,9 @@ import { TEXTOS } from '@/textos'
 import { Botao, Secao, Texto } from '@/ui'
 
 import type { DetalheDaSaida } from './consultasDeSaidas'
+import { FormularioDeDevolucaoDaPrestacao, FormularioDeEstorno } from './FormularioDeDecisaoDaSaida'
+import { FormularioDeDevolucaoDaSobra } from './FormularioDeDevolucaoDaSobra'
+import { FormularioDeLiquidacao } from './FormularioDeLiquidacao'
 import {
   FormularioDeEnvio,
   FormularioDePrestacao,
@@ -33,9 +36,13 @@ export interface FotoRecuperada {
   erro: string | null
 }
 
-const FORMULARIOS: Partial<Record<AcaoDaSaida, (props: PropsDoFormulario) => React.JSX.Element>> = {
+const FORMULARIOS: Record<AcaoDaSaida, (props: PropsDoFormulario) => React.JSX.Element> = {
   enviar_recurso: FormularioDeEnvio,
   prestar_contas: FormularioDePrestacao,
+  devolver_prestacao: FormularioDeDevolucaoDaPrestacao,
+  devolver_sobra: FormularioDeDevolucaoDaSobra,
+  liquidar: FormularioDeLiquidacao,
+  estornar: FormularioDeEstorno,
 }
 
 function eAcaoDaSaida(acao: string): acao is AcaoDaSaida {
@@ -71,7 +78,7 @@ export function AcoesDaSaida({
   }, [fotoRecuperada])
 
   if (acoes.length === 0 && !complementoNoSite) return null
-  const Formulario = aberta ? FORMULARIOS[aberta] : undefined
+  const Formulario = aberta ? FORMULARIOS[aberta] : null
 
   function abrir(acao: AcaoDaSaida) {
     definirFoto(null)

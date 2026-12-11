@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { resultado } from '@/api/cliente'
+import type { components } from '@/api/esquema'
 import { ErroDaApi } from '@/api/erros'
 import { useApi } from '@/api/ProvedorDaApi'
 import { parteDoComprovante, type ComprovanteEscolhido } from '@/arquivos/comprovantes'
@@ -18,6 +19,16 @@ export type PedidoDaSaida =
       comprovante: ComprovanteEscolhido | null
     }
   | { acao: 'prestar_contas'; valor: string; descricao: string; comprovante: ComprovanteEscolhido | null }
+  | {
+      acao: 'devolver_sobra'
+      valor: string
+      data: string | null
+      evidenciaTexto: string
+      comprovante: ComprovanteEscolhido | null
+    }
+  | { acao: 'devolver_prestacao'; motivoId: string; texto: string }
+  | { acao: 'liquidar'; justificativa: string }
+  | { acao: 'estornar'; motivoId: string; justificativa: string }
 
 /** Campos de texto e, se houver, a parte do arquivo, compatível com o fetch do SDK 58 (bytes() do File). */
 function multipart(campos: Record<string, string>, comprovante: ComprovanteEscolhido | null): FormData {
@@ -64,6 +75,49 @@ export function useComandoDaSaida(id: string) {
             }),
           )
         }
+        case 'devolver_sobra': {
+          const { valor, data, evidenciaTexto, comprovante } = pedido
+          if (!comprovante) {
+            // A data vazia vai nula e a API usa a de hoje; a origem fica no padrão da API.
+            const corpo = { valor, data, evidencia_texto: evidenciaTexto }
+            return resultado(
+              api.logada.POST('/api/v1/financeiro/saidas/{saida_id}/devolucoes/', {
+                params,
+                body: corpo as components['schemas']['RegistrarDevolucaoSaidaRequest'],
+              }),
+            )
+          }
+          // O FormData não carrega nulo: sem data, o campo fica de fora e a API aplica o mesmo padrão.
+          const campos = { valor, evidencia_texto: evidenciaTexto, ...(data ? { data } : {}) }
+          return resultado(
+            api.logada.POST('/api/v1/financeiro/saidas/{saida_id}/devolucoes/', {
+              params,
+              body: { valor, origem: '', evidencia_texto: evidenciaTexto },
+              bodySerializer: () => multipart(campos, comprovante),
+            }),
+          )
+        }
+        case 'devolver_prestacao':
+          return resultado(
+            api.logada.POST('/api/v1/financeiro/saidas/{saida_id}/devolver-prestacao/', {
+              params,
+              body: { motivo_id: pedido.motivoId, texto: pedido.texto },
+            }),
+          )
+        case 'liquidar':
+          return resultado(
+            api.logada.POST('/api/v1/financeiro/saidas/{saida_id}/liquidar/', {
+              params,
+              body: { justificativa: pedido.justificativa },
+            }),
+          )
+        case 'estornar':
+          return resultado(
+            api.logada.POST('/api/v1/financeiro/saidas/{saida_id}/estornar/', {
+              params,
+              body: { motivo_id: pedido.motivoId, justificativa: pedido.justificativa },
+            }),
+          )
       }
     },
     // O envio inicial inicia a execução da solicitação e a liquidação a encerra: as aprovações também mudam.

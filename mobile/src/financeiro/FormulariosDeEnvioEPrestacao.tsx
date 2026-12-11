@@ -12,7 +12,7 @@ import type { DetalheDaSaida } from './consultasDeSaidas'
 import { EscolhaDeComprovante, useEscolhaDoComprovante } from './EscolhaDeComprovante'
 import { textoDaAcaoDaSaida } from './rotulos'
 
-const LIMITE_TEXTO = 1000
+export const LIMITE_TEXTO = 1000
 
 export interface PropsDoFormulario {
   detalhe: DetalheDaSaida
@@ -22,7 +22,7 @@ export interface PropsDoFormulario {
   aoConcluir: (texto: string) => void
 }
 
-function Rodape({
+export function Rodape({
   acao,
   pronto,
   pendente,

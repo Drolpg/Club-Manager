@@ -109,4 +109,35 @@ describe('saídas sem conexão (RF-171)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }))
     expect(await screen.findByText('Pronto: a saída foi atualizada.')).toBeOnTheScreen()
   })
+
+  it('na devolução da sobra, confirmar e comprovante ficam bloqueados; o digitado fica', async () => {
+    const devolver = `POST /api/v1/financeiro/saidas/${SAIDA_ID}/devolucoes/`
+    const falsa = apiFinanceiroFalsa(
+      rotasBaseFinanceiro({
+        ...rotasDoDetalheDaSaida(
+          detalheDaSaidaFalso({ situacao: 'EM_CONFERENCIA', acoes: ['devolver_sobra', 'liquidar'] }),
+        ),
+        [devolver]: () => json(201, {}),
+      }),
+    )
+    await abrirApp(falsa)
+    await screen.findByText(/^Olá/)
+    await act(async () => router.push(`/saida/${SAIDA_ID}`))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Devolver sobra' }))
+    await fireEvent.changeText(screen.getByLabelText('Valor devolvido (R$)'), '50')
+
+    await act(async () => definirRede(false))
+    expect(await screen.findByText(FAIXA)).toBeOnTheScreen()
+    expect(desabilitado('Liquidar')).toBe(true)
+    expect(desabilitado('Confirmar')).toBe(true)
+    expect(desabilitado('Tirar foto')).toBe(true)
+    expect(desabilitado('Escolher da galeria')).toBe(true)
+    expect(desabilitado('Escolher arquivo')).toBe(true)
+    expect(screen.getByLabelText('Valor devolvido (R$)').props.value).toBe('50')
+    expect(falsa.pedidos.some((p) => p.rota === devolver)).toBe(false)
+
+    await act(async () => definirRede(true))
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }))
+    expect(await screen.findByText('Devolução registrada.')).toBeOnTheScreen()
+  })
 })
