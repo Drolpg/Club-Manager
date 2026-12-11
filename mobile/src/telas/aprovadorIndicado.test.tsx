@@ -15,7 +15,13 @@ import {
   SETOR_BASE,
 } from '@/test/formularioDoGastoFalso'
 import { limparNotificacoes } from '@/test/notificacoesFalsas'
-import { rotasDeSaidas, saidaFalsa } from '@/test/saidasELancamentosFalso'
+import {
+  detalheDaSaidaFalso,
+  rotasDeSaidas,
+  rotasDoDetalheDaSaida,
+  SAIDA_ID,
+  saidaFalsa,
+} from '@/test/saidasELancamentosFalso'
 
 jest.mock('@/config/ambiente', () => ({
   lerAmbiente: () => ({ endereco: 'http://localhost:8000', desenvolvimento: true }),
@@ -114,5 +120,30 @@ describe('aprovador indicado no pedido de gasto (RF-035, RNF-16)', () => {
 
     await screen.findByTestId('detalhe-da-solicitacao')
     expect(corpo(falsa)).not.toHaveProperty('aprovador_indicado_id')
+  })
+
+  it('no complemento, sem a indicação exigida, o campo não aparece e o pedido não o leva', async () => {
+    const complementos = `POST /api/v1/financeiro/saidas/${SAIDA_ID}/complementos/`
+    const falsa = apiFinanceiroFalsa(
+      rotasBaseFinanceiro({
+        ...rotasDoDetalheDaSaida(
+          detalheDaSaidaFalso({ situacao: 'EM_CONFERENCIA', acoes: ['pedir_complemento'] }),
+        ),
+        ...rotasDoFormulario({ [complementos]: () => json(201, {}) }),
+      }),
+    )
+    await abrirApp(falsa)
+    await screen.findByText(/^Olá/)
+    await act(async () => router.push(`/saida/${SAIDA_ID}`))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pedir complemento' }))
+    await fireEvent.changeText(await screen.findByLabelText('Descrição do item 1'), 'Pedágio')
+    await fireEvent.changeText(screen.getByLabelText('Valor do item 1 (R$)'), '40')
+
+    expect(screen.queryByText('Aprovador indicado')).toBeNull()
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }))
+
+    await screen.findByText('Complemento solicitado.')
+    const corpo = falsa.pedidos.find((p) => p.rota === complementos)?.corpo as Record<string, unknown>
+    expect(corpo).not.toHaveProperty('aprovador_indicado_id')
   })
 })

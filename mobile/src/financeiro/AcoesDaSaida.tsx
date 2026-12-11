@@ -3,13 +3,14 @@ import { StyleSheet, View } from 'react-native'
 
 import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
-import { Botao, Secao, Texto } from '@/ui'
+import { Botao, Secao } from '@/ui'
 
 import type { DetalheDaSaida } from './consultasDeSaidas'
 import type { FotoRecuperada } from './fotoRecuperada'
 import { FormularioDeDevolucaoDaPrestacao, FormularioDeEstorno } from './FormularioDeDecisaoDaSaida'
 import { FormularioDeDevolucaoDaSobra } from './FormularioDeDevolucaoDaSobra'
 import { FormularioDeLiquidacao } from './FormularioDeLiquidacao'
+import { FormularioDoComplemento } from './FormularioDoComplemento'
 import {
   FormularioDeEnvio,
   FormularioDePrestacao,
@@ -22,21 +23,27 @@ export const ACOES_DA_SAIDA = [
   'prestar_contas',
   'devolver_prestacao',
   'devolver_sobra',
+  'pedir_complemento',
   'liquidar',
   'estornar',
 ] as const
 
 export type AcaoDaSaida = (typeof ACOES_DA_SAIDA)[number]
 
-/** As ações que levam comprovante, para onde vai uma foto recuperada depois de o Android fechar o app. */
-export const ACOES_COM_COMPROVANTE: readonly string[] = ['enviar_recurso', 'prestar_contas', 'devolver_sobra']
-
+/** As ações que levam arquivo (comprovante ou cotação), para onde vai uma foto recuperada. */
+export const ACOES_COM_COMPROVANTE: readonly string[] = [
+  'enviar_recurso',
+  'prestar_contas',
+  'devolver_sobra',
+  'pedir_complemento',
+]
 
 const FORMULARIOS: Record<AcaoDaSaida, (props: PropsDoFormulario) => React.JSX.Element> = {
   enviar_recurso: FormularioDeEnvio,
   prestar_contas: FormularioDePrestacao,
   devolver_prestacao: FormularioDeDevolucaoDaPrestacao,
   devolver_sobra: FormularioDeDevolucaoDaSobra,
+  pedir_complemento: FormularioDoComplemento,
   liquidar: FormularioDeLiquidacao,
   estornar: FormularioDeEstorno,
 }
@@ -47,8 +54,8 @@ function eAcaoDaSaida(acao: string): acao is AcaoDaSaida {
 
 // Os botões seguem exatamente `detalhe.acoes`, na ordem da API (RNF-16, ADR-026); um formulário aberto
 // por vez.
-// Pedir complemento ainda é feito no site; código desconhecido não ganha botão. A foto recuperada abre o
-// formulário da primeira ação com comprovante, na ordem de `acoes`, sem nada gravado no aparelho.
+// Código desconhecido não ganha botão. A foto recuperada abre o formulário da primeira ação com arquivo, na
+// ordem de `acoes`, sem nada gravado no aparelho.
 export function AcoesDaSaida({
   detalhe,
   fotoRecuperada,
@@ -62,7 +69,6 @@ export function AcoesDaSaida({
   const acoes = detalhe.acoes.filter(eAcaoDaSaida)
   const [aberta, definirAberta] = useState<AcaoDaSaida | null>(null)
   const [foto, definirFoto] = useState<FotoRecuperada | null>(null)
-  const complementoNoSite = detalhe.acoes.includes('pedir_complemento')
 
   useEffect(() => {
     if (!fotoRecuperada) return
@@ -73,7 +79,7 @@ export function AcoesDaSaida({
     // A foto chega uma vez por tela; as ações do detalhe já carregado decidem o formulário.
   }, [fotoRecuperada])
 
-  if (acoes.length === 0 && !complementoNoSite) return null
+  if (acoes.length === 0) return null
   const Formulario = aberta ? FORMULARIOS[aberta] : null
 
   function abrir(acao: AcaoDaSaida) {
@@ -94,11 +100,6 @@ export function AcoesDaSaida({
             testID={`saida-acao-${acao}`}
           />
         ))}
-        {complementoNoSite && (
-          <Texto variante="suave" testID="saida-complemento-no-site">
-            {TEXTOS.complementoNoSite}
-          </Texto>
-        )}
       </Secao>
       {aberta && Formulario && (
         <Formulario

@@ -42,7 +42,6 @@ describe('textos de saídas, estornos e lançamentos (RF-165, RF-168)', () => {
     expect(TEXTOS.opcaoLancamentos).toBe('Lançamentos')
     expect(TEXTOS.saidaAtualizada).toBe('Pronto: a saída foi atualizada.')
     expect(TEXTOS.devolucaoRegistrada).toBe('Devolução registrada.')
-    expect(TEXTOS.complementoNoSite).toBe('Para pedir o complemento, use o site.')
   })
 
   it('expõe os textos da lista e do detalhe da saída', () => {

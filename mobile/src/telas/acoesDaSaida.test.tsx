@@ -88,11 +88,12 @@ describe('ações da saída (RNF-16, ADR-026)', () => {
     ])
   })
 
-  it('pedir complemento não ganha botão: o texto leva ao site', async () => {
+  it('pedir complemento ganha o botão, sem o texto que levava ao site', async () => {
     await abrirDetalhe(detalheDaSaidaFalso({ acoes: ['pedir_complemento'] }))
 
-    expect(await screen.findByText('Para pedir o complemento, use o site.')).toBeOnTheScreen()
-    expect(within(screen.getByTestId('acoes-da-saida')).queryAllByRole('button')).toHaveLength(0)
+    expect(await screen.findByRole('button', { name: 'Pedir complemento' })).toBeOnTheScreen()
+    expect(rotulosDosBotoes()).toEqual(['Pedir complemento'])
+    expect(screen.queryByText('Para pedir o complemento, use o site.')).toBeNull()
   })
 
   it('código desconhecido não ganha botão e, sozinho, não abre a seção', async () => {

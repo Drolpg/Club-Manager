@@ -62,6 +62,10 @@ describe('textos do formulário do gasto (RF-165, RF-163, RF-035)', () => {
     expect(TEXTOS.cotacaoMantida('orcamento.pdf')).toBe('Cotação mantida: orcamento.pdf')
   })
 
+  it('o texto que levava o complemento ao site sai do catálogo', () => {
+    expect('complementoNoSite' in TEXTOS).toBe(false)
+  })
+
   it('rotula as ações novas da saída e da solicitação', () => {
     expect(textoDaAcaoDaSaida('pedir_complemento')).toBe('Pedir complemento')
     expect(TEXTOS.acoesDaVersaoDoGasto).toEqual({ reenviar: 'Reenviar', editar: 'Editar' })

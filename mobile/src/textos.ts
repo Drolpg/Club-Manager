@@ -614,7 +614,6 @@ export const TEXTOS = {
     'Justificativa (obrigatória se o gasto passou do enviado e não haverá reembolso)',
   saidaAtualizada: 'Pronto: a saída foi atualizada.',
   devolucaoRegistrada: 'Devolução registrada.',
-  complementoNoSite: 'Para pedir o complemento, use o site.',
   acoesDoHistoricoSaida: {
     SAIDA_ABERTA: 'Saída aberta',
     RECURSO_ENVIADO: 'Recurso enviado',

@@ -1,0 +1,78 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+
+import { TEXTOS } from '@/textos'
+import { Secao, Texto } from '@/ui'
+
+import { CamposDoGasto, useEstadoDoGasto } from './CamposDoGasto'
+import { useComandoDaSaida } from './comandosDeSaidas'
+import { aoRecusarAcessoFinanceiro } from './consultas'
+import { useReferenciasDeGastos } from './consultasDeSaidas'
+import { useCotacaoDoGasto } from './cotacaoDoGasto'
+import { Rodape, type PropsDoFormulario } from './FormulariosDeEnvioEPrestacao'
+import { itensParaApi } from './ItensDoGasto'
+import { textoDaAcaoDaSaida } from './rotulos'
+
+// O complemento usa o formulário do gasto sem categoria e setor, que vêm da saída (RF-079). A cotação vai
+// antes, à parte, e o aprovador indicado só quando a API o exige (RF-035, RNF-16).
+export function FormularioDoComplemento({
+  detalhe,
+  comprovanteInicial,
+  erroInicial,
+  aoFechar,
+  aoConcluir,
+}: PropsDoFormulario) {
+  const cliente = useQueryClient()
+  const referencias = useReferenciasDeGastos(true)
+  const estado = useEstadoDoGasto({}, comprovanteInicial, erroInicial)
+  const garantirCotacao = useCotacaoDoGasto(estado.cotacao)
+  const comando = useComandoDaSaida(detalhe.id)
+  const [enviando, definirEnviando] = useState(false)
+  const [erro, definirErro] = useState<unknown>(null)
+
+  async function confirmar() {
+    definirErro(null)
+    definirEnviando(true)
+    try {
+      const cotacaoId = await garantirCotacao()
+      await comando.mutateAsync({
+        acao: 'pedir_complemento',
+        itens: itensParaApi(estado.itens),
+        descricao: estado.descricao,
+        cotacaoId,
+        aprovadorIndicadoId: estado.aprovadorId,
+      })
+      estado.cotacao.descartarEnviado()
+      aoConcluir(TEXTOS.complementoSolicitado)
+    } catch (falha) {
+      aoRecusarAcessoFinanceiro(cliente, falha)
+      definirErro(falha)
+    } finally {
+      definirEnviando(false)
+    }
+  }
+
+  return (
+    <Secao titulo={textoDaAcaoDaSaida('pedir_complemento')}>
+      {referencias.data ? (
+        <CamposDoGasto
+          uso="complemento"
+          estado={estado}
+          referencias={referencias.data}
+          erro={erro}
+          prefixo="saida-complemento"
+        />
+      ) : (
+        <Texto variante="suave">{TEXTOS.carregando}</Texto>
+      )}
+      <Rodape
+        acao="pedir_complemento"
+        pronto={Boolean(referencias.data)}
+        pendente={enviando}
+        erro={erro}
+        aoConfirmar={() => void confirmar()}
+        aoFechar={aoFechar}
+      />
+    </Secao>
+  )
+}
