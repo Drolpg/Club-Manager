@@ -17,6 +17,13 @@ def _usuario_id(request: Request) -> uuid.UUID | None:
     return uuid.UUID(str(raw_id)) if raw_id is not None else None
 
 
+class UsuarioAtivo(BasePermission):
+    """Qualquer usuário autenticado e ativo, com cargo ou sem: para a rota das ações gerais (ADR-026)."""
+
+    def has_permission(self, request: Request, view: APIView) -> bool:
+        return _usuario_id(request) is not None
+
+
 class LeGestao(BasePermission):
     """Admin ativo, ou diretor ativo com cargo ativo."""
 

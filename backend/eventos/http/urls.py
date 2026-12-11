@@ -1,6 +1,7 @@
 from django.urls import path
 
 from eventos.http.views import (
+    AcoesGeraisView,
     CalendarioView,
     CancelarView,
     CategoriasView,
@@ -20,6 +21,7 @@ from eventos.http.views import (
 
 urlpatterns = [
     path("", EventosView.as_view(), name="eventos"),
+    path("acoes/", AcoesGeraisView.as_view(), name="eventos-acoes"),
     path("referencias/", ReferenciasView.as_view(), name="eventos-referencias"),
     path("calendario/", CalendarioView.as_view(), name="eventos-calendario"),
     path("categorias/", CategoriasView.as_view(), name="eventos-categorias"),
