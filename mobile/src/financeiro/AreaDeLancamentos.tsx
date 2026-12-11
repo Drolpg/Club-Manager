@@ -8,8 +8,8 @@ import { Botao, Texto } from '@/ui'
 import { SEM_FILTROS_LANCAMENTOS, useLancamentos, type FiltrosLancamentos } from './consultasDeSaidas'
 import { FalhaDaArea } from './FalhaDaArea'
 
-// Área "Lançamentos" da aba Financeiro (RF-104, RF-168): cobranças, entradas, saídas e estornos, com o valor e
-// o sinal que a API manda.
+// Área "Lançamentos" da aba Financeiro (RF-104, RF-168): cobranças, entradas, saídas e estornos, com o
+// valor e o sinal que a API manda.
 export function AreaDeLancamentos() {
   const conectado = useConectado()
   const [filtros] = useState<FiltrosLancamentos>(SEM_FILTROS_LANCAMENTOS)

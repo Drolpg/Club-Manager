@@ -82,11 +82,15 @@ describe('textos de saídas, estornos e lançamentos (RF-165, RF-168)', () => {
   })
 
   it('dá texto às ações, às prestações e aos complementos', () => {
-    expect(
-      ['enviar_recurso', 'prestar_contas', 'devolver_prestacao', 'devolver_sobra', 'liquidar', 'estornar'].map(
-        textoDaAcaoDaSaida,
-      ),
-    ).toEqual(['Enviar recurso', 'Prestar contas', 'Devolver prestação', 'Devolver sobra', 'Liquidar', 'Estornar'])
+    const codigos = ['enviar_recurso', 'prestar_contas', 'devolver_prestacao', 'devolver_sobra', 'liquidar']
+    expect([...codigos, 'estornar'].map(textoDaAcaoDaSaida)).toEqual([
+      'Enviar recurso',
+      'Prestar contas',
+      'Devolver prestação',
+      'Devolver sobra',
+      'Liquidar',
+      'Estornar',
+    ])
     expect(textoDaSituacaoDaPrestacao('VIGENTE')).toBe('Vigente')
     expect(textoDaSituacaoDaPrestacao('DEVOLVIDA')).toBe('Devolvida')
     expect(
@@ -115,7 +119,11 @@ describe('textos de saídas, estornos e lançamentos (RF-165, RF-168)', () => {
   })
 
   it('dá texto ao alvo do estorno e ao tipo e ao estado do lançamento', () => {
-    expect(['SAIDA', 'ENTRADA', 'COBRANCA'].map(textoDoAlvoDoEstorno)).toEqual(['Saída', 'Entrada', 'Cobrança'])
+    expect(['SAIDA', 'ENTRADA', 'COBRANCA'].map(textoDoAlvoDoEstorno)).toEqual([
+      'Saída',
+      'Entrada',
+      'Cobrança',
+    ])
     expect(textoDoTipoDoLancamento('ENTRADA', 'DEVOLUCAO')).toBe('Entrada (devolução)')
     expect(textoDoTipoDoLancamento('ESTORNO', 'SAIDA')).toBe('Estorno')
     expect(textoDoTipoDoLancamento('COBRANCA', null)).toBe('Cobrança')

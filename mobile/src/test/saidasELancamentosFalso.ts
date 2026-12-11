@@ -77,7 +77,9 @@ export function envioFalso(parcial: Partial<Esquemas['EnvioSaida']> = {}): Esque
   }
 }
 
-export function prestacaoFalsa(parcial: Partial<Esquemas['PrestacaoSaida']> = {}): Esquemas['PrestacaoSaida'] {
+export function prestacaoFalsa(
+  parcial: Partial<Esquemas['PrestacaoSaida']> = {},
+): Esquemas['PrestacaoSaida'] {
   return {
     id: '0190d000-0000-7000-8000-000000000021',
     valor: '250.00',
@@ -95,7 +97,9 @@ export function prestacaoFalsa(parcial: Partial<Esquemas['PrestacaoSaida']> = {}
   }
 }
 
-export function devolucaoFalsa(parcial: Partial<Esquemas['DevolucaoSaida']> = {}): Esquemas['DevolucaoSaida'] {
+export function devolucaoFalsa(
+  parcial: Partial<Esquemas['DevolucaoSaida']> = {},
+): Esquemas['DevolucaoSaida'] {
   return {
     id: '0190d000-0000-7000-8000-000000000031',
     valor: '50.00',

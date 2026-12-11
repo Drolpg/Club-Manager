@@ -190,3 +190,80 @@ export function useLancamentos(filtros: FiltrosLancamentos) {
     ...SEM_ATUALIZACAO_AUTOMATICA,
   })
 }
+
+// Detalhe, histórico e comprovantes de uma saída (RF-165).
+export const chaveDoDetalheSaida = (id: string) => ['financeiro', 'saida', id] as const
+
+export function useDetalheDaSaida(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: chaveDoDetalheSaida(id),
+    queryFn: () =>
+      daAreaFinanceira(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/financeiro/saidas/{saida_id}/', { params: { path: { saida_id: id } } }),
+        ),
+      ),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+export function useHistoricoDaSaida(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: [...chaveDoDetalheSaida(id), 'historico'],
+    queryFn: () =>
+      daAreaFinanceira(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/financeiro/saidas/{saida_id}/historico/', {
+            params: { path: { saida_id: id } },
+          }),
+        ),
+      ),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+async function bytesETipo(
+  pedido: Promise<{ data?: ArrayBuffer; error?: unknown; response: Response }>,
+): Promise<{ bytes: ArrayBuffer; tipo: string }> {
+  let tipo = ''
+  const bytes = await resultado(
+    pedido.then((resposta) => {
+      tipo = resposta.response.headers.get('Content-Type') ?? ''
+      return resposta
+    }),
+  )
+  return { bytes, tipo }
+}
+
+// Comprovantes pela rota autenticada, com bytes e Content-Type, para o cache privado (ADR-025).
+export function baixarComprovanteDoEnvio(
+  api: ReturnType<typeof useApi>,
+  saidaId: string,
+  envioId: string,
+): Promise<{ bytes: ArrayBuffer; tipo: string }> {
+  return bytesETipo(
+    api.logada.GET('/api/v1/financeiro/saidas/{saida_id}/envios/{envio_id}/comprovante/', {
+      params: { path: { saida_id: saidaId, envio_id: envioId } },
+      parseAs: 'arrayBuffer',
+    }),
+  )
+}
+
+export function baixarComprovanteDaPrestacao(
+  api: ReturnType<typeof useApi>,
+  saidaId: string,
+  prestacaoId: string,
+): Promise<{ bytes: ArrayBuffer; tipo: string }> {
+  return bytesETipo(
+    api.logada.GET('/api/v1/financeiro/saidas/{saida_id}/prestacoes/{prestacao_id}/comprovante/', {
+      params: { path: { saida_id: saidaId, prestacao_id: prestacaoId } },
+      parseAs: 'arrayBuffer',
+    }),
+  )
+}

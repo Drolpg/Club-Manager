@@ -63,6 +63,8 @@ function Navegacao() {
         {/* Detalhe de entrada sobre as abas: aberto da lista, da caixa ou do push. */}
         <Stack.Screen name="entrada/[id]" />
         <Stack.Screen name="entrada/nova" />
+        {/* Detalhe de saída sobre as abas: aberto da lista, de um lançamento, da caixa ou do push. */}
+        <Stack.Screen name="saida/[id]" />
         {/* Recorrências não têm detalhe na API: criar, editar e histórico ficam sobre as abas. */}
         <Stack.Screen name="recorrencia/nova" />
         <Stack.Screen name="recorrencia/[id]/editar" />
