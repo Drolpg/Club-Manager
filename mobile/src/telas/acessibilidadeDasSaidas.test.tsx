@@ -14,6 +14,8 @@ import {
   detalheDaSaidaFalso,
   devolucaoFalsa,
   envioFalso,
+  estornoFalso,
+  lancamentoFalso,
   prestacaoFalsa,
   rotasDeSaidas,
   rotasDoDetalheDaSaida,
@@ -37,6 +39,8 @@ jest.mock(
   'expo-file-system',
   () => jest.requireActual('@/test/comprovantesFalsos').sistemaDeArquivosComEnviosFalso,
 )
+
+const MOTIVO = { id: '0190a100-0000-7000-8000-0000000000a7', texto: 'Sem nota fiscal' }
 
 const TODAS = [
   'ver_cobrancas',
@@ -77,10 +81,23 @@ function criarApi() {
       ...rotasDeSaidas([], {
         'GET /api/v1/financeiro/saidas/': () =>
           json(200, { itens: [saidaFalsa({ em_atraso: true })], tem_mais: true }),
+        'GET /api/v1/financeiro/estornos/': () =>
+          json(200, { itens: [estornoFalso()], tem_mais: true }),
+        'GET /api/v1/financeiro/lancamentos/': () =>
+          json(200, { itens: [lancamentoFalso({ realizado_em: '2026-11-28' })], tem_mais: true }),
       }),
+      'GET /api/v1/aprovacoes/motivos/': () => json(200, [MOTIVO]),
       ...rotasDoDetalheDaSaida(
         detalheDaSaidaFalso({
-          acoes: ['enviar_recurso', 'prestar_contas', 'pedir_complemento'],
+          acoes: [
+            'enviar_recurso',
+            'prestar_contas',
+            'devolver_prestacao',
+            'devolver_sobra',
+            'liquidar',
+            'estornar',
+            'pedir_complemento',
+          ],
           envios: [envioFalso()],
           prestacoes: [prestacaoFalsa()],
           devolucoes: [devolucaoFalsa()],
@@ -166,5 +183,82 @@ describe('acessibilidade das saídas (RF-171, RNF-21)', () => {
     for (const campo of ['Total gasto (R$)', 'Descrição ou justificativa']) {
       expect(screen.getByLabelText(campo)).toBeOnTheScreen()
     }
+  })
+
+  it('devolver, liquidar e estornar: motivos, campos, Confirmar e Fechar têm alvo e rótulo', async () => {
+    await abrirApp(criarApi())
+    await screen.findByText(/^Olá/)
+    await act(async () => router.push(`/saida/${SAIDA_ID}`))
+    await screen.findByTestId('acoes-da-saida')
+    for (const nome of ['Devolver prestação', 'Devolver sobra', 'Liquidar', 'Estornar']) {
+      conferirAlvo(screen.getByRole('button', { name: nome }))
+    }
+
+    for (const [acao, campo] of [
+      ['Devolver prestação', 'Texto (opcional)'],
+      ['Estornar', 'Justificativa'],
+    ] as const) {
+      await fireEvent.press(screen.getByRole('button', { name: acao }))
+      const motivo = await screen.findByRole('radio', { name: MOTIVO.texto })
+      expect(StyleSheet.flatten(motivo.props.style).minHeight).toBeGreaterThanOrEqual(44)
+      expect(screen.getByLabelText(campo)).toBeOnTheScreen()
+      conferirAlvo(screen.getByRole('button', { name: 'Confirmar' }))
+      conferirAlvo(screen.getByRole('button', { name: 'Fechar' }))
+    }
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Devolver sobra' }))
+    for (const campo of ['Valor devolvido (R$)', 'Data (opcional)', 'Evidência em texto']) {
+      expect(screen.getByLabelText(campo)).toBeOnTheScreen()
+    }
+    for (const nome of ['Tirar foto', 'Escolher da galeria', 'Escolher arquivo']) {
+      conferirAlvo(screen.getByRole('button', { name: nome }))
+    }
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Liquidar' }))
+    const justificativa = screen.getByLabelText(/^Justificativa \(obrigatória se o gasto passou/)
+    expect(justificativa).toBeOnTheScreen()
+  })
+
+  it('estornos registrados: Voltar, alvo, Abrir o registro e Carregar mais têm alvo e rótulo', async () => {
+    await abrirApp(criarApi())
+    await screen.findByText(/^Olá/)
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Financeiro' }))
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Saídas' }))
+    conferirAlvo(await screen.findByTestId('saidas-estornos'))
+    await fireEvent.press(screen.getByTestId('saidas-estornos'))
+
+    await screen.findByTestId('estorno-0190d000-0000-7000-8000-000000000051')
+    expect(screen.getByRole('header', { name: 'Estornos registrados' })).toBeOnTheScreen()
+    conferirAlvo(screen.getByRole('button', { name: 'Voltar' }))
+    for (const nome of ['Todos', 'Saída', 'Entrada', 'Cobrança']) {
+      const opcao = screen.getByRole('radio', { name: nome })
+      expect(StyleSheet.flatten(opcao.props.style).minHeight).toBeGreaterThanOrEqual(44)
+    }
+    conferirAlvo(screen.getByRole('button', { name: 'Abrir o registro' }))
+    conferirAlvo(screen.getByTestId('estornos-carregar-mais'))
+  })
+
+  it('lançamentos: item, Filtros, opções e Carregar mais têm alvo, papel e rótulo', async () => {
+    await abrirApp(criarApi())
+    await screen.findByText(/^Olá/)
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Financeiro' }))
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Lançamentos' }))
+
+    const item = await screen.findByTestId(`lancamento-SAIDA-${SAIDA_ID}`)
+    conferirAlvo(item)
+    // O valor formatado usa espaço não separável depois de "R$".
+    const rotulo = String(item.props.accessibilityLabel).replace(/\s/g, ' ')
+    expect(rotulo).toContain('R$ 300,00')
+    expect(rotulo).toContain('Realizado em 28/11/2026')
+    conferirAlvo(screen.getByTestId('lancamentos-filtros'))
+    conferirAlvo(screen.getByTestId('lancamentos-carregar-mais'))
+    await fireEvent.press(screen.getByTestId('lancamentos-filtros'))
+    for (const id of ['lancamentos-tipo-ESTORNO', 'lancamentos-estado-ESTORNADO']) {
+      const opcao = screen.getByTestId(id)
+      expect(StyleSheet.flatten(opcao.props.style).minHeight).toBeGreaterThanOrEqual(44)
+      expect(opcao.props.accessibilityRole).toBe('radio')
+    }
+    expect(screen.getByLabelText('De')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Até')).toBeOnTheScreen()
   })
 })

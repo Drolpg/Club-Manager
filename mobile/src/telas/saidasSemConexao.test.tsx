@@ -11,6 +11,8 @@ import { definirRede } from '@/test/redeFalsa'
 import {
   detalheDaSaidaFalso,
   envioFalso,
+  estornoFalso,
+  lancamentoFalso,
   rotasDeSaidas,
   rotasDoDetalheDaSaida,
   SAIDA_ID,
@@ -139,5 +141,39 @@ describe('saídas sem conexão (RF-171)', () => {
     await act(async () => definirRede(true))
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }))
     expect(await screen.findByText('Devolução registrada.')).toBeOnTheScreen()
+  })
+
+  it('estornos e lançamentos carregados continuam, com Carregar mais bloqueado', async () => {
+    await abrirApp(
+      apiFinanceiroFalsa(
+        rotasBaseFinanceiro({
+          'GET /api/v1/financeiro/acoes/': () => json(200, { acoes: ['ver_saidas', 'ver_lancamentos'] }),
+          ...rotasDeSaidas([saidaFalsa()], {
+            'GET /api/v1/financeiro/estornos/': () => json(200, { itens: [estornoFalso()], tem_mais: true }),
+            'GET /api/v1/financeiro/lancamentos/': () =>
+              json(200, { itens: [lancamentoFalso()], tem_mais: true }),
+          }),
+        }),
+      ),
+    )
+    await screen.findByText(/^Olá/)
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Financeiro' }))
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Lançamentos' }))
+    await screen.findByTestId(`lancamento-SAIDA-${SAIDA_ID}`)
+
+    await act(async () => definirRede(false))
+    expect(await screen.findByText(FAIXA)).toBeOnTheScreen()
+    expect(screen.getByTestId(`lancamento-SAIDA-${SAIDA_ID}`)).toBeOnTheScreen()
+    expect(desabilitado('Carregar mais')).toBe(true)
+
+    await act(async () => definirRede(true))
+    await fireEvent.press(screen.getByRole('tab', { name: 'Saídas' }))
+    await fireEvent.press(await screen.findByTestId('saidas-estornos'))
+    await screen.findByTestId('estorno-0190d000-0000-7000-8000-000000000051')
+
+    await act(async () => definirRede(false))
+    expect(await screen.findByText(FAIXA)).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Abrir o registro' })).toBeOnTheScreen()
+    expect(desabilitado('Carregar mais')).toBe(true)
   })
 })
