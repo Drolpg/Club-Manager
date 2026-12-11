@@ -39,7 +39,7 @@ do M12: o M12 vem depois do A10 e antes do A11.
 | A3 Notificações e push | Canais de envio, aparelho, push pelo FCM, preferência, caixa de entrada no app | RF-157 a RF-161, RN-029, RN-030 | Concluído | 2026-12-08 | — |
 | A4 Acesso pelo app | Convite, cadastro, verificação, recuperação, telefone | RF-155, RF-156 | Concluído | 2026-12-08 | — |
 | A5 Aprovações e cobranças | Solicitações e decisões; cobranças, pagamentos, recorrências, suspensões e entradas | RF-163, RF-164, RF-170 | Concluído | 2026-12-10 | — |
-| A6 Saídas e lançamentos | Saídas, prestação de contas e lançamentos | RF-165, RF-170 | Pendente | | — |
+| A6 Saídas e lançamentos | Saídas, prestação de contas, lançamentos e formulário do gasto | RF-163, RF-165, RF-168, RF-170 | Concluído | 2026-12-11 | — |
 | A7 Eventos e comunicação | Eventos, calendário, feed, documentos e atas | RF-166, RF-167, RF-170 | Pendente | | — |
 | A8 Dashboards, perfil e relatórios | Dashboards, perfil e relatórios | RF-167, RF-168 | Pendente | | — |
 | A9 Painel do admin | Usuários, convites, permissões, motivos, categorias, chaves Pix e marca | RF-169 | Pendente | | — |
@@ -292,7 +292,7 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
     editar, desativar, histórico) e suspensões (criar, encerrar, histórico)
   - [x] Revisão de segurança
   - [x] Auditoria de coerência
-- [ ] A6: saídas, prestação de contas e lançamentos; reenviar e editar a solicitação do gasto com o formulário
+- [x] A6: saídas, prestação de contas e lançamentos; reenviar e editar a solicitação do gasto com o formulário
   do gasto
   - [x] Saídas e lançamentos no app: ações gerais `ver_saidas` e `ver_lancamentos` e o complemento a enviar
     no detalhe da saída (ADR-026), aba Financeiro com sete opções, saídas com caixa, filas, filtros, detalhe e
@@ -302,7 +302,11 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
     motor (`aprovacoes.public`) e a lista dos elegíveis nas referências do gasto (ADR-026), pedir gasto com
     itens, cotação por foto/galeria/arquivo e aprovador indicado quando exigido, pedir complemento na saída,
     reenviar e editar a solicitação de gasto
+  - [x] Revisão de segurança
+  - [x] Auditoria de coerência
 - [ ] A7: eventos e calendário; feed, documentos e atas
+  - [ ] A regra de quem precisa indicar aprovador no pedido do evento vem da API do motor de aprovações, e não
+    é repetida no módulo de eventos
 - [ ] A8: dashboards, perfil e relatórios
 - [ ] A9: painel do admin e marca
 
@@ -314,6 +318,8 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [ ] Conferir no aparelho o que o acesso pelo app não conferiu no emulador (débito D-34)
 - [ ] Conferir no emulador ou no aparelho o que o aplicativo ainda não conferiu das aprovações, das cobranças,
   das entradas, das recorrências e das suspensões (débito D-38)
+- [ ] Conferir no emulador ou no aparelho o que o aplicativo ainda não conferiu das saídas, da prestação de
+  contas, dos lançamentos e do formulário do gasto (débito D-44)
 - [ ] Barra de abas inferior sem truncar os rótulos com a fonte do sistema em 200%
 - [ ] Rever o risco de o comprovante, o recibo ou a cotação copiados pelo visualizador do sistema (aceito em
   2026-12-09)

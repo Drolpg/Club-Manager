@@ -643,7 +643,7 @@ manifesto do Android.
 | Exposição da lista de aprovadores | `aprovadores_elegiveis` só com `id` e `nome`, sem o próprio usuário, entregue só a quem lê a gestão, o mesmo público de `aprovadores_gastos` (RNF-12) | Implementada (A6) | `financeiro/tests/test_formulario_do_gasto_api.py` |
 | Cotação deixada no aparelho ou enviada em duplicidade | A cotação usa o componente de comprovante: cópia só em `cache/envios/`, apagada depois do envio, ao trocar, remover, fechar ou sair da tela, em qualquer `401` e ao sair da sessão; a cotação aceita é reaproveitada na nova tentativa com o mesmo arquivo, o que evita cotações órfãs e registros repetidos (RF-170, RNF-17, ADR-025) | Implementada (A6); conferida no emulador | `src/telas/cotacaoDoGasto.test.tsx`, `src/telas/pedirComplemento.test.tsx` |
 | Total do gasto calculado no aparelho | O formulário não soma itens; o total é o da API na solicitação criada; valores digitados convertidos por texto (RNF-16) | Implementada (A6) | `src/telas/pedirGasto.test.tsx` |
-| Editar uma solicitação aprovada cancela a saída aberta | Comportamento da API desde o M7, igual ao site; o app reconsulta as saídas e não decide nada | Comportamento mantido; candidato a aviso no fechamento do A6 | `src/telas/reenviarEEditarGasto.test.tsx` |
+| Editar uma solicitação aprovada cancela a saída aberta | Comportamento da API desde o M7, igual ao site; o app reconsulta as saídas e não decide nada | Comportamento mantido; aviso previsto (D-43) | `src/telas/reenviarEEditarGasto.test.tsx` |
 | Cotação copiada pelo visualizador do sistema | Mesmo `abrirAnexo` dos comprovantes; risco já aceito pelo dono em 2026-12-09 | Risco aceito pelo dono; revisão no A10 | Seção 1, ações |
 
 ## 2. Avaliação de LGPD

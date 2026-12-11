@@ -195,12 +195,13 @@ Refs: RF-NN
 | Parâmetro | Regra |
 | --- | --- |
 | Tipos | `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`, `style`, `revert` |
-| Escopos | `acesso`, `permissoes`, `auditoria`, `notificacoes`, `aprovacoes`, `financeiro`, `eventos`, `comunicacao`, `marca`, `relatorios`, `web`, `mobile`, `metodo`, `platform`, `deps`, `readme` — obrigatório |
+| Escopos | `acesso`, `permissoes`, `auditoria`, `notificacoes`, `aprovacoes`, `financeiro`, `eventos`, `comunicacao`, `marca`, `relatorios`, `web`, `mobile`, `metodo`, `sdd`, `platform`, `deps`, `readme` — obrigatório |
 | Assunto | Português, imperativo, minúsculo, sem ponto final, até 72 caracteres |
 | Corpo | Quebra em 72–100 colunas; explica o porquê |
 | Rodapé | `Refs: RF-NN`, `RNF-NN` ou `RN-NN` quando houver requisito; `BREAKING CHANGE: …` quando quebrar contrato |
 
-`web` cobre o site, `mobile` cobre o aplicativo e `platform` cobre Docker, CI, configuração e deploy.
+`web` cobre o site, `mobile` cobre o aplicativo, `sdd` cobre os documentos da SDD (`docs/sdd/`) e
+`platform` cobre Docker, CI, configuração e deploy.
 
 **Pull requests** — o título segue o formato de commit; a checklist de `.github/pull_request_template.md` é
 conferida antes de cada merge na `dev` e na `main`. Merge por merge commit, para preservar um commit por ciclo verde;
