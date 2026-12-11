@@ -627,6 +627,25 @@ Nenhuma dependência nova nem mudança no manifesto do Android.
 | Erro de ponto flutuante ou troca de sinal em dinheiro | Caixa, totais da saída e valores dos lançamentos prontos da API; o estorno chega negativo e só é formatado; valores digitados convertidos por texto (RNF-16) | Implementada (A6) | `src/telas/lancamentos.test.tsx`, `src/telas/saidasLista.test.tsx` |
 | Comprovante de saída copiado pelo visualizador do sistema | Mesmo `abrirAnexo` das cobranças e das entradas; risco já aceito pelo dono em 2026-12-09 | Risco aceito pelo dono; revisão no A10 | Seção 1, ações |
 
+### A6: formulário do gasto no app
+
+Elementos novos: no motor, a função pública `indicacao_de_aprovador`, que diz se quem vai enviar um pedido
+precisa indicar aprovador e quem o motor aceitaria, pelos mesmos fatos do envio; no financeiro, `pedir_gasto`
+em `GET financeiro/acoes/` e `precisa_indicar_aprovador` e `aprovadores_elegiveis` em `GET
+financeiro/referencias-gastos/` (ADR-026), sem mudar o campo que o site usa; no app, o pedido de gasto com
+itens, cotação por foto, galeria ou arquivo e aprovador indicado quando exigido, o pedido de complemento no
+detalhe da saída e o reenviar e o editar da solicitação de gasto. Nenhuma dependência nova nem mudança no
+manifesto do Android.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Botão de pedir gasto e exigência do aprovador decididos no app | `pedir_gasto` vem da mesma leitura de gestão da rota de gastos, sem auditoria; a exigência e a lista dos elegíveis vêm da regra do motor num lugar só, com paridade conferida contra o envio real; o app só mostra o campo quando a API diz (RF-035, RNF-16) | Implementada (A6) | `aprovacoes/tests/test_indicacao_de_aprovador.py`, `financeiro/tests/test_formulario_do_gasto_api.py`, `src/telas/aprovadorIndicado.test.tsx` |
+| Exposição da lista de aprovadores | `aprovadores_elegiveis` só com `id` e `nome`, sem o próprio usuário, entregue só a quem lê a gestão, o mesmo público de `aprovadores_gastos` (RNF-12) | Implementada (A6) | `financeiro/tests/test_formulario_do_gasto_api.py` |
+| Cotação deixada no aparelho ou enviada em duplicidade | A cotação usa o componente de comprovante: cópia só em `cache/envios/`, apagada depois do envio, ao trocar, remover, fechar ou sair da tela, em qualquer `401` e ao sair da sessão; a cotação aceita é reaproveitada na nova tentativa com o mesmo arquivo, o que evita cotações órfãs e registros repetidos (RF-170, RNF-17, ADR-025) | Implementada (A6); conferida no emulador | `src/telas/cotacaoDoGasto.test.tsx`, `src/telas/pedirComplemento.test.tsx` |
+| Total do gasto calculado no aparelho | O formulário não soma itens; o total é o da API na solicitação criada; valores digitados convertidos por texto (RNF-16) | Implementada (A6) | `src/telas/pedirGasto.test.tsx` |
+| Editar uma solicitação aprovada cancela a saída aberta | Comportamento da API desde o M7, igual ao site; o app reconsulta as saídas e não decide nada | Comportamento mantido; candidato a aviso no fechamento do A6 | `src/telas/reenviarEEditarGasto.test.tsx` |
+| Cotação copiada pelo visualizador do sistema | Mesmo `abrirAnexo` dos comprovantes; risco já aceito pelo dono em 2026-12-09 | Risco aceito pelo dono; revisão no A10 | Seção 1, ações |
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |
@@ -659,7 +678,7 @@ Nenhuma dependência nova nem mudança no manifesto do Android.
 | Registros de auditoria (quem fez o quê) | Rastreabilidade das decisões do clube | M2 em diante |
 | Cobranças, pagamentos e comprovantes do diretor | Controle financeiro do clube (download restrito e sigilo contra terceiros); no app, a lista de pessoas para escolha por finalidade expõe só `id` e `nome`, sem dados de contato, e a foto/arquivo de comprovante fica só no cache privado temporário até o envio ou encerramento | M6, M7, A5 |
 | Entradas sem devedor, recorrências e suspensões | Controle financeiro do clube; no app, a lista de pessoas para suspensão expõe só `id` e `nome` a quem pode suspender, o filtro "Pessoa" usa só os nomes da lista já carregada e os rótulos próprios do app não usam "diretor"; o comprovante de entrada fica só no cache privado temporário | M6, M7, A5 |
-| Saídas, prestações de contas, devoluções, estornos e lançamentos | Controle financeiro do clube; no app, só para quem já lê a gestão no site: nomes de solicitante, de quem registrou e das contrapartes, motivos e justificativas aparecem como a API devolve, sem dado de contato; os comprovantes ficam só no cache privado temporário | M7, M10, A6 |
+| Saídas, prestações de contas, devoluções, estornos e lançamentos | Controle financeiro do clube; no app, só para quem já lê a gestão no site: nomes de solicitante, de quem registrou e das contrapartes, motivos e justificativas aparecem como a API devolve, sem dado de contato; a lista de aprovadores elegíveis do pedido de gasto expõe só `id` e `nome`, sem o próprio usuário; os comprovantes e a cotação ficam só no cache privado temporário | M7, M10, A6 |
 | Comunicados, reações, comentários e documentos (texto livre e arquivos) | Comunicação entre os diretores e acervo do clube; tudo visível a todos os diretores com cargo, com aviso de dado pessoal na tela de envio de documento; nada é apagado | M9 |
 | Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; entra na anonimização a pedido do M12 | A1 |
 | Token de push, plataforma, datas e motivo da desativação do aparelho de push; situação e motivo de cada envio de push; a preferência de push | Entregar o aviso no celular certo e provar que ele foi tentado. O token fica só enquanto o aparelho está ativo e é apagado ao desativar; ninguém o vê na tela. O Google recebe o token e um texto fixo, sem dado pessoal | A3 |
@@ -2373,3 +2392,79 @@ adb shell run-as app.clubmanager ls -la cache/envios cache/anexos
 | Verificação e auditoria de pacotes | `uv run poe verify` em `backend/` (2988 testes, cobertura 95,12%); `npm run verify` em `frontend/` (374 testes, sem mudança) e em `mobile/` (997 testes); `EXPO_OFFLINE=1 npx expo install --check` e `npm audit --audit-level=high` (saída 0; 22 moderadas, as do A2) em `mobile/` |
 | Testes de segurança e acessibilidade | `financeiro/tests/test_acoes_gerais_e_pessoas.py`, `financeiro/tests/test_complemento_a_enviar.py`; `src/telas/segurancaDasSaidas.test.tsx`, `src/telas/acessibilidadeDasSaidas.test.tsx`, `src/telas/saidasSemConexao.test.tsx`, `src/telas/codigo.test.js`, `src/financeiro/tiposDeDecisao.test.js` |
 | Catálogo | `src/financeiro/textosSaidasELancamentos.test.ts` |
+
+## 24. Relatório de vulnerabilidades — A6 (formulário do gasto no app)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Feature `mobile/formulario-do-gasto`: função pública `indicacao_de_aprovador` no motor; `pedir_gasto` em `GET financeiro/acoes/` e `precisa_indicar_aprovador` e `aprovadores_elegiveis` em `GET financeiro/referencias-gastos/`; no app, pedir gasto com itens, cotação por foto, galeria ou arquivo e aprovador indicado, pedir complemento no detalhe da saída, reenviar e editar a solicitação de gasto |
+| Data da execução | 2026-12-11 |
+| Responsável | o dono do projeto |
+| Ferramentas | SCA: `npm audit --audit-level=high`, `EXPO_OFFLINE=1 npx expo install --check`; no backend, os scans do `uv run poe verify`. SAST: `oxlint --deny-warnings` (com `no-console`), `tsc --noEmit` estrito, Ruff, mypy estrito e `lint-imports`. Testes de segurança e acessibilidade e conferência `adb run-as` no emulador |
+| Especificação | ADR-003, ADR-004, ADR-022, ADR-025, ADR-026; RF-035, RF-039, RF-041, RF-073, RF-079, RF-163, RF-165, RF-170, RF-171, RN-007, RN-012, RNF-12, RNF-16, RNF-17, RNF-18, RNF-21; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | Cotação copiada pelo visualizador do sistema (o mesmo risco já aceito pelo dono em 2026-12-09; revisão no A10) |
+
+### 1. Contexto e escopo
+
+O app passa a pedir gastos e complementos e a reenviar e editar a solicitação de gasto, com o mesmo
+formulário. No servidor, as mudanças são aditivas e só de leitura: a função pública do motor responde, pelos
+mesmos fatos do envio, se a indicação de aprovador é exigida e quem é elegível, e o financeiro só monta os
+nomes; as rotas de escrita (gastos, cotações, complementos, reenviar e editar) já existiam e não mudam. No
+app, nenhuma dependência nova nem mudança no manifesto do Android: a cotação reaproveita o componente de
+comprovante.
+
+### 2. Frentes
+
+| Frente | Ferramenta | O que cobre | Mapeamento OWASP |
+| --- | --- | --- | --- |
+| SCA | `npm audit --audit-level=high`; `EXPO_OFFLINE=1 npx expo install --check` | Nenhum pacote novo; versões do Expo SDK 58 conferidas | A06 |
+| SAST | `oxlint --deny-warnings`, `tsc --noEmit`; Ruff, mypy estrito e `lint-imports` no backend | Padrões inseguros, ausência de logs, tipagem pelo contrato, fronteiras entre módulos (`financeiro` só usa `aprovacoes.public`) e dinheiro só como texto | A03, A05, A09 |
+| Testes de segurança | Suítes do backend e do app | Paridade de `pedir_gasto` com a rota e da indicação com o envio real, sem auditoria; lista de elegíveis só com `id` e `nome`; limpeza de `cache/envios/` na cotação; uma cotação por arquivo; `Authorization` e `no-store`; erros como texto | A01, A02, A03, A04 |
+| Conferência no emulador | `adb shell run-as app.clubmanager` | Pedido com cotação pela câmera virtual; `cache/envios/` vazio depois do envio e as pastas do cache privado inexistentes depois de sair da sessão | A02, A04 |
+| DAST | Não se aplica | As rotas ampliadas são só de leitura e cobertas por testes de integração com banco real; as de escrita já existiam | — |
+
+### 3. Como reproduzir
+
+```text
+# em backend/
+uv run poe verify
+
+# em mobile/
+EXPO_OFFLINE=1 npx expo install --check
+npm audit --audit-level=high
+npm run verify
+
+# no emulador, com o build de desenvolvimento
+adb shell run-as app.clubmanager ls -la cache/envios cache/anexos
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| SCA (`npm audit --audit-level=high`) | Crítica, alta | 0 | 0 | — |
+| SCA (`npm audit`) | Moderada | 22 | 22 | Sem variação: as mesmas do A2, em ferramentas de teste e build |
+| SAST (`oxlint`, `tsc`, Ruff, mypy) | Qualquer | 0 | 0 | — |
+| Revisão por ameaça | Qualquer | 1 | 0 abertos; 1 aceito | Seção 5 |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Ações gerais e indicação do aprovador | `pedir_gasto` pela mesma regra da rota; a exigência e os elegíveis pela regra do motor, iguais ao envio para cada perfil; nada auditado na leitura | `aprovacoes/tests/test_indicacao_de_aprovador.py`, `financeiro/tests/test_formulario_do_gasto_api.py` |
+| Lista de elegíveis | Só `id` e `nome`, sem o próprio usuário, para quem lê a gestão | `financeiro/tests/test_formulario_do_gasto_api.py` |
+| Limpeza de `cache/envios/` na cotação | Confirmada nos testes (envio, troca, remoção, fechar, sair da tela) e no emulador via `adb shell run-as app.clubmanager` | `src/telas/cotacaoDoGasto.test.tsx`, `src/telas/pedirComplemento.test.tsx`; inspeção `adb` |
+| Cotação reaproveitada | Uma cotação por arquivo escolhido; trocar o arquivo envia de novo | `src/telas/cotacaoDoGasto.test.tsx`; log da API no emulador |
+| Nenhum código de permissão ou cargo no app | `codigo.test.js` passa; `pedir_gasto` não tem ponto | `src/telas/codigo.test.js` |
+| Visualizador do sistema para a cotação | Mesmo risco já aceito pelo dono em 2026-12-09 (revisão no A10) | Seção 1, ações |
+| Aparelho físico, release instalada e auto-aprovação no emulador | Não conferidos nesta feature (A10 e A11); a auto-aprovação está coberta pelos testes do backend | `financeiro/tests/test_formulario_do_gasto_api.py` |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação e auditoria de pacotes | `uv run poe verify` em `backend/` (3000 testes, cobertura 95,14%); `npm run verify` em `frontend/` (374 testes, sem mudança) e em `mobile/` (1059 testes); `EXPO_OFFLINE=1 npx expo install --check` e `npm audit --audit-level=high` (saída 0; 22 moderadas, as do A2) em `mobile/` |
+| Testes de segurança e acessibilidade | `aprovacoes/tests/test_indicacao_de_aprovador.py`, `financeiro/tests/test_formulario_do_gasto_api.py`; `src/telas/cotacaoDoGasto.test.tsx`, `src/telas/aprovadorIndicado.test.tsx`, `src/telas/acessibilidadeDoFormularioDoGasto.test.tsx`, `src/telas/formularioDoGastoSemConexao.test.tsx`, `src/telas/codigo.test.js` |
+| Catálogo | `src/financeiro/textosFormularioDoGasto.test.ts` |
+

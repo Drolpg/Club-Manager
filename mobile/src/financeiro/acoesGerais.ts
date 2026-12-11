@@ -18,6 +18,7 @@ const VER_SUSPENSOES = 'ver_suspensoes'
 const CRIAR_SUSPENSAO = 'criar_suspensao'
 const VER_SAIDAS = 'ver_saidas'
 const VER_LANCAMENTOS = 'ver_lancamentos'
+const PEDIR_GASTO = 'pedir_gasto'
 
 // Consultada ao entrar na área logada, na volta ao primeiro plano e na volta da rede.
 export function useAcoesGeraisFinanceiro() {
@@ -89,4 +90,9 @@ export function useVeSaidas(): boolean {
 /** Se a API diz que o usuário vê os lançamentos. */
 export function useVeLancamentos(): boolean {
   return useTemAcao(VER_LANCAMENTOS)
+}
+
+/** Se a API diz que o usuário pode pedir um gasto (a mesma conferência da rota de gastos). */
+export function usePedeGasto(): boolean {
+  return useTemAcao(PEDIR_GASTO)
 }

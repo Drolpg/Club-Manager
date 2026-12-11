@@ -48,3 +48,32 @@ export function conteudoDoGasto(conteudo: unknown): ConteudoDoGasto | null {
     cotacao: cotacao_id ? { id: cotacao_id, nome: eTexto(cotacao_nome) ? cotacao_nome : '' } : null,
   }
 }
+
+export interface VersaoEditavelDoGasto {
+  descricao: string
+  categoriaId: string
+  setorId: string
+  itens: ItemDoGasto[]
+  cotacao: { id: string; nome: string } | null
+  saidaOrigemId: string | null
+}
+
+/**
+ * Os valores da versão atual para reenviar ou editar o gasto: os IDs de categoria e setor, a cotação e a
+ * saída de origem (num complemento), que vão sem mudança. Conteúdo sem a forma do gasto devolve nulo.
+ */
+export function versaoEditavelDoGasto(conteudo: unknown): VersaoEditavelDoGasto | null {
+  if (!eObjeto(conteudo)) return null
+  const { descricao, categoria_id, setor_id, cotacao_id, cotacao_nome, saida_origem_id } = conteudo
+  const itens = itensDoGasto(conteudo.itens)
+  if (!eTexto(descricao) || !eTexto(categoria_id) || !eTexto(setor_id) || !itens) return null
+  if (cotacao_id !== null && cotacao_id !== undefined && !eTexto(cotacao_id)) return null
+  return {
+    descricao,
+    categoriaId: categoria_id,
+    setorId: setor_id,
+    itens,
+    cotacao: cotacao_id ? { id: cotacao_id, nome: eTexto(cotacao_nome) ? cotacao_nome : '' } : null,
+    saidaOrigemId: eTexto(saida_origem_id) && saida_origem_id ? saida_origem_id : null,
+  }
+}

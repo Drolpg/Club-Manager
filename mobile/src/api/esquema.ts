@@ -5262,6 +5262,8 @@ export interface components {
             setores: components["schemas"]["ReferenciaItem"][];
             aprovadores_gastos: components["schemas"]["FinanceiroPessoa"][];
             diretores_ativos: components["schemas"]["FinanceiroPessoa"][];
+            precisa_indicar_aprovador: boolean;
+            aprovadores_elegiveis: components["schemas"]["FinanceiroPessoa"][];
         };
         RegistrarDevolucaoSaidaRequest: {
             /** Format: decimal */

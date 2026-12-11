@@ -29,6 +29,13 @@ export type PedidoDaSaida =
   | { acao: 'devolver_prestacao'; motivoId: string; texto: string }
   | { acao: 'liquidar'; justificativa: string }
   | { acao: 'estornar'; motivoId: string; justificativa: string }
+  | {
+      acao: 'pedir_complemento'
+      itens: { descricao: string; valor: string }[]
+      descricao: string
+      cotacaoId: string | null
+      aprovadorIndicadoId: string | null
+    }
 
 /** Campos de texto e, se houver, a parte do arquivo, compatível com o fetch do SDK 58 (bytes() do File). */
 function multipart(campos: Record<string, string>, comprovante: ComprovanteEscolhido | null): FormData {
@@ -109,6 +116,18 @@ export function useComandoDaSaida(id: string) {
             api.logada.POST('/api/v1/financeiro/saidas/{saida_id}/liquidar/', {
               params,
               body: { justificativa: pedido.justificativa },
+            }),
+          )
+        case 'pedir_complemento':
+          return resultado(
+            api.logada.POST('/api/v1/financeiro/saidas/{saida_id}/complementos/', {
+              params,
+              body: {
+                itens: pedido.itens,
+                descricao: pedido.descricao,
+                cotacao_id: pedido.cotacaoId,
+                ...(pedido.aprovadorIndicadoId ? { aprovador_indicado_id: pedido.aprovadorIndicadoId } : {}),
+              },
             }),
           )
         case 'estornar':

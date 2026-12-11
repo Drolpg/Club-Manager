@@ -42,6 +42,7 @@ ACAO_VER_SUSPENSOES = "ver_suspensoes"
 ACAO_CRIAR_SUSPENSAO = "criar_suspensao"
 ACAO_VER_SAIDAS = "ver_saidas"
 ACAO_VER_LANCAMENTOS = "ver_lancamentos"
+ACAO_PEDIR_GASTO = "pedir_gasto"
 
 
 class FinalidadePessoa(StrEnum):
@@ -79,6 +80,8 @@ def acoes_gerais_financeiro(
     if leitura:
         acoes.append(ACAO_VER_SAIDAS)
         acoes.append(ACAO_VER_LANCAMENTOS)
+        # A mesma leitura de gestão da rota de gastos: o tipo de gasto não exige permissão de enviar.
+        acoes.append(ACAO_PEDIR_GASTO)
     return tuple(acoes)
 
 

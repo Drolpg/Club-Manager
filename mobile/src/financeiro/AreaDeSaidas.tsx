@@ -7,6 +7,7 @@ import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Texto } from '@/ui'
 
+import { usePedeGasto } from './acoesGerais'
 import {
   SEM_FILTROS_SAIDAS,
   useCaixaDaGestao,
@@ -28,6 +29,7 @@ function Caixa({ caixa }: { caixa: ReturnType<typeof useCaixaDaGestao> }) {
 // Área "Saídas" da aba Financeiro (RF-165): aparece só pelas ações gerais da API (ADR-026).
 export function AreaDeSaidas() {
   const conectado = useConectado()
+  const pedeGasto = usePedeGasto()
   const [filtros, definirFiltros] = useState<FiltrosSaidas>(SEM_FILTROS_SAIDAS)
   const lista = useSaidas(filtros)
   const caixa = useCaixaDaGestao()
@@ -42,6 +44,14 @@ export function AreaDeSaidas() {
         aoTocar={() => router.push('/estornos')}
         testID="saidas-estornos"
       />
+      {pedeGasto && (
+        <Botao
+          rotulo={TEXTOS.pedirGasto}
+          variante="secundario"
+          aoTocar={() => router.push('/gasto/novo')}
+          testID="saidas-pedir-gasto"
+        />
+      )}
       <FiltrosDeSaidas filtros={filtros} aoMudar={trocarFiltros} />
       {lista.isFetchNextPageError && <Texto variante="erro">{mensagemDoErro(lista.error)}</Texto>}
     </View>
