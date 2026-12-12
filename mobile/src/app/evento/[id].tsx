@@ -5,10 +5,12 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { AcoesDoEvento } from '@/eventos/AcoesDoEvento'
 import { CabecalhoDoEvento } from '@/eventos/CabecalhoDoEvento'
 import { useDetalheDoEvento, useHistoricoDoEvento } from '@/eventos/consultas'
+import { FormularioDoOrcamento } from '@/eventos/FormularioDoOrcamento'
 import { Presencas } from '@/eventos/Presencas'
 import { textoDaAcaoNoEvento } from '@/eventos/rotulos'
 import { SaidaDoOrcamento } from '@/eventos/SaidaDoOrcamento'
 import { SolicitacaoLigada } from '@/eventos/SolicitacaoLigada'
+import { useFotoRecuperada } from '@/financeiro/fotoRecuperada'
 import { ListaDeHistorico } from '@/financeiro/ListaDeHistorico'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { mensagemDoErro, TEXTOS } from '@/textos'
@@ -22,6 +24,13 @@ export default function DetalheDoEventoTela() {
   const [aberta, definirAberta] = useState<string | null>(null)
   const [aviso, definirAviso] = useState<string | null>(null)
   const evento = detalhe.data
+  // O orçamento é a única ação com arquivo: uma foto que volta depois de o Android fechar o app o abre.
+  const podeAbrirOrcamento = Boolean(evento?.acoes.includes('vincular_orcamento'))
+  const foto = useFotoRecuperada(podeAbrirOrcamento)
+
+  useEffect(() => {
+    if (foto?.comprovante && podeAbrirOrcamento) definirAberta('vincular_orcamento')
+  }, [foto, podeAbrirOrcamento])
 
   // A edição volta ao detalhe com um parâmetro fixo, trocado aqui pelo texto do catálogo.
   useEffect(() => {
@@ -87,7 +96,21 @@ export default function DetalheDoEventoTela() {
               definirAberta(acao)
             }}
             aoConcluir={definirAviso}
+            formularioExtra={(acao) =>
+              acao === 'vincular_orcamento' ? (
+                <FormularioDoOrcamento
+                  evento={evento}
+                  fotoRecuperada={foto?.comprovante ?? null}
+                  aoFechar={() => definirAberta(null)}
+                  aoConcluir={(texto) => {
+                    definirAberta(null)
+                    definirAviso(texto)
+                  }}
+                />
+              ) : null
+            }
           />
+          {foto?.erro && <Texto variante="erro">{foto.erro}</Texto>}
           {historico.data && (
             <ListaDeHistorico
               registros={historico.data}

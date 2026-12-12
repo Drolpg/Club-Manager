@@ -139,3 +139,48 @@ export function useComandoDoEvento(eventoId: string) {
     },
   })
 }
+
+export interface PedidoDeOrcamento {
+  descricao: string
+  categoriaId: string | null
+  setorId: string | null
+  itens: { descricao: string; valor: string }[]
+  cotacaoId: string | null
+  aprovadorIndicadoId: string | null
+}
+
+/**
+ * Abrir o orçamento do evento (RF-086): uma solicitação de gasto ligada ao evento. A cotação já foi enviada
+ * antes, à parte; categoria e setor não escolhidos ficam fora do corpo, e a API responde no campo.
+ */
+export function useAbrirOrcamento(eventoId: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: (pedido: PedidoDeOrcamento) =>
+      resultado(
+        api.logada.POST('/api/v1/eventos/{evento_id}/orcamento/', {
+          params: { path: { evento_id: eventoId } },
+          body: {
+            descricao: pedido.descricao,
+            ...(pedido.categoriaId ? { categoria_id: pedido.categoriaId } : {}),
+            ...(pedido.setorId ? { setor_id: pedido.setorId } : {}),
+            itens: pedido.itens,
+            cotacao_id: pedido.cotacaoId,
+            ...(pedido.aprovadorIndicadoId ? { aprovador_indicado_id: pedido.aprovadorIndicadoId } : {}),
+          } as components['schemas']['OrcamentoEntradaRequest'],
+        }),
+      ),
+    onSuccess: () => {
+      void cliente.invalidateQueries({ queryKey: ['eventos'] })
+      void cliente.invalidateQueries({ queryKey: ['aprovacoes'] })
+      void cliente.invalidateQueries({ queryKey: ['financeiro'] })
+    },
+    onError: (erro) => {
+      aoRecusarAcessoEventos(cliente, erro)
+      if (erro instanceof ErroDaApi && erro.status === 422) {
+        void cliente.invalidateQueries({ queryKey: chaveDoDetalheDoEvento(eventoId) })
+      }
+    },
+  })
+}
