@@ -73,6 +73,7 @@ function Navegacao() {
         <Stack.Screen name="eventos" />
         <Stack.Screen name="evento/[id]" />
         <Stack.Screen name="evento/novo" />
+        <Stack.Screen name="evento/[id]/editar" />
         {/* Recorrências não têm detalhe na API: criar, editar e histórico ficam sobre as abas. */}
         <Stack.Screen name="recorrencia/nova" />
         <Stack.Screen name="recorrencia/[id]/editar" />

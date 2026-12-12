@@ -187,3 +187,9 @@ export function referenciasDoEvento(parcial: Record<string, unknown> = {}): Resp
       ...parcial,
     })
 }
+
+export const EDITAR = `POST /api/v1/eventos/${ID_DO_EVENTO}/editar/`
+export const REABRIR = `POST /api/v1/eventos/${ID_DO_EVENTO}/reabrir/`
+export const REALIZAR = `POST /api/v1/eventos/${ID_DO_EVENTO}/realizar/`
+export const CANCELAR = `POST /api/v1/eventos/${ID_DO_EVENTO}/cancelar/`
+export const ORCAMENTO = `POST /api/v1/eventos/${ID_DO_EVENTO}/orcamento/`

@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { resultado } from '@/api/cliente'
+import { ErroDaApi } from '@/api/erros'
 import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
 
@@ -64,5 +65,77 @@ export function usePropor() {
       void cliente.invalidateQueries({ queryKey: ['aprovacoes'] })
     },
     onError: (erro) => aoRecusarAcessoEventos(cliente, erro),
+  })
+}
+
+/** Editar o evento (RF-089): uma nova versão vai ao motor, e o evento pode sair do calendário. */
+export function useEditar(eventoId: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: ({ corpo, justificativa }: { corpo: CorpoDoEvento; justificativa: string }) =>
+      resultado(
+        api.logada.POST('/api/v1/eventos/{evento_id}/editar/', {
+          params: { path: { evento_id: eventoId } },
+          body: { ...corpo, justificativa } as components['schemas']['EventosEdicaoRequest'],
+        }),
+      ),
+    onSuccess: () => {
+      void cliente.invalidateQueries({ queryKey: ['eventos'] })
+      void cliente.invalidateQueries({ queryKey: ['aprovacoes'] })
+    },
+    onError: (erro) => aoRecusarAcessoEventos(cliente, erro),
+  })
+}
+
+export type PedidoDoEvento =
+  | { acao: 'reabrir'; justificativa: string }
+  | { acao: 'confirmar_realizacao'; data: string | null; motivo: string }
+  | { acao: 'cancelar'; motivo: string }
+
+function enviarPedido(api: ReturnType<typeof useApi>, eventoId: string, pedido: PedidoDoEvento) {
+  const params = { path: { evento_id: eventoId } }
+  if (pedido.acao === 'reabrir') {
+    return resultado(
+      api.logada.POST('/api/v1/eventos/{evento_id}/reabrir/', {
+        params,
+        body: { justificativa: pedido.justificativa },
+      }),
+    )
+  }
+  if (pedido.acao === 'confirmar_realizacao') {
+    return resultado(
+      api.logada.POST('/api/v1/eventos/{evento_id}/realizar/', {
+        params,
+        body: { data: pedido.data, motivo: pedido.motivo },
+      }),
+    )
+  }
+  return resultado(
+    api.logada.POST('/api/v1/eventos/{evento_id}/cancelar/', { params, body: { motivo: pedido.motivo } }),
+  )
+}
+
+/**
+ * Reabrir, confirmar a realização e cancelar (RF-089, RF-092, RF-093). Depois do sucesso, o evento, as
+ * solicitações ligadas e, no cancelamento, o orçamento e a saída são consultados de novo; um 422 consulta o
+ * detalhe de novo, e um 403 as ações gerais.
+ */
+export function useComandoDoEvento(eventoId: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: (pedido: PedidoDoEvento) => enviarPedido(api, eventoId, pedido),
+    onSuccess: (_resposta, pedido) => {
+      void cliente.invalidateQueries({ queryKey: ['eventos'] })
+      void cliente.invalidateQueries({ queryKey: ['aprovacoes'] })
+      if (pedido.acao === 'cancelar') void cliente.invalidateQueries({ queryKey: ['financeiro'] })
+    },
+    onError: (erro) => {
+      aoRecusarAcessoEventos(cliente, erro)
+      if (erro instanceof ErroDaApi && erro.status === 422) {
+        void cliente.invalidateQueries({ queryKey: chaveDoDetalheDoEvento(eventoId) })
+      }
+    },
   })
 }

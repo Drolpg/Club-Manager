@@ -1,0 +1,105 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { router, useLocalSearchParams } from 'expo-router'
+import { useState } from 'react'
+import { ScrollView, StyleSheet, View } from 'react-native'
+
+import { useEditar } from '@/eventos/comandos'
+import {
+  aoRecusarAcessoEventos,
+  useDetalheDoEvento,
+  useReferenciasDoEvento,
+  type DetalheDoEvento,
+} from '@/eventos/consultas'
+import {
+  CamposDoEvento,
+  corpoDoEvento,
+  useEstadoDoEvento,
+  type ReferenciasDoEvento,
+} from '@/eventos/FormularioDoEvento'
+import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
+import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
+import { dataDoInicio, horaDoInicio } from '@/formatos/data'
+import { useConectado } from '@/rede/conexao'
+import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
+import { Botao, Tela, Texto } from '@/ui'
+
+function Formulario({ evento, referencias }: { evento: DetalheDoEvento; referencias: ReferenciasDoEvento }) {
+  const conectado = useConectado()
+  const cliente = useQueryClient()
+  const editar = useEditar(evento.id)
+  const estado = useEstadoDoEvento({
+    titulo: evento.titulo,
+    descricao: evento.descricao,
+    data: dataDoInicio(evento.inicio),
+    hora: horaDoInicio(evento.inicio),
+    local: evento.local,
+    categoriaId: evento.categoria_id,
+    envolveCusto: evento.envolve_custo,
+  })
+  const [erro, definirErro] = useState<unknown>(null)
+  const semErroDeCampo = Object.keys(errosPorCampo(erro)).length === 0
+
+  async function salvar() {
+    definirErro(null)
+    try {
+      await editar.mutateAsync({ corpo: corpoDoEvento(estado.dados), justificativa: estado.justificativa })
+      router.dismissTo({ pathname: '/evento/[id]', params: { id: evento.id, aviso: 'atualizado' } })
+    } catch (falha) {
+      aoRecusarAcessoEventos(cliente, falha)
+      definirErro(falha)
+    }
+  }
+
+  return (
+    <ScrollView testID="editar-evento" contentContainerStyle={estilos.conteudo}>
+      <CamposDoEvento
+        modo="editar"
+        estado={estado}
+        referencias={referencias}
+        categoriaAtual={{ id: evento.categoria_id, nome: evento.categoria_nome }}
+        erro={erro}
+      />
+      {erro !== null && semErroDeCampo && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
+      <Botao
+        rotulo={TEXTOS.salvarEdicao}
+        aoTocar={() => void salvar()}
+        desabilitado={!conectado || editar.isPending}
+        testID="editar-evento-salvar"
+      />
+    </ScrollView>
+  )
+}
+
+// Editar o evento, sobre as abas (RF-089): os dados atuais recortados do texto da API, sem aprovador
+// indicado (a indicação vale para as versões seguintes) e com a justificativa, exigida pela API no recusado.
+export default function EditarEventoTela() {
+  const { id } = useLocalSearchParams<{ id: string }>()
+  const detalhe = useDetalheDoEvento(id)
+  const referencias = useReferenciasDoEvento()
+  const falha = detalhe.error ?? referencias.error
+
+  return (
+    <Tela>
+      <TopoComVoltar titulo={TEXTOS.editarEventoTitulo} testID="editar-evento-voltar" semHistorico="/" />
+      {detalhe.data && referencias.data ? (
+        <Formulario evento={detalhe.data} referencias={referencias.data} />
+      ) : (
+        <View style={estilos.conteudo}>
+          {falha ? (
+            <FalhaDaArea
+              erro={falha}
+              aoTentar={() => {
+                void detalhe.refetch()
+                void referencias.refetch()
+              }}
+            />
+          ) : (
+            <Texto variante="suave">{TEXTOS.carregando}</Texto>
+          )}
+        </View>
+      )}
+    </Tela>
+  )
+}
+
+const estilos = StyleSheet.create({ conteudo: { padding: 24, gap: 16 } })

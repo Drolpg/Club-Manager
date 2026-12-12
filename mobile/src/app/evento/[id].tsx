@@ -1,5 +1,5 @@
-import { useLocalSearchParams } from 'expo-router'
-import { useState } from 'react'
+import { router, useLocalSearchParams } from 'expo-router'
+import { useEffect, useState } from 'react'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
 import { AcoesDoEvento } from '@/eventos/AcoesDoEvento'
@@ -16,11 +16,19 @@ import { Tela, Texto } from '@/ui'
 
 // O detalhe do evento sobre as abas (RF-166): tudo vem da API; as ações, só pelo `acoes` (RNF-16).
 export default function DetalheDoEventoTela() {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const { id, aviso: avisoDaRota } = useLocalSearchParams<{ id: string; aviso?: string }>()
   const detalhe = useDetalheDoEvento(id)
   const historico = useHistoricoDoEvento(id)
   const [aberta, definirAberta] = useState<string | null>(null)
+  const [aviso, definirAviso] = useState<string | null>(null)
   const evento = detalhe.data
+
+  // A edição volta ao detalhe com um parâmetro fixo, trocado aqui pelo texto do catálogo.
+  useEffect(() => {
+    if (avisoDaRota !== 'atualizado') return
+    definirAviso(TEXTOS.eventoAtualizado)
+    router.setParams({ aviso: undefined })
+  }, [avisoDaRota])
 
   return (
     <Tela>
@@ -66,7 +74,20 @@ export default function DetalheDoEventoTela() {
             </>
           )}
           <Presencas evento={evento} />
-          <AcoesDoEvento evento={evento} aberta={aberta} aoAbrir={definirAberta} />
+          {aviso && (
+            <Texto variante="forte" testID="evento-aviso">
+              {aviso}
+            </Texto>
+          )}
+          <AcoesDoEvento
+            evento={evento}
+            aberta={aberta}
+            aoAbrir={(acao) => {
+              definirAviso(null)
+              definirAberta(acao)
+            }}
+            aoConcluir={definirAviso}
+          />
           {historico.data && (
             <ListaDeHistorico
               registros={historico.data}
