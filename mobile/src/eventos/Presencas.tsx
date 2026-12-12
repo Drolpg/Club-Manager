@@ -37,12 +37,14 @@ export function Presencas({ evento }: { evento: DetalheDoEvento }) {
               rotulo={TEXTOS.vou}
               escolhido={minha === 'VOU'}
               aoEscolher={() => escolher('VOU')}
+              desabilitado={!conectado}
               testID="evento-presenca-vou"
             />
             <ItemDeEscolha
               rotulo={TEXTOS.naoVou}
               escolhido={minha === 'NAO_VOU'}
               aoEscolher={() => escolher('NAO_VOU')}
+              desabilitado={!conectado}
               testID="evento-presenca-nao_vou"
             />
           </View>
