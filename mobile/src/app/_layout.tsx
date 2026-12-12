@@ -69,6 +69,8 @@ function Navegacao() {
         <Stack.Screen name="estornos" />
         {/* Pedir gasto sobre as abas: aberto da área de saídas; a solicitação criada toma o lugar dele. */}
         <Stack.Screen name="gasto/novo" />
+        {/* Eventos (RF-166): a área, o detalhe e os formulários sobre as abas. */}
+        <Stack.Screen name="eventos" />
         {/* Recorrências não têm detalhe na API: criar, editar e histórico ficam sobre as abas. */}
         <Stack.Screen name="recorrencia/nova" />
         <Stack.Screen name="recorrencia/[id]/editar" />
