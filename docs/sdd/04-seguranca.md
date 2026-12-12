@@ -47,7 +47,7 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Rotas abertas do app (`acesso/app/`), usadas pelo site e, desde o A4, pelo app | Login forjado a partir de outro site → as rotas não declaram autenticação e um middleware tira os cookies de sessão e de CSRF antes da sessão do Django, então não há sessão a fixar nem cookie gravado | — | Iguais às do site | Respostas e tempos iguais às do site (mesmos serviços) | Mesmos limites por IP e por conta, compartilhados com o site | Nenhuma regra própria: os serviços do M2 decidem |
 | App no aparelho (`mobile/`) | App de terceiro assinado com a chave de debug pública e o mesmo pacote pedindo credencial Google com o mesmo público → o cliente OAuth Android da chave de debug só existe num projeto Google de desenvolvimento, cujo client id web só a API local usa; produção com outro client id web e a chave de release (A11) | Build adulterado apontando para outro servidor → release só pelo canal do A11; fora do pacote de desenvolvimento o app recusa `http://` e não faz nenhuma requisição; escudo só por URL relativa à API | — (a auditoria é da API) | Token ou dado pessoal no aparelho → token e ID de instalação só no armazenamento seguro (Keystore), dados da API só em memória e limpos ao sair e em qualquer 401, backup do Android desligado, nenhum log no código do app; senha e credencial fora do cache de mutações; aparelho perdido → encerrar à distância (A1) | — | O app não decide permissão: a API recusa (RNF-16); nenhuma tela lê cargo, papel de admin ou código de permissão |
 | Links de uso único no app | Link de outro endereço colado → o app só extrai o token pela forma do caminho e o manda à própria API, pela instância aberta; nunca abre nem pede o endereço colado. Outro app abrindo uma tela de token pelo esquema `clubmanager://` → nenhuma tela lê parâmetro de rota, tela de token sem o link colado em memória volta a "Abrir um link", e a rota inexistente só redireciona, sem mostrar o endereço | Token alterado ou cortado → a API decide (`CONVITE_INVALIDO`, `LINK_INVALIDO`); o app não confere o formato | — (a auditoria é da API) | Token do link em rota, parâmetro, cache, armazenamento, log ou URL → nunca: só no estado do fluxo, em memória, descartado no fim do fluxo, ao voltar a "Abrir um link", ao sair das telas do fluxo e ao abrir a sessão; só no corpo do pedido. Interceptação por outro app → os links não abrem o app (sem filtro de intenção), o usuário cola; App Links verificados no A11. Senha e credencial do Google → só no estado da tela, fora do cache, tiradas dele antes da resposta. Enumeração → reenvio e recuperação mostram a mesma frase em toda resposta da API. Histórico da área de transferência do teclado e miniatura de apps recentes → riscos aceitos pelo dono em 2026-12-08 (ações) | Os limites por IP e por conta da API, compartilhados com o site | O app não decide nada: convite, cadastro, verificação, recuperação e telefone são decididos pela API (RNF-16); nenhuma tela lê cargo, papel de admin ou permissão; as telas do fluxo só existem fora da sessão (RN-028) |
-| Aprovações e anexos no app | Outro app abrindo o detalhe pelo esquema `clubmanager://solicitacao/<id>` → o ID não é segredo; fora da sessão, a rota leva à entrada; dentro, a API decide se quem pergunta vê a solicitação | Corpo de comando alterado → os corpos são os tipos do contrato e a API confere quem pode e a situação em cada comando; o app só troca a forma do teto digitado, sem cálculo | — (a auditoria é da API) | **Anexo no aparelho:** a cotação é baixada com o token para uma pasta do cache privado, com nome opaco, e apagada ao sair, em qualquer 401, no fim da sessão e na abertura seguinte; nada na galeria nem nos downloads; nada em log. **Visualizador do sistema:** o arquivo vai a outro app por `content://`, com leitura concedida; cópias feitas por esse app fogem do controle do app (risco aceito pelo dono em 2026-12-09, com revisão no A10; ações). **Cache HTTP do Android:** todo pedido do app diz `no-store`, e o cliente HTTP do sistema não grava a resposta em disco | Os limites da API, os de sempre | O app não decide nada (RNF-16): a aba aparece pelas ações gerais da API (ADR-026), e os botões do detalhe são os do campo `acoes`; nenhuma tela lê cargo, papel de admin ou código de permissão |
+| Aprovações e anexos no app | Outro app abrindo o detalhe pelo esquema `clubmanager://solicitacao/<id>` → o ID não é segredo; fora da sessão, a rota leva à entrada; dentro, a API decide se quem pergunta vê a solicitação | Corpo de comando alterado → os corpos são os tipos do contrato e a API confere quem pode e a situação em cada comando; o app só troca a forma do teto digitado, sem cálculo | — (a auditoria é da API) | **Anexo no aparelho:** a cotação é baixada com o token para uma pasta do cache privado, com nome opaco, e apagada ao sair, em qualquer 401, no fim da sessão e na abertura seguinte; nada na galeria nem nos downloads; nada em log. Os arquivos escolhidos no app para enviar (comprovantes, cotação do gasto e do orçamento do evento) ficam só em `cache/envios/` até o envio, com as mesmas limpezas. **Visualizador do sistema:** o arquivo vai a outro app por `content://`, com leitura concedida; cópias feitas por esse app fogem do controle do app (risco aceito pelo dono em 2026-12-09, com revisão no A10; ações). **Cache HTTP do Android:** todo pedido do app diz `no-store`, e o cliente HTTP do sistema não grava a resposta em disco | Os limites da API, os de sempre | O app não decide nada (RNF-16): a aba aparece pelas ações gerais da API (ADR-026), e os botões do detalhe são os do campo `acoes`; nenhuma tela lê cargo, papel de admin ou código de permissão |
 | Administração de usuários | — | Alterar outro usuário sem ser admin → permissão na view e no serviço | Quem desativou ou deu o papel → auditoria | Listar usuários sem ser admin → negado | Trancar todos para fora → ninguém desativa a si mesmo nem tira o próprio papel; o comando do servidor recupera | Diretor se tornar admin → só um admin dá o papel |
 | Auditoria | — | Alterar ou apagar registro → gatilho no banco recusa `UPDATE` e `DELETE`; o modelo não oferece esses caminhos | É a própria mitigação de repúdio | Dado pessoal no registro → só IDs e códigos | — | — |
 | Banco, Redis | Acesso direto pela rede → em produção nenhuma porta é publicada; em desenvolvimento, só em `127.0.0.1` | Idem | — | Vazamento do banco → senhas em Argon2, convites em hash; os demais dados pessoais ficam em claro (ver ações) | — | — |
@@ -646,6 +646,28 @@ manifesto do Android.
 | Editar uma solicitação aprovada cancela a saída aberta | Comportamento da API desde o M7, igual ao site; o app reconsulta as saídas e não decide nada | Comportamento mantido; aviso previsto (D-43) | `src/telas/reenviarEEditarGasto.test.tsx` |
 | Cotação copiada pelo visualizador do sistema | Mesmo `abrirAnexo` dos comprovantes; risco já aceito pelo dono em 2026-12-09 | Risco aceito pelo dono; revisão no A10 | Seção 1, ações |
 
+### A7: eventos e calendário no app
+
+Elementos novos: na API, `GET eventos/acoes/` (`ver_eventos` e `propor_evento`, pelas mesmas conferências das
+rotas, com a lista vazia a quem não lê a gestão) e, em `GET eventos/referencias/`, a exigência do aprovador
+indicado vinda da regra do motor (`aprovacoes.public.indicacao_de_aprovador`) com a lista
+`aprovadores_elegiveis`, sem mudar `aprovadores_eventos`, que o site usa (ADR-026, ADR-003); no app, a seção
+"Clube" no "Início", a agenda do mês, todos os eventos, o detalhe com as solicitações ligadas e a saída do
+orçamento, a presença, propor, editar, reabrir, confirmar a realização, cancelar, o orçamento com o formulário
+do gasto e a cotação por foto, galeria ou arquivo, o evento aberto pela notificação e pelo push (RF-160) e o
+conteúdo do evento na solicitação. Nenhuma dependência nova nem mudança no manifesto do Android.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Área de eventos e botão de propor decididos no app | `ver_eventos` e `propor_evento` vêm das mesmas conferências de `GET eventos/` e `POST eventos/`, sem auditoria, com paridade conferida; o app só mostra o que a API devolve, e um `403` reconsulta as ações gerais e fecha a área sem acesso (ADR-026, RNF-16) | Implementada (A7) | `eventos/tests/test_acoes_gerais_e_indicacao.py`, `src/telas/areaDeEventos.test.tsx` |
+| Regra da auto-aprovação repetida em `eventos` | A exigência e os elegíveis vêm do motor, iguais ao envio real para o admin, para quem só propõe e para quem aprova com e sem auto-aprovação; `eventos` deixou de citar a permissão de auto-aprovação (RF-035) | Implementada (A7) | `eventos/tests/test_acoes_gerais_e_indicacao.py` |
+| Exposição de nomes | `aprovadores_elegiveis` só com `id` e `nome`, sem o próprio usuário; os nomes das presenças, do proponente e de quem decidiu aparecem só a quem lê a gestão, como no site (RNF-12) | Implementada (A7) | `eventos/tests/test_acoes_gerais_e_indicacao.py`, `src/telas/presencaNoEvento.test.tsx` |
+| Auditoria repetida pela mesma presença | O app não envia a resposta de presença que já é a do usuário | Implementada (A7) | `src/telas/presencaNoEvento.test.tsx` |
+| Data e hora deslocadas no aparelho | O dia e a hora são recortados do texto da API e enviados sem fuso; o dia da semana é calculado em UTC só com ano, mês e dia (RNF-16) | Implementada (A7) | `src/formatos/dataDoEvento.test.ts`, `src/eventos/agenda.test.ts`, `src/telas/calendarioDeEventos.test.tsx` |
+| Cotação do orçamento deixada no aparelho ou enviada em duplicidade | O orçamento usa o formulário do gasto: cópia só em `cache/envios/`, apagada depois do envio, ao trocar, remover, fechar ou sair, em qualquer `401` e ao sair da sessão; a cotação aceita é reaproveitada na nova tentativa com o mesmo arquivo (RF-170, RNF-17, ADR-025) | Implementada (A7) | `src/telas/orcamentoDoEvento.test.tsx` |
+| Resposta da API guardada em cache de disco | Todo pedido das telas novas leva `Cache-Control: no-store` e o token; agenda, listas e detalhes só em memória (ADR-025) | Implementada (A7) | `src/telas/orcamentoDoEvento.test.tsx` |
+| Cotação copiada pelo visualizador do sistema | Mesmo `abrirAnexo` dos comprovantes; risco já aceito pelo dono em 2026-12-09 | Risco aceito pelo dono; revisão no A10 | Seção 1, ações |
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |
@@ -679,6 +701,7 @@ manifesto do Android.
 | Cobranças, pagamentos e comprovantes do diretor | Controle financeiro do clube (download restrito e sigilo contra terceiros); no app, a lista de pessoas para escolha por finalidade expõe só `id` e `nome`, sem dados de contato, e a foto/arquivo de comprovante fica só no cache privado temporário até o envio ou encerramento | M6, M7, A5 |
 | Entradas sem devedor, recorrências e suspensões | Controle financeiro do clube; no app, a lista de pessoas para suspensão expõe só `id` e `nome` a quem pode suspender, o filtro "Pessoa" usa só os nomes da lista já carregada e os rótulos próprios do app não usam "diretor"; o comprovante de entrada fica só no cache privado temporário | M6, M7, A5 |
 | Saídas, prestações de contas, devoluções, estornos e lançamentos | Controle financeiro do clube; no app, só para quem já lê a gestão no site: nomes de solicitante, de quem registrou e das contrapartes, motivos e justificativas aparecem como a API devolve, sem dado de contato; a lista de aprovadores elegíveis do pedido de gasto expõe só `id` e `nome`, sem o próprio usuário; os comprovantes e a cotação ficam só no cache privado temporário | M7, M10, A6 |
+| Eventos, presenças e orçamento do evento | Organização dos eventos do clube; no app, só para quem já lê a gestão no site: nomes do proponente, de quem decidiu e das presenças como a API devolve, sem dado de contato; a lista de aprovadores elegíveis do evento expõe só `id` e `nome`, sem o próprio usuário; a cotação do orçamento fica só no cache privado temporário | M8, A7 |
 | Comunicados, reações, comentários e documentos (texto livre e arquivos) | Comunicação entre os diretores e acervo do clube; tudo visível a todos os diretores com cargo, com aviso de dado pessoal na tela de envio de documento; nada é apagado | M9 |
 | Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; entra na anonimização a pedido do M12 | A1 |
 | Token de push, plataforma, datas e motivo da desativação do aparelho de push; situação e motivo de cada envio de push; a preferência de push | Entregar o aviso no celular certo e provar que ele foi tentado. O token fica só enquanto o aparelho está ativo e é apagado ao desativar; ninguém o vê na tela. O Google recebe o token e um texto fixo, sem dado pessoal | A3 |
@@ -2468,3 +2491,78 @@ adb shell run-as app.clubmanager ls -la cache/envios cache/anexos
 | Testes de segurança e acessibilidade | `aprovacoes/tests/test_indicacao_de_aprovador.py`, `financeiro/tests/test_formulario_do_gasto_api.py`; `src/telas/cotacaoDoGasto.test.tsx`, `src/telas/aprovadorIndicado.test.tsx`, `src/telas/acessibilidadeDoFormularioDoGasto.test.tsx`, `src/telas/formularioDoGastoSemConexao.test.tsx`, `src/telas/codigo.test.js` |
 | Catálogo | `src/financeiro/textosFormularioDoGasto.test.ts` |
 
+
+## 25. Relatório de vulnerabilidades — A7 (eventos e calendário no app)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Feature `mobile/eventos-e-calendario`: `GET eventos/acoes/` e, em `GET eventos/referencias/`, a exigência do aprovador indicado pela regra do motor com `aprovadores_elegiveis`; no app, a seção "Clube" no "Início", a agenda do mês, todos os eventos, o detalhe com as solicitações e a saída do orçamento, a presença, propor, editar, reabrir, confirmar a realização, cancelar, o orçamento com o formulário do gasto e a cotação por foto, galeria ou arquivo, o evento aberto pela notificação e o conteúdo do evento na solicitação |
+| Data da execução | 2026-12-12 |
+| Responsável | o dono do projeto |
+| Ferramentas | SCA: `npm audit --audit-level=high`, `EXPO_OFFLINE=1 npx expo install --check`; no backend, os scans do `uv run poe verify`. SAST: `oxlint --deny-warnings` (com `no-console`), `tsc --noEmit` estrito, Ruff, mypy estrito e `lint-imports`. Testes de segurança e acessibilidade e conferência `adb run-as` no emulador |
+| Especificação | ADR-003, ADR-004, ADR-022, ADR-025, ADR-026; RF-035, RF-085 a RF-093, RF-129, RF-160, RF-166, RF-170, RF-171, RN-012, RN-020, RN-021, RNF-12, RNF-16, RNF-17, RNF-18, RNF-21; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | Cotação copiada pelo visualizador do sistema (o mesmo risco já aceito pelo dono em 2026-12-09; revisão no A10) |
+
+### 1. Contexto e escopo
+
+O app passa a cobrir os eventos e o calendário. No servidor, as mudanças são aditivas e só de leitura, só no módulo
+`eventos`: a rota de ações gerais e a exigência do aprovador indicado perguntada ao motor, no lugar do cálculo próprio
+com a permissão de auto-aprovação; as rotas de escrita (propor, editar, reabrir, presença, realizar, cancelar e
+orçamento) já existiam e não mudam. No app, nenhuma dependência nova nem mudança no manifesto do Android: o
+orçamento reaproveita o formulário do gasto e o componente de comprovante.
+
+### 2. Frentes
+
+| Frente | Ferramenta | O que cobre | Mapeamento OWASP |
+| --- | --- | --- | --- |
+| SCA | `npm audit --audit-level=high`; `EXPO_OFFLINE=1 npx expo install --check` | Nenhum pacote novo; versões do Expo SDK 58 conferidas | A06 |
+| SAST | `oxlint --deny-warnings`, `tsc --noEmit`; Ruff, mypy estrito e `lint-imports` no backend | Padrões inseguros, ausência de logs, tipagem pelo contrato, fronteiras entre módulos (`eventos` só usa `aprovacoes.public`) e datas só como texto | A03, A05, A09 |
+| Testes de segurança | Suítes do backend e do app | Paridade de `ver_eventos` e `propor_evento` com as rotas e da indicação com o envio real, sem auditoria; lista de elegíveis só com `id` e `nome`; limpeza de `cache/envios/` na cotação do orçamento; uma cotação por arquivo; `Authorization` e `no-store`; textos da API como texto | A01, A02, A03, A04 |
+| Conferência no emulador | `adb shell run-as app.clubmanager` | Orçamento com cotação pela câmera virtual; `cache/envios/` vazio depois do envio e as pastas do cache privado inexistentes depois de sair da sessão | A02, A04 |
+| DAST | Não se aplica | As rotas ampliadas são só de leitura e cobertas por testes de integração com banco real; as de escrita já existiam | — |
+
+### 3. Como reproduzir
+
+```text
+# em backend/
+uv run poe verify
+
+# em mobile/
+EXPO_OFFLINE=1 npx expo install --check
+npm audit --audit-level=high
+npm run verify
+
+# no emulador, com o build de desenvolvimento
+adb shell run-as app.clubmanager ls -la cache/envios cache/anexos
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| SCA (`npm audit --audit-level=high`) | Crítica, alta | 0 | 0 | — |
+| SCA (`npm audit`) | Moderada | 22 | 22 | Sem variação: as mesmas do A2, em ferramentas de teste e build |
+| SAST (`oxlint`, `tsc`, Ruff, mypy) | Qualquer | 0 | 0 | — |
+| Revisão por ameaça | Qualquer | 1 | 0 abertos; 1 aceito | Seção 5 |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Ações gerais e indicação do aprovador | `ver_eventos` e `propor_evento` pelas mesmas conferências das rotas; a exigência e os elegíveis pela regra do motor, iguais ao envio para cada perfil; nada auditado na leitura | `eventos/tests/test_acoes_gerais_e_indicacao.py` |
+| Lista de elegíveis | Só `id` e `nome`, sem o próprio usuário, para quem lê a gestão; `aprovadores_eventos` do site sem mudança | `eventos/tests/test_acoes_gerais_e_indicacao.py`; no emulador, a lista sem o próprio usuário e o `422` sem a escolha |
+| Limpeza de `cache/envios/` na cotação do orçamento | Confirmada nos testes (envio, remoção, fechar) e no emulador via `adb shell run-as app.clubmanager` | `src/telas/orcamentoDoEvento.test.tsx`; inspeção `adb` |
+| Cotação reaproveitada | Uma cotação por arquivo escolhido numa nova tentativa | `src/telas/orcamentoDoEvento.test.tsx`; log da API no emulador (`cotacoes` antes de `orcamento`) |
+| Data e hora sem deslocamento | Dia e hora recortados do texto; enviados sem fuso; no emulador, "9:00" gravado como 09:00 no fuso do clube | `src/formatos/dataDoEvento.test.ts`, `src/telas/calendarioDeEventos.test.tsx` |
+| Nenhum código de permissão ou cargo no app | `codigo.test.js` passa; os códigos novos não têm ponto | `src/telas/codigo.test.js` |
+| Visualizador do sistema para a cotação | Mesmo risco já aceito pelo dono em 2026-12-09 (revisão no A10) | Seção 1, ações |
+| Push real de evento, link a frio no build de release e aparelho físico | Não conferidos nesta feature (A10 e A11); o toque no push e o "Voltar" sem histórico estão cobertos por teste | `src/telas/destinoDoEvento.test.tsx`, `src/telas/voltarEHojeNosEventos.test.tsx` |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação e auditoria de pacotes | `uv run poe verify` em `backend/` (3006 testes, cobertura 95,15%); `npm run verify` em `frontend/` (381 testes, sem mudança) e em `mobile/` (1247 testes, cobertura 95,29%); `EXPO_OFFLINE=1 npx expo install --check` e `npm audit --audit-level=high` (saída 0; 22 moderadas, as do A2) em `mobile/` |
+| Testes de segurança e acessibilidade | `eventos/tests/test_acoes_gerais_e_indicacao.py`; `src/telas/orcamentoDoEvento.test.tsx`, `src/telas/proporEvento.test.tsx`, `src/telas/eventosSemConexao.test.tsx`, `src/telas/acessibilidadeDosEventos.test.tsx`, `src/telas/voltarEHojeNosEventos.test.tsx`, `src/telas/codigo.test.js` |
+| Catálogo | `src/eventos/textosEventos.test.ts` |

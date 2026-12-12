@@ -114,6 +114,12 @@ class ReferenciasSerializer(serializers.Serializer[Any]):
     categorias = ItemSimplesSerializer(many=True)
     aprovadores_eventos = PessoaSerializer(many=True)
     precisa_indicar_aprovador = serializers.BooleanField()
+    aprovadores_elegiveis = PessoaSerializer(many=True)
+
+
+@extend_schema_serializer(component_name="EventosAcoesGerais")
+class AcoesGeraisSerializer(serializers.Serializer[Any]):
+    acoes = serializers.ListField(child=serializers.CharField())
 
 
 class CalendarioItemSerializer(serializers.Serializer[Any]):
