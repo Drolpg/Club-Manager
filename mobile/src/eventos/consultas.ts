@@ -182,3 +182,16 @@ export function useSaidaDoEvento(eventoId: string, habilitada: boolean) {
   })
 }
 
+/** As referências dos formulários: categorias ativas, a exigência do aprovador indicado e os elegíveis. */
+export function useReferenciasDoEvento() {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: ['eventos', 'referencias'],
+    queryFn: () => daAreaDeEventos(cliente, resultado(api.logada.GET('/api/v1/eventos/referencias/'))),
+    retry: false,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  })
+}

@@ -171,3 +171,19 @@ export function rotasDoDetalheDoEvento(
   }
 }
 
+export const REFERENCIAS_DO_EVENTO = 'GET /api/v1/eventos/referencias/'
+export const PROPOR = 'POST /api/v1/eventos/'
+
+export function referenciasDoEvento(parcial: Record<string, unknown> = {}): Responder {
+  return () =>
+    json(200, {
+      categorias: [
+        { id: ID_DO_JOGO, nome: 'Jogo' },
+        { id: ID_DA_FESTA, nome: 'Festa' },
+      ],
+      aprovadores_eventos: [APROVADORA, PROPONENTE],
+      precisa_indicar_aprovador: false,
+      aprovadores_elegiveis: [],
+      ...parcial,
+    })
+}

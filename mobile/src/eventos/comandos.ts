@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { resultado } from '@/api/cliente'
+import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
 
 import {
@@ -11,6 +12,7 @@ import {
   chaveDoHistoricoDoEvento,
   type DetalheDoEvento,
 } from './consultas'
+import type { corpoDoEvento } from './FormularioDoEvento'
 
 export type RespostaDePresenca = 'VOU' | 'NAO_VOU'
 
@@ -36,3 +38,31 @@ export function useResponderPresenca(eventoId: string) {
   })
 }
 
+type CorpoDoEvento = ReturnType<typeof corpoDoEvento>
+
+interface PedidoDeProposta {
+  corpo: CorpoDoEvento
+  aprovadorIndicadoId: string | null
+}
+
+/** Propor um evento (RF-085): a solicitação nova entra na fila de quem decide. */
+export function usePropor() {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: ({ corpo, aprovadorIndicadoId }: PedidoDeProposta) =>
+      resultado(
+        api.logada.POST('/api/v1/eventos/', {
+          body: {
+            ...corpo,
+            ...(aprovadorIndicadoId ? { aprovador_indicado_id: aprovadorIndicadoId } : {}),
+          } as components['schemas']['PropostaRequest'],
+        }),
+      ),
+    onSuccess: () => {
+      void cliente.invalidateQueries({ queryKey: ['eventos'] })
+      void cliente.invalidateQueries({ queryKey: ['aprovacoes'] })
+    },
+    onError: (erro) => aoRecusarAcessoEventos(cliente, erro),
+  })
+}
