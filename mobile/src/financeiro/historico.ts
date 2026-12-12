@@ -1,8 +1,6 @@
 // A API devolve os históricos do mais antigo para o mais recente; o app mostra do mais recente para o mais
 // antigo em cobranças, entradas, recorrências e suspensões, sem mudar o que a API guarda.
-import type { RegistroDoHistorico } from './consultas'
-
-export function ordenarHistoricoMaisRecente(registros: RegistroDoHistorico[]): RegistroDoHistorico[] {
+export function ordenarHistoricoMaisRecente<T extends { criado_em: string }>(registros: T[]): T[] {
   return registros
     .map((registro, indice) => ({ registro, indice }))
     .sort((a, b) => {

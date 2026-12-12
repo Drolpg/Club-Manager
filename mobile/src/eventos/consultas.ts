@@ -135,3 +135,50 @@ export function useCategoriasDeEvento(habilitada: boolean) {
   })
 }
 
+export const chaveDoDetalheDoEvento = (id: string) => ['eventos', 'detalhe', id] as const
+export const chaveDoHistoricoDoEvento = (id: string) => ['eventos', 'historico', id] as const
+
+/** O detalhe do evento, com as presenças e o campo `acoes` (RF-088). */
+export function useDetalheDoEvento(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: chaveDoDetalheDoEvento(id),
+    queryFn: () =>
+      daAreaDeEventos(
+        cliente,
+        resultado(api.logada.GET('/api/v1/eventos/{evento_id}/', { params: { path: { evento_id: id } } })),
+      ),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+/** O histórico auditado do evento; a ordem é do componente de histórico. */
+export function useHistoricoDoEvento(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: chaveDoHistoricoDoEvento(id),
+    queryFn: () =>
+      daAreaDeEventos(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/eventos/{evento_id}/historico/', { params: { path: { evento_id: id } } }),
+        ),
+      ),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+/** A saída do orçamento do evento, pela lista de saídas do financeiro (a mesma rota do site). */
+export function useSaidaDoEvento(eventoId: string, habilitada: boolean) {
+  const api = useApi()
+  return useQuery({
+    queryKey: ['financeiro', 'saidas-do-evento', eventoId],
+    queryFn: () =>
+      resultado(api.logada.GET('/api/v1/financeiro/saidas/', { params: { query: { evento_id: eventoId } } })),
+    enabled: habilitada,
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+

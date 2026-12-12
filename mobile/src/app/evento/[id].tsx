@@ -1,0 +1,83 @@
+import { useLocalSearchParams } from 'expo-router'
+import { useState } from 'react'
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+
+import { AcoesDoEvento } from '@/eventos/AcoesDoEvento'
+import { CabecalhoDoEvento } from '@/eventos/CabecalhoDoEvento'
+import { useDetalheDoEvento, useHistoricoDoEvento } from '@/eventos/consultas'
+import { Presencas } from '@/eventos/Presencas'
+import { textoDaAcaoNoEvento } from '@/eventos/rotulos'
+import { SaidaDoOrcamento } from '@/eventos/SaidaDoOrcamento'
+import { SolicitacaoLigada } from '@/eventos/SolicitacaoLigada'
+import { ListaDeHistorico } from '@/financeiro/ListaDeHistorico'
+import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
+import { mensagemDoErro, TEXTOS } from '@/textos'
+import { Tela, Texto } from '@/ui'
+
+// O detalhe do evento sobre as abas (RF-166): tudo vem da API; as ações, só pelo `acoes` (RNF-16).
+export default function DetalheDoEventoTela() {
+  const { id } = useLocalSearchParams<{ id: string }>()
+  const detalhe = useDetalheDoEvento(id)
+  const historico = useHistoricoDoEvento(id)
+  const [aberta, definirAberta] = useState<string | null>(null)
+  const evento = detalhe.data
+
+  return (
+    <Tela>
+      <TopoComVoltar titulo={evento?.titulo ?? ''} testID="evento-voltar" semHistorico="/" />
+      {!evento ? (
+        <View style={estilos.conteudo}>
+          {detalhe.isError ? (
+            <Texto variante="erro">{mensagemDoErro(detalhe.error)}</Texto>
+          ) : (
+            <Texto variante="suave">{TEXTOS.carregando}</Texto>
+          )}
+        </View>
+      ) : (
+        <ScrollView
+          testID="detalhe-do-evento"
+          contentContainerStyle={estilos.conteudo}
+          refreshControl={
+            <RefreshControl
+              refreshing={detalhe.isRefetching}
+              onRefresh={() => {
+                void detalhe.refetch()
+                void historico.refetch()
+              }}
+            />
+          }
+        >
+          <CabecalhoDoEvento evento={evento} />
+          <SolicitacaoLigada
+            titulo={TEXTOS.solicitacaoDoEvento}
+            id={evento.solicitacao_do_evento.id}
+            situacao={evento.solicitacao_do_evento.situacao}
+            testID="evento-solicitacao"
+          />
+          {evento.orcamento && (
+            <>
+              <SolicitacaoLigada
+                titulo={TEXTOS.orcamentoDoEvento}
+                id={evento.orcamento.solicitacao_id}
+                situacao={evento.orcamento.situacao}
+                testID="evento-orcamento"
+              />
+              <SaidaDoOrcamento eventoId={evento.id} />
+            </>
+          )}
+          <Presencas evento={evento} />
+          <AcoesDoEvento evento={evento} aberta={aberta} aoAbrir={definirAberta} />
+          {historico.data && (
+            <ListaDeHistorico
+              registros={historico.data}
+              textoDaAcao={textoDaAcaoNoEvento}
+              testID="evento-historico"
+            />
+          )}
+        </ScrollView>
+      )}
+    </Tela>
+  )
+}
+
+const estilos = StyleSheet.create({ conteudo: { padding: 24, gap: 16 } })
