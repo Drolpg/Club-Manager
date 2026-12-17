@@ -2506,11 +2506,11 @@ adb shell run-as app.clubmanager ls -la cache/envios cache/anexos
 
 ### 1. Contexto e escopo
 
-O app passa a cobrir os eventos e o calendário. No servidor, as mudanças são aditivas e só de leitura, só no módulo
-`eventos`: a rota de ações gerais e a exigência do aprovador indicado perguntada ao motor, no lugar do cálculo próprio
-com a permissão de auto-aprovação; as rotas de escrita (propor, editar, reabrir, presença, realizar, cancelar e
-orçamento) já existiam e não mudam. No app, nenhuma dependência nova nem mudança no manifesto do Android: o
-orçamento reaproveita o formulário do gasto e o componente de comprovante.
+O app passa a cobrir os eventos e o calendário. No servidor, as mudanças são aditivas e só de leitura, só no
+módulo `eventos`: a rota de ações gerais e a exigência do aprovador indicado perguntada ao motor, no lugar do
+cálculo próprio com a permissão de auto-aprovação; as rotas de escrita (propor, editar, reabrir, presença,
+realizar, cancelar e orçamento) já existiam e não mudam. No app, nenhuma dependência nova nem mudança no
+manifesto do Android: o orçamento reaproveita o formulário do gasto e o componente de comprovante.
 
 ### 2. Frentes
 
