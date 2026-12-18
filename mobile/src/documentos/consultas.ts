@@ -10,6 +10,8 @@ import { useApi } from '@/api/ProvedorDaApi'
 import { CHAVE_DAS_ACOES_DA_COMUNICACAO } from './acoesGerais'
 
 export type DocumentoDaLista = components['schemas']['Documento']
+export type DetalheDoDocumento = components['schemas']['DetalheDoDocumento']
+export type VersaoDoDocumento = components['schemas']['Versao']
 
 export const POR_PAGINA = 20
 
@@ -112,4 +114,25 @@ export function useTrocarFiltrosDeDocumentos(
     })
     definir(novos)
   }
+}
+
+export const chaveDoDetalheDoDocumento = (id: string) => ['comunicacao', 'documentos', 'detalhe', id] as const
+
+/** O detalhe do documento, com as versões, os comunicados que o indexam e o campo `acoes` (RF-098). */
+export function useDetalheDoDocumento(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: chaveDoDetalheDoDocumento(id),
+    queryFn: () =>
+      daAreaDeDocumentos(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/comunicacao/documentos/{documento_id}/', {
+            params: { path: { documento_id: id } },
+          }),
+        ),
+      ),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
 }
