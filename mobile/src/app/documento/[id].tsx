@@ -1,12 +1,15 @@
 import { useLocalSearchParams } from 'expo-router'
+import { useEffect, useState } from 'react'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
+import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
 import { AbrirVersao } from '@/documentos/AbrirVersao'
 import { AcoesDoDocumento } from '@/documentos/AcoesDoDocumento'
 import { CabecalhoDoDocumento } from '@/documentos/CabecalhoDoDocumento'
 import { ComunicadosQueIndexam } from '@/documentos/ComunicadosQueIndexam'
 import { useDetalheDoDocumento } from '@/documentos/consultas'
 import { SecaoDeVersoes } from '@/documentos/SecaoDeVersoes'
+import { useFotoRecuperada } from '@/financeiro/fotoRecuperada'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { Tela, Texto } from '@/ui'
@@ -15,7 +18,20 @@ import { Tela, Texto } from '@/ui'
 export default function DetalheDoDocumentoTela() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const detalhe = useDetalheDoDocumento(id)
+  const [aberta, definirAberta] = useState<string | null>(null)
+  const [aviso, definirAviso] = useState<string | null>(null)
+  const [fotoPendente, definirFotoPendente] = useState<ComprovanteEscolhido | null>(null)
   const documento = detalhe.data
+  // A nova versão é a única ação com arquivo: uma foto recuperada depois de o Android fechar o app a abre.
+  const podeEnviarNovaVersao = Boolean(documento?.acoes.includes('nova_versao'))
+  const foto = useFotoRecuperada(podeEnviarNovaVersao)
+
+  useEffect(() => {
+    if (foto?.comprovante && podeEnviarNovaVersao) {
+      definirFotoPendente(foto.comprovante)
+      definirAberta('nova_versao')
+    }
+  }, [foto, podeEnviarNovaVersao])
 
   return (
     <Tela>
@@ -38,7 +54,25 @@ export default function DetalheDoDocumentoTela() {
         >
           <CabecalhoDoDocumento documento={documento} />
           <AbrirVersao documentoId={documento.id} numero={null} testID="documento-abrir-vigente" />
-          <AcoesDoDocumento documento={documento} aoAcionar={() => undefined} />
+          {aviso && (
+            <Texto variante="forte" testID="documento-aviso-acao">
+              {aviso}
+            </Texto>
+          )}
+          <AcoesDoDocumento
+            documento={documento}
+            aberta={aberta}
+            fotoRecuperada={fotoPendente}
+            aoAbrir={(acao) => {
+              definirAviso(null)
+              if (acao === null) definirFotoPendente(null)
+              definirAberta(acao)
+            }}
+            aoConcluir={(texto) => {
+              definirFotoPendente(null)
+              definirAviso(texto)
+            }}
+          />
           <SecaoDeVersoes documentoId={documento.id} versoes={documento.versoes} />
           <ComunicadosQueIndexam comunicados={documento.comunicados} />
         </ScrollView>

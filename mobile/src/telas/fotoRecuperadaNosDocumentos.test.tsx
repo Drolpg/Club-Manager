@@ -1,9 +1,18 @@
 import { fireEvent, screen } from '@testing-library/react-native'
 
+import { json } from '@/test/apiFalsa'
 import { abrirApp } from '@/test/app'
 import { guardado, limparArmazenamento } from '@/test/armazenamentoFalso'
 import { imagePickerEstado, limparComprovantesFalsos } from '@/test/comprovantesFalsos'
-import { apiDeDocumentos } from '@/test/documentosFalsos'
+import {
+  apiDeDocumentos,
+  DETALHE_DO_DOCUMENTO,
+  detalheDoDocumento,
+  documentoDaLista,
+  ID_DO_DOCUMENTO,
+  LISTA_DE_DOCUMENTOS,
+  paginaDeDocumentos,
+} from '@/test/documentosFalsos'
 import { limparNotificacoes } from '@/test/notificacoesFalsas'
 
 jest.mock('@/config/ambiente', () => ({
@@ -54,6 +63,20 @@ describe('a foto recuperada volta ao formulário em que foi tirada (RF-170)', ()
     await fireEvent.press(await screen.findByRole('button', { name: 'Registrar ata' }))
 
     await screen.findByTestId('registrar-ata')
+    expect(await screen.findByText('Arquivo escolhido: folha.jpg')).toBeOnTheScreen()
+  })
+
+  it('no detalhe com nova_versao, abre o formulário com a foto pendente como arquivo escolhido', async () => {
+    imagePickerEstado.resultadoPendente = { canceled: false, assets: [FOTO] }
+    const falsa = apiDeDocumentos(['ver_documentos'], {
+      [LISTA_DE_DOCUMENTOS]: paginaDeDocumentos([documentoDaLista()]),
+      [DETALHE_DO_DOCUMENTO]: () => json(200, detalheDoDocumento({ acoes: ['nova_versao', 'arquivar'] })),
+    })
+    await abrirApp(falsa)
+    await fireEvent.press(await screen.findByRole('button', { name: 'Documentos' }))
+    await fireEvent.press(await screen.findByTestId(`documento-${ID_DO_DOCUMENTO}`))
+
+    expect(await screen.findByTestId('documento-confirmar-nova_versao')).toBeOnTheScreen()
     expect(await screen.findByText('Arquivo escolhido: folha.jpg')).toBeOnTheScreen()
   })
 })

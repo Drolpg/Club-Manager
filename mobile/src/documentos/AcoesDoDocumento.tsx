@@ -1,11 +1,17 @@
+import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { TEXTOS } from '@/textos'
-import { Botao } from '@/ui'
+import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
+import { useConectado } from '@/rede/conexao'
+import { mensagemDoErro, TEXTOS } from '@/textos'
+import { Botao, Texto } from '@/ui'
 
+import { useArquivar, useDesarquivar } from './comandos'
 import type { DetalheDoDocumento } from './consultas'
+import { FormularioDeNovaVersao } from './FormularioDeNovaVersao'
 
 // As ações sobre o documento que o app conhece, na ordem em que a API as devolve em `acoes` (RNF-16).
+// Arquivar e desarquivar enviam o pedido na hora (RN-014); nova versão abre um formulário por vez.
 export const ACOES_DO_DOCUMENTO = ['nova_versao', 'arquivar', 'desarquivar'] as const
 
 export type AcaoDoDocumento = (typeof ACOES_DO_DOCUMENTO)[number]
@@ -15,22 +21,68 @@ const eAcaoDoDocumento = (acao: string): acao is AcaoDoDocumento =>
 
 export function AcoesDoDocumento({
   documento,
-  aoAcionar,
+  aberta,
+  fotoRecuperada,
+  aoAbrir,
+  aoConcluir,
 }: {
   documento: DetalheDoDocumento
-  aoAcionar: (acao: AcaoDoDocumento) => void
+  aberta: string | null
+  fotoRecuperada: ComprovanteEscolhido | null
+  aoAbrir: (acao: string | null) => void
+  aoConcluir: (texto: string) => void
 }) {
+  const conectado = useConectado()
+  const arquivar = useArquivar(documento.id)
+  const desarquivar = useDesarquivar(documento.id)
+  const [erroDireto, definirErroDireto] = useState<unknown>(null)
+  const pendente = arquivar.isPending || desarquivar.isPending
+  const acoes = documento.acoes.filter(eAcaoDoDocumento)
+
+  if (acoes.length === 0 && erroDireto === null) return null
+
+  async function executarDireta(acao: 'arquivar' | 'desarquivar') {
+    definirErroDireto(null)
+    aoAbrir(null)
+    try {
+      await (acao === 'arquivar' ? arquivar : desarquivar).mutateAsync()
+      aoConcluir(TEXTOS.documentoAtualizado)
+    } catch (falha) {
+      definirErroDireto(falha)
+    }
+  }
+
   return (
     <View style={estilos.acoes}>
-      {documento.acoes.filter(eAcaoDoDocumento).map((acao) => (
+      {acoes.map((acao) => (
         <Botao
           key={acao}
           rotulo={TEXTOS.acoesDoDocumento[acao] ?? acao}
-          variante="secundario"
-          aoTocar={() => aoAcionar(acao)}
+          variante={aberta === acao ? 'principal' : 'secundario'}
+          desabilitado={acao === 'nova_versao' ? pendente : !conectado || pendente}
+          aoTocar={() => {
+            if (acao === 'nova_versao') {
+              definirErroDireto(null)
+              aoAbrir('nova_versao')
+            } else {
+              void executarDireta(acao)
+            }
+          }}
           testID={`documento-acao-${acao}`}
         />
       ))}
+      {erroDireto !== null && <Texto variante="erro">{mensagemDoErro(erroDireto)}</Texto>}
+      {aberta === 'nova_versao' && acoes.includes('nova_versao') && (
+        <FormularioDeNovaVersao
+          documentoId={documento.id}
+          fotoRecuperada={fotoRecuperada}
+          aoFechar={() => aoAbrir(null)}
+          aoConcluir={(texto) => {
+            aoAbrir(null)
+            aoConcluir(texto)
+          }}
+        />
+      )}
     </View>
   )
 }
