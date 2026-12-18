@@ -82,6 +82,7 @@ function Navegacao() {
         {/* Feed e comunicados (RF-167): a área do feed sobre as abas. */}
         <Stack.Screen name="feed" />
         <Stack.Screen name="comunicado/[id]" />
+        <Stack.Screen name="comunicado/novo" />
         {/* Recorrências não têm detalhe na API: criar, editar e histórico ficam sobre as abas. */}
         <Stack.Screen name="recorrencia/nova" />
         <Stack.Screen name="recorrencia/[id]/editar" />

@@ -1,9 +1,11 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useLocalSearchParams } from 'expo-router'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
 import { AcoesDoComunicado } from '@/comunicados/AcoesDoComunicado'
 import { CabecalhoDoComunicado } from '@/comunicados/CabecalhoDoComunicado'
-import { useDetalheDoComunicado } from '@/comunicados/consultas'
+import { ComentariosDoComunicado } from '@/comunicados/ComentariosDoComunicado'
+import { chaveDosComentariosDoComunicado, useDetalheDoComunicado } from '@/comunicados/consultas'
 import { DocumentosDoComunicado } from '@/comunicados/DocumentosDoComunicado'
 import { QuemReagiu } from '@/comunicados/QuemReagiu'
 import { ReacoesDoComunicado } from '@/comunicados/ReacoesDoComunicado'
@@ -14,6 +16,7 @@ import { Tela, Texto } from '@/ui'
 // O detalhe do comunicado sobre as abas (RF-167): tudo vem da API; as ações, só pelo `acoes` (RNF-16).
 export default function DetalheDoComunicadoTela() {
   const { id } = useLocalSearchParams<{ id: string }>()
+  const cliente = useQueryClient()
   const detalhe = useDetalheDoComunicado(id)
   const comunicado = detalhe.data
 
@@ -33,7 +36,13 @@ export default function DetalheDoComunicadoTela() {
           testID="detalhe-do-comunicado"
           contentContainerStyle={estilos.conteudo}
           refreshControl={
-            <RefreshControl refreshing={detalhe.isRefetching} onRefresh={() => void detalhe.refetch()} />
+            <RefreshControl
+              refreshing={detalhe.isRefetching}
+              onRefresh={() => {
+                void detalhe.refetch()
+                void cliente.invalidateQueries({ queryKey: chaveDosComentariosDoComunicado(id) })
+              }}
+            />
           }
         >
           <CabecalhoDoComunicado comunicado={comunicado} />
@@ -41,6 +50,7 @@ export default function DetalheDoComunicadoTela() {
           <ReacoesDoComunicado comunicado={comunicado} />
           <QuemReagiu reacoes={comunicado.reacoes} />
           <AcoesDoComunicado comunicado={comunicado} />
+          <ComentariosDoComunicado comunicado={comunicado} />
         </ScrollView>
       )}
     </Tela>

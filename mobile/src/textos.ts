@@ -869,6 +869,8 @@ export const TEXTOS = {
       ...(fixado ? ['fixado'] : []),
     ].join(' · '),
   contagensDeReacao: (partes: readonly string[]) => partes.join(' · '),
+  linhaDoComentario: (autor: string, dataHora: string, editado: boolean) =>
+    [autor, dataHora, ...(editado ? ['editado'] : [])].join(' · '),
   comentarios: (quantidade: number) =>
     quantidade === 1 ? '1 comentário' : `${quantidade} comentários`,
   alguem: 'alguém',

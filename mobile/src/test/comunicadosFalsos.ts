@@ -147,3 +147,26 @@ export function documentoDoComunicado(parcial: Partial<Comunicado['documentos'][
     ...parcial,
   }
 }
+
+/**
+ * Os comentários de um comunicado como a API os serve: do mais antigo ao mais novo, `tamanho` por página,
+ * com o cursor `depois` (o ID do último já recebido). `comentar` acrescenta ao fim, como o servidor.
+ */
+export function servidorDeComentarios(inicial: Comentario[] = [], tamanho = 20) {
+  const itens = [...inicial]
+  const pedidos: (string | null)[] = []
+  const listar: Responder = (pedido) => {
+    const depois = new URL(pedido.url).searchParams.get('depois')
+    pedidos.push(depois)
+    const inicio = depois ? itens.findIndex((item) => item.id === depois) + 1 : 0
+    const pagina = itens.slice(inicio, inicio + tamanho)
+    return json(200, { itens: pagina, tem_mais: inicio + tamanho < itens.length })
+  }
+  const comentar: Responder = async (pedido) => {
+    const corpo = (await pedido.json()) as { texto: string }
+    const novo = comentarioDoComunicado({ id: `novo-${itens.length + 1}`, texto: corpo.texto })
+    itens.push(novo)
+    return json(201, novo)
+  }
+  return { itens, pedidos, listar, comentar }
+}

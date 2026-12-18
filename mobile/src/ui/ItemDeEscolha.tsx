@@ -10,18 +10,28 @@ interface Props {
   /** Texto curto ao lado do rótulo (por exemplo, "padrão do clube"). */
   observacao?: string
   escolhido: boolean
+  /** `radio` (padrão) é a escolha única e `checkbox` a múltipla; só muda o papel de acessibilidade. */
+  papel?: 'radio' | 'checkbox'
   aoEscolher: () => void
   /** Bloqueia o toque (por exemplo, sem rede); só então o estado de acessibilidade diz "desabilitado". */
   desabilitado?: boolean
   testID?: string
 }
 
-export function ItemDeEscolha({ rotulo, observacao, escolhido, aoEscolher, desabilitado, testID }: Props) {
+export function ItemDeEscolha({
+  rotulo,
+  observacao,
+  escolhido,
+  papel = 'radio',
+  aoEscolher,
+  desabilitado,
+  testID,
+}: Props) {
   const { tema } = useMarca()
   return (
     <Pressable
       testID={testID}
-      accessibilityRole="radio"
+      accessibilityRole={papel}
       accessibilityLabel={observacao ? `${rotulo}, ${observacao}` : rotulo}
       accessibilityState={desabilitado ? { checked: escolhido, disabled: true } : { checked: escolhido }}
       {...(desabilitado ? { disabled: true } : {})}

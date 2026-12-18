@@ -31,6 +31,19 @@ export function linhaDoComunicado(item: ResumoDoComunicado): string {
   )
 }
 
+interface ResumoDoComentario {
+  autor: { nome: string }
+  criado_em: string
+  editado: boolean
+}
+
+export function linhaDoComentario(comentario: ResumoDoComentario): string {
+  const dataHora = [dataDoInicio(comentario.criado_em), horaDoInicio(comentario.criado_em)]
+    .filter(Boolean)
+    .join(' ')
+  return TEXTOS.linhaDoComentario(comentario.autor.nome, dataHora, comentario.editado)
+}
+
 export function linhaDasContagens(contagem: Record<string, number>): string {
   return TEXTOS.contagensDeReacao(
     REACOES.map((tipo) => TEXTOS.reacaoComContagem(textoDaReacao(tipo), contagem[tipo] ?? 0)),

@@ -90,6 +90,30 @@ export function aoFalharNoComunicado(cliente: QueryClient, comunicadoId: string,
   }
 }
 
+/** Os comentários, do mais antigo ao mais novo, de 20 em 20 com o cursor `depois` (RF-136). */
+export function useComentarios(comunicadoId: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useInfiniteQuery({
+    queryKey: chaveDosComentariosDoComunicado(comunicadoId),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      daAreaDeDocumentos(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/comunicacao/comunicados/{comunicado_id}/comentarios/', {
+            params: {
+              path: { comunicado_id: comunicadoId },
+              query: { limite: POR_PAGINA, ...(pageParam ? { depois: pageParam } : {}) },
+            },
+          }),
+        ),
+      ),
+    getNextPageParam: (ultima) => (ultima.tem_mais ? (ultima.itens.at(-1)?.id ?? null) : null),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
 function substituirNaLista(itens: Comunicado[], atualizado: Comunicado): Comunicado[] {
   return itens.map((item) => (item.id === atualizado.id ? atualizado : item))
 }
