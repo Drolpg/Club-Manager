@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 
 import { apiFalsa } from '@/test/apiFalsa'
 import { limparArmazenamento } from '@/test/armazenamentoFalso'
@@ -16,7 +17,26 @@ async function mostrar(conteudo: React.ReactElement) {
   await render(<Provedores>{conteudo}</Provedores>)
 }
 
+function raioDoMarcador(item: { children: unknown[] }): number {
+  const marcador = item.children[0] as { props: { style: unknown } }
+  return (StyleSheet.flatten(marcador.props.style as never) as { borderRadius: number }).borderRadius
+}
+
 describe('item de escolha com papel (RNF-21)', () => {
+  it('a escolha múltipla tem marcador quadrado e a única continua redonda', async () => {
+    await mostrar(
+      <>
+        <ItemDeEscolha rotulo="Estatuto" escolhido papel="checkbox" aoEscolher={() => undefined} />
+        <ItemDeEscolha rotulo="Institucional" escolhido aoEscolher={() => undefined} />
+      </>,
+    )
+
+    const multipla = await screen.findByRole('checkbox', { name: 'Estatuto' })
+    const unica = screen.getByRole('radio', { name: 'Institucional' })
+    expect(raioDoMarcador(multipla)).toBeLessThan(raioDoMarcador(unica))
+    expect(raioDoMarcador(unica)).toBe(11)
+  })
+
   it('o papel checkbox e o estado marcado', async () => {
     await mostrar(
       <>

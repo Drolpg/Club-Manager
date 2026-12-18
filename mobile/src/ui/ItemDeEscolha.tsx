@@ -38,8 +38,22 @@ export function ItemDeEscolha({
       onPress={aoEscolher}
       style={estilos.item}
     >
-      <View style={[estilos.marcador, { borderColor: escolhido ? tema.marcaAcento : tema.bordaCampo }]}>
-        {escolhido && <View style={[estilos.ponto, { backgroundColor: tema.marcaAcento }]} />}
+      <View
+        style={[
+          estilos.marcador,
+          papel === 'checkbox' && estilos.marcadorQuadrado,
+          { borderColor: escolhido ? tema.marcaAcento : tema.bordaCampo },
+        ]}
+      >
+        {escolhido && (
+          <View
+            style={[
+              estilos.ponto,
+              papel === 'checkbox' && estilos.pontoQuadrado,
+              { backgroundColor: tema.marcaAcento },
+            ]}
+          />
+        )}
       </View>
       <Texto>{rotulo}</Texto>
       {observacao && <Texto variante="suave">{observacao}</Texto>}
@@ -58,4 +72,6 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
   },
   ponto: { width: 10, height: 10, borderRadius: 5 },
+  marcadorQuadrado: { borderRadius: 4 },
+  pontoQuadrado: { borderRadius: 2 },
 })
