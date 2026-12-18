@@ -82,6 +82,12 @@ filas, pedir gasto e complemento com itens e cotação por foto ou arquivo, envi
 contas e devolução da sobra com foto ou arquivo, liquidação, estorno e estornos registrados) e "Lançamentos";
 reenviar e editar uma solicitação de gasto ficam no detalhe dela; as opções quebram de linha em telas
 estreitas.
+
+Quem lê a gestão vê, no Início, a seção "Clube" com "Eventos" (`GET eventos/acoes/`): o calendário do mês
+como agenda agrupada por dia, todos os eventos com filtros, o detalhe com as solicitações, a saída do
+orçamento, as presenças ("Vou" e "Não vou") e o histórico; quem pode propõe, edita, reabre, confirma a
+realização, cancela e abre o orçamento com itens e cotação por foto ou arquivo. A data e a hora são digitadas
+como texto (`dd/mm/aaaa` e `hh:mm`) e vão sem fuso: a API as lê no fuso do clube.
 A permissão de câmera é pedida só ao tocar em "Tirar
 foto" (microfone desligado e armazenamento externo bloqueado), e as cópias temporárias ficam só no cache
 privado do app até o envio ou encerramento.

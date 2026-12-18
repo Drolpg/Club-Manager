@@ -14,7 +14,8 @@ from django.utils import timezone
 
 from acesso import public as acesso
 from aprovacoes import public as aprovacoes
-from eventos.domain.autorizacao import PERM_APROVAR, acoes_disponiveis
+from eventos import tipos
+from eventos.domain.autorizacao import PERM_APROVAR, acoes_disponiveis, acoes_gerais_eventos
 from eventos.domain.situacao import SituacaoDoEvento
 from eventos.erros import erro
 from eventos.models import CategoriaDeEvento, Evento, Presenca, RespostaDePresenca
@@ -24,8 +25,6 @@ from permissoes import public as permissoes
 
 S = SituacaoDoEvento
 LIMITE_DO_CALENDARIO = 200
-# Permissão do motor (catálogo): quem a tem decide o próprio pedido e não precisa indicar aprovador.
-_AUTO_APROVAR = "solicitacoes.auto_aprovar"
 
 
 def _inicio_do_dia(dia: date) -> datetime:
@@ -47,9 +46,21 @@ def _buscar(ator_id: uuid.UUID, evento_id: uuid.UUID) -> Evento:
     return evento
 
 
+def _por_nome(pessoas: list[dict[str, Any] | None]) -> list[dict[str, Any] | None]:
+    return sorted(pessoas, key=lambda p: str(p["nome"]).lower() if p else "")
+
+
+def acoes_gerais(ator_id: uuid.UUID) -> list[str]:
+    """O que o ator vê ou inicia em eventos agora (ADR-026). Quem não lê a gestão recebe a lista vazia."""
+    return list(acoes_gerais_eventos(fatos(ator_id)))
+
+
 def referencias(ator_id: uuid.UUID) -> dict[str, Any]:
+    """Categorias e aprovadores. Se quem propõe precisa indicar aprovador, e quem pode ser indicado, vem do
+    motor (RF-035): `eventos` não repete a regra da auto-aprovação. `aprovadores_eventos` fica para o site.
+    """
     exigir_leitura_de_gestao(ator_id)
-    do_ator = permissoes.permissoes_de(ator_id)
+    indicacao = aprovacoes.indicacao_de_aprovador(ator_id, tipos.TIPO_EVENTO)
     aprovadores = [
         _pessoa(usuario_id)
         for usuario_id in permissoes.quem_pode(PERM_APROVAR)
@@ -57,8 +68,9 @@ def referencias(ator_id: uuid.UUID) -> dict[str, Any]:
     ]
     return {
         "categorias": [{"id": c.id, "nome": c.nome} for c in CategoriaDeEvento.objects.filter(ativa=True)],
-        "aprovadores_eventos": sorted(aprovadores, key=lambda p: str(p["nome"]).lower() if p else ""),
-        "precisa_indicar_aprovador": PERM_APROVAR in do_ator and _AUTO_APROVAR not in do_ator,
+        "aprovadores_eventos": _por_nome(aprovadores),
+        "precisa_indicar_aprovador": indicacao.exigida,
+        "aprovadores_elegiveis": _por_nome([_pessoa(usuario_id) for usuario_id in indicacao.elegiveis]),
     }
 
 

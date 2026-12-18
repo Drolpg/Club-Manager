@@ -3,6 +3,7 @@ import { router, Tabs } from 'expo-router'
 import { useEffect, type ComponentProps } from 'react'
 
 import { useVeSolicitacoes } from '@/aprovacoes/acoesGerais'
+import { useAcoesGeraisEventos } from '@/eventos/acoesGerais'
 import { useAcoesGeraisFinanceiro } from '@/financeiro/acoesGerais'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { FONTES } from '@/marca/tema'
@@ -45,6 +46,7 @@ export default function AreaLogada() {
   const veSolicitacoes = useVeSolicitacoes()
   // As ações gerais do financeiro acompanham entrada, foco e volta da rede (ADR-026).
   useAcoesGeraisFinanceiro()
+  useAcoesGeraisEventos()
   // Um toque no push só é aberto aqui, com a sessão confirmada: o fluxo é o mesmo da caixa (RF-160).
   const { toqueEmEspera, atenderToque } = useNotificacoes()
   useEffect(() => {

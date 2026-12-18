@@ -11,17 +11,20 @@ interface Props {
   observacao?: string
   escolhido: boolean
   aoEscolher: () => void
+  /** Bloqueia o toque (por exemplo, sem rede); só então o estado de acessibilidade diz "desabilitado". */
+  desabilitado?: boolean
   testID?: string
 }
 
-export function ItemDeEscolha({ rotulo, observacao, escolhido, aoEscolher, testID }: Props) {
+export function ItemDeEscolha({ rotulo, observacao, escolhido, aoEscolher, desabilitado, testID }: Props) {
   const { tema } = useMarca()
   return (
     <Pressable
       testID={testID}
       accessibilityRole="radio"
       accessibilityLabel={observacao ? `${rotulo}, ${observacao}` : rotulo}
-      accessibilityState={{ checked: escolhido }}
+      accessibilityState={desabilitado ? { checked: escolhido, disabled: true } : { checked: escolhido }}
+      {...(desabilitado ? { disabled: true } : {})}
       onPress={aoEscolher}
       style={estilos.item}
     >

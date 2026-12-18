@@ -1,6 +1,7 @@
 // O conteúdo de uma versão é do módulo dono do tipo. O app reconhece o gasto pela forma do conteúdo que a API
 // devolve, e não pelo código do tipo: o app não escreve códigos com a forma de um código de permissão
 // (RNF-16).
+import { dataDoInicio, horaDoInicio } from '@/formatos/data'
 
 export interface ItemDoGasto {
   descricao: string
@@ -75,5 +76,31 @@ export function versaoEditavelDoGasto(conteudo: unknown): VersaoEditavelDoGasto 
     itens,
     cotacao: cotacao_id ? { id: cotacao_id, nome: eTexto(cotacao_nome) ? cotacao_nome : '' } : null,
     saidaOrigemId: eTexto(saida_origem_id) && saida_origem_id ? saida_origem_id : null,
+  }
+}
+
+export interface ConteudoDoEvento {
+  eventoId: string
+  titulo: string
+  data: string
+  hora: string
+  local: string
+  categoria: string
+  envolveCusto: boolean
+}
+
+/** O conteúdo da solicitação de um evento, quando tem a forma dele (evento, título e início); senão, nulo. */
+export function conteudoDoEvento(conteudo: unknown): ConteudoDoEvento | null {
+  if (!eObjeto(conteudo)) return null
+  const { evento_id, titulo, inicio, local, categoria_nome, envolve_custo } = conteudo
+  if (!eTexto(evento_id) || !evento_id || !eTexto(titulo) || !eTexto(inicio)) return null
+  return {
+    eventoId: evento_id,
+    titulo,
+    data: dataDoInicio(inicio),
+    hora: horaDoInicio(inicio),
+    local: eTexto(local) ? local : '',
+    categoria: eTexto(categoria_nome) ? categoria_nome : '',
+    envolveCusto: envolve_custo === true,
   }
 }

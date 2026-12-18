@@ -39,3 +39,33 @@ export function dataDaApi(iso: string): string {
   const [, ano, mes, dia] = partes
   return `${dia}/${mes}/${ano}`
 }
+
+const INICIO = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/
+const HORA = /^(\d{1,2}):(\d{2})$/
+
+/** O dia de um início da API ("AAAA-MM-DDThh:mm:ss±hh:mm") em "dd/mm/aaaa", recortado do texto, sem fuso. */
+export function dataDoInicio(inicio: string): string {
+  const partes = INICIO.exec(inicio.trim())
+  if (!partes) return inicio
+  const [, ano, mes, dia] = partes
+  return `${dia}/${mes}/${ano}`
+}
+
+/** A hora de um início da API em "hh:mm", recortada do texto, sem fuso. */
+export function horaDoInicio(inicio: string): string {
+  const partes = INICIO.exec(inicio.trim())
+  if (!partes) return ''
+  return `${partes[4]}:${partes[5]}`
+}
+
+/**
+ * Junta "dd/mm/aaaa" e "hh:mm" em "AAAA-MM-DDThh:mm", sem fuso: a API lê a data e a hora no fuso do clube.
+ * Fora do formato, devolve o digitado para a API responder o erro no campo.
+ */
+export function inicioParaApi(data: string, hora: string): string {
+  const dia = DATA_BR.exec(data.trim())
+  const horario = HORA.exec(hora.trim())
+  if (!dia || !horario) return `${data.trim()} ${hora.trim()}`.trim()
+  const [, d, m, a] = dia
+  return `${a}-${doisDigitos(m ?? '')}-${doisDigitos(d ?? '')}T${doisDigitos(horario[1] ?? '')}:${horario[2]}`
+}

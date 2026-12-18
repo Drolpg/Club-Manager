@@ -14,7 +14,7 @@ export function ListaDeHistorico({
   textoDaAcao,
   testID,
 }: {
-  registros: RegistroDoHistorico[]
+  registros: Pick<RegistroDoHistorico, 'acao' | 'ator' | 'justificativa' | 'criado_em'>[]
   textoDaAcao: (acao: string) => string
   testID: string
 }) {

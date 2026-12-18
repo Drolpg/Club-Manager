@@ -305,8 +305,13 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   - [x] Revisão de segurança
   - [x] Auditoria de coerência
 - [ ] A7: eventos e calendário; feed, documentos e atas
-  - [ ] A regra de quem precisa indicar aprovador no pedido do evento vem da API do motor de aprovações, e não
+  - [x] A regra de quem precisa indicar aprovador no pedido do evento vem da API do motor de aprovações, e não
     é repetida no módulo de eventos
+  - [x] Eventos e calendário no app: ações gerais `ver_eventos` e `propor_evento` (ADR-026) e os elegíveis do
+    aprovador indicado nas referências dos eventos, seção "Clube" no "Início", agenda do mês, todos os eventos
+    com filtros, detalhe com as solicitações e a saída do orçamento, presença, propor, editar, reabrir,
+    confirmar a realização, cancelar, orçamento com o formulário do gasto e a cotação, evento aberto pela
+    notificação e o conteúdo do evento na solicitação
 - [ ] A8: dashboards, perfil e relatórios
 - [ ] A9: painel do admin e marca
 

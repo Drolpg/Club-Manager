@@ -1,5 +1,6 @@
-import { StyleSheet, View } from 'react-native'
+import { ScrollView, StyleSheet } from 'react-native'
 
+import { SecaoDoClube } from '@/inicio/SecaoDoClube'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { CartaoDePermissao } from '@/notificacoes/CartaoDePermissao'
 import { useSessao } from '@/sessao/ProvedorDeSessao'
@@ -11,12 +12,13 @@ export default function Inicio() {
   const { usuario } = useSessao()
   return (
     <Tela>
-      <View style={estilos.conteudo}>
+      <ScrollView contentContainerStyle={estilos.conteudo}>
         <Escudo tamanho={96} />
         <Texto variante="destaque">{nomeDoClube}</Texto>
         {usuario && <Texto variante="titulo">{TEXTOS.saudacao(usuario.nome)}</Texto>}
         <CartaoDePermissao />
-      </View>
+        <SecaoDoClube />
+      </ScrollView>
     </Tela>
   )
 }

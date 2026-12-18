@@ -1654,6 +1654,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/eventos/acoes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ações gerais em eventos
+         * @description O que quem pergunta pode ver ou iniciar em eventos agora: `ver_eventos` e `propor_evento`. Quem não lê a gestão recebe a lista vazia, e não 403. Cada comando continua conferido na própria rota.
+         */
+        get: operations["eventos_acoes_gerais"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/eventos/calendario/": {
         parameters: {
             query?: never;
@@ -4505,6 +4525,9 @@ export interface components {
             /** Format: uuid */
             proponente_id: string;
         };
+        EventosAcoesGerais: {
+            acoes: string[];
+        };
         EventosCategoria: {
             /** Format: uuid */
             id: string;
@@ -4568,6 +4591,7 @@ export interface components {
             categorias: components["schemas"]["ItemSimples"][];
             aprovadores_eventos: components["schemas"]["EventosPessoa"][];
             precisa_indicar_aprovador: boolean;
+            aprovadores_elegiveis: components["schemas"]["EventosPessoa"][];
         };
         FinanceiroAcoesGerais: {
             acoes: string[];
@@ -12868,6 +12892,52 @@ export interface operations {
             };
             /** @description Regra de negócio violada pela situação atual do item. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    eventos_acoes_gerais: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventosAcoesGerais"];
+                };
+            };
+            /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -14,8 +14,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from eventos.domain.autorizacao import PERM_APROVAR, PERM_PROPOR
-from eventos.http.permissoes import EhAdmin, LeGestao, exige_permissao
+from eventos.http.permissoes import EhAdmin, LeGestao, UsuarioAtivo, exige_permissao
 from eventos.http.serializers import (
+    AcoesGeraisSerializer,
     CalendarioItemSerializer,
     CancelarSerializer,
     CategoriaSerializer,
@@ -53,6 +54,25 @@ def _validar(serializer: type[Any], dados: Any) -> dict[str, Any]:
 
 def _detalhe(ator_id: uuid.UUID, evento_id: uuid.UUID, codigo: int = status.HTTP_200_OK) -> Response:
     return Response(DetalheSerializer(consulta.detalhe(ator_id, evento_id)).data, status=codigo)
+
+
+class AcoesGeraisView(APIView):
+    """O que o usuário pode ver ou iniciar em eventos agora (ADR-026)."""
+
+    permission_classes = (UsuarioAtivo,)
+
+    @extend_schema(
+        operation_id="eventos_acoes_gerais",
+        summary="Ações gerais em eventos",
+        description=(
+            "O que quem pergunta pode ver ou iniciar em eventos agora: `ver_eventos` e `propor_evento`. "
+            "Quem não lê a gestão recebe a lista vazia, e não 403. Cada comando continua conferido na "
+            "própria rota."
+        ),
+        responses=AcoesGeraisSerializer,
+    )
+    def get(self, request: Request) -> Response:
+        return Response(AcoesGeraisSerializer({"acoes": consulta.acoes_gerais(_ator_id(request))}).data)
 
 
 class ReferenciasView(APIView):

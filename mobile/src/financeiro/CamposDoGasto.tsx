@@ -15,8 +15,8 @@ import {
 import { errosDosItens } from './errosDoGasto'
 import { ItensDoGasto, type ItemDigitado } from './ItensDoGasto'
 
-/** Os quatro usos do formulário do gasto e o que cada um mostra. */
-export type UsoDoGasto = 'gasto' | 'complemento' | 'versao' | 'versao_do_complemento'
+/** Os usos do formulário do gasto e o que cada um mostra; o orçamento de evento também é um gasto. */
+export type UsoDoGasto = 'gasto' | 'complemento' | 'versao' | 'versao_do_complemento' | 'orcamento'
 
 const LIMITE_DESCRICAO = 200
 const LIMITE_JUSTIFICATIVA = 1000
@@ -119,7 +119,7 @@ function Escolha({
   )
 }
 
-// Os campos do gasto nos quatro usos (RF-073, RF-079, RF-163). O formulário não soma itens nem mostra total,
+// Os campos do gasto nos seus usos (RF-073, RF-079, RF-086, RF-163). O formulário não soma itens nem total,
 // e as listas vêm da API (RNF-16).
 export function CamposDoGasto({
   uso,
@@ -139,15 +139,21 @@ export function CamposDoGasto({
   comJustificativa?: boolean
 }) {
   const campos = errosPorCampo(erro)
-  const comCategoriaESetor = uso === 'gasto' || uso === 'versao'
-  const comCotacao = uso === 'gasto' || uso === 'complemento'
+  const comCategoriaESetor = uso === 'gasto' || uso === 'versao' || uso === 'orcamento'
+  const comCotacao = uso === 'gasto' || uso === 'complemento' || uso === 'orcamento'
+  const rotuloDaDescricao =
+    uso === 'complemento'
+      ? TEXTOS.campoDescricaoDoComplemento
+      : uso === 'orcamento'
+        ? TEXTOS.campoDescricaoDoOrcamento
+        : TEXTOS.campoDescricaoGeral
   const ativos = (lista: { id: string; nome: string }[], id: string | null) =>
     id && lista.some((item) => item.id === id) ? id : null
 
   return (
     <View style={estilos.grupo}>
       <Campo
-        rotulo={uso === 'complemento' ? TEXTOS.campoDescricaoDoComplemento : TEXTOS.campoDescricaoGeral}
+        rotulo={rotuloDaDescricao}
         valor={estado.descricao}
         aoMudar={estado.definirDescricao}
         maxLength={LIMITE_DESCRICAO}

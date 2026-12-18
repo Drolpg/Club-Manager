@@ -5851,6 +5851,44 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+  /api/v1/eventos/acoes/:
+    get:
+      operationId: eventos_acoes_gerais
+      description: 'O que quem pergunta pode ver ou iniciar em eventos agora: `ver_eventos`
+        e `propor_evento`. Quem não lê a gestão recebe a lista vazia, e não 403. Cada
+        comando continua conferido na própria rota.'
+      summary: Ações gerais em eventos
+      tags:
+      - eventos
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventosAcoesGerais'
+          description: ''
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/eventos/calendario/:
     get:
       operationId: eventos_calendario_list
@@ -15642,6 +15680,15 @@ components:
       - proponente_id
       - situacao
       - titulo
+    EventosAcoesGerais:
+      type: object
+      properties:
+        acoes:
+          type: array
+          items:
+            type: string
+      required:
+      - acoes
     EventosCategoria:
       type: object
       properties:
@@ -15808,7 +15855,12 @@ components:
             $ref: '#/components/schemas/EventosPessoa'
         precisa_indicar_aprovador:
           type: boolean
+        aprovadores_elegiveis:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventosPessoa'
       required:
+      - aprovadores_elegiveis
       - aprovadores_eventos
       - categorias
       - precisa_indicar_aprovador

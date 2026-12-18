@@ -16,6 +16,10 @@ PERM_CANCELAR = "eventos.cancelar"
 
 PERMISSION_DENIED = "PERMISSION_DENIED"
 
+# As ações gerais da área de eventos (ADR-026): códigos sem ponto, que não revelam o catálogo de permissões.
+ACAO_VER_EVENTOS = "ver_eventos"
+ACAO_PROPOR_EVENTO = "propor_evento"
+
 C = ComandoDoEvento
 
 # Os comandos sobre um evento que já existe, na ordem em que o detalhe os mostra.
@@ -92,3 +96,13 @@ def avaliar(comando: ComandoDoEvento, fatos: FatosDoEvento) -> Avaliacao:
 
 def acoes_disponiveis(fatos: FatosDoEvento) -> tuple[ComandoDoEvento, ...]:
     return tuple(comando for comando in COMANDOS_SOBRE_O_EVENTO if avaliar(comando, fatos).pode)
+
+
+def acoes_gerais_eventos(fatos: FatosDoEvento) -> tuple[str, ...]:
+    """O que o ator vê ou inicia em eventos agora (ADR-026), pelas mesmas conferências das rotas."""
+    acoes: list[str] = []
+    if fatos.le_gestao:
+        acoes.append(ACAO_VER_EVENTOS)
+    if avaliar(C.PROPOR, fatos).pode:
+        acoes.append(ACAO_PROPOR_EVENTO)
+    return tuple(acoes)

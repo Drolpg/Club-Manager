@@ -7,7 +7,8 @@ import { Linha, Secao, Texto } from '@/ui'
 
 import type { Versao as Dados } from './consultas'
 import { ConteudoGenerico } from './ConteudoGenerico'
-import { conteudoDoGasto } from './conteudo'
+import { conteudoDoEvento, conteudoDoGasto } from './conteudo'
+import { ConteudoDoEvento } from './ConteudoDoEvento'
 import { ConteudoDoGasto } from './ConteudoDoGasto'
 import { textoDaDecisao } from './rotulos'
 
@@ -32,6 +33,7 @@ function Decisao({ versao }: { versao: Dados }) {
 
 export function Versao({ versao, temValor }: { versao: Dados; temValor: boolean }) {
   const gasto = conteudoDoGasto(versao.conteudo)
+  const evento = gasto ? null : conteudoDoEvento(versao.conteudo)
   return (
     <View testID={`versao-${versao.numero}`}>
       <Secao titulo={TEXTOS.versaoDaSolicitacao(versao.numero, versao.resumo)}>
@@ -44,6 +46,8 @@ export function Versao({ versao, temValor }: { versao: Dados; temValor: boolean 
         <Texto variante="suave">{TEXTOS.rotuloConteudo}</Texto>
         {gasto ? (
           <ConteudoDoGasto gasto={gasto} total={versao.valor} />
+        ) : evento ? (
+          <ConteudoDoEvento evento={evento} numero={versao.numero} />
         ) : (
           <ConteudoGenerico valor={versao.conteudo} />
         )}
