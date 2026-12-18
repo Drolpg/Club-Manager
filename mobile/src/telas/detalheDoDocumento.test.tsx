@@ -81,7 +81,9 @@ describe('detalhe do documento (RF-098, RF-099, RF-139, RF-140)', () => {
 
     expect(tela.getByText('Comunicados que indexam')).toBeOnTheScreen()
     expect(tela.getByText('Assembleia de janeiro')).toBeOnTheScreen()
-    expect(tela.queryByRole('button', { name: 'Assembleia de janeiro' })).toBeNull()
+    const titulo = tela.getByRole('button', { name: 'Assembleia de janeiro' })
+    await fireEvent.press(titulo)
+    expect(screen).toHavePathname('/comunicado/c1')
   })
 
   it('sem comunicados, a seção não aparece', async () => {

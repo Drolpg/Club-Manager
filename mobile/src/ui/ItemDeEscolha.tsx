@@ -10,28 +10,52 @@ interface Props {
   /** Texto curto ao lado do rótulo (por exemplo, "padrão do clube"). */
   observacao?: string
   escolhido: boolean
+  /** `radio` (padrão) é a escolha única e `checkbox` a múltipla: muda o papel e o formato do marcador. */
+  papel?: 'radio' | 'checkbox'
   aoEscolher: () => void
   /** Bloqueia o toque (por exemplo, sem rede); só então o estado de acessibilidade diz "desabilitado". */
   desabilitado?: boolean
   testID?: string
 }
 
-export function ItemDeEscolha({ rotulo, observacao, escolhido, aoEscolher, desabilitado, testID }: Props) {
+export function ItemDeEscolha({
+  rotulo,
+  observacao,
+  escolhido,
+  papel = 'radio',
+  aoEscolher,
+  desabilitado,
+  testID,
+}: Props) {
   const { tema } = useMarca()
   return (
     <Pressable
       testID={testID}
-      accessibilityRole="radio"
+      accessibilityRole={papel}
       accessibilityLabel={observacao ? `${rotulo}, ${observacao}` : rotulo}
       accessibilityState={desabilitado ? { checked: escolhido, disabled: true } : { checked: escolhido }}
       {...(desabilitado ? { disabled: true } : {})}
       onPress={aoEscolher}
       style={estilos.item}
     >
-      <View style={[estilos.marcador, { borderColor: escolhido ? tema.marcaAcento : tema.bordaCampo }]}>
-        {escolhido && <View style={[estilos.ponto, { backgroundColor: tema.marcaAcento }]} />}
+      <View
+        style={[
+          estilos.marcador,
+          papel === 'checkbox' && estilos.marcadorQuadrado,
+          { borderColor: escolhido ? tema.marcaAcento : tema.bordaCampo },
+        ]}
+      >
+        {escolhido && (
+          <View
+            style={[
+              estilos.ponto,
+              papel === 'checkbox' && estilos.pontoQuadrado,
+              { backgroundColor: tema.marcaAcento },
+            ]}
+          />
+        )}
       </View>
-      <Texto>{rotulo}</Texto>
+      <Texto style={estilos.rotulo}>{rotulo}</Texto>
       {observacao && <Texto variante="suave">{observacao}</Texto>}
     </Pressable>
   )
@@ -48,4 +72,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
   },
   ponto: { width: 10, height: 10, borderRadius: 5 },
+  rotulo: { flexShrink: 1 },
+  marcadorQuadrado: { borderRadius: 4 },
+  pontoQuadrado: { borderRadius: 2 },
 })

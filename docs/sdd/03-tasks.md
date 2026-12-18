@@ -304,7 +304,7 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
     reenviar e editar a solicitação de gasto
   - [x] Revisão de segurança
   - [x] Auditoria de coerência
-- [ ] A7: eventos e calendário; feed, documentos e atas
+- [x] A7: eventos e calendário; feed, documentos e atas
   - [x] A regra de quem precisa indicar aprovador no pedido do evento vem da API do motor de aprovações, e não
     é repetida no módulo de eventos
   - [x] Eventos e calendário no app: ações gerais `ver_eventos` e `propor_evento` (ADR-026) e os elegíveis do
@@ -316,6 +316,11 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
     e `registrar_ata`, ADR-026), entrada "Documentos" na seção "Clube", lista com filtros, detalhe com as
     versões e os comunicados que indexam, abertura de qualquer versão no visualizador do sistema, enviar
     documento e registrar ata com foto, galeria ou arquivo, nova versão com motivo, arquivar e desarquivar
+  - [x] Feed e comunicados no app: ações gerais `ver_feed`, `publicar_comunicado` e `ver_despublicados`
+    (ADR-026), entrada "Feed" na seção "Clube", feed com fixados e paginação, detalhe do comunicado com
+    documentos vinculados, reações e quem reagiu, comentários (comentar, editar, ocultar e reexibir), publicar
+    e editar com documentos da aba, fixar, desafixar, despublicar, republicar, despublicados, comunicado e
+    comentário abertos pela notificação e títulos de "Comunicados que indexam" abrindo o comunicado
 - [ ] A8: dashboards, perfil e relatórios
 - [ ] A9: painel do admin e marca
 

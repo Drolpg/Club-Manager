@@ -96,8 +96,9 @@ class AcoesGeraisView(APIView):
         summary="Ações gerais na comunicação",
         description=(
             "O que quem pergunta pode ver ou iniciar na comunicação agora: `ver_documentos`, "
-            "`enviar_documento` e `registrar_ata`. Quem não lê a gestão recebe a lista vazia, e não 403. "
-            "Cada comando continua conferido na própria rota."
+            "`enviar_documento`, `registrar_ata`, `ver_feed`, `publicar_comunicado` e "
+            "`ver_despublicados`. Quem não lê a gestão recebe a lista vazia, e não 403. Cada comando "
+            "continua conferido na própria rota."
         ),
         responses=AcoesGeraisSerializer,
     )
