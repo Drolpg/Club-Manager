@@ -39,7 +39,7 @@ export default function PublicarComunicadoTela() {
         semHistorico="/feed"
       />
       <ScrollView testID="publicar-comunicado" contentContainerStyle={estilos.conteudo}>
-        <FormularioDoComunicado valores={valores} aoMudar={definirValores} erros={campos} />
+        <FormularioDoComunicado modo="publicar" valores={valores} aoMudar={definirValores} erros={campos} />
         {erro !== null && !temErroDeCampo && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
         <Botao
           rotulo={TEXTOS.publicar}

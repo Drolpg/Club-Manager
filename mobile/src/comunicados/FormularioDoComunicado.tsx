@@ -21,13 +21,17 @@ export interface ValoresDoComunicado {
 // Os campos de um comunicado, com o erro de cada um vindo da API (`tipo`, `titulo`, `texto` e
 // `documentos_ids`).
 export function FormularioDoComunicado({
+  modo,
   valores,
   aoMudar,
   erros,
+  jaLigados,
 }: {
+  modo: 'publicar' | 'editar'
   valores: ValoresDoComunicado
   aoMudar: (novos: ValoresDoComunicado) => void
   erros: Record<string, string[]>
+  jaLigados?: { id: string; titulo: string; situacao: string }[]
 }) {
   function alternarDocumento(id: string) {
     const marcados = valores.documentosIds
@@ -39,23 +43,25 @@ export function FormularioDoComunicado({
 
   return (
     <View style={estilos.formulario}>
-      <View style={estilos.grupo}>
-        <Texto variante="forte">{TEXTOS.campoTipoDeComunicado}</Texto>
-        {TIPOS_DE_COMUNICADO.map((tipo) => (
-          <ItemDeEscolha
-            key={tipo}
-            rotulo={TEXTOS.tiposDeComunicado[tipo] ?? tipo}
-            escolhido={valores.tipo === tipo}
-            aoEscolher={() => aoMudar({ ...valores, tipo })}
-            testID={`comunicado-tipo-${tipo}`}
-          />
-        ))}
-        {(erros.tipo ?? []).map((mensagem) => (
-          <Texto key={mensagem} variante="erro">
-            {mensagem}
-          </Texto>
-        ))}
-      </View>
+      {modo === 'publicar' && (
+        <View style={estilos.grupo}>
+          <Texto variante="forte">{TEXTOS.campoTipoDeComunicado}</Texto>
+          {TIPOS_DE_COMUNICADO.map((tipo) => (
+            <ItemDeEscolha
+              key={tipo}
+              rotulo={TEXTOS.tiposDeComunicado[tipo] ?? tipo}
+              escolhido={valores.tipo === tipo}
+              aoEscolher={() => aoMudar({ ...valores, tipo })}
+              testID={`comunicado-tipo-${tipo}`}
+            />
+          ))}
+          {(erros.tipo ?? []).map((mensagem) => (
+            <Texto key={mensagem} variante="erro">
+              {mensagem}
+            </Texto>
+          ))}
+        </View>
+      )}
       <Campo
         rotulo={TEXTOS.campoTituloDoComunicado}
         valor={valores.titulo}
@@ -77,6 +83,7 @@ export function FormularioDoComunicado({
         marcados={valores.documentosIds}
         aoAlternar={alternarDocumento}
         erros={erros.documentos_ids}
+        {...(jaLigados ? { jaLigados } : {})}
       />
     </View>
   )

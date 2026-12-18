@@ -10,7 +10,7 @@ interface Props {
   /** Texto curto ao lado do rótulo (por exemplo, "padrão do clube"). */
   observacao?: string
   escolhido: boolean
-  /** `radio` (padrão) é a escolha única e `checkbox` a múltipla; só muda o papel de acessibilidade. */
+  /** `radio` (padrão) é a escolha única e `checkbox` a múltipla: muda o papel e o formato do marcador. */
   papel?: 'radio' | 'checkbox'
   aoEscolher: () => void
   /** Bloqueia o toque (por exemplo, sem rede); só então o estado de acessibilidade diz "desabilitado". */

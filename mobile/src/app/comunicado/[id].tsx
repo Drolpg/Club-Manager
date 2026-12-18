@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
+import { useEffect, useState } from 'react'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
 import { AcoesDoComunicado } from '@/comunicados/AcoesDoComunicado'
@@ -15,10 +16,19 @@ import { Tela, Texto } from '@/ui'
 
 // O detalhe do comunicado sobre as abas (RF-167): tudo vem da API; as ações, só pelo `acoes` (RNF-16).
 export default function DetalheDoComunicadoTela() {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const { id, aviso: avisoDaRota } = useLocalSearchParams<{ id: string; aviso?: string }>()
   const cliente = useQueryClient()
   const detalhe = useDetalheDoComunicado(id)
+  const [aberta, definirAberta] = useState<string | null>(null)
+  const [aviso, definirAviso] = useState<string | null>(null)
   const comunicado = detalhe.data
+
+  // A edição volta ao detalhe com um parâmetro fixo, trocado aqui pelo texto do catálogo.
+  useEffect(() => {
+    if (avisoDaRota !== 'atualizado') return
+    definirAviso(TEXTOS.comunicadoAtualizado)
+    router.setParams({ aviso: undefined })
+  }, [avisoDaRota])
 
   return (
     <Tela>
@@ -49,7 +59,20 @@ export default function DetalheDoComunicadoTela() {
           <DocumentosDoComunicado documentos={comunicado.documentos} />
           <ReacoesDoComunicado comunicado={comunicado} />
           <QuemReagiu reacoes={comunicado.reacoes} />
-          <AcoesDoComunicado comunicado={comunicado} />
+          {aviso && (
+            <Texto variante="forte" testID="comunicado-aviso">
+              {aviso}
+            </Texto>
+          )}
+          <AcoesDoComunicado
+            comunicado={comunicado}
+            aberta={aberta}
+            aoAbrir={(acao) => {
+              definirAviso(null)
+              definirAberta(acao)
+            }}
+            aoConcluir={definirAviso}
+          />
           <ComentariosDoComunicado comunicado={comunicado} />
         </ScrollView>
       )}

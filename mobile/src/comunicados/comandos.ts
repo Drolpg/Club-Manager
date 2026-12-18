@@ -75,3 +75,91 @@ export function usePublicar() {
     onError: (erro) => aoRecusarAcessoAosDocumentos(cliente, erro),
   })
 }
+
+interface PedidoDeEdicao {
+  titulo: string
+  texto: string
+  documentosIds: string[]
+}
+
+/** Editar o comunicado (RF-135): a lista de documentos é a inteira, e a API confere a situação. */
+export function useEditarComunicado(comunicadoId: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: ({ titulo, texto, documentosIds }: PedidoDeEdicao) =>
+      resultado(
+        api.logada.POST('/api/v1/comunicacao/comunicados/{comunicado_id}/editar/', {
+          params: { path: { comunicado_id: comunicadoId } },
+          body: { titulo, texto, documentos_ids: documentosIds },
+        }),
+      ),
+    onSuccess: (atualizado: Comunicado) => aoAtualizarComunicado(cliente, atualizado),
+    onError: (erro) => aoFalharNoComunicado(cliente, comunicadoId, erro),
+  })
+}
+
+/** Fixar (RF-134): o detalhe devolvido entra no cache e o feed é consultado de novo. */
+export function useFixar(comunicadoId: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      resultado(
+        api.logada.POST('/api/v1/comunicacao/comunicados/{comunicado_id}/fixar/', {
+          params: { path: { comunicado_id: comunicadoId } },
+        }),
+      ),
+    onSuccess: (atualizado: Comunicado) => aoAtualizarComunicado(cliente, atualizado),
+    onError: (erro) => aoFalharNoComunicado(cliente, comunicadoId, erro),
+  })
+}
+
+/** Desafixar (RF-134). */
+export function useDesafixar(comunicadoId: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      resultado(
+        api.logada.POST('/api/v1/comunicacao/comunicados/{comunicado_id}/desafixar/', {
+          params: { path: { comunicado_id: comunicadoId } },
+        }),
+      ),
+    onSuccess: (atualizado: Comunicado) => aoAtualizarComunicado(cliente, atualizado),
+    onError: (erro) => aoFalharNoComunicado(cliente, comunicadoId, erro),
+  })
+}
+
+/** Despublicar com motivo (RF-137, RN-014): sai do feed, a fixação cai e nada é apagado. */
+export function useDespublicar(comunicadoId: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: (motivo: string) =>
+      resultado(
+        api.logada.POST('/api/v1/comunicacao/comunicados/{comunicado_id}/despublicar/', {
+          params: { path: { comunicado_id: comunicadoId } },
+          body: { motivo },
+        }),
+      ),
+    onSuccess: (atualizado: Comunicado) => aoAtualizarComunicado(cliente, atualizado),
+    onError: (erro) => aoFalharNoComunicado(cliente, comunicadoId, erro),
+  })
+}
+
+/** Republicar (RF-137): o comunicado despublicado volta ao feed. */
+export function useRepublicar(comunicadoId: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      resultado(
+        api.logada.POST('/api/v1/comunicacao/comunicados/{comunicado_id}/republicar/', {
+          params: { path: { comunicado_id: comunicadoId } },
+        }),
+      ),
+    onSuccess: (atualizado: Comunicado) => aoAtualizarComunicado(cliente, atualizado),
+    onError: (erro) => aoFalharNoComunicado(cliente, comunicadoId, erro),
+  })
+}
