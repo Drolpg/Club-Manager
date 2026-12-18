@@ -19,6 +19,7 @@ export function OrcamentoDoEvento({
   const [categoria, definirCategoria] = useState('')
   const [setor, definirSetor] = useState('')
   const [itens, definirItens] = useState<ItemEditavel[]>([{ chave: 1, descricao: '', valor: '' }])
+  const [aprovador, definirAprovador] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
   const campos = errosPorCampo(erro)
 
@@ -42,6 +43,7 @@ export function OrcamentoDoEvento({
         categoria_id: categoria,
         setor_id: setor,
         itens: itens.map((item) => ({ descricao: item.descricao, valor: item.valor })),
+        ...(referencias?.precisa_indicar_aprovador ? { aprovador_indicado_id: aprovador } : {}),
       })
       aoConcluir(novo)
     } catch (e) {
@@ -69,6 +71,16 @@ export function OrcamentoDoEvento({
         ))}
       </Selecao>
       <ListaDeItensEditavel itens={itens} aoMudar={definirItens} erros={campos.itens} />
+      {referencias?.precisa_indicar_aprovador && (
+        <Selecao rotulo="Aprovador indicado" value={aprovador} aoMudar={definirAprovador} required>
+          <option value="">Escolha quem vai decidir</option>
+          {referencias.aprovadores_elegiveis.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.nome}
+            </option>
+          ))}
+        </Selecao>
+      )}
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       <button type="submit">Abrir orçamento</button>
     </form>

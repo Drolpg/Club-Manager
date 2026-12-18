@@ -147,7 +147,7 @@ export function FormularioDeEvento() {
           {!editando && referencias?.precisa_indicar_aprovador && (
             <Selecao rotulo="Aprovador indicado" value={aprovadorIndicado} aoMudar={definirAprovadorIndicado}>
               <option value="">Escolha quem vai decidir</option>
-              {referencias.aprovadores_eventos.map((pessoa) => (
+              {referencias.aprovadores_elegiveis.map((pessoa) => (
                 <option key={pessoa.id} value={pessoa.id}>
                   {pessoa.nome}
                 </option>

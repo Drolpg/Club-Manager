@@ -27,7 +27,9 @@ export interface Item {
 export interface Referencias {
   categorias: Item[]
   aprovadores_eventos: Pessoa[]
+  /** A API decide se quem propõe precisa indicar o aprovador e quem pode ser indicado. */
   precisa_indicar_aprovador: boolean
+  aprovadores_elegiveis: Pessoa[]
 }
 
 export interface EventoNoCalendario {
