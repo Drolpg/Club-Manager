@@ -74,10 +74,11 @@ function Navegacao() {
         <Stack.Screen name="evento/[id]" />
         <Stack.Screen name="evento/novo" />
         <Stack.Screen name="evento/[id]/editar" />
-        {/* Documentos e atas (RF-167): a área sobre as abas. */}
+        {/* Documentos e atas (RF-167): a área, o detalhe e os formulários sobre as abas. */}
         <Stack.Screen name="documentos" />
         <Stack.Screen name="documento/[id]" />
         <Stack.Screen name="documento/novo" />
+        <Stack.Screen name="documento/ata" />
         {/* Recorrências não têm detalhe na API: criar, editar e histórico ficam sobre as abas. */}
         <Stack.Screen name="recorrencia/nova" />
         <Stack.Screen name="recorrencia/[id]/editar" />

@@ -46,3 +46,38 @@ export function useEnviarDocumento() {
     onError: (erro) => aoRecusarAcessoAosDocumentos(cliente, erro),
   })
 }
+
+interface PedidoDeAta {
+  titulo: string
+  descricao: string
+  dataDaReuniao: string | undefined
+  arquivo: ComprovanteEscolhido | null
+}
+
+/** Registrar uma ata (RF-099): o detalhe criado entra no cache, e a lista é consultada de novo. */
+export function useRegistrarAta() {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: ({ titulo, descricao, dataDaReuniao, arquivo }: PedidoDeAta) =>
+      resultado(
+        api.logada.POST('/api/v1/comunicacao/documentos/atas/', {
+          body: { titulo, descricao } as components['schemas']['AtaEntradaRequest'],
+          bodySerializer: () =>
+            multipartDeDocumento(
+              {
+                titulo,
+                descricao,
+                ...(dataDaReuniao ? { data_da_reuniao: dataDaReuniao } : {}),
+              },
+              arquivo,
+            ),
+        }),
+      ),
+    onSuccess: (criada: DetalheDoDocumento) => {
+      cliente.setQueryData(chaveDoDetalheDoDocumento(criada.id), criada)
+      void cliente.invalidateQueries({ queryKey: CHAVE_DA_LISTA })
+    },
+    onError: (erro) => aoRecusarAcessoAosDocumentos(cliente, erro),
+  })
+}
