@@ -55,7 +55,7 @@ export function ItemDeEscolha({
           />
         )}
       </View>
-      <Texto>{rotulo}</Texto>
+      <Texto style={estilos.rotulo}>{rotulo}</Texto>
       {observacao && <Texto variante="suave">{observacao}</Texto>}
     </Pressable>
   )
@@ -72,6 +72,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
   },
   ponto: { width: 10, height: 10, borderRadius: 5 },
+  rotulo: { flexShrink: 1 },
   marcadorQuadrado: { borderRadius: 4 },
   pontoQuadrado: { borderRadius: 2 },
 })
