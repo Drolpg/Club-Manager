@@ -40,7 +40,7 @@ do M12: o M12 vem depois do A10 e antes do A11.
 | A4 Acesso pelo app | Convite, cadastro, verificação, recuperação, telefone | RF-155, RF-156 | Concluído | 2026-12-08 | — |
 | A5 Aprovações e cobranças | Solicitações e decisões; cobranças, pagamentos, recorrências, suspensões e entradas | RF-163, RF-164, RF-170 | Concluído | 2026-12-10 | — |
 | A6 Saídas e lançamentos | Saídas, prestação de contas, lançamentos e formulário do gasto | RF-163, RF-165, RF-168, RF-170 | Concluído | 2026-12-11 | — |
-| A7 Eventos e comunicação | Eventos, calendário, feed, documentos e atas | RF-166, RF-167, RF-170 | Pendente | | — |
+| A7 Eventos e comunicação | Eventos, calendário, feed, documentos e atas | RF-160, RF-166, RF-167, RF-170 | Concluído | 2026-12-18 | — |
 | A8 Dashboards, perfil e relatórios | Dashboards, perfil e relatórios | RF-167, RF-168 | Pendente | | — |
 | A9 Painel do admin | Usuários, convites, permissões, motivos, categorias, chaves Pix e marca | RF-169 | Pendente | | — |
 | A10 Qualidade e segurança do app | Ponta a ponta no emulador, revisão de segurança e LGPD da fase | RNF-17, RNF-19 | Pendente | | — |
@@ -321,6 +321,8 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
     documentos vinculados, reações e quem reagiu, comentários (comentar, editar, ocultar e reexibir), publicar
     e editar com documentos da aba, fixar, desafixar, despublicar, republicar, despublicados, comunicado e
     comentário abertos pela notificação e títulos de "Comunicados que indexam" abrindo o comunicado
+  - [x] Revisão de segurança
+  - [x] Auditoria de coerência
 - [ ] A8: dashboards, perfil e relatórios
 - [ ] A9: painel do admin e marca
 
@@ -334,6 +336,8 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   das entradas, das recorrências e das suspensões (débito D-38)
 - [ ] Conferir no emulador ou no aparelho o que o aplicativo ainda não conferiu das saídas, da prestação de
   contas, dos lançamentos e do formulário do gasto (débito D-44)
+- [ ] Conferir no emulador ou no aparelho o que o aplicativo ainda não conferiu dos eventos, dos documentos e
+  das atas e do feed (débito D-49)
 - [ ] Barra de abas inferior sem truncar os rótulos com a fonte do sistema em 200%
 - [ ] Rever o risco de o comprovante, o recibo ou a cotação copiados pelo visualizador do sistema (aceito em
   2026-12-09)
