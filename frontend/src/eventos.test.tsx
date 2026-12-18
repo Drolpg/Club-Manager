@@ -190,6 +190,7 @@ describe('proposta', () => {
         categorias: [{ id: 'cat-1', nome: 'Jogo' }],
         aprovadores_eventos: [CAIO],
         precisa_indicar_aprovador: true,
+        aprovadores_elegiveis: [CAIO],
       },
       'POST /eventos/': [201, detalhe({ situacao: 'EM_APROVACAO' })],
       'GET /eventos/ev-1/': detalhe({ situacao: 'EM_APROVACAO' }),
@@ -228,6 +229,7 @@ describe('proposta', () => {
         categorias: [{ id: 'cat-1', nome: 'Jogo' }],
         aprovadores_eventos: [],
         precisa_indicar_aprovador: false,
+        aprovadores_elegiveis: [],
       },
       'POST /eventos/': erro(400, 'VALIDATION_ERROR', 'inválido', { titulo: ['Este campo é obrigatório.'] }),
     })
@@ -351,6 +353,7 @@ describe('detalhe', () => {
         categorias: [{ id: 'cat-1', nome: 'Jogo' }],
         aprovadores_eventos: [],
         precisa_indicar_aprovador: false,
+        aprovadores_elegiveis: [],
       },
       'POST /eventos/ev-1/editar/': detalhe({ situacao: 'EM_APROVACAO' }),
       ...DO_DETALHE,
