@@ -82,11 +82,21 @@ def test_quem_nao_le_a_gestao_recebe_lista_vazia_e_o_anonimo_401() -> None:
 @pytest.mark.parametrize(
     ("papel", "esperado"),
     [
-        ("gerente", ["ver_documentos"]),
-        ("leitor", ["ver_documentos"]),
-        ("envia", ["ver_documentos", "enviar_documento"]),
-        ("atas", ["ver_documentos", "registrar_ata"]),
-        ("admin", ["ver_documentos", "enviar_documento", "registrar_ata"]),
+        ("gerente", ["ver_documentos", "ver_feed", "ver_despublicados"]),
+        ("leitor", ["ver_documentos", "ver_feed"]),
+        ("envia", ["ver_documentos", "enviar_documento", "ver_feed"]),
+        ("atas", ["ver_documentos", "registrar_ata", "ver_feed"]),
+        (
+            "admin",
+            [
+                "ver_documentos",
+                "enviar_documento",
+                "registrar_ata",
+                "ver_feed",
+                "publicar_comunicado",
+                "ver_despublicados",
+            ],
+        ),
     ],
 )
 def test_so_quem_gerencia_ve_so_os_documentos_e_o_admin_tem_os_tres(papel: str, esperado: list[str]) -> None:

@@ -26,6 +26,9 @@ PERMISSION_DENIED = "PERMISSION_DENIED"
 ACAO_VER_DOCUMENTOS = "ver_documentos"
 ACAO_ENVIAR_DOCUMENTO = "enviar_documento"
 ACAO_REGISTRAR_ATA = "registrar_ata"
+ACAO_VER_FEED = "ver_feed"
+ACAO_PUBLICAR_COMUNICADO = "publicar_comunicado"
+ACAO_VER_DESPUBLICADOS = "ver_despublicados"
 
 
 class Comando(StrEnum):
@@ -211,6 +214,12 @@ def acoes_gerais_comunicacao(fatos: Fatos) -> tuple[str, ...]:
         acoes.append(ACAO_ENVIAR_DOCUMENTO)
     if avaliar(C.REGISTRAR_ATA, fatos).pode:
         acoes.append(ACAO_REGISTRAR_ATA)
+    if fatos.le_gestao:
+        acoes.append(ACAO_VER_FEED)
+    if avaliar(C.PUBLICAR, fatos).pode:
+        acoes.append(ACAO_PUBLICAR_COMUNICADO)
+    if fatos.le_gestao and (fatos.pode_publicar or fatos.pode_gerenciar):
+        acoes.append(ACAO_VER_DESPUBLICADOS)
     return tuple(acoes)
 
 

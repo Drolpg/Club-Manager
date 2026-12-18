@@ -1046,7 +1046,7 @@ export interface paths {
         };
         /**
          * Ações gerais na comunicação
-         * @description O que quem pergunta pode ver ou iniciar na comunicação agora: `ver_documentos`, `enviar_documento` e `registrar_ata`. Quem não lê a gestão recebe a lista vazia, e não 403. Cada comando continua conferido na própria rota.
+         * @description O que quem pergunta pode ver ou iniciar na comunicação agora: `ver_documentos`, `enviar_documento`, `registrar_ata`, `ver_feed`, `publicar_comunicado` e `ver_despublicados`. Quem não lê a gestão recebe a lista vazia, e não 403. Cada comando continua conferido na própria rota.
          */
         get: operations["comunicacao_acoes_gerais"];
         put?: never;
