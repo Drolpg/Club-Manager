@@ -2,15 +2,17 @@
 // gerais da comunicação pela mesma rotina da área de documentos (ADR-026).
 import {
   useInfiniteQuery,
+  useQuery,
   useQueryClient,
   type InfiniteData,
   type QueryClient,
 } from '@tanstack/react-query'
 
 import { resultado } from '@/api/cliente'
+import { ErroDaApi } from '@/api/erros'
 import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
-import { daAreaDeDocumentos } from '@/documentos/consultas'
+import { aoRecusarAcessoAosDocumentos, daAreaDeDocumentos } from '@/documentos/consultas'
 
 export type Comunicado = components['schemas']['Comunicado']
 export type PaginaDoFeed = components['schemas']['PaginaDoFeed']
@@ -59,6 +61,33 @@ export function useFeed() {
     getNextPageParam: (ultima) => (ultima.tem_mais ? (ultima.itens.at(-1)?.id ?? null) : null),
     ...SEM_ATUALIZACAO_AUTOMATICA,
   })
+}
+
+/** O detalhe do comunicado, com as reações, os documentos vinculados e o campo `acoes` (RF-167). */
+export function useDetalheDoComunicado(id: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useQuery({
+    queryKey: chaveDoDetalheDoComunicado(id),
+    queryFn: () =>
+      daAreaDeDocumentos(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/comunicacao/comunicados/{comunicado_id}/', {
+            params: { path: { comunicado_id: id } },
+          }),
+        ),
+      ),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
+/** Num 403 reconsulta as ações gerais; num 422 a situação mudou, e o comunicado é consultado de novo. */
+export function aoFalharNoComunicado(cliente: QueryClient, comunicadoId: string, erro: unknown): void {
+  aoRecusarAcessoAosDocumentos(cliente, erro)
+  if (erro instanceof ErroDaApi && erro.status === 422) {
+    void cliente.invalidateQueries({ queryKey: chaveDoDetalheDoComunicado(comunicadoId) })
+  }
 }
 
 function substituirNaLista(itens: Comunicado[], atualizado: Comunicado): Comunicado[] {

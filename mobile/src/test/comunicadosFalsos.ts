@@ -35,6 +35,9 @@ export const EDITAR_COMENTARIO = `POST /api/v1/comunicacao/comentarios/${ID_DO_C
 export const OCULTAR_COMENTARIO = `POST /api/v1/comunicacao/comentarios/${ID_DO_COMENTARIO}/ocultar/`
 export const REEXIBIR_COMENTARIO = `POST /api/v1/comunicacao/comentarios/${ID_DO_COMENTARIO}/reexibir/`
 
+export const PESSOA_BIA = { id: '0b9e4f2a-0000-4000-8000-0000000000f4', nome: 'Bia Diretora' }
+export const PESSOA_DIOGO = { id: '0b9e4f2a-0000-4000-8000-0000000000f5', nome: 'Diogo Tesoureiro' }
+
 export const CONTAGEM_VAZIA = { CIENTE: 0, DE_ACORDO: 0, DUVIDA: 0, COMEMORACAO: 0 }
 
 export function comunicadoDaLista(parcial: Partial<Comunicado> = {}): Comunicado {
@@ -118,4 +121,29 @@ export function apiDoFeed(acoes: string[] = ['ver_feed'], extras: Record<string,
     [DESPUBLICADOS]: () => json(200, { itens: [], tem_mais: false }),
     ...extras,
   })
+}
+
+/** A resposta de `reacao/`: as contagens, a reação de quem pediu e quem reagiu (a API é quem decide). */
+export function respostaDeReacao(
+  contagem: Partial<Record<string, number>> = {},
+  minha: string | null = null,
+  quem: Record<string, { id: string; nome: string }[]> = {},
+): Responder {
+  return () =>
+    json(200, {
+      contagem: { ...CONTAGEM_VAZIA, ...contagem },
+      minha,
+      quem: { CIENTE: [], DE_ACORDO: [], DUVIDA: [], COMEMORACAO: [], ...quem },
+    })
+}
+
+/** Um documento vinculado a um comunicado, como a API o devolve na lista e no detalhe. */
+export function documentoDoComunicado(parcial: Partial<Comunicado['documentos'][number]> = {}) {
+  return {
+    id: '0b9e4f2a-0000-4000-8000-0000000000d1',
+    titulo: 'Estatuto do clube',
+    tipo: 'DOCUMENTO',
+    situacao: 'VIGENTE',
+    ...parcial,
+  }
 }

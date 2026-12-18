@@ -871,6 +871,7 @@ export const TEXTOS = {
   contagensDeReacao: (partes: readonly string[]) => partes.join(' · '),
   comentarios: (quantidade: number) =>
     quantidade === 1 ? '1 comentário' : `${quantidade} comentários`,
+  alguem: 'alguém',
   despublicadoPor: (nome: string, motivo: string) => `Despublicado por ${nome}: ${motivo}`,
   documentosDoComunicado: 'Documentos',
   quemReagiu: 'Quem reagiu',
