@@ -22,6 +22,11 @@ PERM_REGISTRAR_ATAS = "comunicacao.registrar_atas"
 
 PERMISSION_DENIED = "PERMISSION_DENIED"
 
+# O que quem pergunta vê ou inicia na comunicação como um todo (ADR-026).
+ACAO_VER_DOCUMENTOS = "ver_documentos"
+ACAO_ENVIAR_DOCUMENTO = "enviar_documento"
+ACAO_REGISTRAR_ATA = "registrar_ata"
+
 
 class Comando(StrEnum):
     PUBLICAR = "publicar"
@@ -195,6 +200,18 @@ def avaliar(comando: Comando, fatos: Fatos) -> Avaliacao:
         return _nao(PERMISSION_DENIED)
     erro = _situacao_do_comunicado(comando, fatos) or _outra_situacao(comando, fatos)
     return _nao(erro) if erro else _PODE
+
+
+def acoes_gerais_comunicacao(fatos: Fatos) -> tuple[str, ...]:
+    """O que o ator vê ou inicia na comunicação agora (ADR-026), pelas mesmas conferências das rotas."""
+    acoes: list[str] = []
+    if fatos.le_gestao:
+        acoes.append(ACAO_VER_DOCUMENTOS)
+    if avaliar(C.ENVIAR_DOCUMENTO, fatos).pode:
+        acoes.append(ACAO_ENVIAR_DOCUMENTO)
+    if avaliar(C.REGISTRAR_ATA, fatos).pode:
+        acoes.append(ACAO_REGISTRAR_ATA)
+    return tuple(acoes)
 
 
 def pode_ver_comunicado(situacao: SituacaoDoComunicado, fatos: Fatos) -> bool:

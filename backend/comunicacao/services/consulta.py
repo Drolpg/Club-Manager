@@ -17,6 +17,7 @@ from comunicacao.domain.autorizacao import (
     acoes_do_comentario,
     acoes_do_comunicado,
     acoes_do_documento,
+    acoes_gerais_comunicacao,
     pode_ver_comentario,
     pode_ver_comunicado,
 )
@@ -421,6 +422,11 @@ _ROTULOS_DE_REACAO = {
     "DUVIDA": "Dúvida",
     "COMEMORACAO": "Comemoração",
 }
+
+
+def acoes_gerais(ator_id: uuid.UUID) -> list[str]:
+    """O que o ator vê ou inicia na comunicação agora (ADR-026). Quem não lê a gestão recebe a lista vazia."""
+    return list(acoes_gerais_comunicacao(quem(ator_id).fatos()))
 
 
 def referencias(ator_id: uuid.UUID) -> dict[str, Any]:

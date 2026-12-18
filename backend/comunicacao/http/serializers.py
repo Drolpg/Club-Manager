@@ -124,6 +124,11 @@ class CategoriaDaReferenciaSerializer(serializers.Serializer[Any]):
     nome = serializers.CharField()
 
 
+@extend_schema_serializer(component_name="ComunicacaoAcoesGerais")
+class AcoesGeraisSerializer(serializers.Serializer[Any]):
+    acoes = serializers.ListField(child=serializers.CharField())
+
+
 @extend_schema_serializer(component_name="ComunicacaoReferencias")
 class ReferenciasSerializer(serializers.Serializer[Any]):
     categorias = CategoriaDaReferenciaSerializer(many=True)
