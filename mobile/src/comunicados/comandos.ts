@@ -3,15 +3,19 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { resultado } from '@/api/cliente'
+import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
 
 import { aoRecusarAcessoAosDocumentos } from '@/documentos/consultas'
 
 import {
+  aoAtualizarComentario,
   aoAtualizarComunicado,
+  aoFalharNoComentario,
   aoFalharNoComunicado,
   aoMudarComentarios,
   aoReagir,
+  type ComentarioDoComunicado,
   type Comunicado,
   type ReacoesDoComunicado,
 } from './consultas'
@@ -161,5 +165,59 @@ export function useRepublicar(comunicadoId: string) {
       ),
     onSuccess: (atualizado: Comunicado) => aoAtualizarComunicado(cliente, atualizado),
     onError: (erro) => aoFalharNoComunicado(cliente, comunicadoId, erro),
+  })
+}
+
+/** Editar o próprio comentário (RF-136): a resposta substitui o comentário na lista. */
+export function useEditarComentario(comunicadoId: string, comentarioId: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: (texto: string) =>
+      resultado(
+        api.logada.POST('/api/v1/comunicacao/comentarios/{comentario_id}/editar/', {
+          params: { path: { comentario_id: comentarioId } },
+          body: { texto },
+        }),
+      ),
+    onSuccess: (comentario: ComentarioDoComunicado) =>
+      aoAtualizarComentario(cliente, comunicadoId, comentario),
+    onError: (erro) => aoFalharNoComentario(cliente, comunicadoId, erro),
+  })
+}
+
+/** Ocultar (RF-137): sem motivo pelo próprio autor, com motivo pela gerência; a API exige o que falta. */
+export function useOcultarComentario(comunicadoId: string, comentarioId: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: (motivo: string | null) =>
+      resultado(
+        api.logada.POST('/api/v1/comunicacao/comentarios/{comentario_id}/ocultar/', {
+          params: { path: { comentario_id: comentarioId } },
+          // `motivo` é opcional na API; o tipo gerado o marca como obrigatório por causa do valor padrão.
+          body: (motivo === null ? {} : { motivo }) as components['schemas']['MotivoOpcionalRequest'],
+        }),
+      ),
+    onSuccess: (comentario: ComentarioDoComunicado) =>
+      aoAtualizarComentario(cliente, comunicadoId, comentario),
+    onError: (erro) => aoFalharNoComentario(cliente, comunicadoId, erro),
+  })
+}
+
+/** Reexibir (RF-137): o comentário volta a ficar visível. */
+export function useReexibirComentario(comunicadoId: string, comentarioId: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      resultado(
+        api.logada.POST('/api/v1/comunicacao/comentarios/{comentario_id}/reexibir/', {
+          params: { path: { comentario_id: comentarioId } },
+        }),
+      ),
+    onSuccess: (comentario: ComentarioDoComunicado) =>
+      aoAtualizarComentario(cliente, comunicadoId, comentario),
+    onError: (erro) => aoFalharNoComentario(cliente, comunicadoId, erro),
   })
 }

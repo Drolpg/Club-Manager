@@ -39,7 +39,7 @@ export function ComentariosDoComunicado({ comunicado }: { comunicado: Comunicado
       {lista.isError && !lista.data && <Texto variante="erro">{mensagemDoErro(lista.error)}</Texto>}
       {lista.data && comentarios.length === 0 && <Texto>{TEXTOS.nenhumComentario}</Texto>}
       {comentarios.map((comentario) => (
-        <ItemDoComentario key={comentario.id} comentario={comentario} />
+        <ItemDoComentario key={comentario.id} comunicadoId={comunicado.id} comentario={comentario} />
       ))}
       {lista.isFetchNextPageError && <Texto variante="erro">{mensagemDoErro(lista.error)}</Texto>}
       {lista.hasNextPage && (

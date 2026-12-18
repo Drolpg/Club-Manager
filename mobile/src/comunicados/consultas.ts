@@ -82,6 +82,27 @@ export function useDetalheDoComunicado(id: string) {
   })
 }
 
+/** Os despublicados que o usuário pode ver, do mais novo ao mais antigo, com o cursor `antes` (RF-137). */
+export function useDespublicados() {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useInfiniteQuery({
+    queryKey: CHAVE_DOS_DESPUBLICADOS,
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      daAreaDeDocumentos(
+        cliente,
+        resultado(
+          api.logada.GET('/api/v1/comunicacao/comunicados/despublicados/', {
+            params: { query: { limite: POR_PAGINA, ...(pageParam ? { antes: pageParam } : {}) } },
+          }),
+        ),
+      ),
+    getNextPageParam: (ultima) => (ultima.tem_mais ? (ultima.itens.at(-1)?.id ?? null) : null),
+    ...SEM_ATUALIZACAO_AUTOMATICA,
+  })
+}
+
 /** Num 403 reconsulta as ações gerais; num 422 a situação mudou, e o comunicado é consultado de novo. */
 export function aoFalharNoComunicado(cliente: QueryClient, comunicadoId: string, erro: unknown): void {
   aoRecusarAcessoAosDocumentos(cliente, erro)
@@ -112,6 +133,14 @@ export function useComentarios(comunicadoId: string) {
     getNextPageParam: (ultima) => (ultima.tem_mais ? (ultima.itens.at(-1)?.id ?? null) : null),
     ...SEM_ATUALIZACAO_AUTOMATICA,
   })
+}
+
+/** Num 403 reconsulta as ações gerais; num 422 a situação do comentário mudou, e a lista é consultada. */
+export function aoFalharNoComentario(cliente: QueryClient, comunicadoId: string, erro: unknown): void {
+  aoRecusarAcessoAosDocumentos(cliente, erro)
+  if (erro instanceof ErroDaApi && erro.status === 422) {
+    void cliente.invalidateQueries({ queryKey: chaveDosComentariosDoComunicado(comunicadoId) })
+  }
 }
 
 function substituirNaLista(itens: Comunicado[], atualizado: Comunicado): Comunicado[] {
