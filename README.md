@@ -93,6 +93,14 @@ Na mesma seção, quem lê a gestão vê "Documentos" (`GET comunicacao/acoes/`)
 com filtros de categoria, tipo, título e arquivados, o detalhe com as versões e os comunicados que indexam, e
 a abertura de qualquer versão no visualizador do sistema, sem guardar o arquivo no aparelho; quem pode envia
 documento, registra ata, envia nova versão com motivo, arquiva e desarquiva, com foto, galeria ou arquivo.
+
+Também na seção "Clube", "Feed" (`GET comunicacao/acoes/`): os comunicados e pautas com os fixados primeiro
+e a paginação, o detalhe com os documentos vinculados (que abrem o documento), as quatro reações com quem
+reagiu, os comentários, e a abertura pela notificação de comunicado novo ou de comentário novo. Quem pode
+publica e edita com documentos da aba, fixa, desafixa, despublica com motivo, republica, vê os despublicados
+e edita, oculta e reexibe comentários. Todo texto de comunicado e de comentário aparece só como texto, e nada
+é guardado no aparelho.
+
 A permissão de câmera é pedida só ao tocar em "Tirar
 foto" (microfone desligado e armazenamento externo bloqueado), e as cópias temporárias ficam só no cache
 privado do app até o envio ou encerramento.

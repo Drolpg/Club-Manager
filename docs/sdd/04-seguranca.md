@@ -688,6 +688,26 @@ Android.
 | Arquivo copiado pelo visualizador do sistema | Mesmo `abrirAnexo` dos comprovantes e das cotações; risco já aceito pelo dono em 2026-12-09 | Risco aceito pelo dono; revisão no A10 | Seção 1, ações |
 | Nome da foto da câmera aparece como nome do arquivo da versão | O nome opaco é gerado pelo aparelho, como nas cobranças e nas saídas; não carrega dado pessoal | Débito já registrado (família do D-42); correção no A10 | `planejamento` (débitos) |
 
+### A7: feed e comunicados no app
+
+Elementos novos: na API, os códigos `ver_feed`, `publicar_comunicado` e `ver_despublicados` em
+`GET comunicacao/acoes/` (pelas mesmas conferências das rotas, sem auditoria, ADR-026); no app, a entrada
+"Feed" na seção "Clube", o feed com os fixados e a paginação, o detalhe do comunicado com os documentos
+vinculados, as reações e quem reagiu, os comentários, publicar e editar com documentos da aba, fixar,
+desafixar, despublicar, republicar, os despublicados, o destino `comunicado` das notificações e os títulos de
+"Comunicados que indexam" abrindo o comunicado. Nenhuma dependência nova, nenhum arquivo no aparelho e
+nenhuma mudança no manifesto do Android.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Entrada e botões do feed decididos no app | `ver_feed`, `publicar_comunicado` e `ver_despublicados` vêm das mesmas conferências de `GET comunicados/` e `POST comunicados/`, sem auditoria, com paridade conferida; os botões de cada comunicado e de cada comentário vêm só do `acoes` dele; um `403` reconsulta as ações gerais e fecha a área sem acesso (ADR-026, RNF-16) | Implementada (A7) | `comunicacao/tests/test_acoes_gerais_do_feed.py`, `src/telas/areaDoFeed.test.tsx`, `src/telas/detalheDoComunicado.test.tsx` |
+| Comparação do autor do comentário virar decisão de acesso | O app compara o autor com o usuário da sessão só para escolher a forma do botão "Ocultar" (na hora, sem motivo, ou com o campo do motivo), e só quando `acoes` já traz `ocultar_comentario`; o botão nunca nasce nem some por essa comparação, e a API decide de novo (RF-137, RNF-16) | Implementada (A7) | `src/telas/moderacaoDeComentarios.test.tsx` |
+| Texto de comunicado ou de comentário interpretado como marcação | Título, texto, comentário, motivo e nomes aparecem só como texto, com as quebras de linha; o app não tem HTML nem formatação (RNF-07) | Implementada (A7) | `src/telas/segurancaDoFeed.test.tsx` |
+| Nomes de quem reagiu e comentou a quem não deveria | A API só serve a quem lê a gestão (`403` aos demais) e só manda `quem` no detalhe; o app mostra o que ela devolve (RNF-12) | Implementada (A7) | `src/telas/reacoesDoComunicado.test.tsx` |
+| Comunicado ou comentário no log ou em cache de disco | Todo pedido da comunicação leva `Cache-Control: no-store` e o token; feed, detalhe e comentários só em memória; nenhum `console` chamado com título, texto, comentário ou nome; nenhum arquivo gravado (ADR-025) | Implementada (A7) | `src/telas/segurancaDoFeed.test.tsx` |
+| Reação decidida no app | O toque envia só o tipo; reagir, trocar ou retirar é decisão da API, e a tela mostra o que ela devolve | Implementada (A7) | `src/telas/reacoesDoComunicado.test.tsx` |
+| Despublicar ou ocultar apagar o conteúdo | Nada é apagado: despublicar exige motivo e ocultar mantém o comentário, e a gerência reexibe e republica; o app não tem ação de apagar (RN-014) | Implementada (A7) | `src/telas/acoesDoComunicado.test.tsx`, `src/telas/moderacaoDeComentarios.test.tsx` |
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |
@@ -722,7 +742,7 @@ Android.
 | Entradas sem devedor, recorrências e suspensões | Controle financeiro do clube; no app, a lista de pessoas para suspensão expõe só `id` e `nome` a quem pode suspender, o filtro "Pessoa" usa só os nomes da lista já carregada e os rótulos próprios do app não usam "diretor"; o comprovante de entrada fica só no cache privado temporário | M6, M7, A5 |
 | Saídas, prestações de contas, devoluções, estornos e lançamentos | Controle financeiro do clube; no app, só para quem já lê a gestão no site: nomes de solicitante, de quem registrou e das contrapartes, motivos e justificativas aparecem como a API devolve, sem dado de contato; a lista de aprovadores elegíveis do pedido de gasto expõe só `id` e `nome`, sem o próprio usuário; os comprovantes e a cotação ficam só no cache privado temporário | M7, M10, A6 |
 | Eventos, presenças e orçamento do evento | Organização dos eventos do clube; no app, só para quem já lê a gestão no site: nomes do proponente, de quem decidiu e das presenças como a API devolve, sem dado de contato; a lista de aprovadores elegíveis do evento expõe só `id` e `nome`, sem o próprio usuário; a cotação do orçamento fica só no cache privado temporário | M8, A7 |
-| Comunicados, reações, comentários e documentos (texto livre e arquivos) | Comunicação entre os diretores e acervo do clube; tudo visível a todos os diretores com cargo, com aviso de dado pessoal na tela de envio de documento e de ata; nada é apagado; no app, o arquivo aberto fica só no cache privado temporário e o escolhido para enviar é apagado depois do envio | M9; app no A7 |
+| Comunicados, reações, comentários e documentos (texto livre e arquivos) | Comunicação entre os diretores e acervo do clube; tudo visível a todos os diretores com cargo, com aviso de dado pessoal na tela de envio de documento e de ata; nada é apagado; no app, o arquivo aberto fica só no cache privado temporário e o escolhido para enviar é apagado depois do envio; o texto e os nomes de comunicados e comentários ficam só em memória | M9; app no A7 |
 | Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; entra na anonimização a pedido do M12 | A1 |
 | Token de push, plataforma, datas e motivo da desativação do aparelho de push; situação e motivo de cada envio de push; a preferência de push | Entregar o aviso no celular certo e provar que ele foi tentado. O token fica só enquanto o aparelho está ativo e é apagado ao desativar; ninguém o vê na tela. O Google recebe o token e um texto fixo, sem dado pessoal | A3 |
 
@@ -2661,3 +2681,79 @@ adb shell run-as app.clubmanager ls -la cache/envios cache/anexos
 | Verificação e auditoria de pacotes | `uv run poe verify` em `backend/` (3014 testes, cobertura 95,15%); `npm run verify` em `frontend/` (385 testes, sem mudança) e em `mobile/` (1379 testes, cobertura 95,57%); `EXPO_OFFLINE=1 npx expo install --check` e `npm audit --audit-level=high` (saída 0) em `mobile/` |
 | Testes de segurança e acessibilidade | `comunicacao/tests/test_acoes_gerais.py`; `src/telas/segurancaDosDocumentos.test.tsx`, `src/telas/documentosSemConexao.test.tsx`, `src/telas/acessibilidadeDosDocumentos.test.tsx`, `src/telas/enviarDocumento.test.tsx`, `src/telas/codigo.test.js` |
 | Catálogo | `src/documentos/textosDocumentos.test.ts` |
+
+## 27. Relatório de vulnerabilidades — A7 (feed e comunicados no app)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Feature `mobile/feed-e-comunicados`: `GET comunicacao/acoes/` com `ver_feed`, `publicar_comunicado` e `ver_despublicados`; no app, a entrada "Feed" na seção "Clube", o feed com fixados, o detalhe com documentos vinculados, reações, quem reagiu e comentários, publicar e editar, fixar, desafixar, despublicar, republicar, os despublicados, a moderação de comentários, o destino `comunicado` das notificações e os títulos de "Comunicados que indexam" |
+| Data da execução | 2026-12-18 |
+| Responsável | o dono do projeto |
+| Ferramentas | SCA: `npm audit --audit-level=high`, `EXPO_OFFLINE=1 npx expo install --check`; no backend, os scans do `uv run poe verify`. SAST: `oxlint --deny-warnings` (com `no-console`), `tsc --noEmit` estrito, Ruff, mypy estrito e `lint-imports`. Testes de segurança e acessibilidade e conferência `adb run-as` no emulador |
+| Especificação | ADR-004, ADR-025, ADR-026; RF-094 a RF-097, RF-132 a RF-138, RF-160, RF-167, RF-171, RN-014, RNF-07, RNF-12, RNF-16, RNF-17, RNF-18, RNF-21; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | Nenhum |
+
+### 1. Contexto e escopo
+
+O app passa a cobrir o feed e os comunicados. No servidor, a mudança é aditiva e só de leitura, só no módulo
+`comunicacao`: três códigos novos na rota de ações gerais, pela mesma função de decisão das rotas; as rotas
+de comunicados, reações e comentários já existiam e não mudam. No app, nenhuma dependência nova, nenhum
+arquivo no aparelho e nenhuma mudança no manifesto do Android: o texto, os nomes e as listas ficam só em
+memória.
+
+### 2. Frentes
+
+| Frente | Ferramenta | O que cobre | Mapeamento OWASP |
+| --- | --- | --- | --- |
+| SCA | `npm audit --audit-level=high`; `EXPO_OFFLINE=1 npx expo install --check` | Nenhum pacote novo; versões do Expo SDK 58 conferidas | A06 |
+| SAST | `oxlint --deny-warnings`, `tsc --noEmit`; Ruff, mypy estrito e `lint-imports` no backend | Padrões inseguros, ausência de logs, tipagem pelo contrato, fronteiras entre módulos (`comunicacao` não importa módulo novo) e datas só como texto | A03, A05, A09 |
+| Testes de segurança | Suítes do backend e do app | Paridade de `acoes/` com as rotas, sem auditoria; texto livre só como texto; a comparação do autor do comentário só escolhe a forma do botão; `Authorization` e `no-store`; nada de texto de comunicado, comentário ou nome no log; nenhum arquivo gravado | A01, A02, A03, A04, A09 |
+| Conferência no emulador | `adb shell run-as app.clubmanager` | O texto com `<b>` aparece como texto; depois dos fluxos e de sair da sessão, o cache privado sem pasta nova da feature | A02, A04 |
+| DAST | Não se aplica | A rota ampliada é só de leitura e coberta por testes de integração com banco real; as de escrita já existiam | — |
+
+### 3. Como reproduzir
+
+```text
+# em backend/
+uv run poe verify
+
+# em mobile/
+EXPO_OFFLINE=1 npx expo install --check
+npm audit --audit-level=high
+npm run verify
+
+# no emulador, com o build de desenvolvimento
+adb shell run-as app.clubmanager ls -la cache
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| SCA (`npm audit --audit-level=high`) | Crítica, alta | 0 | 0 | — |
+| SCA (`npm audit`) | Moderada | 22 | 22 | Sem variação: as mesmas do A2, em ferramentas de teste e build |
+| SAST (`oxlint`, `tsc`, Ruff, mypy) | Qualquer | 0 | 0 | — |
+| Revisão por ameaça | Qualquer | 0 | 0 | Seção 5 |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Ações gerais | `ver_feed`, `publicar_comunicado` e `ver_despublicados` pelas mesmas conferências das rotas; o admin recebe os seis códigos; lista vazia ao usuário sem cargo e `401` ao anônimo; nada auditado na leitura | `comunicacao/tests/test_acoes_gerais_do_feed.py`; no emulador, o usuário sem cargo sem "Feed" e o leitor sem "Publicar comunicado" nem "Despublicados" |
+| Botões de cada comunicado e comentário | Só os de `acoes`, na ordem da API; código desconhecido não ganha botão | `src/telas/detalheDoComunicado.test.tsx`, `src/telas/moderacaoDeComentarios.test.tsx` |
+| Comparação do autor do comentário | Só escolhe a forma do botão "Ocultar" quando `acoes` já traz `ocultar_comentario`; o botão não nasce nem some por ela | `src/telas/moderacaoDeComentarios.test.tsx` |
+| Texto livre | Título, texto, comentário, motivo e nomes só como texto, na lista, no detalhe e nos comentários; no emulador, `<b>negrito?</b>` apareceu como texto | `src/telas/segurancaDoFeed.test.tsx`; inspeção no emulador |
+| Nada no log nem em disco | Nenhum `console` chamado com título, texto, comentário ou nome; nenhum arquivo gravado; o cache privado sem pasta nova depois dos fluxos e de sair | `src/telas/segurancaDoFeed.test.tsx`; inspeção `adb` |
+| Token e `no-store` | Todo pedido da comunicação leva `Authorization` e `Cache-Control: no-store` | `src/telas/segurancaDoFeed.test.tsx` |
+| Nenhum código de permissão ou cargo no app | `codigo.test.js` passa; os códigos novos não têm ponto | `src/telas/codigo.test.js` |
+| Nada apagado | O app não tem ação de apagar; despublicar exige motivo e ocultar mantém o comentário | `src/telas/acoesDoComunicado.test.tsx`, `src/telas/moderacaoDeComentarios.test.tsx` |
+| Aparelho físico, push e build de release | Não conferidos nesta feature (A10 e A11) | — |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação e auditoria de pacotes | `uv run poe verify` em `backend/` (3018 testes, cobertura 95,16%); `npm run verify` em `frontend/` (387 testes, sem mudança) e em `mobile/` (1556 testes, cobertura 95,89%); `EXPO_OFFLINE=1 npx expo install --check` e `npm audit --audit-level=high` (saída 0) em `mobile/` |
+| Testes de segurança e acessibilidade | `comunicacao/tests/test_acoes_gerais_do_feed.py`; `src/telas/segurancaDoFeed.test.tsx`, `src/telas/feedSemConexao.test.tsx`, `src/telas/acessibilidadeDoFeed.test.tsx`, `src/telas/moderacaoDeComentarios.test.tsx`, `src/telas/codigo.test.js` |
+| Catálogo | `src/comunicados/textosComunicados.test.ts` |
