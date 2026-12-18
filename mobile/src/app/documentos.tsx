@@ -1,0 +1,56 @@
+import { router } from 'expo-router'
+import { useEffect } from 'react'
+import { StyleSheet, View } from 'react-native'
+
+import {
+  useAcoesGeraisComunicacao,
+  usePodeEnviarDocumento,
+  usePodeRegistrarAta,
+  useVeDocumentos,
+} from '@/documentos/acoesGerais'
+import { ListaDeDocumentos } from '@/documentos/ListaDeDocumentos'
+import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
+import { TEXTOS } from '@/textos'
+import { Botao, Tela } from '@/ui'
+
+// A área de documentos e atas (RF-167), sobre as abas. A área e os botões de envio seguem só as ações gerais
+// da API (ADR-026): se a API deixa de dar acesso, a área fecha e volta ao "Início".
+export default function AreaDeDocumentos() {
+  const acoes = useAcoesGeraisComunicacao()
+  const podeEnviar = usePodeEnviarDocumento()
+  const podeRegistrarAta = usePodeRegistrarAta()
+  const veDocumentos = useVeDocumentos()
+  const semAcesso = acoes.data !== undefined && !veDocumentos
+
+  useEffect(() => {
+    if (semAcesso) router.dismissTo('/')
+  }, [semAcesso])
+
+  return (
+    <Tela>
+      <TopoComVoltar titulo={TEXTOS.documentosTitulo} testID="documentos-voltar" semHistorico="/" />
+      {(podeEnviar || podeRegistrarAta) && (
+        <View style={estilos.topo}>
+          {podeEnviar && (
+            <Botao
+              rotulo={TEXTOS.enviarDocumento}
+              aoTocar={() => router.push('/documento/novo')}
+              testID="documentos-enviar"
+            />
+          )}
+          {podeRegistrarAta && (
+            <Botao
+              rotulo={TEXTOS.registrarAta}
+              variante="secundario"
+              aoTocar={() => router.push('/documento/ata')}
+              testID="documentos-ata"
+            />
+          )}
+        </View>
+      )}
+      <ListaDeDocumentos />
+    </Tela>
+  )
+}
+
+const estilos = StyleSheet.create({ topo: { paddingHorizontal: 24, paddingTop: 8, gap: 12 } })

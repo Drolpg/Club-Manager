@@ -668,6 +668,26 @@ conteúdo do evento na solicitação. Nenhuma dependência nova nem mudança no 
 | Resposta da API guardada em cache de disco | Todo pedido das telas novas leva `Cache-Control: no-store` e o token; agenda, listas e detalhes só em memória (ADR-025) | Implementada (A7) | `src/telas/orcamentoDoEvento.test.tsx` |
 | Cotação copiada pelo visualizador do sistema | Mesmo `abrirAnexo` dos comprovantes; risco já aceito pelo dono em 2026-12-09 | Risco aceito pelo dono; revisão no A10 | Seção 1, ações |
 
+### A7: documentos e atas no app
+
+Elementos novos: na API, `GET comunicacao/acoes/` (`ver_documentos`, `enviar_documento` e `registrar_ata`,
+pelas mesmas conferências das rotas, com a lista vazia a quem não lê a gestão, ADR-026); no app, a entrada
+"Documentos" na seção "Clube", a lista com filtros, o detalhe com as versões e os comunicados que indexam, a
+abertura de qualquer versão no visualizador do sistema, enviar documento e registrar ata com foto, galeria ou
+arquivo, nova versão com motivo, arquivar e desarquivar. Nenhuma dependência nova nem mudança no manifesto do
+Android.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Entrada e botões de documentos decididos no app | `ver_documentos`, `enviar_documento` e `registrar_ata` vêm das mesmas conferências de `GET documentos/`, `POST documentos/` e `POST documentos/atas/`, sem auditoria, com paridade conferida; os botões de cada documento vêm só do `acoes` dele; um `403` reconsulta as ações gerais e fecha a área sem acesso (ADR-026, RNF-16) | Implementada (A7) | `comunicacao/tests/test_acoes_gerais.py`, `src/telas/areaDeDocumentos.test.tsx`, `src/telas/detalheDoDocumento.test.tsx` |
+| Documento visível a quem não deveria | A API só serve a quem lê a gestão (`403` aos demais); o app só mostra o que ela devolve, e o aviso de dado pessoal do site aparece antes do arquivo nas duas telas de envio (RNF-07) | Implementada (A7) | `src/telas/enviarDocumento.test.tsx`, `src/telas/registrarAta.test.tsx` |
+| Arquivo enviado deixado no aparelho | A foto ou o arquivo escolhido fica só em `cache/envios/`, apagado depois do envio, ao trocar, remover, fechar o formulário e sair da tela, em qualquer `401` e ao sair da sessão (RF-170, RNF-17, ADR-025) | Implementada (A7) | `src/telas/segurancaDosDocumentos.test.tsx`; inspeção `adb` |
+| Arquivo aberto fora do cache privado | O arquivo vai com o token para `cache/anexos/` com nome opaco e abre no visualizador do sistema; nada vai para os downloads nem para a galeria | Implementada (A7) | `src/telas/abrirVersaoDoDocumento.test.tsx`, `src/telas/segurancaDosDocumentos.test.tsx` |
+| Tipo ou tamanho de arquivo conferido no aparelho | O app não confere: PDF, PNG, JPEG ou WebP até 5 MB são conferidos só pela API, e o app mostra a mensagem do código abaixo do campo (RNF-16) | Implementada (A7) | `src/telas/enviarDocumento.test.tsx` |
+| Resposta da API guardada em cache de disco | Todo pedido da comunicação leva `Cache-Control: no-store` e o token; lista, referências e detalhes só em memória (ADR-025) | Implementada (A7) | `src/telas/segurancaDosDocumentos.test.tsx` |
+| Arquivo copiado pelo visualizador do sistema | Mesmo `abrirAnexo` dos comprovantes e das cotações; risco já aceito pelo dono em 2026-12-09 | Risco aceito pelo dono; revisão no A10 | Seção 1, ações |
+| Nome da foto da câmera aparece como nome do arquivo da versão | O nome opaco é gerado pelo aparelho, como nas cobranças e nas saídas; não carrega dado pessoal | Débito já registrado (família do D-42); correção no A10 | `planejamento` (débitos) |
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |
@@ -702,7 +722,7 @@ conteúdo do evento na solicitação. Nenhuma dependência nova nem mudança no 
 | Entradas sem devedor, recorrências e suspensões | Controle financeiro do clube; no app, a lista de pessoas para suspensão expõe só `id` e `nome` a quem pode suspender, o filtro "Pessoa" usa só os nomes da lista já carregada e os rótulos próprios do app não usam "diretor"; o comprovante de entrada fica só no cache privado temporário | M6, M7, A5 |
 | Saídas, prestações de contas, devoluções, estornos e lançamentos | Controle financeiro do clube; no app, só para quem já lê a gestão no site: nomes de solicitante, de quem registrou e das contrapartes, motivos e justificativas aparecem como a API devolve, sem dado de contato; a lista de aprovadores elegíveis do pedido de gasto expõe só `id` e `nome`, sem o próprio usuário; os comprovantes e a cotação ficam só no cache privado temporário | M7, M10, A6 |
 | Eventos, presenças e orçamento do evento | Organização dos eventos do clube; no app, só para quem já lê a gestão no site: nomes do proponente, de quem decidiu e das presenças como a API devolve, sem dado de contato; a lista de aprovadores elegíveis do evento expõe só `id` e `nome`, sem o próprio usuário; a cotação do orçamento fica só no cache privado temporário | M8, A7 |
-| Comunicados, reações, comentários e documentos (texto livre e arquivos) | Comunicação entre os diretores e acervo do clube; tudo visível a todos os diretores com cargo, com aviso de dado pessoal na tela de envio de documento; nada é apagado | M9 |
+| Comunicados, reações, comentários e documentos (texto livre e arquivos) | Comunicação entre os diretores e acervo do clube; tudo visível a todos os diretores com cargo, com aviso de dado pessoal na tela de envio de documento e de ata; nada é apagado; no app, o arquivo aberto fica só no cache privado temporário e o escolhido para enviar é apagado depois do envio | M9; app no A7 |
 | Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; entra na anonimização a pedido do M12 | A1 |
 | Token de push, plataforma, datas e motivo da desativação do aparelho de push; situação e motivo de cada envio de push; a preferência de push | Entregar o aviso no celular certo e provar que ele foi tentado. O token fica só enquanto o aparelho está ativo e é apagado ao desativar; ninguém o vê na tela. O Google recebe o token e um texto fixo, sem dado pessoal | A3 |
 
@@ -2566,3 +2586,78 @@ adb shell run-as app.clubmanager ls -la cache/envios cache/anexos
 | Verificação e auditoria de pacotes | `uv run poe verify` em `backend/` (3006 testes, cobertura 95,15%); `npm run verify` em `frontend/` (381 testes, sem mudança) e em `mobile/` (1247 testes, cobertura 95,29%); `EXPO_OFFLINE=1 npx expo install --check` e `npm audit --audit-level=high` (saída 0; 22 moderadas, as do A2) em `mobile/` |
 | Testes de segurança e acessibilidade | `eventos/tests/test_acoes_gerais_e_indicacao.py`; `src/telas/orcamentoDoEvento.test.tsx`, `src/telas/proporEvento.test.tsx`, `src/telas/eventosSemConexao.test.tsx`, `src/telas/acessibilidadeDosEventos.test.tsx`, `src/telas/voltarEHojeNosEventos.test.tsx`, `src/telas/codigo.test.js` |
 | Catálogo | `src/eventos/textosEventos.test.ts` |
+
+## 26. Relatório de vulnerabilidades — A7 (documentos e atas no app)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Feature `mobile/documentos-e-atas`: `GET comunicacao/acoes/` (`ver_documentos`, `enviar_documento`, `registrar_ata`); no app, a entrada "Documentos" na seção "Clube", a lista com filtros, o detalhe com as versões e os comunicados que indexam, a abertura de qualquer versão no visualizador do sistema, enviar documento, registrar ata, nova versão, arquivar e desarquivar |
+| Data da execução | 2026-12-18 |
+| Responsável | o dono do projeto |
+| Ferramentas | SCA: `npm audit --audit-level=high`, `EXPO_OFFLINE=1 npx expo install --check`; no backend, os scans do `uv run poe verify`. SAST: `oxlint --deny-warnings` (com `no-console`), `tsc --noEmit` estrito, Ruff, mypy estrito e `lint-imports`. Testes de segurança e acessibilidade e conferência `adb run-as` no emulador |
+| Especificação | ADR-004, ADR-014, ADR-025, ADR-026; RF-098, RF-099, RF-139, RF-140, RF-167, RF-170, RF-171, RN-013, RN-014, RNF-07, RNF-12, RNF-16, RNF-17, RNF-18, RNF-21; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | Arquivo copiado pelo visualizador do sistema (o mesmo risco já aceito pelo dono em 2026-12-09; revisão no A10) |
+
+### 1. Contexto e escopo
+
+O app passa a cobrir os documentos e as atas. No servidor, a mudança é aditiva e só de leitura, só no módulo
+`comunicacao`: a rota de ações gerais; as rotas de documentos, atas, versões, arquivar e desarquivar já
+existiam e não mudam. No app, nenhuma dependência nova nem mudança no manifesto do Android: o envio
+reaproveita o componente de comprovante, e a abertura reaproveita o caminho dos anexos.
+
+### 2. Frentes
+
+| Frente | Ferramenta | O que cobre | Mapeamento OWASP |
+| --- | --- | --- | --- |
+| SCA | `npm audit --audit-level=high`; `EXPO_OFFLINE=1 npx expo install --check` | Nenhum pacote novo; versões do Expo SDK 58 conferidas | A06 |
+| SAST | `oxlint --deny-warnings`, `tsc --noEmit`; Ruff, mypy estrito e `lint-imports` no backend | Padrões inseguros, ausência de logs, tipagem pelo contrato, fronteiras entre módulos (`comunicacao` não importa módulo novo) e datas só como texto | A03, A05, A09 |
+| Testes de segurança | Suítes do backend e do app | Paridade de `acoes/` com as rotas, sem auditoria; limpeza de `cache/envios/` nos três envios; arquivo aberto só em `cache/anexos/` com nome opaco; `Authorization` e `no-store`; nada de nome de arquivo ou token no log; textos da API como texto | A01, A02, A03, A04, A09 |
+| Conferência no emulador | `adb shell run-as app.clubmanager` | Envio com foto da câmera virtual, com arquivo e com galeria; `cache/envios/` vazio depois do envio e de fechar o formulário; as pastas do cache privado inexistentes depois de sair da sessão | A02, A04 |
+| DAST | Não se aplica | A rota ampliada é só de leitura e coberta por testes de integração com banco real; as de escrita já existiam | — |
+
+### 3. Como reproduzir
+
+```text
+# em backend/
+uv run poe verify
+
+# em mobile/
+EXPO_OFFLINE=1 npx expo install --check
+npm audit --audit-level=high
+npm run verify
+
+# no emulador, com o build de desenvolvimento
+adb shell run-as app.clubmanager ls -la cache/envios cache/anexos
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| SCA (`npm audit --audit-level=high`) | Crítica, alta | 0 | 0 | — |
+| SCA (`npm audit`) | Moderada | 22 | 22 | Sem variação: as mesmas do A2, em ferramentas de teste e build |
+| SAST (`oxlint`, `tsc`, Ruff, mypy) | Qualquer | 0 | 0 | — |
+| Revisão por ameaça | Qualquer | 1 | 0 abertos; 1 aceito | Seção 5 |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Ações gerais | `ver_documentos`, `enviar_documento` e `registrar_ata` pelas mesmas conferências das rotas; lista vazia ao usuário sem cargo e `401` ao anônimo; nada auditado na leitura | `comunicacao/tests/test_acoes_gerais.py`; no emulador, `GET comunicacao/acoes/` com a lista vazia ao usuário sem cargo |
+| Botões de cada documento | Só os de `acoes`, na ordem da API; código desconhecido não ganha botão | `src/telas/detalheDoDocumento.test.tsx` |
+| Limpeza de `cache/envios/` | Confirmada nos testes (envio, remover, trocar, fechar, sair) para documento, ata e nova versão e no emulador (envio e fechar o formulário) | `src/telas/segurancaDosDocumentos.test.tsx`; inspeção `adb` |
+| Arquivo aberto | Só em `cache/anexos/`, com nome opaco, com o tipo da resposta; as duas rotas de download com token e `no-store`; no emulador, a cópia baixada tinha os mesmos bytes da enviada | `src/telas/abrirVersaoDoDocumento.test.tsx`; inspeção `adb` |
+| Aviso de dado pessoal | O do site, palavra por palavra, antes do arquivo nas duas telas de envio | `src/documentos/textosDocumentos.test.ts`, `src/telas/enviarDocumento.test.tsx` |
+| Nenhum código de permissão ou cargo no app | `codigo.test.js` passa; os códigos novos não têm ponto | `src/telas/codigo.test.js` |
+| Nada no log | Nenhum `console` chamado com nome de arquivo, título ou token nos fluxos de abrir | `src/telas/segurancaDosDocumentos.test.tsx` |
+| Visualizador do sistema | Mesmo risco já aceito pelo dono em 2026-12-09 (revisão no A10) | Seção 1, ações |
+| Aparelho físico, push e build de release | Não conferidos nesta feature (A10 e A11) | — |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação e auditoria de pacotes | `uv run poe verify` em `backend/` (3014 testes, cobertura 95,15%); `npm run verify` em `frontend/` (385 testes, sem mudança) e em `mobile/` (1379 testes, cobertura 95,57%); `EXPO_OFFLINE=1 npx expo install --check` e `npm audit --audit-level=high` (saída 0) em `mobile/` |
+| Testes de segurança e acessibilidade | `comunicacao/tests/test_acoes_gerais.py`; `src/telas/segurancaDosDocumentos.test.tsx`, `src/telas/documentosSemConexao.test.tsx`, `src/telas/acessibilidadeDosDocumentos.test.tsx`, `src/telas/enviarDocumento.test.tsx`, `src/telas/codigo.test.js` |
+| Catálogo | `src/documentos/textosDocumentos.test.ts` |

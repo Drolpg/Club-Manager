@@ -24,8 +24,9 @@ from comunicacao.domain.autorizacao import (
     PERM_PUBLICAR,
     PERM_REGISTRAR_ATAS,
 )
-from comunicacao.http.permissoes import EhAdmin, LeGestao, exige_permissao
+from comunicacao.http.permissoes import EhAdmin, LeGestao, UsuarioAtivo, exige_permissao
 from comunicacao.http.serializers import (
+    AcoesGeraisSerializer,
     AtaEntradaSerializer,
     CategoriaSerializer,
     ComentarioSerializer,
@@ -82,7 +83,26 @@ def _documento(ator_id: uuid.UUID, documento_id: uuid.UUID, codigo: int = status
     return Response(DetalheDoDocumentoSerializer(detalhe).data, status=codigo)
 
 
-# --- referências ---------------------------------------------------------------------------------------
+# --- ações gerais e referências ------------------------------------------------------------------------
+
+
+class AcoesGeraisView(APIView):
+    """O que o usuário pode ver ou iniciar na comunicação agora (ADR-026)."""
+
+    permission_classes = (UsuarioAtivo,)
+
+    @extend_schema(
+        operation_id="comunicacao_acoes_gerais",
+        summary="Ações gerais na comunicação",
+        description=(
+            "O que quem pergunta pode ver ou iniciar na comunicação agora: `ver_documentos`, "
+            "`enviar_documento` e `registrar_ata`. Quem não lê a gestão recebe a lista vazia, e não 403. "
+            "Cada comando continua conferido na própria rota."
+        ),
+        responses=AcoesGeraisSerializer,
+    )
+    def get(self, request: Request) -> Response:
+        return Response(AcoesGeraisSerializer({"acoes": consulta.acoes_gerais(_ator_id(request))}).data)
 
 
 class ReferenciasView(APIView):

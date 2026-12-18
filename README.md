@@ -88,6 +88,11 @@ como agenda agrupada por dia, todos os eventos com filtros, o detalhe com as sol
 orçamento, as presenças ("Vou" e "Não vou") e o histórico; quem pode propõe, edita, reabre, confirma a
 realização, cancela e abre o orçamento com itens e cotação por foto ou arquivo. A data e a hora são digitadas
 como texto (`dd/mm/aaaa` e `hh:mm`) e vão sem fuso: a API as lê no fuso do clube.
+
+Na mesma seção, quem lê a gestão vê "Documentos" (`GET comunicacao/acoes/`): a lista de documentos e atas
+com filtros de categoria, tipo, título e arquivados, o detalhe com as versões e os comunicados que indexam, e
+a abertura de qualquer versão no visualizador do sistema, sem guardar o arquivo no aparelho; quem pode envia
+documento, registra ata, envia nova versão com motivo, arquiva e desarquiva, com foto, galeria ou arquivo.
 A permissão de câmera é pedida só ao tocar em "Tirar
 foto" (microfone desligado e armazenamento externo bloqueado), e as cópias temporárias ficam só no cache
 privado do app até o envio ou encerramento.

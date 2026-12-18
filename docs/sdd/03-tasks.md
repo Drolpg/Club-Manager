@@ -312,6 +312,10 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
     com filtros, detalhe com as solicitações e a saída do orçamento, presença, propor, editar, reabrir,
     confirmar a realização, cancelar, orçamento com o formulário do gasto e a cotação, evento aberto pela
     notificação e o conteúdo do evento na solicitação
+  - [x] Documentos e atas no app: ação geral `GET comunicacao/acoes/` (`ver_documentos`, `enviar_documento`
+    e `registrar_ata`, ADR-026), entrada "Documentos" na seção "Clube", lista com filtros, detalhe com as
+    versões e os comunicados que indexam, abertura de qualquer versão no visualizador do sistema, enviar
+    documento e registrar ata com foto, galeria ou arquivo, nova versão com motivo, arquivar e desarquivar
 - [ ] A8: dashboards, perfil e relatórios
 - [ ] A9: painel do admin e marca
 
