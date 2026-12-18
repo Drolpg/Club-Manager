@@ -66,6 +66,11 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   // NAO_PODE_EDITAR não têm texto no site; o app mostra a mensagem da API.
   COMPLEMENTO_JA_EM_ANDAMENTO: 'Já existe um pedido de complemento em andamento nesta saída.',
   NAO_HA_EXCESSO_PARA_COMPLEMENTO: 'Só é possível pedir complemento quando o gasto supera o enviado.',
+  // Documentos: os textos do site. DATA_FUTURA fica de fora: eventos e atas usam o mesmo código com textos
+  // diferentes, então o app mostra a mensagem da API.
+  DOCUMENTO_ARQUIVADO: 'O documento está arquivado.',
+  DOCUMENTO_JA_ARQUIVADO: 'O documento já está arquivado.',
+  DOCUMENTO_NAO_ESTA_ARQUIVADO: 'O documento não está arquivado.',
 }
 
 export const TEXTOS = {
@@ -790,6 +795,42 @@ export const TEXTOS = {
     EVENTO_CANCELADO: 'Evento cancelado',
     AVISO_DE_REALIZACAO_ENVIADO: 'Aviso de realização enviado',
   } as Record<string, string>,
+  inicioDocumentos: 'Documentos',
+  documentosTitulo: 'Documentos',
+  enviarDocumento: 'Enviar documento',
+  registrarAta: 'Registrar ata',
+  filtroArquivados: 'Arquivados',
+  tiposDeDocumento: { DOCUMENTO: 'Documento', ATA: 'Ata' } as Record<string, string>,
+  situacoesDoDocumento: { VIGENTE: 'Vigente', ARQUIVADO: 'Arquivado' } as Record<string, string>,
+  situacoesDaVersao: { VIGENTE: 'Vigente', SUBSTITUIDA: 'Substituída' } as Record<string, string>,
+  reuniaoDe: (data: string) => `reunião de ${data}`,
+  linhaDoDocumento: (tipo: string, origem: string, versao: number, nome: string) =>
+    [tipo, ...(origem ? [origem] : []), `versão ${versao}`, `enviado por ${nome}`].join(' · '),
+  linhaDoCabecalhoDoDocumento: (tipo: string, origem: string, nome: string, data: string) =>
+    [tipo, ...(origem ? [origem] : []), `enviado por ${nome} em ${data}`].join(' · '),
+  abrirAVersaoVigente: 'Abrir a versão vigente',
+  abrirAVersao: (numero: number) => `Abrir a versão ${numero}`,
+  acoesDoDocumento: {
+    nova_versao: 'Enviar nova versão',
+    arquivar: 'Arquivar',
+    desarquivar: 'Desarquivar',
+  } as Record<string, string>,
+  versoes: 'Versões',
+  versaoComSituacao: (numero: number, situacao: string) => `Versão ${numero} · ${situacao}`,
+  nomeETamanho: (nome: string, tamanho: string) => `${nome} · ${tamanho}`,
+  enviadaPorEm: (nome: string, data: string) => `enviada por ${nome} em ${data}`,
+  motivoDaVersao: (motivo: string) => `Motivo: ${motivo}`,
+  comunicadosQueIndexam: 'Comunicados que indexam',
+  nenhumDocumento: 'Nenhum documento encontrado.',
+  campoTituloDoDocumento: 'Título',
+  campoCategoriaDoDocumento: 'Categoria',
+  campoDataDaReuniao: 'Data da reunião (dd/mm/aaaa)',
+  campoArquivo: 'Arquivo',
+  arquivoEscolhido: (nome: string) => `Arquivo escolhido: ${nome}`,
+  campoMotivoDaVersao: 'Motivo',
+  avisoDeDadoPessoal:
+    'Este documento ficará visível a todos os diretores. Não envie dado pessoal desnecessário.',
+  documentoAtualizado: 'Pronto: o documento foi atualizado.',
 } as const
 
 // Erro só nos dados do aparelho é defeito do app: o usuário não tem o que corrigir.
