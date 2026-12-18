@@ -332,7 +332,11 @@ describe('envio de documento e de ata', () => {
       ...comPermissoes('comunicacao.registrar_atas'),
       'GET /comunicacao/categorias/': CATEGORIAS_ATIVAS,
       [LISTA]: { itens: [], tem_mais: false },
-      'POST /comunicacao/documentos/atas/': erro(422, 'DATA_FUTURA'),
+      'POST /comunicacao/documentos/atas/': erro(
+        422,
+        'DATA_FUTURA',
+        'A data da reunião não pode estar no futuro.',
+      ),
     })
     const user = userEvent.setup()
 

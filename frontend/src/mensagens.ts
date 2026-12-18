@@ -84,7 +84,6 @@ const TEXTO: Record<string, string> = {
   DOCUMENTO_ARQUIVADO: 'O documento está arquivado.',
   DOCUMENTO_JA_ARQUIVADO: 'O documento já está arquivado.',
   DOCUMENTO_NAO_ESTA_ARQUIVADO: 'O documento não está arquivado.',
-  DATA_FUTURA: 'A data da reunião não pode estar no futuro.',
 }
 
 // Desativar um cargo ou setor que usuários ativos têm: a API informa a quantidade em `details.usuarios`.
