@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
 import { StyleSheet, View } from 'react-native'
 
+import { useVeDocumentos } from '@/documentos/acoesGerais'
 import { useVeEventos } from '@/eventos/acoesGerais'
 import { TEXTOS } from '@/textos'
 import { Botao, Secao } from '@/ui'
@@ -9,16 +10,27 @@ import { Botao, Secao } from '@/ui'
 // Sem nenhuma área, a seção não aparece.
 export function SecaoDoClube() {
   const veEventos = useVeEventos()
-  if (!veEventos) return null
+  const veDocumentos = useVeDocumentos()
+  if (!veEventos && !veDocumentos) return null
   return (
     <View style={estilos.secao} testID="inicio-clube">
       <Secao titulo={TEXTOS.secaoClube}>
-        <Botao
-          rotulo={TEXTOS.inicioEventos}
-          variante="secundario"
-          aoTocar={() => router.push('/eventos')}
-          testID="inicio-eventos"
-        />
+        {veEventos && (
+          <Botao
+            rotulo={TEXTOS.inicioEventos}
+            variante="secundario"
+            aoTocar={() => router.push('/eventos')}
+            testID="inicio-eventos"
+          />
+        )}
+        {veDocumentos && (
+          <Botao
+            rotulo={TEXTOS.inicioDocumentos}
+            variante="secundario"
+            aoTocar={() => router.push('/documentos')}
+            testID="inicio-documentos"
+          />
+        )}
       </Secao>
     </View>
   )
