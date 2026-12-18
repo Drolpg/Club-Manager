@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
 import { StyleSheet, View } from 'react-native'
 
+import { useVeFeed } from '@/comunicados/acoesGerais'
 import { useVeDocumentos } from '@/documentos/acoesGerais'
 import { useVeEventos } from '@/eventos/acoesGerais'
 import { TEXTOS } from '@/textos'
@@ -11,7 +12,8 @@ import { Botao, Secao } from '@/ui'
 export function SecaoDoClube() {
   const veEventos = useVeEventos()
   const veDocumentos = useVeDocumentos()
-  if (!veEventos && !veDocumentos) return null
+  const veFeed = useVeFeed()
+  if (!veEventos && !veDocumentos && !veFeed) return null
   return (
     <View style={estilos.secao} testID="inicio-clube">
       <Secao titulo={TEXTOS.secaoClube}>
@@ -29,6 +31,14 @@ export function SecaoDoClube() {
             variante="secundario"
             aoTocar={() => router.push('/documentos')}
             testID="inicio-documentos"
+          />
+        )}
+        {veFeed && (
+          <Botao
+            rotulo={TEXTOS.inicioFeed}
+            variante="secundario"
+            aoTocar={() => router.push('/feed')}
+            testID="inicio-feed"
           />
         )}
       </Secao>
