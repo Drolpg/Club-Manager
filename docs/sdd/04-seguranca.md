@@ -686,7 +686,7 @@ Android.
 | Tipo ou tamanho de arquivo conferido no aparelho | O app não confere: PDF, PNG, JPEG ou WebP até 5 MB são conferidos só pela API, e o app mostra a mensagem do código abaixo do campo (RNF-16) | Implementada (A7) | `src/telas/enviarDocumento.test.tsx` |
 | Resposta da API guardada em cache de disco | Todo pedido da comunicação leva `Cache-Control: no-store` e o token; lista, referências e detalhes só em memória (ADR-025) | Implementada (A7) | `src/telas/segurancaDosDocumentos.test.tsx` |
 | Arquivo copiado pelo visualizador do sistema | Mesmo `abrirAnexo` dos comprovantes e das cotações; risco já aceito pelo dono em 2026-12-09 | Risco aceito pelo dono; revisão no A10 | Seção 1, ações |
-| Nome da foto da câmera aparece como nome do arquivo da versão | O nome opaco é gerado pelo aparelho, como nas cobranças e nas saídas; não carrega dado pessoal | Débito já registrado (família do D-42); correção no A10 | `planejamento` (débitos) |
+| Nome da foto da câmera aparece como nome do arquivo da versão | O nome opaco é gerado pelo aparelho, como nas cobranças e nas saídas; não carrega dado pessoal | Débito já registrado (família do D-42); correção no A10 | D-42, no `02-plan.md` |
 
 ### A7: feed e comunicados no app
 
