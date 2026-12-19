@@ -21,6 +21,17 @@ export function dataParaApi(digitado: string): string {
   return `${ano}-${doisDigitos(mes ?? '')}-${doisDigitos(dia ?? '')}`
 }
 
+const MES_BR = /^(\d{1,2})\/(\d{4})$/
+
+/** O mesmo para o mês: "mm/aaaa" vira "aaaa-mm"; o resto segue como digitado. */
+export function mesDigitadoParaApi(digitado: string): string {
+  const limpo = digitado.trim()
+  const partes = MES_BR.exec(limpo)
+  if (!partes) return limpo
+  const [, mes, ano] = partes
+  return `${ano}-${doisDigitos(mes ?? '')}`
+}
+
 /** Para filtros opcionais: vazio vira undefined; qualquer texto segue por `dataParaApi`. */
 export function dataOpcionalParaApi(digitado: string): string | undefined {
   const convertido = dataParaApi(digitado)
