@@ -983,6 +983,9 @@ export const TEXTOS = {
   },
   perfil: {
     titulo: 'Meu perfil',
+    tituloDeOutro: 'Perfil',
+    verPerfil: 'Ver perfil',
+    avisoDeAuditoria: 'Esta consulta fica registrada na auditoria.',
     semRede: 'O perfil aparece quando a conexão voltar.',
     cadastro: 'Cadastro',
     situacaoAtivo: 'Situação: Ativo',

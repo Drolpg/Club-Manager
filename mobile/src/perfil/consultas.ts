@@ -1,5 +1,6 @@
-// As consultas de "Meu perfil", só em memória (ADR-025). São sempre as do próprio usuário: nenhuma rota com
-// o ID de outra pessoa é chamada (RF-100, RN-008).
+// As consultas do perfil, só em memória (ADR-025). "Meu perfil" não chama rota com o ID de outra pessoa
+// (RF-100, RN-008). O de outro usuário é do admin, fica registrado na auditoria e por isso só é pedido quando
+// a pessoa manda: nunca sozinho, no foco ou na volta da rede (RF-101, RF-142).
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
 import { resultado } from '@/api/cliente'
@@ -17,16 +18,31 @@ interface Pagina<Item> {
   tem_mais: boolean
 }
 
-// De quem é o perfil mostrado. Hoje só o próprio.
-export type PerfilDe = 'proprio'
+/** De quem é o perfil mostrado: o próprio ou o de um usuário. */
+export type PerfilDe = 'proprio' | { usuarioId: string }
 
-export function usePerfil(de: PerfilDe) {
+const chaveDe = (de: PerfilDe) => (de === 'proprio' ? de : de.usuarioId)
+
+/** O de outro usuário só é pedido com "confirmado", depois do aviso. */
+export function usePerfil(de: PerfilDe, confirmado = true) {
   const api = useApi()
+  const deOutro =
+    de === 'proprio'
+      ? { staleTime: 0 }
+      : { staleTime: Infinity, gcTime: 0, refetchOnWindowFocus: false, refetchOnReconnect: false }
   return useQuery({
-    queryKey: ['relatorios', 'perfil', de],
-    queryFn: () => resultado(api.logada.GET('/api/v1/relatorios/perfil/')),
+    queryKey: ['relatorios', 'perfil', chaveDe(de)],
+    queryFn: () =>
+      de === 'proprio'
+        ? resultado(api.logada.GET('/api/v1/relatorios/perfil/'))
+        : resultado(
+            api.logada.GET('/api/v1/relatorios/perfil/{usuario_id}/', {
+              params: { path: { usuario_id: de.usuarioId } },
+            }),
+          ),
+    enabled: confirmado,
     retry: false,
-    staleTime: 0,
+    ...deOutro,
   })
 }
 
@@ -69,22 +85,28 @@ function useComPaginasSeguintes<Item extends { id: string }>(
 
 export function useCobrancasDoPerfil(de: PerfilDe, primeira: Pagina<CobrancaDoPerfil>) {
   const api = useApi()
-  return useComPaginasSeguintes([de, 'cobrancas'], primeira, (antes) =>
-    resultado(
-      api.logada.GET('/api/v1/relatorios/perfil/cobrancas/', {
-        params: { query: { antes, limite: POR_PAGINA } },
-      }),
-    ),
-  )
+  return useComPaginasSeguintes([chaveDe(de), 'cobrancas'], primeira, (antes) => {
+    const query = { antes, limite: POR_PAGINA }
+    return de === 'proprio'
+      ? resultado(api.logada.GET('/api/v1/relatorios/perfil/cobrancas/', { params: { query } }))
+      : resultado(
+          api.logada.GET('/api/v1/relatorios/perfil/{usuario_id}/cobrancas/', {
+            params: { path: { usuario_id: de.usuarioId }, query },
+          }),
+        )
+  })
 }
 
 export function useEventosDoPerfil(de: PerfilDe, primeira: Pagina<EventoDoPerfil>) {
   const api = useApi()
-  return useComPaginasSeguintes([de, 'eventos'], primeira, (antes) =>
-    resultado(
-      api.logada.GET('/api/v1/relatorios/perfil/eventos/', {
-        params: { query: { antes, limite: POR_PAGINA } },
-      }),
-    ),
-  )
+  return useComPaginasSeguintes([chaveDe(de), 'eventos'], primeira, (antes) => {
+    const query = { antes, limite: POR_PAGINA }
+    return de === 'proprio'
+      ? resultado(api.logada.GET('/api/v1/relatorios/perfil/eventos/', { params: { query } }))
+      : resultado(
+          api.logada.GET('/api/v1/relatorios/perfil/{usuario_id}/eventos/', {
+            params: { path: { usuario_id: de.usuarioId }, query },
+          }),
+        )
+  })
 }

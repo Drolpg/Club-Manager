@@ -6,7 +6,14 @@ import type { components } from '@/api/esquema'
 
 import { json, type Responder } from './apiFalsa'
 import { abrirApp } from './app'
-import { apiDoPainel, painelCompleto } from './painelFalso'
+import {
+  apiDoPainel,
+  cobrancaDoPerfil,
+  dadosDoPerfil,
+  eventoDoPerfil,
+  painelCompleto,
+  perfil,
+} from './painelFalso'
 
 export type ConviteFalso = components['schemas']['Convite']
 export type UsuarioFalso = components['schemas']['UsuarioDoAdmin']
@@ -108,7 +115,35 @@ export async function abrirUsuario(api: Api, id: string) {
 
 export const quantos = (api: Api, rota: string) => api.pedidos.filter((pedido) => pedido.rota === rota).length
 
-export type AparelhoFalso = components['schemas']['SessaoDoAplicativo']
+export const rotaDoHistoricoDoUsuario = (id: string) => `GET /api/v1/acesso/usuarios/${id}/historico/`
+
+export const rotaDoPerfilDe = (id: string) => `GET /api/v1/relatorios/perfil/${id}/`
+export const rotaDasCobrancasDe = (id: string) => `GET /api/v1/relatorios/perfil/${id}/cobrancas/`
+export const rotaDosEventosDe = (id: string) => `GET /api/v1/relatorios/perfil/${id}/eventos/`
+
+/** O perfil de outra pessoa como o admin o recebe, com uma cobrança e um evento, e mais por carregar. */
+export function perfilDeOutro(): Responder {
+  const dados = dadosDoPerfil({
+    id: idDoUsuario(1),
+    nome: 'Diego Lima',
+    nome_de_usuario: 'diego',
+    email: 'diego@example.org',
+    telefone: '11911112222',
+    admin: false,
+  })
+  const cobrancas = { itens: [cobrancaDoPerfil(1)], tem_mais: true }
+  const eventos = { itens: [eventoDoPerfil(1)], tem_mais: false }
+  return () => json(200, perfil({ dados, cobrancas, eventos, notificacoes: null }))
+}
+
+/** Abre a tela do usuário pelo caminho de quem usa e para no aviso do perfil. */
+export async function abrirAvisoDoPerfil(api: Api, id: string) {
+  await abrirUsuario(api, id)
+  await fireEvent.press(await screen.findByTestId('usuario-ver-perfil'))
+  await screen.findByText('Esta consulta fica registrada na auditoria.')
+}
+
+export type AparelhoFalso =components['schemas']['SessaoDoAplicativo']
 
 export const SAIR_DO_APP = 'DELETE /api/v1/acesso/app/sessao/'
 
