@@ -711,8 +711,8 @@ nenhuma mudança no manifesto do Android.
 
 ### A8: dashboard e perfil no app
 
-Elementos novos: na API, `do_mes.proporcao` e `hoje.proporcao` em `GET relatorios/dashboard/` e o nome certo do
-`tipo` no contrato; no app, o painel completo e o básico no "Início", os atalhos com filtro e "Meu perfil".
+Elementos novos: na API, `do_mes.proporcao` e `hoje.proporcao` em `GET relatorios/dashboard/` e o nome certo
+do `tipo` no contrato; no app, o painel completo e o básico no "Início", os atalhos com filtro e "Meu perfil".
 Uma dependência nova (`react-native-svg`), sem permissão nova no manifesto e sem arquivo no aparelho.
 
 | Ameaça | Mitigação | Status | Registro |
@@ -2789,8 +2789,8 @@ adb shell run-as app.clubmanager ls -la cache
 
 ### 1. Contexto e escopo
 
-No servidor, a mudança é aditiva e só de leitura, só no módulo `relatorios`: o nome certo do `tipo` no contrato
-e a proporção dos dois gráficos. No app, o painel e o perfil próprio, com uma dependência nova
+No servidor, a mudança é aditiva e só de leitura, só no módulo `relatorios`: o nome certo do `tipo` no
+contrato e a proporção dos dois gráficos. No app, o painel e o perfil próprio, com uma dependência nova
 (`react-native-svg` 15.16.0, MIT), sem permissão nova no manifesto e sem arquivo no aparelho.
 
 ### 2. Frentes
