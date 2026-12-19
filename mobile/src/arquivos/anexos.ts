@@ -4,12 +4,14 @@
 import * as Crypto from 'expo-crypto'
 import { Directory, File, Paths } from 'expo-file-system'
 
-// Os tipos que a API serve nos anexos.
+// Os tipos que a API serve nos anexos e nos relatórios.
 const EXTENSAO: Record<string, string> = {
   'application/pdf': 'pdf',
   'image/png': 'png',
   'image/jpeg': 'jpg',
   'image/webp': 'webp',
+  'text/csv': 'csv',
+  'application/zip': 'zip',
 }
 
 export class SemVisualizador extends Error {}

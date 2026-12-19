@@ -60,6 +60,17 @@ describe('abrir o relatório (RF-168, RNF-17)', () => {
     expect(pedidosDe(api, ARQUIVO).map((feito) => feito.autorizacao)).toEqual(['Bearer cma_guardado'])
   })
 
+  it.each([
+    ['CSV', 'text/csv; charset=utf-8', 'text/csv', 'csv'],
+    ['ZIP', 'application/zip', 'application/zip', 'zip'],
+  ])('um %s vai ao visualizador com o tipo dele', async (_formato, cabecalho, tipo, extensao) => {
+    await abrir({ [ARQUIVO]: comTipo(cabecalho) })
+
+    const caminho = NO_CACHE.replace('.pdf', `.${extensao}`)
+    await waitFor(() => expect(arquivosFalsos.visualizados).toEqual([caminho]))
+    expect(arquivosFalsos.tiposPedidos).toEqual([tipo, tipo])
+  })
+
   it('o botão fica bloqueado durante o download', async () => {
     let responder: (resposta: Response) => void = () => undefined
     const api = await abrir({ [ARQUIVO]: () => new Promise<Response>((feito) => (responder = feito)) })

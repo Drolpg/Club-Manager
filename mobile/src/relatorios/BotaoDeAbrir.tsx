@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Alert } from 'react-native'
 
 import { ErroDaApi } from '@/api/erros'
 import { useApi } from '@/api/ProvedorDaApi'
@@ -25,13 +26,26 @@ export function BotaoDeAbrir({ pedido }: { pedido: PedidoDeRelatorio }) {
       if (erro.status === 403) void cliente.invalidateQueries({ queryKey: CHAVE_DOS_TIPOS })
     },
   })
+  // "Meus dados" junta contato e cobranças da própria pessoa, e a cópia que o outro aplicativo fizer foge do
+  // app: a pergunta vem antes de baixar.
+  function tocar() {
+    if (pedido.tipo !== 'MEUS_DADOS') {
+      abrir.mutate()
+      return
+    }
+    Alert.alert(TEXTOS.relatorios.abrirMeusDadosTitulo, TEXTOS.relatorios.abrirMeusDadosTexto, [
+      { text: TEXTOS.cancelar, style: 'cancel' },
+      { text: TEXTOS.relatorios.abrir, onPress: () => abrir.mutate() },
+    ])
+  }
+
   return (
     <>
       {pedido.acoes.includes('baixar') && (
         <Botao
           rotulo={TEXTOS.relatorios.abrir}
           variante="secundario"
-          aoTocar={() => abrir.mutate()}
+          aoTocar={tocar}
           desabilitado={abrir.isPending}
           testID={`abrir-${pedido.id}`}
         />
