@@ -29,6 +29,11 @@ class ComandoDoPedido(StrEnum):
     EXPIRAR = "expirar"
 
 
+class AcaoDoPedido(StrEnum):
+    BAIXAR = "baixar"
+    PEDIR_DE_NOVO = "pedir_de_novo"
+
+
 S = SituacaoDoPedido
 C = ComandoDoPedido
 _TRANSICOES: dict[SituacaoDoPedido, dict[ComandoDoPedido, SituacaoDoPedido]] = {
@@ -68,3 +73,14 @@ def parado(iniciado_em: datetime, agora: datetime) -> bool:
 def pode_pedir_mais(em_andamento: int) -> bool:
     """Até três pedidos na fila ou gerando por usuário (P21)."""
     return em_andamento < MAXIMO_EM_ANDAMENTO
+
+
+def acoes_do_pedido(situacao: SituacaoDoPedido, *, disponivel: bool, pode_gerar: bool) -> list[AcaoDoPedido]:
+    """Ações permitidas sobre um pedido para o cliente exibir (RF-168, ADR-026)."""
+    if not pode_gerar:
+        return []
+    if disponivel:
+        return [AcaoDoPedido.BAIXAR]
+    if situacao in (SituacaoDoPedido.EXPIRADO, SituacaoDoPedido.FALHOU):
+        return [AcaoDoPedido.PEDIR_DE_NOVO]
+    return []

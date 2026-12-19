@@ -26,4 +26,9 @@ urlpatterns = [
         views.ArquivoDoRelatorioView.as_view(),
         name="relatorios-pedido-arquivo",
     ),
+    path(
+        "pedidos/<uuid:pedido_id>/repetir/",
+        views.RepetirPedidoView.as_view(),
+        name="relatorios-pedido-repetir",
+    ),
 ]

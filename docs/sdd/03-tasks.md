@@ -328,7 +328,10 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
     calculada pela API
   - [x] "Meu perfil": cadastro, permissões por nome, histórico de pagamentos e eventos relacionados
   - [x] Revisão de segurança do painel e do perfil
-  - [ ] Relatórios em PDF e CSV no app
+  - [x] Relatórios no app: entrada em "Mais", pedir, acompanhar, abrir PDF, CSV e ZIP (com pergunta
+    antes de "Meus dados"), pedir de novo, destino do aviso e sem conexão; `acoes` e rota `repetir` na
+    API
+  - [x] Revisão de segurança dos relatórios no app
   - [ ] Auditoria de coerência
 - [ ] A9: painel do admin e marca
 

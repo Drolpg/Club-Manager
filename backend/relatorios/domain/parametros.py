@@ -99,3 +99,8 @@ def _mes_qualquer(campo: str, valor: Any) -> date:
     if encontrado is None or not 1 <= int(encontrado.group(2)) <= 12:
         raise ParametroInvalido(campo, "Use um mês no formato AAAA-MM.")
     return date(int(encontrado.group(1)), int(encontrado.group(2)), 1)
+
+
+def repetir_meses(guardados: Mapping[str, Any]) -> dict[str, str]:
+    """Converte datas ISO guardadas de volta para o intervalo AAAA-MM aceito por `meses` (RNF-16)."""
+    return {"de": str(guardados["de"])[:7], "ate": str(guardados["ate"])[:7]}

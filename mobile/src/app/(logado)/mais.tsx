@@ -38,6 +38,12 @@ export default function Mais() {
               aoTocar={() => router.push('/perfil')}
               testID="mais-perfil"
             />
+            <Botao
+              rotulo={TEXTOS.relatorios.titulo}
+              variante="secundario"
+              aoTocar={() => router.push('/relatorios')}
+              testID="mais-relatorios"
+            />
           </Secao>
         )}
         <Secao titulo={TEXTOS.secaoTema}>

@@ -198,3 +198,21 @@ def disponivel(pedido: PedidoDeRelatorio) -> bool:
 def nome_do_tipo(codigo: str) -> str:
     tipo = tipos.obter(codigo)
     return tipo.nome if tipo is not None else codigo
+
+
+def codigos_que_pode_gerar(ator_id: uuid.UUID) -> frozenset[str]:
+    """Os códigos dos tipos que o usuário pode gerar; calculado uma vez por requisição (ADR-026)."""
+    return frozenset(tipo.codigo for tipo in tipos.disponiveis_para(ator_id))
+
+
+def repetir(ator_id: uuid.UUID, pedido_id: uuid.UUID) -> PedidoDeRelatorio:
+    """Cria um pedido novo com tipo, formato e parâmetros convertidos do original (RF-168, RNF-16).
+
+    Não confere a situação do pedido original; permissão, limite, auditoria e agendamento seguem `pedir`.
+    """
+    original = obter(ator_id, pedido_id)
+    tipo = tipos.obter(original.tipo)
+    if tipo is None:
+        raise campo_invalido("tipo", "Tipo de relatório desconhecido.")
+    parametros_do_novo = tipo.parametros_para_repetir(original.parametros)
+    return pedir(ator_id, tipo=original.tipo, formato=original.formato, parametros=parametros_do_novo)

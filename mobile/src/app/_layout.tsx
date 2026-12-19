@@ -56,6 +56,8 @@ function Navegacao() {
         <Stack.Screen name="(logado)" />
         {/* "Meu perfil" sobre as abas, aberto de "Mais" (RF-167). */}
         <Stack.Screen name="perfil" />
+        {/* "Relatórios" sobre as abas, aberto de "Mais" ou do aviso de um pedido (RF-168). */}
+        <Stack.Screen name="relatorios" />
         {/* O detalhe de uma solicitação fica sobre as abas: aberto da lista, da caixa ou do push. */}
         <Stack.Screen name="solicitacao/[id]" />
         {/* Detalhe e formulários de cobrança ficam sobre as abas, no mesmo padrão de solicitação. */}

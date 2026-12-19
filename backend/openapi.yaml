@@ -13028,6 +13028,74 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+  /api/v1/relatorios/pedidos/{pedido_id}/repetir/:
+    post:
+      operationId: relatorios_pedidos_repetir_create
+      description: Cria um pedido novo com tipo, formato e parâmetros de um pedido
+        do próprio usuário (RF-168).
+      summary: Repetir um pedido de relatório
+      parameters:
+      - in: path
+        name: pedido_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - relatorios
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PedidoDeRelatorio'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Entrada inválida (`VALIDATION_ERROR`).
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '409':
+          description: Conflito com o que já existe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Regra de negócio violada pela situação atual do item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/relatorios/perfil/:
     get:
       operationId: relatorios_meu_perfil
@@ -17138,7 +17206,13 @@ components:
           type: boolean
         codigo_da_falha:
           type: string
+        acoes:
+          type: array
+          items:
+            type: string
+          description: baixar e pedir_de_novo
       required:
+      - acoes
       - codigo_da_falha
       - concluido_em
       - disponivel

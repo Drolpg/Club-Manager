@@ -80,6 +80,10 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   SEM_REACAO: 'Você não tem uma reação neste comunicado.',
   COMENTARIO_JA_OCULTO: 'O comentário já está oculto.',
   COMENTARIO_NAO_ESTA_OCULTO: 'O comentário não está oculto.',
+  // Relatórios: os mesmos textos do site.
+  PEDIDOS_EM_ANDAMENTO:
+    'Você já tem três relatórios na fila ou sendo gerados. Espere um terminar para pedir outro.',
+  RELATORIO_NAO_DISPONIVEL: 'O arquivo deste relatório não está disponível. Peça de novo.',
 }
 
 export const TEXTOS = {
@@ -1005,6 +1009,44 @@ export const TEXTOS = {
     comResposta: (linha: string, resposta: string) => `${linha} (${resposta})`,
     carregarMaisEventos: 'Carregar mais eventos',
     nenhumEvento: 'Nenhum evento.',
+  },
+  relatorios: {
+    titulo: 'Relatórios',
+    pedirRelatorio: 'Pedir relatório',
+    relatorio: 'Relatório',
+    formato: 'Formato',
+    mes: 'Mês (mm/aaaa)',
+    de: 'De (dd/mm/aaaa)',
+    ate: 'Até (dd/mm/aaaa)',
+    doMes: 'Do mês (mm/aaaa)',
+    ateOMes: 'Até o mês (mm/aaaa)',
+    soPendentes: 'Só pendentes',
+    prazoDoArquivo: 'O arquivo fica disponível por 7 dias depois de pronto.',
+    pedir: 'Pedir',
+    pedidoNaFila: 'Pedido na fila. Você recebe um aviso quando o arquivo ficar pronto.',
+    formaDesconhecida: 'Este relatório ainda não pode ser pedido pelo app.',
+    meusRelatorios: 'Meus relatórios',
+    pedidoDoAviso: 'Pedido do aviso',
+    situacoes: {
+      NA_FILA: 'Na fila',
+      GERANDO: 'Gerando',
+      PRONTO: 'Pronto',
+      FALHOU: 'Falhou',
+      EXPIRADO: 'Expirado',
+    } as Record<string, string>,
+    periodo: (de: string, ate: string) => `${de} a ${ate}`,
+    comSoPendentes: (periodo: string) => `${periodo}, só pendentes`,
+    pedidoEm: (data: string, hora: string) => `Pedido em ${data} ${hora}`,
+    disponivelAte: (data: string, hora: string) => `Disponível até ${data} ${hora}`,
+    indisponivel: 'O arquivo deste relatório não está disponível.',
+    abrir: 'Abrir',
+    pedirDeNovo: 'Pedir de novo',
+    nenhum: 'Você ainda não pediu nenhum relatório.',
+    semRede: 'Os relatórios aparecem quando a conexão voltar.',
+    abrirMeusDadosTitulo: 'Abrir Meus dados?',
+    abrirMeusDadosTexto:
+      'O arquivo tem os seus dados pessoais e as suas cobranças. O aplicativo que abrir o arquivo pode ' +
+      'guardar uma cópia, que o Club Manager não apaga.',
   },
 } as const
 
