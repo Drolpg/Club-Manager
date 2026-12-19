@@ -67,12 +67,14 @@ def test_ca09_e_ca21_completo_com_os_campos_declarados_e_valores_em_texto(clube:
         "resultado": "60.00",
         "saldo_acumulado": "60.00",
         "a_receber": {"quantidade": 0, "total": "0.00"},
+        "proporcao": {"entradas": 714, "saidas": 286},
     }
     hoje = corpo["hoje"]
     assert set(hoje) == {
         "data",
         "comprometido",
         "saldo_livre",
+        "proporcao",
         "pendencias_de_validacao",
         "pendencias_de_aprovacao",
         "prestacoes_pendentes",

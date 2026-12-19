@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from drf_spectacular.utils import extend_schema_serializer
+from drf_spectacular.utils import extend_schema_field, extend_schema_serializer
 from rest_framework import serializers
 
 
@@ -96,12 +96,23 @@ class MinhasCobrancasSerializer(serializers.Serializer[Any]):
     proxima = ProximaCobrancaSerializer(allow_null=True)
 
 
+class ProporcaoDoMesSerializer(serializers.Serializer[Any]):
+    entradas = serializers.IntegerField()
+    saidas = serializers.IntegerField()
+
+
+class ProporcaoDeHojeSerializer(serializers.Serializer[Any]):
+    saldo_livre = serializers.IntegerField()
+    comprometido = serializers.IntegerField()
+
+
 class DoMesSerializer(serializers.Serializer[Any]):
     entradas = _dinheiro()
     saidas = _dinheiro()
     resultado = _dinheiro()
     saldo_acumulado = _dinheiro()
     a_receber = QuantidadeETotalSerializer()
+    proporcao = ProporcaoDoMesSerializer(allow_null=True)
 
 
 class PendenciasDeValidacaoSerializer(serializers.Serializer[Any]):
@@ -135,6 +146,7 @@ class InadimplenciaSerializer(serializers.Serializer[Any]):
 class HojeSerializer(serializers.Serializer[Any]):
     comprometido = _dinheiro()
     saldo_livre = _dinheiro()
+    proporcao = ProporcaoDeHojeSerializer(allow_null=True)
     pendencias_de_validacao = PendenciasDeValidacaoSerializer()
     pendencias_de_aprovacao = PendenciasDeAprovacaoSerializer()
     prestacoes_pendentes = PrestacoesPendentesSerializer()
@@ -165,8 +177,18 @@ class MesesSerializer(serializers.Serializer[Any]):
     ate = serializers.CharField(help_text="O mês corrente, AAAA-MM")
 
 
+@extend_schema_field({"type": "string", "enum": ["COMPLETO"]})
+class _TipoDashboardCompleto(serializers.CharField):
+    """Declara o valor único do discriminador no contrato OpenAPI (RF-168, RNF-18)."""
+
+
+@extend_schema_field({"type": "string", "enum": ["BASICO"]})
+class _TipoDashboardBasico(serializers.CharField):
+    """Declara o valor único do discriminador no contrato OpenAPI (RF-168, RNF-18)."""
+
+
 class DashboardCompletoSerializer(serializers.Serializer[Any]):
-    tipo = serializers.CharField(help_text="COMPLETO")
+    tipo = _TipoDashboardCompleto(help_text="COMPLETO")
     mes = serializers.CharField(help_text="AAAA-MM")
     meses = MesesSerializer()
     do_mes = DoMesSerializer()
@@ -177,7 +199,7 @@ class DashboardCompletoSerializer(serializers.Serializer[Any]):
 
 
 class DashboardBasicoSerializer(serializers.Serializer[Any]):
-    tipo = serializers.CharField(help_text="BASICO")
+    tipo = _TipoDashboardBasico(help_text="BASICO")
     classificacao_pendente = serializers.BooleanField()
     minhas_cobrancas = MinhasCobrancasSerializer()
     notificacoes_nao_lidas = serializers.IntegerField()

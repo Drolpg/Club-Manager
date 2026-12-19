@@ -183,7 +183,10 @@ class DashboardView(APIView):
         parameters=[OpenApiParameter("mes", OpenApiTypes.STR, description="AAAA-MM; padrão, o corrente")],
         responses=PolymorphicProxySerializer(
             component_name="Dashboard",
-            serializers=[DashboardCompletoSerializer, DashboardBasicoSerializer],
+            serializers={
+                "COMPLETO": DashboardCompletoSerializer,
+                "BASICO": DashboardBasicoSerializer,
+            },
             resource_type_field_name="tipo",
         ),
     )
