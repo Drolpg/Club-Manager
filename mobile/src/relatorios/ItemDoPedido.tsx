@@ -5,6 +5,7 @@ import { TEXTOS } from '@/textos'
 import { Texto } from '@/ui'
 
 import { BotaoDeAbrir } from './BotaoDeAbrir'
+import { BotaoDePedirDeNovo } from './BotaoDePedirDeNovo'
 import type { PedidoDeRelatorio } from './consultas'
 import {
   textoDaSituacaoDoPedido,
@@ -32,6 +33,7 @@ export function ItemDoPedido({ pedido }: { pedido: PedidoDeRelatorio }) {
         <Texto>{TEXTOS.relatorios.indisponivel}</Texto>
       )}
       <BotaoDeAbrir pedido={pedido} />
+      <BotaoDePedirDeNovo pedido={pedido} />
     </View>
   )
 }

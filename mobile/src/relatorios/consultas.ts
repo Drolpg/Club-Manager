@@ -88,6 +88,28 @@ export function usePedido(id: string) {
   })
 }
 
+// Repetir é do servidor: o app não converte os parâmetros guardados (RNF-16).
+export function useRepetir(pedidoId: string) {
+  const api = useApi()
+  const cliente = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      resultado(
+        api.logada.POST('/api/v1/relatorios/pedidos/{pedido_id}/repetir/', {
+          params: { path: { pedido_id: pedidoId } },
+        }),
+      ),
+    networkMode: 'always',
+    onSuccess: () => void cliente.invalidateQueries({ queryKey: CHAVE_DOS_PEDIDOS }),
+    onError: (erro) => {
+      if (erro instanceof ErroDaApi && erro.status === 403) {
+        void cliente.invalidateQueries({ queryKey: CHAVE_DOS_PEDIDOS })
+        void cliente.invalidateQueries({ queryKey: CHAVE_DOS_TIPOS })
+      }
+    },
+  })
+}
+
 export function usePedir() {
   const api = useApi()
   const cliente = useQueryClient()

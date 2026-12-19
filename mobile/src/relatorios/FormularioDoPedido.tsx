@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
+import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Campo, ItemDeEscolha, Secao, Texto } from '@/ui'
 
@@ -13,6 +14,9 @@ const textos = TEXTOS.relatorios
 // Os tipos vêm da API, na ordem dela, e o app não esconde nem acrescenta nenhum (RF-105, ADR-026).
 export function FormularioDoPedido() {
   const tipos = useTipos()
+  const conectado = useConectado()
+  // Sem rede e sem os tipos, quem avisa é a lista, uma vez só.
+  if (!conectado && !tipos.data && !tipos.isError) return null
   return (
     <Secao titulo={textos.pedirRelatorio}>
       {tipos.isLoading && <Texto variante="suave">{TEXTOS.carregando}</Texto>}
@@ -26,6 +30,7 @@ export function FormularioDoPedido() {
 
 function Formulario({ tipos }: { tipos: TipoDeRelatorio[] }) {
   const pedir = usePedir()
+  const conectado = useConectado()
   const [codigo, definirCodigo] = useState('')
   const [formatoEscolhido, definirFormato] = useState('')
   const [rascunho, definirRascunho] = useState<Rascunho>(RASCUNHO_VAZIO)
@@ -116,7 +121,7 @@ function Formulario({ tipos }: { tipos: TipoDeRelatorio[] }) {
             aoTocar={() =>
               pedir.mutate({ tipo: tipo.codigo, formato, parametros: corpoDoPedido(forma, rascunho) })
             }
-            desabilitado={pedir.isPending}
+            desabilitado={!conectado || pedir.isPending}
           />
           {pedir.isSuccess && <Texto accessibilityRole="alert">{textos.pedidoNaFila}</Texto>}
           {pedir.isError && <Texto variante="erro">{mensagemDoErro(pedir.error)}</Texto>}

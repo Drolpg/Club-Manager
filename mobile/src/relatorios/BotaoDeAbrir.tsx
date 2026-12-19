@@ -4,6 +4,7 @@ import { Alert } from 'react-native'
 import { ErroDaApi } from '@/api/erros'
 import { useApi } from '@/api/ProvedorDaApi'
 import { textoDaFalhaAoAbrir } from '@/documentos/abrirArquivo'
+import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
 import { Botao, Texto } from '@/ui'
 
@@ -15,6 +16,7 @@ import { CHAVE_DOS_PEDIDOS, CHAVE_DOS_TIPOS, type PedidoDeRelatorio } from './co
 export function BotaoDeAbrir({ pedido }: { pedido: PedidoDeRelatorio }) {
   const api = useApi()
   const cliente = useQueryClient()
+  const conectado = useConectado()
   const abrir = useMutation({
     mutationFn: () => abrirRelatorio(api, pedido.id),
     // Sem rede falha na hora: nada fica em fila para depois.
@@ -46,7 +48,7 @@ export function BotaoDeAbrir({ pedido }: { pedido: PedidoDeRelatorio }) {
           rotulo={TEXTOS.relatorios.abrir}
           variante="secundario"
           aoTocar={tocar}
-          desabilitado={abrir.isPending}
+          desabilitado={!conectado || abrir.isPending}
           testID={`abrir-${pedido.id}`}
         />
       )}
