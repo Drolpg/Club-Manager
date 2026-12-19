@@ -41,7 +41,7 @@ do M12: o M12 vem depois do A10 e antes do A11.
 | A5 Aprovações e cobranças | Solicitações e decisões; cobranças, pagamentos, recorrências, suspensões e entradas | RF-163, RF-164, RF-170 | Concluído | 2026-12-10 | — |
 | A6 Saídas e lançamentos | Saídas, prestação de contas, lançamentos e formulário do gasto | RF-163, RF-165, RF-168, RF-170 | Concluído | 2026-12-11 | — |
 | A7 Eventos e comunicação | Eventos, calendário, feed, documentos e atas | RF-160, RF-166, RF-167, RF-170 | Concluído | 2026-12-18 | — |
-| A8 Dashboards, perfil e relatórios | Dashboards, perfil e relatórios | RF-167, RF-168 | Em andamento | | — |
+| A8 Dashboards, perfil e relatórios | Dashboards, perfil e relatórios | RF-160, RF-167, RF-168 | Concluído | 2026-12-19 | — |
 | A9 Painel do admin | Usuários, convites, permissões, motivos, categorias, chaves Pix e marca | RF-169 | Pendente | | — |
 | A10 Qualidade e segurança do app | Ponta a ponta no emulador, revisão de segurança e LGPD da fase | RNF-17, RNF-19 | Pendente | | — |
 | A11 Distribuição | Release Android por HTTPS, canal de menor custo, guia | RNF-20, RNF-22 | Pendente | | — |
@@ -323,7 +323,7 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
     comentário abertos pela notificação e títulos de "Comunicados que indexam" abrindo o comunicado
   - [x] Revisão de segurança
   - [x] Auditoria de coerência
-- [ ] A8: dashboards, perfil e relatórios
+- [x] A8: dashboards, perfil e relatórios
   - [x] Painel no "Início" (completo e básico), com os dois gráficos, mês, atalhos com filtro e a proporção
     calculada pela API
   - [x] "Meu perfil": cadastro, permissões por nome, histórico de pagamentos e eventos relacionados
@@ -332,8 +332,10 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
     antes de "Meus dados"), pedir de novo, destino do aviso e sem conexão; `acoes` e rota `repetir` na
     API
   - [x] Revisão de segurança dos relatórios no app
-  - [ ] Auditoria de coerência
+  - [x] Auditoria de coerência
 - [ ] A9: painel do admin e marca
+  - [ ] Meus aparelhos no app: as próprias sessões do aplicativo, com encerrar, junto das sessões de outro
+    usuário
 
 ### A10 — Qualidade e segurança do app
 
@@ -347,6 +349,8 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   contas, dos lançamentos e do formulário do gasto (débito D-44)
 - [ ] Conferir no emulador ou no aparelho o que o aplicativo ainda não conferiu dos eventos, dos documentos e
   das atas e do feed (débito D-49)
+- [ ] Conferir no emulador ou no aparelho o que o aplicativo ainda não conferiu do painel, do perfil e dos
+  relatórios, incluída a prova em aparelho real dos relatórios (PDF, CSV e ZIP) (débito D-51)
 - [ ] Barra de abas inferior sem truncar os rótulos com a fonte do sistema em 200%
 - [ ] Rever o risco de o comprovante, o recibo ou a cotação copiados pelo visualizador do sistema (aceito em
   2026-12-09)
