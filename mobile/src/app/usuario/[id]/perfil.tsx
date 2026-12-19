@@ -13,8 +13,8 @@ import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
 import { Botao, Tela, Texto } from '@/ui'
 
-// O perfil de outro usuário (RF-101, RF-142). A consulta fica registrada na auditoria, então o aviso vem antes
-// de qualquer pedido. O parâmetro é entrada externa: a API confere o ID e a permissão.
+// O perfil de outro usuário (RF-101, RF-142). A consulta fica registrada na auditoria, então o aviso vem
+// antes de qualquer pedido. O parâmetro é entrada externa: a API confere o ID e a permissão.
 export default function PerfilDeUsuario() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const [confirmado, definirConfirmado] = useState(false)

@@ -1,5 +1,5 @@
-// As sessões do aplicativo, as próprias ou as de um usuário, pela mesma API do site (RF-151, RF-152). A sessão
-// em uso vem marcada em "atual": o app não compara IDs de usuário.
+// As sessões do aplicativo, as próprias ou as de um usuário, pela mesma API do site (RF-151, RF-152).
+// A sessão em uso vem marcada em "atual": o app não compara IDs de usuário.
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 

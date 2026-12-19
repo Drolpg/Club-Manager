@@ -50,7 +50,8 @@ async function abrirPelaCaixa(itemTipo: string) {
 
 describe('destino dos avisos sobre usuário (RF-160, RF-169)', () => {
   it('só o cadastro concluído tem destino', () => {
-    expect(destinoDoItem('cadastro_de_usuario', ID)).toEqual({ pathname: '/usuario/[id]', params: { id: ID } })
+    const esperado = { pathname: '/usuario/[id]', params: { id: ID } }
+    expect(destinoDoItem('cadastro_de_usuario', ID)).toEqual(esperado)
     for (const tipo of ['conta_propria', 'diretor_desativado', 'usuario']) {
       expect(destinoDoItem(tipo, ID)).toBeNull()
     }
