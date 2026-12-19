@@ -1,0 +1,66 @@
+// A consulta do painel do "Início", só em memória (ADR-025). Quem escolhe o painel completo ou o básico é a
+// API, pelo campo `tipo` (RF-102, RF-103).
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+
+import { resultado } from '@/api/cliente'
+import { ErroDaApi } from '@/api/erros'
+import type { components } from '@/api/esquema'
+import { useApi } from '@/api/ProvedorDaApi'
+import { CHAVE_DAS_ACOES_GERAIS } from '@/aprovacoes/acoesGerais'
+import { CHAVE_DAS_ACOES_DA_COMUNICACAO } from '@/documentos/acoesGerais'
+import { CHAVE_DAS_ACOES_DE_EVENTOS } from '@/eventos/acoesGerais'
+import { CHAVE_DAS_ACOES_DO_FINANCEIRO } from '@/financeiro/acoesGerais'
+
+export type DadosDoPainel = components['schemas']['Dashboard']
+export type DadosDoPainelCompleto = components['schemas']['DashboardCompleto']
+export type DadosDoPainelBasico = components['schemas']['DashboardBasico']
+export type CobrancasDoPainel = components['schemas']['MinhasCobrancas']
+
+const ACOES_GERAIS = [
+  CHAVE_DAS_ACOES_GERAIS,
+  CHAVE_DAS_ACOES_DO_FINANCEIRO,
+  CHAVE_DAS_ACOES_DE_EVENTOS,
+  CHAVE_DAS_ACOES_DA_COMUNICACAO,
+]
+
+export function usePainel() {
+  const api = useApi()
+  const cliente = useQueryClient()
+  // Sem mês escolhido, vale o corrente, que a API devolve.
+  const [mes, definirMes] = useState<string | null>(null)
+  const consulta = useQuery({
+    queryKey: ['relatorios', 'painel', mes ?? 'corrente'],
+    queryFn: async () => {
+      try {
+        return await resultado(
+          api.logada.GET('/api/v1/relatorios/dashboard/', { params: { query: mes ? { mes } : {} } }),
+        )
+      } catch (erro) {
+        // Uma recusa indica que o acesso mudou (ADR-026).
+        if (erro instanceof ErroDaApi && erro.status === 403) {
+          for (const queryKey of ACOES_GERAIS) void cliente.invalidateQueries({ queryKey })
+        }
+        throw erro
+      }
+    },
+    retry: false,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    placeholderData: keepPreviousData,
+  })
+  // O último painel recebido continua na tela quando o pedido de outro mês falha.
+  const [ultimo, definirUltimo] = useState<DadosDoPainel>()
+  if (consulta.data && consulta.data !== ultimo) definirUltimo(consulta.data)
+
+  return {
+    dados: consulta.data ?? ultimo,
+    erro: consulta.error,
+    atualizando: consulta.isRefetching,
+    trocarMes: definirMes,
+    atualizar: () => void consulta.refetch(),
+  }
+}
+
+export type ConsultaDoPainel = ReturnType<typeof usePainel>

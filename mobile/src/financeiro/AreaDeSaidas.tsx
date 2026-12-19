@@ -27,10 +27,14 @@ function Caixa({ caixa }: { caixa: ReturnType<typeof useCaixaDaGestao> }) {
 }
 
 // Área "Saídas" da aba Financeiro (RF-165): aparece só pelas ações gerais da API (ADR-026).
-export function AreaDeSaidas() {
+export function AreaDeSaidas({
+  filtrosIniciais = SEM_FILTROS_SAIDAS,
+}: {
+  filtrosIniciais?: FiltrosSaidas
+}) {
   const conectado = useConectado()
   const pedeGasto = usePedeGasto()
-  const [filtros, definirFiltros] = useState<FiltrosSaidas>(SEM_FILTROS_SAIDAS)
+  const [filtros, definirFiltros] = useState<FiltrosSaidas>(filtrosIniciais)
   const lista = useSaidas(filtros)
   const caixa = useCaixaDaGestao()
   const trocarFiltros = useTrocarFiltrosSaidas(filtros, definirFiltros)

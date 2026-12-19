@@ -14793,12 +14793,14 @@ components:
       discriminator:
         propertyName: tipo
         mapping:
-          None: '#/components/schemas/DashboardBasico'
+          COMPLETO: '#/components/schemas/DashboardCompleto'
+          BASICO: '#/components/schemas/DashboardBasico'
     DashboardBasico:
       type: object
       properties:
         tipo:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/DashboardBasicoTipoEnum'
           description: BASICO
         classificacao_pendente:
           type: boolean
@@ -14811,11 +14813,16 @@ components:
       - minhas_cobrancas
       - notificacoes_nao_lidas
       - tipo
+    DashboardBasicoTipoEnum:
+      type: string
+      enum:
+      - BASICO
     DashboardCompleto:
       type: object
       properties:
         tipo:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/DashboardCompletoTipoEnum'
           description: COMPLETO
         mes:
           type: string
@@ -14845,6 +14852,10 @@ components:
       - proximos_eventos
       - tipo
       - ultimos_comunicados
+    DashboardCompletoTipoEnum:
+      type: string
+      enum:
+      - COMPLETO
     DecidirDividaRequest:
       type: object
       properties:
@@ -15141,9 +15152,14 @@ components:
           pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
         a_receber:
           $ref: '#/components/schemas/QuantidadeETotal'
+        proporcao:
+          oneOf:
+          - $ref: '#/components/schemas/ProporcaoDoMes'
+          - type: 'null'
       required:
       - a_receber
       - entradas
+      - proporcao
       - resultado
       - saidas
       - saldo_acumulado
@@ -16069,6 +16085,10 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        proporcao:
+          oneOf:
+          - $ref: '#/components/schemas/ProporcaoDeHoje'
+          - type: 'null'
         pendencias_de_validacao:
           $ref: '#/components/schemas/PendenciasDeValidacao'
         pendencias_de_aprovacao:
@@ -16084,6 +16104,7 @@ components:
       - pendencias_de_aprovacao
       - pendencias_de_validacao
       - prestacoes_pendentes
+      - proporcao
       - saldo_livre
     IdentificadorRequest:
       type: object
@@ -17374,6 +17395,26 @@ components:
       - aguardando
       - em_atraso
       - em_conferencia
+    ProporcaoDeHoje:
+      type: object
+      properties:
+        saldo_livre:
+          type: integer
+        comprometido:
+          type: integer
+      required:
+      - comprometido
+      - saldo_livre
+    ProporcaoDoMes:
+      type: object
+      properties:
+        entradas:
+          type: integer
+        saidas:
+          type: integer
+      required:
+      - entradas
+      - saidas
     PropostaRequest:
       type: object
       description: O domínio confere tamanho e obrigatoriedade dos textos, para devolver

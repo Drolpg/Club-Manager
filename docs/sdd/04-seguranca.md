@@ -708,6 +708,21 @@ nenhuma mudança no manifesto do Android.
 | Reação decidida no app | O toque envia só o tipo; reagir, trocar ou retirar é decisão da API, e a tela mostra o que ela devolve | Implementada (A7) | `src/telas/reacoesDoComunicado.test.tsx` |
 | Despublicar ou ocultar apagar o conteúdo | Nada é apagado: despublicar exige motivo e ocultar mantém o comentário, e a gerência reexibe e republica; o app não tem ação de apagar (RN-014) | Implementada (A7) | `src/telas/acoesDoComunicado.test.tsx`, `src/telas/moderacaoDeComentarios.test.tsx` |
 
+### A8: dashboard e perfil no app
+
+Elementos novos: na API, `do_mes.proporcao` e `hoje.proporcao` em `GET relatorios/dashboard/` e o nome certo do
+`tipo` no contrato; no app, o painel completo e o básico no "Início", os atalhos com filtro e "Meu perfil".
+Uma dependência nova (`react-native-svg`), sem permissão nova no manifesto e sem arquivo no aparelho.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Painel completo entregue a quem não lê a gestão | Quem decide é o serviço, pelo tipo da resposta; o app desenha o que recebeu e não lê cargo nem permissão (RF-100, RNF-16) | Implementada (M10 e A8) | `relatorios/tests/test_contrato_e_proporcao_do_painel.py`, `src/telas/painelBasico.test.tsx`, `src/telas/codigo.test.js` |
+| Perfil de outro usuário | O app só chama as rotas do próprio perfil e "minhas permissões", nunca uma rota com o ID de outra pessoa | Implementada (A8) | `src/telas/segurancaDoPainelEDoPerfil.test.tsx` |
+| Atalho do painel dar acesso a uma área | O atalho só existe com o código vindo das ações gerais; a área confere de novo, e parâmetro desconhecido é ignorado | Implementada (A8) | `src/telas/atalhosDoPainel.test.tsx` |
+| Valor, nome ou permissão no log ou em cache de disco | Todo pedido leva `Cache-Control: no-store` e o token; painel e perfil só em memória; nada no `console` (ADR-025) | Implementada (A8) | `src/telas/segurancaDoPainelEDoPerfil.test.tsx`; inspeção `adb` |
+| Conta com dinheiro no aparelho mostrar número errado | A proporção vem da API, e o app não converte nem soma valores | Implementada (A8) | `src/telas/codigoDoPainel.test.js` |
+| Dependência nova de desenho | `react-native-svg` com versão exata, MIT, sem permissão; recebe só larguras calculadas | Implementada (A8) | Seção 28 |
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |
@@ -743,6 +758,7 @@ nenhuma mudança no manifesto do Android.
 | Saídas, prestações de contas, devoluções, estornos e lançamentos | Controle financeiro do clube; no app, só para quem já lê a gestão no site: nomes de solicitante, de quem registrou e das contrapartes, motivos e justificativas aparecem como a API devolve, sem dado de contato; a lista de aprovadores elegíveis do pedido de gasto expõe só `id` e `nome`, sem o próprio usuário; os comprovantes e a cotação ficam só no cache privado temporário | M7, M10, A6 |
 | Eventos, presenças e orçamento do evento | Organização dos eventos do clube; no app, só para quem já lê a gestão no site: nomes do proponente, de quem decidiu e das presenças como a API devolve, sem dado de contato; a lista de aprovadores elegíveis do evento expõe só `id` e `nome`, sem o próprio usuário; a cotação do orçamento fica só no cache privado temporário | M8, A7 |
 | Comunicados, reações, comentários e documentos (texto livre e arquivos) | Comunicação entre os diretores e acervo do clube; tudo visível a todos os diretores com cargo, com aviso de dado pessoal na tela de envio de documento e de ata; nada é apagado; no app, o arquivo aberto fica só no cache privado temporário e o escolhido para enviar é apagado depois do envio; o texto e os nomes de comunicados e comentários ficam só em memória | M9; app no A7 |
+| Painel e perfil próprio no app (números do clube, cadastro, permissões, pagamentos e eventos) | Os mesmos dados que o site já mostra a cada pessoa; no app ficam só em memória, sem dado novo no aparelho | A8 |
 | Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; entra na anonimização a pedido do M12 | A1 |
 | Token de push, plataforma, datas e motivo da desativação do aparelho de push; situação e motivo de cada envio de push; a preferência de push | Entregar o aviso no celular certo e provar que ele foi tentado. O token fica só enquanto o aparelho está ativo e é apagado ao desativar; ninguém o vê na tela. O Google recebe o token e um texto fixo, sem dado pessoal | A3 |
 
@@ -2757,3 +2773,74 @@ adb shell run-as app.clubmanager ls -la cache
 | Verificação e auditoria de pacotes | `uv run poe verify` em `backend/` (3018 testes, cobertura 95,16%); `npm run verify` em `frontend/` (387 testes, sem mudança) e em `mobile/` (1556 testes, cobertura 95,89%); `EXPO_OFFLINE=1 npx expo install --check` e `npm audit --audit-level=high` (saída 0) em `mobile/` |
 | Testes de segurança e acessibilidade | `comunicacao/tests/test_acoes_gerais_do_feed.py`; `src/telas/segurancaDoFeed.test.tsx`, `src/telas/feedSemConexao.test.tsx`, `src/telas/acessibilidadeDoFeed.test.tsx`, `src/telas/moderacaoDeComentarios.test.tsx`, `src/telas/codigo.test.js` |
 | Catálogo | `src/comunicados/textosComunicados.test.ts` |
+
+## 28. Relatório de vulnerabilidades — A8 (dashboard e perfil no app)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Feature `mobile/dashboard-e-perfil`: o contrato do `tipo` e a `proporcao` em `GET relatorios/dashboard/`; no app, o painel completo e o básico no "Início", os atalhos com filtro e "Meu perfil" |
+| Data da execução | 2026-12-19 |
+| Responsável | o dono do projeto |
+| Ferramentas | SCA: `npm audit`, `npx expo install --check`; no backend, os scans do `uv run poe verify`. SAST: `oxlint --deny-warnings` (com `no-console`), `tsc --noEmit` estrito, Ruff, mypy estrito e `lint-imports`. Testes de segurança e acessibilidade e conferência `adb run-as` no emulador |
+| Especificação | ADR-025, ADR-026; RF-100, RF-167, RF-168, RF-171, RN-008, RNF-16, RNF-21; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | Nenhum |
+
+### 1. Contexto e escopo
+
+No servidor, a mudança é aditiva e só de leitura, só no módulo `relatorios`: o nome certo do `tipo` no contrato
+e a proporção dos dois gráficos. No app, o painel e o perfil próprio, com uma dependência nova
+(`react-native-svg` 15.16.0, MIT), sem permissão nova no manifesto e sem arquivo no aparelho.
+
+### 2. Frentes
+
+| Frente | Ferramenta | O que cobre | Mapeamento OWASP |
+| --- | --- | --- | --- |
+| SCA | `npm audit`; `npx expo install --check`; licença conferida com `npm view` | A dependência nova e as versões do Expo SDK 58 | A06 |
+| SAST | `oxlint`, `tsc --noEmit`; Ruff, mypy estrito e `lint-imports` no backend | Padrões inseguros, tipagem pelo contrato, fronteiras entre módulos | A03, A05, A09 |
+| Testes de segurança | Suítes do backend e do app | Painel por perfil de acesso; só o próprio perfil; `Authorization` e `no-store`; nada no log nem guardado; nenhuma conta com dinheiro no app | A01, A02, A04, A09 |
+| Conferência no emulador | `adb shell run-as app.clubmanager` | Cache privado antes, depois do roteiro e depois de sair da sessão | A02, A04 |
+| DAST | Não se aplica | A mudança na API é só de leitura e coberta por testes de integração com banco real | — |
+
+### 3. Como reproduzir
+
+```text
+# em backend/
+uv run poe verify
+
+# em mobile/
+npx expo install --check
+npm audit
+npm run verify
+
+# no emulador, com o build de desenvolvimento
+adb shell run-as app.clubmanager ls -R cache
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| SCA (`npm audit`) | Crítica, alta | 0 | 0 | — |
+| SCA (`npm audit`) | Moderada | 22 | 25 | Três a mais com `react-native-svg`, `css-select` e `css-what` |
+| SAST (`oxlint`, `tsc`, Ruff, mypy) | Qualquer | 0 | 0 | — |
+| Revisão por ameaça | Qualquer | 0 | 0 | Seção 5 |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Painel por perfil de acesso | O usuário sem cargo recebe só o básico, decidido pela API | `src/telas/painelBasico.test.tsx`; no emulador |
+| Só o próprio perfil | Quatro rotas, nenhuma com o ID de outro usuário | `src/telas/segurancaDoPainelEDoPerfil.test.tsx` |
+| Token, `no-store`, log e armazenamento | Pedidos com token; nada no `console` nem guardado | `src/telas/segurancaDoPainelEDoPerfil.test.tsx` |
+| Aparelho | O cache privado igual antes, depois do roteiro e depois de sair | inspeção `adb` |
+| Versões do Expo | `expo`, `expo-dev-client`, `expo-file-system`, `expo-notifications`, `expo-router` e `jest-expo` com patch mais novo que o instalado; já era assim antes da feature | `npx expo install --check`; atualização num checkpoint planejado |
+| Manifesto da biblioteca | `react-native-svg` não declara permissão | manifesto do pacote |
+| Aparelho físico, leitor de tela e build de release | Não conferidos nesta feature (A10 e A11) | — |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação e auditoria de pacotes | `uv run poe verify` em `backend/` (3040 testes, cobertura 95,17%); `npm run verify` em `frontend/` (387 testes, sem mudança) e em `mobile/` (1631 testes, cobertura de linhas 97,07%); `npm audit` em `mobile/` (nenhuma alta ou crítica) |
+| Testes de segurança e acessibilidade | `relatorios/tests/test_contrato_e_proporcao_do_painel.py`; `src/telas/segurancaDoPainelEDoPerfil.test.tsx`, `src/telas/acessibilidadeDoPainelEDoPerfil.test.tsx`, `src/telas/perfilSemConexao.test.tsx`, `src/telas/painelSemConexao.test.tsx`, `src/telas/codigo.test.js`, `src/telas/codigoDoPainel.test.js` |

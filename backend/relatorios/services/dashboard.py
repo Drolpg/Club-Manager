@@ -20,9 +20,22 @@ from eventos import public as eventos
 from financeiro import public as financeiro
 from notificacoes import public as notificacoes
 from permissoes import public as permissoes
+from relatorios.domain.proporcao import repartir
 from relatorios.erros import erro, mes_invalido
 
 _FORMATO_DO_MES = re.compile(r"(\d{4})-(\d{2})")
+
+
+@dataclass(frozen=True)
+class ProporcaoDoMes:
+    entradas: int
+    saidas: int
+
+
+@dataclass(frozen=True)
+class ProporcaoDeHoje:
+    saldo_livre: int
+    comprometido: int
 
 
 @dataclass(frozen=True)
@@ -32,6 +45,7 @@ class DoMes:
     resultado: Decimal
     saldo_acumulado: Decimal
     a_receber: financeiro.Resumo
+    proporcao: ProporcaoDoMes | None
 
 
 @dataclass(frozen=True)
@@ -45,6 +59,7 @@ class Hoje:
     data: date
     comprometido: Decimal
     saldo_livre: Decimal
+    proporcao: ProporcaoDeHoje | None
     pendencias_de_validacao: financeiro.PendenciasDeValidacao
     pendencias_de_aprovacao: PendenciasDeAprovacao
     prestacoes_pendentes: financeiro.PrestacoesPendentes
@@ -93,22 +108,29 @@ def mes_pedido(texto: str | None, hoje: date) -> date:
 def _do_mes(inicio: date, hoje: date) -> DoMes:
     _, fim = financeiro.limites_do_mes(inicio.year, inicio.month)
     totais = financeiro.totais_do_periodo(inicio, fim)
+    partes = repartir(totais.entradas, totais.saidas)
     return DoMes(
         entradas=totais.entradas,
         saidas=totais.saidas,
         resultado=totais.resultado,
         saldo_acumulado=financeiro.saldo_acumulado(min(fim, hoje)),
         a_receber=financeiro.a_receber(inicio, fim),
+        proporcao=ProporcaoDoMes(entradas=partes[0], saidas=partes[1]) if partes is not None else None,
     )
 
 
 def _hoje(ator_id: uuid.UUID, hoje: date) -> Hoje:
     caixa = financeiro.visao_do_caixa()
     saldo = financeiro.saldo_acumulado(hoje)
+    saldo_livre = saldo - caixa.total_comprometido
+    partes = repartir(saldo_livre, caixa.total_comprometido)
     return Hoje(
         data=hoje,
         comprometido=caixa.total_comprometido,
-        saldo_livre=saldo - caixa.total_comprometido,
+        saldo_livre=saldo_livre,
+        proporcao=(
+            ProporcaoDeHoje(saldo_livre=partes[0], comprometido=partes[1]) if partes is not None else None
+        ),
         pendencias_de_validacao=financeiro.pendencias_de_validacao(),
         pendencias_de_aprovacao=PendenciasDeAprovacao(
             minha_fila=aprovacoes.quantidade_na_fila(ator_id), por_tipo=aprovacoes.em_analise_por_tipo()

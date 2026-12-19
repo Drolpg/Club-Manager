@@ -17,9 +17,13 @@ import { ItemDoLancamento } from './ItemDoLancamento'
 
 // Área "Lançamentos" da aba Financeiro (RF-104, RF-168): cobranças, entradas, saídas e estornos, com o
 // valor e o sinal que a API manda.
-export function AreaDeLancamentos() {
+export function AreaDeLancamentos({
+  filtrosIniciais = SEM_FILTROS_LANCAMENTOS,
+}: {
+  filtrosIniciais?: FiltrosLancamentos
+}) {
   const conectado = useConectado()
-  const [filtros, definirFiltros] = useState<FiltrosLancamentos>(SEM_FILTROS_LANCAMENTOS)
+  const [filtros, definirFiltros] = useState<FiltrosLancamentos>(filtrosIniciais)
   const lista = useLancamentos(filtros)
   const trocarFiltros = useTrocarFiltrosLancamentos(filtros, definirFiltros)
   const itens = lista.data?.pages.flatMap((pagina) => pagina.itens) ?? []

@@ -4184,17 +4184,19 @@ export interface components {
              * @description BASICO (enum property replaced by openapi-typescript)
              * @enum {string}
              */
-            tipo: "None";
+            tipo: "BASICO";
             classificacao_pendente: boolean;
             minhas_cobrancas: components["schemas"]["MinhasCobrancas"];
             notificacoes_nao_lidas: number;
         };
+        /** @enum {string} */
+        DashboardBasicoTipoEnum: "BASICO";
         DashboardCompleto: {
             /**
              * @description COMPLETO (enum property replaced by openapi-typescript)
              * @enum {string}
              */
-            tipo: "DashboardCompleto";
+            tipo: "COMPLETO";
             /** @description AAAA-MM */
             mes: string;
             meses: components["schemas"]["Meses"];
@@ -4204,6 +4206,8 @@ export interface components {
             ultimos_comunicados: components["schemas"]["ComunicadoRecente"][];
             minhas_cobrancas: components["schemas"]["MinhasCobrancas"];
         };
+        /** @enum {string} */
+        DashboardCompletoTipoEnum: "COMPLETO";
         DecidirDividaRequest: {
             /** Format: uuid */
             motivo_id: string;
@@ -4324,6 +4328,7 @@ export interface components {
             /** Format: decimal */
             saldo_acumulado: string;
             a_receber: components["schemas"]["QuantidadeETotal"];
+            proporcao: components["schemas"]["ProporcaoDoMes"] | null;
         };
         Documento: {
             /** Format: uuid */
@@ -4682,6 +4687,7 @@ export interface components {
             comprometido: string;
             /** Format: decimal */
             saldo_livre: string;
+            proporcao: components["schemas"]["ProporcaoDeHoje"] | null;
             pendencias_de_validacao: components["schemas"]["PendenciasDeValidacao"];
             pendencias_de_aprovacao: components["schemas"]["PendenciasDeAprovacao"];
             prestacoes_pendentes: components["schemas"]["PrestacoesPendentes"];
@@ -5181,6 +5187,14 @@ export interface components {
             aguardando: number;
             em_atraso: number;
             em_conferencia: number;
+        };
+        ProporcaoDeHoje: {
+            saldo_livre: number;
+            comprometido: number;
+        };
+        ProporcaoDoMes: {
+            entradas: number;
+            saidas: number;
         };
         /** @description O domínio confere tamanho e obrigatoriedade dos textos, para devolver a mensagem de cada campo. */
         PropostaRequest: {

@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { router, useLocalSearchParams } from 'expo-router'
+import { useEffect, useState } from 'react'
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native'
 
 import { Filtros } from '@/aprovacoes/Filtros'
@@ -25,6 +27,17 @@ const OPCOES: readonly { valor: Opcao; rotulo: string }[] = [
 export default function Aprovacoes() {
   const { tema } = useMarca()
   const [opcao, definirOpcao] = useState<Opcao>('pendencias')
+  const cliente = useQueryClient()
+  // O atalho do painel é lido uma vez; um valor fora das opções é ignorado.
+  const { opcao: parametro } = useLocalSearchParams()
+  const pedida = OPCOES.find((item) => item.valor === parametro)?.valor
+
+  useEffect(() => {
+    if (!pedida) return
+    void cliente.invalidateQueries({ queryKey: ['aprovacoes', 'fila'] })
+    definirOpcao(pedida)
+    router.setParams({ opcao: undefined })
+  }, [pedida, cliente])
   return (
     <Tela>
       <View style={estilos.topo}>

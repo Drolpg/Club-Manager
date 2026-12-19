@@ -1,22 +1,30 @@
-import { ScrollView, StyleSheet } from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet } from 'react-native'
 
 import { SecaoDoClube } from '@/inicio/SecaoDoClube'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { CartaoDePermissao } from '@/notificacoes/CartaoDePermissao'
 import { useSessao } from '@/sessao/ProvedorDeSessao'
+import { usePainel } from '@/painel/consultas'
+import { Painel } from '@/painel/Painel'
 import { TEXTOS } from '@/textos'
 import { Escudo, Tela, Texto } from '@/ui'
 
 export default function Inicio() {
   const { nomeDoClube } = useMarca()
   const { usuario } = useSessao()
+  const painel = usePainel()
   return (
     <Tela>
-      <ScrollView contentContainerStyle={estilos.conteudo}>
+      <ScrollView
+        testID="inicio-rolagem"
+        contentContainerStyle={estilos.conteudo}
+        refreshControl={<RefreshControl refreshing={painel.atualizando} onRefresh={painel.atualizar} />}
+      >
         <Escudo tamanho={96} />
         <Texto variante="destaque">{nomeDoClube}</Texto>
         {usuario && <Texto variante="titulo">{TEXTOS.saudacao(usuario.nome)}</Texto>}
         <CartaoDePermissao />
+        <Painel consulta={painel} />
         <SecaoDoClube />
       </ScrollView>
     </Tela>

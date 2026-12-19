@@ -40,6 +40,21 @@ export function dataDaApi(iso: string): string {
   return `${dia}/${mes}/${ano}`
 }
 
+/** O mês "AAAA-MM" da API em ano e mês. */
+export function mesDaApi(mes: string): { ano: number; mes: number } {
+  const [ano, numero] = mes.split('-')
+  return { ano: Number(ano), mes: Number(numero) }
+}
+
+/** O primeiro e o último dia do mês "AAAA-MM" em "dd/mm/aaaa". Conta de data, só em UTC. */
+export function limitesDoMes(mes: string): { de: string; ate: string } {
+  const { ano, mes: numero } = mesDaApi(mes)
+  // O dia zero do mês seguinte é o último dia deste.
+  const ultimo = new Date(Date.UTC(ano, numero, 0)).getUTCDate()
+  const sufixo = `${doisDigitos(numero)}/${ano}`
+  return { de: `01/${sufixo}`, ate: `${doisDigitos(ultimo)}/${sufixo}` }
+}
+
 const INICIO = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/
 const HORA = /^(\d{1,2}):(\d{2})$/
 
