@@ -58,7 +58,9 @@ function Navegacao() {
         <Stack.Screen name="perfil" />
         {/* "Relatórios" sobre as abas, aberto de "Mais" ou do aviso de um pedido (RF-168). */}
         <Stack.Screen name="relatorios" />
-        {/* "Convites" sobre as abas, aberta de "Mais" (RF-169). */}
+        {/* "Usuários" e "Convites" sobre as abas, abertas de "Mais" (RF-169). */}
+        <Stack.Screen name="usuarios" />
+        <Stack.Screen name="usuario/[id]" />
         <Stack.Screen name="convites" />
         {/* O detalhe de uma solicitação fica sobre as abas: aberto da lista, da caixa ou do push. */}
         <Stack.Screen name="solicitacao/[id]" />

@@ -3,7 +3,11 @@ import { router } from 'expo-router'
 import { Alert, ScrollView, StyleSheet } from 'react-native'
 
 import { TelefoneDaConta } from '@/acesso/TelefoneDaConta'
-import { GERENCIAR_CONVITES, useAcoesGeraisDoAcesso } from '@/administracao/acoesGerais'
+import {
+  GERENCIAR_CONVITES,
+  GERENCIAR_USUARIOS,
+  useAcoesGeraisDoAcesso,
+} from '@/administracao/acoesGerais'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { SecaoDeNotificacoes } from '@/notificacoes/SecaoDeNotificacoes'
 import type { NomeDoTema } from '@/sessao/armazenamento'
@@ -17,6 +21,7 @@ export default function Mais() {
   const { nomeDoTema, temaPadrao, escolherTema } = useMarca()
   const { usuario, sair } = useSessao()
   const acoes = useAcoesGeraisDoAcesso().data?.acoes ?? []
+  const gerenciaUsuarios = acoes.includes(GERENCIAR_USUARIOS)
   const gerenciaConvites = acoes.includes(GERENCIAR_CONVITES)
 
   function confirmarSaida() {
@@ -49,14 +54,24 @@ export default function Mais() {
             />
           </Secao>
         )}
-        {gerenciaConvites && (
+        {(gerenciaUsuarios || gerenciaConvites) && (
           <Secao titulo={TEXTOS.administracao.titulo}>
-            <Botao
-              rotulo={TEXTOS.administracao.convites}
-              variante="secundario"
-              aoTocar={() => router.push('/convites')}
-              testID="mais-convites"
-            />
+            {gerenciaUsuarios && (
+              <Botao
+                rotulo={TEXTOS.administracao.usuarios}
+                variante="secundario"
+                aoTocar={() => router.push('/usuarios')}
+                testID="mais-usuarios"
+              />
+            )}
+            {gerenciaConvites && (
+              <Botao
+                rotulo={TEXTOS.administracao.convites}
+                variante="secundario"
+                aoTocar={() => router.push('/convites')}
+                testID="mais-convites"
+              />
+            )}
           </Secao>
         )}
         <Secao titulo={TEXTOS.secaoTema}>

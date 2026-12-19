@@ -1,6 +1,5 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Alert, ScrollView, Share, StyleSheet, View } from 'react-native'
+import { useEffect, useState, type ReactNode } from 'react'
+import { ScrollView, Share, StyleSheet, View } from 'react-native'
 
 import { useAoRecusar } from '@/administracao/acoesGerais'
 import {
@@ -10,15 +9,14 @@ import {
   type Convite,
 } from '@/administracao/convites'
 import { dataEHora } from '@/administracao/datas'
+import { confirmar, useEnvio } from '@/administracao/envio'
 import { chaveDoHistorico, Historico } from '@/administracao/Historico'
 import { resultado } from '@/api/cliente'
-import { ErroDaApi } from '@/api/erros'
 import { useApi } from '@/api/ProvedorDaApi'
 import { copiarSensivel } from '@/arquivos/areaDeTransferencia'
 import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { useMarca } from '@/marca/ProvedorDeMarca'
-import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Selo, Tela, Texto } from '@/ui'
 
@@ -33,73 +31,42 @@ interface LinkGerado {
 // quando ela sai da pilha e nunca vai para cache, rota, log ou armazenamento.
 export default function Convites() {
   const api = useApi()
-  const cliente = useQueryClient()
   const lista = useConvites()
   const comandos = useComandosDeConvite()
   const aoRecusar = useAoRecusar()
-  const conectado = useConectado()
+  const { enviar, erro, bloqueado } = useEnvio()
   const [gerado, definirGerado] = useState<LinkGerado | null>(null)
-  const [erro, definirErro] = useState<unknown>(null)
-  const [ocupado, definirOcupado] = useState(false)
-  // O estado só vale no próximo desenho: a referência impede dois pedidos do mesmo toque repetido.
-  const enviando = useRef(false)
 
   useEffect(() => aoRecusar(lista.error), [aoRecusar, lista.error])
-
-  async function enviar(comando: () => Promise<void>, id?: string) {
-    if (enviando.current) return
-    enviando.current = true
-    definirOcupado(true)
-    definirErro(null)
-    let recusado = false
-    try {
-      await comando()
-    } catch (falha) {
-      definirErro(falha)
-      aoRecusar(falha)
-      recusado = falha instanceof ErroDaApi && falha.status === 403
-    }
-    if (!recusado) {
-      void cliente.invalidateQueries({ queryKey: CHAVE_DOS_CONVITES })
-      if (id) void cliente.invalidateQueries({ queryKey: chaveDoHistorico(id) })
-    }
-    enviando.current = false
-    definirOcupado(false)
-  }
 
   const gerar = () =>
     void enviar(async () => {
       const { id, link } = await comandos.gerar()
       definirGerado({ id, link })
-    })
+    }, [CHAVE_DOS_CONVITES])
 
-  function confirmar(titulo: string, texto: string, comando: () => Promise<void>, id: string) {
-    Alert.alert(titulo, texto, [
-      { text: TEXTOS.cancelar, style: 'cancel' },
-      { text: titulo, style: 'destructive', onPress: () => void enviar(comando, id) },
-    ])
-  }
+  // Feito o comando sobre um convite, a lista e o histórico dele são recarregados.
+  const doConvite = (id: string, comando: () => Promise<void>) => () =>
+    void enviar(comando, [CHAVE_DOS_CONVITES, chaveDoHistorico(id)])
 
   const regenerar = ({ id }: Convite) =>
     confirmar(
       TEXTOS.administracao.regenerar,
       TEXTOS.administracao.confirmarRegenerar,
-      async () => {
+      doConvite(id, async () => {
         const novo = await comandos.regenerar(id)
         definirGerado({ id: novo.id, link: novo.link })
-      },
-      id,
+      }),
     )
 
   const revogar = ({ id }: Convite) =>
     confirmar(
       TEXTOS.administracao.revogar,
       TEXTOS.administracao.confirmarRevogar,
-      async () => {
+      doConvite(id, async () => {
         await comandos.revogar(id)
         definirGerado((atual) => (atual?.id === id ? null : atual))
-      },
-      id,
+      }),
     )
 
   const historico = (id: string) => () =>
@@ -109,7 +76,6 @@ export default function Convites() {
       }),
     )
 
-  const bloqueado = !conectado || ocupado
   return (
     <Tela>
       <TopoComVoltar titulo={TEXTOS.administracao.convites} testID="convites-voltar" semHistorico="/mais" />

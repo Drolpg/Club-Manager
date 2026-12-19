@@ -9,6 +9,7 @@ import { useApi } from '@/api/ProvedorDaApi'
 
 export const CHAVE_DAS_ACOES_DO_ACESSO = ['acesso', 'acoes-gerais'] as const
 
+export const GERENCIAR_USUARIOS = 'gerenciar_usuarios'
 export const GERENCIAR_CONVITES = 'gerenciar_convites'
 
 // Consultada só por "Mais", e não na entrada do app; depois, na volta ao primeiro plano e na volta da rede.

@@ -1055,7 +1055,34 @@ export const TEXTOS = {
   // Administração no app (RF-169). Rótulos de situação e de histórico como no site.
   administracao: {
     titulo: 'Administração',
+    usuarios: 'Usuários',
     convites: 'Convites',
+    cadastro: 'Cadastro',
+    situacoesDoUsuario: {
+      AGUARDANDO_VERIFICACAO: 'Aguardando verificação',
+      ATIVO: 'Ativo',
+      INATIVO: 'Inativo',
+    } as Record<string, string>,
+    papeis: { ADMIN: 'Admin', DIRETOR: 'Diretor' } as Record<string, string>,
+    comCargo: 'Com cargo',
+    semCargo: 'Sem cargo',
+    acoesDoUsuario: {
+      desativar: {
+        rotulo: 'Desativar',
+        confirmacao: (nome: string) =>
+          `${nome} perde o acesso agora, no site e no app, e sai de todos os aparelhos.`,
+      },
+      reativar: { rotulo: 'Reativar', confirmacao: (nome: string) => `${nome} volta a poder entrar.` },
+      tornar_admin: {
+        rotulo: 'Tornar admin',
+        confirmacao: (nome: string) =>
+          `${nome} passa a poder tudo no sistema, inclusive gerenciar usuários e permissões.`,
+      },
+      remover_admin: {
+        rotulo: 'Tirar o papel de admin',
+        confirmacao: (nome: string) => `${nome} deixa de ser admin agora.`,
+      },
+    },
     gerarConvite: 'Gerar convite',
     explicacaoDoLink:
       'Copie o link e envie ao convidado. Ele só aparece agora, vale 24 horas e serve para um cadastro.',

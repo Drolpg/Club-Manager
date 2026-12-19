@@ -9,10 +9,15 @@ import { abrirApp } from './app'
 import { apiDoPainel, painelCompleto } from './painelFalso'
 
 export type ConviteFalso = components['schemas']['Convite']
+export type UsuarioFalso = components['schemas']['UsuarioDoAdmin']
 
 export const ACOES_DE_ACESSO = 'GET /api/v1/acesso/acoes/'
 export const CONVITES = 'GET /api/v1/acesso/convites/'
 export const GERAR_CONVITE = 'POST /api/v1/acesso/convites/'
+export const USUARIOS = 'GET /api/v1/acesso/usuarios/'
+
+export const rotaDaAcaoNoUsuario = (id: string, acao: string) =>
+  `POST /api/v1/acesso/usuarios/${id}/${acao}/`
 
 export const rotaDeRegenerar = (id: string) => `POST /api/v1/acesso/convites/${id}/regenerar/`
 export const rotaDeRevogar = (id: string) => `POST /api/v1/acesso/convites/${id}/revogar/`
@@ -47,6 +52,30 @@ export function listaDeConvites(...convites: ConviteFalso[]): Responder {
   return () => json(200, convites)
 }
 
+export function idDoUsuario(numero: number): string {
+  return `0c9e4f2a-0000-4000-8000-${String(600 + numero).padStart(12, '0')}`
+}
+
+export function usuarioDoAdmin(numero: number, parcial: Partial<UsuarioFalso> = {}): UsuarioFalso {
+  return {
+    id: idDoUsuario(numero),
+    nome: 'Diego Lima',
+    nome_de_usuario: 'diego',
+    email: 'diego@example.org',
+    admin: false,
+    situacao: 'ATIVO',
+    tem_cargo: true,
+    papel: 'DIRETOR',
+    com_cargo: true,
+    acoes: ['desativar', 'tornar_admin'],
+    ...parcial,
+  }
+}
+
+export function listaDeUsuarios(...usuarios: UsuarioFalso[]): Responder {
+  return () => json(200, usuarios)
+}
+
 /** As rotas de administração sobre as de um usuário logado. */
 export function apiDaAdministracao(acoes: string[], extras: Record<string, Responder> = {}) {
   return apiDoPainel(painelCompleto(), {
@@ -69,6 +98,12 @@ export async function abrirConvites(api: Api) {
   await screen.findByText(/^Olá/)
   await act(async () => router.push('/convites' as never))
   await screen.findByRole('header', { name: 'Convites' })
+}
+
+export async function abrirUsuario(api: Api, id: string) {
+  await abrirApp(api)
+  await screen.findByText(/^Olá/)
+  await act(async () => router.push(`/usuario/${id}` as never))
 }
 
 export const quantos = (api: Api, rota: string) => api.pedidos.filter((pedido) => pedido.rota === rota).length

@@ -1,0 +1,90 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useLocalSearchParams } from 'expo-router'
+import { useEffect } from 'react'
+import { ScrollView, StyleSheet } from 'react-native'
+
+import { useAoRecusar } from '@/administracao/acoesGerais'
+import { confirmar, useEnvio } from '@/administracao/envio'
+import { chaveDoHistorico } from '@/administracao/Historico'
+import { ResumoDoUsuario } from '@/administracao/ResumoDoUsuario'
+import { CHAVE_DOS_USUARIOS, useComandosDeUsuario, useUsuarios, type Usuario } from '@/administracao/usuarios'
+import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
+import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
+import { mensagemDoErro, TEXTOS } from '@/textos'
+import { Botao, Linha, Secao, Tela, Texto } from '@/ui'
+
+// Um usuário, aberto da lista ou de um aviso. Não há rota de um só: a tela carrega a lista e procura o ID.
+// O parâmetro é entrada externa: só serve para achar o item.
+export default function TelaDoUsuario() {
+  const { id } = useLocalSearchParams<{ id: string }>()
+  const lista = useUsuarios()
+  const aoRecusar = useAoRecusar()
+  useEffect(() => aoRecusar(lista.error), [aoRecusar, lista.error])
+  const usuario = lista.data?.find((item) => item.id === id)
+
+  return (
+    <Tela>
+      <TopoComVoltar
+        titulo={usuario?.nome ?? TEXTOS.administracao.usuarios}
+        testID="usuario-voltar"
+        semHistorico="/mais"
+      />
+      <ScrollView contentContainerStyle={estilos.conteudo}>
+        {lista.isLoading && <Texto variante="suave">{TEXTOS.carregando}</Texto>}
+        {lista.isError && <FalhaDaArea erro={lista.error} aoTentar={() => void lista.refetch()} />}
+        {lista.data && !usuario && <Texto variante="erro">{TEXTOS.algoDeuErrado}</Texto>}
+        {usuario && <DadosDoUsuario usuario={usuario} />}
+      </ScrollView>
+    </Tela>
+  )
+}
+
+const ACOES = ['desativar', 'reativar', 'tornar_admin', 'remover_admin'] as const
+
+function DadosDoUsuario({ usuario }: { usuario: Usuario }) {
+  const cliente = useQueryClient()
+  const comandos = useComandosDeUsuario(usuario.id)
+  const { enviar, erro, bloqueado } = useEnvio()
+  const textos = TEXTOS.administracao
+
+  // A resposta já traz o usuário como ficou: a tela reflete antes de a lista ser recarregada.
+  async function executar(acao: (typeof ACOES)[number]) {
+    const atualizado = await comandos[acao]()
+    cliente.setQueryData<Usuario[]>(CHAVE_DOS_USUARIOS, (atual) =>
+      atual?.map((item) => (item.id === atualizado.id ? atualizado : item)),
+    )
+  }
+
+  return (
+    <>
+      <Secao titulo={textos.cadastro}>
+        <Linha rotulo={TEXTOS.rotuloNomeDeUsuario} valor={usuario.nome_de_usuario} />
+        <Linha rotulo={TEXTOS.rotuloEmail} valor={usuario.email} />
+        <ResumoDoUsuario usuario={usuario} />
+      </Secao>
+      {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
+      {ACOES.filter((acao) => usuario.acoes.includes(acao)).map((acao) => {
+        const { rotulo, confirmacao } = textos.acoesDoUsuario[acao]
+        return (
+          <Botao
+            key={acao}
+            rotulo={rotulo}
+            variante="secundario"
+            aoTocar={() =>
+              confirmar(
+                rotulo,
+                confirmacao(usuario.nome),
+                () =>
+                  void enviar(() => executar(acao), [CHAVE_DOS_USUARIOS, chaveDoHistorico(usuario.id)]),
+              )
+            }
+            desabilitado={bloqueado}
+            testID={`usuario-${acao}`}
+          />
+        )
+      })}
+    </>
+  )
+}
+
+const estilos = StyleSheet.create({ conteudo: { padding: 24, gap: 16 } })
