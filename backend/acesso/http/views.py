@@ -5,6 +5,7 @@ from django.conf import settings
 from django.contrib.auth import login, logout
 from django.http import HttpRequest
 from django.http.response import HttpResponseBase
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from drf_spectacular.utils import extend_schema
@@ -18,6 +19,7 @@ from rest_framework.views import APIView
 from acesso import portas
 from acesso.http.permissions import EhAdmin, PodeGerenciarConvites, limitar_por_ip
 from acesso.http.serializers import (
+    AcoesGeraisSerializer,
     CadastroGoogleSerializer,
     CadastroSerializer,
     ConfiguracaoSerializer,
@@ -35,10 +37,20 @@ from acesso.http.serializers import (
     SituacaoSerializer,
     TelefoneSerializer,
     TokenSerializer,
+    UsuarioDoAdminSerializer,
     UsuarioSerializer,
 )
 from acesso.models import Convite, SessaoDoAplicativo, Usuario
-from acesso.services import cadastro, convites, historico, senha, sessao, sessao_do_aplicativo, usuarios
+from acesso.services import (
+    autorizacao,
+    cadastro,
+    convites,
+    historico,
+    senha,
+    sessao,
+    sessao_do_aplicativo,
+    usuarios,
+)
 from acesso.services import google as servico_google
 from kernel.contrato import erros_da_rota
 
@@ -91,10 +103,29 @@ class SessaoView(APIView):
 
 
 def _convite_gerado(convite: Convite, token: str) -> dict[str, object]:
-    dados = dict(ConviteSerializer(convite).data)
+    dados = dict(ConviteSerializer(convite, context={"agora": timezone.now()}).data)
     # O site lê o token do endereço e o envia no corpo; a API nunca recebe o token na URL.
     dados["link"] = f"{settings.SITE_URL}/convite/{token}"
     return dados
+
+
+class AcoesGeraisView(APIView):
+    """O que o usuário pode administrar em `acesso` agora (RF-169, ADR-026)."""
+
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(
+        operation_id="acesso_acoes_gerais",
+        summary="Ações gerais de acesso",
+        description=(
+            "O que quem pergunta pode administrar em acesso agora: `gerenciar_usuarios` e "
+            "`gerenciar_convites`. Quem não tem nenhuma recebe a lista vazia, e não 403. Cada comando "
+            "continua conferido na própria rota."
+        ),
+        responses=AcoesGeraisSerializer,
+    )
+    def get(self, request: Request) -> Response:
+        return Response(AcoesGeraisSerializer({"acoes": autorizacao.acoes_gerais(_ator(request))}).data)
 
 
 class ConvitesView(APIView):
@@ -102,7 +133,8 @@ class ConvitesView(APIView):
 
     @extend_schema(summary="Listar convites", responses=ConviteSerializer(many=True))
     def get(self, request: Request) -> Response:
-        return Response(ConviteSerializer(convites.listar(ator=_ator(request)), many=True).data)
+        lista = convites.listar(ator=_ator(request))
+        return Response(ConviteSerializer(lista, many=True, context={"agora": timezone.now()}).data)
 
     @extend_schema(summary="Gerar convite", request=None, responses={201: ConviteGeradoSerializer})
     def post(self, request: Request) -> Response:
@@ -125,7 +157,7 @@ class RevogarConviteView(APIView):
     @extend_schema(summary="Revogar convite", request=None, responses=ConviteSerializer)
     def post(self, request: Request, convite_id: uuid.UUID) -> Response:
         convite = convites.revogar(ator=_ator(request), convite_id=convite_id)
-        return Response(ConviteSerializer(convite).data)
+        return Response(ConviteSerializer(convite, context={"agora": timezone.now()}).data)
 
 
 class ConsultarConviteView(APIView):
@@ -230,12 +262,15 @@ class RedefinirSenhaView(RotaAbertaDeEscrita):
 class UsuariosView(APIView):
     permission_classes = (EhAdmin,)
 
-    @extend_schema(summary="Listar usuários", responses=UsuarioSerializer(many=True))
+    @extend_schema(summary="Listar usuários", responses=UsuarioDoAdminSerializer(many=True))
     def get(self, request: Request) -> Response:
-        lista = usuarios.listar(ator=_ator(request))
+        ator = _ator(request)
+        lista = usuarios.listar(ator=ator)
         # Uma consulta à porta para a lista inteira, e não uma por usuário.
         com_cargo = portas.usuarios_com_cargo([u.id for u in lista])
-        return Response(UsuarioSerializer(lista, many=True, context={"com_cargo": com_cargo}).data)
+        return Response(
+            UsuarioDoAdminSerializer(lista, many=True, context={"com_cargo": com_cargo, "ator": ator}).data
+        )
 
 
 _ACOES_DE_USUARIO = {
@@ -252,10 +287,14 @@ class AcaoDeUsuarioView(APIView):
     permission_classes = (EhAdmin,)
     acao = ""
 
-    @extend_schema(request=None, responses=UsuarioSerializer)
+    @extend_schema(request=None, responses=UsuarioDoAdminSerializer)
     def post(self, request: Request, usuario_id: uuid.UUID) -> Response:
-        usuario = _ACOES_DE_USUARIO[self.acao](ator=_ator(request), usuario_id=usuario_id)
-        return Response(UsuarioSerializer(usuario).data)
+        ator = _ator(request)
+        usuario = _ACOES_DE_USUARIO[self.acao](ator=ator, usuario_id=usuario_id)
+        com_cargo = portas.usuarios_com_cargo([usuario.id])
+        return Response(
+            UsuarioDoAdminSerializer(usuario, context={"com_cargo": com_cargo, "ator": ator}).data
+        )
 
 
 class TelefoneView(APIView):

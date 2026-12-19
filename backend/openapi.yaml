@@ -4,6 +4,44 @@ info:
   version: 1.0.0
   description: API única do Club Manager, usada pelo site e, depois, pelo aplicativo.
 paths:
+  /api/v1/acesso/acoes/:
+    get:
+      operationId: acesso_acoes_gerais
+      description: 'O que quem pergunta pode administrar em acesso agora: `gerenciar_usuarios`
+        e `gerenciar_convites`. Quem não tem nenhuma recebe a lista vazia, e não 403.
+        Cada comando continua conferido na própria rota.'
+      summary: Ações gerais de acesso
+      tags:
+      - acesso
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcessoAcoesGerais'
+          description: ''
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/acesso/app/cadastros/:
     post:
       operationId: acesso_app_cadastros_create
@@ -1389,7 +1427,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Usuario'
+                  $ref: '#/components/schemas/UsuarioDoAdmin'
           description: ''
         '401':
           description: Sem credencial válida (`NOT_AUTHENTICATED`).
@@ -1432,7 +1470,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Usuario'
+                $ref: '#/components/schemas/UsuarioDoAdmin'
           description: ''
         '401':
           description: Sem credencial válida (`NOT_AUTHENTICATED`).
@@ -1543,7 +1581,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Usuario'
+                $ref: '#/components/schemas/UsuarioDoAdmin'
           description: ''
         '401':
           description: Sem credencial válida (`NOT_AUTHENTICATED`).
@@ -1604,7 +1642,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Usuario'
+                $ref: '#/components/schemas/UsuarioDoAdmin'
           description: ''
         '401':
           description: Sem credencial válida (`NOT_AUTHENTICATED`).
@@ -1837,7 +1875,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Usuario'
+                $ref: '#/components/schemas/UsuarioDoAdmin'
           description: ''
         '401':
           description: Sem credencial válida (`NOT_AUTHENTICATED`).
@@ -13468,6 +13506,15 @@ paths:
                 $ref: '#/components/schemas/Erro'
 components:
   schemas:
+    AcessoAcoesGerais:
+      type: object
+      properties:
+        acoes:
+          type: array
+          items:
+            type: string
+      required:
+      - acoes
     AcessoAtor:
       type: object
       properties:
@@ -14670,7 +14717,13 @@ components:
           - string
           - 'null'
           format: date-time
+        acoes:
+          type: array
+          items:
+            type: string
+          readOnly: true
       required:
+      - acoes
       - expira_em
       - gerado_em
       - gerado_por
@@ -14707,10 +14760,16 @@ components:
           - string
           - 'null'
           format: date-time
+        acoes:
+          type: array
+          items:
+            type: string
+          readOnly: true
         link:
           type: string
           description: Mostrado uma única vez. Envie ao convidado por fora.
       required:
+      - acoes
       - expira_em
       - gerado_em
       - gerado_por
@@ -18727,6 +18786,50 @@ components:
       - id
       - nome
       - nome_de_usuario
+      - situacao
+      - tem_cargo
+    UsuarioDoAdmin:
+      type: object
+      description: 'Usuário como o admin o vê na lista e nas ações: traz papel, cargo
+        e ações (RF-169, ADR-026).'
+      properties:
+        id:
+          type: string
+          format: uuid
+        nome:
+          type: string
+        nome_de_usuario:
+          type: string
+        email:
+          type: string
+          format: email
+        admin:
+          type: boolean
+        situacao:
+          type: string
+        tem_cargo:
+          type: boolean
+          readOnly: true
+        papel:
+          type: string
+          readOnly: true
+        com_cargo:
+          type: boolean
+          readOnly: true
+        acoes:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - acoes
+      - admin
+      - com_cargo
+      - email
+      - id
+      - nome
+      - nome_de_usuario
+      - papel
       - situacao
       - tem_cargo
     Versao:

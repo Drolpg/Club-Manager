@@ -310,7 +310,7 @@ def diretor_desativado_com_cobrancas(usuario_id: uuid.UUID, desativado_em: datet
             f"{_nome(usuario_id)} foi desativado e possui {quantidade} cobrança(s) não encerrada(s) "
             "para decisão do financeiro."
         ),
-        item_tipo="usuario",
+        item_tipo="diretor_desativado",
         item_id=usuario_id,
         caminho="/cobrancas",
         chave=f"diretor-desativado:{usuario_id}:{desativado_em.isoformat()}",

@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Any
 
 from django.utils import timezone
@@ -5,7 +6,13 @@ from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 from acesso import portas
+from acesso.domain import autorizacao as dominio_autorizacao
 from acesso.models import Convite, Plataforma, SessaoDoAplicativo, Usuario
+
+
+@extend_schema_serializer(component_name="AcessoAcoesGerais")
+class AcoesGeraisSerializer(serializers.Serializer[Any]):
+    acoes = serializers.ListField(child=serializers.CharField())
 
 
 class LoginSerializer(serializers.Serializer[Any]):
@@ -31,6 +38,34 @@ class UsuarioSerializer(serializers.Serializer[Any]):
         if com_cargo is None:
             com_cargo = portas.usuarios_com_cargo([usuario.id])
         return usuario.id in com_cargo
+
+
+class UsuarioDoAdminSerializer(UsuarioSerializer):
+    """Usuário como o admin o vê na lista e nas ações: traz papel, cargo e ações (RF-169, ADR-026)."""
+
+    papel = serializers.SerializerMethodField()
+    com_cargo = serializers.SerializerMethodField()
+    acoes = serializers.SerializerMethodField()
+
+    def get_papel(self, usuario: Usuario) -> str:
+        return dominio_autorizacao.papel_do_usuario(usuario.admin)
+
+    def get_com_cargo(self, usuario: Usuario) -> bool:
+        return self.get_tem_cargo(usuario)
+
+    def get_acoes(self, usuario: Usuario) -> list[str]:
+        ator = self.context.get("ator")
+        if not isinstance(ator, Usuario):
+            return []
+        return list(
+            dominio_autorizacao.acoes_do_usuario(
+                situacao=usuario.situacao,
+                alvo_admin=usuario.admin,
+                e_o_proprio=usuario.id == ator.id,
+                ator_ativo=ator.is_active,
+                ator_admin=ator.admin,
+            )
+        )
 
 
 class TelefoneSerializer(serializers.Serializer[Any]):
@@ -84,9 +119,17 @@ class ConviteSerializer(serializers.Serializer[Any]):
     expira_em = serializers.DateTimeField()
     usado_em = serializers.DateTimeField(allow_null=True)
     revogado_em = serializers.DateTimeField(allow_null=True)
+    acoes = serializers.SerializerMethodField()
+
+    def _agora(self) -> datetime:
+        agora = self.context.get("agora")
+        return agora if isinstance(agora, datetime) else timezone.now()
 
     def get_situacao(self, convite: Convite) -> str:
-        return convite.situacao(timezone.now()).value
+        return convite.situacao(self._agora()).value
+
+    def get_acoes(self, convite: Convite) -> list[str]:
+        return list(dominio_autorizacao.acoes_do_convite(convite.situacao(self._agora())))
 
 
 class ConviteGeradoSerializer(ConviteSerializer):

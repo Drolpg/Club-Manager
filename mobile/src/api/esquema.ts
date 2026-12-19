@@ -2,6 +2,26 @@
 // rode `npm run contrato` em mobile/.
 
 export interface paths {
+    "/api/v1/acesso/acoes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ações gerais de acesso
+         * @description O que quem pergunta pode administrar em acesso agora: `gerenciar_usuarios` e `gerenciar_convites`. Quem não tem nenhuma recebe a lista vazia, e não 403. Cada comando continua conferido na própria rota.
+         */
+        get: operations["acesso_acoes_gerais"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/acesso/app/cadastros/": {
         parameters: {
             query?: never;
@@ -3687,6 +3707,9 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AcessoAcoesGerais: {
+            acoes: string[];
+        };
         AcessoAtor: {
             /** Format: uuid */
             id: string;
@@ -4131,6 +4154,7 @@ export interface components {
             usado_em: string | null;
             /** Format: date-time */
             revogado_em: string | null;
+            readonly acoes: string[];
         };
         /** @description Um convite, sem o link: o token só existe na resposta de gerar ou regenerar. */
         ConviteGerado: {
@@ -4146,6 +4170,7 @@ export interface components {
             usado_em: string | null;
             /** Format: date-time */
             revogado_em: string | null;
+            readonly acoes: string[];
             /** @description Mostrado uma única vez. Envie ao convidado por fora. */
             link: string;
         };
@@ -5717,6 +5742,21 @@ export interface components {
             situacao: string;
             readonly tem_cargo: boolean;
         };
+        /** @description Usuário como o admin o vê na lista e nas ações: traz papel, cargo e ações (RF-169, ADR-026). */
+        UsuarioDoAdmin: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            nome_de_usuario: string;
+            /** Format: email */
+            email: string;
+            admin: boolean;
+            situacao: string;
+            readonly tem_cargo: boolean;
+            readonly papel: string;
+            readonly com_cargo: boolean;
+            readonly acoes: string[];
+        };
         Versao: {
             nome: string;
             mime: string;
@@ -5788,6 +5828,52 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    acesso_acoes_gerais: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcessoAcoesGerais"];
+                };
+            };
+            /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
     acesso_app_cadastros_create: {
         parameters: {
             query?: never;
@@ -7625,7 +7711,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Usuario"][];
+                    "application/json": components["schemas"]["UsuarioDoAdmin"][];
                 };
             };
             /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
@@ -7673,7 +7759,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Usuario"];
+                    "application/json": components["schemas"]["UsuarioDoAdmin"];
                 };
             };
             /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
@@ -7805,7 +7891,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Usuario"];
+                    "application/json": components["schemas"]["UsuarioDoAdmin"];
                 };
             };
             /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
@@ -7880,7 +7966,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Usuario"];
+                    "application/json": components["schemas"]["UsuarioDoAdmin"];
                 };
             };
             /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
@@ -8162,7 +8248,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Usuario"];
+                    "application/json": components["schemas"]["UsuarioDoAdmin"];
                 };
             };
             /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
