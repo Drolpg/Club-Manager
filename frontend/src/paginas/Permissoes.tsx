@@ -34,6 +34,7 @@ import {
   rotuloDaAcao,
 } from '../mensagens'
 import { useLista } from '../useLista'
+import { AparelhosDoApp } from './AparelhosDoApp'
 
 const TEXTO_DO_ITEM: Record<TipoDeItem, { titulo: string; novo: string }> = {
   cargos: { titulo: 'Cargos', novo: 'Novo cargo' },
@@ -547,6 +548,8 @@ export function UsuarioDetalhe() {
               </div>
             </div>
           </section>
+
+          {dados.usuario && <AparelhosDoApp key={id} outro={dados.usuario} />}
 
           <section aria-labelledby="historico" className="ds-cartao">
             <header className="ds-cartao-cabecalho">
