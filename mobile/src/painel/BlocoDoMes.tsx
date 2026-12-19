@@ -1,7 +1,9 @@
+import { router } from 'expo-router'
 import { StyleSheet, View } from 'react-native'
 
 import { deslocarMes, mesParaApi, nomeDoMes } from '@/eventos/agenda'
-import { mesDaApi } from '@/formatos/data'
+import { useVeLancamentos } from '@/financeiro/acoesGerais'
+import { limitesDoMes, mesDaApi } from '@/formatos/data'
 import { reais } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
@@ -24,6 +26,7 @@ export function BlocoDoMes({
   aoTrocarMes: (mes: string) => void
 }) {
   const conectado = useConectado()
+  const veLancamentos = useVeLancamentos()
   const { mes, meses, do_mes: doMes } = painel
   const trocar = (quanto: number) => aoTrocarMes(mesParaApi(deslocarMes(mesDaApi(mes), quanto)))
 
@@ -64,6 +67,18 @@ export function BlocoDoMes({
             ]}
           />
         </View>
+      )}
+      {veLancamentos && (
+        <Botao
+          rotulo={TEXTOS.painel.verLancamentos}
+          variante="secundario"
+          aoTocar={() =>
+            router.push({
+              pathname: '/financeiro',
+              params: { opcao: 'lancamentos', ...limitesDoMes(mes) },
+            })
+          }
+        />
       )}
     </Secao>
   )
