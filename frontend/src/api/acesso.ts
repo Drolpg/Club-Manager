@@ -42,11 +42,24 @@ export interface RegistroDoHistorico {
 
 export type AcaoDeUsuario = 'desativar' | 'reativar' | 'tornar-admin' | 'remover-admin'
 
+export interface SessaoDoAplicativo {
+  id: string
+  plataforma: 'ANDROID' | 'IOS'
+  modelo: string
+  criada_em: string
+  ultimo_uso_em: string
+  atual: boolean
+}
+
 interface Sessao {
   usuario: Usuario | null
 }
 
 const base = '/acesso'
+
+/** As sessões do aplicativo: as próprias ou, com o ID, as de outro usuário (só o admin). */
+const sessoesDe = (usuarioId?: string) =>
+  `${base}${usuarioId ? `/usuarios/${usuarioId}` : ''}/sessoes-do-aplicativo`
 
 export const acesso = {
   configuracao: () => apiGet<{ google_client_id: string | null }>(`${base}/configuracao/`),
@@ -73,6 +86,12 @@ export const acesso = {
 
   alterarTelefone: (telefone: string) =>
     apiPost<{ telefone: string }>(`${base}/telefone/`, { telefone }),
+
+  sessoesDoAplicativo: (usuarioId?: string) => apiGet<SessaoDoAplicativo[]>(`${sessoesDe(usuarioId)}/`),
+  encerrarSessaoDoAplicativo: (sessaoId: string, usuarioId?: string) =>
+    apiPost<null>(`${sessoesDe(usuarioId)}/${sessaoId}/encerrar/`),
+  encerrarSessoesDoAplicativo: (usuarioId?: string) =>
+    apiPost<{ encerradas: number }>(`${sessoesDe(usuarioId)}/encerrar-todas/`),
 
   usuarios: () => apiGet<Usuario[]>(`${base}/usuarios/`),
   acaoDeUsuario: (id: string, acao: AcaoDeUsuario) => apiPost<Usuario>(`${base}/usuarios/${id}/${acao}/`),
