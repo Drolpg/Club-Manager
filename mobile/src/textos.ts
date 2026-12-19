@@ -912,6 +912,68 @@ export const TEXTOS = {
   nenhumComunicadoPublicado: 'Nenhum comunicado publicado ainda.',
   nenhumComunicadoDespublicado: 'Nenhum comunicado despublicado.',
   comunicadoAtualizado: 'Pronto: o comunicado foi atualizado.',
+  // Painel do "Início" (RF-168, RF-102, RF-103). Os valores chegam formatados e as contagens, da API.
+  painel: {
+    entradas: 'Entradas',
+    saidas: 'Saídas',
+    resultado: 'Resultado',
+    saldoAcumulado: 'Saldo acumulado',
+    aReceberNoMes: 'A receber no mês',
+    cobrancas: (n: number) => (n === 1 ? '1 cobrança' : `${n} cobranças`),
+    verLancamentos: 'Ver os lançamentos do mês',
+    graficoDoMes: 'Entradas e saídas do mês',
+    graficoDoSaldo: 'Composição do saldo',
+    hoje: (data: string) => `Hoje, ${data}`,
+    saldoLivre: 'Saldo livre',
+    comprometido: 'Comprometido',
+    emValidacao: 'Em validação',
+    pagamentosEEntradas: (pagamentos: number, valorDeles: string, entradas: number, valor: string) =>
+      `${pagamentos === 1 ? '1 pagamento' : `${pagamentos} pagamentos`} (${valorDeles}) e ` +
+      `${entradas === 1 ? '1 entrada' : `${entradas} entradas`} (${valor})`,
+    aprovacoes: 'Aprovações',
+    naSuaFila: (n: number) => `${n} na sua fila`,
+    emAnaliseNoClube: (tipo: string, n: number) => `${tipo}: ${n} em análise no clube`,
+    prestacoes: 'Prestações de contas',
+    aguardandoPrestacao: (n: number) => `${n} aguardando prestação`,
+    atrasoEConferencia: (emAtraso: number, emConferencia: number) =>
+      `${emAtraso} em atraso e ${emConferencia} em conferência`,
+    inadimplencia: 'Inadimplência',
+    inadimplentes: (cobrancas: number, devedores: number, total: string) =>
+      `${cobrancas === 1 ? '1 cobrança' : `${cobrancas} cobranças`} de ` +
+      `${devedores === 1 ? '1 devedor' : `${devedores} devedores`}, ${total}`,
+    proximosEventos: 'Próximos eventos',
+    eventoEm: (data: string, hora: string, categoria: string) => `${data} ${hora} · ${categoria}`,
+    nenhumProximoEvento: 'Nenhum evento publicado pela frente.',
+    verEventos: 'Ver eventos',
+    ultimosComunicados: 'Últimos comunicados',
+    comunicadoEm: (data: string, hora: string, fixado: boolean) =>
+      `${data} ${hora}${fixado ? ' · Fixado' : ''}`,
+    nenhumComunicado: 'Nenhum comunicado publicado.',
+    verFeed: 'Ver feed',
+    minhasCobrancas: 'Minhas cobranças',
+    resumoDasCobrancas: (
+      emAberto: number,
+      valorEmAberto: string,
+      atrasadas: number,
+      valorAtrasado: string,
+      emValidacao: number,
+    ) =>
+      `${emAberto} em aberto (${valorEmAberto}), ` +
+      `${atrasadas === 1 ? '1 atrasada' : `${atrasadas} atrasadas`} (${valorAtrasado}) e ` +
+      `${emValidacao} em validação.`,
+    proximaCobranca: (descricao: string, valor: string, vencimento: string) =>
+      `Próxima: ${descricao}, ${valor}, vence em ${vencimento}.`,
+    verMinhasCobrancas: 'Ver minhas cobranças',
+    classificacaoPendente:
+      'Seu cadastro está concluído e aguarda a classificação pelo administrador do clube.',
+    naoLidas: (n: number) => {
+      if (n === 0) return 'Você não tem notificações não lidas.'
+      return n === 1 ? 'Você tem 1 notificação não lida.' : `Você tem ${n} notificações não lidas.`
+    },
+    abrirNotificacoes: 'Abrir notificações',
+    erroAoCarregar: (mensagem: string) => `Não foi possível carregar o painel: ${mensagem}`,
+    semPainelSemRede: 'O painel aparece quando a conexão voltar.',
+  },
 } as const
 
 // Erro só nos dados do aparelho é defeito do app: o usuário não tem o que corrigir.
