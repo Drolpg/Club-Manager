@@ -1,4 +1,5 @@
 import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
+import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
 import { Secao, Texto } from '@/ui'
 
@@ -7,7 +8,10 @@ import { useMeuAcesso } from './consultas'
 // As permissões só pelo nome que a API devolve; o código delas não é lido (RNF-16).
 export function MeuAcesso() {
   const acesso = useMeuAcesso()
+  const conectado = useConectado()
   const permissoes = acesso.data?.permissoes
+  // Sem rede, sem dado e sem erro a mostrar, não sobra o título sozinho (RF-171).
+  if (!acesso.data && !acesso.isError && !conectado) return null
   return (
     <Secao titulo={TEXTOS.perfil.meuAcesso}>
       {permissoes?.map(({ nome }) => (

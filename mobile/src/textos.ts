@@ -980,6 +980,7 @@ export const TEXTOS = {
   },
   perfil: {
     titulo: 'Meu perfil',
+    semRede: 'O perfil aparece quando a conexão voltar.',
     cadastro: 'Cadastro',
     situacaoAtivo: 'Situação: Ativo',
     situacaoDesativado: 'Situação: Desativado',

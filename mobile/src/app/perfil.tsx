@@ -7,27 +7,36 @@ import { usePerfil } from '@/perfil/consultas'
 import { EventosRelacionados } from '@/perfil/EventosRelacionados'
 import { HistoricoDePagamentos } from '@/perfil/HistoricoDePagamentos'
 import { MeuAcesso } from '@/perfil/MeuAcesso'
+import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
 import { Tela, Texto } from '@/ui'
 
 // "Meu perfil" (RF-167, RF-100), sobre as abas, para todo usuário ativo. Cada parte falha sozinha: o que vem
-// do perfil mostra o erro no lugar dele, e "Meu acesso" tem o próprio.
+// do perfil mostra o erro no lugar dele, e "Meu acesso" tem o próprio. Sem rede e sem perfil carregado, a
+// tela só avisa que ele aparece depois (RF-171).
 export default function MeuPerfil() {
   const perfil = usePerfil('proprio')
+  const conectado = useConectado()
   return (
     <Tela>
       <TopoComVoltar titulo={TEXTOS.perfil.titulo} testID="perfil-voltar" semHistorico="/mais" />
       <ScrollView testID="perfil-rolagem" contentContainerStyle={estilos.conteudo}>
-        {perfil.data && <Cadastro dados={perfil.data.dados} />}
-        {!perfil.data && perfil.isError && (
-          <FalhaDaArea erro={perfil.error} aoTentar={() => void perfil.refetch()} />
-        )}
-        {perfil.isLoading && <Texto variante="suave">{TEXTOS.carregando}</Texto>}
-        <MeuAcesso />
-        {perfil.data && (
+        {!perfil.data && !conectado ? (
+          <Texto>{TEXTOS.perfil.semRede}</Texto>
+        ) : (
           <>
-            <HistoricoDePagamentos de="proprio" primeira={perfil.data.cobrancas} />
-            <EventosRelacionados de="proprio" primeira={perfil.data.eventos} />
+            {perfil.data && <Cadastro dados={perfil.data.dados} />}
+            {!perfil.data && perfil.isError && (
+              <FalhaDaArea erro={perfil.error} aoTentar={() => void perfil.refetch()} />
+            )}
+            {perfil.isLoading && <Texto variante="suave">{TEXTOS.carregando}</Texto>}
+            <MeuAcesso />
+            {perfil.data && (
+              <>
+                <HistoricoDePagamentos de="proprio" primeira={perfil.data.cobrancas} />
+                <EventosRelacionados de="proprio" primeira={perfil.data.eventos} />
+              </>
+            )}
           </>
         )}
       </ScrollView>

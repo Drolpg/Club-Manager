@@ -6,7 +6,7 @@ const { join } = require('node:path')
 const RAIZ = join(__dirname, '..')
 const CONTA = /\bNumber\(|parseFloat|parseInt|toFixed|\bMath\./
 
-const arquivos = ['painel', 'perfil']
+const arquivos = ['painel', 'perfil', 'relatorios']
   .map((pasta) => join(RAIZ, pasta))
   .filter((pasta) => existsSync(pasta))
   .flatMap((pasta) => readdirSync(pasta).map((nome) => join(pasta, nome)))
