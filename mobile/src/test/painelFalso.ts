@@ -8,6 +8,8 @@ type Completo = components['schemas']['DashboardCompleto']
 type Basico = components['schemas']['DashboardBasico']
 type MinhasCobrancas = components['schemas']['MinhasCobrancas']
 type Perfil = components['schemas']['Perfil']
+type Cobranca = components['schemas']['Cobranca']
+type Evento = components['schemas']['Evento']
 type MeuAcesso = components['schemas']['DetalheDoUsuario']
 
 export const PAINEL = 'GET /api/v1/relatorios/dashboard/'
@@ -186,4 +188,45 @@ export function apiDoPerfil(extras: Record<string, Responder> = {}) {
     [MEU_ACESSO]: () => json(200, meuAcesso('Aprovar gastos')),
     ...extras,
   })
+}
+
+export function idNumerado(numero: number): string {
+  return `0c9e4f2a-0000-4000-8000-${String(numero).padStart(12, '0')}`
+}
+
+export function cobrancaDoPerfil(numero: number, parcial: Partial<Cobranca> = {}): Cobranca {
+  return {
+    id: idNumerado(numero),
+    descricao: `Mensalidade ${numero}`,
+    categoria_nome: 'Mensalidade',
+    valor: '30.00',
+    vencimento: '2026-12-10',
+    situacao: 'ABERTA',
+    pagamentos: [],
+    ...parcial,
+  }
+}
+
+export function eventoDoPerfil(numero: number, parcial: Partial<Evento> = {}): Evento {
+  return {
+    id: idNumerado(100 + numero),
+    titulo: `Evento ${numero}`,
+    inicio: '2026-12-28T19:30:00-03:00',
+    local: 'Sede',
+    categoria_nome: 'Social',
+    situacao: 'PUBLICADO',
+    papel: 'PROPONENTE',
+    resposta: null,
+    ...parcial,
+  }
+}
+
+/** Responde uma página seguinte e guarda a query de cada pedido. */
+export function paginaSeguinte(itens: unknown[], temMais = false) {
+  const consultas: string[] = []
+  const responder: Responder = (pedido) => {
+    consultas.push(new URL(pedido.url).search)
+    return json(200, { itens, tem_mais: temMais })
+  }
+  return { consultas, responder }
 }

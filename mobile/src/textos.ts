@@ -985,6 +985,26 @@ export const TEXTOS = {
     cadastroEm: (data: string, hora: string) => `Cadastro em ${data} ${hora}`,
     meuAcesso: 'Meu acesso',
     nenhumaPermissao: 'Nenhuma permissão concedida ainda.',
+    historico: 'Histórico de pagamentos',
+    linhaDaCobranca: (situacao: string, valor: string, vencimento: string) =>
+      `${situacao} · ${valor} · vence em ${vencimento}`,
+    linhaDoPagamento: (forma: string, data: string, situacao: string) => `${forma} · ${data} · ${situacao}`,
+    formas: { COMPROVANTE: 'Comprovante', EM_MAO: 'Em mãos' } as Record<string, string>,
+    abrirCobranca: 'Abrir cobrança',
+    carregarMaisCobrancas: 'Carregar mais cobranças',
+    nenhumaCobranca: 'Nenhuma cobrança.',
+    eventosRelacionados: 'Eventos relacionados',
+    linhaDoEvento: (quando: string, local: string, situacao: string, papel: string) =>
+      `${quando} · ${local} · ${situacao} · ${papel}`,
+    papeis: {
+      PROPONENTE: 'Propôs',
+      PRESENCA: 'Respondeu à presença',
+      PROPONENTE_E_PRESENCA: 'Propôs e respondeu à presença',
+    } as Record<string, string>,
+    respostas: { VOU: 'Vou', NAO_VOU: 'Não vou' } as Record<string, string>,
+    comResposta: (linha: string, resposta: string) => `${linha} (${resposta})`,
+    carregarMaisEventos: 'Carregar mais eventos',
+    nenhumEvento: 'Nenhum evento.',
   },
 } as const
 

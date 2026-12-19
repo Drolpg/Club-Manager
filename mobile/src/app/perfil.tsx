@@ -4,6 +4,8 @@ import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { Cadastro } from '@/perfil/Cadastro'
 import { usePerfil } from '@/perfil/consultas'
+import { EventosRelacionados } from '@/perfil/EventosRelacionados'
+import { HistoricoDePagamentos } from '@/perfil/HistoricoDePagamentos'
 import { MeuAcesso } from '@/perfil/MeuAcesso'
 import { TEXTOS } from '@/textos'
 import { Tela, Texto } from '@/ui'
@@ -22,6 +24,12 @@ export default function MeuPerfil() {
         )}
         {perfil.isLoading && <Texto variante="suave">{TEXTOS.carregando}</Texto>}
         <MeuAcesso />
+        {perfil.data && (
+          <>
+            <HistoricoDePagamentos de="proprio" primeira={perfil.data.cobrancas} />
+            <EventosRelacionados de="proprio" primeira={perfil.data.eventos} />
+          </>
+        )}
       </ScrollView>
     </Tela>
   )
