@@ -107,3 +107,37 @@ export async function abrirUsuario(api: Api, id: string) {
 }
 
 export const quantos = (api: Api, rota: string) => api.pedidos.filter((pedido) => pedido.rota === rota).length
+
+export type AparelhoFalso = components['schemas']['SessaoDoAplicativo']
+
+export const SAIR_DO_APP = 'DELETE /api/v1/acesso/app/sessao/'
+
+const baseDasSessoes = (usuarioId?: string) =>
+  usuarioId
+    ? `/api/v1/acesso/usuarios/${usuarioId}/sessoes-do-aplicativo/`
+    : '/api/v1/acesso/sessoes-do-aplicativo/'
+
+export const rotaDasSessoes = (usuarioId?: string) => `GET ${baseDasSessoes(usuarioId)}`
+export const rotaDeEncerrarSessao = (id: string, usuarioId?: string) =>
+  `POST ${baseDasSessoes(usuarioId)}${id}/encerrar/`
+export const rotaDeEncerrarTodas = (usuarioId?: string) => `POST ${baseDasSessoes(usuarioId)}encerrar-todas/`
+
+export function idDoAparelho(numero: number): string {
+  return `0c9e4f2a-0000-4000-8000-${String(800 + numero).padStart(12, '0')}`
+}
+
+export function aparelho(numero: number, parcial: Partial<AparelhoFalso> = {}): AparelhoFalso {
+  return {
+    id: idDoAparelho(numero),
+    plataforma: 'ANDROID',
+    modelo: `Aparelho ${numero}`,
+    criada_em: '2026-12-10T08:15:00-03:00',
+    ultimo_uso_em: '2026-12-12T19:40:00-03:00',
+    atual: false,
+    ...parcial,
+  }
+}
+
+export function listaDeAparelhos(...aparelhos: AparelhoFalso[]): Responder {
+  return () => json(200, aparelhos)
+}

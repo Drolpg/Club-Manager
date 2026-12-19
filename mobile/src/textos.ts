@@ -1053,6 +1053,21 @@ export const TEXTOS = {
       'guardar uma cópia, que o Club Manager não apaga.',
   },
   // Administração no app (RF-169). Rótulos de situação e de histórico como no site.
+  aparelhos: {
+    titulo: 'Aparelhos',
+    meus: 'Meus aparelhos',
+    esteAparelho: 'Este aparelho',
+    plataforma: (codigo: string) => ({ ANDROID: 'Android', IOS: 'iOS' })[codigo] ?? codigo,
+    entrouEm: (quando: string) => `Entrou em ${quando}`,
+    ultimoUsoEm: (quando: string) => `Último uso em ${quando}`,
+    encerrar: 'Encerrar',
+    encerrarTodas: 'Encerrar todas',
+    sairDeTodos: 'Sair de todos os aparelhos',
+    nenhum: 'Nenhum aparelho com sessão ativa.',
+    confirmarEncerrar: 'O aparelho precisará entrar de novo.',
+    confirmarEsteAparelho: 'Você precisará entrar de novo neste aparelho.',
+    confirmarTodos: (nome: string) => `Todos os aparelhos de ${nome} precisarão entrar de novo.`,
+  },
   administracao: {
     titulo: 'Administração',
     usuarios: 'Usuários',

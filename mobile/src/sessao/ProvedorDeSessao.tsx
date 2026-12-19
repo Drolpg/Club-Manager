@@ -44,6 +44,8 @@ interface Sessao {
   /** O cadastro pelo convite com o Google, que já abre a sessão como o login. */
   cadastrarComGoogle: (dados: DadosDoCadastroComGoogle) => Promise<void>
   sair: () => Promise<void>
+  /** Para depois que a própria API confirmou que a sessão deste aparelho acabou: só limpa o que é local. */
+  sairDesteAparelho: () => Promise<void>
   tentarDeNovo: () => Promise<void>
   /** Quem acompanha a repetição de um encerramento pendente (por exemplo, para esquecer o token de push). */
   aoRepetirEncerramento: (ouvinte: () => void) => () => void
@@ -234,6 +236,14 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     [api, concluirLogin],
   )
 
+  // Sem pedido e sem o aviso de sessão terminada: foi a pessoa que a encerrou.
+  const sairDesteAparelho = useCallback(async () => {
+    encerrando.current = true
+    await limparDadosDoUsuario()
+    definirAviso(null)
+    aplicar('SAIU')
+  }, [aplicar, limparDadosDoUsuario])
+
   // Sair vale com qualquer resposta, inclusive sem rede: o token sai da sessão e não serve a mais nenhum
   // pedido. Sem a confirmação da API, ele fica só como encerramento pendente, até a API confirmar.
   const sair = useCallback(async () => {
@@ -247,10 +257,8 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
       confirmado = erro instanceof ErroDaApi && erro.status === 401
     }
     if (!confirmado && token) await armazenamento.gravarEncerramentoPendente(token)
-    await limparDadosDoUsuario()
-    definirAviso(null)
-    aplicar('SAIU')
-  }, [api, aplicar, limparDadosDoUsuario])
+    await sairDesteAparelho()
+  }, [api, sairDesteAparelho])
 
   const tentarDeNovo = useCallback(async () => {
     aplicar('TENTAR_DE_NOVO')
@@ -273,6 +281,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
       entrarComGoogle,
       cadastrarComGoogle,
       sair,
+      sairDesteAparelho,
       tentarDeNovo,
       aoRepetirEncerramento,
     }),
@@ -284,6 +293,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
       entrarComGoogle,
       cadastrarComGoogle,
       sair,
+      sairDesteAparelho,
       tentarDeNovo,
       aoRepetirEncerramento,
     ],

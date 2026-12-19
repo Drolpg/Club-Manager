@@ -52,6 +52,12 @@ export default function Mais() {
               aoTocar={() => router.push('/relatorios')}
               testID="mais-relatorios"
             />
+            <Botao
+              rotulo={TEXTOS.aparelhos.meus}
+              variante="secundario"
+              aoTocar={() => router.push('/aparelhos')}
+              testID="mais-aparelhos"
+            />
           </Secao>
         )}
         {(gerenciaUsuarios || gerenciaConvites) && (

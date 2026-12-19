@@ -8,6 +8,7 @@ import { confirmar, useEnvio } from '@/administracao/envio'
 import { chaveDoHistorico } from '@/administracao/Historico'
 import { ResumoDoUsuario } from '@/administracao/ResumoDoUsuario'
 import { CHAVE_DOS_USUARIOS, useComandosDeUsuario, useUsuarios, type Usuario } from '@/administracao/usuarios'
+import { ListaDeAparelhos } from '@/aparelhos/ListaDeAparelhos'
 import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { mensagemDoErro, TEXTOS } from '@/textos'
@@ -83,6 +84,9 @@ function DadosDoUsuario({ usuario }: { usuario: Usuario }) {
           />
         )
       })}
+      <Secao titulo={TEXTOS.aparelhos.titulo}>
+        <ListaDeAparelhos dono={{ usuarioId: usuario.id }} nomeDoDono={usuario.nome} />
+      </Secao>
     </>
   )
 }
