@@ -41,7 +41,7 @@ do M12: o M12 vem depois do A10 e antes do A11.
 | A5 Aprovações e cobranças | Solicitações e decisões; cobranças, pagamentos, recorrências, suspensões e entradas | RF-163, RF-164, RF-170 | Concluído | 2026-12-10 | — |
 | A6 Saídas e lançamentos | Saídas, prestação de contas, lançamentos e formulário do gasto | RF-163, RF-165, RF-168, RF-170 | Concluído | 2026-12-11 | — |
 | A7 Eventos e comunicação | Eventos, calendário, feed, documentos e atas | RF-160, RF-166, RF-167, RF-170 | Concluído | 2026-12-18 | — |
-| A8 Dashboards, perfil e relatórios | Dashboards, perfil e relatórios | RF-167, RF-168 | Pendente | | — |
+| A8 Dashboards, perfil e relatórios | Dashboards, perfil e relatórios | RF-167, RF-168 | Em andamento | | — |
 | A9 Painel do admin | Usuários, convites, permissões, motivos, categorias, chaves Pix e marca | RF-169 | Pendente | | — |
 | A10 Qualidade e segurança do app | Ponta a ponta no emulador, revisão de segurança e LGPD da fase | RNF-17, RNF-19 | Pendente | | — |
 | A11 Distribuição | Release Android por HTTPS, canal de menor custo, guia | RNF-20, RNF-22 | Pendente | | — |
@@ -324,6 +324,12 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   - [x] Revisão de segurança
   - [x] Auditoria de coerência
 - [ ] A8: dashboards, perfil e relatórios
+  - [x] Painel no "Início" (completo e básico), com os dois gráficos, mês, atalhos com filtro e a proporção
+    calculada pela API
+  - [x] "Meu perfil": cadastro, permissões por nome, histórico de pagamentos e eventos relacionados
+  - [x] Revisão de segurança do painel e do perfil
+  - [ ] Relatórios em PDF e CSV no app
+  - [ ] Auditoria de coerência
 - [ ] A9: painel do admin e marca
 
 ### A10 — Qualidade e segurança do app
