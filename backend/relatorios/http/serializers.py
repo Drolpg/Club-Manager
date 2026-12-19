@@ -235,6 +235,7 @@ class PedidoDeRelatorioSerializer(serializers.Serializer[Any]):
     expira_em = serializers.DateTimeField(allow_null=True)
     disponivel = serializers.BooleanField()
     codigo_da_falha = serializers.CharField()
+    acoes = serializers.ListField(child=serializers.CharField(), help_text="baixar e pedir_de_novo")
 
 
 class PaginaDePedidosSerializer(serializers.Serializer[Any]):

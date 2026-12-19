@@ -34,6 +34,8 @@ class TipoDeRelatorio:
     validar_parametros: Callable[[Mapping[str, Any], date], dict[str, Any]]
     # Um documento; três em "Meus dados", que sai em ZIP.
     montar: Callable[[dict[str, Any], Contexto], list[Documento]]
+    # Converte os parâmetros guardados para o formato aceito por `validar_parametros` (RNF-16).
+    parametros_para_repetir: Callable[[Mapping[str, Any]], dict[str, Any]] = dict
 
 
 _CATALOGO: dict[str, TipoDeRelatorio] = {}

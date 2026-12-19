@@ -19,6 +19,7 @@ from kernel.anexos import resposta_anexo
 from kernel.contrato import erros_da_rota, resposta_de_arquivo
 from relatorios import tipos
 from relatorios.domain import parametros
+from relatorios.domain.pedido import SituacaoDoPedido, acoes_do_pedido
 from relatorios.http.permissoes import UsuarioAtivo
 from relatorios.http.serializers import (
     DashboardBasicoSerializer,
@@ -217,7 +218,13 @@ def _tipo(tipo: tipos.TipoDeRelatorio) -> dict[str, Any]:
     }
 
 
-def _pedido(pedido: PedidoDeRelatorio) -> dict[str, Any]:
+def _pedido(pedido: PedidoDeRelatorio, codigos_permitidos: frozenset[str]) -> dict[str, Any]:
+    esta_disponivel = pedidos.disponivel(pedido)
+    acoes = acoes_do_pedido(
+        SituacaoDoPedido(pedido.situacao),
+        disponivel=esta_disponivel,
+        pode_gerar=pedido.tipo in codigos_permitidos,
+    )
     dados = {
         "id": pedido.id,
         "tipo": pedido.tipo,
@@ -228,8 +235,9 @@ def _pedido(pedido: PedidoDeRelatorio) -> dict[str, Any]:
         "pedido_em": pedido.pedido_em,
         "concluido_em": pedido.concluido_em,
         "expira_em": pedido.expira_em,
-        "disponivel": pedidos.disponivel(pedido),
+        "disponivel": esta_disponivel,
         "codigo_da_falha": pedido.codigo_da_falha,
+        "acoes": [acao.value for acao in acoes],
     }
     return dict(PedidoDeRelatorioSerializer(dados).data)
 
@@ -260,13 +268,15 @@ class PedidosDeRelatorioView(APIView):
         responses={200: PaginaDePedidosSerializer, **erros_da_rota(404)},
     )
     def get(self, request: Request) -> Response:
+        ator_id = _ator_id(request)
         consulta = _pagina(request)
         pagina = pedidos.listar(
-            _ator_id(request),
+            ator_id,
             antes=consulta.get("antes"),
             limite=consulta.get("limite", pedidos.LIMITE_PADRAO),
         )
-        return Response({"itens": [_pedido(p) for p in pagina.itens], "tem_mais": pagina.tem_mais})
+        codigos = pedidos.codigos_que_pode_gerar(ator_id)
+        return Response({"itens": [_pedido(p, codigos) for p in pagina.itens], "tem_mais": pagina.tem_mais})
 
     @extend_schema(
         summary="Pedir um relatório",
@@ -278,7 +288,8 @@ class PedidosDeRelatorioView(APIView):
         entrada = PedirRelatorioSerializer(data=request.data)
         entrada.is_valid(raise_exception=True)
         pedido = pedidos.pedir(ator_id, **entrada.validated_data)
-        return Response(_pedido(pedido), status=202)
+        codigos = pedidos.codigos_que_pode_gerar(ator_id)
+        return Response(_pedido(pedido, codigos), status=202)
 
 
 class PedidoDeRelatorioView(APIView):
@@ -286,7 +297,27 @@ class PedidoDeRelatorioView(APIView):
 
     @extend_schema(summary="O próprio pedido", responses=PedidoDeRelatorioSerializer)
     def get(self, request: Request, pedido_id: uuid.UUID) -> Response:
-        return Response(_pedido(pedidos.obter(_ator_id(request), pedido_id)))
+        ator_id = _ator_id(request)
+        pedido = pedidos.obter(ator_id, pedido_id)
+        codigos = pedidos.codigos_que_pode_gerar(ator_id)
+        return Response(_pedido(pedido, codigos))
+
+
+class RepetirPedidoView(APIView):
+    """Cria um pedido novo com tipo, formato e parâmetros de um pedido do próprio usuário (RF-168)."""
+
+    permission_classes = (UsuarioAtivo,)
+
+    @extend_schema(
+        summary="Repetir um pedido de relatório",
+        request=None,
+        responses={202: PedidoDeRelatorioSerializer, **erros_da_rota(400)},
+    )
+    def post(self, request: Request, pedido_id: uuid.UUID) -> Response:
+        ator_id = _ator_id(request)
+        pedido = pedidos.repetir(ator_id, pedido_id)
+        codigos = pedidos.codigos_que_pode_gerar(ator_id)
+        return Response(_pedido(pedido, codigos), status=202)
 
 
 class ArquivoDoRelatorioView(APIView):

@@ -52,6 +52,7 @@ TIPOS = (
         comum.le_gestao,
         parametros.meses,
         fluxo_de_caixa.fluxo_de_caixa,
+        parametros_para_repetir=parametros.repetir_meses,
     ),
     tipos.TipoDeRelatorio(
         "MEUS_DADOS", "Meus dados", (Formato.CSV,), comum.ativo, parametros.nenhum, meus_dados.meus_dados

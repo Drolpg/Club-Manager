@@ -3541,6 +3541,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/relatorios/pedidos/{pedido_id}/repetir/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Repetir um pedido de relatório
+         * @description Cria um pedido novo com tipo, formato e parâmetros de um pedido do próprio usuário (RF-168).
+         */
+        post: operations["relatorios_pedidos_repetir_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/relatorios/perfil/": {
         parameters: {
             query?: never;
@@ -5088,6 +5108,8 @@ export interface components {
             expira_em: string | null;
             disponivel: boolean;
             codigo_da_falha: string;
+            /** @description baixar e pedir_de_novo */
+            acoes: string[];
         };
         PedirComplementoRequest: {
             itens: components["schemas"]["ItemGastoRequest"][];
@@ -21317,6 +21339,90 @@ export interface operations {
             };
             /** @description Conflito com o que já existe. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    relatorios_pedidos_repetir_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pedido_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PedidoDeRelatorio"];
+                };
+            };
+            /** @description Entrada inválida (`VALIDATION_ERROR`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflito com o que já existe. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Regra de negócio violada pela situação atual do item. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

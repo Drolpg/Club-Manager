@@ -145,6 +145,7 @@ def test_ca01_ca28_pedir_responde_202_com_o_pedido_na_fila_sem_o_arquivo(gestor:
         "expira_em",
         "disponivel",
         "codigo_da_falha",
+        "acoes",
     }
     assert (corpo["situacao"], corpo["disponivel"], corpo["tipo_nome"]) == (
         "NA_FILA",
