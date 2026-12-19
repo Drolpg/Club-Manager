@@ -4,7 +4,7 @@ import { useMarca } from '@/marca/ProvedorDeMarca'
 import { TEXTOS } from '@/textos'
 import { Texto } from '@/ui'
 
-import { AbrirRelatorio } from './AbrirRelatorio'
+import { BotaoDeAbrir } from './BotaoDeAbrir'
 import type { PedidoDeRelatorio } from './consultas'
 import {
   textoDaSituacaoDoPedido,
@@ -31,7 +31,7 @@ export function ItemDoPedido({ pedido }: { pedido: PedidoDeRelatorio }) {
       {pedido.situacao === 'PRONTO' && !pedido.disponivel && (
         <Texto>{TEXTOS.relatorios.indisponivel}</Texto>
       )}
-      {pedido.acoes.includes('baixar') && <AbrirRelatorio pedido={pedido} />}
+      <BotaoDeAbrir pedido={pedido} />
     </View>
   )
 }

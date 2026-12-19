@@ -44,7 +44,7 @@ describe('"Meus relatórios" (RF-168, RF-146)', () => {
     expect(screen.queryByRole('button', { name: 'Carregar mais' })).toBeNull()
   })
 
-  it('o pedido pronto mostra tipo, formato, período, quando foi pedido, até quando vale e "Abrir"', async () => {
+  it('o pedido pronto mostra tipo, formato, período, data do pedido, prazo e "Abrir"', async () => {
     await abrirRelatorios(apiDosRelatorios({ [PEDIDOS]: paginaDePedidos([pedido(1)]) }))
     const pronto = await item(1)
 
