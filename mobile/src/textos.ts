@@ -974,6 +974,18 @@ export const TEXTOS = {
     erroAoCarregar: (mensagem: string) => `Não foi possível carregar o painel: ${mensagem}`,
     semPainelSemRede: 'O painel aparece quando a conexão voltar.',
   },
+  perfil: {
+    titulo: 'Meu perfil',
+    cadastro: 'Cadastro',
+    situacaoAtivo: 'Situação: Ativo',
+    situacaoDesativado: 'Situação: Desativado',
+    cargo: (nome: string) => `Cargo: ${nome}`,
+    semCargo: 'Sem cargo',
+    setores: (nomes: string) => `Setores: ${nomes}`,
+    cadastroEm: (data: string, hora: string) => `Cadastro em ${data} ${hora}`,
+    meuAcesso: 'Meu acesso',
+    nenhumaPermissao: 'Nenhuma permissão concedida ainda.',
+  },
 } as const
 
 // Erro só nos dados do aparelho é defeito do app: o usuário não tem o que corrigir.

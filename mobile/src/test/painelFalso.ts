@@ -7,12 +7,19 @@ import { apiFinanceiroFalsa, rotasBaseFinanceiro } from './financeiroFalso'
 type Completo = components['schemas']['DashboardCompleto']
 type Basico = components['schemas']['DashboardBasico']
 type MinhasCobrancas = components['schemas']['MinhasCobrancas']
+type Perfil = components['schemas']['Perfil']
+type MeuAcesso = components['schemas']['DetalheDoUsuario']
 
 export const PAINEL = 'GET /api/v1/relatorios/dashboard/'
 export const ACOES_DE_EVENTOS = 'GET /api/v1/eventos/acoes/'
 export const ACOES_DE_COMUNICACAO = 'GET /api/v1/comunicacao/acoes/'
 export const ACOES_DE_APROVACOES = 'GET /api/v1/aprovacoes/acoes/'
 export const ACOES_DO_FINANCEIRO = 'GET /api/v1/financeiro/acoes/'
+
+export const PERFIL = 'GET /api/v1/relatorios/perfil/'
+export const COBRANCAS_DO_PERFIL = 'GET /api/v1/relatorios/perfil/cobrancas/'
+export const EVENTOS_DO_PERFIL = 'GET /api/v1/relatorios/perfil/eventos/'
+export const MEU_ACESSO = 'GET /api/v1/permissoes/minhas/'
 
 export const ID_DO_EVENTO_DO_PAINEL = '0c9e4f2a-0000-4000-8000-0000000000e1'
 export const ID_DO_COMUNICADO_DO_PAINEL = '0c9e4f2a-0000-4000-8000-0000000000e2'
@@ -136,4 +143,47 @@ export function apiDoPainel(
 
 export function comAcoes(...acoes: string[]): Responder {
   return () => json(200, { acoes })
+}
+
+export function dadosDoPerfil(parcial: Partial<Perfil['dados']> = {}): Perfil['dados'] {
+  return {
+    id: '0190a0b0-0000-7000-8000-0000000000a1',
+    nome: 'Nome Só do Perfil',
+    nome_de_usuario: 'usuario-so-do-perfil',
+    email: 'so-do-perfil@example.org',
+    telefone: '11900000000',
+    ativo: true,
+    admin: true,
+    cadastrado_em: '2026-10-05T14:30:12.345678-03:00',
+    cargo: 'Tesouraria',
+    setores: ['Base', 'Eventos'],
+    ...parcial,
+  }
+}
+
+export function perfil(parcial: Partial<Perfil> = {}): Perfil {
+  return {
+    dados: dadosDoPerfil(),
+    cobrancas: { itens: [], tem_mais: false },
+    eventos: { itens: [], tem_mais: false },
+    notificacoes: { nao_lidas: 3 },
+    ...parcial,
+  }
+}
+
+export function meuAcesso(...nomes: string[]): MeuAcesso {
+  return {
+    cargo: null,
+    setores: [],
+    permissoes: nomes.map((nome, indice) => ({ codigo: `codigo.oculto_${indice}`, nome, origens: [] })),
+  }
+}
+
+/** As rotas do perfil próprio sobre as rotas do painel. */
+export function apiDoPerfil(extras: Record<string, Responder> = {}) {
+  return apiDoPainel(painelCompleto(), {
+    [PERFIL]: () => json(200, perfil()),
+    [MEU_ACESSO]: () => json(200, meuAcesso('Aprovar gastos')),
+    ...extras,
+  })
 }

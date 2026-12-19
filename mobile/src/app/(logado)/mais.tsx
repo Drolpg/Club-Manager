@@ -1,4 +1,5 @@
 import Constants from 'expo-constants'
+import { router } from 'expo-router'
 import { Alert, ScrollView, StyleSheet } from 'react-native'
 
 import { TelefoneDaConta } from '@/acesso/TelefoneDaConta'
@@ -31,6 +32,12 @@ export default function Mais() {
             <Linha rotulo={TEXTOS.rotuloNomeDeUsuario} valor={usuario.nome_de_usuario} />
             <Linha rotulo={TEXTOS.rotuloEmail} valor={usuario.email} />
             <TelefoneDaConta />
+            <Botao
+              rotulo={TEXTOS.perfil.titulo}
+              variante="secundario"
+              aoTocar={() => router.push('/perfil')}
+              testID="mais-perfil"
+            />
           </Secao>
         )}
         <Secao titulo={TEXTOS.secaoTema}>
