@@ -18,6 +18,7 @@ import {
   mensagemDoErro,
 } from '../mensagens'
 import { Botao, Cartao, EstadoVazio } from '../ui'
+import { AparelhosDoApp } from './AparelhosDoApp'
 
 const FORMA_DO_PAGAMENTO: Record<string, string> = { COMPROVANTE: 'Comprovante', EM_MAO: 'Em mãos' }
 const PAPEL_NO_EVENTO: Record<string, string> = {
@@ -237,6 +238,8 @@ export function Perfil() {
           </div>
         )}
       </Cartao>
+
+      {proprio && <AparelhosDoApp />}
 
       {mostrarNotificacoes && (
         <Cartao aria-label="Notificações" titulo="Notificações">
