@@ -1,4 +1,5 @@
 from acesso import portas
+from acesso.domain import autorizacao as dominio
 from acesso.models import Usuario
 from kernel.errors import BusinessError
 
@@ -21,3 +22,14 @@ def exigir_gerenciar_convites(ator: Usuario) -> None:
         raise BusinessError(
             "PERMISSION_DENIED", "Você não tem permissão para gerenciar convites.", status=403
         )
+
+
+def acoes_gerais(ator: Usuario) -> tuple[str, ...]:
+    """O que o usuário pode administrar em `acesso` agora (RF-169, ADR-026)."""
+    ativo = ator.is_active
+    pode_convites = ativo and portas.pode_gerenciar_convites(ator.id)
+    return dominio.acoes_gerais(
+        ativo=ativo,
+        admin=ator.admin,
+        pode_gerenciar_convites=pode_convites,
+    )

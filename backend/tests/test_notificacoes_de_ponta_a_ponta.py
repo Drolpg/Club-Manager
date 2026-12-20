@@ -62,7 +62,7 @@ def _conferir_o_aviso_aos_admins(admin: Usuario, caio: Usuario) -> None:
     (notificacao,) = Notificacao.objects.filter(tipo=_TIPO)
     assert notificacao.destinatario_id == admin.id
     assert notificacao.pede_acao is True
-    assert (notificacao.item_tipo, notificacao.item_id) == ("usuario", caio.id)
+    assert (notificacao.item_tipo, notificacao.item_id) == ("cadastro_de_usuario", caio.id)
     assert notificacao.caminho == f"/admin/usuarios/{caio.id}"
     assert "Caio Convidado" in notificacao.texto
     assert notificacao.email_situacao == SituacaoDoEmail.ENVIADO

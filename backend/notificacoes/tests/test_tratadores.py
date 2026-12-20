@@ -114,7 +114,7 @@ def test_ca20_cadastro_concluido_notifica_todos_os_admins_ativos_com_pedido_de_a
         assert n.pede_acao is True
         assert n.titulo == "Novo diretor para classificar"
         assert "Diretor caio" in n.texto
-        assert (n.item_tipo, n.item_id) == ("usuario", novo.id)
+        assert (n.item_tipo, n.item_id) == ("cadastro_de_usuario", novo.id)
         assert n.caminho == f"/admin/usuarios/{novo.id}"
         assert n.chave == f"cadastro-concluido:{novo.id}"
     assert sorted(m.to[0] for m in mail.outbox) == sorted([admin.email, outro_admin.email])
@@ -170,7 +170,7 @@ def test_ca21_classificar_notifica_o_diretor_com_o_cargo_e_os_setores(
     assert n.titulo == "Sua classificação mudou"
     assert "Tesoureiro" in n.texto
     assert "Financeiro" in n.texto
-    assert (n.item_tipo, n.item_id, n.caminho) == ("usuario", diretor.id, "/")
+    assert (n.item_tipo, n.item_id, n.caminho) == ("conta_propria", diretor.id, "/")
     assert [m.to for m in mail.outbox] == [[diretor.email]]
 
 
@@ -225,7 +225,7 @@ def test_ca22_ganhar_e_perder_o_papel_de_admin_notifica_o_usuario(
     assert ganhou.titulo == perdeu.titulo == "Seu papel de administrador mudou"
     assert "agora é administrador" in ganhou.texto
     assert "deixou de ser administrador" in perdeu.texto
-    assert (ganhou.item_tipo, ganhou.item_id, ganhou.caminho) == ("usuario", diretor.id, "/")
+    assert (ganhou.item_tipo, ganhou.item_id, ganhou.caminho) == ("conta_propria", diretor.id, "/")
     assert ganhou.chave != perdeu.chave
     assert [m.to for m in mail.outbox] == [[diretor.email]] * 2
 
@@ -246,7 +246,7 @@ def test_ca22_ganhar_e_perder_uma_permissao_individual_notifica_com_o_nome_do_ca
     assert "perdeu" in perdeu.texto
     assert "Gerenciar convites" in perdeu.texto
     assert CONVITES_GERENCIAR not in ganhou.texto
-    assert (ganhou.item_tipo, ganhou.item_id, ganhou.caminho) == ("usuario", diretor.id, "/")
+    assert (ganhou.item_tipo, ganhou.item_id, ganhou.caminho) == ("conta_propria", diretor.id, "/")
 
 
 def test_ca22_o_acesso_total_notifica_pelo_nome(

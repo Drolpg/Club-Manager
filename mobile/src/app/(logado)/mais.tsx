@@ -3,6 +3,11 @@ import { router } from 'expo-router'
 import { Alert, ScrollView, StyleSheet } from 'react-native'
 
 import { TelefoneDaConta } from '@/acesso/TelefoneDaConta'
+import {
+  GERENCIAR_CONVITES,
+  GERENCIAR_USUARIOS,
+  useAcoesGeraisDoAcesso,
+} from '@/administracao/acoesGerais'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { SecaoDeNotificacoes } from '@/notificacoes/SecaoDeNotificacoes'
 import type { NomeDoTema } from '@/sessao/armazenamento'
@@ -15,6 +20,9 @@ const TEMAS: readonly NomeDoTema[] = ['claro', 'escuro', 'neutro']
 export default function Mais() {
   const { nomeDoTema, temaPadrao, escolherTema } = useMarca()
   const { usuario, sair } = useSessao()
+  const acoes = useAcoesGeraisDoAcesso().data?.acoes ?? []
+  const gerenciaUsuarios = acoes.includes(GERENCIAR_USUARIOS)
+  const gerenciaConvites = acoes.includes(GERENCIAR_CONVITES)
 
   function confirmarSaida() {
     Alert.alert(TEXTOS.confirmarSaidaTitulo, TEXTOS.confirmarSaidaTexto, [
@@ -44,6 +52,32 @@ export default function Mais() {
               aoTocar={() => router.push('/relatorios')}
               testID="mais-relatorios"
             />
+            <Botao
+              rotulo={TEXTOS.aparelhos.meus}
+              variante="secundario"
+              aoTocar={() => router.push('/aparelhos')}
+              testID="mais-aparelhos"
+            />
+          </Secao>
+        )}
+        {(gerenciaUsuarios || gerenciaConvites) && (
+          <Secao titulo={TEXTOS.administracao.titulo}>
+            {gerenciaUsuarios && (
+              <Botao
+                rotulo={TEXTOS.administracao.usuarios}
+                variante="secundario"
+                aoTocar={() => router.push('/usuarios')}
+                testID="mais-usuarios"
+              />
+            )}
+            {gerenciaConvites && (
+              <Botao
+                rotulo={TEXTOS.administracao.convites}
+                variante="secundario"
+                aoTocar={() => router.push('/convites')}
+                testID="mais-convites"
+              />
+            )}
           </Secao>
         )}
         <Secao titulo={TEXTOS.secaoTema}>

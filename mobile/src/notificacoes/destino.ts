@@ -10,6 +10,7 @@ export const DESTINOS: Partial<Record<string, (itemId: string) => Href>> = {
   evento: (id) => ({ pathname: '/evento/[id]', params: { id } }),
   comunicado: (id) => ({ pathname: '/comunicado/[id]', params: { id } }),
   pedido_de_relatorio: (id) => ({ pathname: '/relatorios', params: { pedido: id } }),
+  cadastro_de_usuario: (id) => ({ pathname: '/usuario/[id]', params: { id } }),
 }
 
 export function destinoDoItem(itemTipo: string, itemId: string): Href | null {

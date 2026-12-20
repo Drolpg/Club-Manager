@@ -23,6 +23,9 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   // Sem o "Peça outro." da mensagem da API: a tela diz o que fazer.
   LINK_INVALIDO: 'Este link é inválido ou venceu.',
   PERMISSION_DENIED: 'Você não tem permissão para fazer isso.',
+  // Usuários: os mesmos textos do site.
+  NAO_PODE_ALTERAR_A_SI_MESMO: 'Esta ação precisa ser feita por outro admin.',
+  JA_ESTA_ATIVO: 'Este item já está ativo.',
   NOT_FOUND: 'Não encontrado.',
   // O texto do site para o código da API, com "diretor" (só aparece no envio de uma solicitação).
   APROVADOR_INVALIDO: 'Escolha outro diretor ativo com cargo como aprovador indicado.',
@@ -980,6 +983,9 @@ export const TEXTOS = {
   },
   perfil: {
     titulo: 'Meu perfil',
+    tituloDeOutro: 'Perfil',
+    verPerfil: 'Ver perfil',
+    avisoDeAuditoria: 'Esta consulta fica registrada na auditoria.',
     semRede: 'O perfil aparece quando a conexão voltar.',
     cadastro: 'Cadastro',
     situacaoAtivo: 'Situação: Ativo',
@@ -1048,6 +1054,89 @@ export const TEXTOS = {
     abrirMeusDadosTexto:
       'O arquivo tem os seus dados pessoais e as suas cobranças. O aplicativo que abrir o arquivo pode ' +
       'guardar uma cópia, que o Club Manager não apaga.',
+  },
+  // Administração no app (RF-169). Rótulos de situação e de histórico como no site.
+  aparelhos: {
+    titulo: 'Aparelhos',
+    meus: 'Meus aparelhos',
+    esteAparelho: 'Este aparelho',
+    plataforma: (codigo: string) => ({ ANDROID: 'Android', IOS: 'iOS' })[codigo] ?? codigo,
+    entrouEm: (quando: string) => `Entrou em ${quando}`,
+    ultimoUsoEm: (quando: string) => `Último uso em ${quando}`,
+    encerrar: 'Encerrar',
+    encerrarTodas: 'Encerrar todas',
+    sairDeTodos: 'Sair de todos os aparelhos',
+    nenhum: 'Nenhum aparelho com sessão ativa.',
+    confirmarEncerrar: 'O aparelho precisará entrar de novo.',
+    confirmarEsteAparelho: 'Você precisará entrar de novo neste aparelho.',
+    confirmarTodos: (nome: string) => `Todos os aparelhos de ${nome} precisarão entrar de novo.`,
+  },
+  administracao: {
+    titulo: 'Administração',
+    usuarios: 'Usuários',
+    convites: 'Convites',
+    cadastro: 'Cadastro',
+    situacoesDoUsuario: {
+      AGUARDANDO_VERIFICACAO: 'Aguardando verificação',
+      ATIVO: 'Ativo',
+      INATIVO: 'Inativo',
+    } as Record<string, string>,
+    papeis: { ADMIN: 'Admin', DIRETOR: 'Diretor' } as Record<string, string>,
+    comCargo: 'Com cargo',
+    semCargo: 'Sem cargo',
+    acoesDoUsuario: {
+      desativar: {
+        rotulo: 'Desativar',
+        confirmacao: (nome: string) =>
+          `${nome} perde o acesso agora, no site e no app, e sai de todos os aparelhos.`,
+      },
+      reativar: { rotulo: 'Reativar', confirmacao: (nome: string) => `${nome} volta a poder entrar.` },
+      tornar_admin: {
+        rotulo: 'Tornar admin',
+        confirmacao: (nome: string) =>
+          `${nome} passa a poder tudo no sistema, inclusive gerenciar usuários e permissões.`,
+      },
+      remover_admin: {
+        rotulo: 'Tirar o papel de admin',
+        confirmacao: (nome: string) => `${nome} deixa de ser admin agora.`,
+      },
+    },
+    gerarConvite: 'Gerar convite',
+    explicacaoDoLink:
+      'Copie o link e envie ao convidado. Ele só aparece agora, vale 24 horas e serve para um cadastro.',
+    copiarLink: 'Copiar link',
+    linkCopiado: 'Link copiado.',
+    compartilhar: 'Compartilhar',
+    regenerar: 'Regenerar',
+    revogar: 'Revogar',
+    geradoPor: (nome: string) => `Gerado por ${nome}`,
+    geradoEm: (quando: string) => `Gerado em ${quando}`,
+    expiraEm: (quando: string) => `Expira em ${quando}`,
+    verHistorico: 'Ver histórico',
+    nenhumConvite: 'Nenhum convite.',
+    confirmarRegenerar: 'O link atual deixa de funcionar e um novo é criado, com 24 horas.',
+    confirmarRevogar: 'O link deixa de funcionar.',
+    situacoesDoConvite: {
+      ATIVO: 'Ativo',
+      USADO: 'Usado',
+      EXPIRADO: 'Expirado',
+      REVOGADO: 'Revogado',
+    } as Record<string, string>,
+    acoesDoHistorico: {
+      USUARIO_CLASSIFICADO: 'Classificado',
+      CLASSIFICACAO_REMOVIDA: 'Cargo retirado',
+      PERMISSAO_CONCEDIDA: 'Permissão concedida',
+      PERMISSAO_REVOGADA: 'Permissão revogada',
+      USUARIO_DESATIVADO: 'Desativado',
+      USUARIO_REATIVADO: 'Reativado',
+      PAPEL_DE_ADMIN_DADO: 'Papel de admin dado',
+      PAPEL_DE_ADMIN_REMOVIDO: 'Papel de admin retirado',
+      ADMIN_CRIADO_POR_COMANDO: 'Admin criado no servidor',
+      CONVITE_GERADO: 'Convite gerado',
+      CONVITE_REVOGADO: 'Convite revogado',
+      SESSAO_DO_APLICATIVO_ABERTA: 'Entrou no aplicativo',
+      SESSAO_DO_APLICATIVO_ENCERRADA: 'Saiu do aplicativo',
+    } as Record<string, string>,
   },
 } as const
 
