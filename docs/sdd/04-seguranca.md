@@ -724,11 +724,28 @@ Uma dependência nova (`react-native-svg`), sem permissão nova no manifesto e s
 | Conta com dinheiro no aparelho mostrar número errado | A proporção vem da API, e o app não converte nem soma valores | Implementada (A8) | `src/telas/codigoDoPainel.test.js` |
 | Dependência nova de desenho | `react-native-svg` com versão exata, MIT, sem permissão; recebe só larguras calculadas | Implementada (A8) | Seção 28 |
 
+### A9: usuários e convites no app
+
+Elementos novos: na API, as ações gerais e as ações de cada usuário e convite, e o destino do aviso de novo
+diretor; no app, a seção "Administração" (usuários e convites), "Meus aparelhos" e o perfil de outro usuário;
+no site, as sessões do aplicativo. Sem dependência nova, sem permissão nova no manifesto e sem arquivo no
+aparelho.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Elevação de privilégio por um botão que o app não deveria mostrar | A API confere na rota e no serviço; o app desenha só o `acoes` de cada item (ADR-026) | Implementada (A9) | `acesso/tests/test_acoes_dos_itens.py`, `acesso/tests/test_acoes_gerais.py` |
+| **Celular do admin desbloqueado vira painel de controle** (desativar usuário, dar o papel de admin, conceder permissão) | Confirmação em diálogo, sessões revogáveis e auditoria de cada ação | **Risco aceito pelo dono** em 2026-12-19: só a confirmação em diálogo; revisão no A10 (biometria ou reautenticação) | `src/telas/acoesDoUsuario.test.tsx` |
+| Link de convite vaza pela área de transferência ou pelo compartilhamento | Uso único, 24 h, revogável, cadastro sem cargo; cópia marcada como sensível; fora de cache, log, rota e armazenamento | Implementada (A9) | `src/telas/linkDoConvite.test.tsx` |
+| Dado de outra pessoa no aparelho | Só em memória; apagado ao sair e em `401`; `no-store` | Implementada (A9) | `src/telas/segurancaDeUsuariosEConvites.test.tsx`; `adb run-as` |
+| Consulta de perfil sem intenção infla ou falseia a auditoria | Aviso antes do pedido; sem releitura automática | Implementada (A9) | `src/telas/perfilDeOutroUsuario.test.tsx` |
+| Aviso antigo ou de outro tipo levando à tela do admin | Só `cadastro_de_usuario` tem destino; quem não é mais admin recebe a recusa da API | Implementada (A9) | `src/telas/destinoDoAvisoDeUsuario.test.tsx` |
+| Aparelho perdido continua com acesso | O admin e o próprio usuário encerram uma sessão ou todas, no app e no site; desativar encerra as sessões (RN-028) | Implementada (A1 e A9) | `src/telas/aparelhosDoUsuario.test.tsx`, `src/telas/meusAparelhos.test.tsx`, `frontend/src/aparelhos.test.tsx` |
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |
 | --- | --- |
-| Atualizado em | 2026-11-14 |
+| Atualizado em | 2026-12-19 |
 | Decisão | AD-015 |
 | Escopo | Etapa 1: diretores de um clube |
 
@@ -760,6 +777,7 @@ Uma dependência nova (`react-native-svg`), sem permissão nova no manifesto e s
 | Eventos, presenças e orçamento do evento | Organização dos eventos do clube; no app, só para quem já lê a gestão no site: nomes do proponente, de quem decidiu e das presenças como a API devolve, sem dado de contato; a lista de aprovadores elegíveis do evento expõe só `id` e `nome`, sem o próprio usuário; a cotação do orçamento fica só no cache privado temporário | M8, A7 |
 | Comunicados, reações, comentários e documentos (texto livre e arquivos) | Comunicação entre os diretores e acervo do clube; tudo visível a todos os diretores com cargo, com aviso de dado pessoal na tela de envio de documento e de ata; nada é apagado; no app, o arquivo aberto fica só no cache privado temporário e o escolhido para enviar é apagado depois do envio; o texto e os nomes de comunicados e comentários ficam só em memória | M9; app no A7 |
 | Painel e perfil próprio no app (números do clube, cadastro, permissões, pagamentos e eventos) | Os mesmos dados que o site já mostra a cada pessoa; no app ficam só em memória, sem dado novo no aparelho | A8 |
+| Painel do admin no app: nome, e-mail, telefone, cargo, pagamentos, eventos e modelo do aparelho de outros usuários | Administrar usuários, convites e aparelhos, como já no site; só para o admin (convites também para quem tem a permissão); no app ficam só em memória, sem dado novo coletado nem gravado no aparelho | A9 |
 | Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; entra na anonimização a pedido do M12 | A1 |
 | Token de push, plataforma, datas e motivo da desativação do aparelho de push; situação e motivo de cada envio de push; a preferência de push | Entregar o aviso no celular certo e provar que ele foi tentado. O token fica só enquanto o aparelho está ativo e é apagado ao desativar; ninguém o vê na tela. O Google recebe o token e um texto fixo, sem dado pessoal | A3 |
 
@@ -2922,3 +2940,82 @@ adb shell run-as app.clubmanager ls -R cache
 | --- | --- |
 | Verificação e auditoria de pacotes | `uv run poe verify` em `backend/` (3070 testes, cobertura 95,18%); `npm run verify` em `frontend/` (387 testes, sem mudança) e em `mobile/` (1716 testes, cobertura de linhas 97,13%); `npm audit` em `mobile/` (nenhuma alta ou crítica) |
 | Testes de segurança e acessibilidade | `relatorios/tests/test_repetir_pedido.py`, `relatorios/tests/test_acoes_do_pedido.py`; `src/telas/segurancaDosRelatorios.test.tsx`, `src/telas/acessibilidadeDosRelatorios.test.tsx`, `src/telas/relatoriosSemConexao.test.tsx`, `src/telas/codigo.test.js` |
+
+## 30. Relatório de vulnerabilidades — A9 (usuários e convites no app)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Feature `mobile/usuarios-e-convites`: ações gerais e ações por item de usuários e convites na API; no app, "Administração", convites, usuários, histórico, perfil de outro usuário e "Meus aparelhos"; no site, as sessões do aplicativo |
+| Data da execução | 2026-12-19 |
+| Responsável | o dono do projeto |
+| Ferramentas | SCA: `npm audit`, `npx expo install --check`; no backend, os scans do `uv run poe verify`. SAST: `oxlint --deny-warnings` (com `no-console`), `tsc --noEmit` estrito, Ruff, mypy estrito e `lint-imports`. Testes de segurança e acessibilidade e conferência `adb run-as` no emulador |
+| Especificação | ADR-019, ADR-025, ADR-026; RF-101, RF-142, RF-151, RF-152, RF-169, RF-171, RN-028, RNF-16, RNF-17, RNF-21; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | Um risco: ações de administração no celular só com a confirmação em diálogo (seção 5) |
+
+### 1. Contexto e escopo
+
+No servidor, os itens de usuário e de convite passam a dizer o que se pode fazer com eles, e o aviso de novo
+diretor passa a ter destino. No app, as telas do admin, sem dependência nova e sem permissão nova no
+manifesto. As rotas de sessão do aplicativo já existiam desde o A1.
+
+### 2. Frentes
+
+| Frente | Ferramenta | O que cobre | Mapeamento OWASP |
+| --- | --- | --- | --- |
+| SCA | `npm audit`; `npx expo install --check` | Os pacotes do app e do site; nenhum pacote novo | A06 |
+| SAST | `oxlint`, `tsc --noEmit`; Ruff, mypy estrito e `lint-imports` no backend | Padrões inseguros, tipagem pelo contrato, fronteiras entre módulos | A03, A05, A09 |
+| Testes de segurança | Suítes do backend, do site e do app | Ações por papel, link do convite, dado só em memória, consulta de perfil com aviso, encerramento de sessões | A01, A02, A04, A07, A09 |
+| Conferência no emulador | `adb shell run-as app.clubmanager` | Cache privado depois de usar as telas e de sair | A02, A04 |
+| DAST | Não se aplica | As mudanças na API são cobertas por testes de integração com banco real | — |
+
+### 3. Como reproduzir
+
+```text
+# em backend/
+uv run poe verify
+
+# em frontend/
+npm run verify
+npm audit
+
+# em mobile/
+npx expo install --check
+npm audit
+npm run verify
+
+# no emulador, com o build de desenvolvimento
+adb shell run-as app.clubmanager ls -R cache
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| SCA (`npm audit` no app) | Crítica, alta | 0 | 0 | — |
+| SCA (`npm audit` no app) | Moderada | 25 | 25 | — |
+| SCA (`npm audit` no site) | Qualquer | 0 | 0 | — |
+| SAST (`oxlint`, `tsc`, Ruff, mypy) | Qualquer | 0 | 0 | — |
+| Prova no emulador | Funcional | 1 | 0 | A lista de aparelhos era recarregada ao desativar o usuário |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Ações decididas no servidor | O app mostra só o `acoes` de cada item; código desconhecido não vira botão | `acesso/tests/test_acoes_dos_itens.py`; `src/telas/acoesDoUsuario.test.tsx`; no emulador |
+| Quem só gera convites | "Administração" mostra só "Convites" | `src/telas/administracaoEmMais.test.tsx`; no emulador |
+| Desativar o usuário | As sessões do aplicativo passam a `401` e a lista de aparelhos fica vazia | `src/telas/aparelhosDepoisDeDesativar.test.tsx`; no emulador |
+| Encerrar sessões | Uma, todas e "Sair de todos os aparelhos": o token encerrado recebe `401`, o outro segue | `src/telas/meusAparelhos.test.tsx`; no emulador |
+| Perfil de outro usuário | "Cancelar" não gera registro; a consulta gera um `PERFIL_CONSULTADO` por seção; voltar do segundo plano não gera outro | `src/telas/perfilDeOutroUsuario.test.tsx`; no emulador |
+| Arquivo no aparelho | Depois de sair, o cache tem só o escudo e a imagem padrão, públicos, e a fonte; nenhum dado pessoal | `adb run-as` no emulador |
+| **Risco aceito: celular desbloqueado** | O admin desativa usuário, dá o papel de admin e concede permissão pelo celular só com a confirmação em diálogo | Aceito pelo dono em 2026-12-19, com revisão no A10 (biometria ou reautenticação) |
+| Folha de compartilhamento do convite | Não conferida no emulador, para não capturar o link | A10 |
+| Versões do Expo | Seis pacotes com versão de correção mais nova que a instalada | Débito D-58 |
+| Aparelho físico, leitor de tela, iOS e build de release | Não conferidos nesta feature (A10 e A11) | — |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação e auditoria de pacotes | `uv run poe verify` em `backend/` (3108 testes, cobertura 95,20%); `npm run verify` em `frontend/` (402 testes; um estourou o tempo e o arquivo passou sozinho) e em `mobile/` (1802 testes, cobertura de linhas 97,19%); `npm audit` sem alta nem crítica no app e no site |
+| Testes de segurança e acessibilidade | `acesso/tests/test_acoes_dos_itens.py`, `notificacoes/tests/test_tipos_dos_avisos_de_usuario.py`; `src/telas/segurancaDeUsuariosEConvites.test.tsx`, `src/telas/acessibilidadeDeUsuariosEConvites.test.tsx`, `src/telas/usuariosSemConexao.test.tsx`, `src/telas/codigo.test.js`; `frontend/src/aparelhos.test.tsx` |

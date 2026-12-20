@@ -334,8 +334,14 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   - [x] Revisão de segurança dos relatórios no app
   - [x] Auditoria de coerência
 - [ ] A9: painel do admin e marca
-  - [ ] Meus aparelhos no app: as próprias sessões do aplicativo, com encerrar, junto das sessões de outro
+  - [x] Meus aparelhos no app: as próprias sessões do aplicativo, com encerrar, junto das sessões de outro
     usuário
+  - [x] Usuários e convites no app: "Administração" em "Mais", convites com o link, lista e ações do
+    usuário, histórico, perfil de outro usuário com aviso, o aviso de novo diretor abrindo o usuário e
+    as sessões do aplicativo no site
+  - [x] Revisão de segurança dos usuários e convites
+  - [ ] Marca no app
+  - [ ] Auditoria de coerência
 
 ### A10 — Qualidade e segurança do app
 
