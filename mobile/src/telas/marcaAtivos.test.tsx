@@ -180,6 +180,20 @@ describe('escudo, símbolo e ícones (RF-113, RF-114)', () => {
     expect(imagemDe('inicio')).toBeOnTheScreen()
   })
 
+  it('a recusa de um envio sai da tela quando a pessoa passa a outra ação', async () => {
+    await abrir(
+      apiDaMarca({ [ENVIAR_ATIVO]: erroDaApi(415, 'INVALID_ATTACHMENT', 'Formato recusado.') }, VIGENTE),
+    )
+    escolher()
+    await enviar('Escudo')
+    const recusa = await screen.findByRole('alert')
+    expect(recusa).toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover Ícone Início' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Ícone Início marcado para remoção ao salvar.')
+  })
+
   it('enviar um ativo consulta de novo o histórico aberto', async () => {
     const api = await abrir(
       apiDaMarca(

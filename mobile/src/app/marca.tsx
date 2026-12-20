@@ -76,6 +76,8 @@ function Identidade({ vigente }: { vigente: ConfiguracaoDaMarca }) {
   const [justificativa, definirJustificativa] = useState('')
   // O resultado do último comando: o sucesso, ou a falha que não veio da API.
   const [aviso, definirAviso] = useState<{ texto: string; falha?: boolean } | null>(null)
+  // Remover um slot não faz pedido: a recusa anterior deixa de ser o último resultado.
+  const [superado, definirSuperado] = useState<unknown>(null)
   const erros = errosPorCampo(erro)
   const valor = (campo: keyof Rascunho) => rascunho[campo] ?? vigente[campo]
 
@@ -128,6 +130,7 @@ function Identidade({ vigente }: { vigente: ConfiguracaoDaMarca }) {
     })
 
   const remover = ({ chave, rotulo }: SlotDeMarca) => {
+    definirSuperado(erro)
     definirPendentes((atual) => ({ ...atual, [chave]: null }))
     definirAviso({ texto: TEXTOS.marca.marcadoParaRemocao(rotulo) })
   }
@@ -144,7 +147,7 @@ function Identidade({ vigente }: { vigente: ConfiguracaoDaMarca }) {
   return (
     <>
       {/* Fora da rolagem: o resultado aparece mesmo com o botão no fim da tela. */}
-      {erro !== null && (
+      {erro !== null && erro !== superado && (
         <Texto variante="erro" style={estilos.mensagem} accessibilityRole="alert">
           {mensagemDaRecusa(erro)}
         </Texto>
