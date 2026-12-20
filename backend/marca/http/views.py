@@ -10,7 +10,7 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import NotAuthenticated
 from rest_framework.parsers import FormParser, MultiPartParser
-from rest_framework.permissions import AllowAny, BasePermission
+from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -21,11 +21,13 @@ from marca.http.permissions import PodeGerenciarMarca
 from marca.http.serializers import (
     AtivoUploadSaidaSerializer,
     AtualizarMarcaEntradaSerializer,
+    MarcaAcoesGeraisSerializer,
     MarcaConfiguracaoSaidaSerializer,
     RegistroHistoricoMarcaSerializer,
     RestaurarMarcaEntradaSerializer,
     UploadAtivoEntradaSerializer,
 )
+from marca.services import autorizacao
 from marca.services.ativos import carregar_ativo_para_entrega, validar_e_salvar_ativo
 from marca.services.configuracao import (
     NAO_INFORMADO,
@@ -183,3 +185,23 @@ class MarcaHistoricoView(APIView):
     def get(self, request: Request) -> Response:
         registros = historico_da_marca(ator_id=_ator_id(request))
         return Response(RegistroHistoricoMarcaSerializer(registros, many=True).data)
+
+
+class MarcaAcoesGeraisView(APIView):
+    """O que o usuário pode administrar em `marca` agora (RF-169, ADR-026)."""
+
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(
+        operation_id="marca_acoes_gerais",
+        summary="Lista as ações gerais disponíveis no módulo de marca",
+        description=(
+            "O que quem pergunta pode administrar no módulo de marca agora (`gerenciar_marca`). "
+            "Quem não pode gerenciar a marca recebe a lista vazia, e não 403. Cada operação "
+            "continua conferida na própria rota e no serviço."
+        ),
+        responses=MarcaAcoesGeraisSerializer,
+    )
+    def get(self, request: Request) -> Response:
+        acoes = autorizacao.acoes_gerais(_ator_id(request))
+        return Response(MarcaAcoesGeraisSerializer({"acoes": acoes}).data)

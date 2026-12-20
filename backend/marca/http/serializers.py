@@ -2,9 +2,15 @@
 
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 from marca.domain.ativos import TipoDeAtivo
+
+
+@extend_schema_serializer(component_name="MarcaAcoesGerais")
+class MarcaAcoesGeraisSerializer(serializers.Serializer[Any]):
+    acoes = serializers.ListField(child=serializers.CharField())
 
 
 class AvisoDeContrasteSerializer(serializers.Serializer[Any]):
