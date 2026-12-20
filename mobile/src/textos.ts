@@ -1096,6 +1096,23 @@ export const TEXTOS = {
     confirmarConceder: (permissao: string, alvo: string) => `Conceder "${permissao}" a ${alvo}?`,
     confirmarRevogar: (permissao: string) =>
       `Quem só tinha "${permissao}" por esta concessão deixa de poder no próximo pedido.`,
+    nenhumaPermissao: 'Nenhuma permissão.',
+    acessoTotalConcedido: 'Acesso total: concedido.',
+    acessoTotalNaoConcedido: 'Acesso total: não concedido.',
+    concederAcessoTotal: 'Conceder acesso total',
+    revogarAcessoTotal: 'Revogar acesso total',
+    confirmarConcederAcessoTotal: (nome: string) =>
+      `${nome} passa a ter todas as permissões do catálogo, menos auto-aprovação e a administração do ` +
+      'sistema. A pessoa é notificada.',
+    confirmarRevogarAcessoTotal: (nome: string) =>
+      `${nome} perde as permissões vindas do acesso total no próximo pedido e é notificado.`,
+    origens: {
+      ADMIN: () => 'por ser admin',
+      CARGO: (nome: string) => `pelo cargo ${nome}`,
+      SETOR: (nome: string) => `pelo setor ${nome}`,
+      INDIVIDUAL: () => 'concedida a ele',
+      ACESSO_TOTAL: () => 'pelo acesso total',
+    } as Record<string, (nome: string) => string>,
     classificacao: 'Classificação',
     cargo: 'Cargo',
     semCargo: 'Sem cargo',

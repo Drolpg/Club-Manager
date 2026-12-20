@@ -78,6 +78,11 @@ export function detalhe(parcial: Partial<DetalheFalso> = {}): DetalheFalso {
   }
 }
 
+export const rotaDoAcessoTotal = (usuarioId: string) =>
+  `POST /api/v1/permissoes/usuarios/${usuarioId}/acesso-total/`
+
+export const origem = (tipo: string, nome: string | null = null) => ({ tipo, id: null, nome })
+
 export function referencias(parcial: Partial<ReferenciasFalsas> = {}): ReferenciasFalsas {
   return { cargos: [], setores: [], usuarios: [], ...parcial }
 }
