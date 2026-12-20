@@ -14,6 +14,9 @@ import { chaveDosAparelhos } from '@/aparelhos/consultas'
 import { ListaDeAparelhos } from '@/aparelhos/ListaDeAparelhos'
 import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
+import { chaveDoDetalhe } from '@/permissoes/detalheDoUsuario'
+import { CHAVE_DAS_REFERENCIAS } from '@/permissoes/referencias'
+import { SecoesDePermissoesDoUsuario } from '@/permissoes/SecoesDePermissoesDoUsuario'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Linha, Secao, Tela, Texto } from '@/ui'
 
@@ -61,9 +64,15 @@ function DadosDoUsuario({ usuario }: { usuario: Usuario }) {
     )
   }
 
+  // A situação e o papel mudam o que se pode fazer com a classificação e quem entra nas referências.
   // Desativar encerra as sessões no servidor: a lista de aparelhos também é recarregada.
   function aRecarregar(acao: (typeof ACOES)[number]) {
-    const chaves = [CHAVE_DOS_USUARIOS, chaveDoHistorico(usuario.id)]
+    const chaves = [
+      CHAVE_DOS_USUARIOS,
+      chaveDoHistorico(usuario.id),
+      chaveDoDetalhe(usuario.id),
+      CHAVE_DAS_REFERENCIAS,
+    ]
     return acao === 'desativar' ? [...chaves, chaveDosAparelhos({ usuarioId: usuario.id })] : chaves
   }
 
@@ -95,6 +104,7 @@ function DadosDoUsuario({ usuario }: { usuario: Usuario }) {
           />
         )
       })}
+      <SecoesDePermissoesDoUsuario usuarioId={usuario.id} usuarioNome={usuario.nome} />
       <Secao titulo={TEXTOS.aparelhos.titulo}>
         <ListaDeAparelhos dono={{ usuarioId: usuario.id }} nomeDoDono={usuario.nome} />
       </Secao>

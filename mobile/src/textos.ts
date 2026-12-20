@@ -89,6 +89,9 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   RELATORIO_NAO_DISPONIVEL: 'O arquivo deste relatório não está disponível. Peça de novo.',
   // Cargos e setores: os mesmos textos do site.
   NOME_EM_USO: 'Já existe um item com este nome.',
+  CARGO_INATIVO: 'Este cargo está inativo. Reative-o ou escolha outro.',
+  SETOR_INATIVO: 'Há um setor inativo na lista. Reative-o ou escolha outro.',
+  USUARIO_NAO_ESTA_ATIVO: 'Só usuário ativo pode ser classificado.',
 }
 
 // Desativar um cargo ou setor que usuários ativos têm: a API informa a quantidade em `details.usuarios`.
@@ -1074,6 +1077,16 @@ export const TEXTOS = {
       cargos: { titulo: 'Cargos', novo: 'Novo cargo', nenhum: 'Nenhum cargo.', item: 'cargo' },
       setores: { titulo: 'Setores', novo: 'Novo setor', nenhum: 'Nenhum setor.', item: 'setor' },
     },
+    classificacao: 'Classificação',
+    cargo: 'Cargo',
+    semCargo: 'Sem cargo',
+    cargoInativo: (nome: string) => `${nome} (inativo)`,
+    salvarClassificacao: 'Salvar classificação',
+    soAtivoEClassificado: 'Só usuário ativo pode ser classificado.',
+    confirmarClassificar: (nome: string) =>
+      `A classificação de ${nome} passa a valer no próximo pedido e a pessoa é notificada.`,
+    confirmarTirarCargo: (nome: string) =>
+      `${nome} fica sem cargo e sem setores, volta ao dashboard básico e é notificado.`,
     criar: 'Criar',
     ativo: 'Ativo',
     inativo: 'Inativo',

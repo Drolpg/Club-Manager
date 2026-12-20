@@ -53,6 +53,35 @@ export function apiDasPermissoes(
   })
 }
 
+export type DetalheFalso = components['schemas']['DetalheDoUsuarioParaAdmin']
+export type ReferenciasFalsas = components['schemas']['PermissoesReferencias']
+
+export const REFERENCIAS = 'GET /api/v1/permissoes/referencias/'
+export const rotaDoDetalhe = (usuarioId: string) => `GET /api/v1/permissoes/usuarios/${usuarioId}/`
+export const rotaDaClassificacao = (usuarioId: string) =>
+  `PUT /api/v1/permissoes/usuarios/${usuarioId}/classificacao/`
+
+export const cargoOuSetor = (numero: number, nome: string, ativo = true) => ({
+  id: idDoItem(numero),
+  nome,
+  ativo,
+})
+
+export function detalhe(parcial: Partial<DetalheFalso> = {}): DetalheFalso {
+  return {
+    cargo: null,
+    setores: [],
+    permissoes: [],
+    acesso_total: { concedido: false, concessao_id: null },
+    acoes: ['classificar', 'conceder_acesso_total'],
+    ...parcial,
+  }
+}
+
+export function referencias(parcial: Partial<ReferenciasFalsas> = {}): ReferenciasFalsas {
+  return { cargos: [], setores: [], usuarios: [], ...parcial }
+}
+
 export async function abrirItens(api: ReturnType<typeof apiDasPermissoes>, tipo: Tipo) {
   await abrirMais(api)
   await fireEvent.press(await screen.findByTestId(`mais-${tipo}`))

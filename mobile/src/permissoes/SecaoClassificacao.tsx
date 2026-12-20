@@ -1,0 +1,146 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+
+import { confirmar, useEnvio } from '@/administracao/envio'
+import { chaveDoHistorico } from '@/administracao/Historico'
+import { CHAVE_DOS_USUARIOS } from '@/administracao/usuarios'
+import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
+import { mensagemDoErro, TEXTOS } from '@/textos'
+import { Botao, ItemDeEscolha, Secao, Texto } from '@/ui'
+
+import { useAoRecusarDePermissoes } from './acoesGerais'
+import { chaveDoDetalhe, CLASSIFICAR, useComandosDoDetalhe, type Detalhe } from './detalheDoUsuario'
+import { CHAVE_DAS_REFERENCIAS, useReferenciasDePermissoes } from './referencias'
+
+interface Props {
+  usuarioId: string
+  usuarioNome: string
+  detalhe: Detalhe
+}
+
+/** O cargo e os setores de um usuário (RF-169). Quem pode ser classificado é a API que diz. */
+export function SecaoClassificacao({ usuarioId, usuarioNome, detalhe }: Props) {
+  const cliente = useQueryClient()
+  const pode = detalhe.acoes.includes(CLASSIFICAR)
+  const referencias = useReferenciasDePermissoes(pode)
+  const comandos = useComandosDoDetalhe(usuarioId)
+  const aoRecusar = useAoRecusarDePermissoes()
+  const { enviar, erro, bloqueado } = useEnvio(aoRecusar)
+  const textos = TEXTOS.permissoes
+
+  useEffect(() => aoRecusar(referencias.error), [aoRecusar, referencias.error])
+
+  function salvar(cargoId: string | null, setorIds: string[]) {
+    const confirmacao = cargoId ? textos.confirmarClassificar : textos.confirmarTirarCargo
+    confirmar(textos.salvarClassificacao, confirmacao(usuarioNome), () => {
+      void enviar(async () => {
+        const atualizado = await comandos.classificar(cargoId, setorIds)
+        cliente.setQueryData(chaveDoDetalhe(usuarioId), atualizado)
+      }, [
+        chaveDoDetalhe(usuarioId),
+        // Uma recusa costuma vir de um cargo ou setor desativado há pouco: as opções são recarregadas.
+        CHAVE_DAS_REFERENCIAS,
+        CHAVE_DOS_USUARIOS,
+        chaveDoHistorico(usuarioId),
+      ])
+    })
+  }
+
+  return (
+    <Secao titulo={textos.classificacao}>
+      {!pode && <Texto>{textos.soAtivoEClassificado}</Texto>}
+      {pode && referencias.isLoading && <Texto variante="suave">{TEXTOS.carregando}</Texto>}
+      {pode && referencias.isError && (
+        <FalhaDaArea erro={referencias.error} aoTentar={() => void referencias.refetch()} />
+      )}
+      {pode && referencias.data && (
+        // A chave refaz o formulário quando a classificação muda no servidor.
+        <Formulario
+          key={[detalhe.cargo?.id, ...detalhe.setores.map((setor) => setor.id)].join()}
+          detalhe={detalhe}
+          cargos={referencias.data.cargos}
+          setores={referencias.data.setores}
+          erro={erro}
+          bloqueado={bloqueado}
+          aoSalvar={salvar}
+        />
+      )}
+    </Secao>
+  )
+}
+
+interface Opcao {
+  id: string
+  nome: string
+}
+
+interface PropsDoFormulario {
+  detalhe: Detalhe
+  cargos: Opcao[]
+  setores: Opcao[]
+  erro: unknown
+  bloqueado: boolean
+  aoSalvar: (cargoId: string | null, setorIds: string[]) => void
+}
+
+function Formulario({ detalhe, cargos, setores, erro, bloqueado, aoSalvar }: PropsDoFormulario) {
+  const [cargoId, definirCargoId] = useState(detalhe.cargo?.id ?? null)
+  const [setorIds, definirSetorIds] = useState(() => detalhe.setores.map((setor) => setor.id))
+  const textos = TEXTOS.permissoes
+  const atual = detalhe.cargo
+  // Um cargo desativado não vem nas referências: aparece mesmo assim, para o admin ver e trocar.
+  const opcoesDeCargo =
+    atual && !atual.ativo
+      ? [{ id: atual.id, nome: textos.cargoInativo(atual.nome) }, ...cargos]
+      : cargos
+
+  function tirarCargo() {
+    definirCargoId(null)
+    definirSetorIds([])
+  }
+
+  function alternar(id: string) {
+    definirSetorIds((ids) => (ids.includes(id) ? ids.filter((outro) => outro !== id) : [...ids, id]))
+  }
+
+  // Só vai o que está marcado na tela: um setor que saiu das opções não é reenviado.
+  const marcados = setores.map((setor) => setor.id).filter((id) => setorIds.includes(id))
+
+  return (
+    <>
+      <Texto variante="forte" accessibilityRole="header">
+        {textos.cargo}
+      </Texto>
+      <ItemDeEscolha rotulo={textos.semCargo} escolhido={cargoId === null} aoEscolher={tirarCargo} />
+      {opcoesDeCargo.map((cargo) => (
+        <ItemDeEscolha
+          key={cargo.id}
+          rotulo={cargo.nome}
+          escolhido={cargo.id === cargoId}
+          aoEscolher={() => definirCargoId(cargo.id)}
+        />
+      ))}
+      <Texto variante="forte" accessibilityRole="header">
+        {textos.itens.setores.titulo}
+      </Texto>
+      {setores.length === 0 && <Texto variante="suave">{textos.itens.setores.nenhum}</Texto>}
+      {setores.map((setor) => (
+        <ItemDeEscolha
+          key={setor.id}
+          papel="checkbox"
+          rotulo={setor.nome}
+          escolhido={setorIds.includes(setor.id)}
+          aoEscolher={() => alternar(setor.id)}
+          desabilitado={cargoId === null}
+        />
+      ))}
+      {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
+      <Botao
+        rotulo={textos.salvarClassificacao}
+        aoTocar={() => aoSalvar(cargoId, cargoId ? marcados : [])}
+        desabilitado={bloqueado}
+        testID="usuario-salvar-classificacao"
+      />
+    </>
+  )
+}
