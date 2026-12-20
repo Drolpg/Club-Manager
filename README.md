@@ -70,8 +70,9 @@ no site ou no app) ou do e-mail (no Mailpit, `http://127.0.0.1:8025`) e cole em 
 entrada; "Esqueci a senha" pede o e-mail de recuperação. Os links não abrem o app sozinhos: o app reconhece o
 link colado e manda o token só à API.
 
-O admin tem em "Mais" a seção "Administração", com os usuários e os convites; quem só pode gerar
-convites vê apenas "Convites". "Meus aparelhos" lista e encerra as sessões do aplicativo, no app e no
+O admin tem em "Mais" a seção "Administração", com os usuários, os convites, os cargos, os setores e as
+permissões; na tela de um usuário, classifica, vê as permissões com a origem e concede ou revoga o acesso
+total. Quem só pode gerar convites vê apenas "Convites". "Meus aparelhos" lista e encerra as sessões do aplicativo, no app e no
 site.
 
 Quem vê a gestão tem a aba "Aprovações", que a API informa (`GET aprovacoes/acoes/`): a fila, a lista, o

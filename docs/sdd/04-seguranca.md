@@ -741,11 +741,27 @@ aparelho.
 | Aviso antigo ou de outro tipo levando à tela do admin | Só `cadastro_de_usuario` tem destino; quem não é mais admin recebe a recusa da API | Implementada (A9) | `src/telas/destinoDoAvisoDeUsuario.test.tsx` |
 | Aparelho perdido continua com acesso | O admin e o próprio usuário encerram uma sessão ou todas, no app e no site; desativar encerra as sessões (RN-028) | Implementada (A1 e A9) | `src/telas/aparelhosDoUsuario.test.tsx`, `src/telas/meusAparelhos.test.tsx`, `frontend/src/aparelhos.test.tsx` |
 
+### A9: classificação e permissões no app
+
+Elementos novos: na API, as ações gerais de permissões, as referências para classificar e conceder, o acesso
+total de um usuário e as `acoes` de cargos, setores, concessões e detalhe; no app, "Cargos", "Setores",
+"Permissões" e as seções de classificação e permissões do usuário. Sem dependência nova, sem permissão nova no
+manifesto e sem arquivo no aparelho.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Elevação de acesso por quem tem acesso total | Só o admin nas rotas de escrita, nas referências e no acesso total, na rota e no serviço; `acoes` vazia para os demais | Implementada (A9) | `permissoes/tests/test_acoes_e_acesso_total.py`, `permissoes/tests/test_referencias.py` |
+| **Celular do admin desbloqueado concede acesso total ou classifica contas** | Confirmação em diálogo, sessões revogáveis e auditoria na mesma transação | **Risco aceito pelo dono** em 2026-12-19; revisão no A10 (biometria ou reautenticação) | `src/telas/permissoesNoUsuario.test.tsx` |
+| Dados de outros usuários na rota de referências | Só admin ativo; só `id` e `nome` | Implementada (A9) | `permissoes/tests/test_referencias.py` |
+| Concessão duplicada ou corrida no acesso total | Unicidade no banco, concessão idempotente e um pedido por vez no app | Implementada (A9) | `permissoes/tests/test_acoes_e_acesso_total.py`, `src/telas/permissoesDoAdmin.test.tsx` |
+| Classificação e permissões guardadas no aparelho | Só em memória, `no-store`, apagado ao sair e em `401` | Implementada (A9) | `src/telas/segurancaDePermissoes.test.tsx` |
+| Botão diferente da regra do servidor | Funções puras de autorização e testes de paridade; o app não lê papel nem código de permissão | Implementada (A9) | `permissoes/tests/test_acoes_e_acesso_total.py`, `src/telas/codigo.test.js` |
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |
 | --- | --- |
-| Atualizado em | 2026-12-19 |
+| Atualizado em | 2026-12-20 |
 | Decisão | AD-015 |
 | Escopo | Etapa 1: diretores de um clube |
 
@@ -778,6 +794,7 @@ aparelho.
 | Comunicados, reações, comentários e documentos (texto livre e arquivos) | Comunicação entre os diretores e acervo do clube; tudo visível a todos os diretores com cargo, com aviso de dado pessoal na tela de envio de documento e de ata; nada é apagado; no app, o arquivo aberto fica só no cache privado temporário e o escolhido para enviar é apagado depois do envio; o texto e os nomes de comunicados e comentários ficam só em memória | M9; app no A7 |
 | Painel e perfil próprio no app (números do clube, cadastro, permissões, pagamentos e eventos) | Os mesmos dados que o site já mostra a cada pessoa; no app ficam só em memória, sem dado novo no aparelho | A8 |
 | Painel do admin no app: nome, e-mail, telefone, cargo, pagamentos, eventos e modelo do aparelho de outros usuários | Administrar usuários, convites e aparelhos, como já no site; só para o admin (convites também para quem tem a permissão); no app ficam só em memória, sem dado novo coletado nem gravado no aparelho | A9 |
+| Cargo, setores, permissões efetivas com as origens e concessões de outros usuários, no app | Administrar o acesso, como já no site; só para o admin, só em memória, sem dado novo coletado nem gravado no aparelho | A9 |
 | Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; entra na anonimização a pedido do M12 | A1 |
 | Token de push, plataforma, datas e motivo da desativação do aparelho de push; situação e motivo de cada envio de push; a preferência de push | Entregar o aviso no celular certo e provar que ele foi tentado. O token fica só enquanto o aparelho está ativo e é apagado ao desativar; ninguém o vê na tela. O Google recebe o token e um texto fixo, sem dado pessoal | A3 |
 
@@ -3019,3 +3036,80 @@ adb shell run-as app.clubmanager ls -R cache
 | --- | --- |
 | Verificação e auditoria de pacotes | `uv run poe verify` em `backend/` (3108 testes, cobertura 95,20%); `npm run verify` em `frontend/` (402 testes; um estourou o tempo e o arquivo passou sozinho) e em `mobile/` (1802 testes, cobertura de linhas 97,19%); `npm audit` sem alta nem crítica no app e no site |
 | Testes de segurança e acessibilidade | `acesso/tests/test_acoes_dos_itens.py`, `notificacoes/tests/test_tipos_dos_avisos_de_usuario.py`; `src/telas/segurancaDeUsuariosEConvites.test.tsx`, `src/telas/acessibilidadeDeUsuariosEConvites.test.tsx`, `src/telas/usuariosSemConexao.test.tsx`, `src/telas/codigo.test.js`; `frontend/src/aparelhos.test.tsx` |
+
+## 31. Relatório de vulnerabilidades — A9 (classificação e permissões no app)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Feature `mobile/classificacao-e-permissoes`: ações gerais, referências, acesso total e `acoes` por item em `permissoes` na API; no app, "Cargos", "Setores", "Permissões" e a classificação e as permissões na tela do usuário |
+| Data da execução | 2026-12-20 |
+| Responsável | o dono do projeto |
+| Ferramentas | SCA: `npm audit`, `npx expo install --check`; no backend, os scans do `uv run poe verify`. SAST: `oxlint --deny-warnings`, `tsc --noEmit` estrito, Ruff, mypy estrito e `lint-imports`. Testes de segurança e acessibilidade e conferência no emulador |
+| Especificação | ADR-025, ADR-026; RF-169, RF-171, RNF-07, RNF-16, RNF-21; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | Um risco: conceder acesso no celular só com a confirmação em diálogo (seção 5) |
+
+### 1. Contexto e escopo
+
+No servidor, rotas e campos aditivos em `permissoes`, só para o admin no que escreve ou lista pessoas. No app,
+três telas e duas seções na tela do usuário, sem dependência nova, sem migração e sem permissão nova no
+manifesto.
+
+### 2. Frentes
+
+| Frente | Ferramenta | O que cobre | Mapeamento OWASP |
+| --- | --- | --- | --- |
+| SCA | `npm audit`; `npx expo install --check` | Os pacotes do app e do site; nenhum pacote novo | A06 |
+| SAST | `oxlint`, `tsc --noEmit`; Ruff, mypy estrito e `lint-imports` no backend | Padrões inseguros, tipagem pelo contrato, fronteiras entre módulos | A03, A05, A09 |
+| Testes de segurança | Suítes do backend, do site e do app | Ações por papel, paridade com as rotas, projeção das referências, dado só em memória | A01, A04, A07, A09 |
+| Conferência no emulador | Aplicativo de desenvolvimento | Fluxos do admin e das contas sem acesso | A01, A04 |
+| DAST | Não se aplica | As mudanças na API são cobertas por testes de integração com banco real | — |
+
+### 3. Como reproduzir
+
+```text
+# em backend/
+uv run poe verify
+
+# em frontend/
+npm run verify
+npm audit
+
+# em mobile/
+npx expo install --check
+npm audit
+npm run verify
+
+# no emulador, com o build de desenvolvimento
+adb shell run-as app.clubmanager ls -R cache
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| SCA (`npm audit` no app) | Crítica, alta | 0 | 0 | — |
+| SCA (`npm audit` no app) | Moderada | 25 | 25 | — |
+| SCA (`npm audit` no site) | Qualquer | 0 | 0 | — |
+| SAST (`oxlint`, `tsc`, Ruff, mypy) | Qualquer | 0 | 0 | — |
+| Prova no emulador | Funcional | 2 | 0 | Setor inativo era escondido e caixa desabilitada não parecia desabilitada |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Administração só do admin | Acesso total e diretor não veem "Cargos", "Setores" nem "Permissões" | `permissoes/tests/test_acoes_e_acesso_total.py`; `src/telas/permissoesEmMais.test.tsx`; no emulador |
+| Acesso total só a uma pessoa | A concessão a um cargo é recusada pela API | `src/telas/permissoesDoAdmin.test.tsx`; no emulador |
+| Toda mudança de acesso confirmada | Conceder, revogar, acesso total e classificação pedem confirmação | `src/telas/permissoesNoUsuario.test.tsx`; no emulador |
+| Origens das permissões | Setor e acesso total aparecem juntos, e a revogação volta ao estado anterior | `src/telas/permissoesNoUsuario.test.tsx`; no emulador |
+| Nada no aparelho | Coberto por teste; a listagem do cache depois do roteiro não foi feita | `src/telas/segurancaDePermissoes.test.tsx`; D-62 |
+| **Risco aceito: celular desbloqueado** | O admin concede acesso total e classifica contas só com a confirmação em diálogo | Aceito pelo dono em 2026-12-19, com revisão no A10 (biometria ou reautenticação) |
+| Parte do roteiro no emulador | Não conferida, porque o `adb` parou de responder | D-62 |
+| Aparelho físico, leitor de tela, iOS e build de release | Não conferidos nesta feature (A10 e A11) | — |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação e auditoria de pacotes | `uv run poe verify` em `backend/` (3154 testes, cobertura 95,22%); `npm run verify` em `frontend/` (402 testes; dois estouraram o tempo e os arquivos passaram sozinhos) e em `mobile/` (1894 testes, cobertura de linhas 97,32%); `npm audit` sem alta nem crítica no app e no site |
+| Testes de segurança e acessibilidade | `permissoes/tests/test_acoes_gerais.py`, `permissoes/tests/test_referencias.py`, `permissoes/tests/test_acoes_e_acesso_total.py`; `src/telas/segurancaDePermissoes.test.tsx`, `src/telas/acessibilidadeDePermissoes.test.tsx`, `src/telas/permissoesSemConexao.test.tsx`, `src/telas/codigo.test.js` |
