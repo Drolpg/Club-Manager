@@ -82,6 +82,55 @@ export function referencias(parcial: Partial<ReferenciasFalsas> = {}): Referenci
   return { cargos: [], setores: [], usuarios: [], ...parcial }
 }
 
+export type ConcessaoFalsa = components['schemas']['Concessao']
+export type CatalogoFalso = components['schemas']['Catalogo']
+
+export const CATALOGO = 'GET /api/v1/permissoes/catalogo/'
+export const CONCESSOES = 'GET /api/v1/permissoes/concessoes/'
+export const CONCEDER = 'POST /api/v1/permissoes/concessoes/'
+export const rotaDeRevogar = (id: string) => `POST /api/v1/permissoes/concessoes/${id}/revogar/`
+
+export function concessao(numero: number, parcial: Partial<ConcessaoFalsa> = {}): ConcessaoFalsa {
+  return {
+    id: idDoItem(500 + numero),
+    permissao: 'marca.gerenciar',
+    alvo_tipo: 'CARGO',
+    alvo: { id: idDoItem(1), nome: 'Tesoureiro' },
+    concedida_em: '2026-03-05T14:07:00-03:00',
+    revogada_em: null,
+    acoes: ['revogar'],
+    ...parcial,
+  }
+}
+
+/** A tela "Permissões" do admin: catálogo, concessões ativas e referências. */
+export function apiDasConcessoes(extras: Record<string, Responder> = {}) {
+  return apiDasPermissoes(undefined, {
+    [CATALOGO]: () =>
+      json(200, [
+        { codigo: 'marca.gerenciar', nome: 'Gerenciar a marca', descricao: 'Muda cores e escudo.' },
+        { codigo: 'acesso.total', nome: 'Acesso total', descricao: 'Todas as permissões.' },
+      ] satisfies CatalogoFalso[]),
+    [CONCESSOES]: () => json(200, []),
+    [REFERENCIAS]: () =>
+      json(
+        200,
+        referencias({
+          cargos: [{ id: idDoItem(1), nome: 'Tesoureiro' }],
+          setores: [{ id: idDoItem(3), nome: 'Base' }],
+          usuarios: [{ id: idDoItem(7), nome: 'Diego Lima' }],
+        }),
+      ),
+    ...extras,
+  })
+}
+
+export async function abrirPermissoes(api: ReturnType<typeof apiDasPermissoes>) {
+  await abrirMais(api)
+  await fireEvent.press(await screen.findByTestId('mais-permissoes'))
+  await screen.findByRole('header', { name: 'Permissões' })
+}
+
 export async function abrirItens(api: ReturnType<typeof apiDasPermissoes>, tipo: Tipo) {
   await abrirMais(api)
   await fireEvent.press(await screen.findByTestId(`mais-${tipo}`))

@@ -12,6 +12,7 @@ import { useMarca } from '@/marca/ProvedorDeMarca'
 import { SecaoDeNotificacoes } from '@/notificacoes/SecaoDeNotificacoes'
 import {
   GERENCIAR_CARGOS,
+  GERENCIAR_PERMISSOES,
   GERENCIAR_SETORES,
   useAcoesGeraisDePermissoes,
 } from '@/permissoes/acoesGerais'
@@ -31,7 +32,9 @@ export default function Mais() {
   const acoesDePermissoes = useAcoesGeraisDePermissoes().data?.acoes ?? []
   const gerenciaCargos = acoesDePermissoes.includes(GERENCIAR_CARGOS)
   const gerenciaSetores = acoesDePermissoes.includes(GERENCIAR_SETORES)
-  const administra = gerenciaUsuarios || gerenciaConvites || gerenciaCargos || gerenciaSetores
+  const gerenciaPermissoes = acoesDePermissoes.includes(GERENCIAR_PERMISSOES)
+  const administra =
+    gerenciaUsuarios || gerenciaConvites || gerenciaCargos || gerenciaSetores || gerenciaPermissoes
 
   function confirmarSaida() {
     Alert.alert(TEXTOS.confirmarSaidaTitulo, TEXTOS.confirmarSaidaTexto, [
@@ -101,6 +104,14 @@ export default function Mais() {
                 variante="secundario"
                 aoTocar={() => router.push('/setores')}
                 testID="mais-setores"
+              />
+            )}
+            {gerenciaPermissoes && (
+              <Botao
+                rotulo={TEXTOS.permissoes.titulo}
+                variante="secundario"
+                aoTocar={() => router.push('/permissoes')}
+                testID="mais-permissoes"
               />
             )}
           </Secao>

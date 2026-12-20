@@ -11,6 +11,7 @@ export const CHAVE_DAS_ACOES_DE_PERMISSOES = ['permissoes', 'acoes-gerais'] as c
 
 export const GERENCIAR_CARGOS = 'gerenciar_cargos'
 export const GERENCIAR_SETORES = 'gerenciar_setores'
+export const GERENCIAR_PERMISSOES = 'gerenciar_permissoes'
 
 // Consultada só por "Mais", e não na entrada do app; depois, na volta ao primeiro plano e na volta da rede.
 export function useAcoesGeraisDePermissoes() {

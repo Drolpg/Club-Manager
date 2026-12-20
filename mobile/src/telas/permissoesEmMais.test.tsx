@@ -35,7 +35,7 @@ afterEach(() => {
   jest.restoreAllMocks()
 })
 
-const botoes = () => ['mais-cargos', 'mais-setores'].filter((id) => screen.queryByTestId(id))
+const botoes = () => ['mais-cargos', 'mais-setores', 'mais-permissoes'].filter((id) => screen.queryByTestId(id))
 
 describe('cargos e setores em "Mais" (RF-169)', () => {
   it('não consulta as ações de permissões na entrada do app, só ao abrir "Mais"', async () => {
@@ -53,6 +53,7 @@ describe('cargos e setores em "Mais" (RF-169)', () => {
     [['gerenciar_cargos'], ['mais-cargos']],
     [['gerenciar_setores'], ['mais-setores']],
     [['gerenciar_cargos', 'gerenciar_setores'], ['mais-cargos', 'mais-setores']],
+    [['gerenciar_permissoes'], ['mais-permissoes']],
   ])('com as ações %j, mostra exatamente %j', async (acoes, esperados) => {
     const api = apiDasPermissoes(acoes)
     await abrirMais(api)
