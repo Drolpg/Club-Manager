@@ -10,6 +10,12 @@ import {
 } from '@/administracao/acoesGerais'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { SecaoDeNotificacoes } from '@/notificacoes/SecaoDeNotificacoes'
+import {
+  GERENCIAR_CARGOS,
+  GERENCIAR_PERMISSOES,
+  GERENCIAR_SETORES,
+  useAcoesGeraisDePermissoes,
+} from '@/permissoes/acoesGerais'
 import type { NomeDoTema } from '@/sessao/armazenamento'
 import { useSessao } from '@/sessao/ProvedorDeSessao'
 import { TEXTOS } from '@/textos'
@@ -23,6 +29,12 @@ export default function Mais() {
   const acoes = useAcoesGeraisDoAcesso().data?.acoes ?? []
   const gerenciaUsuarios = acoes.includes(GERENCIAR_USUARIOS)
   const gerenciaConvites = acoes.includes(GERENCIAR_CONVITES)
+  const acoesDePermissoes = useAcoesGeraisDePermissoes().data?.acoes ?? []
+  const gerenciaCargos = acoesDePermissoes.includes(GERENCIAR_CARGOS)
+  const gerenciaSetores = acoesDePermissoes.includes(GERENCIAR_SETORES)
+  const gerenciaPermissoes = acoesDePermissoes.includes(GERENCIAR_PERMISSOES)
+  const administra =
+    gerenciaUsuarios || gerenciaConvites || gerenciaCargos || gerenciaSetores || gerenciaPermissoes
 
   function confirmarSaida() {
     Alert.alert(TEXTOS.confirmarSaidaTitulo, TEXTOS.confirmarSaidaTexto, [
@@ -60,7 +72,7 @@ export default function Mais() {
             />
           </Secao>
         )}
-        {(gerenciaUsuarios || gerenciaConvites) && (
+        {administra && (
           <Secao titulo={TEXTOS.administracao.titulo}>
             {gerenciaUsuarios && (
               <Botao
@@ -76,6 +88,30 @@ export default function Mais() {
                 variante="secundario"
                 aoTocar={() => router.push('/convites')}
                 testID="mais-convites"
+              />
+            )}
+            {gerenciaCargos && (
+              <Botao
+                rotulo={TEXTOS.permissoes.itens.cargos.titulo}
+                variante="secundario"
+                aoTocar={() => router.push('/cargos')}
+                testID="mais-cargos"
+              />
+            )}
+            {gerenciaSetores && (
+              <Botao
+                rotulo={TEXTOS.permissoes.itens.setores.titulo}
+                variante="secundario"
+                aoTocar={() => router.push('/setores')}
+                testID="mais-setores"
+              />
+            )}
+            {gerenciaPermissoes && (
+              <Botao
+                rotulo={TEXTOS.permissoes.titulo}
+                variante="secundario"
+                aoTocar={() => router.push('/permissoes')}
+                testID="mais-permissoes"
               />
             )}
           </Secao>

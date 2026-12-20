@@ -11,6 +11,7 @@ from django.db.models import Q
 from acesso import public as acesso
 from kernel.errors import BusinessError
 from permissoes import catalogo
+from permissoes.domain import autorizacao as dominio_autorizacao
 from permissoes.domain.resolucao import ACESSO_TOTAL, Fatos, Grupo, Origem, resolver_permissoes
 from permissoes.models import AlvoDaConcessao, Cargo, Classificacao, Concessao, Setor
 from permissoes.services.autorizacao import exigir_admin
@@ -45,6 +46,39 @@ class DetalheDoUsuario:
     cargo: ItemInfo | None
     setores: tuple[ItemInfo, ...]
     permissoes: tuple[PermissaoDoUsuario, ...]
+
+
+@dataclass(frozen=True)
+class AcessoTotalInfo:
+    """Situação da concessão individual ativa de acesso total do usuário (RF-169)."""
+
+    concedido: bool
+    concessao_id: uuid.UUID | None
+
+
+@dataclass(frozen=True)
+class DetalheDoUsuarioParaAdmin(DetalheDoUsuario):
+    """Detalhe de um usuário para o admin: inclui `acesso_total` e `acoes` (RF-169, ADR-026)."""
+
+    acesso_total: AcessoTotalInfo
+    acoes: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class ReferenciaInfo:
+    """Um cargo, setor ou usuário ativo projetado só em `id` e `nome` (RF-169)."""
+
+    id: uuid.UUID
+    nome: str
+
+
+@dataclass(frozen=True)
+class ReferenciasDePermissoes:
+    """Listas ativas usadas para classificar usuários e conceder permissões (RF-169)."""
+
+    cargos: tuple[ReferenciaInfo, ...]
+    setores: tuple[ReferenciaInfo, ...]
+    usuarios: tuple[ReferenciaInfo, ...]
 
 
 def le_gestao(usuario_id: uuid.UUID) -> bool:
@@ -171,10 +205,7 @@ def classificacao_de(usuario_id: uuid.UUID) -> ClassificacaoInfo | None:
     )
 
 
-def detalhe_de(usuario_id: uuid.UUID) -> DetalheDoUsuario:
-    """Classificação e permissões com origens de um usuário. Usuário inexistente: `NOT_FOUND`."""
-    if acesso.usuario_por_id(usuario_id) is None:
-        raise BusinessError("NOT_FOUND", "Usuário não encontrado.", status=404)
+def _montar_detalhe(usuario_id: uuid.UUID) -> DetalheDoUsuario:
     info = classificacao_de(usuario_id)
     nomes = {p.codigo: p.nome for p in catalogo.listar()}
     return DetalheDoUsuario(
@@ -187,7 +218,52 @@ def detalhe_de(usuario_id: uuid.UUID) -> DetalheDoUsuario:
     )
 
 
-def detalhe_para_admin(ator_id: uuid.UUID, usuario_id: uuid.UUID) -> DetalheDoUsuario:
+def detalhe_de(usuario_id: uuid.UUID) -> DetalheDoUsuario:
+    """Classificação e permissões com origens de um usuário. Usuário inexistente: `NOT_FOUND`."""
+    if acesso.usuario_por_id(usuario_id) is None:
+        raise BusinessError("NOT_FOUND", "Usuário não encontrado.", status=404)
+    return _montar_detalhe(usuario_id)
+
+
+def detalhe_para_admin(ator_id: uuid.UUID, usuario_id: uuid.UUID) -> DetalheDoUsuarioParaAdmin:
     """O detalhe de outro usuário é só do admin (PER-R09); a rota exige e o serviço confere de novo."""
     exigir_admin(ator_id)
-    return detalhe_de(usuario_id)
+    usuario = acesso.usuario_por_id(usuario_id)
+    if usuario is None:
+        raise BusinessError("NOT_FOUND", "Usuário não encontrado.", status=404)
+    detalhe = _montar_detalhe(usuario_id)
+    concessao_total = Concessao.objects.filter(
+        permissao=ACESSO_TOTAL,
+        alvo_tipo=AlvoDaConcessao.USUARIO,
+        usuario_id=usuario_id,
+        revogada_em__isnull=True,
+    ).first()
+    acoes = dominio_autorizacao.acoes_do_detalhe(
+        alvo_ativo=usuario.ativo,
+        tem_acesso_total=concessao_total is not None,
+        ator_ativo=True,
+        ator_admin=True,
+    )
+    return DetalheDoUsuarioParaAdmin(
+        cargo=detalhe.cargo,
+        setores=detalhe.setores,
+        permissoes=detalhe.permissoes,
+        acesso_total=AcessoTotalInfo(
+            concedido=concessao_total is not None,
+            concessao_id=concessao_total.id if concessao_total is not None else None,
+        ),
+        acoes=acoes,
+    )
+
+
+def referencias(ator_id: uuid.UUID) -> ReferenciasDePermissoes:
+    """Cargos ativos, setores ativos e usuários ativos ordenados por nome, só para o admin (RF-169)."""
+    exigir_admin(ator_id)
+    cargos = tuple(
+        ReferenciaInfo(id=c.id, nome=c.nome) for c in Cargo.objects.filter(ativo=True).order_by("nome", "id")
+    )
+    setores = tuple(
+        ReferenciaInfo(id=s.id, nome=s.nome) for s in Setor.objects.filter(ativo=True).order_by("nome", "id")
+    )
+    usuarios = tuple(ReferenciaInfo(id=u.id, nome=u.nome) for u in acesso.usuarios_ativos())
+    return ReferenciasDePermissoes(cargos=cargos, setores=setores, usuarios=usuarios)

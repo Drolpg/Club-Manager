@@ -9,9 +9,11 @@ import { TEXTOS } from '@/textos'
 
 import { useAoRecusar } from './acoesGerais'
 
-export function useEnvio() {
+/** `aoRecusar` troca o que é perguntado de novo num 403; sem ele, são as ações do acesso. */
+export function useEnvio(aoRecusar?: (erro: unknown) => void) {
   const cliente = useQueryClient()
-  const aoRecusar = useAoRecusar()
+  const aoRecusarDoAcesso = useAoRecusar()
+  const recusar = aoRecusar ?? aoRecusarDoAcesso
   const conectado = useConectado()
   const [erro, definirErro] = useState<unknown>(null)
   const [ocupado, definirOcupado] = useState(false)
@@ -28,7 +30,7 @@ export function useEnvio() {
       await comando()
     } catch (falha) {
       definirErro(falha)
-      aoRecusar(falha)
+      recusar(falha)
       recusado = falha instanceof ErroDaApi && falha.status === 403
     }
     // Depois de uma recusa de acesso, recarregar as listas só repetiria a recusa.

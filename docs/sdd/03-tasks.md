@@ -340,6 +340,9 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
     usuário, histórico, perfil de outro usuário com aviso, o aviso de novo diretor abrindo o usuário e
     as sessões do aplicativo no site
   - [x] Revisão de segurança dos usuários e convites
+  - [x] Classificação e permissões no app: "Cargos", "Setores" e "Permissões" em "Administração"; na tela do
+    usuário, cargo, setores, permissões com as origens e acesso total
+  - [x] Revisão de segurança da classificação e das permissões
   - [ ] Marca no app
   - [ ] Auditoria de coerência
 

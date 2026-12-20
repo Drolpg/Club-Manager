@@ -87,6 +87,24 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   PEDIDOS_EM_ANDAMENTO:
     'Você já tem três relatórios na fila ou sendo gerados. Espere um terminar para pedir outro.',
   RELATORIO_NAO_DISPONIVEL: 'O arquivo deste relatório não está disponível. Peça de novo.',
+  // Cargos e setores: os mesmos textos do site.
+  NOME_EM_USO: 'Já existe um item com este nome.',
+  CONCESSAO_JA_REVOGADA: 'Esta concessão já foi revogada.',
+  ACESSO_TOTAL_SO_PARA_USUARIO: 'O acesso total só pode ser concedido a uma pessoa.',
+  CARGO_INATIVO: 'Este cargo está inativo. Reative-o ou escolha outro.',
+  SETOR_INATIVO: 'Há um setor inativo na lista. Reative-o ou escolha outro.',
+  USUARIO_NAO_ESTA_ATIVO: 'Só usuário ativo pode ser classificado.',
+}
+
+// Desativar um cargo ou setor que usuários ativos têm: a API informa a quantidade em `details.usuarios`.
+const ITEM_EM_USO: Record<string, string> = { CARGO_EM_USO: 'cargo', SETOR_EM_USO: 'setor' }
+
+function mensagemDeItemEmUso(erro: ErroDaApi): string | null {
+  const item = ITEM_EM_USO[erro.codigo]
+  const quantidade = (erro.detalhes as { usuarios?: unknown } | null)?.usuarios
+  if (!item || typeof quantidade !== 'number') return null
+  const quem = quantidade === 1 ? '1 usuário ativo tem' : `${quantidade} usuários ativos têm`
+  return `${quem} este ${item}. Reclassifique-os antes de desativar.`
 }
 
 export const TEXTOS = {
@@ -1056,6 +1074,74 @@ export const TEXTOS = {
       'guardar uma cópia, que o Club Manager não apaga.',
   },
   // Administração no app (RF-169). Rótulos de situação e de histórico como no site.
+  permissoes: {
+    itens: {
+      cargos: { titulo: 'Cargos', novo: 'Novo cargo', nenhum: 'Nenhum cargo.', item: 'cargo' },
+      setores: { titulo: 'Setores', novo: 'Novo setor', nenhum: 'Nenhum setor.', item: 'setor' },
+    },
+    titulo: 'Permissões',
+    catalogo: 'Catálogo',
+    concederTitulo: 'Conceder uma permissão',
+    permissao: 'Permissão',
+    escolha: 'Escolha…',
+    concederA: 'Conceder a',
+    alvos: { CARGO: 'Um cargo', SETOR: 'Um setor', USUARIO: 'Uma pessoa' },
+    rotuloDoAlvo: { CARGO: 'Cargo', SETOR: 'Setor', USUARIO: 'Usuário' } as Record<string, string>,
+    conceder: 'Conceder',
+    jaExistia: 'Esta concessão já existia.',
+    concessoesAtivas: 'Concessões ativas',
+    desde: 'Desde',
+    revogar: 'Revogar',
+    nenhumaConcessao: 'Nenhuma concessão ativa.',
+    confirmarConceder: (permissao: string, alvo: string) => `Conceder "${permissao}" a ${alvo}?`,
+    confirmarRevogar: (permissao: string) =>
+      `Quem só tinha "${permissao}" por esta concessão deixa de poder no próximo pedido.`,
+    nenhumaPermissao: 'Nenhuma permissão.',
+    acessoTotalConcedido: 'Acesso total: concedido.',
+    acessoTotalNaoConcedido: 'Acesso total: não concedido.',
+    concederAcessoTotal: 'Conceder acesso total',
+    revogarAcessoTotal: 'Revogar acesso total',
+    confirmarConcederAcessoTotal: (nome: string) =>
+      `${nome} passa a ter todas as permissões do catálogo, menos auto-aprovação e a administração do ` +
+      'sistema. A pessoa é notificada.',
+    confirmarRevogarAcessoTotal: (nome: string) =>
+      `${nome} perde as permissões vindas do acesso total no próximo pedido e é notificado.`,
+    origens: {
+      ADMIN: () => 'por ser admin',
+      CARGO: (nome: string) => `pelo cargo ${nome}`,
+      SETOR: (nome: string) => `pelo setor ${nome}`,
+      INDIVIDUAL: () => 'concedida a ele',
+      ACESSO_TOTAL: () => 'pelo acesso total',
+    } as Record<string, (nome: string) => string>,
+    classificacao: 'Classificação',
+    cargo: 'Cargo',
+    semCargo: 'Sem cargo',
+    itemInativo: (nome: string) => `${nome} (inativo)`,
+    salvarClassificacao: 'Salvar classificação',
+    soAtivoEClassificado: 'Só usuário ativo pode ser classificado.',
+    confirmarClassificar: (nome: string) =>
+      `A classificação de ${nome} passa a valer no próximo pedido e a pessoa é notificada.`,
+    confirmarTirarCargo: (nome: string) =>
+      `${nome} fica sem cargo e sem setores, volta ao dashboard básico e é notificado.`,
+    criar: 'Criar',
+    ativo: 'Ativo',
+    inativo: 'Inativo',
+    renomear: 'Renomear',
+    novoNome: 'Novo nome',
+    salvar: 'Salvar',
+    situacaoDoItem: {
+      desativar: {
+        rotulo: 'Desativar',
+        confirmacao: (item: string, nome: string) =>
+          `O ${item} ${nome} sai das opções de classificação e deixa de conceder permissões.`,
+      },
+      reativar: {
+        rotulo: 'Reativar',
+        confirmacao: (item: string, nome: string) =>
+          `O ${item} ${nome} volta a aparecer nas opções e as concessões ligadas a ele voltam a valer.`,
+      },
+    },
+  },
   aparelhos: {
     titulo: 'Aparelhos',
     meus: 'Meus aparelhos',
@@ -1150,7 +1236,12 @@ function soNoAparelho(erro: ErroDaApi): boolean {
 export function mensagemDoErro(erro: unknown, sobrepor?: Record<string, string>): string {
   if (!(erro instanceof ErroDaApi)) return ALGO_DEU_ERRADO
   if (erro.codigo === 'VALIDATION_ERROR' && soNoAparelho(erro)) return ALGO_DEU_ERRADO
-  return sobrepor?.[erro.codigo] ?? MENSAGENS_POR_CODIGO[erro.codigo] ?? erro.message
+  return (
+    sobrepor?.[erro.codigo] ??
+    mensagemDeItemEmUso(erro) ??
+    MENSAGENS_POR_CODIGO[erro.codigo] ??
+    erro.message
+  )
 }
 
 /** Os motivos por campo de um VALIDATION_ERROR, já como lista de textos. */

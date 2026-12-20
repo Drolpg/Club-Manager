@@ -65,6 +65,10 @@ function Navegacao() {
         <Stack.Screen name="usuario/[id]" />
         <Stack.Screen name="usuario/[id]/perfil" />
         <Stack.Screen name="convites" />
+        {/* "Cargos", "Setores" e "Permissões" sobre as abas, abertas de "Mais" (RF-169). */}
+        <Stack.Screen name="cargos" />
+        <Stack.Screen name="setores" />
+        <Stack.Screen name="permissoes" />
         {/* O detalhe de uma solicitação fica sobre as abas: aberto da lista, da caixa ou do push. */}
         <Stack.Screen name="solicitacao/[id]" />
         {/* Detalhe e formulários de cobrança ficam sobre as abas, no mesmo padrão de solicitação. */}

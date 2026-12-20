@@ -36,7 +36,7 @@ export function ItemDeEscolha({
       accessibilityState={desabilitado ? { checked: escolhido, disabled: true } : { checked: escolhido }}
       {...(desabilitado ? { disabled: true } : {})}
       onPress={aoEscolher}
-      style={estilos.item}
+      style={[estilos.item, desabilitado && estilos.desabilitado]}
     >
       <View
         style={[
@@ -63,6 +63,8 @@ export function ItemDeEscolha({
 
 const estilos = StyleSheet.create({
   item: { minHeight: ALVO_MINIMO, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  // A mesma atenuação do botão desabilitado: vale para o marcador e o rótulo, não só a cor.
+  desabilitado: { opacity: 0.5 },
   marcador: {
     width: 22,
     height: 22,

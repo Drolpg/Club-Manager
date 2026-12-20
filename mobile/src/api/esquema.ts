@@ -3190,6 +3190,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/permissoes/acoes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ações gerais de permissões
+         * @description O que quem pergunta pode administrar em permissões agora: `gerenciar_cargos`, `gerenciar_setores` e `gerenciar_permissoes`. Quem não tem nenhuma recebe a lista vazia, e não 403. Cada comando continua conferido na própria rota.
+         */
+        get: operations["permissoes_acoes_gerais"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/permissoes/cargos/": {
         parameters: {
             query?: never;
@@ -3217,7 +3237,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Renomear, desativar e reativar um cargo ou setor; `modelo` e `acao` vêm da rota. */
+        /** @description Desativar ou reativar um cargo ou setor; `modelo` e `acao` vêm da rota. */
         post: operations["permissoes_cargos_desativar_create"];
         delete?: never;
         options?: never;
@@ -3254,7 +3274,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Renomear, desativar e reativar um cargo ou setor; `modelo` e `acao` vêm da rota. */
+        /** @description Desativar ou reativar um cargo ou setor; `modelo` e `acao` vêm da rota. */
         post: operations["permissoes_cargos_reativar_create"];
         delete?: never;
         options?: never;
@@ -3271,7 +3291,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Renomear, desativar e reativar um cargo ou setor; `modelo` e `acao` vêm da rota. */
+        /** @description Renomear um cargo ou setor; `modelo` vem da rota. */
         post: operations["permissoes_cargos_renomear_create"];
         delete?: never;
         options?: never;
@@ -3354,6 +3374,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/permissoes/referencias/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Referências de permissões
+         * @description Cargos ativos, setores ativos e usuários ativos ordenados por nome, só com id e nome.
+         */
+        get: operations["permissoes_referencias"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/permissoes/setores/": {
         parameters: {
             query?: never;
@@ -3381,7 +3421,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Renomear, desativar e reativar um cargo ou setor; `modelo` e `acao` vêm da rota. */
+        /** @description Desativar ou reativar um cargo ou setor; `modelo` e `acao` vêm da rota. */
         post: operations["permissoes_setores_desativar_create"];
         delete?: never;
         options?: never;
@@ -3418,7 +3458,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Renomear, desativar e reativar um cargo ou setor; `modelo` e `acao` vêm da rota. */
+        /** @description Desativar ou reativar um cargo ou setor; `modelo` e `acao` vêm da rota. */
         post: operations["permissoes_setores_reativar_create"];
         delete?: never;
         options?: never;
@@ -3435,7 +3475,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Renomear, desativar e reativar um cargo ou setor; `modelo` e `acao` vêm da rota. */
+        /** @description Renomear um cargo ou setor; `modelo` vem da rota. */
         post: operations["permissoes_setores_renomear_create"];
         delete?: never;
         options?: never;
@@ -3454,6 +3494,26 @@ export interface paths {
         get: operations["permissoes_usuarios_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/permissoes/usuarios/{usuario_id}/acesso-total/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Conceder acesso total a um usuário
+         * @description Responde 201 se criou e 200 se o usuário já tinha acesso total ativo.
+         */
+        post: operations["permissoes_usuario_acesso_total"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3723,6 +3783,11 @@ export interface components {
             /** Format: date-time */
             criado_em: string;
         };
+        AcessoTotal: {
+            concedido: boolean;
+            /** Format: uuid */
+            concessao_id: string | null;
+        };
         /**
          * @description * `CARGO` - CARGO
          *     * `SETOR` - SETOR
@@ -3887,6 +3952,14 @@ export interface components {
             id: string;
             nome: string;
             ativo: boolean;
+        };
+        /** @description Um cargo ou setor com as ações disponíveis para quem consulta (RF-169, ADR-026). */
+        CargoOuSetorComAcoes: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+            ativo: boolean;
+            readonly acoes: string[];
         };
         Catalogo: {
             codigo: string;
@@ -4108,7 +4181,7 @@ export interface components {
             publicado_em: string;
             fixado: boolean;
         };
-        /** @description Uma concessão com o alvo. Entra uma `ConcessaoInfo`, e não o modelo. */
+        /** @description Uma concessão com o alvo e as ações disponíveis. Entra uma `ConcessaoInfo`, e não o modelo. */
         Concessao: {
             /** Format: uuid */
             id: string;
@@ -4119,6 +4192,7 @@ export interface components {
             concedida_em: string;
             /** Format: date-time */
             revogada_em: string | null;
+            acoes: string[];
         };
         ConcessaoEntradaRequest: {
             permissao: string;
@@ -4335,6 +4409,14 @@ export interface components {
             cargo: components["schemas"]["CargoOuSetor"] | null;
             setores: components["schemas"]["CargoOuSetor"][];
             permissoes: components["schemas"]["_PermissaoDoUsuario"][];
+        };
+        /** @description Detalhe do usuário para o admin: inclui `acesso_total` e `acoes` (RF-169, ADR-026). */
+        DetalheDoUsuarioParaAdmin: {
+            cargo: components["schemas"]["CargoOuSetor"] | null;
+            setores: components["schemas"]["CargoOuSetor"][];
+            permissoes: components["schemas"]["_PermissaoDoUsuario"][];
+            acesso_total: components["schemas"]["AcessoTotal"];
+            acoes: string[];
         };
         DevolucaoSaida: {
             /** Format: uuid */
@@ -5174,6 +5256,9 @@ export interface components {
          * @enum {string}
          */
         PeriodicidadeEnum: "MENSAL" | "SEMANAL" | "ANUAL";
+        PermissoesAcoesGerais: {
+            acoes: string[];
+        };
         PermissoesAtor: {
             /** Format: uuid */
             id: string;
@@ -5186,6 +5271,16 @@ export interface components {
             justificativa: string;
             /** Format: date-time */
             criado_em: string;
+        };
+        PermissoesReferencia: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+        };
+        PermissoesReferencias: {
+            cargos: components["schemas"]["PermissoesReferencia"][];
+            setores: components["schemas"]["PermissoesReferencia"][];
+            usuarios: components["schemas"]["PermissoesReferencia"][];
         };
         /**
          * @description * `ANDROID` - Android
@@ -19783,6 +19878,52 @@ export interface operations {
             };
         };
     };
+    permissoes_acoes_gerais: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissoesAcoesGerais"];
+                };
+            };
+            /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
     permissoes_cargos_list: {
         parameters: {
             query?: never;
@@ -19797,7 +19938,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CargoOuSetor"][];
+                    "application/json": components["schemas"]["CargoOuSetorComAcoes"][];
                 };
             };
             /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
@@ -19847,7 +19988,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CargoOuSetor"];
+                    "application/json": components["schemas"]["CargoOuSetorComAcoes"];
                 };
             };
             /** @description Entrada inválida (`VALIDATION_ERROR`). */
@@ -19915,27 +20056,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NomeRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CargoOuSetor"];
-                };
-            };
-            /** @description Entrada inválida (`VALIDATION_ERROR`). */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["CargoOuSetorComAcoes"];
                 };
             };
             /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
@@ -20060,27 +20188,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NomeRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CargoOuSetor"];
-                };
-            };
-            /** @description Entrada inválida (`VALIDATION_ERROR`). */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["CargoOuSetorComAcoes"];
                 };
             };
             /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
@@ -20159,7 +20274,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CargoOuSetor"];
+                    "application/json": components["schemas"]["CargoOuSetorComAcoes"];
                 };
             };
             /** @description Entrada inválida (`VALIDATION_ERROR`). */
@@ -20525,6 +20640,52 @@ export interface operations {
             };
         };
     };
+    permissoes_referencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissoesReferencias"];
+                };
+            };
+            /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
     permissoes_setores_list: {
         parameters: {
             query?: never;
@@ -20539,7 +20700,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CargoOuSetor"][];
+                    "application/json": components["schemas"]["CargoOuSetorComAcoes"][];
                 };
             };
             /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
@@ -20589,7 +20750,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CargoOuSetor"];
+                    "application/json": components["schemas"]["CargoOuSetorComAcoes"];
                 };
             };
             /** @description Entrada inválida (`VALIDATION_ERROR`). */
@@ -20657,27 +20818,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NomeRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CargoOuSetor"];
-                };
-            };
-            /** @description Entrada inválida (`VALIDATION_ERROR`). */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["CargoOuSetorComAcoes"];
                 };
             };
             /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
@@ -20802,27 +20950,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NomeRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CargoOuSetor"];
-                };
-            };
-            /** @description Entrada inválida (`VALIDATION_ERROR`). */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
+                    "application/json": components["schemas"]["CargoOuSetorComAcoes"];
                 };
             };
             /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
@@ -20901,7 +21036,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CargoOuSetor"];
+                    "application/json": components["schemas"]["CargoOuSetorComAcoes"];
                 };
             };
             /** @description Entrada inválida (`VALIDATION_ERROR`). */
@@ -20985,7 +21120,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DetalheDoUsuario"];
+                    "application/json": components["schemas"]["DetalheDoUsuarioParaAdmin"];
                 };
             };
             /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
@@ -21026,6 +21161,89 @@ export interface operations {
             };
         };
     };
+    permissoes_usuario_acesso_total: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                usuario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalheDoUsuarioParaAdmin"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetalheDoUsuarioParaAdmin"];
+                };
+            };
+            /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflito com o que já existe. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Regra de negócio violada pela situação atual do item. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
     permissoes_usuarios_classificacao_update: {
         parameters: {
             query?: never;
@@ -21046,7 +21264,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DetalheDoUsuario"];
+                    "application/json": components["schemas"]["DetalheDoUsuarioParaAdmin"];
                 };
             };
             /** @description Entrada inválida (`VALIDATION_ERROR`). */
