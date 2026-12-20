@@ -10,6 +10,7 @@ import { ResumoDoUsuario } from '@/administracao/ResumoDoUsuario'
 import { CHAVE_DOS_USUARIOS, useComandosDeUsuario, useUsuarios, type Usuario } from '@/administracao/usuarios'
 import { resultado } from '@/api/cliente'
 import { useApi } from '@/api/ProvedorDaApi'
+import { chaveDosAparelhos } from '@/aparelhos/consultas'
 import { ListaDeAparelhos } from '@/aparelhos/ListaDeAparelhos'
 import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
@@ -60,6 +61,12 @@ function DadosDoUsuario({ usuario }: { usuario: Usuario }) {
     )
   }
 
+  // Desativar encerra as sessões no servidor: a lista de aparelhos também é recarregada.
+  function aRecarregar(acao: (typeof ACOES)[number]) {
+    const chaves = [CHAVE_DOS_USUARIOS, chaveDoHistorico(usuario.id)]
+    return acao === 'desativar' ? [...chaves, chaveDosAparelhos({ usuarioId: usuario.id })] : chaves
+  }
+
   return (
     <>
       <Secao titulo={textos.cadastro}>
@@ -80,7 +87,7 @@ function DadosDoUsuario({ usuario }: { usuario: Usuario }) {
                 rotulo,
                 confirmacao(usuario.nome),
                 () =>
-                  void enviar(() => executar(acao), [CHAVE_DOS_USUARIOS, chaveDoHistorico(usuario.id)]),
+                  void enviar(() => executar(acao), aRecarregar(acao)),
               )
             }
             desabilitado={bloqueado}
