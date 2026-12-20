@@ -33,6 +33,11 @@ def _usuario_ativo(usuario_id: uuid.UUID) -> acesso.UsuarioInfo:
     return usuario
 
 
+def e_admin(usuario_id: uuid.UUID) -> bool:
+    usuario = acesso.usuario_por_id(usuario_id)
+    return usuario is not None and usuario.ativo and usuario.admin
+
+
 def exigir_admin(ator_id: uuid.UUID) -> acesso.UsuarioInfo:
     usuario = _usuario_ativo(ator_id)
     if not usuario.admin:

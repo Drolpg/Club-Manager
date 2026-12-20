@@ -757,6 +757,21 @@ manifesto e sem arquivo no aparelho.
 | Classificação e permissões guardadas no aparelho | Só em memória, `no-store`, apagado ao sair e em `401` | Implementada (A9) | `src/telas/segurancaDePermissoes.test.tsx` |
 | Botão diferente da regra do servidor | Funções puras de autorização e testes de paridade; o app não lê papel nem código de permissão | Implementada (A9) | `permissoes/tests/test_acoes_e_acesso_total.py`, `src/telas/codigo.test.js` |
 
+### A9: catálogos do clube no app
+
+Elementos novos: na API, os códigos de gestão dos catálogos nas quatro rotas de ações gerais e as `acoes` de
+motivos, categorias e chaves Pix; no app, "Motivos de decisão", "Categorias financeiras", "Categorias de
+evento", "Categorias de documento" e "Chaves Pix". Sem dependência nova, sem migração, sem permissão nova no
+manifesto e sem arquivo no aparelho.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Quem tem cargo ou acesso total tentando manter motivos, categorias ou chaves Pix | Só o admin nas rotas de escrita, na rota e no serviço; `acoes` vazia para os demais | Implementada (A9) | `aprovacoes/tests/test_acoes_motivos.py`, `financeiro/tests/test_acoes_catalogos.py`, `eventos/tests/test_acoes_categorias.py`, `comunicacao/tests/test_acoes_categorias.py` |
+| **Celular do admin desbloqueado desativa catálogos ou troca a chave Pix padrão do clube** | Confirmação em diálogo antes de desativar e de trocar a padrão, sessões revogáveis e auditoria na mesma transação | **Risco aceito pelo dono** em 2026-12-19; revisão no A10 (biometria ou reautenticação) | `src/telas/chavesPix.test.tsx` |
+| CPF pessoal exposto como chave Pix | O aviso de LGPD do site aparece ao escolher CPF, no cadastro e na edição; testes e prova só com chaves inventadas (RN-003) | Implementada (A9) | `src/telas/chavesPix.test.tsx`; no emulador |
+| Dados dos catálogos e chaves Pix no aparelho | Só em memória, `no-store`, apagados ao sair e em `401`, sem log | Implementada (A9) | `src/telas/segurancaDeCatalogos.test.tsx`; `adb run-as` |
+| Botão diferente da regra do servidor | Funções puras de autorização e testes de paridade; o app não lê papel nem código de permissão | Implementada (A9) | Testes de paridade dos quatro módulos, `src/telas/codigo.test.js` |
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |
@@ -795,6 +810,7 @@ manifesto e sem arquivo no aparelho.
 | Painel e perfil próprio no app (números do clube, cadastro, permissões, pagamentos e eventos) | Os mesmos dados que o site já mostra a cada pessoa; no app ficam só em memória, sem dado novo no aparelho | A8 |
 | Painel do admin no app: nome, e-mail, telefone, cargo, pagamentos, eventos e modelo do aparelho de outros usuários | Administrar usuários, convites e aparelhos, como já no site; só para o admin (convites também para quem tem a permissão); no app ficam só em memória, sem dado novo coletado nem gravado no aparelho | A9 |
 | Cargo, setores, permissões efetivas com as origens e concessões de outros usuários, no app | Administrar o acesso, como já no site; só para o admin, só em memória, sem dado novo coletado nem gravado no aparelho | A9 |
+| Chaves Pix do clube no app (chave, nome do recebedor e cidade, mostrados por inteiro; CPF com o aviso do site) | Receber pagamentos, como já no site; só o admin cadastra e edita; no app ficam só em memória, sem dado novo coletado nem gravado no aparelho | A9 |
 | Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; entra na anonimização a pedido do M12 | A1 |
 | Token de push, plataforma, datas e motivo da desativação do aparelho de push; situação e motivo de cada envio de push; a preferência de push | Entregar o aviso no celular certo e provar que ele foi tentado. O token fica só enquanto o aparelho está ativo e é apagado ao desativar; ninguém o vê na tela. O Google recebe o token e um texto fixo, sem dado pessoal | A3 |
 
@@ -3112,3 +3128,82 @@ adb shell run-as app.clubmanager ls -R cache
 | --- | --- |
 | Verificação e auditoria de pacotes | `uv run poe verify` em `backend/` (3154 testes, cobertura 95,22%); `npm run verify` em `frontend/` (402 testes; dois estouraram o tempo e os arquivos passaram sozinhos) e em `mobile/` (1894 testes, cobertura de linhas 97,32%); `npm audit` sem alta nem crítica no app e no site |
 | Testes de segurança e acessibilidade | `permissoes/tests/test_acoes_gerais.py`, `permissoes/tests/test_referencias.py`, `permissoes/tests/test_acoes_e_acesso_total.py`; `src/telas/segurancaDePermissoes.test.tsx`, `src/telas/acessibilidadeDePermissoes.test.tsx`, `src/telas/permissoesSemConexao.test.tsx`, `src/telas/codigo.test.js` |
+
+## 32. Relatório de vulnerabilidades — A9 (catálogos do clube no app)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Feature `mobile/catalogos-do-clube`: ações de gestão e `acoes` por item dos cinco catálogos na API; no app, motivos de decisão, categorias financeiras, de evento e de documento e chaves Pix |
+| Data da execução | 2026-12-20 |
+| Responsável | o dono do projeto |
+| Ferramentas | SCA: `npm audit`, `npx expo install --check`; no backend, os scans do `uv run poe verify`. SAST: `oxlint --deny-warnings`, `tsc --noEmit` estrito, Ruff, mypy estrito e `lint-imports`. Testes de segurança e acessibilidade e conferência no emulador |
+| Especificação | ADR-025, ADR-026; RF-169, RF-171, RN-003, RNF-07, RNF-16, RNF-17, RNF-21; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | Um risco: desativar catálogos e trocar a chave Pix padrão no celular só com a confirmação em diálogo (seção 5) |
+
+### 1. Contexto e escopo
+
+No servidor, campos aditivos em quatro módulos, só para o admin no que escreve. No app, cinco telas sobre as
+abas, abertas de "Mais", sem dependência nova, sem migração e sem permissão nova no manifesto.
+
+### 2. Frentes
+
+| Frente | Ferramenta | O que cobre | Mapeamento OWASP |
+| --- | --- | --- | --- |
+| SCA | `npm audit`; `npx expo install --check` | Os pacotes do app e do site; nenhum pacote novo | A06 |
+| SAST | `oxlint`, `tsc --noEmit`; Ruff, mypy estrito e `lint-imports` no backend | Padrões inseguros, tipagem pelo contrato, fronteiras entre módulos | A03, A05, A09 |
+| Testes de segurança | Suítes do backend, do site e do app | Ações por papel, paridade com as rotas, dado só em memória, recusa e fim de sessão | A01, A04, A07, A09 |
+| Conferência no emulador | Aplicativo de desenvolvimento | Fluxos do admin e das contas sem acesso, `403`, `401`, sem rede e cache | A01, A04, A07 |
+| DAST | Não se aplica | As mudanças na API são cobertas por testes de integração com banco real | — |
+
+### 3. Como reproduzir
+
+```text
+# em backend/
+uv run poe verify
+
+# em frontend/
+npm run verify
+npm audit
+
+# em mobile/
+npx expo install --check
+npm audit
+npm run verify
+
+# no emulador, com o build de desenvolvimento
+adb shell run-as app.clubmanager ls -la cache
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| SCA (`npm audit` no app) | Crítica, alta | 0 | 0 | — |
+| SCA (`npm audit` no app) | Moderada | 25 | 25 | — |
+| SCA (`npm audit` no site) | Qualquer | 0 | 0 | — |
+| SAST (`oxlint`, `tsc`, Ruff, mypy) | Qualquer | 0 | 0 | — |
+| Prova no emulador | Funcional | 0 | 0 | — |
+
+As versões de correção que o Expo aponta continuam no débito D-58.
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Catálogos só do admin | Diretor com cargo e acesso total não veem as cinco entradas | Testes de paridade dos quatro módulos; `src/telas/catalogosEmMais.test.tsx`; no emulador |
+| Perda do papel no meio do uso | A escrita é recusada com a mensagem da API, e só as ações daquele módulo são perguntadas de novo | `src/telas/segurancaDeCatalogos.test.tsx`; no emulador |
+| Sessão encerrada no meio do uso | O app apaga o token e os dados e volta à entrada | `src/telas/segurancaDeCatalogos.test.tsx`; no emulador |
+| CPF como chave Pix | Aviso de LGPD no cadastro e na edição; valor inválido é recusado pela API | `src/telas/chavesPix.test.tsx`; no emulador |
+| Troca da chave padrão confirmada | Marcar padrão e desativar pedem confirmação, com texto próprio para a padrão | `src/telas/chavesPix.test.tsx`; no emulador |
+| Nada no aparelho | O cache tem os mesmos arquivos antes, depois do uso, depois do `401` e depois de sair: diário HTTP vazio, imagens e uma fonte, sem conta nem chave de teste | `src/telas/segurancaDeCatalogos.test.tsx`; no emulador |
+| Sem conexão nada é gravado | Criar, salvar, desativar, reativar, cadastrar e marcar padrão ficam bloqueados nas cinco telas | `src/telas/catalogosSemConexao.test.tsx`; no emulador |
+| **Risco aceito: celular desbloqueado** | O admin desativa catálogos e troca a chave Pix padrão só com a confirmação em diálogo | Aceito pelo dono em 2026-12-19, com revisão no A10 (biometria ou reautenticação) |
+| Aparelho físico, leitor de tela, iOS e build de release | Não conferidos nesta feature (A10 e A11) | — |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação e auditoria de pacotes | `uv run poe verify` em `backend/` (3208 testes, cobertura 95,40%); `npm run verify` em `frontend/` (402 testes) e em `mobile/` (2003 testes, cobertura de linhas 97,47%); `npm audit` sem alta nem crítica no app e no site |
+| Testes de segurança e acessibilidade | `aprovacoes/tests/test_acoes_motivos.py`, `financeiro/tests/test_acoes_catalogos.py`, `eventos/tests/test_acoes_categorias.py`, `comunicacao/tests/test_acoes_categorias.py`; `src/telas/segurancaDeCatalogos.test.tsx`, `src/telas/acessibilidadeDeCatalogos.test.tsx`, `src/telas/catalogosSemConexao.test.tsx`, `src/telas/codigo.test.js` |

@@ -26,13 +26,18 @@ urlpatterns = [
         for acao, view in views.VIEWS_DO_SOLICITANTE.items()
     ),
     path("motivos/", views.MotivosView.as_view(), name="aprovacoes-motivos"),
+    path(
+        "motivos/<uuid:motivo_id>/editar/",
+        views.EditarMotivoView.as_view(),
+        name="aprovacoes-motivo-editar",
+    ),
     *(
         path(
             f"motivos/<uuid:motivo_id>/{acao}/",
-            views.AcaoDeMotivoView.as_view(acao=acao),
+            views.AlterarSituacaoDeMotivoView.as_view(acao=acao),
             name=f"aprovacoes-motivo-{acao}",
         )
-        for acao in ("editar", "desativar", "reativar")
+        for acao in ("desativar", "reativar")
     ),
     path("tipos-de-decisao/", views.TiposDeDecisaoView.as_view(), name="aprovacoes-tipos-de-decisao"),
 ]

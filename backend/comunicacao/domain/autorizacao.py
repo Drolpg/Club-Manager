@@ -29,6 +29,7 @@ ACAO_REGISTRAR_ATA = "registrar_ata"
 ACAO_VER_FEED = "ver_feed"
 ACAO_PUBLICAR_COMUNICADO = "publicar_comunicado"
 ACAO_VER_DESPUBLICADOS = "ver_despublicados"
+ACAO_GERENCIAR_CATEGORIAS = "gerenciar_categorias"
 
 
 class Comando(StrEnum):
@@ -82,6 +83,7 @@ class Fatos:
     pode_gerenciar: bool
     pode_enviar_documentos: bool
     pode_registrar_atas: bool
+    e_admin: bool = False
     autor_do_comunicado_id: uuid.UUID | None = None
     situacao_do_comunicado: SituacaoDoComunicado | None = None
     fixado: bool = False
@@ -220,7 +222,16 @@ def acoes_gerais_comunicacao(fatos: Fatos) -> tuple[str, ...]:
         acoes.append(ACAO_PUBLICAR_COMUNICADO)
     if fatos.le_gestao and (fatos.pode_publicar or fatos.pode_gerenciar):
         acoes.append(ACAO_VER_DESPUBLICADOS)
+    if fatos.e_admin:
+        acoes.append(ACAO_GERENCIAR_CATEGORIAS)
     return tuple(acoes)
+
+
+def acoes_da_categoria(*, ativa: bool, ator_admin: bool) -> tuple[str, ...]:
+    """Ações disponíveis sobre uma categoria de documento conforme estado e ator (RF-169, RN-005)."""
+    if not ator_admin:
+        return ()
+    return ("editar", "desativar") if ativa else ("editar", "reativar")
 
 
 def pode_ver_comunicado(situacao: SituacaoDoComunicado, fatos: Fatos) -> bool:

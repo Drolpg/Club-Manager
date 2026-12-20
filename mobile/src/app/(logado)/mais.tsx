@@ -8,6 +8,13 @@ import {
   GERENCIAR_USUARIOS,
   useAcoesGeraisDoAcesso,
 } from '@/administracao/acoesGerais'
+import { useGerenciaMotivos } from '@/aprovacoes/acoesGerais'
+import { useGerenciaCategoriasDeDocumento } from '@/documentos/acoesGerais'
+import { useGerenciaCategoriasDeEvento } from '@/eventos/acoesGerais'
+import {
+  useGerenciaCategoriasFinanceiras,
+  useGerenciaChavesPix,
+} from '@/financeiro/acoesGerais'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { SecaoDeNotificacoes } from '@/notificacoes/SecaoDeNotificacoes'
 import {
@@ -33,8 +40,23 @@ export default function Mais() {
   const gerenciaCargos = acoesDePermissoes.includes(GERENCIAR_CARGOS)
   const gerenciaSetores = acoesDePermissoes.includes(GERENCIAR_SETORES)
   const gerenciaPermissoes = acoesDePermissoes.includes(GERENCIAR_PERMISSOES)
-  const administra =
-    gerenciaUsuarios || gerenciaConvites || gerenciaCargos || gerenciaSetores || gerenciaPermissoes
+  const gerenciaMotivos = useGerenciaMotivos()
+  const gerenciaCategoriasFinanceiras = useGerenciaCategoriasFinanceiras()
+  const gerenciaCategoriasDeEvento = useGerenciaCategoriasDeEvento()
+  const gerenciaCategoriasDeDocumento = useGerenciaCategoriasDeDocumento()
+  const gerenciaChavesPix = useGerenciaChavesPix()
+  const administra = [
+    gerenciaUsuarios,
+    gerenciaConvites,
+    gerenciaCargos,
+    gerenciaSetores,
+    gerenciaPermissoes,
+    gerenciaMotivos,
+    gerenciaCategoriasFinanceiras,
+    gerenciaCategoriasDeEvento,
+    gerenciaCategoriasDeDocumento,
+    gerenciaChavesPix,
+  ].some(Boolean)
 
   function confirmarSaida() {
     Alert.alert(TEXTOS.confirmarSaidaTitulo, TEXTOS.confirmarSaidaTexto, [
@@ -112,6 +134,46 @@ export default function Mais() {
                 variante="secundario"
                 aoTocar={() => router.push('/permissoes')}
                 testID="mais-permissoes"
+              />
+            )}
+            {gerenciaMotivos && (
+              <Botao
+                rotulo={TEXTOS.catalogos.motivos.titulo}
+                variante="secundario"
+                aoTocar={() => router.push('/motivos')}
+                testID="mais-motivos"
+              />
+            )}
+            {gerenciaCategoriasFinanceiras && (
+              <Botao
+                rotulo={TEXTOS.catalogos.financeiras.titulo}
+                variante="secundario"
+                aoTocar={() => router.push('/categorias-financeiras')}
+                testID="mais-categorias-financeiras"
+              />
+            )}
+            {gerenciaCategoriasDeEvento && (
+              <Botao
+                rotulo={TEXTOS.catalogos.simples.tipos.eventos.titulo}
+                variante="secundario"
+                aoTocar={() => router.push('/categorias-de-evento')}
+                testID="mais-categorias-de-evento"
+              />
+            )}
+            {gerenciaCategoriasDeDocumento && (
+              <Botao
+                rotulo={TEXTOS.catalogos.simples.tipos.documentos.titulo}
+                variante="secundario"
+                aoTocar={() => router.push('/categorias-de-documento')}
+                testID="mais-categorias-de-documento"
+              />
+            )}
+            {gerenciaChavesPix && (
+              <Botao
+                rotulo={TEXTOS.catalogos.pix.titulo}
+                variante="secundario"
+                aoTocar={() => router.push('/chaves-pix')}
+                testID="mais-chaves-pix"
               />
             )}
           </Secao>

@@ -787,7 +787,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Editar, desativar e reativar um motivo; `acao` vem da rota. */
+        /** @description Desativa ou reativa um motivo de decisão; `acao` vem da rota. */
         post: operations["aprovacoes_motivos_desativar_create"];
         delete?: never;
         options?: never;
@@ -804,7 +804,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Editar, desativar e reativar um motivo; `acao` vem da rota. */
+        /**
+         * Editar motivo
+         * @description Edita o texto de um motivo de decisão.
+         */
         post: operations["aprovacoes_motivos_editar_create"];
         delete?: never;
         options?: never;
@@ -821,7 +824,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Editar, desativar e reativar um motivo; `acao` vem da rota. */
+        /** @description Desativa ou reativa um motivo de decisão; `acao` vem da rota. */
         post: operations["aprovacoes_motivos_reativar_create"];
         delete?: never;
         options?: never;
@@ -3982,6 +3985,7 @@ export interface components {
             ativa: boolean;
             /** Format: date-time */
             criada_em: string;
+            readonly acoes: string[];
         };
         ClassificacaoEntradaRequest: {
             /** Format: uuid */
@@ -4128,6 +4132,7 @@ export interface components {
             id: string;
             nome: string;
             ativa: boolean;
+            readonly acoes: string[];
         };
         ComunicacaoPessoa: {
             /** Format: uuid */
@@ -4688,6 +4693,7 @@ export interface components {
             id: string;
             nome: string;
             ativa: boolean;
+            readonly acoes: string[];
         };
         EventosDetalhe: {
             /** Format: uuid */
@@ -4759,6 +4765,7 @@ export interface components {
             ativa: boolean;
             /** Format: date-time */
             criada_em: string;
+            readonly acoes: string[];
         };
         /** @description Uma ação do histórico. `ator` é nulo para ações automáticas do sistema. */
         FinanceiroHistorico: {
@@ -4977,6 +4984,7 @@ export interface components {
             tipo_de_decisao: string;
             texto: string;
             ativo: boolean;
+            readonly acoes: string[];
         };
         MotivoOpcionalRequest: {
             /** @default  */
@@ -8754,11 +8762,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TextoDoMotivoRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
@@ -8766,15 +8770,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Motivo"];
-                };
-            };
-            /** @description Entrada inválida (`VALIDATION_ERROR`). */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
                 };
             };
             /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
@@ -8930,11 +8925,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TextoDoMotivoRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
@@ -8942,15 +8933,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Motivo"];
-                };
-            };
-            /** @description Entrada inválida (`VALIDATION_ERROR`). */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Erro"];
                 };
             };
             /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */

@@ -11,16 +11,22 @@ const VER_SOLICITACOES = 'ver_solicitacoes'
 
 // Consultada ao entrar, de novo na volta ao primeiro plano (o focusManager segue o AppState) e na volta da
 // rede (o onlineManager segue o NetInfo). Sem tentativa automática, como as demais consultas do app.
-export function useAcoesGerais() {
+export function useAcoesGerais({ refetchOnMount = true } = {}) {
   const api = useApi()
   return useQuery({
     queryKey: CHAVE_DAS_ACOES_GERAIS,
     queryFn: () => resultado(api.logada.GET('/api/v1/aprovacoes/acoes/')),
     retry: false,
     staleTime: 0,
+    refetchOnMount,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
   })
+}
+
+/** Para "Mais": lê o que já foi consultado, sem perguntar de novo só por ela aparecer. */
+export function useGerenciaMotivos(): boolean {
+  return useAcoesGerais({ refetchOnMount: false }).data?.acoes.includes('gerenciar_motivos') ?? false
 }
 
 /** Se a API diz que o usuário vê as solicitações. Sem resposta, não vê. */

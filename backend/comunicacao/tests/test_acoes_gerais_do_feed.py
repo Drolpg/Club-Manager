@@ -14,6 +14,7 @@ from rest_framework.test import APIClient
 
 from comunicacao.domain.autorizacao import (
     ACAO_ENVIAR_DOCUMENTO,
+    ACAO_GERENCIAR_CATEGORIAS,
     ACAO_PUBLICAR_COMUNICADO,
     ACAO_REGISTRAR_ATA,
     ACAO_VER_DESPUBLICADOS,
@@ -113,6 +114,7 @@ def test_o_admin_recebe_os_seis_codigos_na_ordem(papeis: dict[str, Usuario]) -> 
         ACAO_VER_FEED,
         ACAO_PUBLICAR_COMUNICADO,
         ACAO_VER_DESPUBLICADOS,
+        ACAO_GERENCIAR_CATEGORIAS,
     ]
     assert resposta.json()["acoes"] == [
         "ver_documentos",
@@ -121,6 +123,7 @@ def test_o_admin_recebe_os_seis_codigos_na_ordem(papeis: dict[str, Usuario]) -> 
         "ver_feed",
         "publicar_comunicado",
         "ver_despublicados",
+        "gerenciar_categorias",
     ]
 
 

@@ -1074,6 +1074,107 @@ export const TEXTOS = {
       'guardar uma cópia, que o Club Manager não apaga.',
   },
   // Administração no app (RF-169). Rótulos de situação e de histórico como no site.
+  catalogos: {
+    motivos: {
+      titulo: 'Motivos de decisão',
+      tipo: 'Tipo de decisão',
+      escolhaOTipo: 'Escolha o tipo',
+      novo: 'Novo motivo',
+      criar: 'Criar',
+      textoDoMotivo: 'Texto do motivo',
+      editar: 'Editar',
+      salvar: 'Salvar',
+      desativar: 'Desativar',
+      reativar: 'Reativar',
+      inativo: 'Inativo',
+      nenhum: 'Nenhum motivo cadastrado.',
+      confirmarDesativar:
+        'Este motivo deixa de aparecer nas novas decisões. Decisões já registradas mantêm o texto original.',
+    },
+    financeiras: {
+      titulo: 'Categorias financeiras',
+      nova: 'Nova categoria',
+      nome: 'Nome',
+      natureza: 'Natureza',
+      naturezas: { ENTRADA: 'Entrada', SAIDA: 'Saída' },
+      criar: 'Criar categoria',
+      novoNome: 'Novo nome da categoria',
+      renomear: 'Renomear',
+      salvar: 'Salvar nome',
+      desativar: 'Desativar',
+      reativar: 'Reativar',
+      inativa: 'Inativa',
+      nenhuma: 'Nenhuma categoria financeira.',
+      repetida: 'Já existe uma categoria com este nome e natureza.',
+      confirmarDesativar: (nome: string) =>
+        `A categoria "${nome}" sai das opções para novos lançamentos. Os registros antigos mantêm a ` +
+        'categoria.',
+    },
+    pix: {
+      titulo: 'Chaves Pix',
+      nova: 'Nova chave Pix',
+      tipo: 'Tipo da chave',
+      tipos: {
+        EMAIL: 'E-mail',
+        TELEFONE: 'Telefone',
+        CNPJ: 'CNPJ',
+        CPF: 'CPF',
+        ALEATORIA: 'Chave aleatória',
+      } as Record<string, string>,
+      avisoDoCpf:
+        'Atenção (LGPD): o CPF cadastrado como chave Pix é um dado pessoal do titular exibido nas ' +
+        'cobranças para pagamento. Prefira CNPJ do clube, e-mail institucional ou chave aleatória.',
+      chave: 'Chave',
+      nomeDoRecebedor: 'Nome do recebedor',
+      cidade: 'Cidade',
+      definirPadrao: 'Definir como chave padrão',
+      cadastrar: 'Cadastrar chave Pix',
+      padrao: 'Padrão',
+      inativa: 'Inativa',
+      editar: 'Editar',
+      salvar: 'Salvar chave',
+      marcarPadrao: 'Marcar padrão',
+      desativar: 'Desativar',
+      reativar: 'Reativar',
+      nenhuma: 'Nenhuma chave Pix cadastrada.',
+      linha: (tipo: string, chave: string, nome: string, cidade: string) =>
+        `${tipo}: ${chave} — ${nome} (${cidade})`,
+      confirmarMarcarPadrao:
+        'Esta chave passa a ser usada por padrão nas novas cobranças, no lugar da chave padrão atual.',
+      confirmarDesativar:
+        'Esta chave deixa de aparecer nas novas cobranças. Cobranças já emitidas mantêm a chave gravada.',
+      confirmarDesativarPadrao:
+        'Esta chave deixa de ser a padrão e sai das novas cobranças. Cobranças já emitidas mantêm a ' +
+        'chave gravada.',
+    },
+    simples: {
+      tipos: {
+        eventos: {
+          titulo: 'Categorias de evento',
+          nova: 'Nova categoria de evento',
+          nenhuma: 'Nenhuma categoria de evento.',
+          confirmarDesativar: (nome: string) =>
+            `A categoria "${nome}" sai das opções para novos eventos. Eventos antigos mantêm a categoria.`,
+        },
+        documentos: {
+          titulo: 'Categorias de documento',
+          nova: 'Nova categoria de documento',
+          nenhuma: 'Nenhuma categoria de documento.',
+          confirmarDesativar: (nome: string) =>
+            `A categoria "${nome}" sai das opções para novos documentos. Documentos antigos mantêm a ` +
+            'categoria.',
+        },
+      },
+      novaCategoria: 'Nova categoria',
+      criar: 'Criar categoria',
+      novoNome: 'Novo nome',
+      renomear: 'Renomear',
+      salvar: 'Salvar',
+      desativar: 'Desativar',
+      reativar: 'Reativar',
+      inativa: 'Inativa',
+    },
+  },
   permissoes: {
     itens: {
       cargos: { titulo: 'Cargos', novo: 'Novo cargo', nenhum: 'Nenhum cargo.', item: 'cargo' },

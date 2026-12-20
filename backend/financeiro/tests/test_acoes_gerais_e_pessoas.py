@@ -18,6 +18,8 @@ from financeiro.domain.autorizacao import (
     ACAO_CRIAR_COBRANCAS_EM_LOTE,
     ACAO_CRIAR_RECORRENCIA,
     ACAO_CRIAR_SUSPENSAO,
+    ACAO_GERENCIAR_CATEGORIAS,
+    ACAO_GERENCIAR_CHAVES_PIX,
     ACAO_PEDIR_GASTO,
     ACAO_REGISTRAR_ENTRADA,
     ACAO_VER_COBRANCAS,
@@ -143,9 +145,11 @@ def test_acoes_gerais_financeiro_tabela_pura() -> None:
     perms_entrada = frozenset({PERM_ENTRADAS_REGISTRAR})
     perms_suspender = frozenset({PERM_COBRANCAS_SUSPENDER})
     perms_todas = perms_criar | perms_entrada | perms_suspender
-    assert acoes_gerais_financeiro(
-        ator_admin=True, ator_le_gestao=False, permissoes_ator=frozenset()
-    ) == tuple(TODAS_AS_ACOES)
+    assert acoes_gerais_financeiro(ator_admin=True, ator_le_gestao=False, permissoes_ator=frozenset()) == (
+        *TODAS_AS_ACOES,
+        ACAO_GERENCIAR_CATEGORIAS,
+        ACAO_GERENCIAR_CHAVES_PIX,
+    )
     assert acoes_gerais_financeiro(
         ator_admin=False, ator_le_gestao=True, permissoes_ator=perms_todas
     ) == tuple(TODAS_AS_ACOES)
@@ -307,7 +311,9 @@ def test_acoes_gerais_por_perfil_e_perda_de_cargo() -> None:
     dar_cargo(gestor)
     sem_cargo = novo_diretor("sem")
 
-    assert _acoes(client(admin)) == {"acoes": TODAS_AS_ACOES}
+    assert _acoes(client(admin)) == {
+        "acoes": [*TODAS_AS_ACOES, ACAO_GERENCIAR_CATEGORIAS, ACAO_GERENCIAR_CHAVES_PIX]
+    }
     assert _acoes(client(emissor)) == {"acoes": ACOES_CRIAR_COBRANCAS}
     assert _acoes(client(gestor)) == {"acoes": ACOES_LEITURA_GESTAO}
     assert _acoes(client(sem_cargo)) == {"acoes": []}

@@ -101,6 +101,7 @@ from financeiro.http.serializers import (
     VisaoDoCaixaSerializer,
 )
 from financeiro.services import (
+    autorizacao,
     categorias,
     chaves_pix,
     cobrancas,
@@ -157,13 +158,15 @@ class CategoriasView(APIView):
         responses=CategoriaSerializer(many=True),
     )
     def get(self, request: Request) -> Response:
+        ator_id = _ator_id(request)
         filtros = _validar(ConsultaCategoriasSerializer, request.query_params)
         itens = categorias.listar(
-            _ator_id(request),
+            ator_id,
             natureza=filtros.get("natureza"),
             incluir_inativas=filtros["todas"],
         )
-        return Response(CategoriaSerializer(itens, many=True).data)
+        contexto = {"ator_admin": autorizacao.e_admin(ator_id)}
+        return Response(CategoriaSerializer(itens, many=True, context=contexto).data)
 
     @extend_schema(
         summary="Criar categoria financeira",
@@ -171,11 +174,11 @@ class CategoriasView(APIView):
         responses={201: CategoriaSerializer},
     )
     def post(self, request: Request) -> Response:
+        ator_id = _ator_id(request)
         dados = _validar(NovaCategoriaSerializer, request.data)
-        categoria = categorias.criar(
-            ator_id=_ator_id(request), nome=dados["nome"], natureza=dados["natureza"]
-        )
-        return Response(CategoriaSerializer(categoria).data, status=status.HTTP_201_CREATED)
+        categoria = categorias.criar(ator_id=ator_id, nome=dados["nome"], natureza=dados["natureza"])
+        contexto = {"ator_admin": autorizacao.e_admin(ator_id)}
+        return Response(CategoriaSerializer(categoria, context=contexto).data, status=status.HTTP_201_CREATED)
 
 
 class CategoriaRenomearView(APIView):
@@ -187,11 +190,11 @@ class CategoriaRenomearView(APIView):
         responses=CategoriaSerializer,
     )
     def post(self, request: Request, categoria_id: uuid.UUID) -> Response:
+        ator_id = _ator_id(request)
         dados = _validar(NomeCategoriaSerializer, request.data)
-        categoria = categorias.renomear(
-            ator_id=_ator_id(request), categoria_id=categoria_id, nome=dados["nome"]
-        )
-        return Response(CategoriaSerializer(categoria).data)
+        categoria = categorias.renomear(ator_id=ator_id, categoria_id=categoria_id, nome=dados["nome"])
+        contexto = {"ator_admin": autorizacao.e_admin(ator_id)}
+        return Response(CategoriaSerializer(categoria, context=contexto).data)
 
 
 class CategoriaDesativarView(APIView):
@@ -199,8 +202,10 @@ class CategoriaDesativarView(APIView):
 
     @extend_schema(summary="Desativar categoria financeira", request=None, responses=CategoriaSerializer)
     def post(self, request: Request, categoria_id: uuid.UUID) -> Response:
-        categoria = categorias.desativar(ator_id=_ator_id(request), categoria_id=categoria_id)
-        return Response(CategoriaSerializer(categoria).data)
+        ator_id = _ator_id(request)
+        categoria = categorias.desativar(ator_id=ator_id, categoria_id=categoria_id)
+        contexto = {"ator_admin": autorizacao.e_admin(ator_id)}
+        return Response(CategoriaSerializer(categoria, context=contexto).data)
 
 
 class CategoriaReativarView(APIView):
@@ -208,8 +213,10 @@ class CategoriaReativarView(APIView):
 
     @extend_schema(summary="Reativar categoria financeira", request=None, responses=CategoriaSerializer)
     def post(self, request: Request, categoria_id: uuid.UUID) -> Response:
-        categoria = categorias.reativar(ator_id=_ator_id(request), categoria_id=categoria_id)
-        return Response(CategoriaSerializer(categoria).data)
+        ator_id = _ator_id(request)
+        categoria = categorias.reativar(ator_id=ator_id, categoria_id=categoria_id)
+        contexto = {"ator_admin": autorizacao.e_admin(ator_id)}
+        return Response(CategoriaSerializer(categoria, context=contexto).data)
 
 
 class CategoriaHistoricoView(APIView):
@@ -234,9 +241,11 @@ class ChavesPixView(APIView):
         responses=ChavePixSerializer(many=True),
     )
     def get(self, request: Request) -> Response:
+        ator_id = _ator_id(request)
         filtros = _validar(ConsultaChavesPixSerializer, request.query_params)
-        itens = chaves_pix.listar(_ator_id(request), incluir_inativas=filtros["todas"])
-        return Response(ChavePixSerializer(itens, many=True).data)
+        itens = chaves_pix.listar(ator_id, incluir_inativas=filtros["todas"])
+        contexto = {"ator_admin": autorizacao.e_admin(ator_id)}
+        return Response(ChavePixSerializer(itens, many=True, context=contexto).data)
 
     @extend_schema(
         summary="Cadastrar chave Pix",
@@ -244,16 +253,18 @@ class ChavesPixView(APIView):
         responses={201: ChavePixSerializer},
     )
     def post(self, request: Request) -> Response:
+        ator_id = _ator_id(request)
         dados = _validar(NovaChavePixSerializer, request.data)
         chave = chaves_pix.cadastrar(
-            ator_id=_ator_id(request),
+            ator_id=ator_id,
             tipo=dados["tipo"],
             chave=dados["chave"],
             nome_recebedor=dados["nome_recebedor"],
             cidade=dados["cidade"],
             padrao=dados["padrao"],
         )
-        return Response(ChavePixSerializer(chave).data, status=status.HTTP_201_CREATED)
+        contexto = {"ator_admin": autorizacao.e_admin(ator_id)}
+        return Response(ChavePixSerializer(chave, context=contexto).data, status=status.HTTP_201_CREATED)
 
 
 class ChavePixEditarView(APIView):
@@ -265,16 +276,18 @@ class ChavePixEditarView(APIView):
         responses=ChavePixSerializer,
     )
     def post(self, request: Request, chave_id: uuid.UUID) -> Response:
+        ator_id = _ator_id(request)
         dados = _validar(EditarChavePixSerializer, request.data)
         chave = chaves_pix.editar(
-            ator_id=_ator_id(request),
+            ator_id=ator_id,
             chave_id=chave_id,
             tipo=dados["tipo"],
             chave=dados["chave"],
             nome_recebedor=dados["nome_recebedor"],
             cidade=dados["cidade"],
         )
-        return Response(ChavePixSerializer(chave).data)
+        contexto = {"ator_admin": autorizacao.e_admin(ator_id)}
+        return Response(ChavePixSerializer(chave, context=contexto).data)
 
 
 class ChavePixPadraoView(APIView):
@@ -282,8 +295,10 @@ class ChavePixPadraoView(APIView):
 
     @extend_schema(summary="Marcar chave Pix como padrão", request=None, responses=ChavePixSerializer)
     def post(self, request: Request, chave_id: uuid.UUID) -> Response:
-        chave = chaves_pix.marcar_padrao(ator_id=_ator_id(request), chave_id=chave_id)
-        return Response(ChavePixSerializer(chave).data)
+        ator_id = _ator_id(request)
+        chave = chaves_pix.marcar_padrao(ator_id=ator_id, chave_id=chave_id)
+        contexto = {"ator_admin": autorizacao.e_admin(ator_id)}
+        return Response(ChavePixSerializer(chave, context=contexto).data)
 
 
 class ChavePixDesativarView(APIView):
@@ -291,8 +306,10 @@ class ChavePixDesativarView(APIView):
 
     @extend_schema(summary="Desativar chave Pix", request=None, responses=ChavePixSerializer)
     def post(self, request: Request, chave_id: uuid.UUID) -> Response:
-        chave = chaves_pix.desativar(ator_id=_ator_id(request), chave_id=chave_id)
-        return Response(ChavePixSerializer(chave).data)
+        ator_id = _ator_id(request)
+        chave = chaves_pix.desativar(ator_id=ator_id, chave_id=chave_id)
+        contexto = {"ator_admin": autorizacao.e_admin(ator_id)}
+        return Response(ChavePixSerializer(chave, context=contexto).data)
 
 
 class ChavePixReativarView(APIView):
@@ -300,8 +317,10 @@ class ChavePixReativarView(APIView):
 
     @extend_schema(summary="Reativar chave Pix", request=None, responses=ChavePixSerializer)
     def post(self, request: Request, chave_id: uuid.UUID) -> Response:
-        chave = chaves_pix.reativar(ator_id=_ator_id(request), chave_id=chave_id)
-        return Response(ChavePixSerializer(chave).data)
+        ator_id = _ator_id(request)
+        chave = chaves_pix.reativar(ator_id=ator_id, chave_id=chave_id)
+        contexto = {"ator_admin": autorizacao.e_admin(ator_id)}
+        return Response(ChavePixSerializer(chave, context=contexto).data)
 
 
 class ChavePixHistoricoView(APIView):

@@ -11,6 +11,7 @@ export const CATEGORIA_PATROCINIO: components['schemas']['FinanceiroCategoria'] 
   natureza: 'ENTRADA',
   ativa: true,
   criada_em: '2026-11-03T10:00:00Z',
+  acoes: [],
 }
 
 export function entradaFalsa(parcial: Partial<EntradaFalsa> = {}): EntradaFalsa {

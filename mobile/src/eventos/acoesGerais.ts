@@ -11,16 +11,23 @@ const VER_EVENTOS = 'ver_eventos'
 const PROPOR_EVENTO = 'propor_evento'
 
 // Consultada ao entrar na área logada, na volta ao primeiro plano e na volta da rede.
-export function useAcoesGeraisEventos() {
+export function useAcoesGeraisEventos({ refetchOnMount = true } = {}) {
   const api = useApi()
   return useQuery({
     queryKey: CHAVE_DAS_ACOES_DE_EVENTOS,
     queryFn: () => resultado(api.logada.GET('/api/v1/eventos/acoes/')),
     retry: false,
     staleTime: 0,
+    refetchOnMount,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
   })
+}
+
+/** Para "Mais": lê o que já foi consultado, sem perguntar de novo só por ela aparecer. */
+export function useGerenciaCategoriasDeEvento(): boolean {
+  const consulta = useAcoesGeraisEventos({ refetchOnMount: false })
+  return consulta.data?.acoes.includes('gerenciar_categorias') ?? false
 }
 
 /** Se a API diz que o usuário vê os eventos. Sem resposta, não vê. */

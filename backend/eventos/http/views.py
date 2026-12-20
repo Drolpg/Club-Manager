@@ -36,7 +36,7 @@ from eventos.http.serializers import (
     RealizarSerializer,
     ReferenciasSerializer,
 )
-from eventos.services import categorias, consulta, eventos, presencas
+from eventos.services import autorizacao, categorias, consulta, eventos, presencas
 
 
 def _ator_id(request: Request) -> uuid.UUID:
@@ -223,9 +223,11 @@ class CategoriasView(APIView):
         responses=CategoriaSerializer(many=True),
     )
     def get(self, request: Request) -> Response:
+        ator_id = _ator_id(request)
         filtros = _validar(ConsultaCategoriasSerializer, request.query_params)
-        itens = categorias.listar(_ator_id(request), todas=filtros["todas"])
-        return Response(CategoriaSerializer(itens, many=True).data)
+        itens = categorias.listar(ator_id, todas=filtros["todas"])
+        contexto = {"ator_admin": autorizacao.e_admin(ator_id)}
+        return Response(CategoriaSerializer(itens, many=True, context=contexto).data)
 
     @extend_schema(
         summary="Criar categoria de evento",
@@ -233,9 +235,11 @@ class CategoriasView(APIView):
         responses={201: CategoriaSerializer},
     )
     def post(self, request: Request) -> Response:
+        ator_id = _ator_id(request)
         dados = _validar(NomeCategoriaSerializer, request.data)
-        categoria = categorias.criar(_ator_id(request), dados["nome"])
-        return Response(CategoriaSerializer(categoria).data, status=status.HTTP_201_CREATED)
+        categoria = categorias.criar(ator_id, dados["nome"])
+        contexto = {"ator_admin": autorizacao.e_admin(ator_id)}
+        return Response(CategoriaSerializer(categoria, context=contexto).data, status=status.HTTP_201_CREATED)
 
 
 class EditarCategoriaView(APIView):
@@ -245,9 +249,11 @@ class EditarCategoriaView(APIView):
         summary="Renomear categoria de evento", request=NomeCategoriaSerializer, responses=CategoriaSerializer
     )
     def post(self, request: Request, categoria_id: uuid.UUID) -> Response:
+        ator_id = _ator_id(request)
         dados = _validar(NomeCategoriaSerializer, request.data)
-        categoria = categorias.editar(_ator_id(request), categoria_id, dados["nome"])
-        return Response(CategoriaSerializer(categoria).data)
+        categoria = categorias.editar(ator_id, categoria_id, dados["nome"])
+        contexto = {"ator_admin": autorizacao.e_admin(ator_id)}
+        return Response(CategoriaSerializer(categoria, context=contexto).data)
 
 
 class DesativarCategoriaView(APIView):
@@ -255,8 +261,10 @@ class DesativarCategoriaView(APIView):
 
     @extend_schema(summary="Desativar categoria de evento", request=None, responses=CategoriaSerializer)
     def post(self, request: Request, categoria_id: uuid.UUID) -> Response:
-        categoria = categorias.desativar(_ator_id(request), categoria_id)
-        return Response(CategoriaSerializer(categoria).data)
+        ator_id = _ator_id(request)
+        categoria = categorias.desativar(ator_id, categoria_id)
+        contexto = {"ator_admin": autorizacao.e_admin(ator_id)}
+        return Response(CategoriaSerializer(categoria, context=contexto).data)
 
 
 class ReativarCategoriaView(APIView):
@@ -264,5 +272,7 @@ class ReativarCategoriaView(APIView):
 
     @extend_schema(summary="Reativar categoria de evento", request=None, responses=CategoriaSerializer)
     def post(self, request: Request, categoria_id: uuid.UUID) -> Response:
-        categoria = categorias.reativar(_ator_id(request), categoria_id)
-        return Response(CategoriaSerializer(categoria).data)
+        ator_id = _ator_id(request)
+        categoria = categorias.reativar(ator_id, categoria_id)
+        contexto = {"ator_admin": autorizacao.e_admin(ator_id)}
+        return Response(CategoriaSerializer(categoria, context=contexto).data)

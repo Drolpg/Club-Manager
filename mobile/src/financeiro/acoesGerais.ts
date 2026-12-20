@@ -21,20 +21,30 @@ const VER_LANCAMENTOS = 'ver_lancamentos'
 const PEDIR_GASTO = 'pedir_gasto'
 
 // Consultada ao entrar na área logada, na volta ao primeiro plano e na volta da rede.
-export function useAcoesGeraisFinanceiro() {
+export function useAcoesGeraisFinanceiro({ refetchOnMount = true } = {}) {
   const api = useApi()
   return useQuery({
     queryKey: CHAVE_DAS_ACOES_DO_FINANCEIRO,
     queryFn: () => resultado(api.logada.GET('/api/v1/financeiro/acoes/')),
     retry: false,
     staleTime: 0,
+    refetchOnMount,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
   })
 }
 
-function useTemAcao(acao: string): boolean {
-  return useAcoesGeraisFinanceiro().data?.acoes.includes(acao) ?? false
+function useTemAcao(acao: string, opcoes?: { refetchOnMount: boolean }): boolean {
+  return useAcoesGeraisFinanceiro(opcoes).data?.acoes.includes(acao) ?? false
+}
+
+// Os dois de "Mais" leem o que já foi consultado, sem perguntar de novo só por ela aparecer.
+export function useGerenciaCategoriasFinanceiras(): boolean {
+  return useTemAcao('gerenciar_categorias', { refetchOnMount: false })
+}
+
+export function useGerenciaChavesPix(): boolean {
+  return useTemAcao('gerenciar_chaves_pix', { refetchOnMount: false })
 }
 
 /** Se a API diz que o usuário vê a lista de gestão de cobranças. Sem resposta, não vê. */

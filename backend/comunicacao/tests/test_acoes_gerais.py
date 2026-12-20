@@ -95,6 +95,7 @@ def test_quem_nao_le_a_gestao_recebe_lista_vazia_e_o_anonimo_401() -> None:
                 "ver_feed",
                 "publicar_comunicado",
                 "ver_despublicados",
+                "gerenciar_categorias",
             ],
         ),
     ],

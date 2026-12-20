@@ -149,14 +149,28 @@ def acoes_disponiveis(fatos: Fatos) -> tuple[Comando, ...]:
 
 
 ACAO_VER_SOLICITACOES = "ver_solicitacoes"
+ACAO_GERENCIAR_MOTIVOS = "gerenciar_motivos"
 
 
-def acoes_gerais(le_gestao: bool) -> tuple[str, ...]:
-    """O que o ator pode ver ou iniciar em aprovações agora (ADR-026).
+def acoes_gerais(le_gestao: bool, *, ator_admin: bool = False) -> tuple[str, ...]:
+    """O que o ator pode ver ou iniciar em aprovações agora (RF-169, ADR-026).
 
-    A mesma leitura de gestão que as rotas do motor exigem: quem não a tem recebe a lista vazia.
+    A leitura de gestão libera as solicitações; a manutenção dos motivos de decisão é exclusiva do admin
+    ativo (RN-005). Quem não tem acesso recebe a lista vazia.
     """
-    return (ACAO_VER_SOLICITACOES,) if le_gestao else ()
+    acoes: list[str] = []
+    if le_gestao:
+        acoes.append(ACAO_VER_SOLICITACOES)
+    if ator_admin:
+        acoes.append(ACAO_GERENCIAR_MOTIVOS)
+    return tuple(acoes)
+
+
+def acoes_do_motivo(*, ativo: bool, ator_admin: bool) -> tuple[str, ...]:
+    """Ações disponíveis sobre um motivo de decisão conforme a situação e o ator (RF-169, RN-005)."""
+    if not ator_admin:
+        return ()
+    return ("editar", "desativar") if ativo else ("editar", "reativar")
 
 
 def avaliar_envio(fatos: FatosDoEnvio) -> Avaliacao:
