@@ -343,6 +343,9 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   - [x] Classificação e permissões no app: "Cargos", "Setores" e "Permissões" em "Administração"; na tela do
     usuário, cargo, setores, permissões com as origens e acesso total
   - [x] Revisão de segurança da classificação e das permissões
+  - [x] Catálogos do clube no app: "Motivos de decisão", "Categorias financeiras", "Categorias de evento",
+    "Categorias de documento" e "Chaves Pix" em "Administração"
+  - [x] Revisão de segurança dos catálogos
   - [ ] Marca no app
   - [ ] Auditoria de coerência
 
