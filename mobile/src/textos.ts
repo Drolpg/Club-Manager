@@ -1175,6 +1175,29 @@ export const TEXTOS = {
       inativa: 'Inativa',
     },
   },
+  marca: {
+    botao: 'Marca',
+    titulo: 'Personalização da marca',
+    identidade: 'Identidade e cores',
+    identidadeExplicacao: 'Configure o nome do clube, a paleta base e o tema padrão.',
+    nomeDoClube: 'Nome do clube',
+    corPrimaria: 'Cor primária',
+    corSecundaria: 'Cor secundária',
+    corAcento: 'Cor acento',
+    temaPadrao: 'Tema padrão',
+    salvar: 'Salvar identidade',
+    salva: 'Identidade salva com sucesso.',
+    avisosDeContraste: 'Ajustes automáticos de contraste WCAG AA (≥ 4,5:1):',
+    avisoDeContraste: (aviso: {
+      tema: string
+      papel: string
+      cor_original: string
+      cor_ajustada: string
+      contraste: number
+    }) =>
+      `Tema ${aviso.tema} (${aviso.papel}): ${aviso.cor_original} ajustado para ` +
+      `${aviso.cor_ajustada} (contraste ${aviso.contraste}:1).`,
+  },
   permissoes: {
     itens: {
       cargos: { titulo: 'Cargos', novo: 'Novo cargo', nenhum: 'Nenhum cargo.', item: 'cargo' },

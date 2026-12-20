@@ -75,6 +75,8 @@ function Navegacao() {
         <Stack.Screen name="categorias-de-evento" />
         <Stack.Screen name="categorias-de-documento" />
         <Stack.Screen name="chaves-pix" />
+        {/* "Personalização da marca" sobre as abas, aberta de "Mais" (RF-169). */}
+        <Stack.Screen name="marca" />
         {/* O detalhe de uma solicitação fica sobre as abas: aberto da lista, da caixa ou do push. */}
         <Stack.Screen name="solicitacao/[id]" />
         {/* Detalhe e formulários de cobrança ficam sobre as abas, no mesmo padrão de solicitação. */}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
@@ -25,44 +25,57 @@ interface Props
   segredo?: boolean
   erros?: string[]
   testID?: string
+  /** Fica na mesma linha da caixa de texto, em qualquer tamanho de fonte. */
+  aoLado?: ReactNode
 }
 
-export function Campo({ rotulo, valor, aoMudar, segredo = false, erros = [], testID, ...resto }: Props) {
+export function Campo(props: Props) {
+  const { rotulo, valor, aoMudar, segredo = false, erros = [], testID, aoLado, ...resto } = props
   const { tema } = useMarca()
   const [visivel, definirVisivel] = useState(false)
   const comErro = erros.length > 0
+  const caixa = (
+    <View
+      style={[
+        estilos.linha,
+        { borderColor: comErro ? tema.erro : tema.bordaCampo, backgroundColor: tema.superficie },
+      ]}
+    >
+      <TextInput
+        {...resto}
+        testID={testID}
+        accessibilityLabel={rotulo}
+        value={valor}
+        onChangeText={aoMudar}
+        secureTextEntry={segredo && !visivel}
+        autoCapitalize="none"
+        autoCorrect={false}
+        placeholderTextColor={tema.textoSuave}
+        style={[estilos.entrada, { color: tema.texto }]}
+      />
+      {segredo && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={visivel ? TEXTOS.ocultarSenha : TEXTOS.mostrarSenha}
+          onPress={() => definirVisivel((atual) => !atual)}
+          style={estilos.alternar}
+        >
+          <Texto variante="suave">{visivel ? '◉' : '◎'}</Texto>
+        </Pressable>
+      )}
+    </View>
+  )
   return (
     <View style={estilos.grupo}>
       <Texto variante="forte">{rotulo}</Texto>
-      <View
-        style={[
-          estilos.linha,
-          { borderColor: comErro ? tema.erro : tema.bordaCampo, backgroundColor: tema.superficie },
-        ]}
-      >
-        <TextInput
-          {...resto}
-          testID={testID}
-          accessibilityLabel={rotulo}
-          value={valor}
-          onChangeText={aoMudar}
-          secureTextEntry={segredo && !visivel}
-          autoCapitalize="none"
-          autoCorrect={false}
-          placeholderTextColor={tema.textoSuave}
-          style={[estilos.entrada, { color: tema.texto }]}
-        />
-        {segredo && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={visivel ? TEXTOS.ocultarSenha : TEXTOS.mostrarSenha}
-            onPress={() => definirVisivel((atual) => !atual)}
-            style={estilos.alternar}
-          >
-            <Texto variante="suave">{visivel ? '◉' : '◎'}</Texto>
-          </Pressable>
-        )}
-      </View>
+      {aoLado ? (
+        <View style={estilos.comLado}>
+          <View style={estilos.caixa}>{caixa}</View>
+          {aoLado}
+        </View>
+      ) : (
+        caixa
+      )}
       {erros.map((erro) => (
         <Texto key={erro} variante="erro">
           {erro}
@@ -74,6 +87,8 @@ export function Campo({ rotulo, valor, aoMudar, segredo = false, erros = [], tes
 
 const estilos = StyleSheet.create({
   grupo: { gap: 6 },
+  comLado: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  caixa: { flex: 1 },
   linha: {
     flexDirection: 'row',
     alignItems: 'center',
