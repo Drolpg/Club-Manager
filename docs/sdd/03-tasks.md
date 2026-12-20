@@ -358,8 +358,6 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   contas, dos lançamentos e do formulário do gasto (débito D-44)
 - [ ] Conferir no emulador ou no aparelho o que o aplicativo ainda não conferiu dos eventos, dos documentos e
   das atas e do feed (débito D-49)
-- [ ] Conferir no emulador ou no aparelho o que o aplicativo ainda não conferiu da classificação e das
-  permissões (débito D-62)
 - [ ] Conferir no emulador ou no aparelho o que o aplicativo ainda não conferiu do painel, do perfil e dos
   relatórios, incluída a prova em aparelho real dos relatórios (PDF, CSV e ZIP) (débito D-51)
 - [ ] Barra de abas inferior sem truncar os rótulos com a fonte do sistema em 200%

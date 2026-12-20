@@ -3102,10 +3102,9 @@ adb shell run-as app.clubmanager ls -R cache
 | Acesso total só a uma pessoa | A concessão a um cargo é recusada pela API | `src/telas/permissoesDoAdmin.test.tsx`; no emulador |
 | Toda mudança de acesso confirmada | Conceder, revogar, acesso total e classificação pedem confirmação | `src/telas/permissoesNoUsuario.test.tsx`; no emulador |
 | Origens das permissões | Setor e acesso total aparecem juntos, e a revogação volta ao estado anterior | `src/telas/permissoesNoUsuario.test.tsx`; no emulador |
-| Nada no aparelho | Coberto por teste; a listagem do cache depois do roteiro não foi feita | `src/telas/segurancaDePermissoes.test.tsx`; D-62 |
-| **Risco aceito: celular desbloqueado** | O admin concede acesso total e classifica contas só com a confirmação em diálogo | Aceito pelo dono em 2026-12-19, com revisão no A10 (biometria ou reautenticação) |
-| Parte do roteiro no emulador | Não conferida, porque o `adb` parou de responder | D-62 |
-| Aparelho físico, leitor de tela, iOS e build de release | Não conferidos nesta feature (A10 e A11) | — |
+| Nada no aparelho | O cache tem os mesmos arquivos depois do uso e depois de sair: diário HTTP vazio, imagens e uma fonte, sem conta de teste | `src/telas/segurancaDePermissoes.test.tsx`; no emulador |
+| Sem conexão nada é gravado | Criar, salvar, desativar, reativar, salvar a classificação, conceder, revogar e acesso total ficam bloqueados | `src/telas/permissoesSemConexao.test.tsx`; no emulador |
+| **Risco aceito: celular desbloqueado** | O admin concede acesso total e classifica contas só com a confirmação em diálogo | Aceito pelo dono em 2026-12-19, com revisão no A10 (biometria ou reautenticação) || Aparelho físico, leitor de tela, iOS e build de release | Não conferidos nesta feature (A10 e A11) | — |
 
 ### 6. Evidências
 
