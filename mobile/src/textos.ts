@@ -87,6 +87,19 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   PEDIDOS_EM_ANDAMENTO:
     'Você já tem três relatórios na fila ou sendo gerados. Espere um terminar para pedir outro.',
   RELATORIO_NAO_DISPONIVEL: 'O arquivo deste relatório não está disponível. Peça de novo.',
+  // Cargos e setores: os mesmos textos do site.
+  NOME_EM_USO: 'Já existe um item com este nome.',
+}
+
+// Desativar um cargo ou setor que usuários ativos têm: a API informa a quantidade em `details.usuarios`.
+const ITEM_EM_USO: Record<string, string> = { CARGO_EM_USO: 'cargo', SETOR_EM_USO: 'setor' }
+
+function mensagemDeItemEmUso(erro: ErroDaApi): string | null {
+  const item = ITEM_EM_USO[erro.codigo]
+  const quantidade = (erro.detalhes as { usuarios?: unknown } | null)?.usuarios
+  if (!item || typeof quantidade !== 'number') return null
+  const quem = quantidade === 1 ? '1 usuário ativo tem' : `${quantidade} usuários ativos têm`
+  return `${quem} este ${item}. Reclassifique-os antes de desativar.`
 }
 
 export const TEXTOS = {
@@ -1056,6 +1069,30 @@ export const TEXTOS = {
       'guardar uma cópia, que o Club Manager não apaga.',
   },
   // Administração no app (RF-169). Rótulos de situação e de histórico como no site.
+  permissoes: {
+    itens: {
+      cargos: { titulo: 'Cargos', novo: 'Novo cargo', nenhum: 'Nenhum cargo.', item: 'cargo' },
+      setores: { titulo: 'Setores', novo: 'Novo setor', nenhum: 'Nenhum setor.', item: 'setor' },
+    },
+    criar: 'Criar',
+    ativo: 'Ativo',
+    inativo: 'Inativo',
+    renomear: 'Renomear',
+    novoNome: 'Novo nome',
+    salvar: 'Salvar',
+    situacaoDoItem: {
+      desativar: {
+        rotulo: 'Desativar',
+        confirmacao: (item: string, nome: string) =>
+          `O ${item} ${nome} sai das opções de classificação e deixa de conceder permissões.`,
+      },
+      reativar: {
+        rotulo: 'Reativar',
+        confirmacao: (item: string, nome: string) =>
+          `O ${item} ${nome} volta a aparecer nas opções e as concessões ligadas a ele voltam a valer.`,
+      },
+    },
+  },
   aparelhos: {
     titulo: 'Aparelhos',
     meus: 'Meus aparelhos',
@@ -1150,7 +1187,12 @@ function soNoAparelho(erro: ErroDaApi): boolean {
 export function mensagemDoErro(erro: unknown, sobrepor?: Record<string, string>): string {
   if (!(erro instanceof ErroDaApi)) return ALGO_DEU_ERRADO
   if (erro.codigo === 'VALIDATION_ERROR' && soNoAparelho(erro)) return ALGO_DEU_ERRADO
-  return sobrepor?.[erro.codigo] ?? MENSAGENS_POR_CODIGO[erro.codigo] ?? erro.message
+  return (
+    sobrepor?.[erro.codigo] ??
+    mensagemDeItemEmUso(erro) ??
+    MENSAGENS_POR_CODIGO[erro.codigo] ??
+    erro.message
+  )
 }
 
 /** Os motivos por campo de um VALIDATION_ERROR, já como lista de textos. */

@@ -65,6 +65,7 @@ describe('segurança do painel e do perfil (RF-100, RN-008)', () => {
 
     const doPerfil = api.pedidos.filter((pedido) => /perfil|permissoes/.test(pedido.rota))
     expect([...new Set(doPerfil.map((pedido) => pedido.rota))].sort()).toEqual([
+      'GET /api/v1/permissoes/acoes/',
       'GET /api/v1/permissoes/minhas/',
       'GET /api/v1/relatorios/perfil/',
       'GET /api/v1/relatorios/perfil/cobrancas/',
