@@ -3,7 +3,26 @@ from typing import Any
 from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
+from permissoes.domain import autorizacao as dominio_autorizacao
 from permissoes.models import AlvoDaConcessao
+
+
+@extend_schema_serializer(component_name="PermissoesAcoesGerais")
+class AcoesGeraisSerializer(serializers.Serializer[Any]):
+    acoes = serializers.ListField(child=serializers.CharField())
+
+
+@extend_schema_serializer(component_name="PermissoesReferencia")
+class ReferenciaSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    nome = serializers.CharField()
+
+
+@extend_schema_serializer(component_name="PermissoesReferencias")
+class ReferenciasSerializer(serializers.Serializer[Any]):
+    cargos = ReferenciaSerializer(many=True)
+    setores = ReferenciaSerializer(many=True)
+    usuarios = ReferenciaSerializer(many=True)
 
 
 class NomeSerializer(serializers.Serializer[Any]):
@@ -14,6 +33,21 @@ class CargoOuSetorSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     nome = serializers.CharField()
     ativo = serializers.BooleanField()
+
+
+class CargoOuSetorComAcoesSerializer(CargoOuSetorSerializer):
+    """Um cargo ou setor com as ações disponíveis para quem consulta (RF-169, ADR-026)."""
+
+    acoes = serializers.SerializerMethodField()
+
+    def get_acoes(self, item: Any) -> list[str]:
+        return list(
+            dominio_autorizacao.acoes_do_item(
+                ativo=bool(item.ativo),
+                ator_ativo=bool(self.context.get("ator_ativo", False)),
+                ator_admin=bool(self.context.get("ator_admin", False)),
+            )
+        )
 
 
 class CatalogoSerializer(serializers.Serializer[Any]):
@@ -34,7 +68,7 @@ class _AlvoSerializer(serializers.Serializer[Any]):
 
 
 class ConcessaoSerializer(serializers.Serializer[Any]):
-    """Uma concessão com o alvo. Entra uma `ConcessaoInfo`, e não o modelo."""
+    """Uma concessão com o alvo e as ações disponíveis. Entra uma `ConcessaoInfo`, e não o modelo."""
 
     id = serializers.UUIDField()
     permissao = serializers.CharField()
@@ -42,6 +76,7 @@ class ConcessaoSerializer(serializers.Serializer[Any]):
     alvo = _AlvoSerializer(source="*")
     concedida_em = serializers.DateTimeField()
     revogada_em = serializers.DateTimeField(allow_null=True)
+    acoes = serializers.ListField(child=serializers.CharField())
 
 
 class ClassificacaoEntradaSerializer(serializers.Serializer[Any]):
@@ -67,6 +102,19 @@ class DetalheDoUsuarioSerializer(serializers.Serializer[Any]):
     cargo = CargoOuSetorSerializer(allow_null=True)
     setores = CargoOuSetorSerializer(many=True)
     permissoes = _PermissaoDoUsuarioSerializer(many=True)
+
+
+@extend_schema_serializer(component_name="AcessoTotal")
+class AcessoTotalSerializer(serializers.Serializer[Any]):
+    concedido = serializers.BooleanField()
+    concessao_id = serializers.UUIDField(allow_null=True)
+
+
+class DetalheDoUsuarioParaAdminSerializer(DetalheDoUsuarioSerializer):
+    """Detalhe do usuário para o admin: inclui `acesso_total` e `acoes` (RF-169, ADR-026)."""
+
+    acesso_total = AcessoTotalSerializer()
+    acoes = serializers.ListField(child=serializers.CharField())
 
 
 @extend_schema_serializer(component_name="PermissoesAtor")

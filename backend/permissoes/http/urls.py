@@ -7,13 +7,18 @@ from permissoes.models import Cargo, Setor
 def _de_itens(rota: str, modelo: type[Cargo] | type[Setor]) -> list[URLPattern]:
     return [
         path(f"{rota}/", views.ItensView.as_view(modelo=modelo), name=f"permissoes-{rota}"),
+        path(
+            f"{rota}/<uuid:item_id>/renomear/",
+            views.RenomearItemView.as_view(modelo=modelo),
+            name=f"permissoes-{rota}-renomear",
+        ),
         *(
             path(
                 f"{rota}/<uuid:item_id>/{acao}/",
-                views.AcaoDeItemView.as_view(modelo=modelo, acao=acao),
+                views.AlterarSituacaoDeItemView.as_view(modelo=modelo, acao=acao),
                 name=f"permissoes-{rota}-{acao}",
             )
-            for acao in ("renomear", "desativar", "reativar")
+            for acao in ("desativar", "reativar")
         ),
         path(
             f"{rota}/<uuid:item_id>/historico/",
@@ -24,6 +29,8 @@ def _de_itens(rota: str, modelo: type[Cargo] | type[Setor]) -> list[URLPattern]:
 
 
 urlpatterns = [
+    path("acoes/", views.AcoesGeraisView.as_view(), name="permissoes-acoes"),
+    path("referencias/", views.ReferenciasView.as_view(), name="permissoes-referencias"),
     *_de_itens("cargos", Cargo),
     *_de_itens("setores", Setor),
     path("catalogo/", views.CatalogoView.as_view(), name="permissoes-catalogo"),
@@ -38,6 +45,11 @@ urlpatterns = [
         "usuarios/<uuid:usuario_id>/classificacao/",
         views.ClassificacaoView.as_view(),
         name="permissoes-usuario-classificacao",
+    ),
+    path(
+        "usuarios/<uuid:usuario_id>/acesso-total/",
+        views.AcessoTotalView.as_view(),
+        name="permissoes-usuario-acesso-total",
     ),
     path("minhas/", views.MinhasView.as_view(), name="permissoes-minhas"),
 ]

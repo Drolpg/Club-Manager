@@ -333,7 +333,13 @@ def test_ca25_detalhe_de_usuario_sem_cargo_e_de_usuario_inexistente(
     corpo = _detalhe(client_admin, f"{BASE}usuarios/{diretor.id}/")
     inexistente = client_admin.get(f"{BASE}usuarios/{uuid.uuid4()}/")
 
-    assert corpo == {"cargo": None, "setores": [], "permissoes": []}
+    assert corpo == {
+        "cargo": None,
+        "setores": [],
+        "permissoes": [],
+        "acesso_total": {"concedido": False, "concessao_id": None},
+        "acoes": ["classificar", "conceder_acesso_total"],
+    }
     assert (inexistente.status_code, inexistente.json()["error"]["code"]) == (404, "NOT_FOUND")
 
 

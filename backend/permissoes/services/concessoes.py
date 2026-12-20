@@ -13,6 +13,7 @@ from auditoria import public as auditoria
 from kernel import events
 from kernel.errors import BusinessError
 from permissoes import catalogo, public
+from permissoes.domain import autorizacao as dominio_autorizacao
 from permissoes.domain.resolucao import ACESSO_TOTAL
 from permissoes.models import AlvoDaConcessao, Cargo, Concessao, Setor
 from permissoes.services.autorizacao import exigir_admin
@@ -36,6 +37,7 @@ class ConcessaoInfo:
     alvo_nome: str
     concedida_em: datetime
     revogada_em: datetime | None
+    acoes: tuple[str, ...] = ()
 
 
 def _invalido(campo: str, mensagem: str) -> BusinessError:
@@ -139,6 +141,15 @@ def conceder(
 
 
 @transaction.atomic
+def conceder_acesso_total(ator_id: uuid.UUID, usuario_id: uuid.UUID) -> tuple[Concessao, bool]:
+    """Concede acesso total ao usuário, sem expor o código interno ao cliente (RF-169, RF-022)."""
+    exigir_admin(ator_id)
+    if acesso.usuario_por_id(usuario_id) is None:
+        raise BusinessError("NOT_FOUND", "Usuário não encontrado.", status=404)
+    return conceder(ator_id, ACESSO_TOTAL, AlvoDaConcessao.USUARIO, usuario_id)
+
+
+@transaction.atomic
 def revogar(ator_id: uuid.UUID, concessao_id: uuid.UUID) -> Concessao:
     exigir_admin(ator_id)
     concessao = Concessao.objects.select_for_update().filter(pk=concessao_id).first()
@@ -158,8 +169,11 @@ def listar_ativas(ator_id: uuid.UUID) -> list[Concessao]:
     return list(Concessao.objects.filter(revogada_em__isnull=True).select_related("cargo", "setor"))
 
 
-def descrever(concessoes: Iterable[Concessao]) -> list[ConcessaoInfo]:
-    """Junta o nome do alvo a cada concessão. O nome do usuário vem de `acesso`, uma consulta por pessoa."""
+def descrever(concessoes: Iterable[Concessao], *, ator_id: uuid.UUID) -> list[ConcessaoInfo]:
+    """Junta o nome do alvo e as ações a cada concessão. O nome do usuário vem de `acesso`."""
+    ator = acesso.usuario_por_id(ator_id)
+    ator_ativo = ator.ativo if ator is not None else False
+    ator_admin = ator.admin if ator is not None else False
     nomes_de_usuarios: dict[uuid.UUID, str] = {}
 
     def nome_do_alvo(concessao: Concessao) -> str:
@@ -182,6 +196,9 @@ def descrever(concessoes: Iterable[Concessao]) -> list[ConcessaoInfo]:
             alvo_nome=nome_do_alvo(c),
             concedida_em=c.concedida_em,
             revogada_em=c.revogada_em,
+            acoes=dominio_autorizacao.acoes_da_concessao(
+                ativa=c.ativa, ator_ativo=ator_ativo, ator_admin=ator_admin
+            ),
         )
         for c in concessoes
     ]

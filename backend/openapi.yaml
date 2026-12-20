@@ -11695,6 +11695,44 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+  /api/v1/permissoes/acoes/:
+    get:
+      operationId: permissoes_acoes_gerais
+      description: 'O que quem pergunta pode administrar em permissões agora: `gerenciar_cargos`,
+        `gerenciar_setores` e `gerenciar_permissoes`. Quem não tem nenhuma recebe
+        a lista vazia, e não 403. Cada comando continua conferido na própria rota.'
+      summary: Ações gerais de permissões
+      tags:
+      - permissoes
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissoesAcoesGerais'
+          description: ''
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/permissoes/cargos/:
     get:
       operationId: permissoes_cargos_list
@@ -11711,7 +11749,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/CargoOuSetor'
+                  $ref: '#/components/schemas/CargoOuSetorComAcoes'
           description: ''
         '401':
           description: Sem credencial válida (`NOT_AUTHENTICATED`).
@@ -11751,7 +11789,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CargoOuSetor'
+                $ref: '#/components/schemas/CargoOuSetorComAcoes'
           description: ''
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
@@ -11793,8 +11831,8 @@ paths:
   /api/v1/permissoes/cargos/{item_id}/desativar/:
     post:
       operationId: permissoes_cargos_desativar_create
-      description: Renomear, desativar e reativar um cargo ou setor; `modelo` e `acao`
-        vêm da rota.
+      description: Desativar ou reativar um cargo ou setor; `modelo` e `acao` vêm
+        da rota.
       parameters:
       - in: path
         name: item_id
@@ -11804,12 +11842,6 @@ paths:
         required: true
       tags:
       - permissoes
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/NomeRequest'
-        required: true
       security:
       - token: []
       - sessao: []
@@ -11818,14 +11850,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CargoOuSetor'
+                $ref: '#/components/schemas/CargoOuSetorComAcoes'
           description: ''
-        '400':
-          description: Entrada inválida (`VALIDATION_ERROR`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
         '401':
           description: Sem credencial válida (`NOT_AUTHENTICATED`).
           content:
@@ -11917,8 +11943,8 @@ paths:
   /api/v1/permissoes/cargos/{item_id}/reativar/:
     post:
       operationId: permissoes_cargos_reativar_create
-      description: Renomear, desativar e reativar um cargo ou setor; `modelo` e `acao`
-        vêm da rota.
+      description: Desativar ou reativar um cargo ou setor; `modelo` e `acao` vêm
+        da rota.
       parameters:
       - in: path
         name: item_id
@@ -11928,12 +11954,6 @@ paths:
         required: true
       tags:
       - permissoes
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/NomeRequest'
-        required: true
       security:
       - token: []
       - sessao: []
@@ -11942,14 +11962,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CargoOuSetor'
+                $ref: '#/components/schemas/CargoOuSetorComAcoes'
           description: ''
-        '400':
-          description: Entrada inválida (`VALIDATION_ERROR`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
         '401':
           description: Sem credencial válida (`NOT_AUTHENTICATED`).
           content:
@@ -11990,8 +12004,7 @@ paths:
   /api/v1/permissoes/cargos/{item_id}/renomear/:
     post:
       operationId: permissoes_cargos_renomear_create
-      description: Renomear, desativar e reativar um cargo ou setor; `modelo` e `acao`
-        vêm da rota.
+      description: Renomear um cargo ou setor; `modelo` vem da rota.
       parameters:
       - in: path
         name: item_id
@@ -12015,7 +12028,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CargoOuSetor'
+                $ref: '#/components/schemas/CargoOuSetorComAcoes'
           description: ''
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
@@ -12296,6 +12309,43 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+  /api/v1/permissoes/referencias/:
+    get:
+      operationId: permissoes_referencias
+      description: Cargos ativos, setores ativos e usuários ativos ordenados por nome,
+        só com id e nome.
+      summary: Referências de permissões
+      tags:
+      - permissoes
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissoesReferencias'
+          description: ''
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/permissoes/setores/:
     get:
       operationId: permissoes_setores_list
@@ -12312,7 +12362,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/CargoOuSetor'
+                  $ref: '#/components/schemas/CargoOuSetorComAcoes'
           description: ''
         '401':
           description: Sem credencial válida (`NOT_AUTHENTICATED`).
@@ -12352,7 +12402,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CargoOuSetor'
+                $ref: '#/components/schemas/CargoOuSetorComAcoes'
           description: ''
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
@@ -12394,8 +12444,8 @@ paths:
   /api/v1/permissoes/setores/{item_id}/desativar/:
     post:
       operationId: permissoes_setores_desativar_create
-      description: Renomear, desativar e reativar um cargo ou setor; `modelo` e `acao`
-        vêm da rota.
+      description: Desativar ou reativar um cargo ou setor; `modelo` e `acao` vêm
+        da rota.
       parameters:
       - in: path
         name: item_id
@@ -12405,12 +12455,6 @@ paths:
         required: true
       tags:
       - permissoes
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/NomeRequest'
-        required: true
       security:
       - token: []
       - sessao: []
@@ -12419,14 +12463,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CargoOuSetor'
+                $ref: '#/components/schemas/CargoOuSetorComAcoes'
           description: ''
-        '400':
-          description: Entrada inválida (`VALIDATION_ERROR`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
         '401':
           description: Sem credencial válida (`NOT_AUTHENTICATED`).
           content:
@@ -12518,8 +12556,8 @@ paths:
   /api/v1/permissoes/setores/{item_id}/reativar/:
     post:
       operationId: permissoes_setores_reativar_create
-      description: Renomear, desativar e reativar um cargo ou setor; `modelo` e `acao`
-        vêm da rota.
+      description: Desativar ou reativar um cargo ou setor; `modelo` e `acao` vêm
+        da rota.
       parameters:
       - in: path
         name: item_id
@@ -12529,12 +12567,6 @@ paths:
         required: true
       tags:
       - permissoes
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/NomeRequest'
-        required: true
       security:
       - token: []
       - sessao: []
@@ -12543,14 +12575,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CargoOuSetor'
+                $ref: '#/components/schemas/CargoOuSetorComAcoes'
           description: ''
-        '400':
-          description: Entrada inválida (`VALIDATION_ERROR`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
         '401':
           description: Sem credencial válida (`NOT_AUTHENTICATED`).
           content:
@@ -12591,8 +12617,7 @@ paths:
   /api/v1/permissoes/setores/{item_id}/renomear/:
     post:
       operationId: permissoes_setores_renomear_create
-      description: Renomear, desativar e reativar um cargo ou setor; `modelo` e `acao`
-        vêm da rota.
+      description: Renomear um cargo ou setor; `modelo` vem da rota.
       parameters:
       - in: path
         name: item_id
@@ -12616,7 +12641,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CargoOuSetor'
+                $ref: '#/components/schemas/CargoOuSetorComAcoes'
           description: ''
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
@@ -12682,7 +12707,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DetalheDoUsuario'
+                $ref: '#/components/schemas/DetalheDoUsuarioParaAdmin'
           description: ''
         '401':
           description: Sem credencial válida (`NOT_AUTHENTICATED`).
@@ -12699,6 +12724,74 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '404':
           description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /api/v1/permissoes/usuarios/{usuario_id}/acesso-total/:
+    post:
+      operationId: permissoes_usuario_acesso_total
+      description: Responde 201 se criou e 200 se o usuário já tinha acesso total
+        ativo.
+      summary: Conceder acesso total a um usuário
+      parameters:
+      - in: path
+        name: usuario_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - permissoes
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetalheDoUsuarioParaAdmin'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetalheDoUsuarioParaAdmin'
+          description: ''
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '409':
+          description: Conflito com o que já existe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Regra de negócio violada pela situação atual do item.
           content:
             application/json:
               schema:
@@ -12738,7 +12831,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DetalheDoUsuario'
+                $ref: '#/components/schemas/DetalheDoUsuarioParaAdmin'
           description: ''
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
@@ -13546,6 +13639,19 @@ components:
       - ator
       - criado_em
       - justificativa
+    AcessoTotal:
+      type: object
+      properties:
+        concedido:
+          type: boolean
+        concessao_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+      required:
+      - concedido
+      - concessao_id
     AlvoTipoEnum:
       enum:
       - CARGO
@@ -14001,6 +14107,28 @@ components:
         ativo:
           type: boolean
       required:
+      - ativo
+      - id
+      - nome
+    CargoOuSetorComAcoes:
+      type: object
+      description: Um cargo ou setor com as ações disponíveis para quem consulta (RF-169,
+        ADR-026).
+      properties:
+        id:
+          type: string
+          format: uuid
+        nome:
+          type: string
+        ativo:
+          type: boolean
+        acoes:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - acoes
       - ativo
       - id
       - nome
@@ -14608,7 +14736,8 @@ components:
       - titulo
     Concessao:
       type: object
-      description: Uma concessão com o alvo. Entra uma `ConcessaoInfo`, e não o modelo.
+      description: Uma concessão com o alvo e as ações disponíveis. Entra uma `ConcessaoInfo`,
+        e não o modelo.
       properties:
         id:
           type: string
@@ -14627,7 +14756,12 @@ components:
           - string
           - 'null'
           format: date-time
+        acoes:
+          type: array
+          items:
+            type: string
       required:
+      - acoes
       - alvo
       - alvo_tipo
       - concedida_em
@@ -15187,6 +15321,35 @@ components:
           items:
             $ref: '#/components/schemas/_PermissaoDoUsuario'
       required:
+      - cargo
+      - permissoes
+      - setores
+    DetalheDoUsuarioParaAdmin:
+      type: object
+      description: 'Detalhe do usuário para o admin: inclui `acesso_total` e `acoes`
+        (RF-169, ADR-026).'
+      properties:
+        cargo:
+          oneOf:
+          - $ref: '#/components/schemas/CargoOuSetor'
+          - type: 'null'
+        setores:
+          type: array
+          items:
+            $ref: '#/components/schemas/CargoOuSetor'
+        permissoes:
+          type: array
+          items:
+            $ref: '#/components/schemas/_PermissaoDoUsuario'
+        acesso_total:
+          $ref: '#/components/schemas/AcessoTotal'
+        acoes:
+          type: array
+          items:
+            type: string
+      required:
+      - acesso_total
+      - acoes
       - cargo
       - permissoes
       - setores
@@ -17374,6 +17537,15 @@ components:
         * `MENSAL` - MENSAL
         * `SEMANAL` - SEMANAL
         * `ANUAL` - ANUAL
+    PermissoesAcoesGerais:
+      type: object
+      properties:
+        acoes:
+          type: array
+          items:
+            type: string
+      required:
+      - acoes
     PermissoesAtor:
       type: object
       properties:
@@ -17405,6 +17577,36 @@ components:
       - ator
       - criado_em
       - justificativa
+    PermissoesReferencia:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nome:
+          type: string
+      required:
+      - id
+      - nome
+    PermissoesReferencias:
+      type: object
+      properties:
+        cargos:
+          type: array
+          items:
+            $ref: '#/components/schemas/PermissoesReferencia'
+        setores:
+          type: array
+          items:
+            $ref: '#/components/schemas/PermissoesReferencia'
+        usuarios:
+          type: array
+          items:
+            $ref: '#/components/schemas/PermissoesReferencia'
+      required:
+      - cargos
+      - setores
+      - usuarios
     PlataformaEnum:
       enum:
       - ANDROID
