@@ -27,6 +27,34 @@ export function useTodosOsMotivos() {
   })
 }
 
+export function useTodasAsCategoriasFinanceiras() {
+  const api = useApi()
+  return useQuery({
+    queryKey: ['financeiro', 'categorias', 'todas'],
+    queryFn: () =>
+      resultado(api.logada.GET('/api/v1/financeiro/categorias/', { params: { query: { todas: true } } })),
+    ...DA_GESTAO,
+  })
+}
+
+/** As categorias de evento e de documento têm a mesma forma, em módulos diferentes. */
+export type TipoDeCategoria = 'eventos' | 'documentos'
+
+export function useTodasAsCategorias(tipo: TipoDeCategoria) {
+  const api = useApi()
+  const todas = { params: { query: { todas: true } } }
+  return useQuery({
+    queryKey: [tipo === 'eventos' ? 'eventos' : 'comunicacao', 'categorias', 'todas'],
+    queryFn: () =>
+      resultado(
+        tipo === 'eventos'
+          ? api.logada.GET('/api/v1/eventos/categorias/', todas)
+          : api.logada.GET('/api/v1/comunicacao/categorias/', todas),
+      ),
+    ...DA_GESTAO,
+  })
+}
+
 /** Uma recusa indica que o acesso mudou: só as ações daquele módulo são perguntadas de novo. */
 export function useAoRecusarDoModulo(chave: QueryKey): (erro: unknown) => void {
   const cliente = useQueryClient()

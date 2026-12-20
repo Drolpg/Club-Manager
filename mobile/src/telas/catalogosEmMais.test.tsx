@@ -29,7 +29,12 @@ beforeEach(() => {
   guardado.set('cm.token', 'cma_guardado')
 })
 
-const BOTOES = ['mais-motivos']
+const BOTOES = [
+  'mais-motivos',
+  'mais-categorias-financeiras',
+  'mais-categorias-de-evento',
+  'mais-categorias-de-documento',
+]
 const botoes = () => BOTOES.filter((id) => screen.queryByTestId(id))
 
 const ROTAS_DE_ACOES = [ACOES_DE_APROVACOES, ACOES_DO_FINANCEIRO, ACOES_DE_EVENTOS, ACOES_DE_COMUNICACAO]
@@ -51,7 +56,18 @@ describe('catálogos do clube em "Mais" (RF-169)', () => {
     expect(ROTAS_DE_ACOES.map((rota) => quantos(api, rota))).toEqual(antes)
   })
 
-  it.each([[ACOES_DE_APROVACOES, 'gerenciar_motivos', 'mais-motivos']])(
+  it('com todos os códigos, mostra os botões dos catálogos', async () => {
+    await abrirMais(apiDosCatalogos())
+    await screen.findByRole('header', { name: 'Administração' })
+    expect(botoes()).toEqual(BOTOES)
+  })
+
+  it.each([
+    [ACOES_DE_APROVACOES, 'gerenciar_motivos', 'mais-motivos'],
+    [ACOES_DO_FINANCEIRO, 'gerenciar_categorias', 'mais-categorias-financeiras'],
+    [ACOES_DE_EVENTOS, 'gerenciar_categorias', 'mais-categorias-de-evento'],
+    [ACOES_DE_COMUNICACAO, 'gerenciar_categorias', 'mais-categorias-de-documento'],
+  ])(
     'só %s com %s mostra %s',
     async (rota, codigo, botao) => {
       const api = apiDosCatalogos({ ...NENHUMA, [rota]: comAcoes(codigo) })
@@ -69,7 +85,12 @@ describe('catálogos do clube em "Mais" (RF-169)', () => {
     expect(botoes()).toEqual([])
   })
 
-  it.each([['mais-motivos', 'Motivos de decisão', 'motivos-voltar']])(
+  it.each([
+    ['mais-motivos', 'Motivos de decisão', 'motivos-voltar'],
+    ['mais-categorias-financeiras', 'Categorias financeiras', 'categorias-financeiras-voltar'],
+    ['mais-categorias-de-evento', 'Categorias de evento', 'categorias-de-evento-voltar'],
+    ['mais-categorias-de-documento', 'Categorias de documento', 'categorias-de-documento-voltar'],
+  ])(
     '"%s" abre a tela e "Voltar" leva a "Mais"',
     async (botao, titulo, voltar) => {
       const api = apiDosCatalogos()

@@ -3,7 +3,93 @@ import type { QueryKey } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import { resultado } from '@/api/cliente'
+import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
+
+import type { TipoDeCategoria } from './consultas'
+
+export type Natureza = components['schemas']['NaturezaEnum']
+
+// A lista de gestão, as categorias de entrada e dos filtros e as de saída do formulário de gasto.
+export const CHAVES_AO_MUDAR_CATEGORIA_FINANCEIRA: readonly QueryKey[] = [
+  ['financeiro', 'categorias'],
+  ['financeiro', 'referencias-gastos'],
+]
+
+// A lista de gestão e as referências dos filtros e formulários do módulo.
+export function chavesAoMudarCategoria(tipo: TipoDeCategoria): QueryKey[] {
+  const modulo = tipo === 'eventos' ? 'eventos' : 'comunicacao'
+  return [
+    [modulo, 'categorias'],
+    [modulo, 'referencias'],
+  ]
+}
+
+export function useComandosDeCategoriaFinanceira() {
+  const api = useApi()
+  return useMemo(() => {
+    const daCategoria = (id: string) => ({ params: { path: { categoria_id: id } } })
+    return {
+      criar: (nome: string, natureza: Natureza) =>
+        resultado(api.logada.POST('/api/v1/financeiro/categorias/', { body: { nome, natureza } })),
+      renomear: (id: string, nome: string) =>
+        resultado(
+          api.logada.POST('/api/v1/financeiro/categorias/{categoria_id}/renomear/', {
+            ...daCategoria(id),
+            body: { nome },
+          }),
+        ),
+      desativar: (id: string) =>
+        resultado(
+          api.logada.POST('/api/v1/financeiro/categorias/{categoria_id}/desativar/', daCategoria(id)),
+        ),
+      reativar: (id: string) =>
+        resultado(
+          api.logada.POST('/api/v1/financeiro/categorias/{categoria_id}/reativar/', daCategoria(id)),
+        ),
+    }
+  }, [api])
+}
+
+export function useComandosDeCategoria(tipo: TipoDeCategoria) {
+  const api = useApi()
+  return useMemo(() => {
+    const daCategoria = (id: string) => ({ params: { path: { categoria_id: id } } })
+    const eventos = tipo === 'eventos'
+    return {
+      criar: (nome: string) =>
+        resultado(
+          eventos
+            ? api.logada.POST('/api/v1/eventos/categorias/', { body: { nome } })
+            : api.logada.POST('/api/v1/comunicacao/categorias/', { body: { nome } }),
+        ),
+      editar: (id: string, nome: string) =>
+        resultado(
+          eventos
+            ? api.logada.POST('/api/v1/eventos/categorias/{categoria_id}/editar/', {
+                ...daCategoria(id),
+                body: { nome },
+              })
+            : api.logada.POST('/api/v1/comunicacao/categorias/{categoria_id}/editar/', {
+                ...daCategoria(id),
+                body: { nome },
+              }),
+        ),
+      desativar: (id: string) =>
+        resultado(
+          eventos
+            ? api.logada.POST('/api/v1/eventos/categorias/{categoria_id}/desativar/', daCategoria(id))
+            : api.logada.POST('/api/v1/comunicacao/categorias/{categoria_id}/desativar/', daCategoria(id)),
+        ),
+      reativar: (id: string) =>
+        resultado(
+          eventos
+            ? api.logada.POST('/api/v1/eventos/categorias/{categoria_id}/reativar/', daCategoria(id))
+            : api.logada.POST('/api/v1/comunicacao/categorias/{categoria_id}/reativar/', daCategoria(id)),
+        ),
+    }
+  }, [api, tipo])
+}
 
 // A lista de gestão e as escolhas de motivo das aprovações e do financeiro.
 export const CHAVES_AO_MUDAR_MOTIVO: readonly QueryKey[] = [

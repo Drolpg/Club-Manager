@@ -9,6 +9,9 @@ import {
   useAcoesGeraisDoAcesso,
 } from '@/administracao/acoesGerais'
 import { useGerenciaMotivos } from '@/aprovacoes/acoesGerais'
+import { useGerenciaCategoriasDeDocumento } from '@/documentos/acoesGerais'
+import { useGerenciaCategoriasDeEvento } from '@/eventos/acoesGerais'
+import { useGerenciaCategoriasFinanceiras } from '@/financeiro/acoesGerais'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { SecaoDeNotificacoes } from '@/notificacoes/SecaoDeNotificacoes'
 import {
@@ -35,6 +38,9 @@ export default function Mais() {
   const gerenciaSetores = acoesDePermissoes.includes(GERENCIAR_SETORES)
   const gerenciaPermissoes = acoesDePermissoes.includes(GERENCIAR_PERMISSOES)
   const gerenciaMotivos = useGerenciaMotivos()
+  const gerenciaCategoriasFinanceiras = useGerenciaCategoriasFinanceiras()
+  const gerenciaCategoriasDeEvento = useGerenciaCategoriasDeEvento()
+  const gerenciaCategoriasDeDocumento = useGerenciaCategoriasDeDocumento()
   const administra = [
     gerenciaUsuarios,
     gerenciaConvites,
@@ -42,6 +48,9 @@ export default function Mais() {
     gerenciaSetores,
     gerenciaPermissoes,
     gerenciaMotivos,
+    gerenciaCategoriasFinanceiras,
+    gerenciaCategoriasDeEvento,
+    gerenciaCategoriasDeDocumento,
   ].some(Boolean)
 
   function confirmarSaida() {
@@ -128,6 +137,30 @@ export default function Mais() {
                 variante="secundario"
                 aoTocar={() => router.push('/motivos')}
                 testID="mais-motivos"
+              />
+            )}
+            {gerenciaCategoriasFinanceiras && (
+              <Botao
+                rotulo={TEXTOS.catalogos.financeiras.titulo}
+                variante="secundario"
+                aoTocar={() => router.push('/categorias-financeiras')}
+                testID="mais-categorias-financeiras"
+              />
+            )}
+            {gerenciaCategoriasDeEvento && (
+              <Botao
+                rotulo={TEXTOS.catalogos.simples.tipos.eventos.titulo}
+                variante="secundario"
+                aoTocar={() => router.push('/categorias-de-evento')}
+                testID="mais-categorias-de-evento"
+              />
+            )}
+            {gerenciaCategoriasDeDocumento && (
+              <Botao
+                rotulo={TEXTOS.catalogos.simples.tipos.documentos.titulo}
+                variante="secundario"
+                aoTocar={() => router.push('/categorias-de-documento')}
+                testID="mais-categorias-de-documento"
               />
             )}
           </Secao>

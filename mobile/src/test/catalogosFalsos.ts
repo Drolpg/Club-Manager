@@ -24,6 +24,18 @@ export const CRIAR_MOTIVO = 'POST /api/v1/aprovacoes/motivos/'
 export const rotaDoMotivo = (id: string, acao: 'editar' | 'desativar' | 'reativar') =>
   `POST /api/v1/aprovacoes/motivos/${id}/${acao}/`
 
+export type CategoriaFinanceiraFalsa = components['schemas']['FinanceiroCategoria']
+export type CategoriaSimplesFalsa = components['schemas']['EventosCategoria']
+export type ModuloDeCategoria = 'financeiro' | 'eventos' | 'comunicacao'
+
+export const rotaDasCategorias = (modulo: ModuloDeCategoria) => `GET /api/v1/${modulo}/categorias/`
+export const rotaDeCriarCategoria = (modulo: ModuloDeCategoria) => `POST /api/v1/${modulo}/categorias/`
+export const rotaDaCategoria = (
+  modulo: ModuloDeCategoria,
+  id: string,
+  acao: 'renomear' | 'editar' | 'desativar' | 'reativar',
+) => `POST /api/v1/${modulo}/categorias/${id}/${acao}/`
+
 export const TIPOS: TipoDeDecisaoFalso[] = [
   { codigo: 'tipo_alfa', nome: 'Recusa de teste' },
   { codigo: 'tipo_beta', nome: 'Estorno de teste' },
@@ -45,6 +57,37 @@ export function motivo(numero: number, parcial: Partial<MotivoFalso> = {}): Moti
   }
 }
 
+export function categoriaFinanceira(
+  numero: number,
+  parcial: Partial<CategoriaFinanceiraFalsa> = {},
+): CategoriaFinanceiraFalsa {
+  const ativa = parcial.ativa ?? true
+  return {
+    id: idDoCatalogo(numero),
+    nome: `Categoria ${numero}`,
+    natureza: 'ENTRADA',
+    ativa,
+    criada_em: '2026-03-05T14:07:00-03:00',
+    acoes: ['renomear', ativa ? 'desativar' : 'reativar'],
+    ...parcial,
+  }
+}
+
+/** Categoria de evento ou de documento, que têm a mesma forma. */
+export function categoria(
+  numero: number,
+  parcial: Partial<CategoriaSimplesFalsa> = {},
+): CategoriaSimplesFalsa {
+  const ativa = parcial.ativa ?? true
+  return {
+    id: idDoCatalogo(numero),
+    nome: `Categoria ${numero}`,
+    ativa,
+    acoes: ['editar', ativa ? 'desativar' : 'reativar'],
+    ...parcial,
+  }
+}
+
 export function listaDe<T>(...itens: T[]): Responder {
   return () => json(200, itens)
 }
@@ -58,6 +101,9 @@ export function apiDosCatalogos(extras: Record<string, Responder> = {}) {
     [ACOES_DE_COMUNICACAO]: comAcoes('gerenciar_categorias'),
     [TIPOS_DE_DECISAO]: listaDe(...TIPOS),
     [MOTIVOS]: listaDe(),
+    [rotaDasCategorias('financeiro')]: listaDe(),
+    [rotaDasCategorias('eventos')]: listaDe(),
+    [rotaDasCategorias('comunicacao')]: listaDe(),
     ...extras,
   })
 }

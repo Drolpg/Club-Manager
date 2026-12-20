@@ -1091,6 +1091,52 @@ export const TEXTOS = {
       confirmarDesativar:
         'Este motivo deixa de aparecer nas novas decisões. Decisões já registradas mantêm o texto original.',
     },
+    financeiras: {
+      titulo: 'Categorias financeiras',
+      nova: 'Nova categoria',
+      nome: 'Nome',
+      natureza: 'Natureza',
+      naturezas: { ENTRADA: 'Entrada', SAIDA: 'Saída' },
+      criar: 'Criar categoria',
+      novoNome: 'Novo nome da categoria',
+      renomear: 'Renomear',
+      salvar: 'Salvar nome',
+      desativar: 'Desativar',
+      reativar: 'Reativar',
+      inativa: 'Inativa',
+      nenhuma: 'Nenhuma categoria financeira.',
+      repetida: 'Já existe uma categoria com este nome e natureza.',
+      confirmarDesativar: (nome: string) =>
+        `A categoria "${nome}" sai das opções para novos lançamentos. Os registros antigos mantêm a ` +
+        'categoria.',
+    },
+    simples: {
+      tipos: {
+        eventos: {
+          titulo: 'Categorias de evento',
+          nova: 'Nova categoria de evento',
+          nenhuma: 'Nenhuma categoria de evento.',
+          confirmarDesativar: (nome: string) =>
+            `A categoria "${nome}" sai das opções para novos eventos. Eventos antigos mantêm a categoria.`,
+        },
+        documentos: {
+          titulo: 'Categorias de documento',
+          nova: 'Nova categoria de documento',
+          nenhuma: 'Nenhuma categoria de documento.',
+          confirmarDesativar: (nome: string) =>
+            `A categoria "${nome}" sai das opções para novos documentos. Documentos antigos mantêm a ` +
+            'categoria.',
+        },
+      },
+      novaCategoria: 'Nova categoria',
+      criar: 'Criar categoria',
+      novoNome: 'Novo nome',
+      renomear: 'Renomear',
+      salvar: 'Salvar',
+      desativar: 'Desativar',
+      reativar: 'Reativar',
+      inativa: 'Inativa',
+    },
   },
   permissoes: {
     itens: {
