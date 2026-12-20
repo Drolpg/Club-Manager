@@ -91,7 +91,7 @@ function Formulario({ detalhe, cargos, setores, erro, bloqueado, aoSalvar }: Pro
   // Um cargo desativado não vem nas referências: aparece mesmo assim, para o admin ver e trocar.
   const opcoesDeCargo =
     atual && !atual.ativo
-      ? [{ id: atual.id, nome: textos.cargoInativo(atual.nome) }, ...cargos]
+      ? [{ id: atual.id, nome: textos.itemInativo(atual.nome) }, ...cargos]
       : cargos
 
   function tirarCargo() {
@@ -103,8 +103,15 @@ function Formulario({ detalhe, cargos, setores, erro, bloqueado, aoSalvar }: Pro
     definirSetorIds((ids) => (ids.includes(id) ? ids.filter((outro) => outro !== id) : [...ids, id]))
   }
 
-  // Só vai o que está marcado na tela: um setor que saiu das opções não é reenviado.
-  const marcados = setores.map((setor) => setor.id).filter((id) => setorIds.includes(id))
+  // Um setor do usuário que saiu das opções continua na tela: só o admin o desmarca.
+  const foraDasOpcoes = detalhe.setores
+    .filter((setor) => !setores.some((opcao) => opcao.id === setor.id))
+    .map((setor) => ({
+      id: setor.id,
+      nome: setor.ativo ? setor.nome : textos.itemInativo(setor.nome),
+    }))
+  const opcoesDeSetor = [...foraDasOpcoes, ...setores]
+  const marcados = opcoesDeSetor.map((setor) => setor.id).filter((id) => setorIds.includes(id))
 
   return (
     <>
@@ -123,8 +130,8 @@ function Formulario({ detalhe, cargos, setores, erro, bloqueado, aoSalvar }: Pro
       <Texto variante="forte" accessibilityRole="header">
         {textos.itens.setores.titulo}
       </Texto>
-      {setores.length === 0 && <Texto variante="suave">{textos.itens.setores.nenhum}</Texto>}
-      {setores.map((setor) => (
+      {opcoesDeSetor.length === 0 && <Texto variante="suave">{textos.itens.setores.nenhum}</Texto>}
+      {opcoesDeSetor.map((setor) => (
         <ItemDeEscolha
           key={setor.id}
           papel="checkbox"

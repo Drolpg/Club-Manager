@@ -1080,7 +1080,7 @@ export const TEXTOS = {
     classificacao: 'Classificação',
     cargo: 'Cargo',
     semCargo: 'Sem cargo',
-    cargoInativo: (nome: string) => `${nome} (inativo)`,
+    itemInativo: (nome: string) => `${nome} (inativo)`,
     salvarClassificacao: 'Salvar classificação',
     soAtivoEClassificado: 'Só usuário ativo pode ser classificado.',
     confirmarClassificar: (nome: string) =>

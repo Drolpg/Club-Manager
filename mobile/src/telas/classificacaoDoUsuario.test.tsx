@@ -188,15 +188,46 @@ describe('"Classificação" na tela do usuário (RF-169)', () => {
     expect(radio('Sem cargo')).toBeChecked()
   })
 
-  it('um setor que já não está entre as opções não é enviado', async () => {
+  const ANTIGO = cargoOuSetor(8, 'Antigo', false)
+  const comSetorInativo = () => detalhe({ cargo: TESOUREIRO, setores: [BASE, ANTIGO] })
+
+  it('um setor inativo do usuário aparece marcado, segue no envio e a recusa aparece', async () => {
     const alerta = espiarAlerta()
-    const inativo = cargoOuSetor(8, 'Antigo', false)
-    const atual = detalhe({ cargo: TESOUREIRO, setores: [BASE, inativo] })
+    const api = await abrir(comSetorInativo(), {
+      [rotaDaClassificacao(ID)]: erroDaApi(409, 'SETOR_INATIVO', 'da API'),
+    })
+    await screen.findByRole('radio', { name: 'Tesoureiro' })
+    expect(setor('Antigo (inativo)')).toBeChecked()
+
+    await salvarEConfirmar(alerta)
+    expect(corpoEnviado(api)).toEqual({ cargo_id: TESOUREIRO.id, setor_ids: [ANTIGO.id, BASE.id] })
+    expect(
+      await screen.findByText('Há um setor inativo na lista. Reative-o ou escolha outro.'),
+    ).toBeOnTheScreen()
+    expect(setor('Antigo (inativo)')).toBeChecked()
+  })
+
+  it('o setor inativo desmarcado sai do envio e continua na lista', async () => {
+    const alerta = espiarAlerta()
+    const atual = comSetorInativo()
     const api = await abrir(atual, { [rotaDaClassificacao(ID)]: () => json(200, atual) })
     await screen.findByRole('radio', { name: 'Tesoureiro' })
-    expect(screen.queryByRole('checkbox', { name: 'Antigo' })).toBeNull()
+    await fireEvent.press(setor('Antigo (inativo)'))
+    expect(setor('Antigo (inativo)')).not.toBeChecked()
     await salvarEConfirmar(alerta)
     expect(corpoEnviado(api)).toEqual({ cargo_id: TESOUREIRO.id, setor_ids: [BASE.id] })
+  })
+
+  it('um setor do usuário fora das opções não some sem o admin desmarcar', async () => {
+    const alerta = espiarAlerta()
+    // Desativado entre a consulta do detalhe e a das opções: o detalhe ainda o traz como ativo.
+    const recente = cargoOuSetor(7, 'Recente')
+    const atual = detalhe({ cargo: TESOUREIRO, setores: [recente] })
+    const api = await abrir(atual, { [rotaDaClassificacao(ID)]: () => json(200, atual) })
+    await screen.findByRole('radio', { name: 'Tesoureiro' })
+    expect(setor('Recente')).toBeChecked()
+    await salvarEConfirmar(alerta)
+    expect(corpoEnviado(api)).toEqual({ cargo_id: TESOUREIRO.id, setor_ids: [recente.id] })
   })
 
   it('sem a ação "classificar", só o texto, sem formulário nem referências', async () => {
