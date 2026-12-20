@@ -3,21 +3,31 @@ import { Pressable, StyleSheet, View } from 'react-native'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { TEXTOS } from '@/textos'
-import { ItemDeEscolha, Texto } from '@/ui'
-import { ALVO_MINIMO } from '@/ui/Botao'
+
+import { ALVO_MINIMO } from './Botao'
+import { ItemDeEscolha } from './ItemDeEscolha'
+import { Texto } from './Texto'
 
 interface Props {
   rotulo: string
   opcoes: { valor: string; nome: string }[]
   valor: string
   aoEscolher: (valor: string) => void
+  /** O que aparece enquanto nada foi escolhido. */
+  semEscolha?: string
 }
 
 /** Escolha única recolhida: mostra o que está selecionado e só abre a lista quando tocada. */
-export function SeletorDeOpcao({ rotulo, opcoes, valor, aoEscolher }: Props) {
+export function SeletorDeOpcao({
+  rotulo,
+  opcoes,
+  valor,
+  aoEscolher,
+  semEscolha = TEXTOS.permissoes.escolha,
+}: Props) {
   const { tema } = useMarca()
   const [aberto, definirAberto] = useState(false)
-  const escolhida = opcoes.find((opcao) => opcao.valor === valor)?.nome ?? TEXTOS.permissoes.escolha
+  const escolhida = opcoes.find((opcao) => opcao.valor === valor)?.nome ?? semEscolha
 
   return (
     <View style={estilos.seletor}>

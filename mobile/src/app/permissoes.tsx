@@ -17,9 +17,8 @@ import {
   type TipoDeAlvo,
 } from '@/permissoes/concessoes'
 import { useReferenciasDePermissoes } from '@/permissoes/referencias'
-import { SeletorDeOpcao } from '@/permissoes/SeletorDeOpcao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Linha, Secao, Tela, Texto } from '@/ui'
+import { Botao, Linha, Secao, SeletorDeOpcao, Tela, Texto } from '@/ui'
 
 const TIPOS: readonly TipoDeAlvo[] = ['CARGO', 'SETOR', 'USUARIO']
 const DO_DETALHE = ['permissoes', 'usuario'] as const

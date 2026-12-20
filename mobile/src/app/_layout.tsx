@@ -69,6 +69,8 @@ function Navegacao() {
         <Stack.Screen name="cargos" />
         <Stack.Screen name="setores" />
         <Stack.Screen name="permissoes" />
+        {/* Os catálogos do clube sobre as abas, abertos de "Mais" (RF-169). */}
+        <Stack.Screen name="motivos" />
         {/* O detalhe de uma solicitação fica sobre as abas: aberto da lista, da caixa ou do push. */}
         <Stack.Screen name="solicitacao/[id]" />
         {/* Detalhe e formulários de cobrança ficam sobre as abas, no mesmo padrão de solicitação. */}

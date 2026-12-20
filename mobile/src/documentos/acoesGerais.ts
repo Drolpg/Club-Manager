@@ -12,16 +12,23 @@ const ENVIAR_DOCUMENTO = 'enviar_documento'
 const REGISTRAR_ATA = 'registrar_ata'
 
 // Consultada ao entrar na área logada, na volta ao primeiro plano e na volta da rede.
-export function useAcoesGeraisComunicacao() {
+export function useAcoesGeraisComunicacao({ refetchOnMount = true } = {}) {
   const api = useApi()
   return useQuery({
     queryKey: CHAVE_DAS_ACOES_DA_COMUNICACAO,
     queryFn: () => resultado(api.logada.GET('/api/v1/comunicacao/acoes/')),
     retry: false,
     staleTime: 0,
+    refetchOnMount,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
   })
+}
+
+/** Para "Mais": lê o que já foi consultado, sem perguntar de novo só por ela aparecer. */
+export function useGerenciaCategoriasDeDocumento(): boolean {
+  const consulta = useAcoesGeraisComunicacao({ refetchOnMount: false })
+  return consulta.data?.acoes.includes('gerenciar_categorias') ?? false
 }
 
 /** Se a API diz que o usuário vê os documentos. Sem resposta, não vê. */

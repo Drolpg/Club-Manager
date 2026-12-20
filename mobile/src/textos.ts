@@ -1074,6 +1074,24 @@ export const TEXTOS = {
       'guardar uma cópia, que o Club Manager não apaga.',
   },
   // Administração no app (RF-169). Rótulos de situação e de histórico como no site.
+  catalogos: {
+    motivos: {
+      titulo: 'Motivos de decisão',
+      tipo: 'Tipo de decisão',
+      escolhaOTipo: 'Escolha o tipo',
+      novo: 'Novo motivo',
+      criar: 'Criar',
+      textoDoMotivo: 'Texto do motivo',
+      editar: 'Editar',
+      salvar: 'Salvar',
+      desativar: 'Desativar',
+      reativar: 'Reativar',
+      inativo: 'Inativo',
+      nenhum: 'Nenhum motivo cadastrado.',
+      confirmarDesativar:
+        'Este motivo deixa de aparecer nas novas decisões. Decisões já registradas mantêm o texto original.',
+    },
+  },
   permissoes: {
     itens: {
       cargos: { titulo: 'Cargos', novo: 'Novo cargo', nenhum: 'Nenhum cargo.', item: 'cargo' },
