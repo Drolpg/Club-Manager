@@ -346,7 +346,10 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   - [x] Catálogos do clube no app: "Motivos de decisão", "Categorias financeiras", "Categorias de evento",
     "Categorias de documento" e "Chaves Pix" em "Administração"
   - [x] Revisão de segurança dos catálogos
-  - [ ] Marca no app
+  - [x] Marca no app: "Marca" em "Administração" (admin, `marca.gerenciar` e acesso total), nome, cores
+    `#RRGGBB` com amostra e tema padrão, avisos de contraste, escudo, símbolo e ícones em PNG/WebP pelo
+    seletor de arquivos, restauração ao padrão neutro com confirmação e histórico; `GET marca/acoes/` na API
+  - [x] Revisão de segurança da marca no app
   - [ ] Auditoria de coerência
 
 ### A10 — Qualidade e segurança do app

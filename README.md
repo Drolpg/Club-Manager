@@ -73,8 +73,10 @@ link colado e manda o token só à API.
 O admin tem em "Mais" a seção "Administração", com os usuários, os convites, os cargos, os setores e as
 permissões; na tela de um usuário, classifica, vê as permissões com a origem e concede ou revoga o acesso
 total. Também mantém os motivos de decisão, as categorias financeiras, de evento e de documento e as
-chaves Pix do clube. Quem só pode gerar convites vê apenas "Convites". "Meus aparelhos" lista e encerra as sessões do aplicativo, no app e no
-site.
+chaves Pix do clube. Quem tem permissão de marca (inclusive admin e acesso total) vê "Marca" para editar
+nome, cores, tema padrão, escudo, símbolo secundário e ícones em PNG ou WebP, restaurar o padrão neutro e
+ler o histórico (`GET marca/acoes/`). Quem só pode gerar convites vê apenas "Convites". "Meus aparelhos"
+lista e encerra as sessões do aplicativo, no app e no site.
 
 Quem vê a gestão tem a aba "Aprovações", que a API informa (`GET aprovacoes/acoes/`): a fila, a lista, o
 detalhe e as decisões. A cotação de um gasto abre no visualizador de PDF ou de imagem do aparelho; no
