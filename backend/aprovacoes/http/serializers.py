@@ -5,12 +5,23 @@ from typing import Any
 from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
+from aprovacoes.domain.decisores import acoes_do_motivo
+
 
 class MotivoSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     tipo_de_decisao = serializers.CharField()
     texto = serializers.CharField()
     ativo = serializers.BooleanField()
+    acoes = serializers.SerializerMethodField()
+
+    def get_acoes(self, obj: Any) -> list[str]:
+        return list(
+            acoes_do_motivo(
+                ativo=bool(obj.ativo),
+                ator_admin=bool(self.context.get("ator_admin", False)),
+            )
+        )
 
 
 class ConsultaDeMotivosSerializer(serializers.Serializer[Any]):

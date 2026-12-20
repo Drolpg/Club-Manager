@@ -5,7 +5,11 @@ from typing import Any
 from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
-from financeiro.domain.autorizacao import FinalidadePessoa
+from financeiro.domain.autorizacao import (
+    FinalidadePessoa,
+    acoes_categoria_disponiveis,
+    acoes_chave_pix_disponiveis,
+)
 from financeiro.domain.competencia import Periodicidade
 from financeiro.domain.pix import TipoChavePix
 from financeiro.domain.realizado import EstadoDoLancamento, TipoDeLancamento
@@ -64,6 +68,13 @@ class CategoriaSerializer(serializers.Serializer[Any]):
     natureza = serializers.CharField()
     ativa = serializers.BooleanField()
     criada_em = serializers.DateTimeField()
+    acoes = serializers.SerializerMethodField()
+
+    def get_acoes(self, obj: Any) -> list[str]:
+        return acoes_categoria_disponiveis(
+            ativa=bool(obj.ativa),
+            ator_admin=bool(self.context.get("ator_admin", False)),
+        )
 
 
 class ConsultaCategoriasSerializer(serializers.Serializer[Any]):
@@ -93,6 +104,14 @@ class ChavePixSerializer(serializers.Serializer[Any]):
     padrao = serializers.BooleanField()
     ativa = serializers.BooleanField()
     criada_em = serializers.DateTimeField()
+    acoes = serializers.SerializerMethodField()
+
+    def get_acoes(self, obj: Any) -> list[str]:
+        return acoes_chave_pix_disponiveis(
+            ativa=bool(obj.ativa),
+            padrao=bool(obj.padrao),
+            ator_admin=bool(self.context.get("ator_admin", False)),
+        )
 
 
 class ConsultaChavesPixSerializer(serializers.Serializer[Any]):

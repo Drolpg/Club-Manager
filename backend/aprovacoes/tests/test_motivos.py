@@ -77,7 +77,7 @@ def test_ca29_o_sistema_nasce_com_motivos_sugeridos(client_com_cargo: APIClient)
 def test_a_lista_traz_id_tipo_texto_e_situacao(client_com_cargo: APIClient) -> None:
     (motivo,) = [m for m in client_com_cargo.get(MOTIVOS).json() if m["texto"] == "Pedido duplicado"]
 
-    assert set(motivo) == {"id", "tipo_de_decisao", "texto", "ativo"}
+    assert set(motivo) == {"id", "tipo_de_decisao", "texto", "ativo", "acoes"}
     assert motivo["tipo_de_decisao"] == RECUSAR
     assert motivo["ativo"] is True
 

@@ -10,6 +10,8 @@ from typing import Any
 from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
+from comunicacao.domain.autorizacao import acoes_da_categoria
+
 _TEXTO_LONGO = 50_000  # só barra abuso; o limite de cada campo é do domínio
 
 # --- entrada ---
@@ -117,6 +119,15 @@ class CategoriaSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     nome = serializers.CharField()
     ativa = serializers.BooleanField()
+    acoes = serializers.SerializerMethodField()
+
+    def get_acoes(self, obj: Any) -> list[str]:
+        return list(
+            acoes_da_categoria(
+                ativa=bool(obj.ativa),
+                ator_admin=bool(self.context.get("ator_admin", False)),
+            )
+        )
 
 
 class CategoriaDaReferenciaSerializer(serializers.Serializer[Any]):

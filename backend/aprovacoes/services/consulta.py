@@ -18,7 +18,7 @@ from aprovacoes.domain.decisores import acoes_disponiveis
 from aprovacoes.domain.decisores import acoes_gerais as calcular_acoes_gerais
 from aprovacoes.domain.transicoes import Situacao
 from aprovacoes.models import Decisao, Solicitacao, TipoDaDecisao, Versao
-from aprovacoes.services.autorizacao import exigir_leitura_de_gestao, fatos_de
+from aprovacoes.services.autorizacao import e_admin, exigir_leitura_de_gestao, fatos_de
 from kernel.errors import BusinessError
 from permissoes import public as permissoes
 
@@ -159,11 +159,11 @@ def _item(solicitacao: Any, nomes: _Nomes) -> ItemDaLista:
 
 
 def acoes_gerais(ator_id: uuid.UUID) -> list[str]:
-    """O que o ator pode ver ou iniciar em aprovações (ADR-026), pela mesma leitura de gestão das rotas.
+    """O que o ator pode ver ou iniciar em aprovações (RF-169, ADR-026), pelas mesmas conferências das rotas.
 
     Não exige a leitura de gestão: quem não a tem recebe a lista vazia.
     """
-    return list(calcular_acoes_gerais(permissoes.le_gestao(ator_id)))
+    return list(calcular_acoes_gerais(permissoes.le_gestao(ator_id), ator_admin=e_admin(ator_id)))
 
 
 def listar_tipos(ator_id: uuid.UUID) -> list[TipoInfo]:

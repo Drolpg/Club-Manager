@@ -4,22 +4,16 @@ import uuid
 
 from django.db import IntegrityError, transaction
 
-from acesso import public as acesso
 from auditoria import public as auditoria
 from comunicacao.erros import erro, invalido
 from comunicacao.models import LIMITE_DO_NOME_DA_CATEGORIA, CategoriaDeDocumento
-from comunicacao.services.autorizacao import exigir_leitura_de_gestao
+from comunicacao.services.autorizacao import e_admin, exigir_leitura_de_gestao
 
 ITEM = "categoria_de_documento"
 
 
-def _e_admin(usuario_id: uuid.UUID) -> bool:
-    usuario = acesso.usuario_por_id(usuario_id)
-    return usuario is not None and usuario.ativo and usuario.admin
-
-
 def _exigir_admin(ator_id: uuid.UUID) -> None:
-    if not _e_admin(ator_id):
+    if not e_admin(ator_id):
         raise erro("PERMISSION_DENIED", "Só o admin mantém as categorias de documento.")
 
 
@@ -57,7 +51,7 @@ def listar(ator_id: uuid.UUID, *, todas: bool = False) -> list[CategoriaDeDocume
     """As ativas; o admin vê também as inativas com `todas`."""
     exigir_leitura_de_gestao(ator_id)
     consulta = CategoriaDeDocumento.objects.all()
-    if not (todas and _e_admin(ator_id)):
+    if not (todas and e_admin(ator_id)):
         consulta = consulta.filter(ativa=True)
     return list(consulta)
 

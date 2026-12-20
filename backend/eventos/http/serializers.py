@@ -6,6 +6,7 @@ from typing import Any
 from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
+from eventos.domain.autorizacao import acoes_da_categoria
 from eventos.domain.situacao import SituacaoDoEvento
 from eventos.models import RespostaDePresenca
 
@@ -209,3 +210,12 @@ class CategoriaSerializer(serializers.Serializer[Any]):
     id = serializers.UUIDField()
     nome = serializers.CharField()
     ativa = serializers.BooleanField()
+    acoes = serializers.SerializerMethodField()
+
+    def get_acoes(self, obj: Any) -> list[str]:
+        return list(
+            acoes_da_categoria(
+                ativa=bool(obj.ativa),
+                ator_admin=bool(self.context.get("ator_admin", False)),
+            )
+        )

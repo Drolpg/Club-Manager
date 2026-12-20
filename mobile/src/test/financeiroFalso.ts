@@ -39,6 +39,7 @@ export const CATEGORIA_MENSALIDADE: FinanceiroCategoria = {
   natureza: 'ENTRADA',
   ativa: true,
   criada_em: '2026-11-01T10:00:00Z',
+  acoes: [],
 }
 
 export const CATEGORIA_UNIFORME: FinanceiroCategoria = {
@@ -47,6 +48,7 @@ export const CATEGORIA_UNIFORME: FinanceiroCategoria = {
   natureza: 'ENTRADA',
   ativa: true,
   criada_em: '2026-11-02T10:00:00Z',
+  acoes: [],
 }
 
 export const CHAVE_PIX_PADRAO: ChavePix = {
@@ -58,6 +60,7 @@ export const CHAVE_PIX_PADRAO: ChavePix = {
   padrao: true,
   ativa: true,
   criada_em: '2026-11-01T10:00:00Z',
+  acoes: [],
 }
 
 export const SVG_QR_MINIMO =

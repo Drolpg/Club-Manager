@@ -19,6 +19,7 @@ PERMISSION_DENIED = "PERMISSION_DENIED"
 # As ações gerais da área de eventos (ADR-026): códigos sem ponto, que não revelam o catálogo de permissões.
 ACAO_VER_EVENTOS = "ver_eventos"
 ACAO_PROPOR_EVENTO = "propor_evento"
+ACAO_GERENCIAR_CATEGORIAS = "gerenciar_categorias"
 
 C = ComandoDoEvento
 
@@ -99,10 +100,19 @@ def acoes_disponiveis(fatos: FatosDoEvento) -> tuple[ComandoDoEvento, ...]:
 
 
 def acoes_gerais_eventos(fatos: FatosDoEvento) -> tuple[str, ...]:
-    """O que o ator vê ou inicia em eventos agora (ADR-026), pelas mesmas conferências das rotas."""
+    """O que o ator vê ou inicia em eventos agora (RF-169, ADR-026), pelas mesmas conferências das rotas."""
     acoes: list[str] = []
     if fatos.le_gestao:
         acoes.append(ACAO_VER_EVENTOS)
     if avaliar(C.PROPOR, fatos).pode:
         acoes.append(ACAO_PROPOR_EVENTO)
+    if fatos.e_admin:
+        acoes.append(ACAO_GERENCIAR_CATEGORIAS)
     return tuple(acoes)
+
+
+def acoes_da_categoria(*, ativa: bool, ator_admin: bool) -> tuple[str, ...]:
+    """Ações disponíveis sobre uma categoria de evento conforme estado e ator (RF-169, RN-005)."""
+    if not ator_admin:
+        return ()
+    return ("editar", "desativar") if ativa else ("editar", "reativar")

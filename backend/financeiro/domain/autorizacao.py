@@ -43,6 +43,8 @@ ACAO_CRIAR_SUSPENSAO = "criar_suspensao"
 ACAO_VER_SAIDAS = "ver_saidas"
 ACAO_VER_LANCAMENTOS = "ver_lancamentos"
 ACAO_PEDIR_GASTO = "pedir_gasto"
+ACAO_GERENCIAR_CATEGORIAS = "gerenciar_categorias"
+ACAO_GERENCIAR_CHAVES_PIX = "gerenciar_chaves_pix"
 
 
 class FinalidadePessoa(StrEnum):
@@ -82,6 +84,9 @@ def acoes_gerais_financeiro(
         acoes.append(ACAO_VER_LANCAMENTOS)
         # A mesma leitura de gestão da rota de gastos: o tipo de gasto não exige permissão de enviar.
         acoes.append(ACAO_PEDIR_GASTO)
+    if ator_admin:
+        acoes.append(ACAO_GERENCIAR_CATEGORIAS)
+        acoes.append(ACAO_GERENCIAR_CHAVES_PIX)
     return tuple(acoes)
 
 
@@ -99,6 +104,24 @@ def pode_escolher_pessoas(
     if finalidade == FinalidadePessoa.SUSPENSAO:
         return ator_admin or (ator_le_gestao and PERM_COBRANCAS_SUSPENDER in permissoes_ator)
     return tem_cobranca_propria_pagavel
+
+
+def acoes_categoria_disponiveis(*, ativa: bool, ator_admin: bool) -> list[str]:
+    """Ações disponíveis sobre uma categoria financeira conforme o estado e o ator (RF-169, RN-005)."""
+    if not ator_admin:
+        return []
+    return ["renomear", "desativar"] if ativa else ["renomear", "reativar"]
+
+
+def acoes_chave_pix_disponiveis(*, ativa: bool, padrao: bool, ator_admin: bool) -> list[str]:
+    """Ações disponíveis sobre uma chave Pix conforme estado, padrão e ator (RF-169, RN-005)."""
+    if not ator_admin:
+        return []
+    if not ativa:
+        return ["editar", "reativar"]
+    if padrao:
+        return ["editar", "desativar"]
+    return ["editar", "marcar_padrao", "desativar"]
 
 
 def acoes_recorrencia_disponiveis(

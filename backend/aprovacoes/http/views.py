@@ -34,7 +34,7 @@ from aprovacoes.http.serializers import (
     TipoDeDecisaoSerializer,
     TipoDeSolicitacaoSerializer,
 )
-from aprovacoes.services import consulta, decisoes, motivos, solicitacoes
+from aprovacoes.services import autorizacao, consulta, decisoes, motivos, solicitacoes
 
 
 def _ator_id(request: Request) -> uuid.UUID:
@@ -62,40 +62,56 @@ class MotivosView(APIView):
         responses=MotivoSerializer(many=True),
     )
     def get(self, request: Request) -> Response:
-        consulta = _validar(ConsultaDeMotivosSerializer, request.query_params)
+        ator_id = _ator_id(request)
+        filtros = _validar(ConsultaDeMotivosSerializer, request.query_params)
         lista = motivos.listar(
-            _ator_id(request),
-            tipo_de_decisao=consulta.get("tipo_de_decisao"),
-            incluir_inativos=consulta["todos"],
+            ator_id,
+            tipo_de_decisao=filtros.get("tipo_de_decisao"),
+            incluir_inativos=filtros["todos"],
         )
-        return Response(MotivoSerializer(lista, many=True).data)
+        contexto = {"ator_admin": autorizacao.e_admin(ator_id)}
+        return Response(MotivoSerializer(lista, many=True, context=contexto).data)
 
     @extend_schema(summary="Criar motivo", request=NovoMotivoSerializer, responses={201: MotivoSerializer})
     def post(self, request: Request) -> Response:
+        ator_id = _ator_id(request)
         dados = _validar(NovoMotivoSerializer, request.data)
         motivo = motivos.criar(
-            ator_id=_ator_id(request), tipo_de_decisao=dados["tipo_de_decisao"], texto=dados["texto"]
+            ator_id=ator_id, tipo_de_decisao=dados["tipo_de_decisao"], texto=dados["texto"]
         )
-        return Response(MotivoSerializer(motivo).data, status=201)
+        contexto = {"ator_admin": autorizacao.e_admin(ator_id)}
+        return Response(MotivoSerializer(motivo, context=contexto).data, status=201)
 
 
-class AcaoDeMotivoView(APIView):
-    """Editar, desativar e reativar um motivo; `acao` vem da rota."""
+class EditarMotivoView(APIView):
+    """Edita o texto de um motivo de decisão."""
+
+    permission_classes = (EhAdmin,)
+
+    @extend_schema(summary="Editar motivo", request=TextoDoMotivoSerializer, responses=MotivoSerializer)
+    def post(self, request: Request, motivo_id: uuid.UUID) -> Response:
+        ator_id = _ator_id(request)
+        texto = _validar(TextoDoMotivoSerializer, request.data)["texto"]
+        motivo = motivos.editar(ator_id=ator_id, motivo_id=motivo_id, texto=texto)
+        contexto = {"ator_admin": autorizacao.e_admin(ator_id)}
+        return Response(MotivoSerializer(motivo, context=contexto).data)
+
+
+class AlterarSituacaoDeMotivoView(APIView):
+    """Desativa ou reativa um motivo de decisão; `acao` vem da rota."""
 
     permission_classes = (EhAdmin,)
     acao: ClassVar[str] = ""
 
-    @extend_schema(request=TextoDoMotivoSerializer, responses=MotivoSerializer)
+    @extend_schema(request=None, responses=MotivoSerializer)
     def post(self, request: Request, motivo_id: uuid.UUID) -> Response:
         ator_id = _ator_id(request)
-        if self.acao == "editar":
-            texto = _validar(TextoDoMotivoSerializer, request.data)["texto"]
-            motivo = motivos.editar(ator_id=ator_id, motivo_id=motivo_id, texto=texto)
-        elif self.acao == "desativar":
+        if self.acao == "desativar":
             motivo = motivos.desativar(ator_id=ator_id, motivo_id=motivo_id)
         else:
             motivo = motivos.reativar(ator_id=ator_id, motivo_id=motivo_id)
-        return Response(MotivoSerializer(motivo).data)
+        contexto = {"ator_admin": autorizacao.e_admin(ator_id)}
+        return Response(MotivoSerializer(motivo, context=contexto).data)
 
 
 class TiposDeDecisaoView(APIView):

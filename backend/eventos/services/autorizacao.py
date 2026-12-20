@@ -19,6 +19,11 @@ from eventos.models import Evento
 from permissoes import public as permissoes
 
 
+def e_admin(usuario_id: uuid.UUID) -> bool:
+    usuario = acesso.usuario_por_id(usuario_id)
+    return usuario is not None and usuario.ativo and usuario.admin
+
+
 def tem_cargo_ativo(usuario_id: uuid.UUID) -> bool:
     classificacao = permissoes.classificacao_de(usuario_id)
     return classificacao is not None and classificacao.cargo.ativo
@@ -26,13 +31,12 @@ def tem_cargo_ativo(usuario_id: uuid.UUID) -> bool:
 
 def fatos(ator_id: uuid.UUID, evento: Evento | None = None) -> FatosDoEvento:
     """Uma leitura das permissões do ator; com o evento, também a situação e o orçamento dele."""
-    usuario = acesso.usuario_por_id(ator_id)
     do_ator = permissoes.permissoes_de(ator_id)
     return FatosDoEvento(
         ator_id=ator_id,
         le_gestao=permissoes.le_gestao(ator_id),
         tem_cargo_ativo=tem_cargo_ativo(ator_id),
-        e_admin=usuario is not None and usuario.ativo and usuario.admin,
+        e_admin=e_admin(ator_id),
         pode_propor=PERM_PROPOR in do_ator,
         pode_aprovar=PERM_APROVAR in do_ator,
         pode_cancelar=PERM_CANCELAR in do_ator,

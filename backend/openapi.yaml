@@ -2192,7 +2192,7 @@ paths:
   /api/v1/aprovacoes/motivos/{motivo_id}/desativar/:
     post:
       operationId: aprovacoes_motivos_desativar_create
-      description: Editar, desativar e reativar um motivo; `acao` vem da rota.
+      description: Desativa ou reativa um motivo de decisão; `acao` vem da rota.
       parameters:
       - in: path
         name: motivo_id
@@ -2202,12 +2202,6 @@ paths:
         required: true
       tags:
       - aprovacoes
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TextoDoMotivoRequest'
-        required: true
       security:
       - token: []
       - sessao: []
@@ -2218,12 +2212,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/Motivo'
           description: ''
-        '400':
-          description: Entrada inválida (`VALIDATION_ERROR`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
         '401':
           description: Sem credencial válida (`NOT_AUTHENTICATED`).
           content:
@@ -2264,7 +2252,8 @@ paths:
   /api/v1/aprovacoes/motivos/{motivo_id}/editar/:
     post:
       operationId: aprovacoes_motivos_editar_create
-      description: Editar, desativar e reativar um motivo; `acao` vem da rota.
+      description: Edita o texto de um motivo de decisão.
+      summary: Editar motivo
       parameters:
       - in: path
         name: motivo_id
@@ -2336,7 +2325,7 @@ paths:
   /api/v1/aprovacoes/motivos/{motivo_id}/reativar/:
     post:
       operationId: aprovacoes_motivos_reativar_create
-      description: Editar, desativar e reativar um motivo; `acao` vem da rota.
+      description: Desativa ou reativa um motivo de decisão; `acao` vem da rota.
       parameters:
       - in: path
         name: motivo_id
@@ -2346,12 +2335,6 @@ paths:
         required: true
       tags:
       - aprovacoes
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TextoDoMotivoRequest'
-        required: true
       security:
       - token: []
       - sessao: []
@@ -2362,12 +2345,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/Motivo'
           description: ''
-        '400':
-          description: Entrada inválida (`VALIDATION_ERROR`).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
         '401':
           description: Sem credencial válida (`NOT_AUTHENTICATED`).
           content:
@@ -14177,7 +14154,13 @@ components:
         criada_em:
           type: string
           format: date-time
+        acoes:
+          type: array
+          items:
+            type: string
+          readOnly: true
       required:
+      - acoes
       - ativa
       - chave
       - cidade
@@ -14581,7 +14564,13 @@ components:
           type: string
         ativa:
           type: boolean
+        acoes:
+          type: array
+          items:
+            type: string
+          readOnly: true
       required:
+      - acoes
       - ativa
       - id
       - nome
@@ -16053,7 +16042,13 @@ components:
           type: string
         ativa:
           type: boolean
+        acoes:
+          type: array
+          items:
+            type: string
+          readOnly: true
       required:
+      - acoes
       - ativa
       - id
       - nome
@@ -16242,7 +16237,13 @@ components:
         criada_em:
           type: string
           format: date-time
+        acoes:
+          type: array
+          items:
+            type: string
+          readOnly: true
       required:
+      - acoes
       - ativa
       - criada_em
       - id
@@ -16808,7 +16809,13 @@ components:
           type: string
         ativo:
           type: boolean
+        acoes:
+          type: array
+          items:
+            type: string
+          readOnly: true
       required:
+      - acoes
       - ativo
       - id
       - texto

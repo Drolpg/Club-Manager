@@ -6,6 +6,7 @@ As rotas conferem primeiro; os serviços conferem de novo, porque também são c
 import uuid
 from dataclasses import dataclass
 
+from acesso import public as acesso
 from comunicacao.domain.autorizacao import (
     PERM_ENVIAR_DOCUMENTOS,
     PERM_GERENCIAR,
@@ -25,6 +26,11 @@ from comunicacao.models import Comentario, Comunicado, Documento
 from permissoes import public as permissoes
 
 
+def e_admin(usuario_id: uuid.UUID) -> bool:
+    usuario = acesso.usuario_por_id(usuario_id)
+    return usuario is not None and usuario.ativo and usuario.admin
+
+
 @dataclass(frozen=True)
 class Quem:
     """Quem age, com as permissões lidas uma vez; monta os `Fatos` de cada item."""
@@ -35,6 +41,7 @@ class Quem:
     pode_gerenciar: bool
     pode_enviar_documentos: bool
     pode_registrar_atas: bool
+    e_admin: bool = False
 
     def fatos(
         self,
@@ -71,6 +78,7 @@ class Quem:
             pode_gerenciar=self.pode_gerenciar,
             pode_enviar_documentos=self.pode_enviar_documentos,
             pode_registrar_atas=self.pode_registrar_atas,
+            e_admin=self.e_admin,
             **campos,  # type: ignore[arg-type]
         )
 
@@ -85,6 +93,7 @@ def quem(ator_id: uuid.UUID) -> Quem:
         pode_gerenciar=PERM_GERENCIAR in do_ator,
         pode_enviar_documentos=PERM_ENVIAR_DOCUMENTOS in do_ator,
         pode_registrar_atas=PERM_REGISTRAR_ATAS in do_ator,
+        e_admin=e_admin(ator_id),
     )
 
 

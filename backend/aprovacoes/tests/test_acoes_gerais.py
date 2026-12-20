@@ -51,7 +51,7 @@ def test_a_funcao_pura_segue_a_leitura_de_gestao() -> None:
 
 
 def test_admin_ativo_ve_as_solicitacoes(client_admin: APIClient) -> None:
-    assert _acoes(client_admin) == {"acoes": VER}
+    assert _acoes(client_admin) == {"acoes": [*VER, "gerenciar_motivos"]}
 
 
 def test_usuario_com_cargo_ve_as_solicitacoes() -> None:

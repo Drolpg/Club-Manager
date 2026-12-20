@@ -4,20 +4,14 @@ import uuid
 
 from django.db import IntegrityError, transaction
 
-from acesso import public as acesso
 from auditoria import public as auditoria
 from eventos.erros import erro, invalido
 from eventos.models import LIMITE_DO_NOME_DA_CATEGORIA, CategoriaDeEvento
-from eventos.services.autorizacao import exigir_leitura_de_gestao
-
-
-def _e_admin(usuario_id: uuid.UUID) -> bool:
-    usuario = acesso.usuario_por_id(usuario_id)
-    return usuario is not None and usuario.ativo and usuario.admin
+from eventos.services.autorizacao import e_admin, exigir_leitura_de_gestao
 
 
 def _exigir_admin(ator_id: uuid.UUID) -> None:
-    if not _e_admin(ator_id):
+    if not e_admin(ator_id):
         raise erro("PERMISSION_DENIED", "Só o admin mantém as categorias de evento.")
 
 
@@ -59,7 +53,7 @@ def listar(ator_id: uuid.UUID, *, todas: bool = False) -> list[CategoriaDeEvento
     """As ativas; o admin vê também as inativas com `todas`."""
     exigir_leitura_de_gestao(ator_id)
     consulta = CategoriaDeEvento.objects.all()
-    if not (todas and _e_admin(ator_id)):
+    if not (todas and e_admin(ator_id)):
         consulta = consulta.filter(ativa=True)
     return list(consulta)
 
