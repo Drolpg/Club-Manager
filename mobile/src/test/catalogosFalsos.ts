@@ -1,4 +1,5 @@
-// Fábricas e rotas falsas dos catálogos do clube (motivos e categorias), sobre as da administração.
+// Fábricas e rotas falsas dos catálogos do clube (motivos, categorias e chaves Pix).
+// Ficam sobre as rotas da administração.
 import { act, screen } from '@testing-library/react-native'
 import { router } from 'expo-router'
 
@@ -88,6 +89,32 @@ export function categoria(
   }
 }
 
+export type ChavePixFalsa = components['schemas']['ChavePix']
+
+export const CHAVES_PIX = 'GET /api/v1/financeiro/chaves-pix/'
+export const CADASTRAR_CHAVE_PIX = 'POST /api/v1/financeiro/chaves-pix/'
+export const rotaDaChavePix = (id: string, acao: 'editar' | 'marcar-padrao' | 'desativar' | 'reativar') =>
+  `POST /api/v1/financeiro/chaves-pix/${id}/${acao}/`
+
+/** Só chaves inventadas (RN-003). */
+export function chavePix(numero: number, parcial: Partial<ChavePixFalsa> = {}): ChavePixFalsa {
+  const ativa = parcial.ativa ?? true
+  const padrao = parcial.padrao ?? false
+  const daSituacao = ativa ? [...(padrao ? [] : ['marcar_padrao']), 'desativar'] : ['reativar']
+  return {
+    id: idDoCatalogo(numero),
+    tipo: 'EMAIL',
+    chave: `pix${numero}@clube.example`,
+    nome_recebedor: 'Clube Exemplo',
+    cidade: 'Curitiba',
+    padrao,
+    ativa,
+    criada_em: '2026-03-05T14:07:00-03:00',
+    acoes: ['editar', ...daSituacao],
+    ...parcial,
+  }
+}
+
 export function listaDe<T>(...itens: T[]): Responder {
   return () => json(200, itens)
 }
@@ -101,6 +128,7 @@ export function apiDosCatalogos(extras: Record<string, Responder> = {}) {
     [ACOES_DE_COMUNICACAO]: comAcoes('gerenciar_categorias'),
     [TIPOS_DE_DECISAO]: listaDe(...TIPOS),
     [MOTIVOS]: listaDe(),
+    [CHAVES_PIX]: listaDe(),
     [rotaDasCategorias('financeiro')]: listaDe(),
     [rotaDasCategorias('eventos')]: listaDe(),
     [rotaDasCategorias('comunicacao')]: listaDe(),

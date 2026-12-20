@@ -1110,6 +1110,43 @@ export const TEXTOS = {
         `A categoria "${nome}" sai das opções para novos lançamentos. Os registros antigos mantêm a ` +
         'categoria.',
     },
+    pix: {
+      titulo: 'Chaves Pix',
+      nova: 'Nova chave Pix',
+      tipo: 'Tipo da chave',
+      tipos: {
+        EMAIL: 'E-mail',
+        TELEFONE: 'Telefone',
+        CNPJ: 'CNPJ',
+        CPF: 'CPF',
+        ALEATORIA: 'Chave aleatória',
+      } as Record<string, string>,
+      avisoDoCpf:
+        'Atenção (LGPD): o CPF cadastrado como chave Pix é um dado pessoal do titular exibido nas ' +
+        'cobranças para pagamento. Prefira CNPJ do clube, e-mail institucional ou chave aleatória.',
+      chave: 'Chave',
+      nomeDoRecebedor: 'Nome do recebedor',
+      cidade: 'Cidade',
+      definirPadrao: 'Definir como chave padrão',
+      cadastrar: 'Cadastrar chave Pix',
+      padrao: 'Padrão',
+      inativa: 'Inativa',
+      editar: 'Editar',
+      salvar: 'Salvar chave',
+      marcarPadrao: 'Marcar padrão',
+      desativar: 'Desativar',
+      reativar: 'Reativar',
+      nenhuma: 'Nenhuma chave Pix cadastrada.',
+      linha: (tipo: string, chave: string, nome: string, cidade: string) =>
+        `${tipo}: ${chave} — ${nome} (${cidade})`,
+      confirmarMarcarPadrao:
+        'Esta chave passa a ser usada por padrão nas novas cobranças, no lugar da chave padrão atual.',
+      confirmarDesativar:
+        'Esta chave deixa de aparecer nas novas cobranças. Cobranças já emitidas mantêm a chave gravada.',
+      confirmarDesativarPadrao:
+        'Esta chave deixa de ser a padrão e sai das novas cobranças. Cobranças já emitidas mantêm a ' +
+        'chave gravada.',
+    },
     simples: {
       tipos: {
         eventos: {

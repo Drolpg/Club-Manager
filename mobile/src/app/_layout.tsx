@@ -74,6 +74,7 @@ function Navegacao() {
         <Stack.Screen name="categorias-financeiras" />
         <Stack.Screen name="categorias-de-evento" />
         <Stack.Screen name="categorias-de-documento" />
+        <Stack.Screen name="chaves-pix" />
         {/* O detalhe de uma solicitação fica sobre as abas: aberto da lista, da caixa ou do push. */}
         <Stack.Screen name="solicitacao/[id]" />
         {/* Detalhe e formulários de cobrança ficam sobre as abas, no mesmo padrão de solicitação. */}

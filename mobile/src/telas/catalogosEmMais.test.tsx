@@ -34,6 +34,7 @@ const BOTOES = [
   'mais-categorias-financeiras',
   'mais-categorias-de-evento',
   'mais-categorias-de-documento',
+  'mais-chaves-pix',
 ]
 const botoes = () => BOTOES.filter((id) => screen.queryByTestId(id))
 
@@ -67,6 +68,7 @@ describe('catálogos do clube em "Mais" (RF-169)', () => {
     [ACOES_DO_FINANCEIRO, 'gerenciar_categorias', 'mais-categorias-financeiras'],
     [ACOES_DE_EVENTOS, 'gerenciar_categorias', 'mais-categorias-de-evento'],
     [ACOES_DE_COMUNICACAO, 'gerenciar_categorias', 'mais-categorias-de-documento'],
+    [ACOES_DO_FINANCEIRO, 'gerenciar_chaves_pix', 'mais-chaves-pix'],
   ])(
     'só %s com %s mostra %s',
     async (rota, codigo, botao) => {
@@ -90,6 +92,7 @@ describe('catálogos do clube em "Mais" (RF-169)', () => {
     ['mais-categorias-financeiras', 'Categorias financeiras', 'categorias-financeiras-voltar'],
     ['mais-categorias-de-evento', 'Categorias de evento', 'categorias-de-evento-voltar'],
     ['mais-categorias-de-documento', 'Categorias de documento', 'categorias-de-documento-voltar'],
+    ['mais-chaves-pix', 'Chaves Pix', 'chaves-pix-voltar'],
   ])(
     '"%s" abre a tela e "Voltar" leva a "Mais"',
     async (botao, titulo, voltar) => {

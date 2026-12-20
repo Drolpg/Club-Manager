@@ -51,6 +51,38 @@ export function useComandosDeCategoriaFinanceira() {
   }, [api])
 }
 
+export type DadosDaChavePix = components['schemas']['EditarChavePixRequest']
+export type TipoDeChavePix = DadosDaChavePix['tipo']
+
+// A lista de gestão e as escolhas de chave das cobranças e recorrências.
+export const CHAVES_AO_MUDAR_CHAVE_PIX: readonly QueryKey[] = [['financeiro', 'chaves-pix']]
+
+export function useComandosDeChavePix() {
+  const api = useApi()
+  return useMemo(() => {
+    const daChave = (id: string) => ({ params: { path: { chave_id: id } } })
+    return {
+      cadastrar: (dados: DadosDaChavePix, padrao: boolean) =>
+        resultado(api.logada.POST('/api/v1/financeiro/chaves-pix/', { body: { ...dados, padrao } })),
+      editar: (id: string, dados: DadosDaChavePix) =>
+        resultado(
+          api.logada.POST('/api/v1/financeiro/chaves-pix/{chave_id}/editar/', {
+            ...daChave(id),
+            body: dados,
+          }),
+        ),
+      marcarPadrao: (id: string) =>
+        resultado(
+          api.logada.POST('/api/v1/financeiro/chaves-pix/{chave_id}/marcar-padrao/', daChave(id)),
+        ),
+      desativar: (id: string) =>
+        resultado(api.logada.POST('/api/v1/financeiro/chaves-pix/{chave_id}/desativar/', daChave(id))),
+      reativar: (id: string) =>
+        resultado(api.logada.POST('/api/v1/financeiro/chaves-pix/{chave_id}/reativar/', daChave(id))),
+    }
+  }, [api])
+}
+
 export function useComandosDeCategoria(tipo: TipoDeCategoria) {
   const api = useApi()
   return useMemo(() => {

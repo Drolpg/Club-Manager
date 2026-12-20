@@ -11,7 +11,10 @@ import {
 import { useGerenciaMotivos } from '@/aprovacoes/acoesGerais'
 import { useGerenciaCategoriasDeDocumento } from '@/documentos/acoesGerais'
 import { useGerenciaCategoriasDeEvento } from '@/eventos/acoesGerais'
-import { useGerenciaCategoriasFinanceiras } from '@/financeiro/acoesGerais'
+import {
+  useGerenciaCategoriasFinanceiras,
+  useGerenciaChavesPix,
+} from '@/financeiro/acoesGerais'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { SecaoDeNotificacoes } from '@/notificacoes/SecaoDeNotificacoes'
 import {
@@ -41,6 +44,7 @@ export default function Mais() {
   const gerenciaCategoriasFinanceiras = useGerenciaCategoriasFinanceiras()
   const gerenciaCategoriasDeEvento = useGerenciaCategoriasDeEvento()
   const gerenciaCategoriasDeDocumento = useGerenciaCategoriasDeDocumento()
+  const gerenciaChavesPix = useGerenciaChavesPix()
   const administra = [
     gerenciaUsuarios,
     gerenciaConvites,
@@ -51,6 +55,7 @@ export default function Mais() {
     gerenciaCategoriasFinanceiras,
     gerenciaCategoriasDeEvento,
     gerenciaCategoriasDeDocumento,
+    gerenciaChavesPix,
   ].some(Boolean)
 
   function confirmarSaida() {
@@ -161,6 +166,14 @@ export default function Mais() {
                 variante="secundario"
                 aoTocar={() => router.push('/categorias-de-documento')}
                 testID="mais-categorias-de-documento"
+              />
+            )}
+            {gerenciaChavesPix && (
+              <Botao
+                rotulo={TEXTOS.catalogos.pix.titulo}
+                variante="secundario"
+                aoTocar={() => router.push('/chaves-pix')}
+                testID="mais-chaves-pix"
               />
             )}
           </Secao>

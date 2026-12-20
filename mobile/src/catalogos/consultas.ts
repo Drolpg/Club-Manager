@@ -37,6 +37,16 @@ export function useTodasAsCategoriasFinanceiras() {
   })
 }
 
+export function useTodasAsChavesPix() {
+  const api = useApi()
+  return useQuery({
+    queryKey: ['financeiro', 'chaves-pix', 'todas'],
+    queryFn: () =>
+      resultado(api.logada.GET('/api/v1/financeiro/chaves-pix/', { params: { query: { todas: true } } })),
+    ...DA_GESTAO,
+  })
+}
+
 /** As categorias de evento e de documento têm a mesma forma, em módulos diferentes. */
 export type TipoDeCategoria = 'eventos' | 'documentos'
 
