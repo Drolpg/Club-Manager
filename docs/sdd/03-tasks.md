@@ -42,7 +42,7 @@ do M12: o M12 vem depois do A10 e antes do A11.
 | A6 Saídas e lançamentos | Saídas, prestação de contas, lançamentos e formulário do gasto | RF-163, RF-165, RF-168, RF-170 | Concluído | 2026-12-11 | — |
 | A7 Eventos e comunicação | Eventos, calendário, feed, documentos e atas | RF-160, RF-166, RF-167, RF-170 | Concluído | 2026-12-18 | — |
 | A8 Dashboards, perfil e relatórios | Dashboards, perfil e relatórios | RF-160, RF-167, RF-168 | Concluído | 2026-12-19 | — |
-| A9 Painel do admin | Usuários, convites, permissões, motivos, categorias, chaves Pix e marca | RF-169 | Pendente | | — |
+| A9 Painel do admin | Usuários, convites, permissões, motivos, categorias, chaves Pix e marca | RF-101, RF-142, RF-151, RF-152, RF-160, RF-169, RF-170, RF-171 | Concluído | 2026-12-21 | — |
 | A10 Qualidade e segurança do app | Ponta a ponta no emulador, revisão de segurança e LGPD da fase | RNF-17, RNF-19 | Pendente | | — |
 | A11 Distribuição | Release Android por HTTPS, canal de menor custo, guia | RNF-20, RNF-22 | Pendente | | — |
 
@@ -333,7 +333,7 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
     API
   - [x] Revisão de segurança dos relatórios no app
   - [x] Auditoria de coerência
-- [ ] A9: painel do admin e marca
+- [x] A9: painel do admin e marca
   - [x] Meus aparelhos no app: as próprias sessões do aplicativo, com encerrar, junto das sessões de outro
     usuário
   - [x] Usuários e convites no app: "Administração" em "Mais", convites com o link, lista e ações do
@@ -350,7 +350,7 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
     `#RRGGBB` com amostra e tema padrão, avisos de contraste, escudo, símbolo e ícones em PNG/WebP pelo
     seletor de arquivos, restauração ao padrão neutro com confirmação e histórico; `GET marca/acoes/` na API
   - [x] Revisão de segurança da marca no app
-  - [ ] Auditoria de coerência
+  - [x] Auditoria de coerência
 
 ### A10 — Qualidade e segurança do app
 
@@ -366,7 +366,16 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   das atas e do feed (débito D-49)
 - [ ] Conferir no emulador ou no aparelho o que o aplicativo ainda não conferiu do painel, do perfil e dos
   relatórios, incluída a prova em aparelho real dos relatórios (PDF, CSV e ZIP) (débito D-51)
-- [ ] Barra de abas inferior sem truncar os rótulos com a fonte do sistema em 200%
+- [ ] Conferir no emulador ou no aparelho o que o aplicativo ainda não conferiu do painel do admin e da
+  marca, incluídos o aparelho físico, a folha de compartilhamento do convite e "Revogar acesso total" sem
+  rede (débito D-65)
+- [ ] Rever o risco aceito pelo dono em 2026-12-19 para as ações do admin e a gestão da marca pelo celular
+  (biometria ou reautenticação)
+- [ ] Atualizar os seis pacotes do SDK 58 com correção pendente, com build nativo e nova prova no emulador
+  (débito D-58)
+- [ ] Rever o desempenho da tela "Permissões", os pedidos repetidos de ações gerais no "Início" e a
+  rolagem até "Conceder" depois de escolher uma pessoa (débitos D-61, D-63 e D-64)
+- [ ] Barra de abas inferior sem truncar os rótulos com a fonte do sistema em 200% (débito D-39)
 - [ ] Rever o risco de o comprovante, o recibo ou a cotação copiados pelo visualizador do sistema (aceito em
   2026-12-09)
 - [ ] A API passar a mandar `Cache-Control: no-store` nas respostas JSON: um middleware em `kernel/` que põe o
