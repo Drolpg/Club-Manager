@@ -94,6 +94,7 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Respostas da API no cache HTTP em disco do Android | Achado na revisão do A5: o cliente HTTP do sistema gravava as respostas JSON da API (detalhes, caixa, filas, notificações, perfil) num cache em disco que continuava depois de sair. Todo pedido do app passa a levar `Cache-Control: no-store`, e o sistema não grava nem usa a resposta guardada; as entradas gravadas antes da correção ficam até o sistema limpar o cache | Implementada (A5) | `src/api/semCacheEmDisco.test.ts`; conferido no emulador. Proposta ao dono: a API também mandar `no-store` nas respostas JSON (defesa em profundidade) |
 | Anexo copiado pelo visualizador do sistema | O app entrega o arquivo ao visualizador por `content://`, com leitura concedida, a partir do cache privado; o visualizador pode oferecer guardar uma cópia (o do Drive oferece "Add to Drive"), e essa cópia foge do controle do app | Risco aceito pelo dono em 2026-12-09 | Rever no A10 (revisão de segurança e LGPD da fase) |
 | Relatório copiado pelo visualizador do sistema | O visualizador dá leitura a todos os aplicativos capazes de abrir o tipo, também CSV e ZIP, com dados financeiros e pessoais de várias pessoas; a cópia guardada foge do app e da expiração de 7 dias | Risco aceito pelo dono em 2026-12-19 | Rever no A10 |
+| Celular desbloqueado do admin ou de quem gerencia a marca | Ações administrativas (desativar, dar o papel de admin, classificar, conceder acesso total, desativar catálogos, trocar a chave Pix padrão e restaurar a marca) pedem confirmação em diálogo, com sessões revogáveis à distância e auditoria na transação | Risco aceito pelo dono em 2026-12-19 | Rever no A10 (biometria ou reautenticação) |
 
 ### M3: permissões e auditoria
 
@@ -3003,7 +3004,7 @@ adb shell run-as app.clubmanager ls -R cache
 | Data da execução | 2026-12-19 |
 | Responsável | o dono do projeto |
 | Ferramentas | SCA: `npm audit`, `npx expo install --check`; no backend, os scans do `uv run poe verify`. SAST: `oxlint --deny-warnings` (com `no-console`), `tsc --noEmit` estrito, Ruff, mypy estrito e `lint-imports`. Testes de segurança e acessibilidade e conferência `adb run-as` no emulador |
-| Especificação | ADR-019, ADR-025, ADR-026; RF-101, RF-142, RF-151, RF-152, RF-169, RF-171, RN-028, RNF-16, RNF-17, RNF-21; [01-spec](01-spec.md) |
+| Especificação | ADR-023, ADR-025, ADR-026; RF-101, RF-142, RF-151, RF-152, RF-169, RF-171, RN-028, RNF-16, RNF-17, RNF-21; [01-spec](01-spec.md) |
 | Achados aceitos sem correção | Um risco: ações de administração no celular só com a confirmação em diálogo (seção 5) |
 
 ### 1. Contexto e escopo
@@ -3140,7 +3141,8 @@ adb shell run-as app.clubmanager ls -R cache
 | Origens das permissões | Setor e acesso total aparecem juntos, e a revogação volta ao estado anterior | `src/telas/permissoesNoUsuario.test.tsx`; no emulador |
 | Nada no aparelho | O cache tem os mesmos arquivos depois do uso e depois de sair: diário HTTP vazio, imagens e uma fonte, sem conta de teste | `src/telas/segurancaDePermissoes.test.tsx`; no emulador |
 | Sem conexão nada é gravado | Criar, salvar, desativar, reativar, salvar a classificação, conceder, revogar e acesso total ficam bloqueados | `src/telas/permissoesSemConexao.test.tsx`; no emulador |
-| **Risco aceito: celular desbloqueado** | O admin concede acesso total e classifica contas só com a confirmação em diálogo | Aceito pelo dono em 2026-12-19, com revisão no A10 (biometria ou reautenticação) || Aparelho físico, leitor de tela, iOS e build de release | Não conferidos nesta feature (A10 e A11) | — |
+| **Risco aceito: celular desbloqueado** | O admin concede acesso total e classifica contas só com a confirmação em diálogo | Aceito pelo dono em 2026-12-19, com revisão no A10 (biometria ou reautenticação) |
+| Aparelho físico, leitor de tela, iOS e build de release | Não conferidos nesta feature (A10 e A11) | — |
 
 ### 6. Evidências
 

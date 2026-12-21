@@ -66,9 +66,9 @@ O login com o Google no app precisa, no Google Cloud, de um cliente OAuth do tip
 chave de debug é pública: esse cliente fica só num projeto de desenvolvimento.
 
 Para cadastrar-se, verificar o e-mail ou trocar a senha pelo app, copie o link do convite (gerado pelo admin
-no site ou no app) ou do e-mail (no Mailpit, `http://127.0.0.1:8025`) e cole em "Tenho um convite ou um link", na
-entrada; "Esqueci a senha" pede o e-mail de recuperação. Os links não abrem o app sozinhos: o app reconhece o
-link colado e manda o token só à API.
+no site ou no app) ou do e-mail (no Mailpit, `http://127.0.0.1:8025`) e cole em "Tenho um convite ou um
+link", na entrada; "Esqueci a senha" pede o e-mail de recuperação. Os links não abrem o app sozinhos: o app
+reconhece o link colado e manda o token só à API.
 
 O admin tem em "Mais" a seção "Administração", com os usuários, os convites, os cargos, os setores e as
 permissões; na tela de um usuário, classifica, vê as permissões com a origem e concede ou revoga o acesso
