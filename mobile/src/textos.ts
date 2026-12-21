@@ -1175,6 +1175,70 @@ export const TEXTOS = {
       inativa: 'Inativa',
     },
   },
+  marca: {
+    botao: 'Marca',
+    titulo: 'Personalização da marca',
+    identidade: 'Identidade e cores',
+    identidadeExplicacao: 'Configure o nome do clube, a paleta base e o tema padrão.',
+    nomeDoClube: 'Nome do clube',
+    corPrimaria: 'Cor primária',
+    corSecundaria: 'Cor secundária',
+    corAcento: 'Cor acento',
+    temaPadrao: 'Tema padrão',
+    salvar: 'Salvar identidade',
+    salva: 'Identidade salva com sucesso.',
+    avisosDeContraste: 'Ajustes automáticos de contraste WCAG AA (≥ 4,5:1):',
+    avisoDeContraste: (aviso: {
+      tema: string
+      papel: string
+      cor_original: string
+      cor_ajustada: string
+      contraste: number
+    }) =>
+      `Tema ${aviso.tema} (${aviso.papel}): ${aviso.cor_original} ajustado para ` +
+      `${aviso.cor_ajustada} (contraste ${aviso.contraste}:1).`,
+    ativos: 'Escudo, símbolo e ícones dos módulos',
+    ativosExplicacao:
+      'Aceita apenas PNG ou WebP validados no servidor; arquivos substituídos continuam preservados ' +
+      'na auditoria. Os ícones dos módulos valem no site.',
+    slots: {
+      escudo: 'Escudo',
+      simbolo_secundario: 'Símbolo secundário',
+      inicio: 'Ícone Início',
+      aprovacoes: 'Ícone Aprovações',
+      financeiro: 'Ícone Financeiro',
+      eventos: 'Ícone Eventos',
+      comunicacao: 'Ícone Comunicação',
+      relatorios: 'Ícone Relatórios',
+    },
+    limiteDoEscudo: 'PNG ou WebP até 2 MB (2048×2048 px)',
+    limiteDoIcone: 'PNG ou WebP até 512 KB (512×512 px)',
+    enviar: (slot: string) => `Enviar ${slot}`,
+    remover: (slot: string) => `Remover ${slot}`,
+    enviado: (slot: string) => `${slot} enviado. Toque em "Salvar identidade" para vincular.`,
+    enviadoNoSlot: (largura: number, altura: number) =>
+      `Enviado (${largura}×${altura} px) — salve a identidade para aplicar.`,
+    marcadoParaRemocao: (slot: string) => `${slot} marcado para remoção ao salvar.`,
+    remocaoNoSlot: 'Marcado para remoção ao salvar.',
+    falhaAoPreparar: 'Não foi possível preparar o arquivo escolhido.',
+    restaurar: 'Restaurar padrão neutro',
+    restaurarExplicacao:
+      'Volta nome, cores e tema padrão ao neutro e desvincula os ativos sem apagar registros.',
+    justificativa: 'Justificativa da restauração (opcional)',
+    botaoRestaurar: 'Restaurar padrão',
+    restaurada: 'Identidade restaurada para o padrão neutro.',
+    confirmarRestaurar:
+      'Nome, cores e tema padrão voltam ao neutro e o escudo, o símbolo e os ícones atuais são ' +
+      'desvinculados. Os registros continuam na auditoria.',
+    historico: 'Histórico da marca',
+    verHistorico: 'Ver histórico',
+    semHistorico: 'Nenhuma alteração registrada ainda.',
+    acoesDoHistorico: {
+      MARCA_ATUALIZADA: 'Marca atualizada',
+      ATIVO_DE_MARCA_ENVIADO: 'Ativo enviado',
+      MARCA_RESTAURADA: 'Marca restaurada',
+    } as Record<string, string>,
+  },
   permissoes: {
     itens: {
       cargos: { titulo: 'Cargos', novo: 'Novo cargo', nenhum: 'Nenhum cargo.', item: 'cargo' },

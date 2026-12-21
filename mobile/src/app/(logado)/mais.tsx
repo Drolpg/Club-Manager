@@ -15,6 +15,7 @@ import {
   useGerenciaCategoriasFinanceiras,
   useGerenciaChavesPix,
 } from '@/financeiro/acoesGerais'
+import { useGerenciaMarca } from '@/marca/acoesGerais'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { SecaoDeNotificacoes } from '@/notificacoes/SecaoDeNotificacoes'
 import {
@@ -45,6 +46,7 @@ export default function Mais() {
   const gerenciaCategoriasDeEvento = useGerenciaCategoriasDeEvento()
   const gerenciaCategoriasDeDocumento = useGerenciaCategoriasDeDocumento()
   const gerenciaChavesPix = useGerenciaChavesPix()
+  const gerenciaMarca = useGerenciaMarca()
   const administra = [
     gerenciaUsuarios,
     gerenciaConvites,
@@ -56,6 +58,7 @@ export default function Mais() {
     gerenciaCategoriasDeEvento,
     gerenciaCategoriasDeDocumento,
     gerenciaChavesPix,
+    gerenciaMarca,
   ].some(Boolean)
 
   function confirmarSaida() {
@@ -174,6 +177,14 @@ export default function Mais() {
                 variante="secundario"
                 aoTocar={() => router.push('/chaves-pix')}
                 testID="mais-chaves-pix"
+              />
+            )}
+            {gerenciaMarca && (
+              <Botao
+                rotulo={TEXTOS.marca.botao}
+                variante="secundario"
+                aoTocar={() => router.push('/marca')}
+                testID="mais-marca"
               />
             )}
           </Secao>

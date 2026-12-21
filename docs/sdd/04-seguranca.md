@@ -772,6 +772,25 @@ manifesto e sem arquivo no aparelho.
 | Dados dos catálogos e chaves Pix no aparelho | Só em memória, `no-store`, apagados ao sair e em `401`, sem log | Implementada (A9) | `src/telas/segurancaDeCatalogos.test.tsx`; `adb run-as` |
 | Botão diferente da regra do servidor | Funções puras de autorização e testes de paridade; o app não lê papel nem código de permissão | Implementada (A9) | Testes de paridade dos quatro módulos, `src/telas/codigo.test.js` |
 
+### A9: marca no app
+
+Elementos novos: na API, `GET /api/v1/marca/acoes/` calculada por função pura em `marca.domain.autorizacao`
+sobre `permissoes.pode(ator_id, "marca.gerenciar")`; no app, "Marca" em "Administração" de "Mais", a tela
+"Personalização da marca" (nome, cores `#RRGGBB` com amostra, tema padrão, avisos de contraste, envio de
+escudo, símbolo secundário e seis ícones em PNG/WebP via seletor de arquivos sem recompressão, remoção,
+restauração ao padrão neutro com diálogo e histórico sob demanda). Sem dependência nova, sem migração e sem
+permissão nova no manifesto.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Usuário sem `marca.gerenciar` tentando alterar marca, enviar ativos, restaurar ou ler histórico | `PodeGerenciarMarca` na rota e `exigir_permissao_gerenciar` no serviço em todas as rotas protegidas; `GET marca/acoes/` devolve `gerenciar_marca` só quando `permissoes.pode` libera (admin, acesso total ou `marca.gerenciar`), com teste de paridade | Implementada (A9) | `marca/tests/test_acoes_gerais.py`, `src/telas/marcaEmMais.test.tsx` |
+| Envio de SVG, script disfarçado, bomba de descompressão ou imagem acima dos limites pelo celular | Validação integral no servidor (ADR-021): magic bytes PNG/WebP, conferência de extensão e `Content-Type`, decodificação Pillow com limite de pixels, teto de 2 MB / 2048×2048 px (escudo e símbolo) e 512 KB / 512×512 px (ícones); gravação sob chave opaca e entrega com `nosniff` e `CSP: default-src 'none'; sandbox` | Implementada (A9) | `marca/tests/test_modelos_e_servicos.py`, `src/telas/marcaAtivos.test.tsx`; no emulador |
+| Arquivo selecionado no aparelho permanecer em cache ou expor caminho/nome em log | Cópia temporária com nome UUID opaco só em `Paths.cache/envios/`, apagada imediatamente no `finally` do envio (sucesso ou falha), além de `apagarEnvios()` na abertura, ao sair e em `401`; sem log de conteúdo ou caminho | Implementada (A9) | `src/arquivos/ativosDaMarca.test.ts`, `src/telas/segurancaDaMarca.test.tsx`; `adb run-as` |
+| URL de ativo manipulada apontando para servidor externo | `escudoNaApi` aceita só caminhos relativos iniciados por `/` (sem `//`), bloqueando URLs externas nas miniaturas e no escudo | Implementada (A9) | `src/telas/segurancaDaMarca.test.tsx`, `src/marca/marca.test.tsx` |
+| Consultas autenticadas de marca (`acoes/`, `historico/`) sobreviverem ao logout ou `401` por dividirem prefixo com a marca pública | Chave de cache autenticada sob prefixo `'marca-admin'`, fora de `CONSULTAS_PUBLICAS`, garantindo remoção automática ao sair e em `401` sem quebrar a marca pública | Implementada (A9) | `src/telas/segurancaDaMarca.test.tsx`; no emulador |
+| **Celular desbloqueado de quem gerencia marca desfigura a identidade do clube** | Confirmação em diálogo antes de restaurar o padrão neutro, histórico e ativos imutáveis na auditoria (RN-014) e sessões revogáveis à distância | **Risco aceito pelo dono** em 2026-12-19; revisão no A10 (biometria ou reautenticação) | `src/telas/marcaRestaurarEHistorico.test.tsx` |
+| Botão diferente da regra do servidor | Função pura `acoes_gerais` e teste de paridade; o app não lê papel, cargo nem código de permissão | Implementada (A9) | `marca/tests/test_acoes_gerais.py`, `src/telas/codigo.test.js` |
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |
@@ -811,6 +830,7 @@ manifesto e sem arquivo no aparelho.
 | Painel do admin no app: nome, e-mail, telefone, cargo, pagamentos, eventos e modelo do aparelho de outros usuários | Administrar usuários, convites e aparelhos, como já no site; só para o admin (convites também para quem tem a permissão); no app ficam só em memória, sem dado novo coletado nem gravado no aparelho | A9 |
 | Cargo, setores, permissões efetivas com as origens e concessões de outros usuários, no app | Administrar o acesso, como já no site; só para o admin, só em memória, sem dado novo coletado nem gravado no aparelho | A9 |
 | Chaves Pix do clube no app (chave, nome do recebedor e cidade, mostrados por inteiro; CPF com o aviso do site) | Receber pagamentos, como já no site; só o admin cadastra e edita; no app ficam só em memória, sem dado novo coletado nem gravado no aparelho | A9 |
+| Personalização da marca no app (identidade institucional, ativos PNG/WebP, justificativa e histórico da marca) | Configurar a identidade visual do clube, como já no site; nenhum dado pessoal novo é coletado nem exposto (o histórico traz só ação, justificativa e horário, sem nome nem e-mail); cópias temporárias de envio ficam só em `cache/envios/` até o fim do envio | A9 |
 | Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; entra na anonimização a pedido do M12 | A1 |
 | Token de push, plataforma, datas e motivo da desativação do aparelho de push; situação e motivo de cada envio de push; a preferência de push | Entregar o aviso no celular certo e provar que ele foi tentado. O token fica só enquanto o aparelho está ativo e é apagado ao desativar; ninguém o vê na tela. O Google recebe o token e um texto fixo, sem dado pessoal | A3 |
 
@@ -3207,3 +3227,84 @@ As versões de correção que o Expo aponta continuam no débito D-58.
 | --- | --- |
 | Verificação e auditoria de pacotes | `uv run poe verify` em `backend/` (3208 testes, cobertura 95,40%); `npm run verify` em `frontend/` (402 testes) e em `mobile/` (2003 testes, cobertura de linhas 97,47%); `npm audit` sem alta nem crítica no app e no site |
 | Testes de segurança e acessibilidade | `aprovacoes/tests/test_acoes_motivos.py`, `financeiro/tests/test_acoes_catalogos.py`, `eventos/tests/test_acoes_categorias.py`, `comunicacao/tests/test_acoes_categorias.py`; `src/telas/segurancaDeCatalogos.test.tsx`, `src/telas/acessibilidadeDeCatalogos.test.tsx`, `src/telas/catalogosSemConexao.test.tsx`, `src/telas/codigo.test.js` |
+
+## 33. Relatório de vulnerabilidades — A9 (marca no app)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Feature `mobile/marca`: rota `GET /api/v1/marca/acoes/` na API; no app, entrada "Marca" em "Administração" de "Mais" e tela "Personalização da marca" (identidade, cores, tema padrão, avisos de contraste, ativos PNG/WebP, restauração e histórico) |
+| Data da execução | 2026-12-20 |
+| Responsável | o dono do projeto |
+| Ferramentas | SCA: `npm audit`, `npx expo install --check`; no backend, os scans do `uv run poe verify`. SAST: `oxlint --deny-warnings`, `tsc --noEmit` estrito, Ruff, mypy estrito e `lint-imports`. Testes de segurança e acessibilidade e conferência no emulador |
+| Especificação | ADR-021, ADR-025, ADR-026; RF-112, RF-113, RF-114, RF-115, RF-162, RF-169, RF-170, RF-171, RN-014, RNF-07, RNF-12, RNF-16, RNF-17, RNF-21; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | Um risco: alterar a marca e restaurar o padrão neutro no celular só com a confirmação em diálogo na restauração (seção 5) |
+
+### 1. Contexto e escopo
+
+No servidor, uma rota aditiva de leitura (`GET /api/v1/marca/acoes/`), sem alteração de payloads existentes
+nem migração. No app, a entrada em "Mais", a fronteira de seleção de imagens PNG/WebP sem recompressão e a
+tela de personalização da marca, sem dependência nova e sem permissão nova no manifesto.
+
+### 2. Frentes
+
+| Frente | Ferramenta | O que cobre | Mapeamento OWASP |
+| --- | --- | --- | --- |
+| SCA | `npm audit`; `npx expo install --check` | Os pacotes do app e do site; nenhum pacote novo | A06 |
+| SAST | `oxlint`, `tsc --noEmit`; Ruff, mypy estrito e `lint-imports` no backend | Padrões inseguros, tipagem pelo contrato, fronteiras entre módulos | A03, A05, A09 |
+| Testes de segurança | Suítes do backend, do site e do app | Ações por papel e acesso total, paridade com as rotas, limpeza de `cache/envios/`, URLs externas, dado só em memória, `403` e `401` | A01, A04, A07, A09 |
+| Conferência no emulador | Aplicativo de desenvolvimento | Fluxos de admin, gestor com permissão, acesso total e diretor sem permissão, recusas de ativo, `403`, `401`, sem rede, fonte 200% a 360 dp e cache | A01, A04, A07 |
+| DAST | Não se aplica | A mudança na API é coberta por testes de integração com banco real | — |
+
+### 3. Como reproduzir
+
+```text
+# em backend/
+uv run poe verify
+
+# em frontend/
+npm run verify
+npm audit
+
+# em mobile/
+npx expo install --check
+npm audit
+npm run verify
+
+# no emulador, com o build de desenvolvimento
+adb shell run-as app.clubmanager ls -la cache
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| SCA (`npm audit` no app) | Crítica, alta | 0 | 0 | — |
+| SCA (`npm audit` no app) | Moderada | 25 | 25 | — |
+| SCA (`npm audit` no site) | Qualquer | 0 | 0 | — |
+| SAST (`oxlint`, `tsc`, Ruff, mypy) | Qualquer | 0 | 0 | — |
+| Prova no emulador | Funcional | 2 | 0 | Amostra de cor desalinhada em fonte 200% e recusa de envio mantida no topo após marcar remoção |
+
+As versões de correção que o Expo aponta continuam no débito D-58.
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Acesso por permissão e acesso total | Admin, diretor com `marca.gerenciar` e diretor com acesso total veem "Marca"; diretor sem a permissão não vê | `marca/tests/test_acoes_gerais.py`; `src/telas/marcaEmMais.test.tsx`; no emulador |
+| Perda da permissão no meio do uso | A ação é recusada com a mensagem da API, e só `marca/acoes/` é consultada de novo | `src/telas/segurancaDaMarca.test.tsx`; no emulador |
+| Sessão encerrada no meio do uso | O app apaga o token, as consultas `marca-admin` e `cache/envios/` e volta à entrada, preservando a marca pública | `src/telas/segurancaDaMarca.test.tsx`; no emulador |
+| Validação de imagens e limites (ADR-021) | Bytes originais PNG/WebP enviados sem recompressão; arquivo acima do limite ou com assinatura inválida é recusado pela API; recusa sai do topo ao passar a outra ação | `src/arquivos/ativosDaMarca.test.ts`, `src/telas/marcaAtivos.test.tsx`; no emulador |
+| Troca de escudo sem cache antigo e URLs externas | Salvar novo escudo atualiza a URL na hora; URLs absolutas ou externas são recusadas nas miniaturas | `src/telas/marcaAtivos.test.tsx`, `src/telas/segurancaDaMarca.test.tsx`; no emulador |
+| Restauração confirmada e histórico imutável | "Restaurar padrão" exige diálogo de confirmação; ativos substituídos e histórico continuam preservados na auditoria (RN-014) | `src/telas/marcaRestaurarEHistorico.test.tsx`; no emulador |
+| Nada no aparelho | `cache/envios/` fica vazio após envios e some após o `401` e após sair; o cache privado só ganha entradas do `image_cache` da biblioteca de imagens (miniaturas públicas da marca já exibidas, que a API serve sem autenticação), sem cópia do arquivo escolhido e sem dado autenticado | `src/arquivos/ativosDaMarca.test.ts`, `src/telas/segurancaDaMarca.test.tsx`; no emulador |
+| Sem conexão e acessibilidade | Botões remotos bloqueados sem rede; identidade, avisos de contraste, imagens e histórico legíveis a 360 dp com fonte 200% sem corte nem sobreposição | `src/telas/marcaSemConexao.test.tsx`, `src/telas/acessibilidadeDaMarca.test.tsx`; no emulador |
+| **Risco aceito: celular desbloqueado** | Quem gerencia marca altera a identidade ou restaura o padrão neutro só com a confirmação em diálogo na restauração | Aceito pelo dono em 2026-12-19, com revisão no A10 (biometria ou reautenticação) |
+| Aparelho físico, leitor de tela, iOS e build de release | Não conferidos nesta feature (A10 e A11) | — |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação e auditoria de pacotes | `uv run poe verify` em `backend/` (3219 testes, cobertura 95,41%); `npm run verify` em `frontend/` (402 testes) e em `mobile/` (2055 testes, cobertura de linhas 97,54%); `npm audit` sem alta nem crítica no app e no site |
+| Testes de segurança e acessibilidade | `marca/tests/test_acoes_gerais.py`, `marca/tests/test_fronteiras.py`, `marca/tests/test_rotas_e_seguranca.py`; `src/arquivos/ativosDaMarca.test.ts`, `src/telas/segurancaDaMarca.test.tsx`, `src/telas/acessibilidadeDaMarca.test.tsx`, `src/telas/marcaSemConexao.test.tsx`, `src/telas/codigo.test.js` |
