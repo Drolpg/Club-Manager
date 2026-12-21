@@ -78,6 +78,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "kernel.logging.RequestIdMiddleware",
+    "kernel.cache.SemCacheNaApi",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     # Antes da sessão: tira os cookies das requisições a `acesso/app/` (ADR-023, regra 13 da funcional).
