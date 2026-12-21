@@ -91,7 +91,9 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Token do link, senha ou credencial do Google no aparelho | Só em memória, fora de rota, cache, armazenamento, log e URL; descartados no fim do fluxo | Implementada (A4) | `src/telas/segurancaDoAcesso.test.tsx`, `src/telas/abrirLink.test.tsx` |
 | Token do link no histórico da área de transferência do teclado | O app não lê a área de transferência sozinho nem a limpa (é do usuário e do sistema); o link vale uma vez e por pouco tempo (convite e verificação 24 horas, redefinição 1 hora); o campo do link não tem sugestão nem aprendizado do teclado | Risco aceito pelo dono em 2026-12-08 | Rever se surgir um uso real de leitura automática do link (A11) |
 | Link visível na miniatura de apps recentes do Android | O campo do link é limpo ao perder o foco; o bloqueio de captura de tela é do A10 | Risco aceito pelo dono em 2026-12-08 | Rever no A10 |
-| Respostas da API no cache HTTP em disco do Android | Achado na revisão do A5: o cliente HTTP do sistema gravava as respostas JSON da API (detalhes, caixa, filas, notificações, perfil) num cache em disco que continuava depois de sair. Todo pedido do app passa a levar `Cache-Control: no-store`, e o sistema não grava nem usa a resposta guardada; as entradas gravadas antes da correção ficam até o sistema limpar o cache | Implementada (A5) | `src/api/semCacheEmDisco.test.ts`; conferido no emulador. Proposta ao dono: a API também mandar `no-store` nas respostas JSON (defesa em profundidade) |
+| Respostas da API no cache HTTP em disco do Android | Achado na revisão do A5: o cliente HTTP do sistema gravava as respostas JSON da API (detalhes, caixa, filas, notificações, perfil) num cache em disco que continuava depois de sair. Todo pedido do app passa a levar `Cache-Control: no-store`, e o sistema não grava nem usa a resposta guardada; no A10, a API passou a enviar `Cache-Control: no-store` por padrão em toda resposta sob `/api/` sem diretiva própria (`kernel.cache.SemCacheNaApi`) | Implementada (A5 no app; A10 na API) | `mobile/src/api/semCacheEmDisco.test.ts`; `backend/kernel/tests/test_sem_cache.py` |
+| Cópia heurística de resposta com dado financeiro ou pessoal em cache do navegador ou de intermediário | `Cache-Control: no-store` em toda resposta de `/api/` sem diretiva própria; respostas com diretiva própria mantêm o valor (`private, no-store` em anexos e relatórios; `public, max-age=300` nos ativos públicos da marca, ADR-021) | Implementada (A10) | `backend/kernel/tests/test_sem_cache.py` |
+| Rota nova da API sem diretiva de cache | O middleware `kernel.cache.SemCacheNaApi` cobre toda resposta sob `/api/` por prefixo, sem lista de rotas nem acoplamento a módulos (ADR-001) | Implementada (A10) | `backend/kernel/tests/test_sem_cache.py`, `backend/tests/test_architecture.py` |
 | Anexo copiado pelo visualizador do sistema | O app entrega o arquivo ao visualizador por `content://`, com leitura concedida, a partir do cache privado; o visualizador pode oferecer guardar uma cópia (o do Drive oferece "Add to Drive"), e essa cópia foge do controle do app | Risco aceito pelo dono em 2026-12-09 | Rever no A10 (revisão de segurança e LGPD da fase) |
 | Relatório copiado pelo visualizador do sistema | O visualizador dá leitura a todos os aplicativos capazes de abrir o tipo, também CSV e ZIP, com dados financeiros e pessoais de várias pessoas; a cópia guardada foge do app e da expiração de 7 dias | Risco aceito pelo dono em 2026-12-19 | Rever no A10 |
 | Celular desbloqueado do admin ou de quem gerencia a marca | Ações administrativas (desativar, dar o papel de admin, classificar, conceder acesso total, desativar catálogos, trocar a chave Pix padrão e restaurar a marca) pedem confirmação em diálogo, com sessões revogáveis à distância e auditoria na transação | Risco aceito pelo dono em 2026-12-19 | Rever no A10 (biometria ou reautenticação) |
@@ -3310,3 +3312,79 @@ As versões de correção que o Expo aponta continuam no débito D-58.
 | --- | --- |
 | Verificação e auditoria de pacotes | `uv run poe verify` em `backend/` (3219 testes, cobertura 95,41%); `npm run verify` em `frontend/` (402 testes) e em `mobile/` (2055 testes, cobertura de linhas 97,54%); `npm audit` sem alta nem crítica no app e no site |
 | Testes de segurança e acessibilidade | `marca/tests/test_acoes_gerais.py`, `marca/tests/test_fronteiras.py`, `marca/tests/test_rotas_e_seguranca.py`; `src/arquivos/ativosDaMarca.test.ts`, `src/telas/segurancaDaMarca.test.tsx`, `src/telas/acessibilidadeDaMarca.test.tsx`, `src/telas/marcaSemConexao.test.tsx`, `src/telas/codigo.test.js` |
+
+## 34. Relatório de vulnerabilidades — A10 (resposta sem cache na API)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Middleware `kernel.cache.SemCacheNaApi` registrado em `MIDDLEWARE` de `backend/config/settings.py` logo após `kernel.logging.RequestIdMiddleware` e testes em `backend/kernel/tests/test_sem_cache.py` |
+| Data da execução | 2026-12-21 |
+| Responsável | o dono do projeto |
+| Ferramentas | SAST e fronteiras: Ruff, mypy estrito, `lint-imports`, `makemigrations --check`, `contrato --conferir` (`uv run poe verify` em `backend/`); `oxlint`, `tsc --noEmit` e `contrato-check` (`npm run verify` em `mobile/`). Conferência com a API local nos contêineres via `curl` |
+| Especificação | ADR-001, ADR-021, ADR-023, ADR-025; RNF-07, RNF-17, RNF-18; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | Nenhum novo. A entrega pública dos ativos da marca segue `public, max-age=300` por decisão da ADR-021 (imagens da identidade, sem dado pessoal) |
+
+### 1. Contexto e escopo
+
+Mudança exclusivamente no backend, sem migração, sem alteração de contrato OpenAPI (`backend/openapi.yaml` e
+`mobile/src/api/esquema.ts` inalterados), sem dependência nova e sem alteração no site ou no aplicativo.
+
+### 2. Ameaças tratadas e LGPD
+
+| Ameaça | Mitigação |
+| --- | --- |
+| Cópia heurística de resposta com dado financeiro ou pessoal em cache do navegador ou de intermediário | `no-store` em toda resposta de `/api/` sem diretiva própria; as de diretiva própria continuam `private, no-store` (anexos, relatórios) |
+| Rota nova sem a diretiva | O middleware cobre por prefixo (`/api/`), sem lista de rotas nem conhecimento dos módulos (ADR-001), e o teste de integração percorre uma rota de cada tipo |
+
+A entrega pública dos ativos da marca segue `public, max-age=300` por decisão da ADR-021 (imagens da
+identidade, sem dado pessoal).
+
+LGPD: nenhuma coleta nem exposição nova; a mudança reduz a retenção involuntária de dados financeiros e
+pessoais em caches intermediários e de clientes.
+
+### 3. Como reproduzir
+
+```text
+# na raiz
+docker compose up -d db redis
+
+# em backend/
+uv run poe verify
+
+# em mobile/
+npm run verify
+
+# conferência com a API no ar (na raiz)
+docker compose up -d --build --wait
+curl -sS -D - -o /dev/null http://127.0.0.1:8000/api/v1/marca/
+curl -sS -I http://127.0.0.1:8000/api/v1/caminho-inexistente/
+curl -sS -I http://127.0.0.1:8000/health/
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| SAST (`ruff`, `mypy`, `lint-imports`) | Qualquer | 0 | 0 | — |
+| Testes do backend (`uv run poe verify`) | Funcional / segurança | 0 | 0 | 45 testes novos em `kernel/tests/test_sem_cache.py`; nenhum teste existente alterado |
+| Contrato e app (`npm run verify` em `mobile/`) | Contrato / tipos | 0 | 0 | Contrato inalterado |
+| Conferência com a API no ar (`curl`) | Cabeçalhos HTTP | 0 | 0 | Todos os cabeçalhos conferidos nos contêineres |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Respostas sob `/api/` sem diretiva saem com `no-store` | Coberto para métodos `GET`, `POST`, `HEAD`, `OPTIONS`, `DELETE` e situações `200`, `204`, `400`, `401`, `403` (CSRF), `404` e `500`, incluindo `StreamingHttpResponse` e `FileResponse` | `backend/kernel/tests/test_sem_cache.py`; conferido com `curl` na API local (`/api/v1/marca/`, `/api/v1/permissoes/minhas/`, `/api/v1/caminho-inexistente-a10/` e `DELETE /api/v1/acesso/app/sessao/`) |
+| Diretivas próprias preservadas | `public, max-age=300` nos ativos públicos da marca (ADR-021), `private, no-store` em anexos e relatórios e `no-store` no login do app permanecem inalterados | `backend/kernel/tests/test_sem_cache.py`; suítes existentes sem alteração; conferido na API local (download de relatório `MEUS_DADOS` e escudo público da marca) |
+| Caminhos fora de `/api/` inalterados | `/health/`, `/admin/` e `/static/` não recebem o cabeçalho; nota: a rota de saúde da API fica em `/api/v1/health/`, sob `/api/`, e portanto também recebe `no-store` | `backend/kernel/tests/test_sem_cache.py`; `curl -I http://127.0.0.1:8000/health/` e `http://127.0.0.1:8080/health/` |
+| Fronteiras do `kernel` e contrato OpenAPI | `kernel` segue sem importar nenhum módulo e `backend/openapi.yaml` permanece sem diferença | `backend/tests/test_architecture.py`, `lint-imports`, `contrato --conferir`, `npm run verify` em `mobile/` |
+| Passagem de fumaça no emulador | Não executada nesta entrega (app inalterado; conferência pendente no fechamento do A10) | — |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação do backend | `uv run poe verify` em `backend/` (3264 testes passando, cobertura 95,41%, `EXIT=0`) |
+| Verificação do aplicativo | `npm run verify` em `mobile/` (2055 testes em 253 suítes, cobertura de linhas 97,54%, `EXIT=0`) |
+| Conferência com a API local no ar | `docker compose up -d --build --wait` e `curl` nas rotas aberta, autenticada com token do app, `404` sob `/api/`, `/health/`, download de relatório (`private, no-store`) e escudo público (`public, max-age=300`) |

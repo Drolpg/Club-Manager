@@ -43,7 +43,7 @@ do M12: o M12 vem depois do A10 e antes do A11.
 | A7 Eventos e comunicação | Eventos, calendário, feed, documentos e atas | RF-160, RF-166, RF-167, RF-170 | Concluído | 2026-12-18 | — |
 | A8 Dashboards, perfil e relatórios | Dashboards, perfil e relatórios | RF-160, RF-167, RF-168 | Concluído | 2026-12-19 | — |
 | A9 Painel do admin | Usuários, convites, permissões, motivos, categorias, chaves Pix e marca | RF-101, RF-142, RF-151, RF-152, RF-160, RF-169, RF-170, RF-171 | Concluído | 2026-12-21 | — |
-| A10 Qualidade e segurança do app | Ponta a ponta no emulador, revisão de segurança e LGPD da fase | RNF-17, RNF-19 | Pendente | | — |
+| A10 Qualidade e segurança do app | Ponta a ponta no emulador, revisão de segurança e LGPD da fase | RNF-17, RNF-19 | Em andamento | | — |
 | A11 Distribuição | Release Android por HTTPS, canal de menor custo, guia | RNF-20, RNF-22 | Pendente | | — |
 
 ## Dependências
@@ -378,7 +378,7 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [ ] Barra de abas inferior sem truncar os rótulos com a fonte do sistema em 200% (débito D-39)
 - [ ] Rever o risco de o comprovante, o recibo ou a cotação copiados pelo visualizador do sistema (aceito em
   2026-12-09)
-- [ ] A API passar a mandar `Cache-Control: no-store` nas respostas JSON: um middleware em `kernel/` que põe o
+- [x] A API passar a mandar `Cache-Control: no-store` nas respostas JSON: um middleware em `kernel/` que põe o
   cabeçalho em toda resposta de `/api/` sem `Cache-Control`, preservando os que existem, com teste
 
 ### A11 — Distribuição
