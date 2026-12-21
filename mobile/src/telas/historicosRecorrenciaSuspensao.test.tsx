@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
-import { router } from 'expo-router'
+import { type Href, router } from 'expo-router'
 
 import { erroDaApi, json, type Responder } from '@/test/apiFalsa'
 import { abrirApp } from '@/test/app'
@@ -35,7 +35,7 @@ afterEach(() => {
   jest.restoreAllMocks()
 })
 
-async function abrirEm(rotas: Record<string, Responder>, caminho: string) {
+async function abrirEm(rotas: Record<string, Responder>, caminho: Href) {
   const falsa = apiFinanceiroFalsa(rotasBaseFinanceiro(rotas))
   await abrirApp(falsa)
   await screen.findByText(/^Olá/)

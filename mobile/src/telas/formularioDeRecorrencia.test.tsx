@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
-import { router } from 'expo-router'
+import { type Href, router } from 'expo-router'
 import { Alert } from 'react-native'
 
 import { erroDaApi, json, type Responder } from '@/test/apiFalsa'
@@ -71,7 +71,7 @@ function criarApi(extras: Record<string, Responder> = {}) {
   )
 }
 
-async function abrirEm(falsa: ReturnType<typeof apiFinanceiroFalsa>, caminho: string) {
+async function abrirEm(falsa: ReturnType<typeof apiFinanceiroFalsa>, caminho: Href) {
   await abrirApp(falsa)
   await screen.findByText(/^Olá/)
   await act(async () => router.push(caminho))
