@@ -82,6 +82,8 @@ export default function configuracaoDoApp(): ExpoConfig {
         },
       ],
     ],
+    // Destino de rota que não existe falha no tsc; os tipos saem de `expo customize`, sem servidor (ADR-025).
+    experiments: { typedRoutes: true },
     extra: { pushDisponivel: Boolean(arquivoDoFirebase) },
   }
 }

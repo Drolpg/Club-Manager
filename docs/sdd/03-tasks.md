@@ -354,7 +354,8 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 
 ### A10 — Qualidade e segurança do app
 
-- [ ] Ponta a ponta dos fluxos críticos com Maestro no emulador, no CI
+- [ ] Ponta a ponta dos fluxos críticos com Maestro no emulador, no CI (só em `push` na `dev` e por disparo manual, não nos pull requests: o build nativo do app passou de 15
+  minutos com cache quente, gatilho da ADR-028)
 - [ ] Revisão de segurança e LGPD da fase (token, push, anexos, perda do aparelho) e auditoria de coerência
 - [ ] Bloquear a captura de tela onde há link, token ou senha visível (miniatura de apps recentes do Android)
 - [ ] Conferir no aparelho o que o acesso pelo app não conferiu no emulador (débito D-34)
@@ -371,8 +372,16 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   rede (débito D-65)
 - [ ] Rever o risco aceito pelo dono em 2026-12-19 para as ações do admin e a gestão da marca pelo celular
   (biometria ou reautenticação)
-- [ ] Atualizar os seis pacotes do SDK 58 com correção pendente, com build nativo e nova prova no emulador
-  (débito D-58)
+- [x] Atualizar os seis pacotes do SDK 58 com correção pendente, com build nativo e nova prova no emulador
+  (débito D-58, proposto como resolvido)
+- [x] Ligar as rotas tipadas do Expo Router, conferidas no `verify` (débito D-31, proposto como resolvido)
+- [x] Compilar o app Android de desenvolvimento no CI, sem segredo (débito D-30, proposto como resolvido)
+- [x] Rever o `npm audit` do app com a decisão do dono por aviso (débito D-29, revisto)
+- [x] Passo `npm audit` do CI do app passa a barrar só falhas críticas; as 16 altas de ferramenta ficam como risco
+  aceito pelo dono em 2026-12-22 (D-67)
+- [ ] Conferir a notificação local aberta pela bandeja do sistema, que não pôde ser disparada na feature de build
+  nativo (sem a conta de serviço do Firebase): fica na prova em aparelho real da feature de push (não é débito)
+- [ ] Tratar o aviso do `redirectTo` com link no `expo-router` (débito D-66)
 - [ ] Rever o desempenho da tela "Permissões", os pedidos repetidos de ações gerais no "Início" e a
   rolagem até "Conceder" depois de escolher uma pessoa (débitos D-61, D-63 e D-64)
 - [ ] Barra de abas inferior sem truncar os rótulos com a fonte do sistema em 200% (débito D-39)

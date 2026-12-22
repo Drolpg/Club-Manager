@@ -40,4 +40,4 @@ jobs:
           EXPO_OFFLINE: '1'
         run: npx expo install --check
       - name: Vulnerabilidades nas dependências
-        run: npm audit --audit-level=high
+        run: npm audit --audit-level=critical

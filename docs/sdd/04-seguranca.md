@@ -97,6 +97,7 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Anexo copiado pelo visualizador do sistema | O app entrega o arquivo ao visualizador por `content://`, com leitura concedida, a partir do cache privado; o visualizador pode oferecer guardar uma cópia (o do Drive oferece "Add to Drive"), e essa cópia foge do controle do app | Risco aceito pelo dono em 2026-12-09 | Rever no A10 (revisão de segurança e LGPD da fase) |
 | Relatório copiado pelo visualizador do sistema | O visualizador dá leitura a todos os aplicativos capazes de abrir o tipo, também CSV e ZIP, com dados financeiros e pessoais de várias pessoas; a cópia guardada foge do app e da expiração de 7 dias | Risco aceito pelo dono em 2026-12-19 | Rever no A10 |
 | Celular desbloqueado do admin ou de quem gerencia a marca | Ações administrativas (desativar, dar o papel de admin, classificar, conceder acesso total, desativar catálogos, trocar a chave Pix padrão e restaurar a marca) pedem confirmação em diálogo, com sessões revogáveis à distância e auditoria na transação | Risco aceito pelo dono em 2026-12-19 | Rever no A10 (biometria ou reautenticação) |
+| 16 avisos altos do `npm audit` do app (`plist` abaixo de 5.0.1 e `parse5` 7.x) | `plist`, via `simple-plist`, `xcode` e `@expo/config-plugins`: só a geração do projeto nativo do iOS, que o app Android não usa; `parse5`, via `jsdom` e `jest-environment-jsdom`: só o ambiente de teste. Nenhum entra no APK, e as entradas são arquivos do próprio projeto. O passo do CI barra só falhas críticas (`--audit-level=critical`) | Risco aceito pelo dono em 2026-12-22 | Rever na próxima troca de SDK, se um dos dois passar a ir no app, ou se surgir versão corrigida na mesma versão maior; as altas são revistas no início de cada marco (D-67) |
 
 ### M3: permissões e auditoria
 
@@ -3388,3 +3389,97 @@ curl -sS -I http://127.0.0.1:8000/health/
 | Verificação do backend | `uv run poe verify` em `backend/` (3264 testes passando, cobertura 95,41%, `EXIT=0`) |
 | Verificação do aplicativo | `npm run verify` em `mobile/` (2055 testes em 253 suítes, cobertura de linhas 97,54%, `EXIT=0`) |
 | Conferência com a API local no ar | `docker compose up -d --build --wait` e `curl` nas rotas aberta, autenticada com token do app, `404` sob `/api/`, `/health/`, download de relatório (`private, no-store`) e escudo público (`public, max-age=300`) |
+
+## 35. Relatório de vulnerabilidades — A10 (base nativa do app e cadeia de suprimento)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | `mobile/package.json` e `mobile/package-lock.json` (seis pacotes do SDK 58), `mobile/app.config.ts` (rotas tipadas), `mobile/tsconfig.json`, `.github/workflows/mobile-build.yml` e a revisão do `npm audit` do app |
+| Data da execução | 2026-12-21 |
+| Responsável | o dono do projeto |
+| Ferramentas | `oxlint`, `tsc --noEmit`, `contrato-check` e testes com cobertura (`npm run verify` em `mobile/`); `npx expo install --check`; `npm audit --json`; compilação do Android com `./gradlew assembleDebug` |
+| Especificação | ADR-022, ADR-024, ADR-025, ADR-028; RNF-17, RNF-19, RNF-20; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | Os avisos do `npm audit` listados na seção 4, até a decisão do dono por aviso (pendente) |
+
+### 1. Contexto e escopo
+
+Trabalho de base do app, sem tela, texto, contrato, backend ou site novos. Seis pacotes subiram para a versão de
+correção do SDK 58, em versão exata: `expo` 58.1.4, `expo-dev-client` 58.0.23, `expo-file-system` 58.0.18,
+`expo-notifications` 58.1.12, `expo-router` 58.1.1 e `jest-expo` 58.0.17. As rotas tipadas do Expo Router foram
+ligadas, e um workflow novo compila o Android de desenvolvimento no CI, sem segredo e sem o arquivo do Firebase.
+
+O `overrides` de `react-dom` passou de `"$react"` para a versão literal do `react` (19.3.0): com o
+`expo-dev-client` novo, o npm 10.9.8 não resolve a referência ao montar o conjunto de peers. O efeito é o mesmo.
+
+### 2. Ameaças tratadas e LGPD
+
+| Ameaça | Mitigação |
+| --- | --- |
+| Dependência desatualizada com falha conhecida chegar à release | Seis patches do SDK 58 aplicados; `npx expo install --check` offline e `npm audit --audit-level=high` no CI; revisão manual dos avisos com decisão registrada |
+| Pacote com versão flutuante mudar sem aviso | Versões exatas e `npm ci` com o lockfile; diff do lock revisado (4 entradas, cópias aninhadas de `flow-estree` e `flow-parser`; 3 saídas: `hermes-estree`, `hermes-parser` e `babel-plugin-syntax-hermes-parser`) |
+| Permissão Android nova entrar por atualização de biblioteca | Manifesto do projeto nativo comparado antes e depois do `prebuild`: sem diferença |
+| Segredo ou arquivo do Firebase vazar pelo CI | O build não usa segredo nem o arquivo; o artefato é só o APK de desenvolvimento, com retenção de 3 dias |
+| Rota inexistente chegar ao aparelho | Rotas tipadas conferidas no `verify` e no CI; teste que prova que o `tsc` recusa destino que não é rota |
+
+LGPD: nenhuma coleta nem exposição nova.
+
+### 3. Como reproduzir
+
+```text
+# em mobile/
+npx expo install --check
+npm run verify
+npm audit --json
+
+# build nativo, como no CI (sem o arquivo do Firebase)
+npx expo prebuild --platform android --clean --no-install
+# em mobile/android/
+./gradlew assembleDebug
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| `expo install --check` | Versão | 6 pacotes pendentes | 0 | Os seis do D-58 |
+| Testes do app (`npm run verify`) | Funcional | 2055 testes | 2057 testes | 2 testes novos (rotas tipadas); 2 testes existentes ganharam o tipo `Href`, com autorização |
+| `npm audit` — moderadas | Moderada | 22 | 22 | Sem mudança |
+| `npm audit` — altas | Alta | 12 | 16 | +4, todas em ferramenta de teste (cadeia `parse5`, `jsdom`, `jest-environment-jsdom`, trazida pelo `jest-expo` novo) |
+| Build nativo no CI | Build | Não compilava | Verde: 21 min 30 s com cache frio e 17 min 22 s com cache quente | Passa de 15 min mesmo com cache quente; gatilho da ADR-028 para o fluxo do ponta a ponta |
+
+Avisos altos mantidos, todos sem correção publicada compatível com o SDK 58 e sem `overrides` aplicado:
+
+| Cadeia | Onde roda | Por que mantida | Decisão do dono |
+| --- | --- | --- | --- |
+| `plist` < 5.0.1 → `simple-plist` → `xcode` → `@expo/config-plugins` (e os pacotes `@expo/*` que dependem dele) | Só na geração do projeto nativo (`prebuild`), na máquina de quem constrói; lê o `plist` do iOS, que o app Android não usa | A correção (5.0.1 ou acima) está em outra versão maior da que a árvore usa (3.x); `overrides` ou `--force` quebram o `prebuild` do SDK 58 | Risco aceito pelo dono em 2026-12-22 |
+| `parse5` (7.x) → `jsdom` → `jest-environment-jsdom` → `jest-expo` | Só nos testes | A correção (8.1.1) está em outra versão maior; é dependência do preset de testes do SDK 58 | Risco aceito pelo dono em 2026-12-22 |
+| 22 moderadas (ferramentas de teste e de build; 3 em `react-native-svg` via `css-select` e `css-what`) | Teste e build; as 3 de `css-select` e `css-what` ficam no pacote do app | Mesmo motivo do D-29 | Pendente |
+
+O passo `npm audit --audit-level=high` do `mobile.yml` já falhava na `dev` antes do A10 (12 altas) e segue
+falhando (16). Decisão do dono em 2026-12-22 (D-67, opção A): aceitar por escrito as 16 altas de `plist` e
+`parse5` e passar o passo para `--audit-level=critical`. Nenhuma vai no APK e as entradas são arquivos do próprio
+projeto. Gatilhos para reabrir: a próxima troca de SDK, uma das duas passar a ir no app, ou surgir versão corrigida
+na mesma versão maior. As altas são revistas no início de cada marco. Gatilho de revisão do D-29: aviso alto ou
+crítico que chegue ao app em execução, troca do SDK ou A11.
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Versões exatas dos seis pacotes e do lock | Conferido | `npx expo install --check` com `EXIT=0`; diff de `package.json` e do lock |
+| Manifesto Android sem permissão nova | Conferido no manifesto do projeto nativo; o manifesto mesclado do APK não foi comparado | Comparação antes e depois do `prebuild` |
+| Build sem o arquivo do Firebase | Compilou no CI e localmente, sem `google-services.json` | Execução do `mobile-build` no pull request; `assembleDebug` local com `EXIT=0` |
+| Rotas tipadas | O `tsc` recusa destino que não é rota | `mobile/scripts/rotasTipadas.test.js` |
+| Contrato | Inalterado | `npm run contrato-check` |
+| Passagem de fumaça no emulador | Conferido: o app carregou com os pacotes novos; entrada por senha, painel, "Mais", relatórios, faixa de sem conexão e link do app; tema e marca; PDF do relatório aberto pelo visualizador do sistema; sair da conta limpa `cache/anexos`; anexo de comprovante pela galeria e por arquivo, com `cache/envios` vazio depois. Não conferida: a notificação local aberta pela bandeja (sem a conta de serviço do Firebase), que passa para a prova em aparelho real da feature de push | Roteiro do A10 |
+| Abas com a fonte do sistema em 200% | Os rótulos das abas truncam ("Aprov…", "Finan…", "Notifi…"); as listas quebram a linha sem sobrepor | Débito D-39 já aberto |
+| Aviso novo do `expo-router` sobre `redirectTo` | Registrado | Débito D-66 |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação do aplicativo | `npm run verify` em `mobile/` (2057 testes em 254 suítes, `EXIT=0`) |
+| Build nativo no CI | Execução do `mobile-build` no pull request do A10: 21 min 30 s com cache frio (compilação em 20 min 36 s) e 17 min 22 s com cache quente (compilação em 16 min 36 s) |
+| Audit antes e depois | `npm audit --json`, guardado fora do git |
