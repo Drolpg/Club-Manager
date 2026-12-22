@@ -5,6 +5,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-n
 
 import { useApi } from '@/api/ProvedorDaApi'
 import { abrirAnexo, AnexoNaoAbriu, SemVisualizador } from '@/arquivos/anexos'
+import { nomeLegivelDoAnexo } from '@/arquivos/nomeLegivel'
 import { AcoesDaEntrada } from '@/financeiro/AcoesDaEntrada'
 import {
   baixarComprovanteDaEntrada,
@@ -58,9 +59,8 @@ function Comprovante({ entrada }: { entrada: ItemDeEntrada }) {
     }
   }
 
-  const rotulo = entrada.comprovante_nome
-    ? TEXTOS.abrirComprovanteComNome(entrada.comprovante_nome)
-    : TEXTOS.abrirComprovante
+  const visivel = nomeLegivelDoAnexo(entrada.comprovante_nome)
+  const rotulo = visivel ? TEXTOS.abrirComprovanteComNome(visivel) : TEXTOS.abrirComprovante
   return (
     <View style={estilos.bloco}>
       <Botao

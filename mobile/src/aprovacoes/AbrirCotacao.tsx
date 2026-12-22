@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ErroDaApi } from '@/api/erros'
 import { useApi } from '@/api/ProvedorDaApi'
 import { abrirAnexo, SemVisualizador } from '@/arquivos/anexos'
+import { nomeLegivelDoAnexo } from '@/arquivos/nomeLegivel'
 import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Texto } from '@/ui'
@@ -27,10 +28,11 @@ export function AbrirCotacao({ id, nome }: { id: string; nome: string }) {
     },
     onError: (erro) => aoRecusarAcesso(cliente, erro),
   })
+  const visivel = nomeLegivelDoAnexo(nome)
   return (
     <>
       <Botao
-        rotulo={nome ? TEXTOS.abrirCotacaoComNome(nome) : TEXTOS.abrirCotacao}
+        rotulo={visivel ? TEXTOS.abrirCotacaoComNome(visivel) : TEXTOS.abrirCotacao}
         variante="secundario"
         aoTocar={() => abrir.mutate()}
         desabilitado={!conectado || abrir.isPending}

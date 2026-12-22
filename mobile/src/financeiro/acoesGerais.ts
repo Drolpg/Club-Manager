@@ -34,17 +34,17 @@ export function useAcoesGeraisFinanceiro({ refetchOnMount = true } = {}) {
   })
 }
 
-function useTemAcao(acao: string, opcoes?: { refetchOnMount: boolean }): boolean {
-  return useAcoesGeraisFinanceiro(opcoes).data?.acoes.includes(acao) ?? false
+function useTemAcao(acao: string): boolean {
+  return useAcoesGeraisFinanceiro({ refetchOnMount: false }).data?.acoes.includes(acao) ?? false
 }
 
-// Os dois de "Mais" leem o que já foi consultado, sem perguntar de novo só por ela aparecer.
+// Os seletores leem o que já foi consultado no layout logado, sem disparar um segundo pedido na montagem.
 export function useGerenciaCategoriasFinanceiras(): boolean {
-  return useTemAcao('gerenciar_categorias', { refetchOnMount: false })
+  return useTemAcao('gerenciar_categorias')
 }
 
 export function useGerenciaChavesPix(): boolean {
-  return useTemAcao('gerenciar_chaves_pix', { refetchOnMount: false })
+  return useTemAcao('gerenciar_chaves_pix')
 }
 
 /** Se a API diz que o usuário vê a lista de gestão de cobranças. Sem resposta, não vê. */

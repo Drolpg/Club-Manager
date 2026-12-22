@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { useApi } from '@/api/ProvedorDaApi'
 import { abrirAnexo, AnexoNaoAbriu, SemVisualizador } from '@/arquivos/anexos'
+import { nomeLegivelDoAnexo } from '@/arquivos/nomeLegivel'
 import { AbrirCotacao } from '@/aprovacoes/AbrirCotacao'
 import { dataDaApi } from '@/formatos/data'
 import { reais } from '@/formatos/dinheiro'
@@ -155,6 +156,18 @@ function Estorno({ saida }: { saida: DetalheDaSaida }) {
   )
 }
 
+function rotuloDoEnvio(nome: string | null | undefined): string {
+  const visivel = nomeLegivelDoAnexo(nome)
+  return visivel ? TEXTOS.abrirComprovanteDoEnvio(visivel) : TEXTOS.abrirComprovanteDoEnvioSemNome
+}
+
+function rotuloDaPrestacao(nome: string | null | undefined): string {
+  const visivel = nomeLegivelDoAnexo(nome)
+  return visivel
+    ? TEXTOS.abrirComprovanteDaPrestacao(visivel)
+    : TEXTOS.abrirComprovanteDaPrestacaoSemNome
+}
+
 function Envios({ saida }: { saida: DetalheDaSaida }) {
   return (
     <View testID="envios-da-saida">
@@ -167,7 +180,7 @@ function Envios({ saida }: { saida: DetalheDaSaida }) {
             {envio.complemento_id && <Texto variante="suave">{TEXTOS.rotuloComplemento}</Texto>}
             {envio.comprovante_disponivel && (
               <AbrirComprovante
-                rotulo={TEXTOS.abrirComprovanteDoEnvio(envio.comprovante_nome)}
+                rotulo={rotuloDoEnvio(envio.comprovante_nome)}
                 baixar={(api) => baixarComprovanteDoEnvio(api, saida.id, envio.id)}
                 testID={`envio-comprovante-${envio.id}`}
               />
@@ -202,7 +215,7 @@ function Prestacoes({ saida }: { saida: DetalheDaSaida }) {
             )}
             {prestacao.comprovante_disponivel && (
               <AbrirComprovante
-                rotulo={TEXTOS.abrirComprovanteDaPrestacao(prestacao.comprovante_nome)}
+                rotulo={rotuloDaPrestacao(prestacao.comprovante_nome)}
                 baixar={(api) => baixarComprovanteDaPrestacao(api, saida.id, prestacao.id)}
                 testID={`prestacao-comprovante-${prestacao.id}`}
               />

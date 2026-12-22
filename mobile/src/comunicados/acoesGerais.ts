@@ -8,15 +8,20 @@ const VER_DESPUBLICADOS = 'ver_despublicados'
 
 /** Se a API informa que o usuário vê o feed. Sem resposta, não vê. */
 export function useVeFeed(): boolean {
-  return useAcoesGeraisComunicacao().data?.acoes.includes(VER_FEED) ?? false
+  return useAcoesGeraisComunicacao({ refetchOnMount: false }).data?.acoes.includes(VER_FEED) ?? false
 }
 
 /** Se a API informa que o usuário pode publicar um comunicado ou uma pauta. */
 export function usePodePublicarComunicado(): boolean {
-  return useAcoesGeraisComunicacao().data?.acoes.includes(PUBLICAR_COMUNICADO) ?? false
+  return (
+    useAcoesGeraisComunicacao({ refetchOnMount: false }).data?.acoes.includes(PUBLICAR_COMUNICADO) ??
+    false
+  )
 }
 
 /** Se a API informa que a tela de despublicados tem sentido para o usuário. */
 export function useVeDespublicados(): boolean {
-  return useAcoesGeraisComunicacao().data?.acoes.includes(VER_DESPUBLICADOS) ?? false
+  return (
+    useAcoesGeraisComunicacao({ refetchOnMount: false }).data?.acoes.includes(VER_DESPUBLICADOS) ?? false
+  )
 }
