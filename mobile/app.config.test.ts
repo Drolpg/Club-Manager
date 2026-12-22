@@ -44,8 +44,8 @@ describe('configuração do app', () => {
     expect(config.android?.blockedPermissions?.slice().sort()).toEqual([
       'android.permission.READ_APP_BADGE',
       'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.READ_MEDIA_IMAGES',
       'android.permission.SYSTEM_ALERT_WINDOW',
-      'android.permission.USE_BIOMETRIC',
       'android.permission.USE_FINGERPRINT',
       'android.permission.VIBRATE',
       'android.permission.WRITE_EXTERNAL_STORAGE',
