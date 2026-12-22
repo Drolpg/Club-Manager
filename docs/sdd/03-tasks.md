@@ -354,7 +354,8 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 
 ### A10 — Qualidade e segurança do app
 
-- [ ] Ponta a ponta dos fluxos críticos com Maestro no emulador, no CI
+- [ ] Ponta a ponta dos fluxos críticos com Maestro no emulador, no CI (só em `push` na `dev` e por disparo manual, não nos pull requests: o build nativo do app passou de 15
+  minutos com cache quente, gatilho da ADR-028)
 - [ ] Revisão de segurança e LGPD da fase (token, push, anexos, perda do aparelho) e auditoria de coerência
 - [ ] Bloquear a captura de tela onde há link, token ou senha visível (miniatura de apps recentes do Android)
 - [ ] Conferir no aparelho o que o acesso pelo app não conferiu no emulador (débito D-34)
@@ -377,6 +378,8 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [x] Compilar o app Android de desenvolvimento no CI, sem segredo (débito D-30, proposto como resolvido)
 - [x] Rever o `npm audit` do app com a decisão do dono por aviso (débito D-29, revisto)
 - [ ] Decidir o passo `npm audit --audit-level=high` do CI do app, vermelho por ferramenta de build (D-67)
+- [ ] Conferir a notificação local aberta pela bandeja do sistema, que não pôde ser disparada na feature de build
+  nativo (sem a conta de serviço do Firebase): fica na prova em aparelho real da feature de push (não é débito)
 - [ ] Tratar o aviso do `redirectTo` com link no `expo-router` (débito D-66)
 - [ ] Rever o desempenho da tela "Permissões", os pedidos repetidos de ações gerais no "Início" e a
   rolagem até "Conceder" depois de escolher uma pessoa (débitos D-61, D-63 e D-64)
