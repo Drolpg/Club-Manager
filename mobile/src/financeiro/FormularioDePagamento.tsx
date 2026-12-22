@@ -9,6 +9,7 @@ import {
   type ComprovanteEscolhido,
   type ResultadoDaEscolha,
 } from '@/arquivos/comprovantes'
+import { useMontado } from '@/arquivos/montado'
 import { dataDeHoje, dataParaApi } from '@/formatos/data'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, TEXTOS } from '@/textos'
@@ -48,6 +49,7 @@ export function FormularioDePagamento({
 
   const comprovanteRef = useRef<ComprovanteEscolhido | null>(comprovanteInicial)
   comprovanteRef.current = comprovante
+  const montado = useMontado()
 
   useEffect(() => {
     return () => {
@@ -59,6 +61,10 @@ export function FormularioDePagamento({
   const campos = errosPorCampo(erroEnvio)
 
   function aplicarEscolha(resultado: ResultadoDaEscolha) {
+    if (!montado.current) {
+      if (resultado.tipo === 'ok') apagarArquivo(resultado.comprovante.uri)
+      return
+    }
     definirSemPermissaoCamera(false)
     definirErroMidia(null)
     if (resultado.tipo === 'sem_permissao') {

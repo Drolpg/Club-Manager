@@ -19,6 +19,7 @@ import { ErroDaApi } from '@/api/erros'
 import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
 import { apagarAnexos, apagarEnvios } from '@/arquivos/anexos'
+import { apagarFotosDosSeletores } from '@/arquivos/fotosDosSeletores'
 import { limparConfirmacaoForte } from '@/seguranca/confirmacaoForte'
 import { TEXTOS } from '@/textos'
 
@@ -81,6 +82,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     // Os anexos baixados e comprovantes de envio saem junto com os dados do usuário (ADR-025).
     apagarAnexos()
     apagarEnvios()
+    apagarFotosDosSeletores()
     definirUsuario(null)
   }, [api, cliente])
 

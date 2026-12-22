@@ -5,7 +5,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-n
 
 import { useApi } from '@/api/ProvedorDaApi'
 import { abrirAnexo, AnexoNaoAbriu, SemVisualizador, vezDosAnexos } from '@/arquivos/anexos'
-import { recuperarFotoPendente } from '@/arquivos/comprovantes'
+import { apagarArquivo, recuperarFotoPendente } from '@/arquivos/comprovantes'
 import { AcoesDaCobranca, type FotoPendenteInicial } from '@/financeiro/AcoesDaCobranca'
 import { CartaoPix } from '@/financeiro/CartaoPix'
 import {
@@ -55,7 +55,12 @@ export default function DetalheDaCobrancaTela() {
     conferiuPendente.current = true
     let ativo = true
     void recuperarFotoPendente().then((resultado) => {
-      if (!ativo || resultado.tipo === 'nenhum') return
+      if (!ativo) {
+        // A tela já saiu: a cópia recuperada não tem mais quem a apague (RNF-17).
+        if (resultado.tipo === 'ok') apagarArquivo(resultado.comprovante.uri)
+        return
+      }
+      if (resultado.tipo === 'nenhum') return
       if (resultado.tipo === 'ok') {
         definirFotoPendente({ comprovante: resultado.comprovante, erro: null })
       } else if (resultado.tipo === 'erro_sistema') {

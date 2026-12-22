@@ -9,6 +9,7 @@ import {
   type ComprovanteEscolhido,
   type ResultadoDaEscolha,
 } from '@/arquivos/comprovantes'
+import { useMontado } from '@/arquivos/montado'
 import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
 import { Botao, Texto } from '@/ui'
@@ -37,10 +38,15 @@ export function useEscolhaDoComprovante(
   const [erroMidia, definirErroMidia] = useState<string | null>(erroInicial)
   const atual = useRef<ComprovanteEscolhido | null>(inicial)
   atual.current = comprovante
+  const montado = useMontado()
 
   useEffect(() => () => apagarArquivo(atual.current?.uri), [])
 
   function aplicar(resultado: ResultadoDaEscolha) {
+    if (!montado.current) {
+      if (resultado.tipo === 'ok') apagarArquivo(resultado.comprovante.uri)
+      return
+    }
     definirSemPermissaoCamera(false)
     definirErroMidia(null)
     if (resultado.tipo === 'sem_permissao') {
