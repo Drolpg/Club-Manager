@@ -7,6 +7,7 @@ import { levarAEntrada } from '@/acesso/navegacao'
 import { TelaDoFluxo } from '@/acesso/TelaDoFluxo'
 import { useApi } from '@/api/ProvedorDaApi'
 import { useConectado } from '@/rede/conexao'
+import { useBloqueioDeCaptura } from '@/seguranca/captura'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Campo, Texto } from '@/ui'
 
@@ -23,6 +24,7 @@ export default function NovaSenha() {
 
 // Nada é pedido à API antes do envio: quem decide se o link vale é a redefinição.
 function Redefinicao() {
+  useBloqueioDeCaptura('nova-senha')
   const api = useApi()
   const { descartar } = useFluxo()
   const token = useTokenDo('redefinicao')

@@ -7,6 +7,7 @@ import { levarAEntrada } from '@/acesso/navegacao'
 import { TelaDoFluxo } from '@/acesso/TelaDoFluxo'
 import { useApi } from '@/api/ProvedorDaApi'
 import { useConectado } from '@/rede/conexao'
+import { useBloqueioDeCaptura } from '@/seguranca/captura'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Texto } from '@/ui'
 
@@ -22,6 +23,7 @@ export default function Verificacao() {
 }
 
 function VerificacaoDoEmail() {
+  useBloqueioDeCaptura('verificacao')
   const api = useApi()
   const { descartar } = useFluxo()
   const token = useTokenDo('verificacao')

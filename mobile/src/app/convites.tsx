@@ -17,6 +17,7 @@ import { copiarSensivel } from '@/arquivos/areaDeTransferencia'
 import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { useMarca } from '@/marca/ProvedorDeMarca'
+import { useBloqueioDeCaptura } from '@/seguranca/captura'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Selo, Tela, Texto } from '@/ui'
 
@@ -149,6 +150,7 @@ function ItemDoConvite({ convite, children }: { convite: Convite; children: Reac
 
 // Copiar e compartilhar não falam com a API: valem também sem rede.
 function LinkDoConvite({ link }: { link: string }) {
+  useBloqueioDeCaptura('convite-gerado')
   const { tema } = useMarca()
   const [copiado, definirCopiado] = useState(false)
   const [falhou, definirFalhou] = useState(false)

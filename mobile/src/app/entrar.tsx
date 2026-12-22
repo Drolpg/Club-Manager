@@ -7,11 +7,13 @@ import { Reenvio } from '@/acesso/Reenvio'
 import { ErroDaApi } from '@/api/erros'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { useConectado } from '@/rede/conexao'
+import { useBloqueioDeCaptura } from '@/seguranca/captura'
 import { useSessao } from '@/sessao/ProvedorDeSessao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Campo, Escudo, Tela, Texto } from '@/ui'
 
 export default function Entrar() {
+  useBloqueioDeCaptura('entrar')
   const { nomeDoClube } = useMarca()
   const { aviso, entrarComSenha, entrarComGoogle } = useSessao()
   const [identificador, definirIdentificador] = useState('')
