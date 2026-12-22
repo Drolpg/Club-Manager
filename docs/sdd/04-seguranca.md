@@ -3445,7 +3445,7 @@ npx expo prebuild --platform android --clean --no-install
 | Testes do app (`npm run verify`) | Funcional | 2055 testes | 2057 testes | 2 testes novos (rotas tipadas); 2 testes existentes ganharam o tipo `Href`, com autorização |
 | `npm audit` — moderadas | Moderada | 22 | 22 | Sem mudança |
 | `npm audit` — altas | Alta | 12 | 16 | +4, todas em ferramenta de teste (cadeia `parse5`, `jsdom`, `jest-environment-jsdom`, trazida pelo `jest-expo` novo) |
-| Build nativo no CI | Build | Não compilava | Verde, 21 min 30 s com cache frio | Medida com cache quente pendente |
+| Build nativo no CI | Build | Não compilava | Verde: 21 min 30 s com cache frio e 17 min 22 s com cache quente | Passa de 15 min mesmo com cache quente; gatilho da ADR-028 para o fluxo do ponta a ponta |
 
 Avisos altos mantidos, todos sem correção publicada compatível com o SDK 58 e sem `overrides` aplicado:
 
@@ -3477,5 +3477,5 @@ o bloqueio. Gatilho de revisão do D-29: aviso alto ou crítico que chegue ao ap
 | Evidência | Onde |
 | --- | --- |
 | Verificação do aplicativo | `npm run verify` em `mobile/` (2057 testes em 254 suítes, `EXIT=0`) |
-| Build nativo no CI | Execução do `mobile-build` no pull request do A10: 21 min 30 s com cache frio, compilação em 20 min 36 s |
+| Build nativo no CI | Execução do `mobile-build` no pull request do A10: 21 min 30 s com cache frio (compilação em 20 min 36 s) e 17 min 22 s com cache quente (compilação em 16 min 36 s) |
 | Audit antes e depois | `npm audit --json`, guardado fora do git |
