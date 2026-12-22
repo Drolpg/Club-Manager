@@ -116,8 +116,6 @@ interface Acao {
   nome: string
   rota: string
   abrir: (resposta: Responder) => Promise<Aberta>
-  /** A tela de permissões gerais muda em outro trabalho em andamento: o papel de alerta dela entra depois. */
-  semPapelDeAlerta?: boolean
 }
 
 const porNome = (nome: string) => () => screen.getByRole('button', { name: nome })
@@ -270,7 +268,6 @@ const ACOES: Acao[] = [
   acaoDoItem('setores', 'reativar', 'Reativar'),
   {
     nome: '14. conceder permissão',
-    semPapelDeAlerta: true,
     rota: CONCEDER,
     abrir: async (resposta) => {
       const api = apiDasConcessoes({ [CONCEDER]: resposta })
@@ -288,7 +285,6 @@ const ACOES: Acao[] = [
   },
   {
     nome: '15. revogar permissão',
-    semPapelDeAlerta: true,
     rota: rotaDeRevogar(CONCEDIDA.id),
     abrir: async (resposta) => {
       const api = apiDasConcessoes({
@@ -346,7 +342,7 @@ describe('cada ação sensível espera a confirmação do aparelho', () => {
     expect(quantos(api, rota)).toBe(1)
   })
 
-  it.each(ACOES)('$nome: sem bloqueio de tela, é recusada', async ({ rota, abrir, semPapelDeAlerta }) => {
+  it.each(ACOES)('$nome: sem bloqueio de tela, é recusada', async ({ rota, abrir }) => {
     const alerta = espiarAlerta()
     definirNivel(NIVEL.NENHUM)
     const { api, botao } = await abrir(semConteudo)
@@ -357,7 +353,7 @@ describe('cada ação sensível espera a confirmação do aparelho', () => {
     expect(await screen.findByText(SEM_BLOQUEIO)).toBeOnTheScreen()
     expect(quantos(api, rota)).toBe(0)
     expect(pedidosDeConfirmacao).toHaveLength(0)
-    if (!semPapelDeAlerta) expect(screen.getByRole('alert')).toHaveTextContent(SEM_BLOQUEIO)
+    expect(screen.getByRole('alert')).toHaveTextContent(SEM_BLOQUEIO)
   })
 })
 

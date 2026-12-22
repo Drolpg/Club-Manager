@@ -55,13 +55,15 @@ afterEach(() => {
   jest.restoreAllMocks()
 })
 
+type Arquivo = InstanceType<typeof sistemaDeArquivosComEnviosFalso.File>
+
 function prenderCopia() {
   const original = sistemaDeArquivosComEnviosFalso.File.prototype.copy
   let soltar: () => void = () => undefined
   const chamada = jest.fn()
   jest
     .spyOn(sistemaDeArquivosComEnviosFalso.File.prototype, 'copy')
-    .mockImplementation(async function (this: InstanceType<typeof sistemaDeArquivosComEnviosFalso.File>, para) {
+    .mockImplementation(async function (this: Arquivo, para) {
       chamada()
       await new Promise<void>((ok) => (soltar = ok))
       await original.call(this, para)

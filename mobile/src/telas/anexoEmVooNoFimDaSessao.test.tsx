@@ -1,5 +1,6 @@
 // O arquivo que ainda está chegando quando a sessão acaba não vai para o cache nem ao visualizador (RNF-17,
-// ADR-025). O corpo do download fica preso depois dos cabeçalhos, que é quando o cliente já aceitou a resposta.
+// ADR-025). O corpo do download fica preso depois dos cabeçalhos, que é quando o cliente já aceitou a
+// resposta.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import { Alert, AppState, type AppStateStatus } from 'react-native'

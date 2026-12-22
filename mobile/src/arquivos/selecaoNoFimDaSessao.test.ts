@@ -38,6 +38,8 @@ afterEach(() => {
   jest.restoreAllMocks()
 })
 
+type Arquivo = InstanceType<typeof sistemaDeArquivosComEnviosFalso.File>
+
 /** Segura a cópia para o cache de envios, o último passo do preparo. */
 function prenderCopia() {
   const original = sistemaDeArquivosComEnviosFalso.File.prototype.copy
@@ -46,7 +48,7 @@ function prenderCopia() {
   const emPreparo = new Promise<void>((ok) => (chegou = ok))
   jest
     .spyOn(sistemaDeArquivosComEnviosFalso.File.prototype, 'copy')
-    .mockImplementation(async function (this: InstanceType<typeof sistemaDeArquivosComEnviosFalso.File>, para) {
+    .mockImplementation(async function (this: Arquivo, para) {
       await new Promise<void>((ok) => {
         soltar = ok
         chegou()
