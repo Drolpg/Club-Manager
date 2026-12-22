@@ -382,9 +382,11 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [ ] Conferir a notificação local aberta pela bandeja do sistema, que não pôde ser disparada na feature de build
   nativo (sem a conta de serviço do Firebase): fica na prova em aparelho real da feature de push (não é débito)
 - [ ] Tratar o aviso do `redirectTo` com link no `expo-router` (débito D-66)
-- [ ] Rever o desempenho da tela "Permissões", os pedidos repetidos de ações gerais no "Início" e a
-  rolagem até "Conceder" depois de escolher uma pessoa (débitos D-61, D-63 e D-64)
-- [ ] Barra de abas inferior sem truncar os rótulos com a fonte do sistema em 200% (débito D-39)
+- [x] Rever o desempenho da tela "Permissões", os pedidos repetidos de ações gerais no "Início" e a
+  rolagem até "Conceder" depois de escolher uma pessoa (débitos D-61, D-63 e D-64, propostos como
+  resolvidos; o D-61 pela medição já feita)
+- [x] Barra de abas inferior sem truncar os rótulos com a fonte do sistema em 200% (débito D-39, proposto
+  como resolvido)
 - [ ] Rever o risco de o comprovante, o recibo ou a cotação copiados pelo visualizador do sistema (aceito em
   2026-12-09)
 - [x] A API passar a mandar `Cache-Control: no-store` nas respostas JSON: um middleware em `kernel/` que põe o

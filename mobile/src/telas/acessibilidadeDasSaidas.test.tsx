@@ -109,14 +109,15 @@ function criarApi() {
 }
 
 describe('acessibilidade das saídas (RF-171, RNF-21)', () => {
-  it('a barra com sete opções quebra em linhas sem truncar, com alvos de 48 e papel de aba', async () => {
+  it('a barra com sete opções rola em linha única sem truncar, com alvos de 48 e papel de aba', async () => {
     await abrirApp(criarApi())
     await screen.findByText(/^Olá/)
     await fireEvent.press(await screen.findByRole('tab', { name: 'Financeiro' }))
     await screen.findByRole('tab', { name: 'Lançamentos' })
 
     const barra = screen.getByTestId('financeiro-opcoes')
-    expect(StyleSheet.flatten(barra.props.style).flexWrap).toBe('wrap')
+    expect(barra.props.horizontal).toBe(true)
+    expect(StyleSheet.flatten(barra.props.contentContainerStyle).flexWrap).toBeUndefined()
     const abas = within(barra).getAllByRole('tab')
     expect(abas).toHaveLength(7)
     for (const aba of abas) {

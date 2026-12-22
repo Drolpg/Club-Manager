@@ -7,7 +7,7 @@ import { useApi } from '@/api/ProvedorDaApi'
 
 export const CHAVE_DAS_ACOES_GERAIS = ['aprovacoes', 'acoes-gerais'] as const
 
-const VER_SOLICITACOES = 'ver_solicitacoes'
+export const VER_SOLICITACOES = 'ver_solicitacoes'
 
 // Consultada ao entrar, de novo na volta ao primeiro plano (o focusManager segue o AppState) e na volta da
 // rede (o onlineManager segue o NetInfo). Sem tentativa automática, como as demais consultas do app.
@@ -31,5 +31,5 @@ export function useGerenciaMotivos(): boolean {
 
 /** Se a API diz que o usuário vê as solicitações. Sem resposta, não vê. */
 export function useVeSolicitacoes(): boolean {
-  return useAcoesGerais().data?.acoes.includes(VER_SOLICITACOES) ?? false
+  return useAcoesGerais({ refetchOnMount: false }).data?.acoes.includes(VER_SOLICITACOES) ?? false
 }

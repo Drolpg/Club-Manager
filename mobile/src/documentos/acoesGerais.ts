@@ -33,15 +33,21 @@ export function useGerenciaCategoriasDeDocumento(): boolean {
 
 /** Se a API diz que o usuário vê os documentos. Sem resposta, não vê. */
 export function useVeDocumentos(): boolean {
-  return useAcoesGeraisComunicacao().data?.acoes.includes(VER_DOCUMENTOS) ?? false
+  return (
+    useAcoesGeraisComunicacao({ refetchOnMount: false }).data?.acoes.includes(VER_DOCUMENTOS) ?? false
+  )
 }
 
 /** Se a API diz que o usuário pode enviar um documento. */
 export function usePodeEnviarDocumento(): boolean {
-  return useAcoesGeraisComunicacao().data?.acoes.includes(ENVIAR_DOCUMENTO) ?? false
+  return (
+    useAcoesGeraisComunicacao({ refetchOnMount: false }).data?.acoes.includes(ENVIAR_DOCUMENTO) ?? false
+  )
 }
 
 /** Se a API diz que o usuário pode registrar uma ata. */
 export function usePodeRegistrarAta(): boolean {
-  return useAcoesGeraisComunicacao().data?.acoes.includes(REGISTRAR_ATA) ?? false
+  return (
+    useAcoesGeraisComunicacao({ refetchOnMount: false }).data?.acoes.includes(REGISTRAR_ATA) ?? false
+  )
 }

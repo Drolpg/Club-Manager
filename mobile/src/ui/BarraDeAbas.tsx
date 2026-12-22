@@ -1,0 +1,141 @@
+import type { Tabs } from 'expo-router'
+import type { ComponentProps } from 'react'
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+
+import { useMarca } from '@/marca/ProvedorDeMarca'
+import { FONTES } from '@/marca/tema'
+
+import { Texto } from './Texto'
+
+type PropsDoTabs = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0]
+
+export type PropsBarraDeAbas = PropsDoTabs & {
+  /** Nomes de rotas que devem ficar fora da barra (por exemplo, abas não liberadas pela API). */
+  ocultas?: readonly string[]
+}
+
+const TAMANHO_ICONE = 22
+const ALTURA_MINIMA_ABA = 48
+
+// Barra de abas inferior que preenche a tela em fonte normal e rola horizontalmente quando a fonte
+// ampliada ultrapassa a largura disponível, sem truncar rótulos nem cortar o selo (RF-171, RNF-21).
+export function BarraDeAbas({
+  state,
+  descriptors,
+  emitter,
+  navigateToTab,
+  insets,
+  ocultas = [],
+}: PropsBarraDeAbas) {
+  const { tema } = useMarca()
+  const margemSegura = useSafeAreaInsets()
+  const baseInferior = insets?.bottom ?? margemSegura.bottom
+  const rotaAtivaKey = state.routes[state.index]?.key
+
+  const rotasVisiveis = state.routes.filter((rota) => {
+    if (ocultas.includes(rota.name)) return false
+    const estiloItem = StyleSheet.flatten(descriptors[rota.key]?.options.tabBarItemStyle)
+    return estiloItem?.display !== 'none'
+  })
+
+  return (
+    <View
+      style={[
+        estilos.caixa,
+        {
+          backgroundColor: tema.superficie,
+          borderTopColor: tema.borda,
+          paddingBottom: baseInferior,
+        },
+      ]}
+    >
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        accessibilityRole="tablist"
+        testID="barra-de-abas"
+        contentContainerStyle={estilos.conteudo}
+      >
+        {rotasVisiveis.map((rota) => {
+          const ativa = rota.key === rotaAtivaKey
+          const opcoes = descriptors[rota.key]?.options
+          const cor = ativa ? tema.marcaPrimaria : tema.textoSuave
+          const rotulo = opcoes?.title ?? rota.name
+          const rotuloAcessivel = opcoes?.tabBarAccessibilityLabel ?? rotulo
+          const testID = opcoes?.tabBarButtonTestID
+          const badge = opcoes?.tabBarBadge
+          const temBadge = badge !== undefined && String(badge).length > 0
+
+          const aoTocar = () => {
+            const evento = emitter.emit({
+              type: 'tabPress',
+              target: rota.key,
+              canPreventDefault: true,
+            })
+            if (!ativa && !evento.defaultPrevented) {
+              navigateToTab(rota.key)
+            }
+          }
+
+          const aoSegurar = () => {
+            emitter.emit({ type: 'tabLongPress', target: rota.key })
+          }
+
+          return (
+            <Pressable
+              key={rota.key}
+              testID={testID}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: ativa }}
+              accessibilityLabel={rotuloAcessivel}
+              onPress={aoTocar}
+              onLongPress={aoSegurar}
+              style={estilos.aba}
+            >
+              <View style={estilos.topoAba}>
+                {opcoes?.tabBarIcon?.({ focused: ativa, color: cor, size: TAMANHO_ICONE })}
+                {temBadge && (
+                  <View
+                    testID={testID ? `${testID}-selo` : undefined}
+                    style={[estilos.selo, { backgroundColor: tema.erro }]}
+                  >
+                    <Texto style={[estilos.textoSelo, { color: tema.textoSobreErro }]}>
+                      {String(badge)}
+                    </Texto>
+                  </View>
+                )}
+              </View>
+              <Texto style={[estilos.rotulo, { color: cor }]}>{rotulo}</Texto>
+            </Pressable>
+          )
+        })}
+      </ScrollView>
+    </View>
+  )
+}
+
+const estilos = StyleSheet.create({
+  caixa: { borderTopWidth: StyleSheet.hairlineWidth },
+  conteudo: { flexGrow: 1, justifyContent: 'space-around', alignItems: 'center' },
+  aba: {
+    minHeight: ALTURA_MINIMA_ABA,
+    minWidth: ALTURA_MINIMA_ABA,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+  },
+  topoAba: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  selo: {
+    minWidth: 20,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  textoSelo: { fontFamily: FONTES.textoNegrito, fontSize: 12 },
+  rotulo: { fontFamily: FONTES.textoForte, fontSize: 12 },
+})

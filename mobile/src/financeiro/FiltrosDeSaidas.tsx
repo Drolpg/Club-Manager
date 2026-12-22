@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { TEXTOS } from '@/textos'
 import { Botao, Campo, ItemDeEscolha, Texto } from '@/ui'
+import { correspondeBusca } from '@/ui/normalizarBusca'
 
 import {
   FILAS_DA_SAIDA,
@@ -32,6 +33,7 @@ export function Grupo<T extends string>({
   opcoes,
   aoEscolher,
   prefixo,
+  busca,
 }: {
   titulo: string
   todas: string
@@ -39,19 +41,29 @@ export function Grupo<T extends string>({
   opcoes: { valor: T; rotulo: string }[]
   aoEscolher: (valor: T | null) => void
   prefixo: string
+  busca?: { valor: string; aoMudar: (valor: string) => void; testID: string }
 }) {
+  const filtradas = busca ? opcoes.filter((o) => correspondeBusca(o.rotulo, busca.valor)) : opcoes
   return (
     <>
       <Texto variante="subtitulo" accessibilityRole="header">
         {titulo}
       </Texto>
+      {busca && (
+        <Campo
+          rotulo={TEXTOS.buscarPessoa}
+          valor={busca.valor}
+          aoMudar={busca.aoMudar}
+          testID={busca.testID}
+        />
+      )}
       <ItemDeEscolha
         rotulo={todas}
         escolhido={escolhido === null}
         aoEscolher={() => aoEscolher(null)}
         testID={`${prefixo}-todas`}
       />
-      {opcoes.map((opcao) => (
+      {filtradas.map((opcao) => (
         <ItemDeEscolha
           key={opcao.valor}
           rotulo={opcao.rotulo}
@@ -60,6 +72,9 @@ export function Grupo<T extends string>({
           testID={`${prefixo}-${opcao.valor}`}
         />
       ))}
+      {busca && filtradas.length === 0 && busca.valor.trim().length > 0 && (
+        <Texto variante="suave">{TEXTOS.nenhumaPessoaEncontrada}</Texto>
+      )}
     </>
   )
 }
@@ -72,6 +87,7 @@ export function FiltrosDeSaidas({
   aoMudar: (novos: FiltrosSaidas) => void
 }) {
   const [aberto, definirAberto] = useState(false)
+  const [buscaSolicitante, definirBuscaSolicitante] = useState('')
   const referencias = useReferenciasDeGastos(aberto)
   const ativos = quantosAtivos(filtros)
 
@@ -128,6 +144,11 @@ export function FiltrosDeSaidas({
             opcoes={(referencias.data?.diretores_ativos ?? []).map((p) => ({ valor: p.id, rotulo: p.nome }))}
             aoEscolher={(solicitanteId) => aoMudar({ ...filtros, solicitanteId })}
             prefixo="saidas-solicitante"
+            busca={{
+              valor: buscaSolicitante,
+              aoMudar: definirBuscaSolicitante,
+              testID: 'saidas-solicitante-busca',
+            }}
           />
           <Campo
             rotulo={TEXTOS.filtroDe}
@@ -148,7 +169,10 @@ export function FiltrosDeSaidas({
           <Botao
             rotulo={TEXTOS.limparFiltros}
             variante="secundario"
-            aoTocar={() => aoMudar({ ...SEM_FILTROS_SAIDAS, fila: filtros.fila })}
+            aoTocar={() => {
+              definirBuscaSolicitante('')
+              aoMudar({ ...SEM_FILTROS_SAIDAS, fila: filtros.fila })
+            }}
             desabilitado={ativos === 0}
             testID="saidas-limpar-filtros"
           />

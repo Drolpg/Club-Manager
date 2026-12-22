@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native'
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
 import {
   usePodeCriarCobranca,
@@ -162,7 +162,14 @@ export default function Financeiro() {
         <Texto variante="titulo" accessibilityRole="header">
           {TEXTOS.financeiroTitulo}
         </Texto>
-        <View style={estilos.opcoes} accessibilityRole="tablist" testID="financeiro-opcoes">
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          accessibilityRole="tablist"
+          testID="financeiro-opcoes"
+          style={estilos.barraOpcoes}
+          contentContainerStyle={estilos.opcoes}
+        >
           {opcoes.map((item) => {
             const escolhida = item.valor === opcaoAtiva
             return (
@@ -182,7 +189,7 @@ export default function Financeiro() {
               </Pressable>
             )
           })}
-        </View>
+        </ScrollView>
       </View>
       <Area key={atalho.vez} opcao={opcaoAtiva} filtros={atalho.filtros} />
     </Tela>
@@ -553,8 +560,9 @@ const ALTURA_DA_OPCAO = 48
 
 const estilos = StyleSheet.create({
   topo: { paddingHorizontal: 24, paddingTop: 16, gap: 12 },
-  // As opções quebram de linha em 360 dp com a fonte do sistema aumentada, sem truncar (RF-171, RNF-21).
-  opcoes: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4 },
+  // Linha única rolável horizontalmente para não empurrar a lista com fonte ampliada (RF-171, RNF-21).
+  barraOpcoes: { flexGrow: 0 },
+  opcoes: { flexDirection: 'row', alignItems: 'center', columnGap: 16, paddingRight: 8 },
   opcao: {
     minHeight: ALTURA_DA_OPCAO,
     minWidth: ALVO_MINIMO,

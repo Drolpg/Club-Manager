@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { type ComponentRef, useEffect, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
 import { dataEHora } from '@/administracao/datas'
@@ -36,6 +36,8 @@ export default function Permissoes() {
   const [tipo, definirTipo] = useState<TipoDeAlvo>('CARGO')
   const [alvoId, definirAlvoId] = useState('')
   const [jaExistia, definirJaExistia] = useState(false)
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
+  const posicaoConceder = useRef(0)
   const textos = TEXTOS.permissoes
   const cartao = [estilos.cartao, { backgroundColor: tema.superficie, borderColor: tema.borda }]
 
@@ -99,7 +101,12 @@ export default function Permissoes() {
           {mensagemDoErro(erro)}
         </Texto>
       )}
-      <ScrollView contentContainerStyle={estilos.conteudo}>
+      <ScrollView
+        ref={scrollRef}
+        testID="permissoes-rolagem"
+        contentContainerStyle={estilos.conteudo}
+        keyboardShouldPersistTaps="handled"
+      >
         {falha && (
           <FalhaDaArea
             erro={falha.error}
@@ -124,42 +131,58 @@ export default function Permissoes() {
           </Secao>
         )}
         {catalogo.data && referencias.data && (
-          <Secao titulo={textos.concederTitulo}>
-            <SeletorDeOpcao
-              rotulo={textos.permissao}
-              opcoes={catalogo.data.map((item) => ({ valor: item.codigo, nome: item.nome }))}
-              valor={permissao}
-              aoEscolher={definirPermissao}
-            />
-            <SeletorDeOpcao
-              rotulo={textos.concederA}
-              opcoes={TIPOS.map((valor) => ({ valor, nome: textos.alvos[valor] }))}
-              valor={tipo}
-              aoEscolher={(valor) => {
-                definirTipo(valor as TipoDeAlvo)
-                definirAlvoId('')
-              }}
-            />
-            <SeletorDeOpcao
-              // A chave fecha a lista aberta quando o tipo do alvo muda.
-              key={tipo}
-              rotulo={textos.rotuloDoAlvo[tipo] as string}
-              opcoes={alvos.map((opcao) => ({ valor: opcao.id, nome: opcao.nome }))}
-              valor={alvoId}
-              aoEscolher={definirAlvoId}
-            />
-            {jaExistia && <Texto>{textos.jaExistia}</Texto>}
-            <Botao
-              rotulo={textos.conceder}
-              aoTocar={() => {
-                if (permissaoEscolhida && alvo) {
-                  conceder(permissaoEscolhida.codigo, permissaoEscolhida.nome, alvo)
-                }
-              }}
-              desabilitado={bloqueado || !permissaoEscolhida || !alvo}
-              testID="permissoes-conceder"
-            />
-          </Secao>
+          <View
+            testID="permissoes-secao-conceder"
+            onLayout={(evento) => {
+              posicaoConceder.current = evento.nativeEvent.layout.y
+            }}
+          >
+            <Secao titulo={textos.concederTitulo}>
+              <SeletorDeOpcao
+                rotulo={textos.permissao}
+                opcoes={catalogo.data.map((item) => ({ valor: item.codigo, nome: item.nome }))}
+                valor={permissao}
+                aoEscolher={definirPermissao}
+              />
+              <SeletorDeOpcao
+                rotulo={textos.concederA}
+                opcoes={TIPOS.map((valor) => ({ valor, nome: textos.alvos[valor] }))}
+                valor={tipo}
+                aoEscolher={(valor) => {
+                  definirTipo(valor as TipoDeAlvo)
+                  definirAlvoId('')
+                }}
+              />
+              <SeletorDeOpcao
+                // A chave fecha a lista aberta quando o tipo do alvo muda.
+                key={tipo}
+                rotulo={textos.rotuloDoAlvo[tipo] as string}
+                opcoes={alvos.map((opcao) => ({ valor: opcao.id, nome: opcao.nome }))}
+                valor={alvoId}
+                pesquisavel={tipo === 'USUARIO'}
+                rotuloDaBusca={TEXTOS.buscarPessoa}
+                testIDBusca="permissoes-alvo-busca"
+                aoEscolher={(id) => {
+                  definirAlvoId(id)
+                  // Ao recolher uma lista longa, volta a rolagem para o alvo escolhido e o botão Conceder.
+                  requestAnimationFrame(() => {
+                    scrollRef.current?.scrollTo({ y: posicaoConceder.current, animated: true })
+                  })
+                }}
+              />
+              {jaExistia && <Texto>{textos.jaExistia}</Texto>}
+              <Botao
+                rotulo={textos.conceder}
+                aoTocar={() => {
+                  if (permissaoEscolhida && alvo) {
+                    conceder(permissaoEscolhida.codigo, permissaoEscolhida.nome, alvo)
+                  }
+                }}
+                desabilitado={bloqueado || !permissaoEscolhida || !alvo}
+                testID="permissoes-conceder"
+              />
+            </Secao>
+          </View>
         )}
         {concessoes.data && (
           <View style={estilos.lista}>

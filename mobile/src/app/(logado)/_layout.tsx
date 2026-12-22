@@ -2,15 +2,14 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, Tabs } from 'expo-router'
 import { useEffect, type ComponentProps } from 'react'
 
-import { useVeSolicitacoes } from '@/aprovacoes/acoesGerais'
+import { useAcoesGerais, VER_SOLICITACOES } from '@/aprovacoes/acoesGerais'
 import { useAcoesGeraisComunicacao } from '@/documentos/acoesGerais'
 import { useAcoesGeraisEventos } from '@/eventos/acoesGerais'
 import { useAcoesGeraisFinanceiro } from '@/financeiro/acoesGerais'
-import { useMarca } from '@/marca/ProvedorDeMarca'
-import { FONTES } from '@/marca/tema'
 import { numeroDaAba, useResumo } from '@/notificacoes/caixa'
 import { useNotificacoes } from '@/notificacoes/ProvedorDeNotificacoes'
 import { TEXTOS } from '@/textos'
+import { BarraDeAbas } from '@/ui'
 
 // O lugar único das abas. As áreas dos marcos seguintes entram aqui. Nenhuma depende de cargo ou papel
 // (RNF-12, RNF-16): a de aprovações aparece só pelo que a API informa nas ações gerais (ADR-026).
@@ -40,12 +39,11 @@ const ABAS: readonly { nome: string; rotulo: string; icone: Icone; testID: strin
 ]
 
 export default function AreaLogada() {
-  const { tema } = useMarca()
   // O número de não lidas; se a leitura falhar, a aba fica sem número, sem texto de erro.
   const naoLidas = useResumo().data?.nao_lidas ?? 0
+  // As quatro consultas base de ações gerais ficam no layout logado (entrada, foco e rede, ADR-026).
   // Escondida, a aba continua sendo uma rota: o destino da notificação a alcança, e a API decide o acesso.
-  const veSolicitacoes = useVeSolicitacoes()
-  // As ações gerais do financeiro acompanham entrada, foco e volta da rede (ADR-026).
+  const veSolicitacoes = useAcoesGerais().data?.acoes.includes(VER_SOLICITACOES) ?? false
   useAcoesGeraisFinanceiro()
   useAcoesGeraisEventos()
   useAcoesGeraisComunicacao()
@@ -58,13 +56,8 @@ export default function AreaLogada() {
   }, [toqueEmEspera, atenderToque])
   return (
     <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: tema.marcaPrimaria,
-        tabBarInactiveTintColor: tema.textoSuave,
-        tabBarStyle: { backgroundColor: tema.superficie, borderTopColor: tema.borda },
-        tabBarLabelStyle: { fontFamily: FONTES.textoForte },
-      }}
+      tabBar={(props) => <BarraDeAbas {...props} ocultas={veSolicitacoes ? [] : ['aprovacoes']} />}
+      screenOptions={{ headerShown: false }}
     >
       {ABAS.map((aba) => (
         <Tabs.Screen

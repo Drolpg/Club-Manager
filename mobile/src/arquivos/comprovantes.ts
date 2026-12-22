@@ -7,6 +7,10 @@ import { Directory, File, Paths } from 'expo-file-system'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
 
+import { TEXTOS } from '@/textos'
+
+import { eNomeGerado } from './nomeLegivel'
+
 export { apagarEnvios } from './anexos'
 
 export const LADO_MAXIMO_FOTO = 2000
@@ -129,6 +133,12 @@ async function prepararImagem(
   }
 }
 
+/** Substitui nome gerado pelo aparelho na câmera por nome legível, preservando ausente e reais. */
+function nomeDaFotoDaCamera(nomeOriginal?: string | null): string | null | undefined {
+  if (nomeOriginal && eNomeGerado(nomeOriginal)) return TEXTOS.nomeFotoCamera
+  return nomeOriginal
+}
+
 /** Pede a permissão de câmera só neste toque, abre a câmera do sistema e reduz a foto para JPEG. */
 export async function tirarFoto(): Promise<ResultadoDaEscolha> {
   const permissao = await ImagePicker.requestCameraPermissionsAsync()
@@ -136,7 +146,7 @@ export async function tirarFoto(): Promise<ResultadoDaEscolha> {
   const resultado = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 })
   const asset = !resultado.canceled ? resultado.assets?.[0] : undefined
   if (!asset) return { tipo: 'cancelado' }
-  return prepararImagem(asset.uri, asset.width, asset.height, asset.fileName)
+  return prepararImagem(asset.uri, asset.width, asset.height, nomeDaFotoDaCamera(asset.fileName))
 }
 
 /** Abre o Photo Picker do sistema sem pedir permissão de armazenamento e reduz a foto para JPEG. */
@@ -186,7 +196,12 @@ export async function recuperarFotoPendente(): Promise<ResultadoPendente> {
   if ('code' in pendente) return { tipo: 'erro_sistema' }
   if (pendente.canceled || !pendente.assets?.[0]) return { tipo: 'nenhum' }
   const asset = pendente.assets[0]
-  const preparado = await prepararImagem(asset.uri, asset.width, asset.height, asset.fileName)
+  const preparado = await prepararImagem(
+    asset.uri,
+    asset.width,
+    asset.height,
+    nomeDaFotoDaCamera(asset.fileName),
+  )
   if (preparado.tipo === 'ok') return { tipo: 'ok', comprovante: preparado.comprovante }
   return { tipo: 'erro_preparo' }
 }

@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native'
 
+import { nomeLegivelDoAnexo } from '@/arquivos/nomeLegivel'
 import { dataDoInicio } from '@/formatos/data'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { TEXTOS } from '@/textos'
@@ -32,7 +33,12 @@ export function SecaoDeVersoes({
           <Texto variante="forte">
             {TEXTOS.versaoComSituacao(versao.numero, textoDaSituacaoDaVersao(versao.situacao))}
           </Texto>
-          <Texto>{TEXTOS.nomeETamanho(versao.nome, tamanhoDoArquivo(versao.tamanho))}</Texto>
+          <Texto>
+            {TEXTOS.nomeETamanho(
+              nomeLegivelDoAnexo(versao.nome) ?? TEXTOS.arquivoAnexado,
+              tamanhoDoArquivo(versao.tamanho),
+            )}
+          </Texto>
           <Texto variante="suave">
             {TEXTOS.enviadaPorEm(versao.enviada_por.nome, dataDoInicio(versao.enviada_em))}
           </Texto>

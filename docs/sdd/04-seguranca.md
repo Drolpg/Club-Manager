@@ -3483,3 +3483,72 @@ crítico que chegue ao app em execução, troca do SDK ou A11.
 | Verificação do aplicativo | `npm run verify` em `mobile/` (2057 testes em 254 suítes, `EXIT=0`) |
 | Build nativo no CI | Execução do `mobile-build` no pull request do A10: 21 min 30 s com cache frio (compilação em 20 min 36 s) e 17 min 22 s com cache quente (compilação em 16 min 36 s) |
 | Audit antes e depois | `npm audit --json`, guardado fora do git |
+
+## 36. Relatório de vulnerabilidades — A10 (ajustes de uso no app)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | `mobile/src/`: barra de abas e barra do Financeiro, busca de pessoas, nomes de anexos, pedidos de ações gerais, rolagem do cadastro e de "Permissões" |
+| Data da execução | 2026-12-22 |
+| Responsável | o dono do projeto |
+| Ferramentas | `oxlint`, `tsc --noEmit`, `contrato-check` e testes com cobertura (`npm run verify` em `mobile/`, com `src/telas/codigo.test.js`); `git diff` contra a `dev`; `adb shell run-as app.clubmanager ls -laR cache` |
+| Especificação | `mobile/ajustes-de-uso`; RNF-12, RNF-16, RNF-21; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | Nenhum novo |
+
+### 1. Contexto e escopo
+
+Ajustes de uso no app, sem backend, site, contrato ou dependência nova.
+
+### 2. Ameaças tratadas e LGPD
+
+| Ameaça | Mitigação |
+| --- | --- |
+| Busca de pessoas expor quem a pessoa não podia ver | A busca filtra no aparelho a lista que a API já entregou a quem tem acesso; nenhum pedido, rota ou permissão nova |
+| Termo buscado ou lista de pessoas ficar no aparelho | A busca vive só no estado da tela: sem armazenamento e sem registro em log |
+| Nome de arquivo carregar identificador interno | Nome gerado deixa de aparecer; a foto da câmera sobe como "foto.jpg". A API continua validando o arquivo |
+| Cópia de anexo sobrar no cache | Conferido no emulador depois dos envios e depois de sair |
+
+LGPD: nenhuma coleta, finalidade ou exposição nova. Os nomes de pessoas seguem vindo das listas da API
+(RNF-12, RNF-16).
+
+### 3. Como reproduzir
+
+```text
+# em mobile/
+npm run verify
+npm run contrato-check
+
+# na raiz
+git diff --stat origin/dev...HEAD
+
+# no emulador, depois de enviar uma foto e depois de sair
+adb shell run-as app.clubmanager ls -laR cache
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Final | Variação |
+| --- | --- | --- | --- | --- |
+| Análise estática e testes do app | Funcional | Verde | 2110 testes em 263 suítes, `EXIT=0` | Testes da feature |
+| Dependências (SCA) | — | Seção 35 | Sem mudança | `package.json` e lock fora do diff |
+| Cache depois dos envios | — | — | Sem anexos nem cópias de envio | — |
+| Cache depois de sair | — | — | `DocumentPicker`, `ImagePicker` e `ImageManipulator` vazios; ficam a fonte do app, o diário HTTP e as imagens da marca | — |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Nenhuma decisão de cargo ou permissão no app | Conferido | `src/telas/codigo.test.js` sem mudança |
+| Sem backend, site, contrato ou dependência | Conferido | `git diff` só com `mobile/src/`; `contrato-check` |
+| Nome legível nos anexos | Conferido no emulador em entrada, saída e documento | Roteiro da feature |
+| Fonte do sistema mudada com o app aberto recria a tela | Lacuna de uso: o formulário se perde e o fim do cadastro fica cortado até reabrir | Débito D-35 (gatilho A11) |
+| Anúncio da recusa em "Permissões" (papel de alerta) | Fica com a feature de proteção do aparelho (quem integrar por último) | Pull request da feature |
+| Aparelho físico | Não conferido | Fase seguinte do A10 |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação do aplicativo | `npm run verify` em `mobile/` (2110 testes em 263 suítes, `EXIT=0`) |
+| Roteiro no emulador e listagens do cache | Capturas e registros guardados fora do git |

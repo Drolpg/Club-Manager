@@ -87,15 +87,16 @@ function criarApi() {
 }
 
 describe('acessibilidade da barra do Financeiro e das entradas (RF-171, RNF-21)', () => {
-  it('a barra quebra em 360 dp sem truncar rótulos, com alvos de 48 e papel de aba', async () => {
+  it('a barra rola em linha única sem truncar rótulos, com alvos de 48 e papel de aba', async () => {
     await abrirApp(criarApi())
     await screen.findByText(/^Olá/)
     await fireEvent.press(await screen.findByRole('tab', { name: 'Financeiro' }))
     await screen.findByRole('tab', { name: 'Suspensões' })
 
     const barra = screen.getByTestId('financeiro-opcoes')
-    const estilo = StyleSheet.flatten(barra.props.style)
-    expect(estilo.flexWrap).toBe('wrap')
+    expect(barra.props.horizontal).toBe(true)
+    const estilo = StyleSheet.flatten(barra.props.contentContainerStyle)
+    expect(estilo.flexWrap).toBeUndefined()
     expect(estilo.width).toBeUndefined()
     for (const aba of within(barra).getAllByRole('tab')) {
       conferirAlvo(aba, 48)

@@ -32,10 +32,10 @@ export function useGerenciaCategoriasDeEvento(): boolean {
 
 /** Se a API diz que o usuário vê os eventos. Sem resposta, não vê. */
 export function useVeEventos(): boolean {
-  return useAcoesGeraisEventos().data?.acoes.includes(VER_EVENTOS) ?? false
+  return useAcoesGeraisEventos({ refetchOnMount: false }).data?.acoes.includes(VER_EVENTOS) ?? false
 }
 
 /** Se a API diz que o usuário pode propor um evento. */
 export function usePodeProporEvento(): boolean {
-  return useAcoesGeraisEventos().data?.acoes.includes(PROPOR_EVENTO) ?? false
+  return useAcoesGeraisEventos({ refetchOnMount: false }).data?.acoes.includes(PROPOR_EVENTO) ?? false
 }
