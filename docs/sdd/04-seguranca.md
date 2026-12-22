@@ -97,6 +97,7 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Anexo copiado pelo visualizador do sistema | O app entrega o arquivo ao visualizador por `content://`, com leitura concedida, a partir do cache privado; o visualizador pode oferecer guardar uma cópia (o do Drive oferece "Add to Drive"), e essa cópia foge do controle do app | Risco aceito pelo dono em 2026-12-09 | Rever no A10 (revisão de segurança e LGPD da fase) |
 | Relatório copiado pelo visualizador do sistema | O visualizador dá leitura a todos os aplicativos capazes de abrir o tipo, também CSV e ZIP, com dados financeiros e pessoais de várias pessoas; a cópia guardada foge do app e da expiração de 7 dias | Risco aceito pelo dono em 2026-12-19 | Rever no A10 |
 | Celular desbloqueado do admin ou de quem gerencia a marca | Ações administrativas (desativar, dar o papel de admin, classificar, conceder acesso total, desativar catálogos, trocar a chave Pix padrão e restaurar a marca) pedem confirmação em diálogo, com sessões revogáveis à distância e auditoria na transação | Risco aceito pelo dono em 2026-12-19 | Rever no A10 (biometria ou reautenticação) |
+| 16 avisos altos do `npm audit` do app (`plist` abaixo de 5.0.1 e `parse5` 7.x) | `plist`, via `simple-plist`, `xcode` e `@expo/config-plugins`: só a geração do projeto nativo do iOS, que o app Android não usa; `parse5`, via `jsdom` e `jest-environment-jsdom`: só o ambiente de teste. Nenhum entra no APK, e as entradas são arquivos do próprio projeto. O passo do CI barra só falhas críticas (`--audit-level=critical`) | Risco aceito pelo dono em 2026-12-22 | Rever na próxima troca de SDK, se um dos dois passar a ir no app, ou se surgir versão corrigida na mesma versão maior; as altas são revistas no início de cada marco (D-67) |
 
 ### M3: permissões e auditoria
 
@@ -3451,13 +3452,16 @@ Avisos altos mantidos, todos sem correção publicada compatível com o SDK 58 e
 
 | Cadeia | Onde roda | Por que mantida | Decisão do dono |
 | --- | --- | --- | --- |
-| `plist` < 5.0.1 → `simple-plist` → `xcode` → `@expo/config-plugins` (e os pacotes `@expo/*` que dependem dele) | Só na geração do projeto nativo (`prebuild`), na máquina de quem constrói; lê o `plist` do iOS, que o app Android não usa | Corrigir exige `overrides` ou `--force`, que quebram o `prebuild` do SDK 58 | Pendente |
-| `parse5` → `jsdom` → `jest-environment-jsdom` → `jest-expo` | Só nos testes | É dependência do preset de testes do SDK 58 | Pendente |
+| `plist` < 5.0.1 → `simple-plist` → `xcode` → `@expo/config-plugins` (e os pacotes `@expo/*` que dependem dele) | Só na geração do projeto nativo (`prebuild`), na máquina de quem constrói; lê o `plist` do iOS, que o app Android não usa | A correção (5.0.1 ou acima) está em outra versão maior da que a árvore usa (3.x); `overrides` ou `--force` quebram o `prebuild` do SDK 58 | Risco aceito pelo dono em 2026-12-22 |
+| `parse5` (7.x) → `jsdom` → `jest-environment-jsdom` → `jest-expo` | Só nos testes | A correção (8.1.1) está em outra versão maior; é dependência do preset de testes do SDK 58 | Risco aceito pelo dono em 2026-12-22 |
 | 22 moderadas (ferramentas de teste e de build; 3 em `react-native-svg` via `css-select` e `css-what`) | Teste e build; as 3 de `css-select` e `css-what` ficam no pacote do app | Mesmo motivo do D-29 | Pendente |
 
 O passo `npm audit --audit-level=high` do `mobile.yml` já falhava na `dev` antes do A10 (12 altas) e segue
-falhando (16). Débito D-67: o dono decide entre aceitar os avisos por escrito e mudar o limite do passo, ou manter
-o bloqueio. Gatilho de revisão do D-29: aviso alto ou crítico que chegue ao app em execução, troca do SDK ou A11.
+falhando (16). Decisão do dono em 2026-12-22 (D-67, opção A): aceitar por escrito as 16 altas de `plist` e
+`parse5` e passar o passo para `--audit-level=critical`. Nenhuma vai no APK e as entradas são arquivos do próprio
+projeto. Gatilhos para reabrir: a próxima troca de SDK, uma das duas passar a ir no app, ou surgir versão corrigida
+na mesma versão maior. As altas são revistas no início de cada marco. Gatilho de revisão do D-29: aviso alto ou
+crítico que chegue ao app em execução, troca do SDK ou A11.
 
 ### 5. Controles verificados e lacunas
 
@@ -3468,7 +3472,7 @@ o bloqueio. Gatilho de revisão do D-29: aviso alto ou crítico que chegue ao ap
 | Build sem o arquivo do Firebase | Compilou no CI e localmente, sem `google-services.json` | Execução do `mobile-build` no pull request; `assembleDebug` local com `EXIT=0` |
 | Rotas tipadas | O `tsc` recusa destino que não é rota | `mobile/scripts/rotasTipadas.test.js` |
 | Contrato | Inalterado | `npm run contrato-check` |
-| Passagem de fumaça no emulador | Parcial: o app carregou com os pacotes novos, a entrada por senha, o painel, "Mais", os relatórios, a faixa de sem conexão e o link do app funcionaram. Não conferidos: notificação local, anexo de comprovante, tema e marca, abertura do arquivo do relatório pelo visualizador, e a conta de diretor | Roteiro do A10 |
+| Passagem de fumaça no emulador | Conferido: o app carregou com os pacotes novos; entrada por senha, painel, "Mais", relatórios, faixa de sem conexão e link do app; tema e marca; PDF do relatório aberto pelo visualizador do sistema; sair da conta limpa `cache/anexos`; anexo de comprovante pela galeria e por arquivo, com `cache/envios` vazio depois. Não conferida: a notificação local aberta pela bandeja (sem a conta de serviço do Firebase), que passa para a prova em aparelho real da feature de push | Roteiro do A10 |
 | Abas com a fonte do sistema em 200% | Os rótulos das abas truncam ("Aprov…", "Finan…", "Notifi…"); as listas quebram a linha sem sobrepor | Débito D-39 já aberto |
 | Aviso novo do `expo-router` sobre `redirectTo` | Registrado | Débito D-66 |
 

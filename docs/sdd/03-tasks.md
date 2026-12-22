@@ -377,7 +377,8 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [x] Ligar as rotas tipadas do Expo Router, conferidas no `verify` (débito D-31, proposto como resolvido)
 - [x] Compilar o app Android de desenvolvimento no CI, sem segredo (débito D-30, proposto como resolvido)
 - [x] Rever o `npm audit` do app com a decisão do dono por aviso (débito D-29, revisto)
-- [ ] Decidir o passo `npm audit --audit-level=high` do CI do app, vermelho por ferramenta de build (D-67)
+- [x] Passo `npm audit` do CI do app passa a barrar só falhas críticas; as 16 altas de ferramenta ficam como risco
+  aceito pelo dono em 2026-12-22 (D-67)
 - [ ] Conferir a notificação local aberta pela bandeja do sistema, que não pôde ser disparada na feature de build
   nativo (sem a conta de serviço do Firebase): fica na prova em aparelho real da feature de push (não é débito)
 - [ ] Tratar o aviso do `redirectTo` com link no `expo-router` (débito D-66)
