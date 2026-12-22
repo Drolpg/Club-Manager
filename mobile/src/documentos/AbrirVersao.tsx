@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useApi } from '@/api/ProvedorDaApi'
-import { abrirAnexo } from '@/arquivos/anexos'
+import { abrirAnexo, vezDosAnexos } from '@/arquivos/anexos'
 import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
 import { Botao, Texto } from '@/ui'
@@ -25,8 +25,10 @@ export function AbrirVersao({
   const conectado = useConectado()
   const abrir = useMutation({
     mutationFn: async () => {
+      // Guardada antes do pedido: se a sessão acabar no meio, o arquivo não é aberto (ADR-025).
+      const vez = vezDosAnexos()
       const { bytes, tipo } = await baixarDocumento(api, documentoId, numero)
-      await abrirAnexo(bytes, tipo)
+      await abrirAnexo(bytes, tipo, vez)
     },
     onError: (erro) => aoRecusarAcessoAosDocumentos(cliente, erro),
   })
