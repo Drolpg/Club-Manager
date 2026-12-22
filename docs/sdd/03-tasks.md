@@ -371,8 +371,13 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   rede (débito D-65)
 - [ ] Rever o risco aceito pelo dono em 2026-12-19 para as ações do admin e a gestão da marca pelo celular
   (biometria ou reautenticação)
-- [ ] Atualizar os seis pacotes do SDK 58 com correção pendente, com build nativo e nova prova no emulador
-  (débito D-58)
+- [x] Atualizar os seis pacotes do SDK 58 com correção pendente, com build nativo e nova prova no emulador
+  (débito D-58, proposto como resolvido)
+- [x] Ligar as rotas tipadas do Expo Router, conferidas no `verify` (débito D-31, proposto como resolvido)
+- [x] Compilar o app Android de desenvolvimento no CI, sem segredo (débito D-30, proposto como resolvido)
+- [x] Rever o `npm audit` do app com a decisão do dono por aviso (débito D-29, revisto)
+- [ ] Decidir o passo `npm audit --audit-level=high` do CI do app, vermelho por ferramenta de build (D-67)
+- [ ] Tratar o aviso do `redirectTo` com link no `expo-router` (débito D-66)
 - [ ] Rever o desempenho da tela "Permissões", os pedidos repetidos de ações gerais no "Início" e a
   rolagem até "Conceder" depois de escolher uma pessoa (débitos D-61, D-63 e D-64)
 - [ ] Barra de abas inferior sem truncar os rótulos com a fonte do sistema em 200% (débito D-39)
