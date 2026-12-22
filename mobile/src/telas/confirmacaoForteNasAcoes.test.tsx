@@ -1,0 +1,440 @@
+// As 20 ações sensíveis do admin e da marca: nenhum pedido sai antes da confirmação do aparelho (ADR-027).
+import { act, fireEvent, screen } from '@testing-library/react-native'
+import { Alert, type AlertButton } from 'react-native'
+
+import { erroDaApi, json, semConteudo, type Responder } from '@/test/apiFalsa'
+import { guardado, limparArmazenamento } from '@/test/armazenamentoFalso'
+import {
+  abrirCatalogo,
+  apiDosCatalogos,
+  chavePix,
+  CHAVES_PIX,
+  listaDe,
+  rotaDaChavePix,
+} from '@/test/catalogosFalsos'
+import { abrirMarca, apiDaMarca, RESTAURAR_MARCA } from '@/test/marcaGestaoFalsa'
+import { limparNotificacoes } from '@/test/notificacoesFalsas'
+import {
+  abrirItens,
+  abrirPermissoes,
+  apiDasConcessoes,
+  apiDasPermissoes,
+  cargoOuSetor,
+  CONCEDER,
+  concessao,
+  CONCESSOES,
+  detalhe,
+  item,
+  listaDeItens,
+  REFERENCIAS,
+  referencias,
+  rotaDaClassificacao,
+  rotaDeRevogar,
+  rotaDoAcessoTotal,
+  rotaDoDetalhe,
+  rotaDoItem,
+  rotaDosItens,
+  type DetalheFalso,
+  type Tipo,
+} from '@/test/permissoesFalsas'
+import {
+  NIVEL,
+  definirNivel,
+  pedidosDeConfirmacao,
+  recusarConfirmacao,
+  segurarConfirmacao,
+} from '@/test/protecaoFalsa'
+import { definirRede } from '@/test/redeFalsa'
+import { ID_ATIVO, TELAS } from '@/test/telasDosCatalogos'
+import {
+  abrirConvites,
+  abrirUsuario,
+  aparelho,
+  apiDaAdministracao,
+  convite,
+  CONVITES,
+  idDoAparelho,
+  idDoConvite,
+  idDoUsuario,
+  listaDeAparelhos,
+  listaDeConvites,
+  listaDeUsuarios,
+  quantos,
+  rotaDaAcaoNoUsuario,
+  rotaDasSessoes,
+  rotaDeEncerrarSessao,
+  rotaDeEncerrarTodas,
+  rotaDeRegenerar,
+  rotaDeRevogar as rotaDeRevogarConvite,
+  rotaDoHistoricoDoUsuario,
+  usuarioDoAdmin,
+  USUARIOS,
+} from '@/test/usuariosFalsos'
+
+jest.mock('@/config/ambiente', () => ({
+  lerAmbiente: () => ({ endereco: 'http://localhost:8000', desenvolvimento: true }),
+}))
+jest.mock('expo-secure-store', () => jest.requireActual('@/test/armazenamentoFalso').armazenamentoSeguroFalso)
+jest.mock('@/sessao/google', () => jest.requireActual('@/test/googleFalso').googleFalso)
+jest.mock('@/notificacoes/sistema', () => jest.requireActual('@/test/notificacoesFalsas').sistemaFalso)
+jest.mock('@react-native-community/netinfo', () => jest.requireActual('@/test/redeFalsa').netInfoFalso)
+
+const SEM_BLOQUEIO = 'Configure um bloqueio de tela para fazer isto.'
+const CANCELADA = 'Confirmação cancelada. A ação não foi executada.'
+const FALHOU = 'Não foi possível confirmar sua identidade neste aparelho. Tente de novo.'
+const ID = idDoUsuario(1)
+const semRede = erroDaApi(500, 'INTERNAL_ERROR')
+
+beforeEach(() => {
+  limparArmazenamento()
+  limparNotificacoes()
+  definirRede(true)
+  guardado.set('cm.token', 'cma_guardado')
+})
+
+afterEach(() => {
+  jest.restoreAllMocks()
+})
+
+const espiarAlerta = () => jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+type Alerta = ReturnType<typeof espiarAlerta>
+
+/** O botão de confirmar do último diálogo aberto. */
+function destrutivo(alerta: Alerta): () => void {
+  const botoes = alerta.mock.calls.at(-1)?.[2] as AlertButton[]
+  return botoes.find((botao) => botao.style === 'destructive')?.onPress as () => void
+}
+const confirmarNoDialogo = (alerta: Alerta) => act(async () => destrutivo(alerta)())
+
+interface Aberta {
+  api: ReturnType<typeof apiDaAdministracao>
+  /** O botão da tela que abre o diálogo de confirmação. */
+  botao: () => ReturnType<typeof screen.getByRole>
+}
+
+interface Acao {
+  nome: string
+  rota: string
+  abrir: (resposta: Responder) => Promise<Aberta>
+  /** A tela de permissões gerais muda em outro trabalho em andamento: o papel de alerta dela entra depois. */
+  semPapelDeAlerta?: boolean
+}
+
+const porNome = (nome: string) => () => screen.getByRole('button', { name: nome })
+const porId = (testID: string) => () => screen.getByTestId(testID)
+
+async function usuarioAberto(
+  extras: Record<string, Responder>,
+  acoes: string[] = [],
+  dados: DetalheFalso = detalhe(),
+) {
+  const api = apiDaAdministracao(['gerenciar_usuarios'], {
+    [USUARIOS]: listaDeUsuarios(usuarioDoAdmin(1, { acoes })),
+    [rotaDoDetalhe(ID)]: () => json(200, dados),
+    [REFERENCIAS]: () => json(200, referencias()),
+    [CONCESSOES]: () => json(200, []),
+    [rotaDoHistoricoDoUsuario(ID)]: () => json(200, []),
+    [rotaDasSessoes(ID)]: listaDeAparelhos(aparelho(1)),
+    ...extras,
+  })
+  await abrirUsuario(api, ID)
+  await screen.findByRole('header', { name: 'Permissões' })
+  await screen.findByText('Aparelho 1 · Android')
+  return api
+}
+
+function acaoDoUsuario(nome: string, acao: string, caminho: string, rotulo: string): Acao {
+  const rota = rotaDaAcaoNoUsuario(ID, caminho)
+  return {
+    nome,
+    rota,
+    abrir: async (resposta) => ({
+      api: await usuarioAberto({ [rota]: resposta }, [acao]),
+      botao: porNome(rotulo),
+    }),
+  }
+}
+
+function acaoDoAparelho(nome: string, rota: string, botao: Aberta['botao']): Acao {
+  const abrir = async (resposta: Responder) => ({
+    api: await usuarioAberto({ [rota]: resposta }),
+    botao,
+  })
+  return { nome, rota, abrir }
+}
+
+function acaoDoConvite(nome: string, rota: string, testID: string): Acao {
+  return {
+    nome,
+    rota,
+    abrir: async (resposta) => {
+      const api = apiDaAdministracao(['gerenciar_convites'], {
+        [CONVITES]: listaDeConvites(convite(1)),
+        [rota]: resposta,
+      })
+      await abrirConvites(api)
+      await screen.findByTestId(testID)
+      return { api, botao: porId(testID) }
+    },
+  }
+}
+
+function acaoDoItem(tipo: Tipo, acao: 'desativar' | 'reativar', rotulo: string): Acao {
+  const atual = item(1, { ativo: acao === 'desativar' })
+  const rota = rotaDoItem(tipo, atual.id, acao)
+  return {
+    nome: `${rotulo} em ${tipo}`,
+    rota,
+    abrir: async (resposta) => {
+      const api = apiDasPermissoes(undefined, { [rotaDosItens(tipo)]: listaDeItens(atual), [rota]: resposta })
+      await abrirItens(api, tipo)
+      await screen.findByTestId(`item-${atual.id}`)
+      return { api, botao: porNome(rotulo) }
+    },
+  }
+}
+
+function acaoDeCatalogo(indice: number): Acao {
+  const tela = TELAS[indice]!
+  return {
+    nome: `desativar em ${tela.nome}`,
+    rota: tela.desativar,
+    abrir: async (resposta) => {
+      const api = apiDosCatalogos({ [tela.lista]: tela.itens, [tela.desativar]: resposta })
+      await abrirCatalogo(api, tela.rota, tela.titulo)
+      await screen.findByText(tela.carregado)
+      return { api, botao: porNome('Desativar') }
+    },
+  }
+}
+
+const CONCEDIDA = concessao(1)
+
+const ACOES: Acao[] = [
+  acaoDoUsuario('1. desativar usuário', 'desativar', 'desativar', 'Desativar'),
+  acaoDoUsuario('2. reativar usuário', 'reativar', 'reativar', 'Reativar'),
+  acaoDoUsuario('3. tornar admin', 'tornar_admin', 'tornar-admin', 'Tornar admin'),
+  acaoDoUsuario('4. tirar o papel de admin', 'remover_admin', 'remover-admin', 'Tirar o papel de admin'),
+  acaoDoAparelho(
+    '5. encerrar a sessão de outro',
+    rotaDeEncerrarSessao(idDoAparelho(1), ID),
+    porId(`aparelho-encerrar-${idDoAparelho(1)}`),
+  ),
+  acaoDoAparelho(
+    '6. encerrar todas as sessões de outro',
+    rotaDeEncerrarTodas(ID),
+    porId('aparelhos-encerrar-todas'),
+  ),
+  {
+    nome: '7. salvar classificação',
+    rota: rotaDaClassificacao(ID),
+    abrir: async (resposta) => {
+      const atual = detalhe({ cargo: cargoOuSetor(1, 'Tesoureiro') })
+      const api = await usuarioAberto({ [rotaDaClassificacao(ID)]: resposta }, [], atual)
+      return { api, botao: porNome('Salvar classificação') }
+    },
+  },
+  {
+    nome: '8. conceder acesso total',
+    rota: rotaDoAcessoTotal(ID),
+    abrir: async (resposta) => ({
+      api: await usuarioAberto({ [rotaDoAcessoTotal(ID)]: resposta }),
+      botao: porNome('Conceder acesso total'),
+    }),
+  },
+  {
+    nome: '9. revogar acesso total',
+    rota: rotaDeRevogar(CONCEDIDA.id),
+    abrir: async (resposta) => {
+      const comTotal = detalhe({
+        acesso_total: { concedido: true, concessao_id: CONCEDIDA.id },
+        acoes: ['revogar_acesso_total'],
+      })
+      const api = await usuarioAberto({ [rotaDeRevogar(CONCEDIDA.id)]: resposta }, [], comTotal)
+      return { api, botao: porNome('Revogar acesso total') }
+    },
+  },
+  acaoDoConvite(
+    '10. regenerar convite',
+    rotaDeRegenerar(idDoConvite(1)),
+    `convite-regenerar-${idDoConvite(1)}`,
+  ),
+  acaoDoConvite(
+    '11. revogar convite',
+    rotaDeRevogarConvite(idDoConvite(1)),
+    `convite-revogar-${idDoConvite(1)}`,
+  ),
+  acaoDoItem('cargos', 'desativar', 'Desativar'),
+  acaoDoItem('cargos', 'reativar', 'Reativar'),
+  acaoDoItem('setores', 'desativar', 'Desativar'),
+  acaoDoItem('setores', 'reativar', 'Reativar'),
+  {
+    nome: '14. conceder permissão',
+    semPapelDeAlerta: true,
+    rota: CONCEDER,
+    abrir: async (resposta) => {
+      const api = apiDasConcessoes({ [CONCEDER]: resposta })
+      await abrirPermissoes(api)
+      await screen.findByText('Muda cores e escudo.')
+      for (const [seletor, opcao] of [
+        ['Permissão', 'Gerenciar a marca'],
+        ['Cargo', 'Tesoureiro'],
+      ]) {
+        await fireEvent.press(await screen.findByRole('button', { name: new RegExp(`^${seletor}, `) }))
+        await fireEvent.press(await screen.findByRole('radio', { name: opcao }))
+      }
+      return { api, botao: porNome('Conceder') }
+    },
+  },
+  {
+    nome: '15. revogar permissão',
+    semPapelDeAlerta: true,
+    rota: rotaDeRevogar(CONCEDIDA.id),
+    abrir: async (resposta) => {
+      const api = apiDasConcessoes({
+        [CONCESSOES]: () => json(200, [CONCEDIDA]),
+        [rotaDeRevogar(CONCEDIDA.id)]: resposta,
+      })
+      await abrirPermissoes(api)
+      await screen.findByRole('button', { name: 'Revogar' })
+      return { api, botao: porNome('Revogar') }
+    },
+  },
+  acaoDeCatalogo(0),
+  acaoDeCatalogo(1),
+  acaoDeCatalogo(2),
+  acaoDeCatalogo(3),
+  acaoDeCatalogo(4),
+  {
+    nome: '19. marcar chave Pix como padrão',
+    rota: rotaDaChavePix(ID_ATIVO, 'marcar-padrao'),
+    abrir: async (resposta) => {
+      const api = apiDosCatalogos({
+        [CHAVES_PIX]: listaDe(chavePix(1)),
+        [rotaDaChavePix(ID_ATIVO, 'marcar-padrao')]: resposta,
+      })
+      await abrirCatalogo(api, '/chaves-pix', 'Chaves Pix')
+      await screen.findByText(/pix1@clube/)
+      return { api, botao: porNome('Marcar padrão') }
+    },
+  },
+  {
+    nome: '20. restaurar a marca',
+    rota: RESTAURAR_MARCA,
+    abrir: async (resposta) => {
+      const api = apiDaMarca({ [RESTAURAR_MARCA]: resposta })
+      await abrirMarca(api)
+      await screen.findByDisplayValue('#0A7D32')
+      return { api, botao: porNome('Restaurar padrão') }
+    },
+  },
+]
+
+describe('cada ação sensível espera a confirmação do aparelho', () => {
+  it.each(ACOES)('$nome: nenhum pedido sai antes dela', async ({ rota, abrir }) => {
+    const alerta = espiarAlerta()
+    const { api, botao } = await abrir(semRede)
+    const responder = segurarConfirmacao()
+
+    await fireEvent.press(botao())
+    expect(pedidosDeConfirmacao).toHaveLength(0)
+    await confirmarNoDialogo(alerta)
+    expect(pedidosDeConfirmacao).toHaveLength(1)
+    expect(quantos(api, rota)).toBe(0)
+
+    await act(async () => responder())
+    expect(quantos(api, rota)).toBe(1)
+  })
+
+  it.each(ACOES)('$nome: sem bloqueio de tela, é recusada', async ({ rota, abrir, semPapelDeAlerta }) => {
+    const alerta = espiarAlerta()
+    definirNivel(NIVEL.NENHUM)
+    const { api, botao } = await abrir(semConteudo)
+
+    await fireEvent.press(botao())
+    await confirmarNoDialogo(alerta)
+
+    expect(await screen.findByText(SEM_BLOQUEIO)).toBeOnTheScreen()
+    expect(quantos(api, rota)).toBe(0)
+    expect(pedidosDeConfirmacao).toHaveLength(0)
+    if (!semPapelDeAlerta) expect(screen.getByRole('alert')).toHaveTextContent(SEM_BLOQUEIO)
+  })
+})
+
+describe('recusa, repetição e janela', () => {
+  const tornarAdmin = ACOES[2]!
+
+  it('cancelar o diálogo não pede confirmação nem envia', async () => {
+    const alerta = espiarAlerta()
+    const { api, botao } = await tornarAdmin.abrir(semConteudo)
+    await fireEvent.press(botao())
+    const botoes = alerta.mock.calls.at(-1)?.[2] as AlertButton[]
+    await act(async () => botoes.find((b) => b.style === 'cancel')?.onPress?.())
+    expect(pedidosDeConfirmacao).toHaveLength(0)
+    expect(quantos(api, tornarAdmin.rota)).toBe(0)
+  })
+
+  it.each([
+    ['user_cancel', CANCELADA],
+    ['lockout', FALHOU],
+  ])('%s não envia, não recarrega a lista e devolve o botão', async (erro, texto) => {
+    const alerta = espiarAlerta()
+    recusarConfirmacao(erro)
+    const { api, botao } = await tornarAdmin.abrir(semConteudo)
+    const listas = quantos(api, USUARIOS)
+
+    await fireEvent.press(botao())
+    await confirmarNoDialogo(alerta)
+
+    expect(await screen.findByText(texto)).toBeOnTheScreen()
+    expect(quantos(api, tornarAdmin.rota)).toBe(0)
+    expect(quantos(api, USUARIOS)).toBe(listas)
+    expect(botao()).toBeEnabled()
+  })
+
+  it('o toque repetido com o prompt aberto não abre outro nem envia duas vezes', async () => {
+    const alerta = espiarAlerta()
+    const { api, botao } = await tornarAdmin.abrir(semRede)
+    const responder = segurarConfirmacao()
+    await fireEvent.press(botao())
+    const confirmar = destrutivo(alerta)
+
+    await act(async () => {
+      confirmar()
+      confirmar()
+    })
+    expect(botao()).toBeDisabled()
+    expect(pedidosDeConfirmacao).toHaveLength(1)
+
+    await act(async () => responder())
+    expect(quantos(api, tornarAdmin.rota)).toBe(1)
+  })
+
+  it('a segunda ação dentro da janela mantém o diálogo e não pede de novo', async () => {
+    const alerta = espiarAlerta()
+    const { api, botao } = await tornarAdmin.abrir(semRede)
+
+    await fireEvent.press(botao())
+    await confirmarNoDialogo(alerta)
+    await fireEvent.press(botao())
+    await confirmarNoDialogo(alerta)
+
+    expect(alerta).toHaveBeenCalledTimes(2)
+    expect(pedidosDeConfirmacao).toHaveLength(1)
+    expect(quantos(api, tornarAdmin.rota)).toBe(2)
+  })
+
+  it('a recusa some quando a tentativa seguinte é confirmada', async () => {
+    const alerta = espiarAlerta()
+    recusarConfirmacao('user_cancel')
+    const { botao } = await tornarAdmin.abrir(semRede)
+    await fireEvent.press(botao())
+    await confirmarNoDialogo(alerta)
+    await screen.findByText(CANCELADA)
+
+    segurarConfirmacao()
+    await fireEvent.press(botao())
+    await confirmarNoDialogo(alerta)
+    expect(screen.queryByText(CANCELADA)).toBeNull()
+  })
+})

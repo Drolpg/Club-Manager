@@ -77,7 +77,7 @@ export function TelaDeCategoriasFinanceiras() {
       <TopoComVoltar titulo={textos.titulo} testID="categorias-financeiras-voltar" semHistorico="/mais" />
       {/* Fora da rolagem: a recusa de uma ação no fim da lista continua à vista. */}
       {erro !== null && (
-        <Texto variante="erro" style={estilos.erro}>
+        <Texto variante="erro" style={estilos.erro} accessibilityRole="alert">
           {mensagemDoErro(erro, { CATEGORIA_JA_EXISTE: textos.repetida })}
         </Texto>
       )}

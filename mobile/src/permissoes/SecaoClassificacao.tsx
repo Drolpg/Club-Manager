@@ -141,7 +141,11 @@ function Formulario({ detalhe, cargos, setores, erro, bloqueado, aoSalvar }: Pro
           desabilitado={cargoId === null}
         />
       ))}
-      {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
+      {erro !== null && (
+        <Texto variante="erro" accessibilityRole="alert">
+          {mensagemDoErro(erro)}
+        </Texto>
+      )}
       <Botao
         rotulo={textos.salvarClassificacao}
         aoTocar={() => aoSalvar(cargoId, cargoId ? marcados : [])}

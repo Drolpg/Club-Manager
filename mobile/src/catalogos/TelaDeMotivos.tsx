@@ -75,7 +75,7 @@ export function TelaDeMotivos() {
       <TopoComVoltar titulo={textos.titulo} testID="motivos-voltar" semHistorico="/mais" />
       {/* Fora da rolagem: a recusa de uma ação no fim da lista continua à vista. */}
       {erro !== null && (
-        <Texto variante="erro" style={estilos.erro}>
+        <Texto variante="erro" style={estilos.erro} accessibilityRole="alert">
           {mensagemDoErro(erro)}
         </Texto>
       )}
