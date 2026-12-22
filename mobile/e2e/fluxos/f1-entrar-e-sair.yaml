@@ -1,0 +1,26 @@
+# Entrar por senha, ver o "Início", sair por "Mais" e voltar à entrada (ADR-023, RNF-17).
+appId: app.clubmanager
+---
+- runFlow:
+    file: ../subfluxos/abrir-app.yaml
+    env:
+      CONTA: a10e.diretor
+      SENHA: ${E2E_SENHA_DIRETOR}
+- assertVisible:
+    id: inicio-rolagem
+- tapOn:
+    id: aba-mais
+- scrollUntilVisible:
+    element:
+      id: mais-sair
+    direction: DOWN
+- tapOn:
+    id: mais-sair
+# Diálogo do sistema, sem testID: vai pelo texto. O seletor casa o texto inteiro, então "Sair" não
+# pega o título.
+- assertVisible: "Sair do app?"
+- tapOn: "Sair"
+- extendedWaitUntil:
+    visible:
+      id: entrada-identificador
+    timeout: 30000
