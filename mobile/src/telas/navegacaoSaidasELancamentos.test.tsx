@@ -148,11 +148,13 @@ describe('saídas e lançamentos na aba Financeiro (RF-165, RF-168, ADR-026)', (
     })
   })
 
-  it('quebra a barra com as sete opções, sem largura fixa e com alvos de ao menos 48 (RNF-21)', async () => {
+  it('rola a barra com as sete opções em linha única, sem largura fixa e alvos >= 48 (RNF-21)', async () => {
     await abrirFinanceiro(criarApi(TODAS_AS_VISOES))
     await screen.findByRole('tab', { name: 'Lançamentos' })
 
-    expect(StyleSheet.flatten(screen.getByTestId('financeiro-opcoes').props.style).flexWrap).toBe('wrap')
+    const barra = screen.getByTestId('financeiro-opcoes')
+    expect(barra.props.horizontal).toBe(true)
+    expect(StyleSheet.flatten(barra.props.contentContainerStyle).flexWrap).toBeUndefined()
     for (const valor of ['saidas', 'lancamentos']) {
       const estilo = StyleSheet.flatten(screen.getByTestId(`financeiro-opcao-${valor}`).props.style)
       expect(estilo.minHeight).toBeGreaterThanOrEqual(48)

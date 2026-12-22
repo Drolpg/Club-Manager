@@ -1,3 +1,4 @@
+export { BarraDeAbas } from './BarraDeAbas'
 export { ALVO_MINIMO, Botao } from './Botao'
 export { Campo } from './Campo'
 export { Escudo } from './Escudo'

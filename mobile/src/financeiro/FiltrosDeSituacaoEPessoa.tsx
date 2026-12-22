@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { TEXTOS } from '@/textos'
-import { Botao, ItemDeEscolha, Texto } from '@/ui'
+import { Botao, Campo, ItemDeEscolha, Texto } from '@/ui'
+import { correspondeBusca } from '@/ui/normalizarBusca'
 
 import {
   SEM_FILTROS_POR_SITUACAO_E_PESSOA,
@@ -26,7 +27,9 @@ export function FiltrosDeSituacaoEPessoa({
   aoMudar: (novos: FiltrosPorSituacaoEPessoa) => void
 }) {
   const [aberto, definirAberto] = useState(false)
+  const [buscaPessoa, definirBuscaPessoa] = useState('')
   const ativos = (filtros.todas ? 1 : 0) + (filtros.pessoaId ? 1 : 0)
+  const pessoasFiltradas = pessoas.filter((pessoa) => correspondeBusca(pessoa.nome, buscaPessoa))
 
   return (
     <View style={estilos.filtros}>
@@ -56,13 +59,19 @@ export function FiltrosDeSituacaoEPessoa({
           <Texto variante="subtitulo" accessibilityRole="header">
             {TEXTOS.filtroPessoa}
           </Texto>
+          <Campo
+            rotulo={TEXTOS.buscarPessoa}
+            valor={buscaPessoa}
+            aoMudar={definirBuscaPessoa}
+            testID={`${prefixo}-pessoa-busca`}
+          />
           <ItemDeEscolha
             rotulo={TEXTOS.filtroTodasAsPessoas}
             escolhido={filtros.pessoaId === null}
             aoEscolher={() => aoMudar({ ...filtros, pessoaId: null })}
             testID={`${prefixo}-pessoa-todas`}
           />
-          {pessoas.map((pessoa) => (
+          {pessoasFiltradas.map((pessoa) => (
             <ItemDeEscolha
               key={pessoa.id}
               rotulo={pessoa.nome}
@@ -71,10 +80,16 @@ export function FiltrosDeSituacaoEPessoa({
               testID={`${prefixo}-pessoa-${pessoa.id}`}
             />
           ))}
+          {pessoasFiltradas.length === 0 && buscaPessoa.trim().length > 0 && (
+            <Texto variante="suave">{TEXTOS.nenhumaPessoaEncontrada}</Texto>
+          )}
           <Botao
             rotulo={TEXTOS.limparFiltros}
             variante="secundario"
-            aoTocar={() => aoMudar(SEM_FILTROS_POR_SITUACAO_E_PESSOA)}
+            aoTocar={() => {
+              definirBuscaPessoa('')
+              aoMudar(SEM_FILTROS_POR_SITUACAO_E_PESSOA)
+            }}
             desabilitado={ativos === 0}
             testID={`${prefixo}-limpar-filtros`}
           />

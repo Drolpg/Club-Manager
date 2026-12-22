@@ -147,15 +147,18 @@ describe('navegação da aba Financeiro (RF-164, ADR-026)', () => {
     })
   })
 
-  it('quebra a barra de opções em linhas, com alvos de ao menos 48 de altura (RF-171, RNF-21)', async () => {
+  it(
+    'rola a barra de opções horizontalmente em linha única, com alvos de ao menos 48 (RF-171, RNF-21)',
+    async () => {
     await abrirFinanceiro(criarApi(TODAS_AS_VISOES))
     await screen.findByRole('tab', { name: 'Suspensões' })
 
     const barra = screen.getByTestId('financeiro-opcoes')
     expect(barra.props.accessibilityRole).toBe('tablist')
-    const estiloDaBarra = StyleSheet.flatten(barra.props.style)
-    expect(estiloDaBarra.flexDirection).toBe('row')
-    expect(estiloDaBarra.flexWrap).toBe('wrap')
+    expect(barra.props.horizontal).toBe(true)
+    const estiloDoConteudo = StyleSheet.flatten(barra.props.contentContainerStyle)
+    expect(estiloDoConteudo.flexDirection).toBe('row')
+    expect(estiloDoConteudo.flexWrap).toBeUndefined()
 
     for (const valor of ['minhas', 'gestao', 'entradas', 'recorrencias', 'suspensoes']) {
       const opcao = screen.getByTestId(`financeiro-opcao-${valor}`)

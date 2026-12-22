@@ -392,6 +392,8 @@ export const TEXTOS = {
   remover: 'Remover',
   campoRecebedor: 'Recebedor',
   escolhaUmaPessoa: 'Escolha uma pessoa',
+  buscarPessoa: 'Buscar pessoa',
+  nenhumaPessoaEncontrada: 'Nenhuma pessoa encontrada.',
   campoDecisao: 'Decisão',
   decisaoManterCobranca: 'Manter cobrança',
   decisaoIsentarCobranca: 'Isentar cobrança',
