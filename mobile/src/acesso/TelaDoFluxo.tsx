@@ -4,14 +4,14 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-na
 import { Tela, Texto } from '@/ui'
 
 // A moldura comum das telas do fluxo de acesso: título para o leitor de tela e conteúdo que rola com o
-// teclado aberto. No Android não há ajuste próprio: behavior="height" trava a altura medida quando o
-// tamanho da fonte muda com o app aberto (RNF-21).
+// teclado aberto. No Android 15 ou mais novo a janela não encolhe com o teclado: é o behavior="height" que
+// mantém o fim da tela ao alcance da rolagem (RNF-21).
 export function TelaDoFluxo({ titulo, children }: { titulo: string; children?: ReactNode }) {
   return (
     <Tela>
       <KeyboardAvoidingView
         testID="fluxo-teclado"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={estilos.flex}
       >
         <ScrollView

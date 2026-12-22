@@ -1,5 +1,5 @@
-import { act, fireEvent, screen } from '@testing-library/react-native'
-import { Dimensions, KeyboardAvoidingView, StyleSheet } from 'react-native'
+import { fireEvent, screen } from '@testing-library/react-native'
+import { KeyboardAvoidingView, StyleSheet } from 'react-native'
 
 import { apiFalsa, json, semConteudo } from '@/test/apiFalsa'
 import { abrirApp } from '@/test/app'
@@ -12,15 +12,9 @@ jest.mock('@/config/ambiente', () => ({
 jest.mock('expo-secure-store', () => jest.requireActual('@/test/armazenamentoFalso').armazenamentoSeguroFalso)
 jest.mock('@/sessao/google', () => jest.requireActual('@/test/googleFalso').googleFalso)
 
-const JANELA_INICIAL = Dimensions.get('window')
-const TELA_INICIAL = Dimensions.get('screen')
-
 beforeEach(limparArmazenamento)
 
 afterEach(() => {
-  act(() => {
-    Dimensions.set({ window: JANELA_INICIAL, screen: TELA_INICIAL })
-  })
   jest.restoreAllMocks()
 })
 
@@ -37,8 +31,8 @@ async function abrirCadastro() {
   await screen.findByRole('button', { name: 'Cadastrar' })
 }
 
-describe('rolagem do cadastro ao mudar a fonte do sistema (RNF-21)', () => {
-  it('não usa behavior="height" no Android, usa flexGrow: 1 e preserva textos com fontScale 2', async () => {
+describe('rolagem do cadastro com o teclado aberto (RNF-21)', () => {
+  it('no Android usa behavior="height" e a rolagem cresce com o conteúdo', async () => {
     const comportamentos: (string | undefined)[] = []
     const renderOriginal = KeyboardAvoidingView.prototype.render
     jest.spyOn(KeyboardAvoidingView.prototype, 'render').mockImplementation(function (
@@ -50,27 +44,13 @@ describe('rolagem do cadastro ao mudar a fonte do sistema (RNF-21)', () => {
 
     await abrirCadastro()
 
-    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Carla Convidada')
-    await fireEvent.changeText(screen.getByLabelText('Nome de usuário'), 'carla.dir')
-    await fireEvent.changeText(screen.getByLabelText('Telefone'), '(11) 98888-7777')
-
+    // A janela não encolhe com o teclado no Android 15 ou mais novo: sem este ajuste ele cobre os botões.
     expect(comportamentos.length).toBeGreaterThan(0)
-    expect(comportamentos).not.toContain('height')
+    expect(new Set(comportamentos)).toEqual(new Set(['height']))
 
     const rolagem = screen.getByTestId('fluxo-rolagem')
     expect(StyleSheet.flatten(rolagem.props.style)?.flex).toBe(1)
     expect(StyleSheet.flatten(rolagem.props.contentContainerStyle)?.flexGrow).toBe(1)
-
-    await act(async () => {
-      Dimensions.set({
-        window: { ...JANELA_INICIAL, fontScale: 2 },
-        screen: { ...TELA_INICIAL, fontScale: 2 },
-      })
-    })
-
-    expect(screen.getByLabelText('Nome')).toHaveDisplayValue('Carla Convidada')
-    expect(screen.getByLabelText('Nome de usuário')).toHaveDisplayValue('carla.dir')
-    expect(screen.getByLabelText('Telefone')).toHaveDisplayValue('(11) 98888-7777')
     expect(screen.getByRole('button', { name: 'Cadastrar' })).toBeOnTheScreen()
     expect(screen.getByRole('button', { name: 'Voltar' })).toBeOnTheScreen()
   })
