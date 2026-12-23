@@ -310,7 +310,8 @@ class Recorrencia(models.Model):
         antecedencia_dias: int,
         limite_de_inadimplencia: int,
         chave_pix: ChavePix,
-    ) -> None:
+    ) -> list[str]:
+        """Devolve os nomes dos dados que mudaram, para a auditoria."""
         if not self.ativa:
             raise erro("JA_ESTA_INATIVO")
         if valor.quantia <= 0:
@@ -319,6 +320,17 @@ class Recorrencia(models.Model):
             raise erro("CATEGORIA_INATIVA")
         if not chave_pix.ativa:
             raise erro("CHAVE_PIX_INATIVA")
+        novos = {
+            "categoria_id": categoria.id,
+            "descricao": descricao.strip(),
+            "valor": valor.quantia,
+            "dia_vencimento": dia_vencimento,
+            "mes_vencimento": mes_vencimento,
+            "antecedencia_dias": antecedencia_dias,
+            "limite_de_inadimplencia": limite_de_inadimplencia,
+            "chave_pix_id": chave_pix.id,
+        }
+        alterados = [campo for campo, novo in novos.items() if getattr(self, campo) != novo]
         self.categoria = categoria
         self.descricao = descricao.strip()
         self.valor = valor.quantia
@@ -328,6 +340,7 @@ class Recorrencia(models.Model):
         self.limite_de_inadimplencia = limite_de_inadimplencia
         self.chave_pix = chave_pix
         self.save()
+        return alterados
 
     def desativar(self) -> None:
         if not self.ativa:

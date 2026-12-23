@@ -171,6 +171,8 @@ def criar(
             "devedor_id": str(devedor_id),
             "periodicidade": rec.periodicidade,
             "valor": str(rec.valor),
+            # O destino do dinheiro, só pelo identificador: a chave e o recebedor não vão (RNF-13).
+            "chave_pix_id": str(rec.chave_pix_id),
         },
     )
     return _serializar_para_ator(rec, ator_id)
@@ -200,7 +202,7 @@ def editar(
     _validar_agenda(Periodicidade(rec.periodicidade), dia_vencimento, mes_vencimento)
     categoria = _categoria_entrada_ativa(categoria_id)
     chave_pix = _chave_pix_ativa(chave_pix_id)
-    rec.alterar(
+    alterados = rec.alterar(
         categoria=categoria,
         descricao=descricao,
         valor=valor,
@@ -215,7 +217,13 @@ def editar(
         ator_id=ator_id,
         item_tipo="recorrencia",
         item_id=rec.id,
-        dados={"valor": str(rec.valor), "dia_vencimento": rec.dia_vencimento},
+        dados={
+            "valor": str(rec.valor),
+            "dia_vencimento": rec.dia_vencimento,
+            "chave_pix_id": str(rec.chave_pix_id),
+            # Só os nomes: a descrição, por exemplo, não vai para a auditoria.
+            "campos_alterados": alterados,
+        },
     )
     return _serializar_para_ator(rec, ator_id)
 
