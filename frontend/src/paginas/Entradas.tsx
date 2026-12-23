@@ -15,6 +15,7 @@ import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais, valorParaApi } from '../formatos'
 import { SITUACAO_DA_ENTRADA, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { BarraDeFiltros, Botao, Cartao, SeloDeSituacao } from '../ui'
+import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useMotivosPorTipo, usePodeFinanceiro } from '../useFinanceiro'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { AreaDeTexto, SeletorDeMotivo } from './apoioFinanceiro'
@@ -127,6 +128,7 @@ export function Entradas() {
   const [decidindo, definirDecidindo] = useState<{ id: string; acao: AcaoEntrada } | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
   const [recarga, definirRecarga] = useState(0)
+  const chave = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
 
   const [categoriaId, definirCategoriaId] = useState('')
@@ -169,7 +171,7 @@ export function Entradas() {
   async function registrar() {
     definirErro(null)
     try {
-      await financeiro.registrarEntrada({
+      await financeiro.registrarEntrada(chave, {
         categoria_id: categoriaId,
         valor: valorParaApi(valor),
         data,

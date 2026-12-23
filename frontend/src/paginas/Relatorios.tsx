@@ -22,6 +22,7 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 
 function tomDoPedido(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
@@ -94,6 +95,7 @@ export function Relatorios() {
   const [aviso, definirAviso] = useState('')
   const [pedidos, definirPedidos] = useState<PedidoDeRelatorio[]>([])
   const [temMais, definirTemMais] = useState(false)
+  const chave = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
 
   const tipo = tipos.find((t) => t.codigo === codigo)
@@ -138,7 +140,7 @@ export function Relatorios() {
     void travar(async () => {
       definirAviso('')
       try {
-        await pedidosDeRelatorio.pedir(novo)
+        await pedidosDeRelatorio.pedir(chave, novo)
         definirErro(null)
         definirAviso('Pedido na fila. Você recebe um aviso quando o arquivo ficar pronto.')
         atualizar()

@@ -11,6 +11,7 @@ import { Alerta, AreaDeTexto, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta } from '../formatos'
 import { SITUACAO_DO_DOCUMENTO, TIPO_DE_DOCUMENTO, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
+import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import {
   COMUNICACAO_ENVIAR_DOCUMENTOS,
   COMUNICACAO_REGISTRAR_ATAS,
@@ -66,6 +67,7 @@ function FormularioDeEnvio({ categorias }: { categorias: CategoriaDeDocumento[] 
   const [arquivo, definirArquivo] = useState<File | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
   const [enviando, definirEnviando] = useState(false)
+  const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
 
   async function enviar(evento: FormEvent) {
@@ -73,7 +75,7 @@ function FormularioDeEnvio({ categorias }: { categorias: CategoriaDeDocumento[] 
     definirErro(null)
     definirEnviando(true)
     try {
-      const criado = await comunicacao.enviarDocumento({
+      const criado = await comunicacao.enviarDocumento(chave, {
         titulo,
         descricao,
         categoria_id: categoriaId,
@@ -132,6 +134,7 @@ function FormularioDeAta() {
   const [arquivo, definirArquivo] = useState<File | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
   const [enviando, definirEnviando] = useState(false)
+  const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
 
   async function enviar(evento: FormEvent) {
@@ -139,7 +142,7 @@ function FormularioDeAta() {
     definirErro(null)
     definirEnviando(true)
     try {
-      const criada = await comunicacao.registrarAta({
+      const criada = await comunicacao.registrarAta(chave, {
         titulo,
         descricao,
         data_da_reuniao: data,

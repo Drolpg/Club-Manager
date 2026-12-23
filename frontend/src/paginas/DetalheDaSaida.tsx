@@ -26,6 +26,7 @@ import {
 } from '../mensagens'
 import { useSessao } from '../sessao'
 import { Botao, Cartao, EstadoVazio, ListaDeDetalhes, SeloDeSituacao, type VarianteDeBotao } from '../ui'
+import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useMotivosPorTipo } from '../useFinanceiro'
 import { AreaDeTexto, SeletorDeMotivo } from './apoioFinanceiro'
 import { BlocoEstorno, ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
@@ -93,6 +94,7 @@ function FormularioAcaoSaida({
   const [aprovadorId, definirAprovadorId] = useState('')
   const [enviando, definirEnviando] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
+  const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
   const pedindoComplemento = acao === 'pedir_complemento'
 
@@ -136,7 +138,7 @@ function FormularioAcaoSaida({
           await financeiro.devolverPrestacao(detalhe.id, { motivo_id: motivoId, texto })
           break
         case 'devolver_sobra':
-          await financeiro.devolverSobra(detalhe.id, {
+          await financeiro.devolverSobra(chave, detalhe.id, {
             valor: valorParaApi(valor),
             data: data || undefined,
             evidencia_texto: descricao,
@@ -144,7 +146,7 @@ function FormularioAcaoSaida({
           })
           break
         case 'pedir_complemento':
-          await financeiro.pedirComplemento(detalhe.id, {
+          await financeiro.pedirComplemento(chave, detalhe.id, {
             itens: itens.map((it) => ({ descricao: it.descricao, valor: valorParaApi(it.valor) })),
             descricao,
             ...(refs?.precisa_indicar_aprovador ? { aprovador_indicado_id: aprovadorId } : {}),

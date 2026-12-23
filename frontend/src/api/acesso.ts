@@ -1,4 +1,5 @@
-import { apiDelete, apiGet, apiPost } from './client'
+import type { GuardadorDeChave } from './chaveDeEnvio'
+import { apiDelete, apiGet, apiPost, apiPostComChave } from './client'
 
 export interface Usuario {
   id: string
@@ -80,7 +81,7 @@ export const acesso = {
   redefinirSenha: (token: string, senha: string) => apiPost<null>(`${base}/senhas/redefinir/`, { token, senha }),
 
   convites: () => apiGet<Convite[]>(`${base}/convites/`),
-  gerarConvite: () => apiPost<ConviteGerado>(`${base}/convites/`),
+  gerarConvite: (chave: GuardadorDeChave) => apiPostComChave<ConviteGerado>(chave, `${base}/convites/`),
   regenerarConvite: (id: string) => apiPost<ConviteGerado>(`${base}/convites/${id}/regenerar/`),
   revogarConvite: (id: string) => apiPost<Convite>(`${base}/convites/${id}/revogar/`),
 

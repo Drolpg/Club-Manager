@@ -11,6 +11,7 @@ import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { DA_CHAVE_PIX, DESATIVAR_NO_CATALOGO } from '../confirmacoes'
 import { TIPO_DE_CHAVE_PIX, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
+import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useConfirmacao } from '../useConfirmacao'
 
 function LinhaCategoria({
@@ -240,6 +241,7 @@ export function ConfiguracaoFinanceira() {
   const [recebedorPix, definirRecebedorPix] = useState('')
   const [cidadePix, definirCidadePix] = useState('')
   const [padraoPix, definirPadraoPix] = useState(false)
+  const chave = useChaveDeEnvio()
   const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   const recarregar = useCallback(() => {
@@ -272,7 +274,7 @@ export function ConfiguracaoFinanceira() {
 
   async function criarChavePix() {
     const ok = await executar(() =>
-      financeiro.criarChavePix({
+      financeiro.criarChavePix(chave, {
         tipo: tipoPix,
         chave: valorPix,
         nome_recebedor: recebedorPix,

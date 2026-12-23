@@ -4,6 +4,7 @@ import { comunicacao, type Documento, type DocumentoDoComunicado } from '../api/
 import { Alerta, AreaDeTexto, Campo, Pagina, Selecao } from '../componentes'
 import { TIPO_DE_COMUNICADO, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao } from '../ui'
+import { useChaveDeEnvio } from '../useChaveDeEnvio'
 
 interface Opcao {
   id: string
@@ -27,6 +28,7 @@ export function FormularioDeComunicado() {
   const [carregado, definirCarregado] = useState(!editando)
   const [erro, definirErro] = useState<unknown>(null)
   const [enviando, definirEnviando] = useState(false)
+  const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
 
   useEffect(() => {
@@ -90,8 +92,8 @@ export function FormularioDeComunicado() {
     try {
       const dados = { titulo, texto, documentos_ids: escolhidos }
       const salvo = editando
-        ? await comunicacao.editar(id, dados)
-        : await comunicacao.publicar({ tipo, ...dados })
+        ? await comunicacao.editar(chave, id, dados)
+        : await comunicacao.publicar(chave, { tipo, ...dados })
       void navegar(`/feed/${salvo.id}`)
     } catch (e) {
       definirErro(e)

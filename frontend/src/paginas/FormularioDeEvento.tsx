@@ -4,6 +4,7 @@ import { eventos, type Referencias } from '../api/eventos'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao } from '../ui'
+import { useChaveDeEnvio } from '../useChaveDeEnvio'
 
 interface Dados {
   titulo: string
@@ -36,6 +37,7 @@ export function FormularioDeEvento() {
   const [justificativa, definirJustificativa] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
   const [enviando, definirEnviando] = useState(false)
+  const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
 
   useEffect(() => {
@@ -73,8 +75,8 @@ export function FormularioDeEvento() {
     definirEnviando(true)
     try {
       const salvo = editando
-        ? await eventos.editar(id, { ...dados, justificativa })
-        : await eventos.propor({
+        ? await eventos.editar(chave, id, { ...dados, justificativa })
+        : await eventos.propor(chave, {
             ...dados,
             ...(referencias?.precisa_indicar_aprovador
               ? { aprovador_indicado_id: aprovadorIndicado || null }

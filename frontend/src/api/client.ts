@@ -1,5 +1,7 @@
 // Cliente da API única (RNF-01). Nenhuma regra de negócio mora aqui: o site só chama e mostra.
 
+import type { GuardadorDeChave } from './chaveDeEnvio'
+
 const BASE_URL = '/api/v1'
 
 interface ErrorEnvelope {
@@ -68,8 +70,11 @@ async function executeFetch<T>(
   throw new ApiError(response.status, 'UNEXPECTED_RESPONSE', 'A API devolveu uma resposta inesperada.')
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' }
+const cabecalhoDaChave = (chave?: string): Record<string, string> =>
+  chave ? { 'Idempotency-Key': chave } : {}
+
+async function request<T>(method: string, path: string, body?: unknown, chave?: string): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json', ...cabecalhoDaChave(chave) }
   if (method !== 'GET') {
     headers['X-CSRFToken'] = csrfToken()
     headers['Content-Type'] = 'application/json'
@@ -90,10 +95,30 @@ export const apiPost = <T>(path: string, body?: unknown) => request<T>('POST', p
 export const apiPut = <T>(path: string, body?: unknown) => request<T>('PUT', path, body ?? {})
 export const apiDelete = <T>(path: string) => request<T>('DELETE', path)
 
-export const apiPostForm = <T>(path: string, formData: FormData): Promise<T> => {
+function requestForm<T>(path: string, formData: FormData, chave?: string): Promise<T> {
   Object.defineProperty(formData, 'toString', { value: () => resumirFormData(formData), configurable: true })
   return executeFetch<T>('POST', path, formData, {
     Accept: 'application/json',
     'X-CSRFToken': csrfToken(),
+    ...cabecalhoDaChave(chave),
   })
 }
+
+export const apiPostForm = <T>(path: string, formData: FormData) => requestForm<T>(path, formData)
+
+/**
+ * O `POST` das rotas que a API protege da repetição (ADR-030). O que conta como o mesmo envio é o caminho, o
+ * corpo e, se a rota precisar, o `contexto` que muda o efeito dela.
+ */
+export const apiPostComChave = <T>(
+  guardador: GuardadorDeChave,
+  path: string,
+  body: unknown = {},
+  contexto: unknown[] = [],
+) =>
+  guardador.enviar([path, JSON.stringify(body), ...contexto], (chave) => request<T>('POST', path, body, chave))
+
+export const apiPostFormComChave = <T>(guardador: GuardadorDeChave, path: string, formData: FormData) =>
+  guardador.enviar([path, ...Array.from(formData.entries()).flat()], (chave) =>
+    requestForm<T>(path, formData, chave),
+  )

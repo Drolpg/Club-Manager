@@ -1,4 +1,5 @@
-import { apiGet, apiPost, apiPostForm, apiPut } from './client'
+import type { GuardadorDeChave } from './chaveDeEnvio'
+import { apiGet, apiPost, apiPostFormComChave, apiPut } from './client'
 
 export type TemaDaMarca = 'claro' | 'escuro' | 'neutro'
 
@@ -175,11 +176,11 @@ const base = '/marca'
 export const marcaApi = {
   obter: () => apiGet<MarcaConfiguracao>(`${base}/`),
   atualizar: (dados: AtualizarMarcaEntrada) => apiPut<MarcaConfiguracao>(`${base}/`, dados),
-  enviarAtivo: (tipo: TipoDeAtivo, arquivo: File) => {
+  enviarAtivo: (chave: GuardadorDeChave, tipo: TipoDeAtivo, arquivo: File) => {
     const formData = new FormData()
     formData.append('tipo', tipo)
     formData.append('arquivo', arquivo)
-    return apiPostForm<AtivoEnviado>(`${base}/ativos/`, formData)
+    return apiPostFormComChave<AtivoEnviado>(chave, `${base}/ativos/`, formData)
   },
   restaurar: (justificativa = '') =>
     apiPost<MarcaConfiguracao>(`${base}/restaurar/`, { justificativa }),

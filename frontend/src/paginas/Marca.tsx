@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from 'react'
+import { ApiError } from '../api/client'
 import {
   MARCA_PADRAO_NEUTRA,
   marcaApi,
@@ -30,6 +31,7 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useConfirmacao } from '../useConfirmacao'
 
 interface DefinicaoDeSlot {
@@ -286,6 +288,7 @@ export function Marca() {
   const [erro, definirErro] = useState<unknown>(null)
   const [mensagem, definirMensagem] = useState<string | null>(null)
   const [ocupado, definirOcupado] = useState(false)
+  const chave = useChaveDeEnvio()
   const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   const nome = rascunho.nome ?? marca.nome_do_clube
@@ -324,13 +327,15 @@ export function Marca() {
     definirMensagem(null)
     definirOcupado(true)
     try {
-      const enviado = await marcaApi.enviarAtivo(slot.tipo, arquivo)
+      const enviado = await marcaApi.enviarAtivo(chave, slot.tipo, arquivo)
       definirAtivosPendentes((atual) => ({ ...atual, [slot.chave]: enviado.id }))
       definirPreviasLocais((atual) => ({ ...atual, [slot.chave]: enviado.url }))
       definirMensagem(`${slot.rotulo} enviado. Clique em "Salvar identidade" para vincular.`)
       await carregarHistorico()
     } catch (falha) {
-      definirErro(falha)
+      // O campo já esvaziou: tentar de novo é escolher outra vez, e esse seria outro envio.
+      const semResposta = falha instanceof ApiError && falha.code === 'ENVIO_SEM_RESPOSTA'
+      definirErro(semResposta ? new ApiError(0, 'IMAGEM_SEM_RESPOSTA', falha.message) : falha)
     } finally {
       definirOcupado(false)
     }
