@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useEditar } from '@/eventos/comandos'
 import {
   aoRecusarAcessoEventos,
@@ -37,6 +38,7 @@ function Formulario({ evento, referencias }: { evento: DetalheDoEvento; referenc
     envolveCusto: evento.envolve_custo,
   })
   const [erro, definirErro] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
   const semErroDeCampo = Object.keys(errosPorCampo(erro)).length === 0
 
   async function salvar() {
@@ -62,7 +64,7 @@ function Formulario({ evento, referencias }: { evento: DetalheDoEvento; referenc
       {erro !== null && semErroDeCampo && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
       <Botao
         rotulo={TEXTOS.salvarEdicao}
-        aoTocar={() => void salvar()}
+        aoTocar={() => void travar(salvar)}
         desabilitado={!conectado || editar.isPending}
         testID="editar-evento-salvar"
       />
