@@ -27,6 +27,7 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { useCarregarMais } from '../useCarregarMais'
 import { usePodeFinanceiro } from '../useFinanceiro'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 
@@ -307,19 +308,24 @@ export function Cobrancas() {
       .catch((falha) => vivo && definirErro(falha))
     return () => {
       vivo = false
+      // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
+      definirTemMais(false)
     }
   }, [filtros, recarga])
 
-  async function carregarMais() {
+  const { carregando, carregarMais } = useCarregarMais(JSON.stringify([filtros, recarga]))
+
+  function carregarSeguinte() {
     const ultimo = itens[itens.length - 1]
     if (!ultimo) return
-    try {
-      const pagina = await financeiro.cobrancas({ ...filtros, antes: ultimo.id })
-      definirItens((atuais) => [...atuais, ...pagina.itens])
-      definirTemMais(pagina.tem_mais)
-    } catch (falha) {
-      definirErro(falha)
-    }
+    carregarMais(
+      () => financeiro.cobrancas({ ...filtros, antes: ultimo.id }),
+      (pagina) => {
+        definirItens((atuais) => [...atuais, ...pagina.itens])
+        definirTemMais(pagina.tem_mais)
+      },
+      definirErro,
+    )
   }
 
   // Chaves Pix e diretores só servem aos formulários de criar.
@@ -431,7 +437,7 @@ export function Cobrancas() {
       )}
       {temMais && (
         <div>
-          <Botao type="button" onClick={() => void carregarMais()}>
+          <Botao type="button" disabled={carregando} onClick={carregarSeguinte}>
             Carregar mais
           </Botao>
         </div>

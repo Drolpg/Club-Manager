@@ -24,6 +24,7 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { useCarregarMais } from '../useCarregarMais'
 
 type TomDeSituacao = 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca'
 
@@ -109,6 +110,8 @@ export function Lancamentos() {
       .finally(() => vivo && definirCarregada(true))
     return () => {
       vivo = false
+      // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
+      definirTemMais(false)
     }
   }, [filtros])
 
@@ -117,15 +120,18 @@ export function Lancamentos() {
     definirFiltros({ ...rascunho })
   }
 
-  function carregarMais() {
+  const { carregando, carregarMais } = useCarregarMais(JSON.stringify(filtros))
+
+  function carregarSeguinte() {
     const ultimo = itens[itens.length - 1]
-    financeiro
-      .lancamentos({ ...filtros, antes: `${ultimo.tipo}:${ultimo.id}` })
-      .then((pagina) => {
+    carregarMais(
+      () => financeiro.lancamentos({ ...filtros, antes: `${ultimo.tipo}:${ultimo.id}` }),
+      (pagina) => {
         definirItens((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
-      })
-      .catch(definirErro)
+      },
+      definirErro,
+    )
   }
 
   const mudar = (campo: keyof FiltrosLancamentos) => (valor: string) =>
@@ -232,7 +238,7 @@ export function Lancamentos() {
       )}
       {temMais && (
         <div>
-          <Botao type="button" onClick={carregarMais}>
+          <Botao type="button" disabled={carregando} onClick={carregarSeguinte}>
             Carregar mais
           </Botao>
         </div>
