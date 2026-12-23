@@ -267,6 +267,14 @@ export function ConfiguracaoFinanceira() {
     }
   }
 
+  // Aceita, a mudança é a última vontade da pessoa: um cadastro sem resposta, se reenviado, é um pedido novo.
+  // Com a chave antiga, a API diria que a dele é a padrão, e a cobrança usaria outra.
+  async function mudarChavePix(acao: () => Promise<unknown>): Promise<boolean> {
+    const ok = await executar(acao)
+    if (ok) chave.esquecer()
+    return ok
+  }
+
   async function criarCategoria(evento: FormEvent) {
     evento.preventDefault()
     if (await executar(() => financeiro.criarCategoria(nomeCat, naturezaCat))) definirNomeCat('')
@@ -382,7 +390,7 @@ export function ConfiguracaoFinanceira() {
         </form>
         <ul className="lista-limpa">
           {chaves.map((ch) => (
-            <LinhaChavePix key={ch.id} chave={ch} executar={executar} />
+            <LinhaChavePix key={ch.id} chave={ch} executar={mudarChavePix} />
           ))}
         </ul>
       </Cartao>
