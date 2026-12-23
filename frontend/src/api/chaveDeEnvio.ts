@@ -5,8 +5,8 @@ import { ApiError } from './client'
 
 export interface GuardadorDeChave {
   /**
-   * Envia com a chave do `conteudo`: a do envio anterior, se ele ficou sem resposta clara e o conteúdo é o
-   * mesmo, ou uma nova. Um arquivo conta pelo objeto escolhido: escolher de novo é outro conteúdo.
+   * Envia com a chave do `conteudo`: a de um envio anterior igual que ficou sem resposta clara, ou uma nova.
+   * Um arquivo conta pelo objeto escolhido: escolher de novo é outro conteúdo.
    */
   enviar<T>(conteudo: unknown[], enviar: (chave: string) => Promise<T>): Promise<T>
 }
@@ -20,36 +20,47 @@ function novaChave(): string {
   return texto.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5')
 }
 
-/** Uma recusa no envelope da API diz que nada foi gravado. Queda, 5xx e resposta sem envelope não dizem. */
+/** Sessão, CSRF, permissão e limite: a API responde antes de olhar a chave. */
+const ANTES_DA_CHAVE = [401, 403, 429]
+
+/**
+ * A recusa da própria rota, no envelope da API, diz que este conteúdo não foi gravado. Queda, 5xx, resposta
+ * sem envelope e o que a API responde antes de olhar a chave não dizem.
+ */
 function foiRecusado(erro: unknown): boolean {
   return (
-    erro instanceof ApiError && erro.status >= 400 && erro.status < 500 && erro.code !== 'UNEXPECTED_RESPONSE'
+    erro instanceof ApiError &&
+    erro.status >= 400 &&
+    erro.status < 500 &&
+    !ANTES_DA_CHAVE.includes(erro.status) &&
+    erro.code !== 'UNEXPECTED_RESPONSE'
   )
 }
 
 const saoIguais = (um: unknown[], outro: unknown[]) =>
   um.length === outro.length && um.every((parte, posicao) => Object.is(parte, outro[posicao]))
 
-/** A chave fica só em memória, uma por formulário, e nunca vai para o endereço, o console ou o navegador. */
+/**
+ * As chaves de um formulário, uma por conteúdo sem resposta clara: quem muda um campo e volta atrás repete a
+ * primeira. Ficam só em memória, e nunca vão para o endereço, o console ou o navegador.
+ */
 export function criarGuardador(): GuardadorDeChave {
-  let semResposta: { conteudo: unknown[]; chave: string } | null = null
+  let semResposta: { conteudo: unknown[]; chave: string }[] = []
 
   return {
     async enviar(conteudo, enviar) {
-      const envio =
-        semResposta && saoIguais(semResposta.conteudo, conteudo)
-          ? semResposta
-          : { conteudo, chave: novaChave() }
-      semResposta = envio
-      const soltar = () => {
-        if (semResposta === envio) semResposta = null
+      let envio = semResposta.find((anterior) => saoIguais(anterior.conteudo, conteudo))
+      if (!envio) {
+        envio = { conteudo, chave: novaChave() }
+        semResposta.push(envio)
       }
       try {
         const resposta = await enviar(envio.chave)
-        soltar()
+        // O envio deste formulário terminou: um igual, feito depois, é outro registro.
+        semResposta = []
         return resposta
       } catch (erro) {
-        if (foiRecusado(erro)) soltar()
+        if (foiRecusado(erro)) semResposta = semResposta.filter((outro) => outro !== envio)
         // Só aqui é verdade que tentar de novo não repete o envio: as outras escritas não têm chave.
         if (erro instanceof ApiError && erro.code === 'NETWORK_ERROR') {
           throw new ApiError(0, 'ENVIO_SEM_RESPOSTA', 'A API não respondeu ao envio.')

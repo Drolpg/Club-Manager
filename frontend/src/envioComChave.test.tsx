@@ -98,6 +98,37 @@ describe('a nova tentativa depois da queda', () => {
     expect(chavesDe(chamadas, '/financeiro/cotacoes/')).not.toContain(primeira)
   })
 
+  it.each([
+    [401, 'NOT_AUTHENTICATED'],
+    [403, 'PERMISSION_DENIED'],
+    [403, 'CSRF_FAILED'],
+    [429, 'MUITAS_TENTATIVAS'],
+  ])('no pedido de gasto, repete a chave também depois de %i %s', async (status, code) => {
+    const respostas = [caiAntesDe(null), () => erro(status, code), () => [201, { id: 'sol-1' }]]
+    const chamadas = simularApi({
+      ...COMO_ADMIN,
+      ...DO_GASTO,
+      'POST /financeiro/gastos/': () => respostas.shift()?.(),
+    })
+    const user = userEvent.setup()
+    abrir('/gastos/novo')
+    await preencherGasto(user)
+    const enviar = screen.getByRole('button', { name: 'Enviar solicitação' })
+
+    await user.click(enviar)
+    expect(await screen.findByText(SEM_RESPOSTA)).toBeInTheDocument()
+    await user.click(enviar)
+    await waitFor(() => expect(screen.getByRole('alert')).not.toHaveTextContent(SEM_RESPOSTA))
+    // A pessoa entra de novo em outra aba e volta: o formulário é o mesmo, com o que foi digitado.
+    expect(screen.getByLabelText('Descrição geral')).toHaveValue('Viagem')
+    await user.click(enviar)
+
+    await waitFor(() => expect(enviosDe(chamadas, '/financeiro/gastos/')).toHaveLength(3))
+    const [primeira, ...seguintes] = chavesDe(chamadas, '/financeiro/gastos/')
+    expect(primeira).toBeTruthy()
+    expect(seguintes).toEqual([primeira, primeira])
+  })
+
   it('repete a chave mesmo depois de o diálogo de confirmação fechar e abrir de novo', async () => {
     const chamadas = simularApi({
       ...COMO_ADMIN,

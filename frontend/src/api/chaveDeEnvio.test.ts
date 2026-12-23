@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mensagemDoErro } from '../mensagens'
 import { criarGuardador, type GuardadorDeChave } from './chaveDeEnvio'
-import { apiPost, apiPostComChave, apiPostFormComChave } from './client'
+import { ApiError, apiPost, apiPostComChave, apiPostFormComChave } from './client'
 
 // ADR-030: quem não sabe se o envio gravou repete a chave, e a API devolve o registro que já existe.
 
@@ -81,9 +81,66 @@ describe('a chave do envio', () => {
     expect(chaves[1]).not.toBe(chaves[0])
   })
 
+  // A API responde estas antes de olhar a chave: elas não dizem se o primeiro envio foi gravado.
+  const ANTES_DA_CHAVE: [number, string][] = [
+    [401, 'NOT_AUTHENTICATED'],
+    [403, 'PERMISSION_DENIED'],
+    [403, 'CSRF_FAILED'],
+    [429, 'MUITAS_TENTATIVAS'],
+  ]
+
+  it.each(ANTES_DA_CHAVE)('se repete quando a queda é seguida de %i %s', async (status, code) => {
+    resultados = ['queda', recusa(status, code)]
+
+    await falha(enviar())
+    expect(await falha(enviar())).toMatchObject({ status, code })
+    await enviar()
+
+    expect(chaves[0]).toMatch(UUID)
+    expect(chaves).toEqual([chaves[0], chaves[0], chaves[0]])
+  })
+
+  it.each(ANTES_DA_CHAVE)('se repete depois de %i %s, mesmo sem queda antes', async (status, code) => {
+    resultados = [recusa(status, code)]
+
+    await falha(enviar())
+    await enviar()
+
+    expect(chaves[1]).toBe(chaves[0])
+  })
+
   it.each([
     [400, 'VALIDATION_ERROR'],
-    [403, 'PERMISSION_DENIED'],
+    [409, 'CONFLITO'],
+    [422, 'VALOR_INVALIDO'],
+  ])('volta a ser a do primeiro conteúdo depois de outro levar %i %s', async (status, code) => {
+    const outro = { ...CORPO, valor: '0' }
+    resultados = ['queda', recusa(status, code), 'queda']
+
+    await falha(enviar())
+    await falha(enviar(outro))
+    await falha(enviar())
+    await enviar(outro)
+
+    expect(chaves[2]).toBe(chaves[0])
+    // A do conteúdo recusado foi solta: ela não volta.
+    expect(new Set(chaves).size).toBe(3)
+  })
+
+  it('depois de um sucesso é nova para qualquer conteúdo, até o que ficou sem resposta', async () => {
+    const outro = { ...CORPO, valor: '151.00' }
+    resultados = ['queda']
+
+    await falha(enviar())
+    await enviar(outro)
+    await enviar()
+    await enviar(outro)
+
+    expect(new Set(chaves).size).toBe(4)
+  })
+
+  it.each([
+    [400, 'VALIDATION_ERROR'],
     [409, 'CHAVE_DE_IDEMPOTENCIA_REUTILIZADA'],
     [409, 'ENVIO_JA_REGISTRADO'],
     [422, 'VALOR_INVALIDO'],
@@ -115,13 +172,13 @@ describe('a chave do envio', () => {
     expect(chaves).toEqual([chaves[0], chaves[0]])
   })
 
-  it('o fim de um envio antigo não solta a chave do seguinte', async () => {
-    let terminarAntigo = (_valor: string) => {}
-    const antigo = guardador.enviar(['antigo'], () => new Promise<string>((ok) => (terminarAntigo = ok)))
+  it('a recusa de um envio antigo não solta a chave do seguinte', async () => {
+    let recusarAntigo = (_erro: ApiError) => {}
+    const antigo = guardador.enviar(['antigo'], () => new Promise((_ok, nao) => (recusarAntigo = nao)))
     resultados = ['queda']
     await falha(enviar())
-    terminarAntigo('ok')
-    await antigo
+    recusarAntigo(new ApiError(400, 'VALIDATION_ERROR', 'mensagem da API'))
+    await falha(antigo)
 
     await enviar()
 
