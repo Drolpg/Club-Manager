@@ -60,9 +60,17 @@ export const CHAVES_AO_MUDAR_CHAVE_PIX: readonly QueryKey[] = [['financeiro', 'c
 
 export function useComandosDeChavePix() {
   const api = useApi()
-  const comChave = useChaveDeEnvio()
+  // Cadastrar a padrão tira a marca da anterior: vale só o último envio sem resposta.
+  const comChave = useChaveDeEnvio({ soOUltimo: true })
   return useMemo(() => {
     const daChave = (id: string) => ({ params: { path: { chave_id: id } } })
+    // Aceita, a mudança é a última vontade da pessoa: um cadastro sem resposta, se reenviado, é um pedido
+    // novo. Com a chave antiga, a API diria que a dele é a padrão, e a cobrança usaria outra.
+    const mudar = async <T>(pedido: Promise<T>): Promise<T> => {
+      const mudada = await pedido
+      comChave.esquecer()
+      return mudada
+    }
     return {
       cadastrar: (dados: DadosDaChavePix, padrao: boolean) =>
         comChave(['chave-pix', dados, padrao], (header) =>
@@ -74,20 +82,28 @@ export function useComandosDeChavePix() {
           ),
         ),
       editar: (id: string, dados: DadosDaChavePix) =>
-        resultado(
-          api.logada.POST('/api/v1/financeiro/chaves-pix/{chave_id}/editar/', {
-            ...daChave(id),
-            body: dados,
-          }),
+        mudar(
+          resultado(
+            api.logada.POST('/api/v1/financeiro/chaves-pix/{chave_id}/editar/', {
+              ...daChave(id),
+              body: dados,
+            }),
+          ),
         ),
       marcarPadrao: (id: string) =>
-        resultado(
-          api.logada.POST('/api/v1/financeiro/chaves-pix/{chave_id}/marcar-padrao/', daChave(id)),
+        mudar(
+          resultado(
+            api.logada.POST('/api/v1/financeiro/chaves-pix/{chave_id}/marcar-padrao/', daChave(id)),
+          ),
         ),
       desativar: (id: string) =>
-        resultado(api.logada.POST('/api/v1/financeiro/chaves-pix/{chave_id}/desativar/', daChave(id))),
+        mudar(
+          resultado(api.logada.POST('/api/v1/financeiro/chaves-pix/{chave_id}/desativar/', daChave(id))),
+        ),
       reativar: (id: string) =>
-        resultado(api.logada.POST('/api/v1/financeiro/chaves-pix/{chave_id}/reativar/', daChave(id))),
+        mudar(
+          resultado(api.logada.POST('/api/v1/financeiro/chaves-pix/{chave_id}/reativar/', daChave(id))),
+        ),
     }
   }, [api, comChave])
 }

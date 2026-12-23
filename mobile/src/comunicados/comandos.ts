@@ -30,7 +30,7 @@ import {
  */
 export function useReagir(comunicadoId: string, atual: string | null) {
   const api = useApi()
-  const comChave = useChaveDeEnvio()
+  const comChave = useChaveDeEnvio({ soOUltimo: true })
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: (tipo: string) =>
@@ -103,7 +103,7 @@ interface PedidoDeEdicao {
 /** Editar o comunicado (RF-135): a lista de documentos é a inteira, e a API confere a situação. */
 export function useEditarComunicado(comunicadoId: string) {
   const api = useApi()
-  const comChave = useChaveDeEnvio()
+  const comChave = useChaveDeEnvio({ soOUltimo: true })
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: ({ titulo, texto, documentosIds }: PedidoDeEdicao) =>
@@ -188,7 +188,7 @@ export function useRepublicar(comunicadoId: string) {
 /** Editar o próprio comentário (RF-136): a resposta substitui o comentário na lista. */
 export function useEditarComentario(comunicadoId: string, comentarioId: string) {
   const api = useApi()
-  const comChave = useChaveDeEnvio()
+  const comChave = useChaveDeEnvio({ soOUltimo: true })
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: (texto: string) =>

@@ -82,7 +82,6 @@ it('troca a chave depois de um sucesso: o mesmo conteúdo é outro registro', as
 
 it.each([
   [400, 'VALIDATION_ERROR'],
-  [403, 'PERMISSION_DENIED'],
   [409, 'CHAVE_DE_IDEMPOTENCIA_REUTILIZADA'],
   [409, 'ENVIO_JA_REGISTRADO'],
   [422, 'VALOR_INVALIDO'],

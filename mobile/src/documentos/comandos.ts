@@ -106,7 +106,8 @@ interface PedidoDeNovaVersao {
 /** Enviar nova versão (RF-139, RN-013): a versão anterior continua no detalhe como substituída. */
 export function useNovaVersao(documentoId: string) {
   const api = useApi()
-  const comChave = useChaveDeEnvio()
+  // A versão enviada vira a vigente: vale só o último envio sem resposta.
+  const comChave = useChaveDeEnvio({ soOUltimo: true })
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: ({ motivo, arquivo }: PedidoDeNovaVersao) =>
