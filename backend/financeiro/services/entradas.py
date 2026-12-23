@@ -23,6 +23,7 @@ from financeiro.erros import erro
 from financeiro.models import CategoriaFinanceira, Entrada
 from financeiro.services import autorizacao, avisos, consulta
 from financeiro.services.consulta import PessoaInfo, ResumoEntradasValidadas, pessoa_dict
+from financeiro.services.datas import exigir_data_nao_futura
 from kernel.anexos import AnexoSalvo, resposta_anexo, validar_e_salvar_anexo
 from kernel.dinheiro import Dinheiro
 
@@ -84,6 +85,7 @@ def registrar(
     categoria = CategoriaFinanceira.objects.filter(pk=categoria_id).first()
     if categoria is None:
         raise erro("NOT_FOUND")
+    exigir_data_nao_futura("data", data)
     anexo: AnexoSalvo | None = None
     if arquivo is not None:
         anexo = validar_e_salvar_anexo(arquivo, contexto="entradas")

@@ -202,6 +202,11 @@ inadimplência e renegociação, entradas sem devedor, armazenamento de anexos e
 | Enumeração de IDs por diretor sem cargo | 403 imediato ao consultar recurso de outro devedor ou rotas de gestão | Implementada (M6) | CA-45; `test_parte1_cobrancas.py` |
 | Concorrência em validação dupla ou duplicata recorrente | `select_for_update()`, índices únicos parciais (`EM_VALIDACAO`, competência) e unicidade atômica | Implementada (M6) | CA-22; `test_parte2_pagamentos.py`, `test_parte3_recorrencias.py` |
 | XSS via SVG do QR Code ou textos | Renderização declarativa em `<QrCodePix />` sem `dangerouslySetInnerHTML` | Implementada (M6) | `frontend/src/financeiro.test.tsx` |
+| Data futura em pagamento, entrada, devolução ou envio, para adiar o prazo ou mudar o mês do valor | O serviço recusa (`DATA_FUTURA`, `422`, no campo) pelo dia no fuso do clube, antes de guardar o anexo; a auditoria do envio registra a data informada | Implementada (A10) | `RF-054`, `RF-071`, `RF-075`, `RF-078`; `test_data_no_futuro.py` |
+| Questionamento esquecido em cobrança encerrada | Isentar, perdoar, renegociar e validar o pagamento fecham o questionamento aberto na mesma transação, com registro próprio na auditoria | Implementada (A10) | `RF-057`, `RF-063`, `RF-068`, `RF-069`; `test_encerramento_fecha_questionamento.py` |
+| Destino da recorrência trocado sem querer por campo ausente na edição | A edição exige a chave, a antecedência e o limite (`400` se faltar); só o nulo explícito usa a chave padrão | Implementada (A10) | `RF-050`; `test_edicao_da_recorrencia_exige_os_campos.py` |
+| Troca do destino do dinheiro sem rastro | A criação de toda cobrança registra a chave de destino pelo identificador, e a chave que deixa de ser a padrão tem registro próprio; nunca a chave nem o recebedor | Implementada (A10) | `RF-026`; `test_auditoria_do_destino_da_cobranca.py` |
+| Duas chaves Pix padrão ao mesmo tempo | Índice único parcial; a segunda recebe `409` (`CHAVE_PIX_PADRAO_ALTERADA`), e nada dela é gravado | Implementada (A10) | `RF-052`; `test_duas_chaves_padrao_ao_mesmo_tempo.py` |
 | BR Code recusado por algum banco real | Payload EMV + CRC16 conferido nos testes e nos contêineres; resta teste manual com bancos reais | Pendente do dono (risco 3) | [02-plan](02-plan.md) § 6 |
 
 ### M7: financeiro — gastos, saídas, prestação de contas e estornos
@@ -226,6 +231,7 @@ devolução de sobra ligada a `Entrada` (`saida`), rotina diária de lembretes (
 | Cancelamento ou alteração após transferência financeira | Transição atômica `Solicitacao -> EM_EXECUCAO` no primeiro `Envio` (`INV-SAI-08`, `INV-SOL-09`) | Implementada (M7) | `CA-10`; `test_parte8_saidas_servicos.py` |
 | Autoliquidação ou ação fora do solicitante | `avaliar_saida` centraliza segregação (`SO_O_SOLICITANTE`, `SOLICITANTE_NAO_LIQUIDA`), inclusive com `acesso.total`, com teste de paridade | Implementada (M7) | `CA-12`, `CA-25`; `test_parte10_saidas_http.py` |
 | Estorno duplo, retroativo inconsistente ou alteração de saldo final | Modelo imutável `Estorno` (`OneToOneField` + `CheckConstraint`), bloqueio de devolução de saída liquidada e remoção de recibo estornado | Implementada (M7) | `ADR-013`, `INV-SAI-09`; `test_parte9_estornos_e_caixa.py` |
+| Devolução estornada enquanto a saída é liquidada | O estorno da devolução trava a saída antes da entrada e só então confere; a liquidação trava a mesma saída | Implementada (A10) | `RF-083`, `ADR-013`; `test_estorno_de_devolucao_e_liquidacao.py` |
 | Acesso a anexos de gasto por diretor sem cargo | `LeGestao` nas rotas de cotação, envio e prestação + `nosniff` e `private, no-store` | Implementada (M7) | `P6`; `test_parte10_saidas_http.py` e E2E |
 | Notificações repetidas de atraso em reexecução | `lembrete_5_dias_em` / `aviso_7_dias_em` gravados sob `select_for_update()` + chave idempotente | Implementada (M7) | `RF-126`, `CA-14`; `test_parte9_estornos_e_caixa.py` |
 

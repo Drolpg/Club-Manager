@@ -15,12 +15,17 @@ _MENSAGENS: dict[str, tuple[int, str]] = {
         409,
         "Já existe uma categoria financeira com esse nome nesta natureza. Se inativa, reative-a.",
     ),
+    "CHAVE_PIX_PADRAO_ALTERADA": (
+        409,
+        "Outra chave Pix foi definida como padrão ao mesmo tempo. Atualize a lista e tente de novo.",
+    ),
     "CHAVE_PIX_PADRAO_NAO_CONFIGURADA": (
         422,
         "Nenhuma chave Pix padrão ativa está configurada para o clube.",
     ),
     "VALOR_INVALIDO": (422, "O valor precisa ser maior que zero."),
     "VENCIMENTO_NO_PASSADO": (422, "O vencimento não pode estar no passado."),
+    "DATA_FUTURA": (422, "A data não pode estar no futuro."),
     "PARCELAS_INVALIDAS": (422, "Informe ao menos uma parcela válida para a renegociação."),
     "DEVEDOR_INATIVO": (422, "O diretor selecionado precisa estar ativo."),
     "RECEBEDOR_INVALIDO": (422, "O recebedor em mão precisa ser outro usuário ativo."),

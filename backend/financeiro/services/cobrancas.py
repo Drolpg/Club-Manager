@@ -15,7 +15,7 @@ from financeiro.domain.autorizacao import PERM_COBRANCAS_CRIAR, PERM_COBRANCAS_I
 from financeiro.domain.transicoes import ComandoCobranca
 from financeiro.erros import erro, erro_validacao
 from financeiro.models import CategoriaFinanceira, ChavePix, Cobranca, NaturezaCategoria
-from financeiro.services import avisos
+from financeiro.services import avisos, questionamentos
 from financeiro.services.autorizacao import exigir_comando_cobranca, exigir_permissao
 from kernel.dinheiro import Dinheiro
 from permissoes import public as permissoes
@@ -90,7 +90,12 @@ def criar_avulsa(
         acao="COBRANCA_CRIADA",
         item_tipo=ITEM_AUDITORIA,
         item_id=cobranca.id,
-        dados={"devedor_id": str(devedor_id), "valor": str(valor), "vencimento": vencimento.isoformat()},
+        dados={
+            "devedor_id": str(devedor_id),
+            "valor": str(valor),
+            "vencimento": vencimento.isoformat(),
+            "chave_pix_id": str(chave_pix.id),
+        },
     )
     avisos.cobranca_criada(cobranca)
     return cobranca
@@ -137,6 +142,7 @@ def criar_lote(
                 "devedor_id": str(devedor_id),
                 "valor": str(valor),
                 "vencimento": vencimento.isoformat(),
+                "chave_pix_id": str(chave_pix.id),
                 "lote": True,
             },
         )
@@ -186,6 +192,7 @@ def isentar(*, ator_id: uuid.UUID, cobranca_id: uuid.UUID, justificativa: str) -
         raise erro("NOT_FOUND")
     exigir_comando_cobranca(cobranca, ator_id, ComandoCobranca.ISENTAR)
     limpo = justificativa.strip()
+    questionamento = cobranca.questionamento_aberto
     cobranca.isentar(por_id=ator_id, justificativa=limpo, agora=timezone.now())
     auditoria.registrar(
         ator_id=ator_id,
@@ -194,4 +201,5 @@ def isentar(*, ator_id: uuid.UUID, cobranca_id: uuid.UUID, justificativa: str) -
         item_id=cobranca.id,
         justificativa=limpo,
     )
+    questionamentos.auditar_fechamento(ator_id, questionamento)
     return cobranca

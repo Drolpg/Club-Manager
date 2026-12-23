@@ -459,6 +459,7 @@ Em `VALIDATION_ERROR`, `details` traz os motivos por campo.
 | `MOTIVO_JA_EXISTE` | 409 | Motivo com o texto de outro do mesmo tipo de decisão, ativo ou inativo (sem diferenciar maiúsculas) |
 | `SO_O_DEVEDOR`, `DEVEDOR_NAO_VALIDA`, `DEVEDOR_NAO_DECIDE`, `REGISTRADOR_NAO_VALIDA` | 403 | Ação exclusiva do devedor ou tentativa de autovalidação/autodecisão no financeiro |
 | `CATEGORIA_JA_EXISTE` | 409 | Categoria financeira com o mesmo nome e natureza, ou categoria de evento ou de documento com o mesmo nome |
+| `CHAVE_PIX_PADRAO_ALTERADA` | 409 | Outra chave Pix foi definida como padrão ao mesmo tempo |
 | `CHAVE_PIX_PADRAO_NAO_CONFIGURADA`, `CHAVE_PIX_INATIVA`, `CATEGORIA_INATIVA`, `DEVEDOR_INATIVO`, `RECEBEDOR_INVALIDO` | 422 | Dependência ausente ou inativa em cobrança, pagamento, recorrência, entrada ou documento novo |
 | `VALOR_INVALIDO`, `VENCIMENTO_NO_PASSADO`, `PARCELAS_INVALIDAS`, `COBRANCA_JA_GERADA` | 422 | Valores inválidos ou duplicidade de competência |
 | `NAO_ACEITA_PAGAMENTO`, `NAO_ESTA_EM_VALIDACAO`, `NAO_ACEITA_QUESTIONAMENTO`, `QUESTIONAMENTO_JA_ABERTO`, `SEM_QUESTIONAMENTO_ABERTO`, `NAO_PODE_ISENTAR`, `SEM_CONVOCACAO_ABERTA`, `NAO_ESTA_ATRASADA`, `NAO_ESTA_PAGA`, `SUSPENSAO_JA_ENCERRADA` | 422 | Comando incompatível com a situação atual de cobrança, pagamento, entrada ou suspensão |
@@ -466,7 +467,7 @@ Em `VALIDATION_ERROR`, `details` traz os motivos por campo.
 | `EVENTO_ENCERRADO` | 422 | Qualquer comando sobre evento realizado ou cancelado |
 | `NAO_ESTA_RECUSADO`, `NAO_ESTA_PUBLICADO` | 422 | Reabrir evento que não está recusado; realizar ou responder presença fora de publicado |
 | `EVENTO_SEM_CUSTO`, `ORCAMENTO_JA_VINCULADO` | 422 | Orçamento para evento sem custo; segundo orçamento; tirar o custo de evento com orçamento |
-| `DATA_FUTURA` | 422 | Data de realização do evento, ou data da reunião de uma ata, no futuro |
+| `DATA_FUTURA` | 422 | Data de realização do evento, da reunião de uma ata, do pagamento, da entrada, da devolução ou do envio do recurso no futuro |
 | `COMUNICADO_NAO_PUBLICADO`, `COMUNICADO_JA_PUBLICADO`, `COMUNICADO_JA_DESPUBLICADO`, `JA_ESTA_FIXADO`, `NAO_ESTA_FIXADO` | 422 | Editar, fixar, reagir ou comentar em comunicado despublicado; despublicar, republicar, fixar ou desafixar fora da situação |
 | `SEM_REACAO`, `COMENTARIO_JA_OCULTO`, `COMENTARIO_NAO_ESTA_OCULTO` | 422 | Retirar a reação que não existe; ocultar o oculto ou reexibir o que não está oculto |
 | `DOCUMENTO_ARQUIVADO`, `DOCUMENTO_JA_ARQUIVADO`, `DOCUMENTO_NAO_ESTA_ARQUIVADO` | 422 | Nova versão ou vínculo com documento arquivado; arquivar o arquivado ou desarquivar o vigente |
@@ -631,6 +632,12 @@ Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo re
 | Requisito | Status | Testes que o cobrem |
 | --- | --- | --- |
 | `RNF-15` | Implementado | `backend/marca/tests/test_dominio_cores.py` (contraste WCAG AA nos três temas e em paletas extremas para `--marca-texto-destaque`, `--texto-sobre-erro`, `--borda-campo`, `--ok`, `--aviso` e `--erro`); `frontend/src/ui.test.tsx`, `frontend/src/moldura.test.tsx`, `frontend/src/notificacoes.test.tsx`, `frontend/src/App.test.tsx`, `frontend/src/dashboard.test.tsx`, `frontend/src/aprovacoes.test.tsx`, `frontend/src/financeiro.test.tsx`, `frontend/src/saidas.test.tsx`, `frontend/src/eventos.test.tsx`, `frontend/src/feed.test.tsx`, `frontend/src/permissoes.test.tsx` e `frontend/src/marcaAdmin.test.tsx` |
+| `RF-083` | Implementado | `backend/financeiro/tests/test_parte9_estornos_e_caixa.py`, `backend/financeiro/tests/test_estorno_de_devolucao_e_liquidacao.py` (estorno da devolução ao mesmo tempo que a liquidação) |
+| `RF-054, RF-055, RF-071, RF-075, RF-078` | Implementado | `backend/financeiro/tests/test_data_no_futuro.py` (data do pagamento, da entrada, do envio e da devolução) |
+| `RF-057, RF-063, RF-068, RF-069` | Implementado | `backend/financeiro/tests/test_encerramento_fecha_questionamento.py` (o encerramento fecha o questionamento aberto) |
+| `RF-050` | Implementado | `backend/financeiro/tests/test_edicao_da_recorrencia_exige_os_campos.py` (a edição exige a chave, a antecedência e o limite) |
+| `RF-026` | Implementado | `backend/financeiro/tests/test_auditoria_do_destino_da_cobranca.py` (chave de destino na criação da cobrança e troca da chave padrão) |
+| `RF-052` | Implementado | `backend/financeiro/tests/test_duas_chaves_padrao_ao_mesmo_tempo.py` (duas chaves padrão ao mesmo tempo) |
 | `RF-101` | Implementado (site no M9; app no A9) | `backend/relatorios/tests/test_parte1_perfil.py`, `backend/relatorios/tests/test_parte2_http.py`; app: `mobile/src/telas/perfilDeOutroUsuario.test.tsx` |
 | `RF-142` | Implementado (o app avisa antes da consulta e não relê sozinho) | `backend/relatorios/tests/test_parte1_perfil.py`, `backend/relatorios/tests/test_parte2_http.py`; app: `mobile/src/telas/perfilDeOutroUsuario.test.tsx` |
 | `RF-148` | Implementado | `backend/acesso/tests/test_login_do_app.py`, `backend/acesso/tests/test_autenticacao_por_token.py`, `backend/acesso/tests/test_dominio_sessao_do_aplicativo.py`; app: `mobile/src/telas/entrada.test.tsx`, `mobile/src/sessao/sessao.test.tsx` |

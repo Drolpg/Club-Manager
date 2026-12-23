@@ -14,7 +14,7 @@ from financeiro.domain.autorizacao import PERM_DIVIDAS_DECIDIR
 from financeiro.domain.transicoes import ComandoCobranca
 from financeiro.erros import erro
 from financeiro.models import Cobranca
-from financeiro.services import autorizacao, avisos
+from financeiro.services import autorizacao, avisos, questionamentos
 from financeiro.services.cobrancas import resolver_chave_pix
 from kernel.dinheiro import Dinheiro
 from permissoes import public as permissoes
@@ -67,6 +67,7 @@ def perdoar(
     cobranca = _trancar_para_decisao(ator_id, cobranca_id)
     autorizacao.exigir_comando_cobranca(cobranca, ator_id, ComandoCobranca.PERDOAR)
     motivo_texto = aprovacoes.motivo_aplicado(motivo_id, tipos.DECISAO_DIVIDA_DECIDIR)
+    questionamento = cobranca.questionamento_aberto
     cobranca.perdoar(
         por_id=ator_id,
         motivo_id=motivo_id,
@@ -82,6 +83,7 @@ def perdoar(
         justificativa=texto.strip() or motivo_texto,
         dados={"motivo_id": str(motivo_id), "motivo_texto": motivo_texto},
     )
+    questionamentos.auditar_fechamento(ator_id, questionamento)
     avisos.divida_decidida(cobranca, decisao="PERDOAR", motivo_texto=motivo_texto)
     return cobranca
 
@@ -111,6 +113,7 @@ def renegociar(
     agora = timezone.now()
     hoje = timezone.localdate()
 
+    questionamento = cobranca.questionamento_aberto
     reneg = cobranca.marcar_renegociada(
         por_id=ator_id,
         motivo_id=motivo_id,
@@ -148,6 +151,7 @@ def renegociar(
                 "total_parcelas": total_parcelas,
                 "valor": str(parcela.valor),
                 "vencimento": parcela.vencimento.isoformat(),
+                "chave_pix_id": str(chave_pix.id),
             },
         )
         novas_parcelas.append(parcela)
@@ -167,6 +171,7 @@ def renegociar(
             "parcela_ids": [str(p.id) for p in novas_parcelas],
         },
     )
+    questionamentos.auditar_fechamento(ator_id, questionamento)
     avisos.divida_decidida(cobranca, decisao="RENEGOCIAR", motivo_texto=motivo_texto)
     for parcela in novas_parcelas:
         avisos.cobranca_criada(parcela)

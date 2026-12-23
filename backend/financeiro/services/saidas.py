@@ -26,6 +26,7 @@ from financeiro.models import (
     TipoEntrada,
 )
 from financeiro.services import autorizacao, avisos, consulta, entradas, gastos
+from financeiro.services.datas import exigir_data_nao_futura
 from kernel.anexos import AnexoSalvo, resposta_anexo, validar_e_salvar_anexo
 from kernel.dinheiro import Dinheiro
 from permissoes import public as permissoes
@@ -87,11 +88,12 @@ def enviar_recurso(
         if Envio.objects.filter(complemento=complemento).exists():
             raise erro("NAO_AGUARDA_ENVIO")
 
+    momento = enviado_em or timezone.now()
+    exigir_data_nao_futura("enviado_em", timezone.localdate(momento))
     if arquivo is None:
         raise erro_validacao("comprovante", "Anexe o comprovante da transferência realizada.")
     anexo = validar_e_salvar_anexo(arquivo, contexto="envios")
 
-    momento = enviado_em or timezone.now()
     envio = saida.registrar_envio(
         valor=valor,
         enviado_por_id=ator_id,
@@ -111,6 +113,7 @@ def enviar_recurso(
             "envio_id": str(envio.id),
             "valor": str(envio.valor),
             "complemento_id": str(complemento.id) if complemento else None,
+            "enviado_em": envio.enviado_em.isoformat(),
         },
     )
     avisos.recurso_enviado(saida, envio)
@@ -248,6 +251,8 @@ def devolver_sobra(
     if saida is None:
         raise erro("NOT_FOUND")
     autorizacao.exigir_comando_saida(saida, ator_id, ComandoSaida.DEVOLVER_SOBRA)
+    if data_devolucao is not None:
+        exigir_data_nao_futura("data", data_devolucao)
 
     categoria = _resolver_categoria_devolucao(categoria_id)
     try:

@@ -563,6 +563,10 @@ class Cobranca(models.Model):
         self.isencao_por_id = por_id
         self.isencao_justificativa = justificativa.strip()
         self.encerrada_em = agora
+        # A isenção tem justificativa, e não motivo da lista (RF-063).
+        self._fechar_questionamento_aberto(
+            DecisaoQuestionamento.ISENTAR, por_id, None, "", justificativa, agora
+        )
         self.save()
 
     def registrar_pagamento(
@@ -622,6 +626,9 @@ class Cobranca(models.Model):
         self.situacao = SituacaoCobranca.PAGA.value
         self.paga_em = agora
         self.encerrada_em = agora
+        self._fechar_questionamento_aberto(
+            DecisaoQuestionamento.MANTER, por_id, motivo_id, motivo_texto, texto, agora
+        )
         self.save(update_fields=["situacao", "paga_em", "encerrada_em", "atualizada_em"])
         return pagamento
 
@@ -691,6 +698,10 @@ class Cobranca(models.Model):
         return True
 
     @property
+    def questionamento_aberto(self) -> Questionamento | None:
+        return self.questionamentos.filter(situacao=SituacaoQuestionamento.ABERTO).first()
+
+    @property
     def tem_questionamento_aberto(self) -> bool:
         return self.questionamentos.filter(situacao=SituacaoQuestionamento.ABERTO).exists()
 
@@ -757,12 +768,12 @@ class Cobranca(models.Model):
         self,
         decisao: DecisaoQuestionamento,
         por_id: uuid.UUID,
-        motivo_id: uuid.UUID,
+        motivo_id: uuid.UUID | None,
         motivo_texto: str,
         texto: str,
         agora: datetime,
     ) -> None:
-        q = self.questionamentos.filter(situacao=SituacaoQuestionamento.ABERTO).first()
+        q = self.questionamento_aberto
         if q is not None:
             q.situacao = SituacaoQuestionamento.DECIDIDO
             q.decisao = decisao.value
@@ -823,6 +834,9 @@ class Cobranca(models.Model):
         self._registrar_decisao_convocacao(
             DecisaoDivida.PERDOAR, por_id, motivo_id, motivo_texto, texto, agora
         )
+        self._fechar_questionamento_aberto(
+            DecisaoQuestionamento.MANTER, por_id, motivo_id, motivo_texto, texto, agora
+        )
         self.save()
 
     def marcar_renegociada(
@@ -843,6 +857,9 @@ class Cobranca(models.Model):
         self.encerrada_em = agora
         self._registrar_decisao_convocacao(
             DecisaoDivida.RENEGOCIAR, por_id, motivo_id, motivo_texto, texto, agora
+        )
+        self._fechar_questionamento_aberto(
+            DecisaoQuestionamento.MANTER, por_id, motivo_id, motivo_texto, texto, agora
         )
         self.save(update_fields=["situacao", "encerrada_em", "atualizada_em"])
         return Renegociacao.objects.create(

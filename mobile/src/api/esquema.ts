@@ -4534,12 +4534,10 @@ export interface components {
             valor: string;
             dia_vencimento: number;
             mes_vencimento?: number | null;
-            /** @default 5 */
             antecedencia_dias: number;
-            /** @default 30 */
             limite_de_inadimplencia: number;
             /** Format: uuid */
-            chave_pix_id?: string | null;
+            chave_pix_id: string | null;
         };
         EmAnalisePorTipo: {
             tipo: string;
