@@ -132,10 +132,11 @@ def notificar(
 
 
 def _agendar_push(envio_id: uuid.UUID) -> None:
-    # Só o ID vai para a fila; o pedido ao provedor é montado na hora de enviar.
-    transaction.on_commit(lambda: tasks.enviar_push.delay(str(envio_id)))
+    # Só o ID vai para a fila; o pedido ao provedor é montado na hora de enviar. `robust`: a operação já foi
+    # gravada, então a fila fora do ar só vai para o log, e a varredura repõe o envio.
+    transaction.on_commit(lambda: tasks.enviar_push.delay(str(envio_id)), robust=True)
 
 
 def _agendar_email(notificacao_id: uuid.UUID) -> None:
-    # Só o ID vai para a fila; o e-mail é montado na hora de enviar.
-    transaction.on_commit(lambda: tasks.enviar_email.delay(str(notificacao_id)))
+    # Só o ID vai para a fila; o e-mail é montado na hora de enviar. `robust` como no push.
+    transaction.on_commit(lambda: tasks.enviar_email.delay(str(notificacao_id)), robust=True)

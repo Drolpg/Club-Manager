@@ -13,7 +13,7 @@ JANELA_DE_TENTATIVAS = 15 * 60
 _ESCOPO = "login"
 
 
-def _credenciais_invalidas() -> BusinessError:
+def credenciais_invalidas() -> BusinessError:
     # A mesma resposta para conta inexistente, senha errada e conta inativa (RN-025).
     return BusinessError("CREDENCIAIS_INVALIDAS", "Usuário ou senha inválidos.", status=401)
 
@@ -40,16 +40,16 @@ def autenticar(*, identificador: str, senha: str) -> Usuario:
         # Calcula um hash mesmo assim, para o tempo de resposta não revelar que a conta não existe.
         Usuario().set_password(senha)
         rate_limit.hit(_ESCOPO, chave, window=JANELA_DE_TENTATIVAS)
-        raise _credenciais_invalidas()
+        raise credenciais_invalidas()
 
     if not usuario.check_password(senha):
         rate_limit.hit(_ESCOPO, chave, window=JANELA_DE_TENTATIVAS)
-        raise _credenciais_invalidas()
+        raise credenciais_invalidas()
 
     if usuario.situacao == Situacao.AGUARDANDO_VERIFICACAO:
         raise BusinessError("EMAIL_NAO_VERIFICADO", "Falta verificar o seu e-mail para entrar.", status=403)
     if usuario.situacao != Situacao.ATIVO:
-        raise _credenciais_invalidas()
+        raise credenciais_invalidas()
 
     rate_limit.reset(_ESCOPO, chave)
     return usuario

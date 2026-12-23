@@ -91,7 +91,8 @@ def pedir(ator_id: uuid.UUID, *, tipo: str, formato: str, parametros: Mapping[st
             dados={"tipo": pedido.tipo, "formato": pedido.formato, "parametros": normalizados},
         )
         pedido_id = str(pedido.id)
-        transaction.on_commit(lambda: tasks.gerar_relatorio.delay(pedido_id))
+        # `robust`: com a fila fora do ar, o pedido já gravado não vira erro; a rotina diária o dá como falha.
+        transaction.on_commit(lambda: tasks.gerar_relatorio.delay(pedido_id), robust=True)
     return pedido
 
 

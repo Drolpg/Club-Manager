@@ -29,7 +29,8 @@ def _exigir_usuario_ativo(usuario_id: uuid.UUID) -> None:
 
 
 def _cargo_ativo(cargo_id: uuid.UUID) -> Cargo:
-    cargo = Cargo.objects.filter(pk=cargo_id).first()
+    # Com trava: quem desativa o cargo ao mesmo tempo espera, ou é esperado (PER-R07). Idem nos setores.
+    cargo = Cargo.objects.select_for_update().filter(pk=cargo_id).first()
     if cargo is None:
         raise _invalido("cargo_id", "Cargo não encontrado.")
     if not cargo.ativo:
@@ -39,7 +40,7 @@ def _cargo_ativo(cargo_id: uuid.UUID) -> Cargo:
 
 def _setores_ativos(setor_ids: Iterable[uuid.UUID]) -> list[Setor]:
     ids = set(setor_ids)
-    setores = list(Setor.objects.filter(pk__in=ids))
+    setores = list(Setor.objects.select_for_update().filter(pk__in=ids).order_by("id"))
     if len(setores) != len(ids):
         raise _invalido("setor_ids", "Setor não encontrado.")
     if any(not setor.ativo for setor in setores):
@@ -57,6 +58,7 @@ def classificar(
     auditoria.
     """
     exigir_admin(ator_id)
+    acesso.travar_admin_e_usuarios(ator_id, usuario_id)
     _exigir_usuario_ativo(usuario_id)
     setor_ids = list(setor_ids)
 
