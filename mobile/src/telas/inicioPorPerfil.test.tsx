@@ -1,5 +1,5 @@
 import { focusManager } from '@tanstack/react-query'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 
 import { abrirApp } from '@/test/app'
 import { guardado, limparArmazenamento } from '@/test/armazenamentoFalso'
@@ -11,6 +11,7 @@ import {
   ACOES_DO_FINANCEIRO,
   apiDoPainel,
   comAcoes,
+  doDia,
   ID_DA_PROXIMA_COBRANCA,
   minhasCobrancas,
   painelBasico,
@@ -105,6 +106,48 @@ describe('"Início" por perfil de acesso (RF-103, RNF-16)', () => {
     })
 
     await waitFor(() => expect(atalhos()).toEqual(['Cobranças', 'Relatórios']))
+  })
+
+  it('com cargo e sem financeiro: saldo no destaque, sem "Pedir gasto" nem link de dívida', async () => {
+    await abrirApp(apiDoPainel(painelCompleto(), { [ACOES_DE_EVENTOS]: comAcoes('ver_eventos') }))
+
+    const destaque = within(await screen.findByTestId('destaque'))
+    expect(destaque.getByText('R$ 360,50')).toBeOnTheScreen()
+    expect(destaque.getByText('R$ 70,00')).toBeOnTheScreen()
+    expect(await screen.findByTestId('atalho-eventos')).toBeOnTheScreen()
+    expect(screen.queryByTestId('atalho-pedir-gasto')).toBeNull()
+    expect(screen.getByText('6 cobranças de 2 devedores, R$ 55,00')).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: /^Inadimplência/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Prestações de contas/ })).toBeNull()
+  })
+
+  it('com financeiro: "Pedir gasto" e os números viram links', async () => {
+    await abrirApp(
+      apiDoPainel(painelCompleto(), {
+        [ACOES_DO_FINANCEIRO]: comAcoes('pedir_gasto', 'ver_cobrancas', 'ver_saidas'),
+      }),
+    )
+
+    expect(await screen.findByTestId('atalho-pedir-gasto')).toBeOnTheScreen()
+    expect(await screen.findByRole('button', { name: /^Inadimplência/ })).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: /^Prestações de contas/ })).toBeOnTheScreen()
+  })
+
+  it('proporção nula: sem barra, com os dois valores', async () => {
+    await abrirApp(apiDoPainel(painelCompleto({ hoje: doDia({ proporcao: null }) })))
+
+    const destaque = within(await screen.findByTestId('destaque'))
+    expect(destaque.getByText('R$ 360,50')).toBeOnTheScreen()
+    expect(destaque.getByText('R$ 70,00')).toBeOnTheScreen()
+    expect(screen.queryByTestId('grafico-do-saldo', { includeHiddenElements: true })).toBeNull()
+  })
+
+  it('carregando: o esqueleto, sem número, com os atalhos', async () => {
+    await abrirApp(apiDoPainel(() => new Promise<Response>(() => {})))
+
+    expect(await screen.findByRole('progressbar', { name: 'Carregando' })).toBeOnTheScreen()
+    expect(screen.queryByText(/R\$/)).toBeNull()
+    expect(screen.getByTestId('atalho-relatorios')).toBeOnTheScreen()
   })
 
   it('sem cobrança em aberto: "Você está em dia"', async () => {

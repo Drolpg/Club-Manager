@@ -20,7 +20,16 @@ const ALTURA = 12
  * Uma barra repartida em duas partes, com a legenda em texto (RF-168). O desenho é decorativo e fica fora da
  * leitura: os valores já estão escritos ao lado (RNF-21).
  */
-export function BarraRepartida({ series, testID }: { series: readonly [Serie, Serie]; testID: string }) {
+export function BarraRepartida({
+  series,
+  testID,
+  noDestaque = false,
+}: {
+  series: readonly [Serie, Serie]
+  testID: string
+  // Dentro do destaque, escuro em qualquer tema, a legenda usa o texto dele.
+  noDestaque?: boolean
+}) {
   const { tema } = useMarca()
   const [primeira, segunda] = series
   return (
@@ -49,7 +58,9 @@ export function BarraRepartida({ series, testID }: { series: readonly [Serie, Se
         {series.map((serie) => (
           <View key={serie.nome} style={estilos.item}>
             <View style={[estilos.quadrado, { backgroundColor: tema[serie.cor] }]} />
-            <Texto variante="suave">{serie.nome}</Texto>
+            <Texto variante="suave" style={noDestaque && { color: tema.destaqueTextoSuave }}>
+              {serie.nome}
+            </Texto>
           </View>
         ))}
       </View>

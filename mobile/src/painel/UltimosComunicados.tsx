@@ -3,10 +3,9 @@ import { router } from 'expo-router'
 import { useVeFeed } from '@/comunicados/acoesGerais'
 import { dataDoInicio, horaDoInicio } from '@/formatos/data'
 import { TEXTOS } from '@/textos'
-import { Botao, Secao, Texto } from '@/ui'
+import { Botao, LinhaDeItem, Secao, Texto } from '@/ui'
 
 import type { DadosDoPainelCompleto } from './consultas'
-import { ItemDoPainel } from './ItemDoPainel'
 
 export function UltimosComunicados({
   comunicados,
@@ -18,7 +17,8 @@ export function UltimosComunicados({
     <Secao titulo={TEXTOS.painel.ultimosComunicados}>
       {comunicados.length === 0 && <Texto>{TEXTOS.painel.nenhumComunicado}</Texto>}
       {comunicados.map((comunicado) => (
-        <ItemDoPainel
+        <LinhaDeItem
+          icone="megaphone-outline"
           key={comunicado.id}
           titulo={comunicado.titulo}
           detalhe={TEXTOS.painel.comunicadoEm(

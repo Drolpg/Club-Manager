@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Texto } from '@/ui'
+import { Botao, Esqueleto, Texto } from '@/ui'
 
 import type { ConsultaDoPainel } from './consultas'
 import { PainelBasico } from './PainelBasico'
@@ -24,16 +24,13 @@ export function Painel({ consulta, atalhos }: { consulta: ConsultaDoPainel; atal
           <Botao rotulo={TEXTOS.tentarDeNovo} aoTocar={consulta.atualizar} desabilitado={!conectado} />
         </View>
       )}
-      {!dados && atalhos}
       {dados?.tipo === 'COMPLETO' && (
-        <>
-          {atalhos}
-          <PainelCompleto painel={dados} aoTrocarMes={consulta.trocarMes} />
-        </>
+        <PainelCompleto painel={dados} aoTrocarMes={consulta.trocarMes} atalhos={atalhos} />
       )}
       {dados?.tipo === 'BASICO' && <PainelBasico painel={dados} atalhos={atalhos} />}
       {!dados && !conectado && <Texto>{TEXTOS.painel.semPainelSemRede}</Texto>}
-      {!dados && conectado && !mostraErro && <Texto variante="suave">{TEXTOS.carregando}</Texto>}
+      {!dados && conectado && !mostraErro && <Esqueleto />}
+      {!dados && atalhos}
     </View>
   )
 }

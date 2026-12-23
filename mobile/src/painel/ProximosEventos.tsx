@@ -3,10 +3,9 @@ import { router } from 'expo-router'
 import { useVeEventos } from '@/eventos/acoesGerais'
 import { dataDoInicio, horaDoInicio } from '@/formatos/data'
 import { TEXTOS } from '@/textos'
-import { Botao, Secao, Texto } from '@/ui'
+import { Botao, LinhaDeItem, Secao, Texto } from '@/ui'
 
 import type { DadosDoPainelCompleto } from './consultas'
-import { ItemDoPainel } from './ItemDoPainel'
 
 export function ProximosEventos({ eventos }: { eventos: DadosDoPainelCompleto['proximos_eventos'] }) {
   const veEventos = useVeEventos()
@@ -14,7 +13,8 @@ export function ProximosEventos({ eventos }: { eventos: DadosDoPainelCompleto['p
     <Secao titulo={TEXTOS.painel.proximosEventos}>
       {eventos.length === 0 && <Texto>{TEXTOS.painel.nenhumProximoEvento}</Texto>}
       {eventos.map((evento) => (
-        <ItemDoPainel
+        <LinhaDeItem
+          icone="calendar-outline"
           key={evento.id}
           titulo={evento.titulo}
           detalhe={TEXTOS.painel.eventoEm(

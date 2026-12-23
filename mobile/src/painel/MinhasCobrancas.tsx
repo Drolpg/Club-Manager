@@ -3,10 +3,9 @@ import { router } from 'expo-router'
 import { dataDaApi } from '@/formatos/data'
 import { reais } from '@/formatos/dinheiro'
 import { TEXTOS } from '@/textos'
-import { Botao, Secao, Texto } from '@/ui'
+import { Botao, LinhaDeItem, Secao, Texto } from '@/ui'
 
 import type { CobrancasDoPainel } from './consultas'
-import { ItemDoPainel } from './ItemDoPainel'
 
 export function MinhasCobrancas({ cobrancas }: { cobrancas: CobrancasDoPainel }) {
   const { em_aberto: emAberto, atrasadas, em_validacao: emValidacao, proxima } = cobrancas
@@ -22,7 +21,8 @@ export function MinhasCobrancas({ cobrancas }: { cobrancas: CobrancasDoPainel })
         )}
       </Texto>
       {proxima && (
-        <ItemDoPainel
+        <LinhaDeItem
+          icone="wallet-outline"
           titulo={TEXTOS.painel.proximaCobranca(
             proxima.descricao,
             reais(proxima.valor),

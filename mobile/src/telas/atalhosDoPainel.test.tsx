@@ -55,13 +55,16 @@ function api() {
 
 const escolhida = (nome: string) => screen.findByRole('tab', { name: nome, selected: true })
 const irAoInicio = () => fireEvent.press(screen.getByRole('tab', { name: 'Início' }))
-const atalho = (nome: string) => screen.findByRole('button', { name: nome })
+const atalho = (nome: string | RegExp) => screen.findByRole('button', { name: nome })
+
+const PRESTACOES = /^Prestações de contas,/
+const INADIMPLENCIA = /^Inadimplência,/
 
 const BOTOES = [
   'Ver os lançamentos do mês',
   '4 na sua fila',
-  '3 aguardando prestação',
-  'Inadimplência',
+  PRESTACOES,
+  INADIMPLENCIA,
 ] as const
 
 describe('atalhos do painel (RF-168, ADR-026)', () => {
@@ -78,7 +81,7 @@ describe('atalhos do painel (RF-168, ADR-026)', () => {
     await abrirApp(api().falsa)
 
     for (const nome of BOTOES) expect(await atalho(nome)).toBeOnTheScreen()
-    expect(screen.getByText('1 em atraso e 2 em conferência')).toBeOnTheScreen()
+    expect(screen.getByText('3 aguardando prestação, 1 em atraso e 2 em conferência')).toBeOnTheScreen()
     expect(screen.getByText('6 cobranças de 2 devedores, R$ 55,00')).toBeOnTheScreen()
   })
 
@@ -99,7 +102,7 @@ describe('atalhos do painel (RF-168, ADR-026)', () => {
     const { falsa, consultas } = api()
     await abrirApp(falsa)
 
-    await fireEvent.press(await atalho('3 aguardando prestação'))
+    await fireEvent.press(await atalho(PRESTACOES))
 
     expect(await escolhida('Saídas')).toBeOnTheScreen()
     await waitFor(() => expect(consultas.some((c) => /^saidas.*pendentes_prestacao=true/.test(c))).toBe(true))
@@ -109,7 +112,7 @@ describe('atalhos do painel (RF-168, ADR-026)', () => {
     const { falsa, consultas } = api()
     await abrirApp(falsa)
 
-    await fireEvent.press(await atalho('Inadimplência'))
+    await fireEvent.press(await atalho(INADIMPLENCIA))
 
     expect(await escolhida('Cobranças')).toBeOnTheScreen()
     await waitFor(() => expect(consultas.some((c) => /^cobrancas.*inadimplentes=true/.test(c))).toBe(true))
@@ -136,7 +139,7 @@ describe('atalhos do painel (RF-168, ADR-026)', () => {
   it('voltar à aba não reaplica o atalho', async () => {
     await abrirApp(api().falsa)
 
-    await fireEvent.press(await atalho('3 aguardando prestação'))
+    await fireEvent.press(await atalho(PRESTACOES))
     await escolhida('Saídas')
     await fireEvent.press(screen.getByRole('tab', { name: 'Minhas cobranças' }))
     await irAoInicio()
@@ -148,11 +151,11 @@ describe('atalhos do painel (RF-168, ADR-026)', () => {
   it('o mesmo atalho tocado de novo é aplicado de novo', async () => {
     await abrirApp(api().falsa)
 
-    await fireEvent.press(await atalho('3 aguardando prestação'))
+    await fireEvent.press(await atalho(PRESTACOES))
     await escolhida('Saídas')
     await fireEvent.press(screen.getByRole('tab', { name: 'Minhas cobranças' }))
     await irAoInicio()
-    await fireEvent.press(await atalho('3 aguardando prestação'))
+    await fireEvent.press(await atalho(PRESTACOES))
 
     expect(await escolhida('Saídas')).toBeOnTheScreen()
   })

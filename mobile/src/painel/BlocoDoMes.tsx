@@ -5,6 +5,7 @@ import { deslocarMes, mesParaApi, nomeDoMes } from '@/eventos/agenda'
 import { useVeLancamentos } from '@/financeiro/acoesGerais'
 import { limitesDoMes, mesDaApi } from '@/formatos/data'
 import { reais } from '@/formatos/dinheiro'
+import { useMarca } from '@/marca/ProvedorDeMarca'
 import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
 import { Botao, Linha, Secao, Texto } from '@/ui'
@@ -15,6 +16,19 @@ import type { DadosDoPainelCompleto } from './consultas'
 function titulo(mes: string): string {
   const nome = nomeDoMes(mesDaApi(mes))
   return `${nome.charAt(0).toUpperCase()}${nome.slice(1)}`
+}
+
+// A cor acompanha o rótulo, que já diz o que é o número: nada depende só dela (RNF-21).
+function Numero({ rotulo, valor, cor }: { rotulo: string; valor: string; cor: 'ok' | 'erro' }) {
+  const { tema } = useMarca()
+  return (
+    <View style={[estilos.numero, { borderColor: tema.borda }]}>
+      <Texto variante="suave">{rotulo}</Texto>
+      <Texto variante="forte" style={{ color: tema[cor] }}>
+        {valor}
+      </Texto>
+    </View>
+  )
 }
 
 // Os números e a proporção do mês, como a API os manda: o app não soma, compara nem escolhe cor (RNF-16).
@@ -48,8 +62,10 @@ export function BlocoDoMes({
           testID="painel-proximo-mes"
         />
       </View>
-      <Linha rotulo={TEXTOS.painel.entradas} valor={reais(doMes.entradas)} />
-      <Linha rotulo={TEXTOS.painel.saidas} valor={reais(doMes.saidas)} />
+      <View style={estilos.doisNumeros}>
+        <Numero rotulo={TEXTOS.painel.entradas} valor={reais(doMes.entradas)} cor="ok" />
+        <Numero rotulo={TEXTOS.painel.saidas} valor={reais(doMes.saidas)} cor="erro" />
+      </View>
       <Linha rotulo={TEXTOS.painel.resultado} valor={reais(doMes.resultado)} />
       <Linha rotulo={TEXTOS.painel.saldoAcumulado} valor={reais(doMes.saldo_acumulado)} />
       <View>
@@ -87,4 +103,6 @@ export function BlocoDoMes({
 const estilos = StyleSheet.create({
   botoes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   grafico: { gap: 8 },
+  doisNumeros: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  numero: { flexGrow: 1, borderWidth: 1, borderRadius: 14, padding: 12, gap: 2 },
 })
