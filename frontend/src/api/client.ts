@@ -136,7 +136,15 @@ export const apiPostDeMudanca = <T>(
     true,
   )
 
-export const apiPostFormComChave = <T>(guardador: GuardadorDeChave, path: string, formData: FormData) =>
-  guardador.enviar([path, ...Array.from(formData.entries()).flat()], (chave) =>
-    requestForm<T>(path, formData, chave),
+/** Com `soOUltimo`, vale para o formulário a regra de `apiPostDeMudanca`. */
+export const apiPostFormComChave = <T>(
+  guardador: GuardadorDeChave,
+  path: string,
+  formData: FormData,
+  soOUltimo = false,
+) =>
+  guardador.enviar(
+    [path, ...Array.from(formData.entries()).flat()],
+    (chave) => requestForm<T>(path, formData, chave),
+    soOUltimo,
   )

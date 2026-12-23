@@ -1,5 +1,12 @@
 import type { GuardadorDeChave } from './chaveDeEnvio'
-import { apiGet, apiPost, apiPostComChave, apiPostForm, apiPostFormComChave } from './client'
+import {
+  apiGet,
+  apiPost,
+  apiPostComChave,
+  apiPostDeMudanca,
+  apiPostForm,
+  apiPostFormComChave,
+} from './client'
 
 /** Para que a pessoa será escolhida: a API devolve só a lista de quem pode fazer aquilo. */
 export type FinalidadeDaPessoa = 'devedor' | 'suspensao' | 'recebedor'
@@ -605,7 +612,7 @@ export const financeiro = {
       cidade: string
       padrao: boolean
     },
-  ) => apiPostComChave<ChavePix>(chave, `${base}/chaves-pix/`, dados),
+  ) => apiPostDeMudanca<ChavePix>(chave, `${base}/chaves-pix/`, dados),
   editarChavePix: (
     id: string,
     dados: { tipo: TipoChavePix; chave: string; nome_recebedor: string; cidade: string },

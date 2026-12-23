@@ -225,14 +225,25 @@ describe('rotas protegidas da repetição', () => {
       (chave) => comunicacao.reagir(chave, 'id', 'DUVIDA', null),
     ],
     [
+      `${C}/documentos/{documento_id}/versoes/`,
+      (chave) => comunicacao.novaVersao(chave, 'id', { motivo: 'A', arquivo: FOTO }),
+      (chave) => comunicacao.novaVersao(chave, 'id', { motivo: 'B', arquivo: FOTO }),
+    ],
+    [
       '/api/v1/eventos/{evento_id}/editar/',
       (chave) => eventos.editar(chave, 'id', { ...EVENTO, justificativa: 'A' }),
       (chave) => eventos.editar(chave, 'id', { ...EVENTO, justificativa: 'B' }),
     ],
+    [
+      `${F}/chaves-pix/`,
+      (chave) => financeiro.criarChavePix(chave, { ...PIX, chave: 'a@clube.example', padrao: true }),
+      (chave) => financeiro.criarChavePix(chave, { ...PIX, chave: 'b@clube.example', padrao: false }),
+    ],
   ]
 
-  it('toda rota protegida de editar ou reagir está entre as que mudam o que já existe', () => {
-    const noContrato = protegidasNoContrato().filter((rota) => /\/(editar|reacao)\/$/.test(rota))
+  it('toda rota de editar, reagir, chave Pix e versão está entre as que mudam o que já existe', () => {
+    const mudam = /\/(editar|reacao|chaves-pix|versoes)\/$/
+    const noContrato = protegidasNoContrato().filter((rota) => mudam.test(rota))
 
     expect(MUDAM_O_QUE_EXISTE.map(([rota]) => rota).sort()).toEqual(noContrato.sort())
   })

@@ -239,7 +239,12 @@ export const comunicacao = {
   ) =>
     apiPostFormComChave<DetalheDoDocumento>(chave, `${base}/documentos/atas/`, formulario(dados)),
   novaVersao: (chave: GuardadorDeChave, id: string, dados: { motivo: string; arquivo: File | null }) =>
-    apiPostFormComChave<DetalheDoDocumento>(chave, `${base}/documentos/${id}/versoes/`, formulario(dados)),
+    apiPostFormComChave<DetalheDoDocumento>(
+      chave,
+      `${base}/documentos/${id}/versoes/`,
+      formulario(dados),
+      true,
+    ),
   arquivar: (id: string) => apiPost<DetalheDoDocumento>(`${base}/documentos/${id}/arquivar/`),
   desarquivar: (id: string) => apiPost<DetalheDoDocumento>(`${base}/documentos/${id}/desarquivar/`),
 
