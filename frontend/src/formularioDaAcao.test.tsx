@@ -1,0 +1,336 @@
+import { act, screen, waitFor, within } from '@testing-library/react'
+import userEvent, { type UserEvent } from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { abrir } from './test/abrir'
+import { erro, simularApi, type Chamada } from './test/api'
+import { AGORA, BIA, COMO_ADMIN, REFERENCIAS_DE_GASTOS, detalheDaCobranca, detalheDaSaida } from './test/dados'
+import { segurar } from './test/segurar'
+
+// RF-036, RF-055, RF-079: a resposta de uma ação só fecha o formulário dela. Quem abriu outro enquanto esperava não
+// perde o que digitou, e fica sabendo como a primeira terminou.
+
+const SOLICITACAO = '/aprovacoes/solicitacoes/s-1/'
+const COBRANCA = '/financeiro/cobrancas/c-1/'
+const SAIDA = '/financeiro/saidas/s-1/'
+
+function solicitacao(extra: Record<string, unknown> = {}) {
+  const versao = (numero: number) => ({
+    numero,
+    conteudo: { pedido: numero },
+    valor: null,
+    resumo: `Pedido da versão ${numero}`,
+    autor: BIA,
+    justificativa: '',
+    criada_em: AGORA,
+    decisao: null,
+  })
+  return {
+    id: 's-1',
+    tipo: 'teste.pedido',
+    tipo_nome: 'Pedido de teste',
+    tem_valor: false,
+    situacao: 'EM_ANALISE',
+    solicitante: BIA,
+    aprovador_indicado: null,
+    numero_da_versao_atual: 1,
+    criada_em: AGORA,
+    atualizada_em: AGORA,
+    versoes: [versao(1), versao(2)],
+    acoes: ['cancelar', 'reabrir', 'aprovar'],
+    ...extra,
+  }
+}
+
+const cobranca = (extra: Record<string, unknown> = {}) =>
+  detalheDaCobranca('c-1', { acoes: ['questionar', 'isentar'], ...extra })
+const saida = (extra: Record<string, unknown> = {}) =>
+  detalheDaSaida('s-1', { acoes: ['devolver_sobra', 'liquidar', 'pedir_complemento'], ...extra })
+
+interface Tela {
+  nome: string
+  caminho: string
+  detalhe: string
+  envio: string
+  resposta: unknown
+  rotas: Record<string, unknown>
+  primeira: string
+  segunda: string
+  campo: string
+}
+
+const TELAS: Tela[] = [
+  {
+    nome: 'solicitação',
+    caminho: '/solicitacoes/s-1',
+    detalhe: SOLICITACAO,
+    envio: `${SOLICITACAO}cancelar/`,
+    resposta: solicitacao(),
+    rotas: { [`GET ${SOLICITACAO}`]: solicitacao() },
+    primeira: 'Cancelar',
+    segunda: 'Reabrir',
+    campo: 'Justificativa',
+  },
+  {
+    nome: 'cobrança',
+    caminho: '/cobrancas/c-1',
+    detalhe: COBRANCA,
+    envio: `${COBRANCA}questionar/`,
+    resposta: cobranca(),
+    rotas: { [`GET ${COBRANCA}`]: cobranca() },
+    primeira: 'Questionar',
+    segunda: 'Isentar',
+    campo: 'Justificativa',
+  },
+  {
+    nome: 'saída',
+    caminho: '/saidas/s-1',
+    detalhe: SAIDA,
+    envio: `${SAIDA}devolucoes/`,
+    resposta: [201, { id: 'ent-1' }],
+    rotas: { [`GET ${SAIDA}`]: saida() },
+    primeira: 'Devolver sobra',
+    segunda: 'Liquidar',
+    campo: 'Justificativa (obrigatória se houver excesso sem reembolso)',
+  },
+]
+
+const FALHOU = erro(403, 'PERMISSION_DENIED')
+const SEM_PERMISSAO = 'Você não tem permissão para fazer isso.'
+const concluida = (acao: string) => `A ação "${acao}" foi concluída.`
+const naoConcluida = (acao: string, motivo: string) => `A ação "${acao}" não foi concluída. ${motivo}`
+
+const semResposta = (acao: string) =>
+  `A ação "${acao}" ficou sem resposta e pode ter sido gravada. Confira a situação antes de repetir.`
+
+const botao = (nome: string) => screen.getByRole('button', { name: nome })
+const formulario = (nome: string) => screen.getByRole('form', { name: nome })
+const consultas = (chamadas: Chamada[], caminho: string) =>
+  chamadas.filter((c) => c.metodo === 'GET' && c.caminho === caminho).length
+
+/** Confirma a primeira ação, com a resposta presa. */
+async function confirmarSemResposta(tela: Tela, resposta: unknown = tela.resposta) {
+  const chamadas = simularApi({
+    ...COMO_ADMIN,
+    ...tela.rotas,
+    [`GET ${tela.detalhe}historico/`]: [],
+    'GET /financeiro/referencias-gastos/': REFERENCIAS_DE_GASTOS,
+    [`POST ${tela.envio}`]: resposta,
+  })
+  const { soltar } = segurar(`POST ${tela.envio}`)
+  const user = userEvent.setup()
+  abrir(tela.caminho)
+  await user.click(await screen.findByRole('button', { name: tela.primeira }))
+  await user.click(within(formulario(tela.primeira)).getByRole('button', { name: 'Confirmar' }))
+  await waitFor(() => expect(chamadas.some((c) => c.caminho === tela.envio)).toBe(true))
+  return { chamadas, user, responder: () => act(async () => soltar()) }
+}
+
+async function digitarNaSegunda(user: UserEvent, tela: Tela) {
+  await user.click(botao(tela.segunda))
+  await user.type(within(formulario(tela.segunda)).getByLabelText(tela.campo), 'Meu texto')
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('resposta que chega com outro formulário aberto', () => {
+  it.each(TELAS)('$nome: o sucesso não fecha o segundo, atualiza o detalhe e avisa', async (tela) => {
+    const { chamadas, user, responder } = await confirmarSemResposta(tela)
+    await digitarNaSegunda(user, tela)
+    const antes = consultas(chamadas, tela.detalhe)
+
+    await responder()
+
+    await waitFor(() => expect(consultas(chamadas, tela.detalhe)).toBe(antes + 1))
+    const segundo = within(formulario(tela.segunda))
+    expect(segundo.getByLabelText(tela.campo)).toHaveValue('Meu texto')
+    expect(segundo.getByRole('button', { name: 'Confirmar' })).toBeEnabled()
+    expect(segundo.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByText(concluida(tela.primeira))).toHaveAttribute('role', 'status')
+  })
+
+  it.each(TELAS)('$nome: a falha diz de qual ação é e não entra no segundo', async (tela) => {
+    const { user, responder } = await confirmarSemResposta(tela, FALHOU)
+    await digitarNaSegunda(user, tela)
+
+    await responder()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(naoConcluida(tela.primeira, SEM_PERMISSAO))
+    const segundo = within(formulario(tela.segunda))
+    expect(segundo.queryByRole('alert')).not.toBeInTheDocument()
+    expect(segundo.getByLabelText(tela.campo)).toHaveValue('Meu texto')
+  })
+
+  it.each(TELAS)('$nome: a mesma ação reaberta é outro formulário', async (tela) => {
+    const { user, responder } = await confirmarSemResposta(tela)
+    await user.click(within(formulario(tela.primeira)).getByRole('button', { name: 'Fechar' }))
+    await user.click(botao(tela.primeira))
+    const campo = within(formulario(tela.primeira)).getAllByRole('textbox')[0]
+    await user.type(campo, '123')
+
+    await responder()
+
+    expect(await screen.findByText(concluida(tela.primeira))).toBeInTheDocument()
+    expect(within(formulario(tela.primeira)).getAllByRole('textbox')[0]).toHaveValue('123')
+    expect(within(formulario(tela.primeira)).getByRole('button', { name: 'Confirmar' })).toBeEnabled()
+  })
+
+  it.each(TELAS)('$nome: com o formulário fechado antes da resposta, a falha aparece', async (tela) => {
+    const { user, responder } = await confirmarSemResposta(tela, FALHOU)
+    await user.click(within(formulario(tela.primeira)).getByRole('button', { name: 'Fechar' }))
+
+    await responder()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(naoConcluida(tela.primeira, SEM_PERMISSAO))
+    await user.click(botao(tela.segunda))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('queda com outro formulário aberto', () => {
+  it.each(TELAS)('$nome: diz que pode ter sido gravada e busca o detalhe de novo', async (tela) => {
+    const { chamadas, user, responder } = await confirmarSemResposta(tela, () => {
+      throw new TypeError('Failed to fetch')
+    })
+    await digitarNaSegunda(user, tela)
+    const antes = consultas(chamadas, tela.detalhe)
+
+    await responder()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(semResposta(tela.primeira))
+    await waitFor(() => expect(consultas(chamadas, tela.detalhe)).toBe(antes + 1))
+    expect(within(formulario(tela.segunda)).getByLabelText(tela.campo)).toHaveValue('Meu texto')
+  })
+})
+
+describe('resposta com o próprio formulário aberto', () => {
+  it.each(TELAS)('$nome: o sucesso fecha, sem aviso', async (tela) => {
+    const { responder } = await confirmarSemResposta(tela)
+
+    await responder()
+
+    await waitFor(() => expect(screen.queryByRole('form', { name: tela.primeira })).not.toBeInTheDocument())
+    expect(screen.queryByText(concluida(tela.primeira))).not.toBeInTheDocument()
+  })
+
+  it.each(TELAS)('$nome: a falha fica no formulário, e clicar de novo na ação não o apaga', async (tela) => {
+    const { user, responder } = await confirmarSemResposta(tela, FALHOU)
+    const [campo] = within(formulario(tela.primeira)).getAllByRole('textbox')
+    await user.type(campo, '123')
+
+    await responder()
+    expect(await within(formulario(tela.primeira)).findByRole('alert')).toHaveTextContent(SEM_PERMISSAO)
+    await user.click(botao(tela.primeira))
+
+    expect(within(formulario(tela.primeira)).getAllByRole('textbox')[0]).toHaveValue('123')
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+  })
+})
+
+describe('versão lida no segundo formulário', () => {
+  const [TELA] = TELAS
+  const VERSAO_2 = solicitacao({ numero_da_versao_atual: 2 })
+  const JA_CONFERI = 'Já conferi a versão atual'
+  const MOTIVOS = 'GET /aprovacoes/motivos/?tipo_de_decisao=solicitacao.aprovar'
+
+  function comVersaoNova(aprovar: unknown): Tela {
+    let consultasDoDetalhe = 0
+    return {
+      ...TELA,
+      rotas: {
+        [`GET ${SOLICITACAO}`]: () => (consultasDoDetalhe++ === 0 ? solicitacao() : VERSAO_2),
+        [MOTIVOS]: [],
+        [`POST ${SOLICITACAO}aprovar/`]: aprovar,
+      },
+    }
+  }
+  const versoes = (chamadas: Chamada[]) =>
+    chamadas
+      .filter((c) => c.caminho === `${SOLICITACAO}aprovar/`)
+      .map((c) => (c.corpo as { versao: number }).versao)
+
+  it('a versão nova que vem com a recarga ainda pede a conferência', async () => {
+    const { chamadas, user, responder } = await confirmarSemResposta(comVersaoNova(VERSAO_2))
+    await user.click(botao('Aprovar'))
+    await user.type(within(formulario('Aprovar')).getByLabelText('Texto (opcional)'), 'De acordo')
+
+    await responder()
+
+    const aprovar = within(formulario('Aprovar'))
+    await user.click(await aprovar.findByRole('button', { name: JA_CONFERI }))
+    expect(aprovar.getByLabelText('Texto (opcional)')).toHaveValue('De acordo')
+    await user.click(aprovar.getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() => expect(versoes(chamadas)).toEqual([2]))
+  })
+
+  it('duas recargas ao mesmo tempo não prendem o segundo formulário', async () => {
+    const { user, responder } = await confirmarSemResposta(
+      comVersaoNova(erro(409, 'VERSAO_DESATUALIZADA')),
+    )
+    await user.click(botao('Aprovar'))
+    const recarga = segurar(`GET ${SOLICITACAO}`)
+    await user.click(within(formulario('Aprovar')).getByRole('button', { name: 'Confirmar' }))
+    await act(async () => undefined)
+
+    await responder()
+    await act(async () => recarga.soltar())
+
+    const aprovar = within(formulario('Aprovar'))
+    await user.click(await aprovar.findByRole('button', { name: JA_CONFERI }))
+    await waitFor(() => expect(aprovar.getByRole('button', { name: 'Confirmar' })).toBeEnabled())
+  })
+})
+
+describe('ações que somem do detalhe', () => {
+  it('cobrança: o segundo formulário continua, e a API é quem diz se ainda vale', async () => {
+    const [, tela] = TELAS
+    const semAcoes = cobranca({ acoes: [] })
+    let consultasDoDetalhe = 0
+    const { user, responder } = await confirmarSemResposta(
+      { ...tela, rotas: { [`GET ${COBRANCA}`]: () => (consultasDoDetalhe++ === 0 ? cobranca() : semAcoes) } },
+      semAcoes,
+    )
+    await digitarNaSegunda(user, tela)
+
+    await responder()
+
+    expect(await screen.findByText(concluida('Questionar'))).toBeInTheDocument()
+    expect(within(formulario('Isentar')).getByLabelText('Justificativa')).toHaveValue('Meu texto')
+  })
+})
+
+describe('chave do envio', () => {
+  it('saída: a de uma ação que caiu não passa para outra', async () => {
+    const [, , tela] = TELAS
+    const { user } = await confirmarSemResposta(tela)
+    const base = globalThis.fetch
+    const chaves: [string, string | undefined][] = []
+    let derrubar: () => void = () => undefined
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+      if (init.method !== 'POST') return base(url, init)
+      const cabecalhos = init.headers as Record<string, string>
+      chaves.push([url.replace('/api/v1', ''), cabecalhos['Idempotency-Key']])
+      await new Promise<void>((resolver) => (derrubar = resolver))
+      throw new TypeError('Failed to fetch')
+    })
+    await user.click(botao('Pedir complemento'))
+    await user.click(botao('Devolver sobra'))
+    await user.click(within(formulario('Devolver sobra')).getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() => expect(chaves).toHaveLength(1))
+    await user.click(botao('Pedir complemento'))
+
+    await act(async () => derrubar())
+
+    const aviso = await screen.findByRole('alert')
+    expect(aviso).toHaveTextContent(semResposta('Devolver sobra'))
+    const complemento = within(formulario('Pedir complemento'))
+    await user.type(complemento.getByLabelText('Descrição do item 1'), 'Pedágio')
+    await waitFor(() => expect(complemento.getByRole('button', { name: 'Confirmar' })).toBeEnabled())
+    await user.click(complemento.getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() => expect(chaves).toHaveLength(2))
+    expect(chaves[0][1]).toBeTruthy()
+    expect(chaves[1][1]).toBeTruthy()
+    expect(chaves[1][1]).not.toBe(chaves[0][1])
+  })
+})

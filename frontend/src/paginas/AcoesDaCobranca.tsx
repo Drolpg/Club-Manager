@@ -1,4 +1,5 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { ApiError } from '../api/client'
 import {
   TIPO_DECISAO_FINANCEIRO,
   financeiro,
@@ -51,15 +52,37 @@ interface ParcelaForm {
   vencimento: string
 }
 
+/** Como terminou uma ação cujo formulário já não estava na tela: o texto diz de qual ação é. */
+interface AvisoDaAcao {
+  vez: number
+  texto: string
+  variante: 'ok' | 'erro'
+}
+
+const semResposta = (falha: unknown) =>
+  falha instanceof ApiError && (falha.code === 'NETWORK_ERROR' || falha.code === 'ENVIO_SEM_RESPOSTA')
+
+/**
+ * Sem o formulário, a chave do envio se foi: repetir pode gravar outro. Por isso a queda não diz que a ação
+ * falhou nem que é seguro tentar de novo.
+ */
+function textoDaFalha(acao: string, falha: unknown): string {
+  return semResposta(falha)
+    ? `A ação "${acao}" ficou sem resposta e pode ter sido gravada. Confira a situação antes de repetir.`
+    : `A ação "${acao}" não foi concluída. ${mensagemDoErro(falha)}`
+}
+
 function FormularioAcao({
   acao,
   cobrancaId,
   aoConcluir,
+  aoFalharForaDaTela,
   aoFechar,
 }: {
   acao: AcaoCobranca
   cobrancaId: string
-  aoConcluir: (atualizada: CobrancaDetalhe) => void
+  aoConcluir: (atualizada: CobrancaDetalhe, naTela: boolean) => void
+  aoFalharForaDaTela: (falha: unknown) => void
   aoFechar: () => void
 }) {
   const motivos = useMotivosPorTipo(TIPO_DECISAO_FINANCEIRO[acao] ?? null)
@@ -81,6 +104,14 @@ function FormularioAcao({
   const [erro, definirErro] = useState<unknown>(null)
   const campos = errosPorCampo(erro)
   const errosDasParcelas = errosPorItem(erro, 'parcelas')
+  // Se a pessoa já fechou este formulário ou abriu outro, quem conta como o envio terminou é o quadro das ações.
+  const naTela = useRef(true)
+  useEffect(() => {
+    naTela.current = true
+    return () => {
+      naTela.current = false
+    }
+  }, [])
 
   async function executarAcao(): Promise<CobrancaDetalhe> {
     switch (acao) {
@@ -141,9 +172,10 @@ function FormularioAcao({
     definirErro(null)
     try {
       const atualizada = await executarAcao()
-      aoConcluir(atualizada)
+      aoConcluir(atualizada, naTela.current)
     } catch (falha) {
-      definirErro(falha)
+      if (naTela.current) definirErro(falha)
+      else aoFalharForaDaTela(falha)
     }
   }
 
@@ -305,18 +337,38 @@ export function AcoesDaCobranca({
   detalhe: CobrancaDetalhe
   aoAtualizar: (atualizada: CobrancaDetalhe) => void
 }) {
-  const [aberta, definirAberta] = useState<AcaoCobranca | null>(null)
-  if (detalhe.acoes.length === 0) return null
+  // `vez` distingue cada abertura: a mesma ação reaberta é outro formulário.
+  const [aberta, definirAberta] = useState<{ acao: AcaoCobranca; vez: number } | null>(null)
+  const [avisos, definirAvisos] = useState<AvisoDaAcao[]>([])
+  const ultimaVez = useRef(0)
+
+  function abrir(acao: AcaoCobranca) {
+    if (aberta?.acao === acao) return
+    ultimaVez.current += 1
+    definirAberta({ acao, vez: ultimaVez.current })
+    definirAvisos([])
+  }
+
+  function avisar(vez: number, texto: string, variante: AvisoDaAcao['variante']) {
+    definirAvisos((atuais) => [...atuais, { vez, texto, variante }])
+  }
+
+  if (detalhe.acoes.length === 0 && !aberta && avisos.length === 0) return null
 
   return (
     <Cartao aria-label="Ações da cobrança" titulo="Ações">
+      {avisos.map((aviso) => (
+        <Alerta key={aviso.vez} variante={aviso.variante}>
+          {aviso.texto}
+        </Alerta>
+      ))}
       <div className="grupo-opcoes">
         {detalhe.acoes.map((acao) => (
           <Botao
             key={acao}
             type="button"
             variante={VARIANTE_DA_ACAO[acao]}
-            onClick={() => definirAberta(acao)}
+            onClick={() => abrir(acao)}
           >
             {ROTULO_ACAO[acao]}
           </Botao>
@@ -324,13 +376,18 @@ export function AcoesDaCobranca({
       </div>
       {aberta && (
         <FormularioAcao
-          key={aberta}
-          acao={aberta}
+          key={aberta.vez}
+          acao={aberta.acao}
           cobrancaId={detalhe.id}
           aoFechar={() => definirAberta(null)}
-          aoConcluir={(atualizada) => {
-            definirAberta(null)
+          aoConcluir={(atualizada, naTela) => {
+            definirAberta((atual) => (atual?.vez === aberta.vez ? null : atual))
+            if (!naTela) avisar(aberta.vez, `A ação "${ROTULO_ACAO[aberta.acao]}" foi concluída.`, 'ok')
             aoAtualizar(atualizada)
+          }}
+          aoFalharForaDaTela={(falha) => {
+            avisar(aberta.vez, textoDaFalha(ROTULO_ACAO[aberta.acao], falha), 'erro')
+            if (semResposta(falha)) aoAtualizar(detalhe)
           }}
         />
       )}

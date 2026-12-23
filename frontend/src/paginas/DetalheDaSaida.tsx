@@ -1,6 +1,7 @@
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { aprovacoes } from '../api/aprovacoes'
+import { ApiError } from '../api/client'
 import {
   TIPO_DECISAO_FINANCEIRO,
   financeiro,
@@ -68,15 +69,37 @@ function tomDaSaida(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'mar
   }
 }
 
+/** Como terminou uma ação cujo formulário já não estava na tela: o texto diz de qual ação é. */
+interface AvisoDaAcao {
+  vez: number
+  texto: string
+  variante: 'ok' | 'erro'
+}
+
+const semResposta = (falha: unknown) =>
+  falha instanceof ApiError && (falha.code === 'NETWORK_ERROR' || falha.code === 'ENVIO_SEM_RESPOSTA')
+
+/**
+ * Sem o formulário, a chave do envio se foi: repetir pode gravar outro. Por isso a queda não diz que a ação
+ * falhou nem que é seguro tentar de novo.
+ */
+function textoDaFalha(acao: string, falha: unknown): string {
+  return semResposta(falha)
+    ? `A ação "${acao}" ficou sem resposta e pode ter sido gravada. Confira a situação antes de repetir.`
+    : `A ação "${acao}" não foi concluída. ${mensagemDoErro(falha)}`
+}
+
 function FormularioAcaoSaida({
   acao,
   detalhe,
   aoConcluir,
+  aoFalharForaDaTela,
   aoFechar,
 }: {
   acao: AcaoSaida
   detalhe: SaidaDetalhe
-  aoConcluir: () => void
+  aoConcluir: (naTela: boolean) => void
+  aoFalharForaDaTela: (falha: unknown) => void
   aoFechar: () => void
 }) {
   const motivos = useMotivosPorTipo(TIPO_DECISAO_FINANCEIRO[acao] ?? null)
@@ -98,6 +121,14 @@ function FormularioAcaoSaida({
   const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
   const pedindoComplemento = acao === 'pedir_complemento'
+  // Se a pessoa já fechou este formulário ou abriu outro, quem conta como o envio terminou é o quadro das ações.
+  const naTela = useRef(true)
+  useEffect(() => {
+    naTela.current = true
+    return () => {
+      naTela.current = false
+    }
+  }, [])
 
   useEffect(() => {
     if (!pedindoComplemento) return
@@ -158,9 +189,10 @@ function FormularioAcaoSaida({
           await financeiro.estornarSaida(detalhe.id, { motivo_id: motivoId, justificativa: texto })
           break
       }
-      aoConcluir()
+      aoConcluir(naTela.current)
     } catch (falha) {
-      definirErro(falha)
+      if (naTela.current) definirErro(falha)
+      else aoFalharForaDaTela(falha)
     }
   }
 
@@ -347,7 +379,10 @@ export function DetalheDaSaida() {
   const { usuario } = useSessao()
   const [detalhe, definirDetalhe] = useState<SaidaDetalhe | null>(null)
   const [historico, definirHistorico] = useState<HistoricoFinanceiro[]>([])
-  const [acaoAberta, definirAcaoAberta] = useState<AcaoSaida | null>(null)
+  // `vez` distingue cada abertura: a mesma ação reaberta é outro formulário.
+  const [acaoAberta, definirAcaoAberta] = useState<{ acao: AcaoSaida; vez: number } | null>(null)
+  const [avisos, definirAvisos] = useState<AvisoDaAcao[]>([])
+  const ultimaVez = useRef(0)
   const [cancelandoPreEnvio, definirCancelandoPreEnvio] = useState(false)
   const [motivoCancelamento, definirMotivoCancelamento] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
@@ -367,6 +402,17 @@ export function DetalheDaSaida() {
       vivo = false
     }
   }, [id, recarga])
+
+  function abrir(acao: AcaoSaida) {
+    if (acaoAberta?.acao === acao) return
+    ultimaVez.current += 1
+    definirAcaoAberta({ acao, vez: ultimaVez.current })
+    definirAvisos([])
+  }
+
+  function avisar(vez: number, texto: string, variante: AvisoDaAcao['variante']) {
+    definirAvisos((atuais) => [...atuais, { vez, texto, variante }])
+  }
 
   async function cancelarPreEnvio(evento: FormEvent) {
     evento.preventDefault()
@@ -439,15 +485,20 @@ export function DetalheDaSaida() {
         />
       </Cartao>
 
-      {(detalhe.acoes.length > 0 || podeCancelarPreEnvio) && (
+      {(detalhe.acoes.length > 0 || podeCancelarPreEnvio || acaoAberta || avisos.length > 0) && (
         <Cartao aria-label="Ações da saída" titulo="Ações">
+          {avisos.map((aviso) => (
+            <Alerta key={aviso.vez} variante={aviso.variante}>
+              {aviso.texto}
+            </Alerta>
+          ))}
           <div className="grupo-opcoes">
             {detalhe.acoes.map((acao) => (
               <Botao
                 key={acao}
                 type="button"
                 variante={VARIANTE_ACAO_SAIDA[acao]}
-                onClick={() => definirAcaoAberta(acao)}
+                onClick={() => abrir(acao)}
               >
                 {ROTULO_ACAO_SAIDA[acao]}
               </Botao>
@@ -464,13 +515,20 @@ export function DetalheDaSaida() {
           </div>
           {acaoAberta && (
             <FormularioAcaoSaida
-              key={acaoAberta}
-              acao={acaoAberta}
+              key={acaoAberta.vez}
+              acao={acaoAberta.acao}
               detalhe={detalhe}
               aoFechar={() => definirAcaoAberta(null)}
-              aoConcluir={() => {
-                definirAcaoAberta(null)
+              aoConcluir={(naTela) => {
+                definirAcaoAberta((atual) => (atual?.vez === acaoAberta.vez ? null : atual))
+                if (!naTela) {
+                  avisar(acaoAberta.vez, `A ação "${ROTULO_ACAO_SAIDA[acaoAberta.acao]}" foi concluída.`, 'ok')
+                }
                 definirRecarga((r) => r + 1)
+              }}
+              aoFalharForaDaTela={(falha) => {
+                avisar(acaoAberta.vez, textoDaFalha(ROTULO_ACAO_SAIDA[acaoAberta.acao], falha), 'erro')
+                if (semResposta(falha)) definirRecarga((r) => r + 1)
               }}
             />
           )}
