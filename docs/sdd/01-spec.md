@@ -696,7 +696,7 @@ Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo re
 | `RF-002, RF-012, RF-020, RF-023, RF-033, RF-046, RF-047, RF-084` | Implementado | `frontend/src/confirmacaoDoAdmin.test.tsx` (a ação sensível do admin só sai depois de confirmada, e uma vez só) |
 | `RF-011` | Implementado | `backend/acesso/tests/test_sessao.py` (CA-23: a sessão acaba no servidor), `frontend/src/sair.test.tsx` (a tela só diz que saiu quando a sessão acabou) |
 | `RF-010` | Implementado | `backend/acesso/tests/test_senha.py` (CA-24 a CA-26), `frontend/src/falhaVisivel.test.tsx` (pedido de e-mail sem rede ou com erro da API; as listas de motivos e da cobrança que não carregam) |
-| `RF-031` | Implementado | `frontend/src/trocaDeItem.test.tsx` (abrir outro item pelo sino não leva o formulário do anterior) |
+| `RF-031` | Implementado | `backend/notificacoes/tests/test_rotas.py` (CA-11 e CA-14), `frontend/src/notificacoes.test.tsx` (clicar marca como lida e leva ao item), `frontend/src/trocaDeItem.test.tsx` (abrir outro item pelo sino não leva o formulário do anterior) |
 | `RF-048, RF-049, RF-064` | Implementado | `frontend/src/envioUnico.test.tsx` (clique duplo), `frontend/src/valorDigitado.test.tsx` (vírgula e ponto de milhar), `frontend/src/permissoesDoFinanceiro.test.tsx` (quem tem a permissão vê o formulário), `frontend/src/pessoasDoFinanceiro.test.tsx` (a pessoa é escolhida pelo nome, na lista da finalidade) |
 | `RF-134, RF-135` | Implementado | `frontend/src/envioUnico.test.tsx` (clique duplo na reação e no comentário) |
 | `RF-136` | Implementado | `frontend/src/edicaoAbandonada.test.tsx` (a edição do comentário recomeça do texto atual) |
@@ -823,3 +823,26 @@ Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo re
 | `RN-006` | Implementado | `backend/permissoes/tests/test_consulta.py` (CA-22) |
 | `RN-007` | Implementado | `backend/aprovacoes/tests/test_decisoes.py` (CA-24), `backend/permissoes/tests/test_consulta.py` (CA-21) |
 | `RN-008` | Implementado | `backend/relatorios/tests/test_parte1_perfil.py`, `backend/relatorios/tests/test_parte2_http.py` (403 a quem não é o dono nem o admin, mesmo com leitura total) |
+| `RF-028` | Implementado | `backend/notificacoes/tests/test_notificar.py` (CA-01), `backend/notificacoes/tests/test_email.py` (data do envio), `backend/notificacoes/tests/test_rotas.py` (CA-11: data da leitura) |
+| `RF-029` | Implementado | `backend/notificacoes/tests/test_email.py` (CA-03, CA-04 e CA-08) |
+| `RF-030` | Implementado | `backend/notificacoes/tests/test_rotas.py` (CA-09 e CA-10), `frontend/src/notificacoes.test.tsx` (sino e caixa de entrada) |
+| `RF-032` | Implementado | `backend/notificacoes/tests/test_rotas.py` (CA-17 e CA-19), `backend/notificacoes/tests/test_notificar.py` (CA-04 e CA-19) |
+| `RF-119` | Implementado | `backend/notificacoes/tests/test_tratadores.py` (CA-21 e CA-22) |
+| `RN-009` | Implementado | `backend/notificacoes/tests/test_notificar.py` (CA-19), `backend/notificacoes/tests/test_rotas.py` (CA-09, CA-14 e CA-19), `backend/notificacoes/tests/test_modelos.py` |
+| `RF-033` | Implementado | `backend/aprovacoes/tests/test_motivos.py` (CA-30 e CA-31) |
+| `RF-034` | Implementado | `backend/aprovacoes/tests/test_envio.py` (CA-01) |
+| `RF-035` | Implementado | `backend/aprovacoes/tests/test_envio.py` (CA-20 e CA-21), `backend/aprovacoes/tests/test_notificacoes.py` (CA-21) |
+| `RF-036` | Implementado | `backend/aprovacoes/tests/test_decisoes.py` (CA-03 e CA-04) |
+| `RF-037` | Implementado | `backend/aprovacoes/tests/test_decisoes.py` (CA-04 e CA-07) |
+| `RF-038` | Implementado | `backend/aprovacoes/tests/test_decisoes.py` (CA-04 e a recusa com motivo) |
+| `RF-039` | Implementado | `backend/aprovacoes/tests/test_ciclo_do_solicitante.py` (CA-09) |
+| `RF-040` | Implementado | `backend/aprovacoes/tests/test_ciclo_do_solicitante.py` (CA-10 e CA-11) |
+| `RF-041` | Implementado | `backend/aprovacoes/tests/test_ciclo_do_solicitante.py` (CA-14) |
+| `RF-042` | Implementado | `backend/aprovacoes/tests/test_ciclo_do_solicitante.py` (CA-16 e CA-17) |
+| `RF-043` | Implementado | `backend/aprovacoes/tests/test_consultas.py` (CA-28) |
+| `RF-044` | Implementado | `backend/aprovacoes/tests/test_consultas.py` (CA-26) |
+| `RF-045` | Implementado | `backend/aprovacoes/tests/test_notificacoes.py` (CA-01, CA-03, CA-07 e a versão nova) |
+| `RF-120` | Implementado | `backend/aprovacoes/tests/test_ciclo_do_solicitante.py` (CA-12 e CA-13) |
+| `RF-121` | Implementado | `backend/aprovacoes/tests/test_lembretes.py` (CA-32) |
+| `RF-122` | Implementado | `backend/aprovacoes/tests/test_consultas.py` (CA-27) |
+| `RN-010` | Implementado | `backend/aprovacoes/tests/test_modelos.py` (uma decisão por versão, também no banco), `backend/eventos/tests/test_parte1_proposta_e_publicacao.py` (CA-07: duas solicitações ligadas) |
