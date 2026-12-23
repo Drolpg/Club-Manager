@@ -124,6 +124,8 @@ class MudancaDeSolicitacao:
 
 type Preparar = Callable[[dict[str, Any], uuid.UUID], ConteudoPreparado]
 type AoMudar = Callable[[MudancaDeSolicitacao], None]
+# O conteúdo como chegou e o pedido a que ele pertence; nulo no envio, quando o pedido ainda não existe.
+type Conferir = Callable[[dict[str, Any], uuid.UUID | None], None]
 
 
 @dataclass(frozen=True)
@@ -137,6 +139,8 @@ class TipoDeSolicitacao:
     permissao_de_enviar: str | None = None
     # Adendo 2: as rotas genéricas recusam o envio e os comandos do solicitante; só as decisões passam.
     so_pelo_modulo_dono: bool = False
+    # O que o `preparar` não vê: de qual pedido é o conteúdo. Não é chamado no envio pelo módulo dono.
+    conferir: Conferir | None = None
 
 
 _tipos_de_solicitacao: dict[str, TipoDeSolicitacao] = {}
@@ -157,6 +161,7 @@ def registrar_tipo(
     ao_mudar: AoMudar,
     permissao_de_enviar: str | None = None,
     so_pelo_modulo_dono: bool = False,
+    conferir: Conferir | None = None,
 ) -> None:
     """Declara um tipo de solicitação, no formato `<modulo>.<tipo>`. Falha ao iniciar se algo está errado."""
     if not _FORMATO.fullmatch(codigo):
@@ -172,6 +177,7 @@ def registrar_tipo(
         ao_mudar,
         permissao_de_enviar,
         so_pelo_modulo_dono,
+        conferir,
     )
     existente = _tipos_de_solicitacao.get(codigo)
     if existente is not None and existente != novo:

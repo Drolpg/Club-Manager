@@ -659,6 +659,7 @@ Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo re
 | `RF-134, RF-135` | Implementado | `frontend/src/envioUnico.test.tsx` (clique duplo na reação e no comentário) |
 | `RF-136` | Implementado | `frontend/src/edicaoAbandonada.test.tsx` (a edição do comentário recomeça do texto atual) |
 | `RF-037, RF-079` | Implementado | `frontend/src/acoesDaSolicitacao.test.tsx` (valor digitado ao reenviar, editar e no teto; motivos e categorias que não carregam) |
+| `RF-079` | Implementado | `backend/financeiro/tests/test_origem_do_complemento.py` (só o complemento pedido pela saída declara a saída de origem) |
 | `RF-104` | Implementado | `frontend/src/carregarMais.test.tsx` (página seguinte uma vez só e do filtro atual) |
 | `RF-005` | Implementado | `backend/acesso/tests/test_cadastro_com_a_fila_fora_do_ar.py` (cadastro com a fila fora do ar) |
 | `RF-111` | Implementado | `backend/relatorios/tests/test_pedido_perdido_na_fila.py`, `backend/relatorios/tests/test_pedido_com_a_fila_fora_do_ar.py`, `backend/relatorios/tests/test_arquivo_sem_dono.py`, `backend/relatorios/tests/test_pedidos_presos_de_hora_em_hora.py` (pedido perdido na fila e arquivo sem dono) |

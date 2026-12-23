@@ -13,7 +13,7 @@ from financeiro.domain.autorizacao import PERM_GASTOS_APROVAR, pode_ver_anexos_s
 from financeiro.domain.saidas import ErroDeRegraSaida, ItemDeGastoNormalizado, validar_itens_de_gasto
 from financeiro.domain.transicoes import SituacaoSaida
 from financeiro.erros import erro
-from financeiro.models import CategoriaFinanceira, Cotacao, NaturezaCategoria, Saida
+from financeiro.models import CategoriaFinanceira, Complemento, Cotacao, NaturezaCategoria, Saida
 from financeiro.services import autorizacao
 from kernel.anexos import resposta_anexo, validar_e_salvar_anexo
 from kernel.dinheiro import Dinheiro
@@ -67,6 +67,20 @@ def baixar_cotacao(ator_id: uuid.UUID, cotacao_id: uuid.UUID) -> HttpResponse:
     if cotacao is None:
         raise erro("NOT_FOUND")
     return resposta_anexo(chave=cotacao.chave, nome=cotacao.nome, mime=cotacao.mime)
+
+
+def conferir_origem(conteudo: dict[str, Any], solicitacao_id: uuid.UUID | None) -> None:
+    """Só o complemento pedido pela saída declara `saida_origem_id`, e só com a saída dele (RF-079).
+
+    Quem prova que o pedido é um complemento é o registro `Complemento`, nunca o conteúdo. Sem ele, o pedido
+    aprovado abriria uma saída nova, fora do limite da diferença. A recusa não diz se a saída existe.
+    """
+    origem = conteudo.get("saida_origem_id")
+    if origem in (None, ""):
+        return
+    comp = Complemento.objects.filter(solicitacao_id=solicitacao_id).first() if solicitacao_id else None
+    if comp is None or str(origem).lower() != str(comp.saida_id):
+        raise _erro_campos({"saida_origem_id": ["O complemento é pedido pela saída."]})
 
 
 def preparar_solicitacao_de_gasto(

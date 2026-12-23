@@ -73,6 +73,14 @@ def _preparar(
     )
 
 
+def _preparar_versao(solicitacao: Solicitacao, conteudo: dict[str, Any]) -> ConteudoPreparado:
+    """O conteúdo novo de um pedido que já existe, em nome do solicitante original."""
+    definicao = tipo_de(solicitacao)
+    if definicao.conferir is not None:
+        definicao.conferir(conteudo, solicitacao.id)
+    return _preparar(definicao, conteudo, solicitacao.solicitante_id)
+
+
 def _auditar(
     ator_id: uuid.UUID | None, solicitacao: Solicitacao, acao: str, *, justificativa: str = "", **dados: Any
 ) -> None:
@@ -119,6 +127,8 @@ def enviar(
     )
     if definicao.so_pelo_modulo_dono and not pelo_dono:
         raise erro(COMANDO_DO_MODULO_DONO)
+    if definicao.conferir is not None and not pelo_dono:
+        definicao.conferir(conteudo, None)
     preparado = _preparar(definicao, conteudo, ator_id)
     solicitacao = Solicitacao.abrir(
         tipo=definicao.codigo, solicitante_id=ator_id, aprovador_indicado_id=indicado, preparado=preparado
@@ -196,7 +206,7 @@ def _retirar(solicitacao: Solicitacao, ator_id: uuid.UUID) -> None:
 
 
 def _reenviar(solicitacao: Solicitacao, ator_id: uuid.UUID, conteudo: dict[str, Any]) -> None:
-    preparado = _preparar(tipo_de(solicitacao), conteudo, solicitacao.solicitante_id)
+    preparado = _preparar_versao(solicitacao, conteudo)
     solicitacao.reenviar(preparado, autor_id=ator_id)
     _auditar(ator_id, solicitacao, "SOLICITACAO_REENVIADA", versao=solicitacao.numero_da_versao_atual)
     avisos.para_decidir(solicitacao, ator_id=ator_id, fato="reenviada")
@@ -207,7 +217,7 @@ def _reabrir(
 ) -> None:
     if conteudo is None:
         conteudo = solicitacao.versao_atual.conteudo
-    preparado = _preparar(tipo_de(solicitacao), conteudo, solicitacao.solicitante_id)
+    preparado = _preparar_versao(solicitacao, conteudo)
     solicitacao.reabrir(preparado, autor_id=ator_id, justificativa=justificativa)
     _auditar(
         ator_id,
@@ -223,7 +233,7 @@ def _reabrir(
 def _editar(
     solicitacao: Solicitacao, ator_id: uuid.UUID, conteudo: dict[str, Any], justificativa: str
 ) -> None:
-    preparado = _preparar(tipo_de(solicitacao), conteudo, solicitacao.solicitante_id)
+    preparado = _preparar_versao(solicitacao, conteudo)
     solicitacao.editar(preparado, autor_id=ator_id, justificativa=justificativa)
     _auditar(
         ator_id,

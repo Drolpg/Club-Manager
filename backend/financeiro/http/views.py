@@ -2,7 +2,7 @@
 
 import uuid
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 
 from django.http import HttpResponse
 from drf_spectacular.utils import extend_schema
@@ -1065,6 +1065,8 @@ class GastosView(APIView):
     @idempotente
     def post(self, request: Request) -> Response:
         dados = _validar(NovaSolicitacaoGastoSerializer, request.data)
+        # O campo não é do contrato desta rota: recusar diz a quem o mandou que o gasto não seria complemento.
+        gastos.conferir_origem(cast(dict[str, Any], request.data), None)
         itens = [{"descricao": i["descricao"], "valor": str(i["valor"])} for i in dados["itens"]]
         info = gastos.abrir_solicitacao(
             _ator_id(request),
