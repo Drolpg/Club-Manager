@@ -70,9 +70,9 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Computador compartilhado: "Sair" sem rede ou com a API em erro mostrava a tela de entrar, e o cookie seguia válido | O site só troca de tela com 2xx ou 401; nos outros casos, a pessoa continua logada e lê "Não foi possível sair. Tente de novo." | Implementada (A10) | `frontend/src/sair.test.tsx` |
 | Acesso de usuário desativado | Sessão conferida a cada requisição | Implementada (M2) | `acesso/tests/test_usuarios_admin.py`, `acesso/tests/test_sessao.py` |
 | Alteração da auditoria | Gatilho no banco | Implementada (M2) | `auditoria/tests/test_registro.py` |
-| Sem HTTPS | Certificado e HSTS no proxy de produção | Planejada (M12) | AD-013 |
-| E-mail falsificado | SPF, DKIM e DMARC no domínio | Planejada (M12) | AD-012 |
-| Dados pessoais em claro no banco | Backup cifrado e disco cifrado na instância | Planejada (M12) | AD-013 |
+| Sem HTTPS | Certificado e HSTS no proxy de produção | Planejada (M12) | ADR-016 |
+| E-mail falsificado | SPF, DKIM e DMARC no domínio | Planejada (M12) | ADR-015 |
+| Dados pessoais em claro no banco | Backup cifrado e disco cifrado na instância | Planejada (M12) | ADR-016 |
 | Login sem trilha de auditoria | Só log | Aceita | Rever se houver incidente |
 | Bloqueio de conta por terceiro | Bloqueio temporário | Aceita | — |
 | Enumeração de e-mail no cadastro, por quem tem convite | Limite por IP | Aceita | Technical-spec |
@@ -917,7 +917,7 @@ Os cinco últimos foram vistos por leitura do código e não têm teste do caso.
 | Campo | Valor |
 | --- | --- |
 | Atualizado em | 2026-12-23 |
-| Decisão | AD-015 |
+| Decisão | Esta seção; a anonimização a pedido será decidida no M12 |
 | Escopo | Etapa 1: diretores de um clube |
 
 > Isto é uma avaliação técnica, não um parecer jurídico. Antes de o sistema ir para
@@ -992,7 +992,7 @@ O enunciado manda nunca apagar (AUD-04, RN-004, RN-014), para preservar o histó
 manter dados quando há base para isso, e a prestação de contas do clube é uma. Mas o nome e o contato de quem saiu
 não precisam ficar visíveis para sempre.
 
-Proposta, a decidir no M12 (fica registrada na AD-015): quando um diretor desativado pedir, o admin **anonimiza** o
+Proposta, a decidir no M12: quando um diretor desativado pedir, o admin **anonimiza** o
 cadastro. Nome, nome de usuário, e-mail e telefone são trocados por um marcador ("Diretor removido 0193"), e os
 registros financeiros e de auditoria continuam íntegros, ligados ao mesmo ID. Nada é apagado, e o titular deixa de
 ser identificável.
@@ -1133,7 +1133,7 @@ Regra adotada: críticas e altas são corrigidas obrigatoriamente; médias e bai
 | Lacuna | Por quê | Onde está rastreado |
 | --- | --- | --- |
 | DAST não executado | A única rota é de leitura, sem entrada e sem autenticação; um scan agora não mediria nada útil | Perfil de stack ("DAST: a definir"); M12 |
-| Sem HTTPS nem HSTS | Não há ambiente de produção | AD-013; M12 |
+| Sem HTTPS nem HSTS | Não há ambiente de produção | ADR-016; M12 |
 | Sem limite de requisições | Não há rota que aceite entrada; entra com o login | Especificação do M2 |
 | O CI não sobe o compose | Um erro que só aparece na imagem (como a dependência `packaging` que faltava) não é pego pelo CI | ADR-007; M12 |
 | O cabeçalho `Server: gunicorn` identifica o servidor | Informativo | M12, com a configuração do proxy de produção |
@@ -1240,7 +1240,7 @@ sessão em `/api/v1/schema/` e `/api/v1/docs/`; `acesso/tests/test_documentacao.
 | Lacuna | Por quê | Onde está rastreado |
 | --- | --- | --- |
 | DAST não executado | Decidido avaliar no M12, com o sistema completo e autenticado | Perfil de stack; M12 |
-| Sem HTTPS, HSTS, SPF e DKIM | Não há ambiente de produção | AD-012, AD-013; M12 |
+| Sem HTTPS, HSTS, SPF e DKIM | Não há ambiente de produção | ADR-015, ADR-016; M12 |
 | `TRUNCATE` na tabela de auditoria não é barrado pelo gatilho | Exige ser dono da tabela; depende do usuário de banco de produção | M12 |
 | Dados pessoais em claro no banco | Cifragem de disco e de backup é decisão de infraestrutura | Modelo de ameaças; M12 |
 | Login com Google não exercitado com uma conta real | Depende do ID de cliente do dono | guia de configuração do Google |
