@@ -375,7 +375,7 @@ def pedir_complemento(
             item_id=saida.id,
             dados={"complemento_id": str(comp.id), "valor": str(comp.valor)},
         )
-        avisos.complemento_aprovado(saida, comp)
+        avisos.complemento_aprovado(saida, comp, versao=info.versao_atual)
     return {
         "id": comp.id,
         "saida_id": saida.id,

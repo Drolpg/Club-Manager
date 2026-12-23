@@ -96,7 +96,7 @@ def _tratar_complemento(mudanca: aprovacoes.MudancaDeSolicitacao, comp: Compleme
     acontecimento = mudanca.acontecimento
     if acontecimento == aprovacoes.Acontecimento.APROVADA and comp.aprovar(agora, valor=mudanca.valor):
         _auditar_complemento(mudanca, comp, "COMPLEMENTO_APROVADO", valor=str(comp.valor))
-        avisos.complemento_aprovado(comp.saida, comp)
+        avisos.complemento_aprovado(comp.saida, comp, versao=mudanca.versao)
     elif acontecimento == aprovacoes.Acontecimento.RECUSADA and comp.recusar(agora):
         _auditar_complemento(mudanca, comp, "COMPLEMENTO_RECUSADO")
     elif acontecimento == aprovacoes.Acontecimento.CANCELADA and comp.cancelar(agora):
