@@ -323,7 +323,9 @@ describe('detalhe', () => {
 
     const orcamento = await screen.findByRole('form', { name: 'Abrir orçamento' })
     expect(within(orcamento).getByLabelText('Descrição do orçamento')).toHaveValue('Orçamento: Evento ev-1')
-    await user.selectOptions(await within(orcamento).findByLabelText('Setor'), 'set-1')
+    const setor = within(orcamento).getByLabelText('Setor')
+    await within(setor).findByRole('option', { name: 'Eventos' })
+    await user.selectOptions(setor, 'set-1')
     await user.type(within(orcamento).getByLabelText('Descrição do item 1'), 'Arbitragem')
     await user.type(within(orcamento).getByLabelText('Valor do item 1 (R$)'), '400.00')
     await user.click(within(orcamento).getByRole('button', { name: 'Abrir orçamento' }))
