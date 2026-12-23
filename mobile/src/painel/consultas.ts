@@ -1,7 +1,8 @@
 // A consulta do painel do "Início", só em memória (ADR-025). Quem escolhe o painel completo ou o básico é a
 // API, pelo campo `tipo` (RF-102, RF-103).
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useFocusEffect } from 'expo-router'
+import { useCallback, useState } from 'react'
 
 import { resultado } from '@/api/cliente'
 import { ErroDaApi } from '@/api/erros'
@@ -50,6 +51,11 @@ export function usePainel() {
     refetchOnReconnect: true,
     placeholderData: keepPreviousData,
   })
+  // O que se faz nas outras telas muda o painel, e a aba fica montada: ele é consultado a cada vez que o
+  // "Início" aparece. Um pedido em andamento, como o da abertura, é aproveitado, e não repetido.
+  const { refetch } = consulta
+  useFocusEffect(useCallback(() => void refetch({ cancelRefetch: false }), [refetch]))
+
   // O último painel recebido continua na tela quando o pedido de outro mês falha.
   const [ultimo, definirUltimo] = useState<DadosDoPainel>()
   if (consulta.data && consulta.data !== ultimo) definirUltimo(consulta.data)
