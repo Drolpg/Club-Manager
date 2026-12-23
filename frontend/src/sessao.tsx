@@ -1,11 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { acesso, type Usuario } from './api/acesso'
+import { ApiError } from './api/client'
 
 interface Sessao {
   /** `undefined` enquanto a sessão ainda está sendo consultada. */
   usuario: Usuario | null | undefined
   googleClientId: string | null
   definirUsuario: (usuario: Usuario | null) => void
+  /** Encerra a sessão na API. Se ela não confirmar, rejeita e a pessoa continua logada. */
   sair: () => Promise<void>
   /** Sobe a cada `recarregar`. Quem depende de dados do usuário (como as permissões) refaz a consulta. */
   versao: number
@@ -37,7 +39,12 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   }, [])
 
   const sair = useCallback(async () => {
-    await acesso.sair().catch(() => undefined)
+    try {
+      await acesso.sair()
+    } catch (falha) {
+      // 401: a sessão já tinha acabado. No resto, o cookie pode seguir valendo: a tela não pode dizer que saiu.
+      if (!(falha instanceof ApiError && falha.status === 401)) throw falha
+    }
     definirUsuario(null)
   }, [])
 

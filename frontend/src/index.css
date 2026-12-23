@@ -793,6 +793,14 @@ button:disabled,
   border-bottom: 1px solid var(--borda);
 }
 
+/* Aviso da moldura (falha ao sair): logo abaixo do cabeçalho fixo, mesmo com a página rolada. */
+.conteudo-principal > .alerta {
+  position: sticky;
+  top: 4rem;
+  z-index: 19;
+  margin: 0.5rem 1rem 0;
+}
+
 .botao-menu {
   padding: 0.4rem;
   flex-shrink: 0;
