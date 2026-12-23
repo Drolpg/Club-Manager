@@ -7,8 +7,9 @@ export interface GuardadorDeChave {
   /**
    * Envia com a chave do `conteudo`: a de um envio anterior igual que ficou sem resposta clara, ou uma nova.
    * Um arquivo conta pelo objeto escolhido: escolher de novo é outro conteúdo.
+   * Com `soOUltimo`, o envio que fica sem resposta clara descarta as chaves dos anteriores.
    */
-  enviar<T>(conteudo: unknown[], enviar: (chave: string) => Promise<T>): Promise<T>
+  enviar<T>(conteudo: unknown[], enviar: (chave: string) => Promise<T>, soOUltimo?: boolean): Promise<T>
 }
 
 /** Um UUID versão 4. O `crypto.randomUUID` do navegador só existe em HTTPS ou no localhost. */
@@ -48,7 +49,7 @@ export function criarGuardador(): GuardadorDeChave {
   let semResposta: { conteudo: unknown[]; chave: string }[] = []
 
   return {
-    async enviar(conteudo, enviar) {
+    async enviar(conteudo, enviar, soOUltimo = false) {
       let envio = semResposta.find((anterior) => saoIguais(anterior.conteudo, conteudo))
       if (!envio) {
         envio = { conteudo, chave: novaChave() }
@@ -61,6 +62,7 @@ export function criarGuardador(): GuardadorDeChave {
         return resposta
       } catch (erro) {
         if (foiRecusado(erro)) semResposta = semResposta.filter((outro) => outro !== envio)
+        else if (soOUltimo) semResposta = [envio]
         // Só aqui é verdade que tentar de novo não repete o envio: as outras escritas não têm chave.
         if (erro instanceof ApiError && erro.code === 'NETWORK_ERROR') {
           throw new ApiError(0, 'ENVIO_SEM_RESPOSTA', 'A API não respondeu ao envio.')

@@ -190,6 +190,81 @@ describe('rotas protegidas da repetição', () => {
     expect(chaves[2]).not.toBe(chaves[0])
   })
 
+  /** Falha cada envio como pedido e devolve as chaves que saíram. */
+  async function chavesDe(falhas: ('queda' | 401 | 400)[], envios: Enviar[]): Promise<string[]> {
+    const chaves: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init: RequestInit) => {
+        chaves.push((init.headers as Record<string, string>)['Idempotency-Key'])
+        const falha = falhas.shift() ?? 'queda'
+        if (falha === 'queda') throw new TypeError('Failed to fetch')
+        return new Response(JSON.stringify({ error: { code: 'RECUSADO', message: 'm' } }), { status: falha })
+      }),
+    )
+    const guardador = criarGuardador()
+    for (const enviar of envios) await enviar(guardador).catch(() => undefined)
+    return chaves
+  }
+
+  // Repetir a chave de A depois de B gravado devolveria a resposta de A, e o servidor ficaria com B.
+  const MUDAM_O_QUE_EXISTE: [rota: string, a: Enviar, b: Enviar][] = [
+    [
+      `${C}/comentarios/{comentario_id}/editar/`,
+      (chave) => comunicacao.editarComentario(chave, 'id', 'A'),
+      (chave) => comunicacao.editarComentario(chave, 'id', 'B'),
+    ],
+    [
+      `${C}/comunicados/{comunicado_id}/editar/`,
+      (chave) => comunicacao.editar(chave, 'id', { ...COMUNICADO, texto: 'A' }),
+      (chave) => comunicacao.editar(chave, 'id', { ...COMUNICADO, texto: 'B' }),
+    ],
+    [
+      `${C}/comunicados/{comunicado_id}/reacao/`,
+      (chave) => comunicacao.reagir(chave, 'id', 'CIENTE', null),
+      (chave) => comunicacao.reagir(chave, 'id', 'DUVIDA', null),
+    ],
+    [
+      '/api/v1/eventos/{evento_id}/editar/',
+      (chave) => eventos.editar(chave, 'id', { ...EVENTO, justificativa: 'A' }),
+      (chave) => eventos.editar(chave, 'id', { ...EVENTO, justificativa: 'B' }),
+    ],
+  ]
+
+  it('toda rota protegida de editar ou reagir está entre as que mudam o que já existe', () => {
+    const noContrato = protegidasNoContrato().filter((rota) => /\/(editar|reacao)\/$/.test(rota))
+
+    expect(MUDAM_O_QUE_EXISTE.map(([rota]) => rota).sort()).toEqual(noContrato.sort())
+  })
+
+  it.each(MUDAM_O_QUE_EXISTE)('%s: A cai, B cai, e voltar a A leva chave nova', async (_rota, a, b) => {
+    const chaves = await chavesDe([], [a, b, a])
+
+    expect(new Set(chaves).size).toBe(3)
+  })
+
+  it.each(MUDAM_O_QUE_EXISTE)('%s: a queda e o 401 repetem a chave de A', async (_rota, a) => {
+    const chaves = await chavesDe(['queda', 'queda', 401], [a, a, a, a])
+
+    expect(chaves).toEqual([chaves[0], chaves[0], chaves[0], chaves[0]])
+  })
+
+  it.each(MUDAM_O_QUE_EXISTE)('%s: B recusado não solta a chave de A', async (_rota, a, b) => {
+    const chaves = await chavesDe(['queda', 400], [a, b, a])
+
+    expect(chaves[2]).toBe(chaves[0])
+  })
+
+  it('numa criação, as chaves de A e de B ficam guardadas', async () => {
+    const a: Enviar = (chave) => comunicacao.comentar(chave, 'id', 'A')
+    const b: Enviar = (chave) => comunicacao.comentar(chave, 'id', 'B')
+
+    const chaves = await chavesDe([], [a, b, a, b])
+
+    expect(chaves[1]).not.toBe(chaves[0])
+    expect(chaves.slice(2)).toEqual(chaves.slice(0, 2))
+  })
+
   it('a reação que a tela mostra faz parte do envio: ' +
     'retirá-la não é repetir o toque que a marcou', async () => {
     const chaves: string[] = []

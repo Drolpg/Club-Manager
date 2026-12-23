@@ -2,7 +2,7 @@
 // `acoes`, e o texto livre é mostrado como texto (R9).
 
 import type { GuardadorDeChave } from './chaveDeEnvio'
-import { apiGet, apiPost, apiPostComChave, apiPostFormComChave } from './client'
+import { apiGet, apiPost, apiPostComChave, apiPostDeMudanca, apiPostFormComChave } from './client'
 
 const base = '/comunicacao'
 
@@ -190,7 +190,7 @@ export const comunicacao = {
   publicar: (chave: GuardadorDeChave, dados: DadosDoComunicado & { tipo: string }) =>
     apiPostComChave<Comunicado>(chave, `${base}/comunicados/`, dados),
   editar: (chave: GuardadorDeChave, id: string, dados: DadosDoComunicado) =>
-    apiPostComChave<Comunicado>(chave, `${base}/comunicados/${id}/editar/`, dados),
+    apiPostDeMudanca<Comunicado>(chave, `${base}/comunicados/${id}/editar/`, dados),
   despublicar: (id: string, motivo: string) =>
     apiPost<Comunicado>(`${base}/comunicados/${id}/despublicar/`, { motivo }),
   republicar: (id: string) => apiPost<Comunicado>(`${base}/comunicados/${id}/republicar/`),
@@ -202,7 +202,7 @@ export const comunicacao = {
    * de uma queda, o clique para retirar a reação que já apareceu não é a repetição do que a marcou.
    */
   reagir: (chave: GuardadorDeChave, id: string, tipo: TipoDeReacao, atual: TipoDeReacao | null) =>
-    apiPostComChave<Reacoes>(chave, `${base}/comunicados/${id}/reacao/`, { tipo }, [atual]),
+    apiPostDeMudanca<Reacoes>(chave, `${base}/comunicados/${id}/reacao/`, { tipo }, [atual]),
   retirarReacao: (id: string) => apiPost<Reacoes>(`${base}/comunicados/${id}/reacao/retirar/`),
 
   comentarios: (id: string, depois?: string) =>
@@ -210,7 +210,7 @@ export const comunicacao = {
   comentar: (chave: GuardadorDeChave, id: string, texto: string) =>
     apiPostComChave<Comentario>(chave, `${base}/comunicados/${id}/comentarios/`, { texto }),
   editarComentario: (chave: GuardadorDeChave, id: string, texto: string) =>
-    apiPostComChave<Comentario>(chave, `${base}/comentarios/${id}/editar/`, { texto }),
+    apiPostDeMudanca<Comentario>(chave, `${base}/comentarios/${id}/editar/`, { texto }),
   ocultarComentario: (id: string, motivo: string) =>
     apiPost<Comentario>(`${base}/comentarios/${id}/ocultar/`, { motivo }),
   reexibirComentario: (id: string) => apiPost<Comentario>(`${base}/comentarios/${id}/reexibir/`),

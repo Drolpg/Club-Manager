@@ -113,17 +113,27 @@ function requestForm<T>(path: string, formData: FormData, chave?: string): Promi
 export const apiPostForm = <T>(path: string, formData: FormData) => requestForm<T>(path, formData)
 
 /**
- * O `POST` das rotas que a API protege da repetição (ADR-030). O que conta como o mesmo envio é o caminho, o
- * corpo e, se a rota precisar, o `contexto` que muda o efeito dela.
+ * O `POST` das rotas que a API protege da repetição (ADR-030). O que conta como o mesmo envio é o caminho e o
+ * corpo.
  */
-export const apiPostComChave = <T>(
+export const apiPostComChave = <T>(guardador: GuardadorDeChave, path: string, body: unknown = {}) =>
+  guardador.enviar([path, JSON.stringify(body)], (chave) => request<T>('POST', path, body, chave))
+
+/**
+ * O mesmo, nas rotas que mudam algo que já existe: só o último envio sem resposta guarda a chave. Se A e B
+ * caem depois de gravados, a chave de A devolveria a resposta antiga, e a API ficaria com B. O `contexto`
+ * entra na comparação, para a rota cujo efeito depende de mais do que o corpo.
+ */
+export const apiPostDeMudanca = <T>(
   guardador: GuardadorDeChave,
   path: string,
-  body: unknown = {},
+  body: unknown,
   contexto: unknown[] = [],
 ) =>
-  guardador.enviar([path, JSON.stringify(body), ...contexto], (chave) =>
-    request<T>('POST', path, body, chave),
+  guardador.enviar(
+    [path, JSON.stringify(body), ...contexto],
+    (chave) => request<T>('POST', path, body, chave),
+    true,
   )
 
 export const apiPostFormComChave = <T>(guardador: GuardadorDeChave, path: string, formData: FormData) =>
