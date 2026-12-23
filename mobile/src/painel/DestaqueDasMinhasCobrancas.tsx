@@ -1,4 +1,5 @@
 import { router } from 'expo-router'
+import { StyleSheet, View } from 'react-native'
 
 import { dataDaApi } from '@/formatos/data'
 import { reais } from '@/formatos/dinheiro'
@@ -27,11 +28,13 @@ export function DestaqueDasMinhasCobrancas({ cobrancas }: { cobrancas: Cobrancas
         <Texto variante="suave" style={{ color: tema.destaqueTextoSuave }}>
           {proxima.descricao}
         </Texto>
-        <Botao
-          rotulo={textos.abrirCobranca}
-          variante="destaque"
-          aoTocar={() => router.push({ pathname: '/cobranca/[id]', params: { id: proxima.id } })}
-        />
+        <View style={estilos.acao}>
+          <Botao
+            rotulo={textos.abrirCobranca}
+            variante="destaque"
+            aoTocar={() => router.push({ pathname: '/cobranca/[id]', params: { id: proxima.id } })}
+          />
+        </View>
       </Destaque>
     )
   }
@@ -48,7 +51,11 @@ export function DestaqueDasMinhasCobrancas({ cobrancas }: { cobrancas: Cobrancas
       valor={pendente === null ? textos.emDia : reais(pendente.total)}
       testID="destaque"
     >
-      <Botao rotulo={textos.verCobrancas} variante="destaque" aoTocar={abrirMinhas} />
+      <View style={estilos.acao}>
+        <Botao rotulo={textos.verCobrancas} variante="destaque" aoTocar={abrirMinhas} />
+      </View>
     </Destaque>
   )
 }
+
+const estilos = StyleSheet.create({ acao: { marginTop: 14 } })

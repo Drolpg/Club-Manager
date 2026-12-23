@@ -113,10 +113,10 @@ describe('"Início" por perfil de acesso (RF-103, RNF-16)', () => {
 
     const destaque = within(await screen.findByTestId('destaque'))
     expect(destaque.getByText('R$ 360,50')).toBeOnTheScreen()
-    expect(destaque.getByText('R$ 70,00')).toBeOnTheScreen()
+    expect(destaque.getByText('Comprometido R$ 70,00')).toBeOnTheScreen()
     expect(await screen.findByTestId('atalho-eventos')).toBeOnTheScreen()
     expect(screen.queryByTestId('atalho-pedir-gasto')).toBeNull()
-    expect(screen.getByText('6 cobranças de 2 devedores, R$ 55,00')).toBeOnTheScreen()
+    expect(screen.getByText('6 cobranças de 2 devedores')).toBeOnTheScreen()
     expect(screen.queryByRole('button', { name: /^Inadimplência/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /^Prestações de contas/ })).toBeNull()
   })
@@ -138,7 +138,7 @@ describe('"Início" por perfil de acesso (RF-103, RNF-16)', () => {
 
     const destaque = within(await screen.findByTestId('destaque'))
     expect(destaque.getByText('R$ 360,50')).toBeOnTheScreen()
-    expect(destaque.getByText('R$ 70,00')).toBeOnTheScreen()
+    expect(destaque.getByText('Comprometido R$ 70,00')).toBeOnTheScreen()
     expect(screen.queryByTestId('grafico-do-saldo', { includeHiddenElements: true })).toBeNull()
   })
 

@@ -12,12 +12,13 @@ describe('textos do painel (RF-168, RNF-21)', () => {
     expect(painel.cobrancas(0)).toBe('0 cobranças')
     expect(painel.verLancamentos).toBe('Ver os lançamentos do mês')
     expect(painel.graficoDoMes).toBe('Entradas e saídas do mês')
-    expect(painel.graficoDoSaldo).toBe('Composição do saldo')
   })
 
   it('hoje: pendências, com o singular de um', () => {
     expect(painel.hoje('19/12/2026')).toBe('Hoje, 19/12/2026')
-    expect([painel.saldoLivre, painel.comprometido]).toEqual(['Saldo livre', 'Comprometido'])
+    expect(painel.saldoLivre).toBe('Saldo livre hoje')
+    expect(painel.comprometido('R$ 1,00')).toBe('Comprometido R$ 1,00')
+    expect(painel.acumulado('R$ 1,00')).toBe('Acumulado R$ 1,00')
     expect(painel.emValidacao).toBe('Em validação')
     expect(painel.pagamentosEEntradas(1, 'R$ 1,00', 1, 'R$ 2,00')).toBe(
       '1 pagamento (R$ 1,00) e 1 entrada (R$ 2,00)',
@@ -25,15 +26,15 @@ describe('textos do painel (RF-168, RNF-21)', () => {
     expect(painel.pagamentosEEntradas(2, 'R$ 1,00', 0, 'R$ 0,00')).toBe(
       '2 pagamentos (R$ 1,00) e 0 entradas (R$ 0,00)',
     )
-    expect(painel.aprovacoes).toBe('Aprovações')
+    expect([painel.fila, painel.toqueParaDecidir]).toEqual(['Na sua fila', 'toque para decidir'])
     expect(painel.naSuaFila(4)).toBe('4 na sua fila')
     expect(painel.emAnaliseNoClube('Gasto', 2)).toBe('Gasto: 2 em análise no clube')
     expect(painel.prestacoes).toBe('Prestações de contas')
     expect(painel.aguardandoPrestacao(3)).toBe('3 aguardando prestação')
     expect(painel.atrasoEConferencia(1, 2)).toBe('1 em atraso e 2 em conferência')
     expect(painel.inadimplencia).toBe('Inadimplência')
-    expect(painel.inadimplentes(1, 1, 'R$ 5,00')).toBe('1 cobrança de 1 devedor, R$ 5,00')
-    expect(painel.inadimplentes(2, 3, 'R$ 5,00')).toBe('2 cobranças de 3 devedores, R$ 5,00')
+    expect(painel.inadimplentes(1, 1)).toBe('1 cobrança de 1 devedor')
+    expect(painel.inadimplentes(2, 3)).toBe('2 cobranças de 3 devedores')
   })
 
   it('eventos, comunicados e minhas cobranças', () => {

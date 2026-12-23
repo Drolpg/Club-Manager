@@ -36,6 +36,6 @@ export function Painel({ consulta, atalhos }: { consulta: ConsultaDoPainel; atal
 }
 
 const estilos = StyleSheet.create({
-  painel: { alignSelf: 'stretch', gap: 16 },
+  painel: { alignSelf: 'stretch', gap: 14 },
   erro: { gap: 8 },
 })

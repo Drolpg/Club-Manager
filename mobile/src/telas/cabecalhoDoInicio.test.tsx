@@ -34,7 +34,7 @@ describe('cabeçalho do Início', () => {
 
     const dentro = within(cabecalho)
     const escudo = dentro.getByLabelText('Escudo do clube')
-    expect(estilo(escudo)).toMatchObject({ width: 48, height: 48 })
+    expect(estilo(escudo)).toMatchObject({ width: 28, height: 28 })
     // O nome chega da API depois do primeiro desenho do cabeçalho.
     expect(await dentro.findByText(MARCA_DO_CLUBE.nome_do_clube)).toBeOnTheScreen()
     expect(dentro.getByText('Olá, Ana Diretora.')).toBeOnTheScreen()

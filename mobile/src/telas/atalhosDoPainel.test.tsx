@@ -71,7 +71,7 @@ describe('atalhos do painel (RF-168, ADR-026)', () => {
   it('sem os códigos das ações gerais, o número é só texto', async () => {
     await abrirApp(apiDoPainel())
 
-    expect(await screen.findByText('4 na sua fila')).toBeOnTheScreen()
+    expect(await screen.findByText('Na sua fila')).toBeOnTheScreen()
     expect(screen.getByText('3 aguardando prestação, 1 em atraso e 2 em conferência')).toBeOnTheScreen()
     expect(screen.getByText('Inadimplência')).toBeOnTheScreen()
     for (const nome of BOTOES) expect(screen.queryByRole('button', { name: nome })).toBeNull()
@@ -82,7 +82,7 @@ describe('atalhos do painel (RF-168, ADR-026)', () => {
 
     for (const nome of BOTOES) expect(await atalho(nome)).toBeOnTheScreen()
     expect(screen.getByText('3 aguardando prestação, 1 em atraso e 2 em conferência')).toBeOnTheScreen()
-    expect(screen.getByText('6 cobranças de 2 devedores, R$ 55,00')).toBeOnTheScreen()
+    expect(screen.getByText('6 cobranças de 2 devedores')).toBeOnTheScreen()
   })
 
   it('os lançamentos abrem com o período do mês', async () => {

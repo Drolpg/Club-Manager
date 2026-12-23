@@ -13,10 +13,14 @@ export function PainelBasico({ painel, atalhos }: { painel: DadosDoPainelBasico;
   const { em_aberto: emAberto, atrasadas, em_validacao: emValidacao } = painel.minhas_cobrancas
   return (
     <>
-      {painel.classificacao_pendente && <Texto>{TEXTOS.painel.classificacaoPendente}</Texto>}
+      {painel.classificacao_pendente && (
+        <Cartao borda="aviso" testID="aviso-de-classificacao">
+          <Texto>{TEXTOS.painel.classificacaoPendente}</Texto>
+        </Cartao>
+      )}
       <DestaqueDasMinhasCobrancas cobrancas={painel.minhas_cobrancas} />
       {atalhos}
-      <Cartao>
+      <Cartao tipo="linhas">
         <LinhaDeItem
           icone="wallet-outline"
           titulo={TEXTOS.painel.minhasCobrancas}

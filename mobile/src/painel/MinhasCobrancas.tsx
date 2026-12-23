@@ -1,4 +1,5 @@
 import { router } from 'expo-router'
+import { StyleSheet } from 'react-native'
 
 import { dataDaApi } from '@/formatos/data'
 import { reais } from '@/formatos/dinheiro'
@@ -10,8 +11,8 @@ import type { CobrancasDoPainel } from './consultas'
 export function MinhasCobrancas({ cobrancas }: { cobrancas: CobrancasDoPainel }) {
   const { em_aberto: emAberto, atrasadas, em_validacao: emValidacao, proxima } = cobrancas
   return (
-    <Secao titulo={TEXTOS.painel.minhasCobrancas}>
-      <Texto>
+    <Secao titulo={TEXTOS.painel.minhasCobrancas} tipo="linhas">
+      <Texto style={estilos.resumo}>
         {TEXTOS.painel.resumoDasCobrancas(
           emAberto.quantidade,
           reais(emAberto.total),
@@ -33,9 +34,11 @@ export function MinhasCobrancas({ cobrancas }: { cobrancas: CobrancasDoPainel })
       )}
       <Botao
         rotulo={TEXTOS.painel.verMinhasCobrancas}
-        variante="secundario"
+        variante="link"
         aoTocar={() => router.push({ pathname: '/financeiro', params: { opcao: 'minhas' } })}
       />
     </Secao>
   )
 }
+
+const estilos = StyleSheet.create({ resumo: { paddingVertical: 12 } })

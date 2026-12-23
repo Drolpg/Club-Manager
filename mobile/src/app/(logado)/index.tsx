@@ -1,17 +1,13 @@
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet } from 'react-native'
 
+import { Cabecalho } from '@/inicio/Cabecalho'
 import { useAtalhos } from '@/inicio/useAtalhos'
-import { useMarca } from '@/marca/ProvedorDeMarca'
 import { CartaoDePermissao } from '@/notificacoes/CartaoDePermissao'
-import { useSessao } from '@/sessao/ProvedorDeSessao'
 import { usePainel } from '@/painel/consultas'
 import { Painel } from '@/painel/Painel'
-import { TEXTOS } from '@/textos'
-import { Atalhos, Escudo, Tela, Texto } from '@/ui'
+import { Atalhos, Tela } from '@/ui'
 
 export default function Inicio() {
-  const { nomeDoClube } = useMarca()
-  const { usuario } = useSessao()
   const painel = usePainel()
   const atalhos = useAtalhos()
   return (
@@ -21,13 +17,7 @@ export default function Inicio() {
         contentContainerStyle={estilos.conteudo}
         refreshControl={<RefreshControl refreshing={painel.atualizando} onRefresh={painel.atualizar} />}
       >
-        <View testID="inicio-cabecalho" style={estilos.cabecalho}>
-          <Escudo tamanho={48} />
-          <View testID="inicio-cabecalho-textos" style={estilos.textos}>
-            <Texto variante="suave">{nomeDoClube}</Texto>
-            {usuario && <Texto variante="titulo">{TEXTOS.saudacao(usuario.nome)}</Texto>}
-          </View>
-        </View>
+        <Cabecalho />
         <CartaoDePermissao />
         <Painel consulta={painel} atalhos={<Atalhos itens={atalhos} />} />
       </ScrollView>
@@ -36,7 +26,5 @@ export default function Inicio() {
 }
 
 const estilos = StyleSheet.create({
-  conteudo: { padding: 24, gap: 16, alignItems: 'center' },
-  cabecalho: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 12 },
-  textos: { flexShrink: 1 },
+  conteudo: { paddingTop: 8, paddingHorizontal: 16, paddingBottom: 24, gap: 14, alignItems: 'center' },
 })

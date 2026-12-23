@@ -28,24 +28,23 @@ describe('bloco "Hoje" do painel (RF-168, RF-102)', () => {
 
     for (const texto of [
       'R$ 360,50',
-      'R$ 70,00',
+      'Saldo livre hoje',
+      'Comprometido R$ 70,00',
       'Em validação',
       '1 pagamento (R$ 10,00) e 2 entradas (R$ 20,00)',
-      'Aprovações',
-      '4 na sua fila',
+      'Na sua fila',
+      '4',
       'Gasto: 5 em análise no clube',
       'Evento: 1 em análise no clube',
       'Prestações de contas',
       '3 aguardando prestação, 1 em atraso e 2 em conferência',
       'Inadimplência',
-      '6 cobranças de 2 devedores, R$ 55,00',
+      '6 cobranças de 2 devedores',
+      'R$ 55,00',
     ]) {
       expect(await screen.findByText(texto)).toBeOnTheScreen()
     }
     expect(screen.getByRole('header', { name: 'Hoje, 19/12/2026' })).toBeOnTheScreen()
-    // O rótulo do número e a legenda do gráfico.
-    expect(screen.getAllByText('Saldo livre')).toHaveLength(2)
-    expect(screen.getAllByText('Comprometido')).toHaveLength(2)
   })
 
   it('usa o singular de um', async () => {
@@ -59,6 +58,7 @@ describe('bloco "Hoje" do painel (RF-168, RF-102)', () => {
     await abrirApp(apiDoPainel(painelCompleto({ hoje })))
 
     expect(await screen.findByText('2 pagamentos (R$ 10,00) e 1 entrada (R$ 20,00)')).toBeOnTheScreen()
-    expect(screen.getByText('1 cobrança de 1 devedor, R$ 5,00')).toBeOnTheScreen()
+    expect(screen.getByText('1 cobrança de 1 devedor')).toBeOnTheScreen()
+    expect(screen.getByText('R$ 5,00')).toBeOnTheScreen()
   })
 })

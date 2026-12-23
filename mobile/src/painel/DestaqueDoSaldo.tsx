@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import { reais } from '@/formatos/dinheiro'
 import { useMarca } from '@/marca/ProvedorDeMarca'
@@ -8,37 +8,51 @@ import { Destaque, Texto } from '@/ui'
 import { BarraRepartida } from './BarraRepartida'
 import type { DadosDoPainelCompleto } from './consultas'
 
+// Acima disto, os dois valores não cabem lado a lado em 360 dp: cada um fica na própria linha (RNF-21).
+const FONTE_MEDIA = 1.1
+
 // O número principal de quem lê a gestão. Sem a proporção da API não há barra; os valores ficam (RNF-16).
-export function DestaqueDoSaldo({ hoje }: { hoje: DadosDoPainelCompleto['hoje'] }) {
+export function DestaqueDoSaldo({ painel }: { painel: DadosDoPainelCompleto }) {
   const { tema } = useMarca()
-  const suave = { color: tema.destaqueTextoSuave }
+  const { fontScale } = useWindowDimensions()
+  const { hoje, mes, meses, do_mes: doMes } = painel
+  const valores = [TEXTOS.painel.comprometido(reais(hoje.comprometido))]
+  // O acumulado vem com o mês: só o do mês corrente é o de hoje, e o app não o calcula.
+  if (mes === meses.ate) valores.push(TEXTOS.painel.acumulado(reais(doMes.saldo_acumulado)))
   return (
     <Destaque rotulo={TEXTOS.painel.saldoLivre} valor={reais(hoje.saldo_livre)} testID="destaque">
       {hoje.proporcao && (
-        <View style={estilos.grafico}>
-          <Texto variante="suave" style={suave}>
-            {TEXTOS.painel.graficoDoSaldo}
-          </Texto>
+        <View style={estilos.barra}>
           <BarraRepartida
             testID="grafico-do-saldo"
             noDestaque
             series={[
-              { nome: TEXTOS.painel.saldoLivre, cor: 'destaqueAcao', parte: hoje.proporcao.saldo_livre },
-              { nome: TEXTOS.painel.comprometido, cor: 'destaqueAviso', parte: hoje.proporcao.comprometido },
+              { nome: 'saldo-livre', cor: 'destaqueAcao', parte: hoje.proporcao.saldo_livre },
+              { nome: 'comprometido', cor: 'destaqueAviso', parte: hoje.proporcao.comprometido },
             ]}
           />
         </View>
       )}
-      <View>
-        <Texto variante="suave" style={suave}>
-          {TEXTOS.painel.comprometido}
-        </Texto>
-        <Texto variante="forte" style={{ color: tema.destaqueTexto }}>
-          {reais(hoje.comprometido)}
-        </Texto>
+      <View style={[estilos.valores, fontScale <= FONTE_MEDIA && estilos.numaLinha]}>
+        {valores.map((texto) => (
+          <Texto
+            key={texto}
+            variante="suave"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={[estilos.valor, { color: tema.destaqueTextoSuave }]}
+          >
+            {texto}
+          </Texto>
+        ))}
       </View>
     </Destaque>
   )
 }
 
-const estilos = StyleSheet.create({ grafico: { gap: 8 } })
+const estilos = StyleSheet.create({
+  barra: { marginTop: 14 },
+  valores: { marginTop: 10, gap: 4 },
+  numaLinha: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
+  valor: { flexShrink: 1 },
+})

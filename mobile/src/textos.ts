@@ -978,15 +978,20 @@ export const TEXTOS = {
     cobrancas: (n: number) => (n === 1 ? '1 cobrança' : `${n} cobranças`),
     verLancamentos: 'Ver os lançamentos do mês',
     graficoDoMes: 'Entradas e saídas do mês',
-    graficoDoSaldo: 'Composição do saldo',
+    numerosDoMes: 'Números do mês',
+    // O mês curto fica na tela; o leitor de tela recebe o mês por extenso e o valor.
+    emMesCurto: (nome: string, mes: string) => `${nome} em ${mes.slice(0, 3)}.`,
+    noMes: (nome: string, mes: string, valor: string) => `${nome} em ${mes}: ${valor}`,
     hoje: (data: string) => `Hoje, ${data}`,
-    saldoLivre: 'Saldo livre',
-    comprometido: 'Comprometido',
+    saldoLivre: 'Saldo livre hoje',
+    comprometido: (valor: string) => `Comprometido ${valor}`,
+    acumulado: (valor: string) => `Acumulado ${valor}`,
     emValidacao: 'Em validação',
     pagamentosEEntradas: (pagamentos: number, valorDeles: string, entradas: number, valor: string) =>
       `${pagamentos === 1 ? '1 pagamento' : `${pagamentos} pagamentos`} (${valorDeles}) e ` +
       `${entradas === 1 ? '1 entrada' : `${entradas} entradas`} (${valor})`,
-    aprovacoes: 'Aprovações',
+    fila: 'Na sua fila',
+    toqueParaDecidir: 'toque para decidir',
     naSuaFila: (n: number) => `${n} na sua fila`,
     emAnaliseNoClube: (tipo: string, n: number) => `${tipo}: ${n} em análise no clube`,
     prestacoes: 'Prestações de contas',
@@ -994,9 +999,9 @@ export const TEXTOS = {
     atrasoEConferencia: (emAtraso: number, emConferencia: number) =>
       `${emAtraso} em atraso e ${emConferencia} em conferência`,
     inadimplencia: 'Inadimplência',
-    inadimplentes: (cobrancas: number, devedores: number, total: string) =>
+    inadimplentes: (cobrancas: number, devedores: number) =>
       `${cobrancas === 1 ? '1 cobrança' : `${cobrancas} cobranças`} de ` +
-      `${devedores === 1 ? '1 devedor' : `${devedores} devedores`}, ${total}`,
+      `${devedores === 1 ? '1 devedor' : `${devedores} devedores`}`,
     proximosEventos: 'Próximos eventos',
     eventoEm: (data: string, hora: string, categoria: string) => `${data} ${hora} · ${categoria}`,
     nenhumProximoEvento: 'Nenhum evento publicado pela frente.',
