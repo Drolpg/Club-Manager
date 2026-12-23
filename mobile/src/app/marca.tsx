@@ -5,6 +5,7 @@ import { confirmar, useEnvio } from '@/administracao/envio'
 import { ErroDaApi } from '@/api/erros'
 import { escolherImagemDaMarca } from '@/arquivos/ativosDaMarca'
 import { apagarArquivo } from '@/arquivos/comprovantes'
+import { useMontado } from '@/arquivos/montado'
 import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { useAoRecusarDaMarca } from '@/marca/acoesGerais'
@@ -70,6 +71,7 @@ function Identidade({ vigente }: { vigente: ConfiguracaoDaMarca }) {
   const comandos = useComandosDaMarca()
   const aoRecusar = useAoRecusarDaMarca()
   const { enviar, erro, bloqueado } = useEnvio(aoRecusar)
+  const montado = useMontado()
   // Só o que o usuário mudou: o resto acompanha a marca vigente.
   const [rascunho, definirRascunho] = useState<Rascunho>({})
   const [pendentes, definirPendentes] = useState<Pendentes>({})
@@ -121,6 +123,8 @@ function Identidade({ vigente }: { vigente: ConfiguracaoDaMarca }) {
       }
       if (escolha.tipo !== 'ok') return
       try {
+        // A tela saiu enquanto a imagem era preparada: nada é enviado (o arquivo é apagado abaixo).
+        if (!montado.current) return
         const { id, largura, altura } = await comandos.enviarAtivo(tipo, escolha.arquivo)
         definirPendentes((atual) => ({ ...atual, [chave]: { id, largura, altura } }))
         definirAviso({ texto: TEXTOS.marca.enviado(rotulo) })

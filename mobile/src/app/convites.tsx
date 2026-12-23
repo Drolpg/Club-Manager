@@ -17,6 +17,7 @@ import { copiarSensivel } from '@/arquivos/areaDeTransferencia'
 import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { useMarca } from '@/marca/ProvedorDeMarca'
+import { useBloqueioDeCaptura } from '@/seguranca/captura'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Selo, Tela, Texto } from '@/ui'
 
@@ -86,7 +87,11 @@ export default function Convites() {
           desabilitado={bloqueado}
           testID="convites-gerar"
         />
-        {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
+        {erro !== null && (
+          <Texto variante="erro" accessibilityRole="alert">
+            {mensagemDoErro(erro)}
+          </Texto>
+        )}
         {gerado && <LinkDoConvite key={gerado.link} link={gerado.link} />}
         {lista.isLoading && <Texto variante="suave">{TEXTOS.carregando}</Texto>}
         {lista.isError && <FalhaDaArea erro={lista.error} aoTentar={() => void lista.refetch()} />}
@@ -145,6 +150,7 @@ function ItemDoConvite({ convite, children }: { convite: Convite; children: Reac
 
 // Copiar e compartilhar não falam com a API: valem também sem rede.
 function LinkDoConvite({ link }: { link: string }) {
+  useBloqueioDeCaptura('convite-gerado')
   const { tema } = useMarca()
   const [copiado, definirCopiado] = useState(false)
   const [falhou, definirFalhou] = useState(false)

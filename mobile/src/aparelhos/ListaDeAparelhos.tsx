@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { useAoRecusar } from '@/administracao/acoesGerais'
 import { dataEHora } from '@/administracao/datas'
-import { confirmar, useEnvio } from '@/administracao/envio'
+import { confirmar, confirmarSimples, useEnvio } from '@/administracao/envio'
 import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { useSessao } from '@/sessao/ProvedorDeSessao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
@@ -18,7 +18,8 @@ import {
 } from './consultas'
 
 // As sessões ativas do aplicativo, com o encerramento de uma ou de todas. Encerrar a sessão em uso tira a
-// pessoa do app, como "Sair" (RF-151, RF-152). "nomeDoDono" só existe na lista de um usuário.
+// pessoa do app, como "Sair" (RF-151, RF-152). "nomeDoDono" só existe na lista de um usuário. Encerrar as
+// próprias sessões é como "Sair"; as de outra pessoa pedem a confirmação do aparelho (ADR-027).
 export function ListaDeAparelhos({ dono, nomeDoDono }: { dono: DonoDosAparelhos; nomeDoDono?: string }) {
   const consulta = useAparelhos(dono)
   const comandos = useComandosDeAparelho(dono)
@@ -27,13 +28,14 @@ export function ListaDeAparelhos({ dono, nomeDoDono }: { dono: DonoDosAparelhos;
   const aoRecusar = useAoRecusar()
   useEffect(() => aoRecusar(consulta.error), [aoRecusar, consulta.error])
   const textos = TEXTOS.aparelhos
+  const pedirConfirmacao = dono === 'proprios' ? confirmarSimples : confirmar
   const chave = chaveDosAparelhos(dono)
   const temAtual = consulta.data?.some((aparelho) => aparelho.atual) ?? false
   const rotuloDeTodas = dono === 'proprios' ? textos.sairDeTodos : textos.encerrarTodas
 
   function encerrar(aparelho: Aparelho) {
     const texto = aparelho.atual ? textos.confirmarEsteAparelho : textos.confirmarEncerrar
-    confirmar(textos.encerrar, texto, () => {
+    pedirConfirmacao(textos.encerrar, texto, () => {
       if (aparelho.atual) void sair()
       else void enviar(() => comandos.encerrar(aparelho.id), [chave])
     })
@@ -42,7 +44,7 @@ export function ListaDeAparelhos({ dono, nomeDoDono }: { dono: DonoDosAparelhos;
   function encerrarTodas() {
     const texto =
       nomeDoDono === undefined ? textos.confirmarEsteAparelho : textos.confirmarTodos(nomeDoDono)
-    confirmar(rotuloDeTodas, texto, () => {
+    pedirConfirmacao(rotuloDeTodas, texto, () => {
       // Com a sessão em uso na lista, o token já não vale depois do pedido: só o aparelho é limpo, sem
       // recarregar nada. Se o pedido falhar, nada local é apagado.
       void enviar(
@@ -59,7 +61,11 @@ export function ListaDeAparelhos({ dono, nomeDoDono }: { dono: DonoDosAparelhos;
     <View style={estilos.lista}>
       {consulta.isLoading && <Texto variante="suave">{TEXTOS.carregando}</Texto>}
       {consulta.isError && <FalhaDaArea erro={consulta.error} aoTentar={() => void consulta.refetch()} />}
-      {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
+      {erro !== null && (
+        <Texto variante="erro" accessibilityRole="alert">
+          {mensagemDoErro(erro)}
+        </Texto>
+      )}
       {consulta.data?.length === 0 && <Texto>{textos.nenhum}</Texto>}
       {consulta.data?.map((aparelho) => (
         <View key={aparelho.id} style={estilos.aparelho}>

@@ -9,6 +9,7 @@ import * as ImagePicker from 'expo-image-picker'
 
 import { TEXTOS } from '@/textos'
 
+import { vezDosAnexos } from './anexos'
 import { eNomeGerado } from './nomeLegivel'
 
 export { apagarEnvios } from './anexos'
@@ -139,8 +140,17 @@ function nomeDaFotoDaCamera(nomeOriginal?: string | null): string | null | undef
   return nomeOriginal
 }
 
-/** Pede a permissão de câmera só neste toque, abre a câmera do sistema e reduz a foto para JPEG. */
-export async function tirarFoto(): Promise<ResultadoDaEscolha> {
+// Se a sessão acabar enquanto o arquivo é escolhido ou preparado, a cópia é apagada e nada é entregue: a
+// limpeza da saída já passou por aqui (RNF-17, ADR-025).
+async function soNestaSessao(escolher: () => Promise<ResultadoDaEscolha>): Promise<ResultadoDaEscolha> {
+  const vez = vezDosAnexos()
+  const escolha = await escolher()
+  if (vez === vezDosAnexos()) return escolha
+  if (escolha.tipo === 'ok') apagarArquivo(escolha.comprovante.uri)
+  return { tipo: 'cancelado' }
+}
+
+async function daCamera(): Promise<ResultadoDaEscolha> {
   const permissao = await ImagePicker.requestCameraPermissionsAsync()
   if (!permissao.granted) return { tipo: 'sem_permissao' }
   const resultado = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 })
@@ -149,16 +159,14 @@ export async function tirarFoto(): Promise<ResultadoDaEscolha> {
   return prepararImagem(asset.uri, asset.width, asset.height, nomeDaFotoDaCamera(asset.fileName))
 }
 
-/** Abre o Photo Picker do sistema sem pedir permissão de armazenamento e reduz a foto para JPEG. */
-export async function escolherDaGaleria(): Promise<ResultadoDaEscolha> {
+async function daGaleria(): Promise<ResultadoDaEscolha> {
   const resultado = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 })
   const asset = !resultado.canceled ? resultado.assets?.[0] : undefined
   if (!asset) return { tipo: 'cancelado' }
   return prepararImagem(asset.uri, asset.width, asset.height, asset.fileName)
 }
 
-/** Abre o seletor de arquivos do sistema: PDF vai como está; imagens passam pela redução JPEG. */
-export async function escolherArquivo(): Promise<ResultadoDaEscolha> {
+async function doSeletor(): Promise<ResultadoDaEscolha> {
   const resultado = await DocumentPicker.getDocumentAsync({
     type: ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'],
     copyToCacheDirectory: true,
@@ -188,8 +196,25 @@ export async function escolherArquivo(): Promise<ResultadoDaEscolha> {
   }
 }
 
+/** Pede a permissão de câmera só neste toque, abre a câmera do sistema e reduz a foto para JPEG. */
+export const tirarFoto = () => soNestaSessao(daCamera)
+
+/** Abre o Photo Picker do sistema sem pedir permissão de armazenamento e reduz a foto para JPEG. */
+export const escolherDaGaleria = () => soNestaSessao(daGaleria)
+
+/** Abre o seletor de arquivos do sistema: PDF vai como está; imagens passam pela redução JPEG. */
+export const escolherArquivo = () => soNestaSessao(doSeletor)
+
 /** Recupera foto pendente caso o Android tenha encerrado a atividade enquanto a câmera estava aberta. */
 export async function recuperarFotoPendente(): Promise<ResultadoPendente> {
+  const vez = vezDosAnexos()
+  const recuperada = await daFotoPendente()
+  if (vez === vezDosAnexos()) return recuperada
+  if (recuperada.tipo === 'ok') apagarArquivo(recuperada.comprovante.uri)
+  return { tipo: 'nenhum' }
+}
+
+async function daFotoPendente(): Promise<ResultadoPendente> {
   const bruto = await ImagePicker.getPendingResultAsync()
   const pendente = Array.isArray(bruto) ? bruto[0] : bruto
   if (!pendente) return { tipo: 'nenhum' }

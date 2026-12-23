@@ -65,7 +65,11 @@ export function SecaoPermissoesDoUsuario({ usuarioId, usuarioNome, detalhe }: Pr
       <Texto>
         {detalhe.acesso_total.concedido ? textos.acessoTotalConcedido : textos.acessoTotalNaoConcedido}
       </Texto>
-      {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
+      {erro !== null && (
+        <Texto variante="erro" accessibilityRole="alert">
+          {mensagemDoErro(erro)}
+        </Texto>
+      )}
       {detalhe.acoes.includes(CONCEDER_ACESSO_TOTAL) && (
         <Botao
           rotulo={textos.concederAcessoTotal}

@@ -83,7 +83,11 @@ function DadosDoUsuario({ usuario }: { usuario: Usuario }) {
         <Linha rotulo={TEXTOS.rotuloEmail} valor={usuario.email} />
         <ResumoDoUsuario usuario={usuario} />
       </Secao>
-      {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
+      {erro !== null && (
+        <Texto variante="erro" accessibilityRole="alert">
+          {mensagemDoErro(erro)}
+        </Texto>
+      )}
       {ACOES.filter((acao) => usuario.acoes.includes(acao)).map((acao) => {
         const { rotulo, confirmacao } = textos.acoesDoUsuario[acao]
         return (

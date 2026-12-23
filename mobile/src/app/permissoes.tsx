@@ -97,7 +97,7 @@ export default function Permissoes() {
       <TopoComVoltar titulo={textos.titulo} testID="permissoes-voltar" semHistorico="/mais" />
       {/* Fora da rolagem: a recusa de uma ação no fim da lista continua à vista. */}
       {erro !== null && (
-        <Texto variante="erro" style={estilos.erro}>
+        <Texto variante="erro" accessibilityRole="alert" style={estilos.erro}>
           {mensagemDoErro(erro)}
         </Texto>
       )}

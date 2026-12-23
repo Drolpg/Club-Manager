@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { ErroDaApi } from '@/api/erros'
 import { useApi } from '@/api/ProvedorDaApi'
-import { abrirAnexo, SemVisualizador } from '@/arquivos/anexos'
+import { abrirAnexo, SemVisualizador, vezDosAnexos } from '@/arquivos/anexos'
 import { nomeLegivelDoAnexo } from '@/arquivos/nomeLegivel'
 import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
@@ -23,8 +23,10 @@ export function AbrirCotacao({ id, nome }: { id: string; nome: string }) {
   const conectado = useConectado()
   const abrir = useMutation({
     mutationFn: async () => {
+      // Guardada antes do pedido: se a sessão acabar no meio, o arquivo não é aberto (ADR-025).
+      const vez = vezDosAnexos()
       const { bytes, tipo } = await baixarCotacao(api, id)
-      await abrirAnexo(bytes, tipo)
+      await abrirAnexo(bytes, tipo, vez)
     },
     onError: (erro) => aoRecusarAcesso(cliente, erro),
   })

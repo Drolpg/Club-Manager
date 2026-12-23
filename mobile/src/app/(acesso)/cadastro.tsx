@@ -10,6 +10,7 @@ import { TelaDoFluxo } from '@/acesso/TelaDoFluxo'
 import { ErroDaApi } from '@/api/erros'
 import { useApi } from '@/api/ProvedorDaApi'
 import { useConectado } from '@/rede/conexao'
+import { useBloqueioDeCaptura } from '@/seguranca/captura'
 import * as google from '@/sessao/google'
 import { useSessao } from '@/sessao/ProvedorDeSessao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
@@ -37,6 +38,7 @@ export default function Cadastro() {
 }
 
 function CadastroPorConvite() {
+  useBloqueioDeCaptura('cadastro')
   const api = useApi()
   const { descartar } = useFluxo()
   const token = useTokenDo('convite')

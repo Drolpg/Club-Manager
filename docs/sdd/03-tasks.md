@@ -357,7 +357,8 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [ ] Ponta a ponta dos fluxos críticos com Maestro no emulador, no CI (só em `push` na `dev` e por disparo manual, não nos pull requests: o build nativo do app passou de 15
   minutos com cache quente, gatilho da ADR-028)
 - [ ] Revisão de segurança e LGPD da fase (token, push, anexos, perda do aparelho) e auditoria de coerência
-- [ ] Bloquear a captura de tela onde há link, token ou senha visível (miniatura de apps recentes do Android)
+- [x] Bloquear a captura de tela onde há link, token ou senha visível (miniatura de apps recentes do Android):
+  conferido no emulador; a miniatura fica para o aparelho físico
 - [ ] Conferir no aparelho o que o acesso pelo app não conferiu no emulador (débito D-34)
 - [ ] Conferir no emulador ou no aparelho o que o aplicativo ainda não conferiu das aprovações, das cobranças,
   das entradas, das recorrências e das suspensões (débito D-38)
@@ -370,8 +371,10 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [ ] Conferir no emulador ou no aparelho o que o aplicativo ainda não conferiu do painel do admin e da
   marca, incluídos o aparelho físico, a folha de compartilhamento do convite e "Revogar acesso total" sem
   rede (débito D-65)
-- [ ] Rever o risco aceito pelo dono em 2026-12-19 para as ações do admin e a gestão da marca pelo celular
-  (biometria ou reautenticação)
+- [x] Rever o risco aceito pelo dono em 2026-12-19 para as ações do admin e a gestão da marca pelo celular
+  (biometria ou reautenticação): confirmação forte implementada (ADR-027) e conferida no emulador (recusa
+  sem bloqueio de tela, cancelamento, biometria simulada, PIN e janela); a biometria real fica para o
+  aparelho físico
 - [x] Atualizar os seis pacotes do SDK 58 com correção pendente, com build nativo e nova prova no emulador
   (débito D-58, proposto como resolvido)
 - [x] Ligar as rotas tipadas do Expo Router, conferidas no `verify` (débito D-31, proposto como resolvido)

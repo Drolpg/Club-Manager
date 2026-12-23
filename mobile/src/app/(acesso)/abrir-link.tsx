@@ -5,12 +5,14 @@ import { useFluxo } from '@/acesso/fluxo'
 import { reconhecerLink, ROTA_DO_LINK } from '@/acesso/link'
 import { voltar } from '@/acesso/navegacao'
 import { TelaDoFluxo } from '@/acesso/TelaDoFluxo'
+import { useBloqueioDeCaptura } from '@/seguranca/captura'
 import { TEXTOS } from '@/textos'
 import { Botao, Campo, Texto } from '@/ui'
 
 // O usuário cola o link do convite ou do e-mail; o app só extrai o token, sem abrir o endereço colado.
 // Não fala com a API: funciona sem rede (RF-171).
 export default function AbrirLink() {
+  useBloqueioDeCaptura('abrir-link')
   const { abrir, descartar } = useFluxo()
   const [texto, definirTexto] = useState('')
   const [naoReconhecido, definirNaoReconhecido] = useState(false)

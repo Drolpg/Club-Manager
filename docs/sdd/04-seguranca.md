@@ -90,13 +90,13 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Esquema `clubmanager://` como entrada de token | Nenhuma tela lê parâmetro de rota; tela de token sem o link colado volta a "Abrir um link"; rota inexistente só redireciona, sem mostrar o endereço | Implementada (A4) | `src/telas/esquema.test.tsx` |
 | Token do link, senha ou credencial do Google no aparelho | Só em memória, fora de rota, cache, armazenamento, log e URL; descartados no fim do fluxo | Implementada (A4) | `src/telas/segurancaDoAcesso.test.tsx`, `src/telas/abrirLink.test.tsx` |
 | Token do link no histórico da área de transferência do teclado | O app não lê a área de transferência sozinho nem a limpa (é do usuário e do sistema); o link vale uma vez e por pouco tempo (convite e verificação 24 horas, redefinição 1 hora); o campo do link não tem sugestão nem aprendizado do teclado | Risco aceito pelo dono em 2026-12-08 | Rever se surgir um uso real de leitura automática do link (A11) |
-| Link visível na miniatura de apps recentes do Android | O campo do link é limpo ao perder o foco; o bloqueio de captura de tela é do A10 | Risco aceito pelo dono em 2026-12-08 | Rever no A10 |
+| Link visível na miniatura de apps recentes do Android | O campo do link é limpo ao perder o foco, e a captura de tela é bloqueada em "Entrar", "Abrir um link", "Cadastro", "Verificação", "Nova senha" e no link de convite gerado (ADR-027) | Implementada (A10); bloqueio de captura conferido no emulador; a miniatura não foi conferida (aparelho físico) | `mobile/src/telas/bloqueioDeCaptura.test.tsx`, `mobile/src/seguranca/captura.test.tsx` |
 | Respostas da API no cache HTTP em disco do Android | Achado na revisão do A5: o cliente HTTP do sistema gravava as respostas JSON da API (detalhes, caixa, filas, notificações, perfil) num cache em disco que continuava depois de sair. Todo pedido do app passa a levar `Cache-Control: no-store`, e o sistema não grava nem usa a resposta guardada; no A10, a API passou a enviar `Cache-Control: no-store` por padrão em toda resposta sob `/api/` sem diretiva própria (`kernel.cache.SemCacheNaApi`) | Implementada (A5 no app; A10 na API) | `mobile/src/api/semCacheEmDisco.test.ts`; `backend/kernel/tests/test_sem_cache.py` |
 | Cópia heurística de resposta com dado financeiro ou pessoal em cache do navegador ou de intermediário | `Cache-Control: no-store` em toda resposta de `/api/` sem diretiva própria; respostas com diretiva própria mantêm o valor (`private, no-store` em anexos e relatórios; `public, max-age=300` nos ativos públicos da marca, ADR-021) | Implementada (A10) | `backend/kernel/tests/test_sem_cache.py` |
 | Rota nova da API sem diretiva de cache | O middleware `kernel.cache.SemCacheNaApi` cobre toda resposta sob `/api/` por prefixo, sem lista de rotas nem acoplamento a módulos (ADR-001) | Implementada (A10) | `backend/kernel/tests/test_sem_cache.py`, `backend/tests/test_architecture.py` |
 | Anexo copiado pelo visualizador do sistema | O app entrega o arquivo ao visualizador por `content://`, com leitura concedida, a partir do cache privado; o visualizador pode oferecer guardar uma cópia (o do Drive oferece "Add to Drive"), e essa cópia foge do controle do app | Risco aceito pelo dono em 2026-12-09 | Rever no A10 (revisão de segurança e LGPD da fase) |
 | Relatório copiado pelo visualizador do sistema | O visualizador dá leitura a todos os aplicativos capazes de abrir o tipo, também CSV e ZIP, com dados financeiros e pessoais de várias pessoas; a cópia guardada foge do app e da expiração de 7 dias | Risco aceito pelo dono em 2026-12-19 | Rever no A10 |
-| Celular desbloqueado do admin ou de quem gerencia a marca | Ações administrativas (desativar, dar o papel de admin, classificar, conceder acesso total, desativar catálogos, trocar a chave Pix padrão e restaurar a marca) pedem confirmação em diálogo, com sessões revogáveis à distância e auditoria na transação | Risco aceito pelo dono em 2026-12-19 | Rever no A10 (biometria ou reautenticação) |
+| Celular desbloqueado do admin ou de quem gerencia a marca | Ações administrativas (desativar, dar o papel de admin, classificar, conceder acesso total, desativar catálogos, trocar a chave Pix padrão e restaurar a marca) pedem confirmação em diálogo e, em seguida, a biometria ou a credencial de tela do aparelho (ADR-027); sem bloqueio de tela, são recusadas. Sessões revogáveis à distância e auditoria na transação | Implementada (A10); conferida no emulador com biometria simulada e PIN; a biometria real não foi conferida. Controle local: não é prova para o servidor | `mobile/src/telas/confirmacaoForteNasAcoes.test.tsx`, `mobile/src/telas/confirmacaoForteSessao.test.tsx` |
 | 16 avisos altos do `npm audit` do app (`plist` abaixo de 5.0.1 e `parse5` 7.x) | `plist`, via `simple-plist`, `xcode` e `@expo/config-plugins`: só a geração do projeto nativo do iOS, que o app Android não usa; `parse5`, via `jsdom` e `jest-environment-jsdom`: só o ambiente de teste. Nenhum entra no APK, e as entradas são arquivos do próprio projeto. O passo do CI barra só falhas críticas (`--audit-level=critical`) | Risco aceito pelo dono em 2026-12-22 | Rever na próxima troca de SDK, se um dos dois passar a ir no app, ou se surgir versão corrigida na mesma versão maior; as altas são revistas no início de cada marco (D-67) |
 
 ### M3: permissões e auditoria
@@ -468,7 +468,7 @@ STRIDE da seção 1 cobre as ameaças; abaixo, o que a implementação conferiu.
 | Token, senha ou credencial em log ou URL | `no-console` como erro no lint; nenhum `console` no código do app; token só no cabeçalho | Implementada (A2) | `src/telas/seguranca.test.tsx`, `src/api/cliente.test.ts` |
 | Token mandado a uma rota aberta | Cliente das rotas abertas nunca manda o cabeçalho de autorização | Implementada (A2) | `src/api/cliente.test.ts`, `src/marca/marca.test.tsx` |
 | Tráfego sem TLS | Só o manifesto de debug libera HTTP; o manifesto mesclado da release não tem `usesCleartextTraffic` nem `networkSecurityConfig`; fora do pacote de desenvolvimento, `http://` leva a "Configuração inválida" sem nenhuma requisição | Implementada (A2) / release real no A11 | `src/config/configuracao.test.ts`, `src/telas/raiz.test.tsx` |
-| Permissões além do necessário | A release pede só `INTERNET`, `ACCESS_NETWORK_STATE` e `ACCESS_WIFI_STATE` (detecção de rede); armazenamento externo, sobreposição de tela, vibração e biometria bloqueados no `app.config.ts`; nenhuma de localização ou contas | Implementada (A2) | `app.config.test.ts`, manifesto mesclado da release |
+| Permissões além do necessário | A release pede só `INTERNET`, `ACCESS_NETWORK_STATE` e `ACCESS_WIFI_STATE` (detecção de rede); armazenamento externo, sobreposição de tela, vibração e biometria bloqueados no `app.config.ts`; nenhuma de localização ou contas. Desde a proteção do aparelho (A10), entram só `USE_BIOMETRIC` e `DETECT_SCREEN_CAPTURE`, permissões normais, sem pedido à pessoa; `USE_FINGERPRINT` e `READ_MEDIA_IMAGES` ficam bloqueadas | Implementada (A2; revista no A10) | `app.config.test.ts`, manifesto mesclado da release |
 | Imagem carregada de outro servidor | Escudo só por URL relativa à API; absoluta ou de outro esquema vale o escudo padrão | Implementada (A2) | `src/marca/marca.test.tsx` |
 | Chave de debug pública e o login do Google | Cliente OAuth Android da chave de debug só no projeto Google de desenvolvimento; produção com outro client id web e a chave de release | Aceita por decisão do dono: cliente da chave de debug só no projeto de desenvolvimento / produção no A11 | README, "O aplicativo (Android)"; tarefa do A11 no `03-tasks.md` |
 | Biblioteca do Google sobre o SDK legado do Google | Gatilho de troca na ADR-022; alternativa: módulo próprio sobre o Credential Manager | Aceita: biblioteca gratuita, com o gatilho de troca da ADR-022 | ADR-022, adendo 1 |
@@ -738,7 +738,7 @@ aparelho.
 | Ameaça | Mitigação | Status | Registro |
 | --- | --- | --- | --- |
 | Elevação de privilégio por um botão que o app não deveria mostrar | A API confere na rota e no serviço; o app desenha só o `acoes` de cada item (ADR-026) | Implementada (A9) | `acesso/tests/test_acoes_dos_itens.py`, `acesso/tests/test_acoes_gerais.py` |
-| **Celular do admin desbloqueado vira painel de controle** (desativar usuário, dar o papel de admin, conceder permissão) | Confirmação em diálogo, sessões revogáveis e auditoria de cada ação | **Risco aceito pelo dono** em 2026-12-19: só a confirmação em diálogo; revisão no A10 (biometria ou reautenticação) | `src/telas/acoesDoUsuario.test.tsx` |
+| **Celular do admin desbloqueado vira painel de controle** (desativar usuário, dar o papel de admin, conceder permissão) | Confirmação em diálogo e do aparelho (ADR-027), sessões revogáveis e auditoria de cada ação | Implementada (A10); conferida no emulador ao dar e tirar o papel de admin e ao conceder permissão | `src/telas/acoesDoUsuario.test.tsx`, `src/telas/confirmacaoForteNasAcoes.test.tsx` |
 | Link de convite vaza pela área de transferência ou pelo compartilhamento | Uso único, 24 h, revogável, cadastro sem cargo; cópia marcada como sensível; fora de cache, log, rota e armazenamento | Implementada (A9) | `src/telas/linkDoConvite.test.tsx` |
 | Dado de outra pessoa no aparelho | Só em memória; apagado ao sair e em `401`; `no-store` | Implementada (A9) | `src/telas/segurancaDeUsuariosEConvites.test.tsx`; `adb run-as` |
 | Consulta de perfil sem intenção infla ou falseia a auditoria | Aviso antes do pedido; sem releitura automática | Implementada (A9) | `src/telas/perfilDeOutroUsuario.test.tsx` |
@@ -755,7 +755,7 @@ manifesto e sem arquivo no aparelho.
 | Ameaça | Mitigação | Status | Registro |
 | --- | --- | --- | --- |
 | Elevação de acesso por quem tem acesso total | Só o admin nas rotas de escrita, nas referências e no acesso total, na rota e no serviço; `acoes` vazia para os demais | Implementada (A9) | `permissoes/tests/test_acoes_e_acesso_total.py`, `permissoes/tests/test_referencias.py` |
-| **Celular do admin desbloqueado concede acesso total ou classifica contas** | Confirmação em diálogo, sessões revogáveis e auditoria na mesma transação | **Risco aceito pelo dono** em 2026-12-19; revisão no A10 (biometria ou reautenticação) | `src/telas/permissoesNoUsuario.test.tsx` |
+| **Celular do admin desbloqueado concede acesso total ou classifica contas** | Confirmação em diálogo e do aparelho (ADR-027), sessões revogáveis e auditoria na mesma transação | Implementada (A10); conferida no emulador ao conceder e revogar permissão; o resto, só por teste | `src/telas/permissoesNoUsuario.test.tsx`, `src/telas/confirmacaoForteNasAcoes.test.tsx` |
 | Dados de outros usuários na rota de referências | Só admin ativo; só `id` e `nome` | Implementada (A9) | `permissoes/tests/test_referencias.py` |
 | Concessão duplicada ou corrida no acesso total | Unicidade no banco, concessão idempotente e um pedido por vez no app | Implementada (A9) | `permissoes/tests/test_acoes_e_acesso_total.py`, `src/telas/permissoesDoAdmin.test.tsx` |
 | Classificação e permissões guardadas no aparelho | Só em memória, `no-store`, apagado ao sair e em `401` | Implementada (A9) | `src/telas/segurancaDePermissoes.test.tsx` |
@@ -771,7 +771,7 @@ manifesto e sem arquivo no aparelho.
 | Ameaça | Mitigação | Status | Registro |
 | --- | --- | --- | --- |
 | Quem tem cargo ou acesso total tentando manter motivos, categorias ou chaves Pix | Só o admin nas rotas de escrita, na rota e no serviço; `acoes` vazia para os demais | Implementada (A9) | `aprovacoes/tests/test_acoes_motivos.py`, `financeiro/tests/test_acoes_catalogos.py`, `eventos/tests/test_acoes_categorias.py`, `comunicacao/tests/test_acoes_categorias.py` |
-| **Celular do admin desbloqueado desativa catálogos ou troca a chave Pix padrão do clube** | Confirmação em diálogo antes de desativar e de trocar a padrão, sessões revogáveis e auditoria na mesma transação | **Risco aceito pelo dono** em 2026-12-19; revisão no A10 (biometria ou reautenticação) | `src/telas/chavesPix.test.tsx` |
+| **Celular do admin desbloqueado desativa catálogos ou troca a chave Pix padrão do clube** | Confirmação em diálogo e do aparelho (ADR-027) antes de desativar e de trocar a padrão, sessões revogáveis e auditoria na mesma transação | Implementada (A10); estas ações, só por teste (o mecanismo foi conferido no emulador em outras) | `src/telas/chavesPix.test.tsx`, `src/telas/confirmacaoForteNasAcoes.test.tsx` |
 | CPF pessoal exposto como chave Pix | O aviso de LGPD do site aparece ao escolher CPF, no cadastro e na edição; testes e prova só com chaves inventadas (RN-003) | Implementada (A9) | `src/telas/chavesPix.test.tsx`; no emulador |
 | Dados dos catálogos e chaves Pix no aparelho | Só em memória, `no-store`, apagados ao sair e em `401`, sem log | Implementada (A9) | `src/telas/segurancaDeCatalogos.test.tsx`; `adb run-as` |
 | Botão diferente da regra do servidor | Funções puras de autorização e testes de paridade; o app não lê papel nem código de permissão | Implementada (A9) | Testes de paridade dos quatro módulos, `src/telas/codigo.test.js` |
@@ -792,8 +792,22 @@ permissão nova no manifesto.
 | Arquivo selecionado no aparelho permanecer em cache ou expor caminho/nome em log | Cópia temporária com nome UUID opaco só em `Paths.cache/envios/`, apagada imediatamente no `finally` do envio (sucesso ou falha), além de `apagarEnvios()` na abertura, ao sair e em `401`; sem log de conteúdo ou caminho | Implementada (A9) | `src/arquivos/ativosDaMarca.test.ts`, `src/telas/segurancaDaMarca.test.tsx`; `adb run-as` |
 | URL de ativo manipulada apontando para servidor externo | `escudoNaApi` aceita só caminhos relativos iniciados por `/` (sem `//`), bloqueando URLs externas nas miniaturas e no escudo | Implementada (A9) | `src/telas/segurancaDaMarca.test.tsx`, `src/marca/marca.test.tsx` |
 | Consultas autenticadas de marca (`acoes/`, `historico/`) sobreviverem ao logout ou `401` por dividirem prefixo com a marca pública | Chave de cache autenticada sob prefixo `'marca-admin'`, fora de `CONSULTAS_PUBLICAS`, garantindo remoção automática ao sair e em `401` sem quebrar a marca pública | Implementada (A9) | `src/telas/segurancaDaMarca.test.tsx`; no emulador |
-| **Celular desbloqueado de quem gerencia marca desfigura a identidade do clube** | Confirmação em diálogo antes de restaurar o padrão neutro, histórico e ativos imutáveis na auditoria (RN-014) e sessões revogáveis à distância | **Risco aceito pelo dono** em 2026-12-19; revisão no A10 (biometria ou reautenticação) | `src/telas/marcaRestaurarEHistorico.test.tsx` |
+| **Celular desbloqueado de quem gerencia marca desfigura a identidade do clube** | Confirmação em diálogo e do aparelho (ADR-027) antes de restaurar o padrão neutro, histórico e ativos imutáveis na auditoria (RN-014) e sessões revogáveis à distância | Implementada (A10); esta ação, só por teste (o mecanismo foi conferido no emulador em outras) | `src/telas/marcaRestaurarEHistorico.test.tsx`, `src/telas/confirmacaoForteNasAcoes.test.tsx` |
 | Botão diferente da regra do servidor | Função pura `acoes_gerais` e teste de paridade; o app não lê papel, cargo nem código de permissão | Implementada (A9) | `marca/tests/test_acoes_gerais.py`, `src/telas/codigo.test.js` |
+
+### A10: proteção do aparelho no app
+
+Elementos novos no app: a confirmação forte antes das ações sensíveis do admin e da marca, o bloqueio de captura
+de tela e a limpeza do que é baixado, fotografado ou escolhido. Duas dependências nativas
+(`expo-local-authentication` e `expo-screen-capture`), sem backend, site ou contrato.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Confirmação antiga valendo depois de sair ou de o aparelho ficar guardado | Janela curta só em memória, descartada ao sair, em `401`, depois de 30 s em segundo plano e quando o bloqueio do aparelho muda | Implementada (A10); conferidos no emulador a saída, o segundo plano e o fim da janela; o `401` e a mudança do bloqueio, só por teste | `src/seguranca/confirmacaoForte.test.ts`, `src/telas/confirmacaoForteSessao.test.tsx` |
+| Arquivo baixado gravado ou aberto depois do fim da sessão | O download confere se a sessão é a mesma antes de gravar e de abrir | Implementada (A10) | `src/telas/anexoEmVooNoFimDaSessao.test.tsx` |
+| Foto ou arquivo escolhido sobrando depois de sair da tela ou da conta | O que fica pronto depois é apagado e não é aplicado nem enviado | Implementada (A10) | `src/arquivos/selecaoNoFimDaSessao.test.ts`, `src/telas/envioEmPreparoNoFimDaSessao.test.tsx` |
+| Temporários da câmera, do seletor e da redução, e a foto ainda não entregue, alcançarem a conta seguinte | Saída e `401` apagam as três pastas das bibliotecas no cache e consomem a foto pendente quando o módulo nativo a entrega (quando ela fica presa na biblioteca, o arquivo é apagado com as pastas); a abertura do app não toca nisso, para a foto ser recuperada por quem segue com a sessão | Implementada (A10); limpeza das pastas e troca de conta conferidas no emulador; o consumo da pendente, só por teste | `src/telas/limpezaDasFotosNoFimDaSessao.test.tsx` |
+| Temporário da câmera sobrar quando o sistema encerra o app com a câmera aberta | O arquivo fica no cache privado do app até a próxima saída ou `401` | Risco aceito pelo dono em 2026-12-22 | — |
 
 ## 2. Avaliação de LGPD
 
@@ -3543,7 +3557,7 @@ adb shell run-as app.clubmanager ls -laR cache
 | Sem backend, site, contrato ou dependência | Conferido | `git diff` só com `mobile/src/`; `contrato-check` |
 | Nome legível nos anexos | Conferido no emulador em entrada, saída e documento | Roteiro da feature |
 | Fonte do sistema mudada com o app aberto recria a tela | Lacuna de uso: o formulário se perde e o fim do cadastro fica cortado até reabrir | Débito D-35 (gatilho A11) |
-| Anúncio da recusa em "Permissões" (papel de alerta) | Fica com a feature de proteção do aparelho (quem integrar por último) | Pull request da feature |
+| Anúncio da recusa em "Permissões" (papel de alerta) | Resolvido na proteção do aparelho (seção 37) | `src/telas/confirmacaoForteEmPermissoes.test.tsx` |
 | Aparelho físico | Não conferido | Fase seguinte do A10 |
 
 ### 6. Evidências
@@ -3552,3 +3566,77 @@ adb shell run-as app.clubmanager ls -laR cache
 | --- | --- |
 | Verificação do aplicativo | `npm run verify` em `mobile/` (2110 testes em 263 suítes, `EXIT=0`) |
 | Roteiro no emulador e listagens do cache | Capturas e registros guardados fora do git |
+
+## 37. Relatório de vulnerabilidades — A10 (proteção do aparelho no app)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | `mobile/`: confirmação forte nas ações sensíveis, bloqueio de captura de tela, limpeza de arquivos e fotos, duas dependências nativas |
+| Data da execução | 2026-12-22 |
+| Responsável | o dono do projeto |
+| Ferramentas | `oxlint`, `tsc --noEmit`, `contrato-check` e testes com cobertura (`npm run verify` em `mobile/`); `npm audit`; `npx expo install --check`; manifesto mesclado antes e depois; prova no emulador |
+| Especificação | `mobile/protecao-do-aparelho`; RNF-17, ADR-023, ADR-025, ADR-027; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | Temporário da câmera quando o sistema encerra o app com ela aberta (risco aceito pelo dono em 2026-12-22) |
+
+### 1. Contexto e escopo
+
+A confirmação forte e o bloqueio de captura fecham dois riscos aceitos antes (celular desbloqueado e link na
+miniatura dos apps recentes). A confirmação é um controle local: a API continua conferindo a permissão em cada
+rota e serviço. Sem backend, site ou contrato.
+
+### 2. Ameaças tratadas e LGPD
+
+As ameaças estão na seção 1, em "A10: proteção do aparelho no app". LGPD: nenhuma coleta, finalidade ou
+exposição nova. Nenhuma digital, rosto ou credencial passa pelo app: só o resultado da confirmação do sistema.
+Os arquivos com dado pessoal ficam menos tempo no aparelho (RNF-17).
+
+### 3. Como reproduzir
+
+```text
+# em mobile/
+npm run verify
+npm run contrato-check
+npm audit
+npx expo install --check
+
+# no emulador
+adb shell dumpsys window windows            (procurar SECURE na janela do app)
+adb shell run-as app.clubmanager ls -laR cache
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Correções | Final |
+| --- | --- | --- | --- | --- |
+| Arquivo gravado depois do fim da sessão | Média | Nos seis pontos de download | O download confere a sessão | Testes verdes |
+| Foto ou arquivo sobrando depois da tela ou da conta | Média | Cópias, temporários e foto pendente ficavam | Descarte e limpeza na saída e no `401` | Testes verdes; limpeza conferida no emulador |
+| Recusa em "Permissões" sem anúncio | Baixa | Sem papel de alerta | Papel de alerta | Testes verdes |
+| Análise estática e testes do app | Funcional | — | — | 2256 testes em 273 suítes, linhas 97,71%, ramos 91,71%, `EXIT=0` |
+| Dependências (SCA) | — | 22 moderadas e 16 altas | Duas dependências novas | 21 moderadas e 19 altas em 2026-12-22, nenhuma crítica; `domutils` e `css-select`, com avisos publicados depois da base nativa, vêm de `react-native-svg`, que a feature não mudou, e aguardam o dono |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Manifesto | Entram só `USE_BIOMETRIC` e `DETECT_SCREEN_CAPTURE`; `READ_MEDIA_IMAGES` bloqueada | `app.config.test.ts`, manifesto mesclado |
+| Nenhuma ação sensível sai sem a confirmação | Conferido por teste, ação a ação | `src/telas/confirmacaoForteNasAcoes.test.tsx` |
+| Recusa sem bloqueio de tela; sessões próprias só com o diálogo | Conferido no emulador | Capturas guardadas fora do git |
+| Cancelamento, biometria simulada, PIN e janela | Conferidos no emulador: cancelar não executa; digital e PIN executam; a janela vale, e sair, 35 s em segundo plano ou mais de 2 min pedem de novo | Capturas guardadas fora do git |
+| Captura bloqueada nas telas protegidas e liberada nas demais | Conferido no emulador | `src/telas/bloqueioDeCaptura.test.tsx` e capturas guardadas fora do git |
+| Limpeza das pastas | Conferida no emulador, na saída e no `401`; câmera, galeria e arquivo seguem funcionando depois | `src/telas/limpezaDasFotosNoFimDaSessao.test.tsx` |
+| Foto presa na biblioteca e troca de conta | Conferido no emulador: a conta seguinte recebe só a foto que ela tirou | Capturas guardadas fora do git |
+| Foto tirada depois de o Android encerrar o app com a câmera aberta | Não volta ao formulário | Débito D-68 |
+| Fim da sessão durante o download ou o preparo do arquivo | Não conferido no emulador: o download terminou antes da saída | `src/telas/anexoEmVooNoFimDaSessao.test.tsx`, `src/telas/envioEmPreparoNoFimDaSessao.test.tsx` |
+| Alerta anunciado também fora das telas previstas | As áreas de erro do usuário, dos convites, dos aparelhos, dos itens, da classificação, das permissões e dos catálogos passam a ter papel de alerta | Testes da feature |
+| Avisos altos novos em `domutils` e `css-select`, dependências do `react-native-svg` (consumo de CPU e estouro de pilha com documento muito aninhado) | O trecho vulnerável só é usado por `react-native-svg/css`, que o app não importa; o app só desenha formas próprias e não lê SVG de fora. Já presentes antes desta mudança; o CI barra só falhas críticas | Aguarda o dono |
+| Android 7 e 8 sem `USE_FINGERPRINT` | Não conferido: a confirmação pode falhar em vez de cair para o PIN | Lacuna registrada |
+| Temporário da câmera com o app encerrado pelo sistema | Fica no cache privado até a próxima saída ou `401` | Risco aceito pelo dono em 2026-12-22 |
+| Biometria real, miniatura dos apps recentes e anúncio pelo TalkBack | Não conferidos | Prova em aparelho físico |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Verificação do aplicativo | `npm run verify` em `mobile/` (2256 testes em 273 suítes, `EXIT=0`) |
+| Manifesto, instalação e capturas | Registros guardados fora do git |

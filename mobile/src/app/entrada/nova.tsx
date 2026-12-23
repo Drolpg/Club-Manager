@@ -13,6 +13,7 @@ import {
   type ComprovanteEscolhido,
   type ResultadoDaEscolha,
 } from '@/arquivos/comprovantes'
+import { useMontado } from '@/arquivos/montado'
 import { useRegistrarEntrada } from '@/financeiro/comandos'
 import { useCategoriasEntrada } from '@/financeiro/consultas'
 import { dataDeHoje, dataParaApi } from '@/formatos/data'
@@ -62,6 +63,7 @@ export default function NovaEntradaTela() {
 
   const comprovanteRef = useRef<ComprovanteEscolhido | null>(null)
   comprovanteRef.current = comprovante
+  const montado = useMontado()
 
   // Ao sair da tela, o arquivo escolhido e não enviado é apagado.
   useEffect(() => () => apagarArquivo(comprovanteRef.current?.uri), [])
@@ -84,6 +86,10 @@ export default function NovaEntradaTela() {
   }, [])
 
   function aplicarEscolha(resultado: ResultadoDaEscolha) {
+    if (!montado.current) {
+      if (resultado.tipo === 'ok') apagarArquivo(resultado.comprovante.uri)
+      return
+    }
     definirSemPermissaoCamera(false)
     definirErroMidia(null)
     if (resultado.tipo === 'sem_permissao') {

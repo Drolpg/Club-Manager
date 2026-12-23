@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { useApi } from '@/api/ProvedorDaApi'
-import { abrirAnexo, AnexoNaoAbriu, SemVisualizador } from '@/arquivos/anexos'
+import { abrirAnexo, AnexoNaoAbriu, SemVisualizador, vezDosAnexos } from '@/arquivos/anexos'
 import { dataDaApi } from '@/formatos/data'
 import { reais } from '@/formatos/dinheiro'
 import { dataCurta } from '@/notificacoes/caixa'
@@ -48,8 +48,10 @@ function ItemPagamento({ cobrancaId, pagamento }: { cobrancaId: string; pagament
     definirErro(null)
     definirAbrindo(true)
     try {
+      // Guardada antes do pedido: se a sessão acabar no meio, o arquivo não é aberto (ADR-025).
+      const vez = vezDosAnexos()
       const { bytes, tipo } = await baixarComprovante(api, cobrancaId, pagamento.id)
-      await abrirAnexo(bytes, tipo)
+      await abrirAnexo(bytes, tipo, vez)
     } catch (falha) {
       definirErro(erroDoArquivo(falha))
     } finally {

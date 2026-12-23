@@ -1,5 +1,7 @@
 // Catálogo fechado dos textos do app. Texto novo de tela entra aqui, nunca escrito direto na tela.
 import { ErroDaApi } from '@/api/erros'
+import { ErroDeConfirmacaoForte } from '@/seguranca/confirmacaoForte'
+import { TEXTOS_DA_PROTECAO } from '@/seguranca/textos'
 
 const ALGO_DEU_ERRADO = 'Algo deu errado. Tente de novo.'
 const SEM_SERVIDOR = 'Não foi possível falar com o servidor. Confira a sua conexão.'
@@ -108,6 +110,7 @@ function mensagemDeItemEmUso(erro: ErroDaApi): string | null {
 }
 
 export const TEXTOS = {
+  protecao: TEXTOS_DA_PROTECAO,
   algoDeuErrado: ALGO_DEU_ERRADO,
   sessaoTerminou: MENSAGENS_POR_CODIGO.NOT_AUTHENTICATED as string,
   googleIndisponivel: MENSAGENS_POR_CODIGO.GOOGLE_INDISPONIVEL_NO_APARELHO as string,
@@ -1405,6 +1408,7 @@ function soNoAparelho(erro: ErroDaApi): boolean {
 }
 
 export function mensagemDoErro(erro: unknown, sobrepor?: Record<string, string>): string {
+  if (erro instanceof ErroDeConfirmacaoForte) return erro.message
   if (!(erro instanceof ErroDaApi)) return ALGO_DEU_ERRADO
   if (erro.codigo === 'VALIDATION_ERROR' && soNoAparelho(erro)) return ALGO_DEU_ERRADO
   return (

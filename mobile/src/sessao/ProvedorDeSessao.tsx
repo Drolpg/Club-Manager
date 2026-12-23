@@ -19,6 +19,8 @@ import { ErroDaApi } from '@/api/erros'
 import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
 import { apagarAnexos, apagarEnvios } from '@/arquivos/anexos'
+import { apagarFotosDosSeletores } from '@/arquivos/fotosDosSeletores'
+import { limparConfirmacaoForte } from '@/seguranca/confirmacaoForte'
 import { TEXTOS } from '@/textos'
 
 import { dadosDoAparelho, garantirInstalacao } from './aparelho'
@@ -72,6 +74,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const limparDadosDoUsuario = useCallback(async () => {
     // O token sai da memória antes de tudo: resposta de pedido feito com ele é descartada pelo cliente.
     api.definirToken(null)
+    limparConfirmacaoForte()
     await armazenamento.apagarToken()
     await cliente.cancelQueries()
     cliente.removeQueries({ predicate: (consulta) => !CONSULTAS_PUBLICAS.has(String(consulta.queryKey[0])) })
@@ -79,6 +82,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     // Os anexos baixados e comprovantes de envio saem junto com os dados do usuário (ADR-025).
     apagarAnexos()
     apagarEnvios()
+    apagarFotosDosSeletores()
     definirUsuario(null)
   }, [api, cliente])
 
