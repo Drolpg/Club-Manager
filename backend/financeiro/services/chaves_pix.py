@@ -1,4 +1,4 @@
-"""Cadastro de chaves Pix do clube (admin mantém; apenas uma ativa pode ser padrão)."""
+"""Cadastro de chaves Pix do clube: o admin mantém, só uma é a padrão e nenhuma se repete (RN-031)."""
 
 import uuid
 
@@ -6,10 +6,13 @@ from django.db import IntegrityError, transaction
 
 from auditoria import public as auditoria
 from financeiro.erros import erro
-from financeiro.models import ChavePix
+from financeiro.models import RESTRICAO_CHAVE_PIX_ATIVA, RESTRICAO_CHAVE_PIX_PADRAO, ChavePix
 from financeiro.services.autorizacao import exigir_admin, exigir_leitura_gestao
 
 ITEM_AUDITORIA = "chave_pix"
+_REPETIDA_DESATIVADA = (
+    "Esta chave Pix já está cadastrada, mas desativada. Reative-a na lista em vez de cadastrar outra."
+)
 
 
 def _auditar(
@@ -35,13 +38,33 @@ def _buscar_bloqueada(chave_id: uuid.UUID) -> ChavePix:
     return chave
 
 
-def _salvar_com_padrao_unica(chave: ChavePix) -> None:
-    """Salva a chave; se outra virou a padrão ao mesmo tempo, o índice único barra e o cliente recebe 409."""
+def _recusar_repetida(chave: ChavePix, *, so_ativas: bool = False) -> None:
+    """Compara o valor já normalizado, sem olhar o tipo. A mensagem não repete a chave (RNF-13)."""
+    iguais = ChavePix.objects.filter(chave=chave.chave).exclude(pk=chave.pk)
+    if iguais.filter(ativa=True).exists():
+        raise erro("CHAVE_PIX_JA_CADASTRADA")
+    if not so_ativas and iguais.exists():
+        raise erro("CHAVE_PIX_JA_CADASTRADA", mensagem=_REPETIDA_DESATIVADA)
+
+
+def _restricao_violada(exc: IntegrityError) -> str | None:
+    return getattr(getattr(exc.__cause__, "diag", None), "constraint_name", None)
+
+
+def _salvar(chave: ChavePix) -> None:
+    """Salva a chave; o que mudou ao mesmo tempo é barrado pelos índices únicos, e o cliente recebe 409."""
     try:
         with transaction.atomic():
             chave.save()
     except IntegrityError as exc:
-        raise erro("CHAVE_PIX_PADRAO_ALTERADA") from exc
+        restricao = _restricao_violada(exc)
+        if restricao == RESTRICAO_CHAVE_PIX_ATIVA:
+            raise erro("CHAVE_PIX_JA_CADASTRADA") from exc
+        if restricao == RESTRICAO_CHAVE_PIX_PADRAO:
+            # A mesma chave, cadastrada duas vezes como padrão, viola os dois índices, e o banco só diz um.
+            _recusar_repetida(chave, so_ativas=True)
+            raise erro("CHAVE_PIX_PADRAO_ALTERADA") from exc
+        raise
 
 
 def _desmarcar_padrao_atual(ator_id: uuid.UUID, *, exceto_id: uuid.UUID | None = None) -> None:
@@ -86,7 +109,9 @@ def cadastrar(
         cidade=cidade,
         padrao=padrao,
     )
-    _salvar_com_padrao_unica(registro)
+    # Depois da trava da padrão: quem esperou por ela já vê a chave que o outro confirmou.
+    _recusar_repetida(registro)
+    _salvar(registro)
     _auditar(ator_id, registro, "CHAVE_PIX_CADASTRADA")
     return registro
 
@@ -104,7 +129,9 @@ def editar(
     exigir_admin(ator_id)
     registro = _buscar_bloqueada(chave_id)
     alterados = registro.editar(tipo=tipo, chave=chave, nome_recebedor=nome_recebedor, cidade=cidade)
-    registro.save()
+    if "chave" in alterados:
+        _recusar_repetida(registro)
+    _salvar(registro)
     _auditar(ator_id, registro, "CHAVE_PIX_EDITADA", alterados)
     return registro
 
@@ -117,7 +144,7 @@ def marcar_padrao(*, ator_id: uuid.UUID, chave_id: uuid.UUID) -> ChavePix:
         raise erro("CHAVE_PIX_INATIVA")
     _desmarcar_padrao_atual(ator_id, exceto_id=registro.id)
     registro.marcar_como_padrao()
-    _salvar_com_padrao_unica(registro)
+    _salvar(registro)
     _auditar(ator_id, registro, "CHAVE_PIX_DEFINIDA_PADRAO")
     return registro
 
@@ -137,7 +164,8 @@ def reativar(*, ator_id: uuid.UUID, chave_id: uuid.UUID) -> ChavePix:
     exigir_admin(ator_id)
     registro = _buscar_bloqueada(chave_id)
     registro.reativar()
-    registro.save(update_fields=["ativa"])
+    _recusar_repetida(registro, so_ativas=True)
+    _salvar(registro)
     _auditar(ator_id, registro, "CHAVE_PIX_REATIVADA")
     return registro
 
