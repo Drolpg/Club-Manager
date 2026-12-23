@@ -17,15 +17,22 @@ export function reais(texto: string | null): string {
   return `${sinal}R$ ${agruparMilhares(inteiro ?? '0')},${centavos}`
 }
 
+// Milhar em grupos exatos de três, sem zero à frente, com ou sem a vírgula decimal: "1.500", "1.234.567,89".
+const COM_MILHAR = /^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/
+// Sem ponto e com uma vírgula só: "1500,00", "0,5".
+const SO_A_VIRGULA = /^[^.,]*,[^.,]*$/
+
 /**
- * O valor digitado com a escrita brasileira na forma da API: os pontos são separadores de milhar e saem, e a
- * vírgula decimal vira ponto. Vazio é nulo. O que não for número segue como ficou, e a API devolve o erro do
- * campo.
+ * O valor digitado com a escrita brasileira na forma da API: o ponto de milhar sai e a vírgula decimal vira
+ * ponto. O resto segue como ficou: o ponto decimal ("150.00"), que a API já entende, e o ambíguo ou
+ * malformado, que ela recusa no campo. O app não adivinha valor. Vazio é nulo.
  */
 export function valorParaApi(digitado: string): string | null {
   const limpo = digitado.replace(/\s/g, '')
   if (!limpo) return null
-  return limpo.replace(/\./g, '').replace(',', '.')
+  if (COM_MILHAR.test(limpo)) return limpo.replace(/\./g, '').replace(',', '.')
+  if (SO_A_VIRGULA.test(limpo)) return limpo.replace(',', '.')
+  return limpo
 }
 
 /**
