@@ -14,8 +14,9 @@ export interface Atalho {
   aoTocar: () => void
 }
 
-// Acima deste tamanho de fonte, os rótulos não cabem em quatro colunas: ficam duas (RNF-21).
-const FONTE_GRANDE = 1.3
+// Em 360 dp, "Documentos" não cabe em quatro colunas acima de 1,1, nem em duas acima de 1,6 (RNF-21).
+const FONTE_MEDIA = 1.1
+const FONTE_GRANDE = 1.6
 
 // Recebe a lista já decidida por quem chama: aqui não há permissão nem ordem.
 export function Atalhos({ itens }: { itens: readonly Atalho[] }) {
@@ -33,7 +34,11 @@ export function Atalhos({ itens }: { itens: readonly Atalho[] }) {
           onPress={item.aoTocar}
           style={[
             estilos.atalho,
-            fontScale > FONTE_GRANDE ? estilos.duasColunas : estilos.emLinha,
+            fontScale > FONTE_GRANDE
+              ? estilos.umaColuna
+              : fontScale > FONTE_MEDIA
+                ? estilos.duasColunas
+                : estilos.emLinha,
             { backgroundColor: tema.superficie, borderColor: tema.borda },
           ]}
         >
@@ -58,9 +63,10 @@ const estilos = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 14,
     paddingVertical: 10,
-    paddingHorizontal: 4,
+    paddingHorizontal: 2,
   },
   emLinha: { flexGrow: 1, flexBasis: 0 },
   duasColunas: { flexGrow: 1, flexBasis: '46%' },
-  rotulo: { textAlign: 'center' },
+  umaColuna: { flexGrow: 1, flexBasis: '100%' },
+  rotulo: { textAlign: 'center', fontSize: 12 },
 })

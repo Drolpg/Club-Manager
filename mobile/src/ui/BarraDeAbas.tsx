@@ -130,7 +130,7 @@ const estilos = StyleSheet.create({
   aba: {
     minHeight: ALTURA_MINIMA_ABA,
     minWidth: ALTURA_MINIMA_ABA,
-    paddingHorizontal: 12,
+    paddingHorizontal: 4,
     paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',

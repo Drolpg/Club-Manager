@@ -51,7 +51,7 @@ export function BlocoDeHoje({ hoje }: { hoje: DadosDoPainelCompleto['hoje'] }) {
           }
         />
         {aprovacao.por_tipo.map((tipo) => (
-          <Texto key={tipo.tipo}>{TEXTOS.painel.emAnaliseNoClube(tipo.nome, tipo.quantidade)}</Texto>
+          <Texto key={tipo.tipo} variante="suave">{TEXTOS.painel.emAnaliseNoClube(tipo.nome, tipo.quantidade)}</Texto>
         ))}
       </View>
       <LinhaDeItem
