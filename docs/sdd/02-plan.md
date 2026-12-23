@@ -95,14 +95,19 @@ referência entre módulos por ID, sem chave estrangeira.
   varredura agendada a cada 15 minutos retoma o que a fila perdeu. O push sai pela port `ProvedorDePush` (FCM
   HTTP v1), com a conta de serviço em `FCM_CONTA_DE_SERVICO`; sem ela, o push fica dispensado.
 - **Motor de aprovações.** O módulo dono de um tipo chama `aprovacoes.public.registrar_tipo(codigo, nome,
-  permissao_de_aprovar, tem_valor, preparar, ao_mudar, permissao_de_enviar)`. `preparar` valida e normaliza o
-  conteúdo; `ao_mudar` recebe cada mudança, na mesma transação. Só o módulo dono põe em execução e encerra.
+  permissao_de_aprovar, tem_valor, preparar, ao_mudar, permissao_de_enviar, so_pelo_modulo_dono, conferir)`.
+  `conferir`, opcional, recebe o conteúdo e o ID do pedido antes do `preparar`, para o que depende de qual
+  pedido é; `preparar` valida e normaliza o conteúdo; `ao_mudar` recebe cada mudança, na mesma transação. Com
+  `so_pelo_modulo_dono`, as rotas do motor só decidem o tipo. Só o módulo dono põe em execução e encerra.
 - **Envio repetido.** A rota `POST` que cria registro sem uma situação que barre a segunda vez recebe
   `@idempotente` (`kernel/idempotencia.py`, ADR-030). A chave é a primeira gravação da transação da criação:
   dois envios iguais ao mesmo tempo esperam um pelo outro. `tests/test_idempotencia_rotas.py` falha se uma
   rota `POST` nova não estiver classificada como protegida ou dispensada, com o motivo.
-- **Depois do commit.** E-mail e trabalho pesado usam `transaction.on_commit`; a tarefa recebe só IDs, nunca um
-  token.
+- **Depois do commit.** E-mail e trabalho pesado são agendados por `kernel/fila.py`, o único lugar que usa
+  `transaction.on_commit`; a tarefa recebe só IDs, nunca um token. Com a fila fora do ar, a operação já
+  gravada não vira erro: o agendamento tem prazo curto, a falha vai para o log só com o nome da tarefa e, na
+  mesma transação, as seguintes da mesma tarefa não são tentadas. Quem repõe é cada módulo: uma varredura, uma
+  rotina ou a própria pessoa, pedindo de novo.
 
 ## 2. Estrutura de pastas
 
@@ -243,7 +248,8 @@ no backend, no site e no aplicativo.
 
 Verificação completa, a mesma na máquina e no CI:
 
-- backend: formato, lint, tipos, fronteiras de módulo, migrações pendentes, testes com cobertura e `pip-audit`;
+- backend: formato, lint, tipos, fronteiras de módulo, migrações pendentes, contrato e testes com cobertura;
+  no CI, também `uv run poe audit`, que ignora só o aviso aceito da Pillow (D-69);
 - site: lint, tipos, testes com cobertura, build e `npm audit --audit-level=high`.
 - aplicativo: lint, tipos, conferência dos tipos do contrato e testes com cobertura; no CI, também a
   compatibilidade com o SDK do Expo, conferida contra a tabela do `expo` instalado (`EXPO_OFFLINE=1`), para o
@@ -348,6 +354,6 @@ retomar. Uma decisão em aberto que bloqueia trabalho fica na tabela da seção 
 | D-65 | O A9 não foi conferido manualmente em: aparelho físico, iOS, build de release e leitor de tela; folha de compartilhamento do convite (não capturada para não expor o link); "Revogar acesso total" sem rede no emulador; troca visual de tema claro e escuro pelo padrão do clube no emulador (que tinha escolha pessoal fixa) | Débito | Limitações do emulador e do roteiro; os comportamentos estão cobertos por testes automatizados | O A10 (ponta a ponta no emulador e conferência no aparelho) | Aberto |
 
 | D-66 | O `expo-router` 58.1.1 avisa em execução que o `redirectTo` de um `Protected` com caminho de rota (`/entrar`, em `app/_layout`) é um link, que está obsoleto e será removido: a tela protegida fica vazia até o redirecionamento | Débito | O aviso é novo da atualização de patch do A10; o comportamento atual segue correto e mexer na proteção de rotas está fora do escopo da base nativa | A feature de links do A11, que volta a mudar `app/_layout`, ou a troca do SDK. O gatilho anterior (a próxima mudança em `app/_layout`) disparou no A10 numa correção que não tocava a proteção de rotas | Aberto; mantido no A10 |
-| D-67 | O passo `npm audit --audit-level=high` de `mobile.yml` já sai com código 1 na `dev` desde antes do A10, por 12 avisos altos em ferramenta de build (cadeia `plist`); a atualização do `jest-expo` somou 4 (cadeia `parse5`). O passo, que a decisão P1 manteve bloqueante, fica vermelho em todo PR do app | Débito | Corrigir exige `overrides` ou `npm audit fix --force`, proibidos sem decisão do dono; não há correção sem quebrar o SDK 58 | Decisão do dono em 2026-12-22 (opção A): aceitar as 16 altas por escrito (`04-seguranca.md`) e passar o passo para `--audit-level=critical`. Reabrir na próxima troca de SDK, se `plist` ou `parse5` passar a ir no app, ou se surgir versão corrigida na mesma versão maior; as altas são revistas no início de cada marco | Risco aceito pelo dono em 2026-12-22 |
+| D-67 | O passo `npm audit --audit-level=high` de `mobile.yml` já sai com código 1 na `dev` desde antes do A10, por 12 avisos altos em ferramenta de build (cadeia `plist`); a atualização do `jest-expo` somou 4 (cadeia `parse5`). O passo, que a decisão P1 manteve bloqueante, fica vermelho em todo PR do app | Débito | Corrigir exige `overrides` ou `npm audit fix --force`, proibidos sem decisão do dono; não há correção sem quebrar o SDK 58 | Decisão do dono em 2026-12-22 (opção A): aceitar as 16 altas por escrito (`04-seguranca.md`) e passar o passo para `--audit-level=critical`. Reabrir na próxima troca de SDK, se `plist` ou `parse5` passar a ir no app, ou se surgir versão corrigida na mesma versão maior; as altas são revistas no início de cada marco. Em 2026-12-23 eram 17 nas duas cadeias (12 e 5), mais 2 do `react-native-svg`, aceitas à parte | Risco aceito pelo dono em 2026-12-22 |
 | D-68 | Se o Android recriar a tela ou encerrar o app com a câmera ou a galeria aberta, a foto não volta ao formulário, sem aviso, e a pessoa precisa tirá-la de novo; se só a tela foi recriada, o primeiro toque seguinte em "Tirar foto" também não faz nada, e o segundo funciona | Débito | Defeito do Expo no SDK 58 (`expo-modules-core`), presente desde a primeira versão do app e sem correção publicada até a 58.2.4; as propostas <https://github.com/expo/expo/pull/55057> e <https://github.com/expo/expo/pull/55058> estão abertas. Descartados: aplicar as propostas como remendo, porque mexem no núcleo de todos os módulos do Expo, e uma câmera própria, que pede dependência nova e não cobre a galeria. Mudar o tamanho da fonte com a câmera aberta também recria a tela (D-35) | Correção publicada na série 58, troca de SDK ou queixa de quem usa o app; conferir no início de cada marco do app | Aberto |
 | D-69 | A Pillow 13.0.0, usada na validação das imagens da marca e no escudo dos relatórios, tem um aviso de gravidade média sem versão corrigida (CVE-2026-137940): uma conta inteira no `ImageMath` pode derrubar o processo | Débito | Nem o projeto nem as bibliotecas instaladas usam o `ImageMath`, e a API só aceita PNG e WebP. O `poe audit` ignora só este código; qualquer outro aviso continua barrando o CI. Descartado esperar a correção, que não tem data e pararia toda mudança do backend | Versão corrigida da Pillow, uso do `ImageMath` ou formato novo de imagem; conferir no início de cada marco | Risco aceito pelo dono em 2026-12-23 |

@@ -3521,7 +3521,7 @@ curl -sS -I http://127.0.0.1:8000/health/    (fora de /api/: 404, sem o cabeçal
 | Responsável | o dono do projeto |
 | Ferramentas | `oxlint`, `tsc --noEmit`, `contrato-check` e testes com cobertura (`npm run verify` em `mobile/`); `npx expo install --check`; `npm audit --json`; compilação do Android com `./gradlew assembleDebug` |
 | Especificação | ADR-022, ADR-024, ADR-025, ADR-028; RNF-17, RNF-19, RNF-20; [01-spec](01-spec.md) |
-| Achados aceitos sem correção | Os avisos do `npm audit` listados na seção 4: as 16 altas e as 22 moderadas, aceitas pelo dono em 2026-12-22 |
+| Achados aceitos sem correção | Os avisos do `npm audit` listados na seção 4: as 16 altas e as 22 moderadas, aceitas pelo dono em 2026-12-22. Em 2026-12-23, as mesmas cadeias somavam 17 altas (12 e 5; seção 1) |
 
 ### 1. Contexto e escopo
 
