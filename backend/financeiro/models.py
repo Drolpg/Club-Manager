@@ -1593,29 +1593,39 @@ class Complemento(models.Model):
     def delete(self, *args: Any, **kwargs: Any) -> NoReturn:
         raise NaoPodeApagar("Complementos não são apagados.")
 
-    def aprovar(self, agora: datetime, *, valor: Dinheiro | None = None) -> None:
+    def exigir_sem_envio(self, codigo: str) -> None:
+        if Envio.objects.filter(complemento=self).exists():
+            raise erro(codigo, mensagem="O recurso deste complemento já foi enviado; o pedido não muda mais.")
+
+    def aprovar(self, agora: datetime, *, valor: Dinheiro | None = None) -> bool:
+        """Devolve se mudou, como os outros comandos: quem chama só audita e avisa o que aconteceu."""
         if self.situacao != SituacaoComplemento.EM_ANDAMENTO:
-            return
+            return False
         if valor is not None:
             self.valor = valor.quantia
         self.situacao = SituacaoComplemento.APROVADO
         self.aprovado_em = agora
         self.decidido_em = agora
         self.save()
+        return True
 
-    def recusar(self, agora: datetime) -> None:
+    def recusar(self, agora: datetime) -> bool:
         if self.situacao != SituacaoComplemento.EM_ANDAMENTO:
-            return
+            return False
         self.situacao = SituacaoComplemento.RECUSADO
         self.decidido_em = agora
         self.save()
+        return True
 
-    def cancelar(self, agora: datetime) -> None:
-        if self.situacao != SituacaoComplemento.EM_ANDAMENTO:
-            return
+    def cancelar(self, agora: datetime) -> bool:
+        """O recusado continua recusado: foi a decisão tomada, e ele não libera envio nem prende a saída."""
+        if self.situacao not in (SituacaoComplemento.EM_ANDAMENTO, SituacaoComplemento.APROVADO):
+            return False
+        self.exigir_sem_envio("NAO_PODE_CANCELAR")
         self.situacao = SituacaoComplemento.CANCELADO
         self.decidido_em = agora
         self.save()
+        return True
 
 
 class OrcamentoDeEvento(models.Model):

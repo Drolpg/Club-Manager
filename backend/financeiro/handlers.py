@@ -23,6 +23,8 @@ from financeiro.tipos import OrcamentoDeEventoMudou
 from kernel import events
 from kernel.dinheiro import Dinheiro
 
+_RECUSA_DEPOIS_DO_ENVIO = {aprovacoes.Acontecimento.CANCELADA: "NAO_PODE_CANCELAR"}
+
 
 def ao_desativar_usuario(evento: acesso.UsuarioDesativado) -> None:
     """Encerra suspensões vigentes e avisa o financeiro sem apagar cobranças do diretor."""
@@ -53,39 +55,49 @@ def ao_desativar_usuario(evento: acesso.UsuarioDesativado) -> None:
         )
 
 
+def _complemento_do_pedido(mudanca: aprovacoes.MudancaDeSolicitacao) -> Complemento | None:
+    """O complemento do pedido, com a saída e ele travados, ou nulo se o pedido é de um gasto inicial.
+
+    É complemento quem tem o registro `Complemento`, e não quem traz `saida_origem_id` no conteúdo: o reenvio
+    pela tela de aprovações monta o conteúdo sem esse campo (RF-079).
+
+    Ordem das travas em toda ação sobre um complemento: pedido (o motor já o travou), saída, complemento.
+    """
+    comp = Complemento.objects.filter(solicitacao_id=mudanca.solicitacao_id).first()
+    if comp is None:
+        return None
+    # Antes de travar a saída: a liquidação trava a saída e só depois os pedidos já enviados.
+    codigo = _RECUSA_DEPOIS_DO_ENVIO.get(mudanca.acontecimento)
+    if codigo is not None:
+        comp.exigir_sem_envio(codigo)
+    saida = Saida.objects.select_for_update().get(pk=comp.saida_id)
+    comp = Complemento.objects.select_for_update().get(pk=comp.pk)
+    comp.saida = saida
+    return comp
+
+
+def _auditar_complemento(
+    mudanca: aprovacoes.MudancaDeSolicitacao, comp: Complemento, acao: str, **dados: str
+) -> None:
+    auditoria.registrar(
+        ator_id=mudanca.ator_id,
+        acao=acao,
+        item_tipo="saida",
+        item_id=comp.saida_id,
+        dados={"complemento_id": str(comp.id), "solicitacao_id": str(mudanca.solicitacao_id), **dados},
+    )
+
+
 def _tratar_complemento(mudanca: aprovacoes.MudancaDeSolicitacao, comp: Complemento, agora: datetime) -> None:
-    if mudanca.acontecimento == aprovacoes.Acontecimento.APROVADA:
-        comp.aprovar(agora, valor=mudanca.valor)
-        auditoria.registrar(
-            ator_id=mudanca.ator_id,
-            acao="COMPLEMENTO_APROVADO",
-            item_tipo="saida",
-            item_id=comp.saida_id,
-            dados={
-                "complemento_id": str(comp.id),
-                "solicitacao_id": str(mudanca.solicitacao_id),
-                "valor": str(comp.valor),
-            },
-        )
+    """O complemento segue o pedido dele até o envio. Só há registro e aviso quando ele muda de fato."""
+    acontecimento = mudanca.acontecimento
+    if acontecimento == aprovacoes.Acontecimento.APROVADA and comp.aprovar(agora, valor=mudanca.valor):
+        _auditar_complemento(mudanca, comp, "COMPLEMENTO_APROVADO", valor=str(comp.valor))
         avisos.complemento_aprovado(comp.saida, comp)
-    elif mudanca.acontecimento == aprovacoes.Acontecimento.RECUSADA:
-        comp.recusar(agora)
-        auditoria.registrar(
-            ator_id=mudanca.ator_id,
-            acao="COMPLEMENTO_RECUSADO",
-            item_tipo="saida",
-            item_id=comp.saida_id,
-            dados={"complemento_id": str(comp.id), "solicitacao_id": str(mudanca.solicitacao_id)},
-        )
-    elif mudanca.acontecimento == aprovacoes.Acontecimento.CANCELADA:
-        comp.cancelar(agora)
-        auditoria.registrar(
-            ator_id=mudanca.ator_id,
-            acao="COMPLEMENTO_CANCELADO",
-            item_tipo="saida",
-            item_id=comp.saida_id,
-            dados={"complemento_id": str(comp.id), "solicitacao_id": str(mudanca.solicitacao_id)},
-        )
+    elif acontecimento == aprovacoes.Acontecimento.RECUSADA and comp.recusar(agora):
+        _auditar_complemento(mudanca, comp, "COMPLEMENTO_RECUSADO")
+    elif acontecimento == aprovacoes.Acontecimento.CANCELADA and comp.cancelar(agora):
+        _auditar_complemento(mudanca, comp, "COMPLEMENTO_CANCELADO")
 
 
 def _tratar_saida_inicial(
@@ -165,14 +177,7 @@ def ao_mudar_solicitacao_de_gasto(mudanca: aprovacoes.MudancaDeSolicitacao) -> N
     """Reage às decisões/cancelamentos de solicitações `financeiro.gasto` na mesma transação."""
     info = aprovacoes.obter_solicitacao(mudanca.solicitacao_id)
     agora = timezone.now()
-    # É complemento quem tem o registro `Complemento`, e não quem traz `saida_origem_id` no conteúdo: o
-    # reenvio pela tela de aprovações monta o conteúdo sem esse campo (RF-079).
-    comp = (
-        Complemento.objects.select_for_update()
-        .select_related("saida")
-        .filter(solicitacao_id=mudanca.solicitacao_id)
-        .first()
-    )
+    comp = _complemento_do_pedido(mudanca)
     if comp is not None:
         _tratar_complemento(mudanca, comp, agora)
     else:
