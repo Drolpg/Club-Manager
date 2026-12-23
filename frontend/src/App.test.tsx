@@ -400,6 +400,6 @@ describe('Tela de entrada', () => {
     abrir('/entrar')
 
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
-    expect(screen.getByText('ou')).toBeInTheDocument()
+    expect(await screen.findByText('ou')).toBeInTheDocument()
   })
 })
