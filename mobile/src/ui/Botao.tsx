@@ -4,6 +4,7 @@ import { useMarca } from '@/marca/ProvedorDeMarca'
 import { FONTES } from '@/marca/tema'
 
 export const ALVO_MINIMO = 44
+export const RAIO_DO_CONTROLE = 14
 
 interface Props {
   rotulo: string
@@ -46,7 +47,7 @@ const estilos = StyleSheet.create({
   botao: {
     minHeight: ALVO_MINIMO,
     minWidth: ALVO_MINIMO,
-    borderRadius: 8,
+    borderRadius: RAIO_DO_CONTROLE,
     paddingHorizontal: 16,
     paddingVertical: 10,
     alignItems: 'center',

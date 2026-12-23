@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { TEXTOS } from '@/textos'
 
-import { ALVO_MINIMO } from './Botao'
+import { ALVO_MINIMO, RAIO_DO_CONTROLE } from './Botao'
 import { Campo } from './Campo'
 import { ItemDeEscolha } from './ItemDeEscolha'
 import { correspondeBusca } from './normalizarBusca'
@@ -95,7 +95,7 @@ const estilos = StyleSheet.create({
   botao: {
     minHeight: ALVO_MINIMO,
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: RAIO_DO_CONTROLE,
     paddingHorizontal: 12,
     paddingVertical: 10,
     justifyContent: 'center',

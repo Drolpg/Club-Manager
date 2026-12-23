@@ -30,6 +30,6 @@ export function Linha({ rotulo, valor }: { rotulo: string; valor: string }) {
 
 const estilos = StyleSheet.create({
   secao: { gap: 8 },
-  cartao: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 12 },
+  cartao: { borderWidth: 1, borderRadius: 22, padding: 16, gap: 12 },
   linha: { gap: 2 },
 })
