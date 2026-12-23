@@ -31,13 +31,13 @@ def _repetido() -> BusinessError:
     )
 
 
-def _auditar(ator_id: uuid.UUID, motivo: MotivoDeDecisao, acao: str) -> None:
+def _auditar(ator_id: uuid.UUID, motivo: MotivoDeDecisao, acao: str, **dados: str) -> None:
     auditoria.registrar(
         ator_id=ator_id,
         acao=acao,
         item_tipo=ITEM_DA_AUDITORIA,
         item_id=motivo.id,
-        dados={"tipo_de_decisao": motivo.tipo_de_decisao},
+        dados={"tipo_de_decisao": motivo.tipo_de_decisao, **dados},
     )
 
 
@@ -94,9 +94,10 @@ def editar(*, ator_id: uuid.UUID, motivo_id: uuid.UUID, texto: str) -> MotivoDeD
     """Muda o texto das opções. As decisões já tomadas guardam o texto que tinham (regra 20)."""
     exigir_admin(ator_id)
     motivo = _buscar(motivo_id)
+    anterior = motivo.texto
     motivo.editar(texto.strip())
     _salvar(motivo)
-    _auditar(ator_id, motivo, "MOTIVO_EDITADO")
+    _auditar(ator_id, motivo, "MOTIVO_EDITADO", texto_anterior=anterior, texto=motivo.texto)
     return motivo
 
 
