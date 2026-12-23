@@ -27,7 +27,7 @@ from aprovacoes.services.solicitacoes import (
 )
 from aprovacoes.tipos import Acontecimento
 from auditoria import public as auditoria
-from kernel.dinheiro import Dinheiro
+from kernel.dinheiro import Dinheiro, dinheiro_digitado
 from kernel.errors import BusinessError
 
 _TIPO_DE_DECISAO = {
@@ -46,7 +46,7 @@ def _teto(teto_sugerido: Decimal | str | None) -> Dinheiro | None:
     if teto_sugerido is None:
         return None
     try:
-        teto = Dinheiro(teto_sugerido)
+        teto = dinheiro_digitado(teto_sugerido)
     except TypeError, ValueError:
         teto = None
     if teto is None or teto.quantia <= 0:

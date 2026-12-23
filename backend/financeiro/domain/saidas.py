@@ -6,7 +6,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from financeiro.domain.transicoes import SituacaoSaida
-from kernel.dinheiro import Dinheiro
+from kernel.dinheiro import dinheiro_digitado
 
 PRAZO_LEMBRETE_PRESTACAO_DIAS = 5
 PRAZO_VENCIMENTO_PRESTACAO_DIAS = 7
@@ -81,7 +81,7 @@ def validar_itens_de_gasto(
             )
         valor_bruto = item.get("valor")
         try:
-            valor = Dinheiro(valor_bruto).quantia  # type: ignore[arg-type]
+            valor = dinheiro_digitado(valor_bruto).quantia  # type: ignore[arg-type]
         except (TypeError, ValueError) as exc:
             raise ErroDeRegraSaida("VALIDATION_ERROR", str(exc), campo="itens") from exc
         if valor <= _ZERO:
