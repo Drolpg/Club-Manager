@@ -3,7 +3,7 @@ import { Alert } from 'react-native'
 
 import { apiFalsa, erroDaApi, json, respostaDeLogin, semConteudo } from '@/test/apiFalsa'
 import { abrirApp } from '@/test/app'
-import { armazenamentoSeguroFalso, limparArmazenamento } from '@/test/armazenamentoFalso'
+import { armazenamentoSeguroFalso, guardado, limparArmazenamento } from '@/test/armazenamentoFalso'
 import { googleFalso } from '@/test/googleFalso'
 import { marcaDoClube } from '@/test/marcaFalsa'
 
@@ -35,7 +35,7 @@ afterEach(() => {
 })
 
 describe('segurança do app', () => {
-  it('entrar e sair não deixam segredo em log, e o aparelho só guarda as três chaves', async () => {
+  it('entrar e sair não deixam segredo em log, e o aparelho só guarda as chaves permitidas', async () => {
     const espioes = espiarConsole()
     jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, botoes) => void botoes?.[1]?.onPress?.())
     googleFalso.entrar.mockResolvedValue({ tipo: 'credencial', credencial: 'credencial-do-google' })
@@ -57,8 +57,10 @@ describe('segurança do app', () => {
     await screen.findByText('Olá, Ana Diretora.')
     expect(textoDosEspioes(espioes)).not.toMatch(SEGREDOS)
     const chaves = new Set(armazenamentoSeguroFalso.setItemAsync.mock.calls.map(([chave]) => chave))
-    const permitidas = ['cm.token', 'cm.instalacao', 'cm.tema']
+    const permitidas = ['cm.token', 'cm.instalacao', 'cm.tema', 'cm.encerramento']
     expect([...chaves].every((chave) => permitidas.includes(chave))).toBe(true)
     expect(api.pedidos.some((pedido) => /\?.*(token|senha|credencial)/.test(pedido.rota))).toBe(false)
+    // O encerramento pendente não sobra depois da saída e do login seguinte.
+    expect(guardado.has('cm.encerramento')).toBe(false)
   })
 })

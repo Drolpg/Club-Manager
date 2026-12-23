@@ -14,6 +14,7 @@ import {
 } from 'react'
 import { AppState, Platform } from 'react-native'
 
+import { criarFila } from '@/sessao/fila'
 import { useSessao } from '@/sessao/ProvedorDeSessao'
 
 import { atualizarNotificacoes, useRegistrarAparelho } from './caixa'
@@ -36,6 +37,8 @@ import {
 
 // Android 13: a partir dele, a permissão de notificação é pedida, e o canal tem de existir antes do pedido.
 const ANDROID_COM_PERMISSAO = 33
+// Quanto o registro espera o provedor esquecer o token de quem saiu antes de seguir.
+const LIMITE_DO_ESQUECIMENTO_MS = 10_000
 
 interface Notificacoes {
   /** O estado da permissão no aparelho, lido ao abrir e ao voltar do segundo plano; nunca guardado. */
@@ -52,6 +55,17 @@ interface Notificacoes {
 }
 
 const Contexto = createContext<Notificacoes | null>(null)
+
+// Resolve quando o pedido termina ou quando o limite passa, e diz se foi o limite.
+function comLimite(pedido: Promise<unknown>): Promise<boolean> {
+  return new Promise((resolver) => {
+    const limite = setTimeout(() => resolver(true), LIMITE_DO_ESQUECIMENTO_MS)
+    void pedido.then(() => {
+      clearTimeout(limite)
+      resolver(false)
+    })
+  })
+}
 
 // Os canais precisam existir antes do primeiro push. No Android 12 ou anterior a permissão já vem dada; no 13
 // ou mais, sem a permissão, eles nascem logo antes do pedido.
@@ -73,7 +87,12 @@ export function ProvedorDeNotificacoes({ children }: { children: ReactNode }) {
   const limpouNaSaida = useRef(false)
   // Só qual token já foi registrado nesta sessão, em memória, para não repetir o pedido.
   const registrado = useRef<string | null>(null)
-  const registrando = useRef<Promise<void> | null>(null)
+  // Um registro de cada vez, numa fila por sessão: o pedido parado de quem saiu não segura o de quem entrou.
+  const filaDoRegistro = useRef(criarFila())
+  // Os esquecimentos ainda em voo, cada um até o limite: o registro seguinte espera por eles.
+  const esquecimento = useRef<Promise<unknown>>(Promise.resolve())
+  // Sobe a cada vez que a sessão deixa de estar confirmada: o token obtido para uma não serve à seguinte.
+  const geracao = useRef(0)
   // O toque no push, só em memória, à espera da sessão confirmada; sem sessão, é descartado (RN-029).
   const [toqueEmEspera, definirToque] = useState<string | null>(null)
 
@@ -101,23 +120,48 @@ export function ProvedorDeNotificacoes({ children }: { children: ReactNode }) {
   // A falha não aparece para a pessoa: a próxima volta ao primeiro plano tenta de novo.
   const registrar = useCallback(
     (tokenTrocado?: string) => {
-      const anterior = registrando.current ?? Promise.resolve()
-      const vez = anterior.then(async () => {
-        if (estadoAtual.current !== 'DENTRO') return
+      const daSessao = geracao.current
+      const mesmaSessao = () => daSessao === geracao.current && estadoAtual.current === 'DENTRO'
+      return filaDoRegistro.current(async () => {
+        await esquecimento.current
+        if (!mesmaSessao()) return
         const token = tokenTrocado ?? (await obterToken())
-        if (!token || token === registrado.current) return
+        if (!mesmaSessao() || !token || token === registrado.current) return
         try {
           await registrarAparelho(token)
-          registrado.current = token
+          if (mesmaSessao()) registrado.current = token
         } catch {
           // Tenta de novo na próxima volta ao primeiro plano.
         }
       })
-      registrando.current = vez
-      return vez
     },
     [registrarAparelho],
   )
+
+  const registrarSePermitido = useCallback(
+    () =>
+      lerPermissao()
+        .then((atual) => (atual === 'concedida' ? registrar() : undefined))
+        .catch(() => undefined),
+    [lerPermissao, registrar],
+  )
+
+  // O esquecimento sai na hora, sem esperar nenhum registro (RN-029). Quem espera é o registro seguinte, para
+  // o token esquecido ser o de quem saiu, e não o de quem entrou.
+  const esquecer = useCallback(() => {
+    const pedido = esquecerToken().catch(() => undefined)
+    const limitado = comLimite(pedido)
+    esquecimento.current = Promise.all([esquecimento.current, limitado])
+    void limitado.then((demorou) => {
+      if (!demorou) return
+      // Passado o limite, o registro seguiu sem ele. Quando terminar, pode levar o token de quem estiver
+      // dentro naquele momento: essa sessão é registrada de novo; sem ninguém dentro, nada acontece.
+      void pedido.then(() => {
+        registrado.current = null
+        return registrarSePermitido()
+      })
+    })
+  }, [registrarSePermitido])
 
   useEffect(() => {
     naoMostrarComAppAberto()
@@ -155,20 +199,22 @@ export function ProvedorDeNotificacoes({ children }: { children: ReactNode }) {
     if (!semSessao || limpouNaSaida.current) return
     limpouNaSaida.current = true
     retirarDaBandeja().catch(() => undefined)
-    void esquecerToken()
-  }, [estado, aviso])
+    esquecer()
+  }, [estado, aviso, esquecer])
 
   // Sem rede na saída, o apagamento do token não chega ao provedor: ele é refeito junto com o encerramento
   // pendente, e a bandeja é limpa de novo com o app aberto.
   useEffect(
     () =>
       aoRepetirEncerramento(() => {
+        esquecer()
+        // Em segundo plano a bandeja não é limpa aqui, e a limpeza não é dada por feita.
+        if (AppState.currentState === 'background') return
         // Na abertura, a repetição já é a limpeza: a passagem para fora não a refaz.
         if (estadoAtual.current === 'INICIANDO') limpouNaSaida.current = true
-        void esquecerToken()
-        if (AppState.currentState !== 'background') retirarDaBandeja().catch(() => undefined)
+        retirarDaBandeja().catch(() => undefined)
       }),
-    [aoRepetirEncerramento],
+    [aoRepetirEncerramento, esquecer],
   )
 
   // Sessão confirmada (entrada ou abertura): registra com a permissão concedida. Fora dela, nada fica.
@@ -176,12 +222,12 @@ export function ProvedorDeNotificacoes({ children }: { children: ReactNode }) {
     if (estado === 'FORA') descartarToque()
     if (estado !== 'DENTRO') {
       registrado.current = null
+      geracao.current += 1
+      filaDoRegistro.current = criarFila()
       return
     }
-    lerPermissao()
-      .then((atual) => (atual === 'concedida' ? registrar() : undefined))
-      .catch(() => undefined)
-  }, [estado, descartarToque, lerPermissao, registrar])
+    void registrarSePermitido()
+  }, [estado, descartarToque, registrarSePermitido])
 
   // De volta ao primeiro plano: a permissão pode ter mudado nas configurações do celular.
   useEffect(() => {
