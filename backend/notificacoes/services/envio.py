@@ -7,10 +7,10 @@ decisão de enviar ou dispensar é tomada ali, como a do e-mail.
 import uuid
 from collections.abc import Iterable
 
-from django.db import transaction
 from django.utils import timezone
 
 from acesso import public as acesso
+from kernel import fila
 from notificacoes import provedor_de_push, tasks, tipos
 from notificacoes.domain.envio import deve_enviar_email
 from notificacoes.models import (
@@ -132,11 +132,11 @@ def notificar(
 
 
 def _agendar_push(envio_id: uuid.UUID) -> None:
-    # Só o ID vai para a fila; o pedido ao provedor é montado na hora de enviar. `robust`: a operação já foi
-    # gravada, então a fila fora do ar só vai para o log, e a varredura repõe o envio.
-    transaction.on_commit(lambda: tasks.enviar_push.delay(str(envio_id)), robust=True)
+    # Só o ID vai para a fila; o pedido ao provedor é montado na hora de enviar. O que a fila não aceitar, a
+    # varredura repõe.
+    fila.agendar(tasks.enviar_push, str(envio_id))
 
 
 def _agendar_email(notificacao_id: uuid.UUID) -> None:
-    # Só o ID vai para a fila; o e-mail é montado na hora de enviar. `robust` como no push.
-    transaction.on_commit(lambda: tasks.enviar_email.delay(str(notificacao_id)), robust=True)
+    # Só o ID vai para a fila; o e-mail é montado na hora de enviar. A varredura o repõe, como no push.
+    fila.agendar(tasks.enviar_email, str(notificacao_id))

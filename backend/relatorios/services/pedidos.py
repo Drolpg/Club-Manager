@@ -16,6 +16,7 @@ from django.utils import timezone
 
 from acesso import public as acesso
 from auditoria import public as auditoria
+from kernel import fila
 from relatorios import tasks, tipos
 from relatorios.domain.parametros import ParametroInvalido
 from relatorios.domain.pedido import (
@@ -90,9 +91,8 @@ def pedir(ator_id: uuid.UUID, *, tipo: str, formato: str, parametros: Mapping[st
             item_id=pedido.id,
             dados={"tipo": pedido.tipo, "formato": pedido.formato, "parametros": normalizados},
         )
-        pedido_id = str(pedido.id)
-        # `robust`: com a fila fora do ar, o pedido já gravado não vira erro; a rotina diária o dá como falha.
-        transaction.on_commit(lambda: tasks.gerar_relatorio.delay(pedido_id), robust=True)
+        # O que a fila não aceitar, a tarefa de hora em hora dá como falha, com aviso.
+        fila.agendar(tasks.gerar_relatorio, str(pedido.id))
     return pedido
 
 
