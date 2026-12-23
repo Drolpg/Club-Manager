@@ -7,8 +7,10 @@ pelo outro no índice único: o segundo recebe a resposta do primeiro ou, se ele
 import functools
 import hashlib
 import json
+import logging
 import uuid
 from collections.abc import Callable
+from datetime import datetime, timedelta
 from typing import Any, overload
 
 from django.core.files.uploadedfile import UploadedFile
@@ -25,7 +27,10 @@ from rest_framework.request import Request
 from kernel.errors import BusinessError
 from kernel.models import ChaveDeIdempotencia
 
+logger = logging.getLogger(__name__)
+
 CABECALHO = "Idempotency-Key"
+VALIDADE = timedelta(hours=48)
 
 _PARAMETRO = OpenApiParameter(
     CABECALHO,
@@ -177,3 +182,10 @@ def idempotente(metodo: Any = None, *, guarda_resposta: bool = True) -> Any:
         return extend_schema(parameters=[_PARAMETRO])(post)
 
     return proteger if metodo is None else proteger(metodo)
+
+
+def apagar_vencidas(agora: datetime) -> int:
+    """Apaga as chaves com mais de 48 horas. O log diz só quantas: o corpo pode ter dado pessoal."""
+    apagadas, _ = ChaveDeIdempotencia.objects.filter(criada_em__lt=agora - VALIDADE).delete()
+    logger.info("Chaves de idempotência apagadas: %d", apagadas)
+    return apagadas

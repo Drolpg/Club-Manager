@@ -287,6 +287,11 @@ FCM_CONTA_DE_SERVICO = _conta_de_servico_do_fcm(os.environ.get("FCM_CONTA_DE_SER
 PROVEDOR_DE_PUSH = "notificacoes.fcm.ProvedorFcm" if FCM_CONTA_DE_SERVICO else None
 
 CELERY_BEAT_SCHEDULE = {
+    # De hora em hora: o corpo guardado pode ter dado pessoal e vence em 48 horas (ADR-030).
+    "kernel.apagar_chaves_vencidas": {
+        "task": "kernel.apagar_chaves_vencidas",
+        "schedule": 60 * 60,
+    },
     # A cada 15 minutos: retoma o e-mail e o push que a fila perdeu (ADR-006, ADR-024).
     "notificacoes.varrer_envios_pendentes": {
         "task": "notificacoes.varrer_envios_pendentes",
