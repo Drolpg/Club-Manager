@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { ADMIN, DIRETOR, SEM_GOOGLE, erro, simularApi, type Chamada } from './test/api'
+import { confirmarNoDialogo } from './test/confirmar'
 
 function abrir(caminho: string) {
   return render(
@@ -197,6 +198,7 @@ describe.each([
     const linha = (await screen.findByText('Alfa')).closest('tr')!
 
     await userEvent.click(within(linha).getByRole('button', { name: 'Desativar' }))
+    await confirmarNoDialogo(userEvent, 'Desativar')
 
     await waitFor(() => expect(chamou(chamadas, 'POST', `${base}i-1/desativar/`)).toBeDefined())
   })
@@ -208,6 +210,7 @@ describe.each([
     const linha = (await screen.findByText('Alfa')).closest('tr')!
 
     await userEvent.click(within(linha).getByRole('button', { name: 'Desativar' }))
+    await confirmarNoDialogo(userEvent, 'Desativar')
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       `2 usuários ativos têm este ${item}. Reclassifique-os antes de desativar.`,
@@ -221,6 +224,7 @@ describe.each([
     const linha = (await screen.findByText('Alfa')).closest('tr')!
 
     await userEvent.click(within(linha).getByRole('button', { name: 'Desativar' }))
+    await confirmarNoDialogo(userEvent, 'Desativar')
 
     expect(await screen.findByRole('alert')).toHaveTextContent(`1 usuário ativo tem este ${item}.`)
   })
@@ -231,6 +235,7 @@ describe.each([
     const linha = (await screen.findByText('Beta')).closest('tr')!
 
     await userEvent.click(within(linha).getByRole('button', { name: 'Reativar' }))
+    await confirmarNoDialogo(userEvent, 'Reativar')
 
     await waitFor(() => expect(chamou(chamadas, 'POST', `${base}i-2/reativar/`)).toBeDefined())
   })
@@ -266,6 +271,7 @@ describe('permissões', () => {
     expect(within(alvos).queryByRole('option', { name: 'Secretário' })).not.toBeInTheDocument()
     await userEvent.selectOptions(alvos, 'ca-1')
     await userEvent.click(screen.getByRole('button', { name: 'Conceder' }))
+    await confirmarNoDialogo(userEvent, 'Conceder')
 
     await waitFor(() =>
       expect(chamou(chamadas, 'POST', '/permissoes/concessoes/')?.corpo).toEqual({
@@ -285,9 +291,11 @@ describe('permissões', () => {
     await userEvent.selectOptions(screen.getByLabelText('Conceder a'), 'SETOR')
     await userEvent.selectOptions(screen.getByLabelText('Setor'), 's-1')
     await userEvent.click(screen.getByRole('button', { name: 'Conceder' }))
+    await confirmarNoDialogo(userEvent, 'Conceder')
     await userEvent.selectOptions(screen.getByLabelText('Conceder a'), 'USUARIO')
     await userEvent.selectOptions(screen.getByLabelText('Usuário'), 'u-1')
     await userEvent.click(screen.getByRole('button', { name: 'Conceder' }))
+    await confirmarNoDialogo(userEvent, 'Conceder')
 
     await waitFor(() => expect(chamadas.filter((c) => c.metodo === 'POST').map((c) => c.corpo)).toEqual([
       { permissao: 'convites.gerenciar', alvo_tipo: 'SETOR', alvo_id: 's-1' },
@@ -302,6 +310,7 @@ describe('permissões', () => {
     await userEvent.selectOptions(await screen.findByLabelText('Permissão'), 'convites.gerenciar')
     await userEvent.selectOptions(screen.getByLabelText('Cargo'), 'ca-1')
     await userEvent.click(screen.getByRole('button', { name: 'Conceder' }))
+    await confirmarNoDialogo(userEvent, 'Conceder')
 
     expect(await screen.findByText('Esta concessão já existia.')).toBeInTheDocument()
   })
@@ -313,6 +322,7 @@ describe('permissões', () => {
     await userEvent.selectOptions(await screen.findByLabelText('Permissão'), 'acesso.total')
     await userEvent.selectOptions(screen.getByLabelText('Cargo'), 'ca-1')
     await userEvent.click(screen.getByRole('button', { name: 'Conceder' }))
+    await confirmarNoDialogo(userEvent, 'Conceder')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('O acesso total só pode ser concedido a uma pessoa.')
   })
@@ -326,6 +336,7 @@ describe('permissões', () => {
     const linha = (await screen.findByText('Cargo: Tesoureiro')).closest('tr')!
 
     await userEvent.click(within(linha).getByRole('button', { name: 'Revogar' }))
+    await confirmarNoDialogo(userEvent, 'Revogar')
 
     await waitFor(() => expect(chamou(chamadas, 'POST', '/permissoes/concessoes/co-1/revogar/')).toBeDefined())
   })
@@ -336,6 +347,7 @@ describe('permissões', () => {
     const linha = (await screen.findByText('Cargo: Tesoureiro')).closest('tr')!
 
     await userEvent.click(within(linha).getByRole('button', { name: 'Revogar' }))
+    await confirmarNoDialogo(userEvent, 'Revogar')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Esta concessão já foi revogada.')
   })
@@ -408,6 +420,7 @@ describe('usuário', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Financeiro' }))
     await userEvent.click(screen.getByRole('checkbox', { name: 'Futebol' }))
     await userEvent.click(screen.getByRole('button', { name: 'Salvar classificação' }))
+    await confirmarNoDialogo(userEvent, 'Salvar classificação')
 
     await waitFor(() =>
       expect(chamou(chamadas, 'PUT', '/permissoes/usuarios/u-1/classificacao/')?.corpo).toEqual({
@@ -424,6 +437,7 @@ describe('usuário', () => {
     await userEvent.selectOptions(await screen.findByLabelText('Cargo'), '')
     expect(screen.getByRole('checkbox', { name: 'Financeiro' })).toBeDisabled()
     await userEvent.click(screen.getByRole('button', { name: 'Salvar classificação' }))
+    await confirmarNoDialogo(userEvent, 'Salvar classificação')
 
     await waitFor(() =>
       expect(chamou(chamadas, 'PUT', '/permissoes/usuarios/u-1/classificacao/')?.corpo).toEqual({
@@ -438,6 +452,7 @@ describe('usuário', () => {
     abrir('/admin/usuarios/u-1')
 
     await userEvent.click(await screen.findByRole('button', { name: 'Salvar classificação' }))
+    await confirmarNoDialogo(userEvent, 'Salvar classificação')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Este cargo está inativo.')
   })
@@ -457,6 +472,7 @@ describe('usuário', () => {
 
     expect(await screen.findByText('Acesso total: não concedido.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Conceder acesso total' }))
+    await confirmarNoDialogo(userEvent, 'Conceder acesso total')
 
     await waitFor(() =>
       expect(chamou(chamadas, 'POST', '/permissoes/concessoes/')?.corpo).toEqual({
@@ -479,6 +495,7 @@ describe('usuário', () => {
 
     expect(await screen.findByText('Acesso total: concedido.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Revogar acesso total' }))
+    await confirmarNoDialogo(userEvent, 'Revogar acesso total')
 
     await waitFor(() => expect(chamou(chamadas, 'POST', '/permissoes/concessoes/co-9/revogar/')).toBeDefined())
   })
@@ -578,8 +595,10 @@ describe('convites para quem tem a permissão convites.gerenciar (CA-27)', () =>
     await userEvent.click(screen.getByRole('button', { name: 'Gerar convite' }))
     expect(await screen.findByDisplayValue('https://clube.exemplo/convite/novo')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Regenerar' }))
+    await confirmarNoDialogo(userEvent, 'Regenerar')
     expect(await screen.findByDisplayValue('https://clube.exemplo/convite/outro')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Revogar' }))
+    await confirmarNoDialogo(userEvent, 'Revogar')
     await waitFor(() => expect(chamou(chamadas, 'POST', '/acesso/convites/c-1/revogar/')).toBeDefined())
   })
 

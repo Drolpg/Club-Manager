@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { eventos, type CategoriaDeEvento } from '../api/eventos'
 import { Alerta, Campo, Pagina } from '../componentes'
+import { DESATIVAR_NO_CATALOGO } from '../confirmacoes'
 import { mensagemDoErro } from '../mensagens'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
+import { useConfirmacao } from '../useConfirmacao'
 
 function Linha({
   categoria,
@@ -14,6 +16,7 @@ function Linha({
   aoErrar: (erro: unknown) => void
 }) {
   const [nome, definirNome] = useState(categoria.nome)
+  const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   async function executar(acao: () => Promise<CategoriaDeEvento>) {
     try {
@@ -42,7 +45,14 @@ function Linha({
             type="button"
             variante="perigo"
             tamanho="pequeno"
-            onClick={() => void executar(() => eventos.desativarCategoria(categoria.id))}
+            onClick={() =>
+              pedirConfirmacao({
+                rotulo: 'Desativar',
+                texto: DESATIVAR_NO_CATALOGO.categoriaDeEvento(categoria.nome),
+                perigo: true,
+                acao: () => executar(() => eventos.desativarCategoria(categoria.id)),
+              })
+            }
           >
             Desativar
           </Botao>
@@ -56,6 +66,7 @@ function Linha({
           </Botao>
         )}
       </div>
+      {dialogo}
     </li>
   )
 }

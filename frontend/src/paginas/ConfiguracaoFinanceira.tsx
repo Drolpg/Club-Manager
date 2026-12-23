@@ -8,8 +8,10 @@ import {
   type TipoChavePix,
 } from '../api/financeiro'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { DA_CHAVE_PIX, DESATIVAR_NO_CATALOGO } from '../confirmacoes'
 import { TIPO_DE_CHAVE_PIX, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
+import { useConfirmacao } from '../useConfirmacao'
 
 function LinhaCategoria({
   categoria,
@@ -20,6 +22,7 @@ function LinhaCategoria({
 }) {
   const [editando, definirEditando] = useState(false)
   const [nome, definirNome] = useState(categoria.nome)
+  const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
@@ -69,7 +72,14 @@ function LinhaCategoria({
                 type="button"
                 variante="perigo"
                 tamanho="pequeno"
-                onClick={() => void executar(() => financeiro.desativarCategoria(categoria.id))}
+                onClick={() =>
+                  pedirConfirmacao({
+                    rotulo: 'Desativar',
+                    texto: DESATIVAR_NO_CATALOGO.categoriaFinanceira(categoria.nome),
+                    perigo: true,
+                    acao: () => executar(() => financeiro.desativarCategoria(categoria.id)),
+                  })
+                }
               >
                 Desativar
               </Botao>
@@ -85,6 +95,7 @@ function LinhaCategoria({
           </div>
         </>
       )}
+      {dialogo}
     </li>
   )
 }
@@ -101,19 +112,33 @@ function LinhaChavePix({
   const [valor, definirValor] = useState(chave.chave)
   const [recebedor, definirRecebedor] = useState(chave.nome_recebedor)
   const [cidade, definirCidade] = useState(chave.cidade)
+  const { pedirConfirmacao, dialogo } = useConfirmacao()
 
-  async function salvar(evento: FormEvent) {
-    evento.preventDefault()
+  // Sempre do valor atual: o que se abandonou em "Desistir" não pode ser gravado na edição seguinte.
+  function editar() {
+    definirTipo(chave.tipo)
+    definirValor(chave.chave)
+    definirRecebedor(chave.nome_recebedor)
+    definirCidade(chave.cidade)
+    definirEditando(true)
+  }
+
+  async function salvar() {
     const ok = await executar(() =>
       financeiro.editarChavePix(chave.id, { tipo, chave: valor, nome_recebedor: recebedor, cidade }),
     )
     if (ok) definirEditando(false)
   }
 
+  function pedirParaSalvar(evento: FormEvent) {
+    evento.preventDefault()
+    pedirConfirmacao({ rotulo: 'Salvar', texto: DA_CHAVE_PIX.salvar, acao: salvar })
+  }
+
   return (
     <li className="lista-item-linha">
       {editando ? (
-        <form onSubmit={(e) => void salvar(e)}>
+        <form onSubmit={pedirParaSalvar}>
           <Selecao rotulo="Tipo da chave" value={tipo} aoMudar={(v) => definirTipo(v as TipoChavePix)}>
             {Object.entries(TIPO_DE_CHAVE_PIX).map(([codigo, rotulo]) => (
               <option key={codigo} value={codigo}>
@@ -144,14 +169,20 @@ function LinhaChavePix({
             {!chave.ativa && <SeloDeSituacao tom="neutro">Inativa</SeloDeSituacao>}
           </div>
           <div className="grupo-opcoes">
-            <Botao type="button" tamanho="pequeno" onClick={() => definirEditando(true)}>
+            <Botao type="button" tamanho="pequeno" onClick={editar}>
               Editar
             </Botao>
             {!chave.padrao && chave.ativa && (
               <Botao
                 type="button"
                 tamanho="pequeno"
-                onClick={() => void executar(() => financeiro.marcarChavePixPadrao(chave.id))}
+                onClick={() =>
+                  pedirConfirmacao({
+                    rotulo: 'Marcar padrão',
+                    texto: DA_CHAVE_PIX.marcarPadrao,
+                    acao: () => executar(() => financeiro.marcarChavePixPadrao(chave.id)),
+                  })
+                }
               >
                 Marcar padrão
               </Botao>
@@ -161,7 +192,14 @@ function LinhaChavePix({
                 type="button"
                 variante="perigo"
                 tamanho="pequeno"
-                onClick={() => void executar(() => financeiro.desativarChavePix(chave.id))}
+                onClick={() =>
+                  pedirConfirmacao({
+                    rotulo: 'Desativar',
+                    texto: chave.padrao ? DA_CHAVE_PIX.desativarPadrao : DA_CHAVE_PIX.desativar,
+                    perigo: true,
+                    acao: () => executar(() => financeiro.desativarChavePix(chave.id)),
+                  })
+                }
               >
                 Desativar
               </Botao>
@@ -169,7 +207,13 @@ function LinhaChavePix({
               <Botao
                 type="button"
                 tamanho="pequeno"
-                onClick={() => void executar(() => financeiro.reativarChavePix(chave.id))}
+                onClick={() =>
+                  pedirConfirmacao({
+                    rotulo: 'Reativar',
+                    texto: DA_CHAVE_PIX.reativar,
+                    acao: () => executar(() => financeiro.reativarChavePix(chave.id)),
+                  })
+                }
               >
                 Reativar
               </Botao>
@@ -177,6 +221,7 @@ function LinhaChavePix({
           </div>
         </>
       )}
+      {dialogo}
     </li>
   )
 }
@@ -195,6 +240,7 @@ export function ConfiguracaoFinanceira() {
   const [recebedorPix, definirRecebedorPix] = useState('')
   const [cidadePix, definirCidadePix] = useState('')
   const [padraoPix, definirPadraoPix] = useState(false)
+  const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   const recarregar = useCallback(() => {
     Promise.all([financeiro.categorias({ todas: true }), financeiro.chavesPix({ todas: true })])
@@ -224,8 +270,7 @@ export function ConfiguracaoFinanceira() {
     if (await executar(() => financeiro.criarCategoria(nomeCat, naturezaCat))) definirNomeCat('')
   }
 
-  async function criarChavePix(evento: FormEvent) {
-    evento.preventDefault()
+  async function criarChavePix() {
     const ok = await executar(() =>
       financeiro.criarChavePix({
         tipo: tipoPix,
@@ -239,6 +284,15 @@ export function ConfiguracaoFinanceira() {
       definirValorPix('')
       definirPadraoPix(false)
     }
+  }
+
+  function pedirParaCadastrar(evento: FormEvent) {
+    evento.preventDefault()
+    pedirConfirmacao({
+      rotulo: 'Cadastrar chave Pix',
+      texto: padraoPix ? DA_CHAVE_PIX.cadastrarPadrao : DA_CHAVE_PIX.cadastrar,
+      acao: criarChavePix,
+    })
   }
 
   const campos = errosPorCampo(erro)
@@ -271,7 +325,7 @@ export function ConfiguracaoFinanceira() {
       </Cartao>
 
       <Cartao aria-label="Chaves Pix" titulo="Chaves Pix">
-        <form aria-label="Nova chave Pix" onSubmit={(e) => void criarChavePix(e)}>
+        <form aria-label="Nova chave Pix" onSubmit={pedirParaCadastrar}>
           <Selecao
             rotulo="Tipo da chave"
             value={tipoPix}
@@ -330,6 +384,7 @@ export function ConfiguracaoFinanceira() {
           ))}
         </ul>
       </Cartao>
+      {dialogo}
     </Pagina>
   )
 }

@@ -2,7 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { eventos, type DetalheDoEvento } from '../api/eventos'
 import { financeiro, type ReferenciasGastos } from '../api/financeiro'
 import { Alerta, Campo, Selecao } from '../componentes'
+import { valorParaApi } from '../formatos'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
+import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
 
 /** RF-086: quem aprova eventos abre o orçamento, uma solicitação de gasto ligada ao evento. Sugere a descrição
@@ -21,6 +23,7 @@ export function OrcamentoDoEvento({
   const [itens, definirItens] = useState<ItemEditavel[]>([{ chave: 1, descricao: '', valor: '' }])
   const [aprovador, definirAprovador] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
+  const { enviando, travar } = useTravaDeEnvio()
   const campos = errosPorCampo(erro)
 
   useEffect(() => {
@@ -34,15 +37,14 @@ export function OrcamentoDoEvento({
       .catch((e: unknown) => definirErro(e))
   }, [])
 
-  async function enviar(formulario: FormEvent) {
-    formulario.preventDefault()
+  async function abrir() {
     definirErro(null)
     try {
       const novo = await eventos.abrirOrcamento(evento.id, {
         descricao,
         categoria_id: categoria,
         setor_id: setor,
-        itens: itens.map((item) => ({ descricao: item.descricao, valor: item.valor })),
+        itens: itens.map((item) => ({ descricao: item.descricao, valor: valorParaApi(item.valor) })),
         ...(referencias?.precisa_indicar_aprovador ? { aprovador_indicado_id: aprovador } : {}),
       })
       aoConcluir(novo)
@@ -51,8 +53,13 @@ export function OrcamentoDoEvento({
     }
   }
 
+  function enviar(formulario: FormEvent) {
+    formulario.preventDefault()
+    void travar(abrir)
+  }
+
   return (
-    <form aria-label="Abrir orçamento" onSubmit={(formulario) => void enviar(formulario)}>
+    <form aria-label="Abrir orçamento" onSubmit={enviar}>
       <h3>Abrir orçamento</h3>
       <Campo rotulo="Descrição do orçamento" value={descricao} erros={campos.descricao} aoMudar={definirDescricao} />
       <Selecao rotulo="Categoria de saída" value={categoria} aoMudar={definirCategoria}>
@@ -70,7 +77,12 @@ export function OrcamentoDoEvento({
           </option>
         ))}
       </Selecao>
-      <ListaDeItensEditavel itens={itens} aoMudar={definirItens} erros={campos.itens} />
+      <ListaDeItensEditavel
+        itens={itens}
+        aoMudar={definirItens}
+        erros={campos.itens}
+        erro={erro}
+      />
       {referencias?.precisa_indicar_aprovador && (
         <Selecao rotulo="Aprovador indicado" value={aprovador} aoMudar={definirAprovador} required>
           <option value="">Escolha quem vai decidir</option>
@@ -82,7 +94,9 @@ export function OrcamentoDoEvento({
         </Selecao>
       )}
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      <button type="submit">Abrir orçamento</button>
+      <button type="submit" disabled={enviando}>
+        Abrir orçamento
+      </button>
     </form>
   )
 }

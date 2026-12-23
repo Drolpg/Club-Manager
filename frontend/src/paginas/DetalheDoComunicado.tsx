@@ -13,6 +13,7 @@ import { dataEHora } from '../formatos'
 import { ROTULO_DA_REACAO, TIPO_DE_COMUNICADO, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
+import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { DocumentosLigados, Reacoes, TextoLivre } from './apoioFeed'
 
 function QuemReagiu({ comunicado }: { comunicado: Comunicado }) {
@@ -112,7 +113,11 @@ function ItemDoComentario({
             type="button"
             variante="secundario"
             tamanho="pequeno"
-            onClick={() => definirEditando(true)}
+            onClick={() => {
+              // Sempre do texto atual: o que se abandonou em "Cancelar" não volta.
+              definirTexto(comentario.texto)
+              definirEditando(true)
+            }}
           >
             Editar
           </Botao>
@@ -163,6 +168,7 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
   const [temMais, definirTemMais] = useState(false)
   const [texto, definirTexto] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
+  const { enviando, travar } = useTravaDeEnvio()
   const campos = errosPorCampo(erro)
 
   useEffect(() => {
@@ -192,8 +198,7 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
     }
   }
 
-  async function comentar(formulario: FormEvent) {
-    formulario.preventDefault()
+  async function comentar() {
     definirErro(null)
     try {
       const novo = await comunicacao.comentar(comunicado.id, texto)
@@ -202,6 +207,11 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
     } catch (e) {
       definirErro(e)
     }
+  }
+
+  function enviar(formulario: FormEvent) {
+    formulario.preventDefault()
+    void travar(comentar)
   }
 
   function substituir(novo: Comentario) {
@@ -224,10 +234,10 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
         </div>
       )}
       {comunicado.acoes.includes('comentar') && (
-        <form aria-label="Novo comentário" onSubmit={(formulario) => void comentar(formulario)}>
+        <form aria-label="Novo comentário" onSubmit={enviar}>
           <AreaDeTexto rotulo="Seu comentário" value={texto} erros={campos.texto} aoMudar={definirTexto} />
           <div>
-            <Botao type="submit" variante="primario">
+            <Botao type="submit" variante="primario" disabled={enviando}>
               Comentar
             </Botao>
           </div>

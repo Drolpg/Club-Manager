@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import type { TemaDaMarca } from './api/marca'
+import { Alerta } from './componentes'
 import { useMarca } from './marca'
 import { Sino } from './Sino'
 import { useSessao } from './sessao'
@@ -23,6 +24,7 @@ import {
   temPermissao,
   useMinhas,
 } from './useMinhas'
+import { useTravaDeEnvio } from './useTravaDeEnvio'
 
 const ROTULOS_DE_TEMA: ReadonlyArray<{ codigo: TemaDaMarca; rotulo: string }> = [
   { codigo: 'claro', rotulo: 'Claro' },
@@ -54,6 +56,19 @@ export function Moldura() {
   const [gavetaAberta, definirGavetaAberta] = useState(false)
   const [temMaisAbaixo, definirTemMaisAbaixo] = useState(false)
   const menusRef = useRef<HTMLDivElement>(null)
+  const [naoSaiu, definirNaoSaiu] = useState(false)
+  const { enviando: saindo, travar } = useTravaDeEnvio()
+
+  function encerrarSessao() {
+    void travar(async () => {
+      definirNaoSaiu(false)
+      try {
+        await sair()
+      } catch {
+        definirNaoSaiu(true)
+      }
+    })
+  }
 
   useEffect(() => {
     if (!gavetaAberta) return
@@ -312,11 +327,18 @@ export function Moldura() {
             <span className="cabecalho-nome">Olá, {usuario.nome}</span>
             <div className="cabecalho-acoes">
               <Sino />
-              <Botao type="button" tamanho="pequeno" className="botao-sair" onClick={() => void sair()}>
+              <Botao
+                type="button"
+                tamanho="pequeno"
+                className="botao-sair"
+                disabled={saindo}
+                onClick={encerrarSessao}
+              >
                 Sair
               </Botao>
             </div>
           </header>
+          <Alerta>{naoSaiu ? 'Não foi possível sair. Tente de novo.' : null}</Alerta>
           <Outlet />
         </div>
       </div>

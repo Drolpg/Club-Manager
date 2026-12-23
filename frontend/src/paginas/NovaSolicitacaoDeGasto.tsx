@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { financeiro, type ReferenciasGastos } from '../api/financeiro'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { valorParaApi } from '../formatos'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao } from '../ui'
 import { ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
@@ -51,7 +52,7 @@ export function NovaSolicitacaoDeGasto() {
         descricao,
         categoria_id: categoriaId,
         setor_id: setorId,
-        itens: itens.map((it) => ({ descricao: it.descricao, valor: it.valor })),
+        itens: itens.map((it) => ({ descricao: it.descricao, valor: valorParaApi(it.valor) })),
         cotacao_id: cotacaoId,
         ...(refs?.precisa_indicar_aprovador ? { aprovador_indicado_id: aprovadorId } : {}),
       }
@@ -105,7 +106,12 @@ export function NovaSolicitacaoDeGasto() {
             </p>
           ))}
 
-          <ListaDeItensEditavel itens={itens} aoMudar={definirItens} erros={campos.itens} />
+          <ListaDeItensEditavel
+            itens={itens}
+            aoMudar={definirItens}
+            erros={campos.itens}
+            erro={erro}
+          />
 
           <div className="campo">
             <label htmlFor={fileId}>Cotação (PDF ou imagem, opcional)</label>

@@ -4,13 +4,15 @@ import {
   aprovacoes,
   type Acao,
   type DetalheDaSolicitacao,
-  type Motivo,
 } from '../api/aprovacoes'
 import { ApiError } from '../api/client'
-import { Alerta, Campo, Selecao } from '../componentes'
+import { Alerta, Campo, FalhaComNovaTentativa, Selecao } from '../componentes'
 import { financeiro, isConteudoGasto, type ConteudoGasto, type ReferenciasGastos } from '../api/financeiro'
+import { valorParaApi } from '../formatos'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao, type VarianteDeBotao } from '../ui'
+import { useMotivosPorTipo } from '../useFinanceiro'
+import { SeletorDeMotivo } from './apoioFinanceiro'
 import { ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
 
 const ROTULO: Record<Acao, string> = {
@@ -73,23 +75,6 @@ function AreaDeTexto({
   )
 }
 
-/** Os motivos ativos do tipo de decisão, para o seletor. */
-function useMotivos(acao: Acao): Motivo[] {
-  const [motivos, definirMotivos] = useState<Motivo[]>([])
-  useEffect(() => {
-    if (acao !== 'aprovar' && acao !== 'contestar' && acao !== 'recusar') return
-    let vivo = true
-    aprovacoes
-      .motivos(TIPO_DE_DECISAO[acao])
-      .then((lista) => vivo && definirMotivos(lista))
-      .catch(() => undefined)
-    return () => {
-      vivo = false
-    }
-  }, [acao])
-  return motivos
-}
-
 class ConteudoInvalido extends Error {}
 
 function lerConteudo(texto: string): unknown {
@@ -118,12 +103,12 @@ function FormularioDaAcao({
   aoConcluir: () => void
   aoFechar: () => void
 }) {
-  const motivos = useMotivos(acao)
   const atual = detalhe.versoes.find((v) => v.numero === detalhe.numero_da_versao_atual)
   const ehGasto = detalhe.tipo === 'financeiro.gasto' && isConteudoGasto(atual?.conteudo)
   const gastoInicial: ConteudoGasto | null = ehGasto ? (atual?.conteudo as ConteudoGasto) : null
 
   const decisao = acao === 'aprovar' || acao === 'contestar' || acao === 'recusar'
+  const motivos = useMotivosPorTipo(decisao ? TIPO_DE_DECISAO[acao] : null)
   // A decisão vale para a versão que estava na tela ao abrir o formulário. Se o detalhe passa a ter outra, só
   // a pessoa, depois de conferir, troca a que vai no pedido.
   const [versaoLida, definirVersaoLida] = useState(detalhe.numero_da_versao_atual)
@@ -136,6 +121,8 @@ function FormularioDaAcao({
   const [motivo, definirMotivo] = useState('')
   const [conteudo, definirConteudo] = useState(() => JSON.stringify(atual?.conteudo ?? {}, null, 2))
   const [refsGasto, definirRefsGasto] = useState<ReferenciasGastos | null>(null)
+  const [refsFalharam, definirRefsFalharam] = useState(false)
+  const [tentativa, definirTentativa] = useState(0)
   const [gastoDesc, definirGastoDesc] = useState(() => gastoInicial?.descricao ?? '')
   const [gastoCat, definirGastoCat] = useState(() => gastoInicial?.categoria_id ?? '')
   const [gastoSetor, definirGastoSetor] = useState(() => gastoInicial?.setor_id ?? '')
@@ -155,18 +142,23 @@ function FormularioDaAcao({
     financeiro
       .referenciasGastos()
       .then((dados) => vivo && definirRefsGasto(dados))
-      .catch(() => undefined)
+      .catch(() => vivo && definirRefsFalharam(true))
     return () => {
       vivo = false
     }
-  }, [ehGasto, acao])
+  }, [ehGasto, acao, tentativa])
+
+  function buscarReferencias() {
+    definirRefsFalharam(false)
+    definirTentativa((atual) => atual + 1)
+  }
 
   function conteudoEstruturado(): Record<string, unknown> {
     const conteudo: Record<string, unknown> = {
       descricao: gastoDesc,
       categoria_id: gastoCat,
       setor_id: gastoSetor,
-      itens: gastoItens.map((it) => ({ descricao: it.descricao, valor: it.valor })),
+      itens: gastoItens.map((it) => ({ descricao: it.descricao, valor: valorParaApi(it.valor) })),
       cotacao_id: gastoCotacaoId,
     }
     // RF-079: o complemento reenviado guarda a saída de origem, para voltar às conferências do `preparar`.
@@ -185,7 +177,7 @@ function FormularioDaAcao({
           motivo_id: motivoId,
           texto,
           mensagem,
-          teto_sugerido: teto.trim() || null,
+          teto_sugerido: valorParaApi(teto) || null,
         }
       case 'reabrir':
         return { justificativa }
@@ -222,19 +214,12 @@ function FormularioDaAcao({
   if (decisao) {
     camposDaAcao = (
       <>
-        <Selecao rotulo="Motivo" value={motivoId} aoMudar={definirMotivoId}>
-          <option value="">Escolha um motivo</option>
-          {motivos.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.texto}
-            </option>
-          ))}
-        </Selecao>
-        {campos.motivo_id?.map((e) => (
-          <p key={e} className="erro-de-campo">
-            {e}
-          </p>
-        ))}
+        <SeletorDeMotivo
+          motivos={motivos}
+          valor={motivoId}
+          aoMudar={definirMotivoId}
+          erros={campos.motivo_id}
+        />
         {acao === 'contestar' && (
           <AreaDeTexto
             rotulo="Mensagem ao solicitante"
@@ -301,7 +286,17 @@ function FormularioDaAcao({
                 </option>
               ))}
             </Selecao>
-            <ListaDeItensEditavel itens={gastoItens} aoMudar={definirGastoItens} erros={campos.itens} />
+            {refsFalharam && (
+              <FalhaComNovaTentativa aoTentar={buscarReferencias}>
+                Não foi possível carregar as categorias e os setores.
+              </FalhaComNovaTentativa>
+            )}
+            <ListaDeItensEditavel
+              itens={gastoItens}
+              aoMudar={definirGastoItens}
+              erros={campos.itens}
+              erro={erro}
+            />
           </>
         ) : (
           <div className="campo">

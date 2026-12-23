@@ -1,5 +1,8 @@
 import { apiGet, apiPost, apiPostForm } from './client'
 
+/** Para que a pessoa será escolhida: a API devolve só a lista de quem pode fazer aquilo. */
+export type FinalidadeDaPessoa = 'devedor' | 'suspensao' | 'recebedor'
+
 export interface PessoaFinanceira {
   id: string
   nome: string
@@ -521,9 +524,9 @@ export interface EstornoCobrancaResposta extends EstornoItem {
   registro: CobrancaDetalhe
 }
 
-export const PERM_COBRANCAS_CRIAR = 'financeiro.cobrancas.criar'
-export const PERM_COBRANCAS_SUSPENDER = 'financeiro.cobrancas.suspender'
-export const PERM_ENTRADAS_REGISTRAR = 'financeiro.entradas.registrar'
+export const PERM_COBRANCAS_CRIAR = 'cobrancas.criar'
+export const PERM_COBRANCAS_SUSPENDER = 'cobrancas.suspender'
+export const PERM_ENTRADAS_REGISTRAR = 'entradas.registrar'
 export const PERM_GASTOS_APROVAR = 'gastos.aprovar'
 export const PERM_SAIDAS_ENVIAR = 'saidas.enviar'
 export const PERM_SAIDAS_LIQUIDAR = 'saidas.liquidar'
@@ -751,6 +754,8 @@ export const financeiro = {
     apiPost<Entrada>(`${base}/entradas/${id}/rejeitar/`, corpo),
 
   caixa: () => apiGet<VisaoDoCaixa>(`${base}/caixa/`),
+  pessoas: (finalidade: FinalidadeDaPessoa) =>
+    apiGet<PessoaFinanceira[]>(`${base}/pessoas/${query({ finalidade })}`),
   referenciasGastos: () => apiGet<ReferenciasGastos>(`${base}/referencias-gastos/`),
   enviarCotacao: (arquivo: File) => {
     const fd = new FormData()

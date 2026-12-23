@@ -2,8 +2,10 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/client'
 import { comunicacao, type CategoriaDeDocumento } from '../api/comunicacao'
 import { Alerta, Campo, Pagina } from '../componentes'
+import { DESATIVAR_NO_CATALOGO } from '../confirmacoes'
 import { mensagemDoErro } from '../mensagens'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
+import { useConfirmacao } from '../useConfirmacao'
 
 // O texto geral do código `CATEGORIA_JA_EXISTE` fala de natureza (financeiro); aqui vale o da API.
 function mensagem(erro: unknown): string {
@@ -20,6 +22,7 @@ function Linha({
   aoErrar: (erro: unknown) => void
 }) {
   const [nome, definirNome] = useState(categoria.nome)
+  const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   async function executar(acao: () => Promise<CategoriaDeDocumento>) {
     aoErrar(null)
@@ -49,7 +52,14 @@ function Linha({
             type="button"
             variante="perigo"
             tamanho="pequeno"
-            onClick={() => void executar(() => comunicacao.desativarCategoria(categoria.id))}
+            onClick={() =>
+              pedirConfirmacao({
+                rotulo: 'Desativar',
+                texto: DESATIVAR_NO_CATALOGO.categoriaDeDocumento(categoria.nome),
+                perigo: true,
+                acao: () => executar(() => comunicacao.desativarCategoria(categoria.id)),
+              })
+            }
           >
             Desativar
           </Botao>
@@ -63,6 +73,7 @@ function Linha({
           </Botao>
         )}
       </div>
+      {dialogo}
     </li>
   )
 }

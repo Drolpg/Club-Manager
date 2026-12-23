@@ -25,6 +25,7 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { useCarregarMais } from '../useCarregarMais'
 import { CartoesDoCaixa } from './apoioSaidas'
 
 type FilaRapida = 'todas' | 'envio' | 'prestacao' | 'atrasadas'
@@ -94,6 +95,8 @@ export function Saidas() {
       .catch((falha) => vivo && definirErro(falha))
     return () => {
       vivo = false
+      // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
+      definirTemMais(false)
     }
   }, [filtros, fila])
 
@@ -109,40 +112,45 @@ export function Saidas() {
       .catch((falha) => vivo && definirErro(falha))
     return () => {
       vivo = false
+      // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
+      definirTemMaisEstornos(false)
     }
   }, [alvoEstorno])
 
-  async function carregarMaisSaidas() {
+  const maisSaidas = useCarregarMais(JSON.stringify([filtros, fila]))
+  const maisEstornos = useCarregarMais(alvoEstorno)
+
+  function carregarMaisSaidas() {
     const ultimo = itens.at(-1)
     if (!ultimo) return
-    try {
-      const pag = await financeiro.saidas({
-        ...filtros,
-        pendentes_envio: fila === 'envio' ? true : undefined,
-        pendentes_prestacao: fila === 'prestacao' ? true : undefined,
-        atrasadas: fila === 'atrasadas' ? true : undefined,
-        antes: ultimo.id,
-      })
-      definirItens((atuais) => [...atuais, ...pag.itens])
-      definirTemMais(pag.tem_mais)
-    } catch (falha) {
-      definirErro(falha)
-    }
+    maisSaidas.carregarMais(
+      () =>
+        financeiro.saidas({
+          ...filtros,
+          pendentes_envio: fila === 'envio' ? true : undefined,
+          pendentes_prestacao: fila === 'prestacao' ? true : undefined,
+          atrasadas: fila === 'atrasadas' ? true : undefined,
+          antes: ultimo.id,
+        }),
+      (pag) => {
+        definirItens((atuais) => [...atuais, ...pag.itens])
+        definirTemMais(pag.tem_mais)
+      },
+      definirErro,
+    )
   }
 
-  async function carregarMaisEstornos() {
+  function carregarMaisEstornos() {
     const ultimo = estornos.at(-1)
     if (!ultimo) return
-    try {
-      const pag = await financeiro.estornos({
-        alvo_tipo: alvoEstorno || undefined,
-        antes: ultimo.id,
-      })
-      definirEstornos((atuais) => [...atuais, ...pag.itens])
-      definirTemMaisEstornos(pag.tem_mais)
-    } catch (falha) {
-      definirErro(falha)
-    }
+    maisEstornos.carregarMais(
+      () => financeiro.estornos({ alvo_tipo: alvoEstorno || undefined, antes: ultimo.id }),
+      (pag) => {
+        definirEstornos((atuais) => [...atuais, ...pag.itens])
+        definirTemMaisEstornos(pag.tem_mais)
+      },
+      definirErro,
+    )
   }
 
   const ativos = [
@@ -307,7 +315,7 @@ export function Saidas() {
 
       {temMais && (
         <div>
-          <Botao type="button" onClick={() => void carregarMaisSaidas()}>
+          <Botao type="button" disabled={maisSaidas.carregando} onClick={carregarMaisSaidas}>
             Carregar mais
           </Botao>
         </div>
@@ -341,7 +349,7 @@ export function Saidas() {
         )}
         {temMaisEstornos && (
           <div>
-            <Botao type="button" onClick={() => void carregarMaisEstornos()}>
+            <Botao type="button" disabled={maisEstornos.carregando} onClick={carregarMaisEstornos}>
               Carregar mais estornos
             </Botao>
           </div>

@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { urlCotacao, type ConteudoGasto, type EstornoResumo, type VisaoDoCaixa } from '../api/financeiro'
 import { Campo } from '../componentes'
-import { dataEHora, reais, somarCentavos } from '../formatos'
+import { dataEHora, reais, somarCentavos, valorParaApi } from '../formatos'
+import { errosPorItem } from '../mensagens'
 import {
   Botao,
   CabecalhoDaTabela,
@@ -125,13 +127,20 @@ export function ListaDeItensEditavel({
   itens,
   aoMudar,
   erros,
+  erro = null,
 }: {
   itens: ItemEditavel[]
   aoMudar: (novos: ItemEditavel[]) => void
   erros?: string[]
+  /** A recusa do último envio: cada item mostra os motivos dele, pela posição. */
+  erro?: unknown
 }) {
   const proximo = (itens.reduce((m, i) => Math.max(m, i.chave), 0) || 0) + 1
-  const total = somarCentavos(itens.map((i) => i.valor))
+  // O total lê o valor digitado como ele será enviado.
+  const total = somarCentavos(itens.map((i) => valorParaApi(i.valor)))
+  // Removido um item, as posições daquele envio não valem mais: melhor sem o erro que no item errado.
+  const [erroSemPosicao, definirErroSemPosicao] = useState<unknown>(null)
+  const porItem = erro === erroSemPosicao ? [] : errosPorItem(erro, 'itens')
 
   return (
     <fieldset>
@@ -146,6 +155,7 @@ export function ListaDeItensEditavel({
           <Campo
             rotulo={`Descrição do item ${idx + 1}`}
             value={item.descricao}
+            erros={porItem[idx]?.descricao}
             aoMudar={(descricao) =>
               aoMudar(itens.map((it) => (it.chave === item.chave ? { ...it, descricao } : it)))
             }
@@ -155,6 +165,7 @@ export function ListaDeItensEditavel({
             inputMode="decimal"
             placeholder="0.00"
             value={item.valor}
+            erros={porItem[idx]?.valor}
             aoMudar={(valor) =>
               aoMudar(itens.map((it) => (it.chave === item.chave ? { ...it, valor } : it)))
             }
@@ -164,7 +175,10 @@ export function ListaDeItensEditavel({
               type="button"
               variante="perigo"
               tamanho="pequeno"
-              onClick={() => aoMudar(itens.filter((it) => it.chave !== item.chave))}
+              onClick={() => {
+                definirErroSemPosicao(erro)
+                aoMudar(itens.filter((it) => it.chave !== item.chave))
+              }}
             >
               Remover item {idx + 1}
             </Botao>

@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import App from './App'
 import { ADMIN, DIRETOR, SEM_GOOGLE, erro, simularApi } from './test/api'
+import { confirmarNoDialogo } from './test/confirmar'
 
 const BIA = { id: 'u-1', nome: 'Bia Diretora' }
 const CAIO = { id: 'u-2', nome: 'Caio Autor' }
@@ -519,6 +520,7 @@ describe('categorias de documento', () => {
     await user.click(within(linha).getByRole('button', { name: 'Renomear' }))
     const renomeada = await screen.findByRole('listitem', { name: 'Legal' })
     await user.click(within(renomeada).getByRole('button', { name: 'Desativar' }))
+    await confirmarNoDialogo(user, 'Desativar')
     expect(await within(renomeada).findByText('Inativa')).toBeInTheDocument()
     await user.click(within(renomeada).getByRole('button', { name: 'Reativar' }))
     await waitFor(() => expect(within(renomeada).queryByText('Inativa')).not.toBeInTheDocument())

@@ -14,7 +14,7 @@ import {
   type SaidaDetalhe,
 } from '../api/financeiro'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
-import { dataCurta, dataEHora, reais } from '../formatos'
+import { dataCurta, dataEHora, reais, valorParaApi } from '../formatos'
 import {
   SITUACAO_DA_ENTRADA,
   SITUACAO_DA_PRESTACAO,
@@ -120,20 +120,24 @@ function FormularioAcaoSaida({
       switch (acao) {
         case 'enviar_recurso':
           await financeiro.enviarRecursoSaida(detalhe.id, {
-            valor,
+            valor: valorParaApi(valor),
             complemento_id: complementoId || null,
             comprovante: comprovante as File,
           })
           break
         case 'prestar_contas':
-          await financeiro.prestarContas(detalhe.id, { valor, descricao, comprovante })
+          await financeiro.prestarContas(detalhe.id, {
+            valor: valorParaApi(valor),
+            descricao,
+            comprovante,
+          })
           break
         case 'devolver_prestacao':
           await financeiro.devolverPrestacao(detalhe.id, { motivo_id: motivoId, texto })
           break
         case 'devolver_sobra':
           await financeiro.devolverSobra(detalhe.id, {
-            valor,
+            valor: valorParaApi(valor),
             data: data || undefined,
             evidencia_texto: descricao,
             comprovante,
@@ -141,7 +145,7 @@ function FormularioAcaoSaida({
           break
         case 'pedir_complemento':
           await financeiro.pedirComplemento(detalhe.id, {
-            itens: itens.map((it) => ({ descricao: it.descricao, valor: it.valor })),
+            itens: itens.map((it) => ({ descricao: it.descricao, valor: valorParaApi(it.valor) })),
             descricao,
             ...(refs?.precisa_indicar_aprovador ? { aprovador_indicado_id: aprovadorId } : {}),
           })
@@ -282,7 +286,12 @@ function FormularioAcaoSaida({
             aoMudar={definirDescricao}
             erros={campos.descricao}
           />
-          <ListaDeItensEditavel itens={itens} aoMudar={definirItens} erros={campos.itens} />
+          <ListaDeItensEditavel
+            itens={itens}
+            aoMudar={definirItens}
+            erros={campos.itens}
+            erro={erro}
+          />
           {refs?.precisa_indicar_aprovador && (
             <Selecao rotulo="Aprovador indicado" value={aprovadorId} aoMudar={definirAprovadorId} required>
               <option value="">Escolha quem vai decidir</option>

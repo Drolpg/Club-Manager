@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { acesso, type RegistroDoHistorico, type Usuario } from '../api/acesso'
 import {
@@ -12,6 +12,7 @@ import {
   type TipoDeItem,
 } from '../api/permissoes'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { DA_CLASSIFICACAO, DA_PERMISSAO, DO_ITEM } from '../confirmacoes'
 import { dataEHora } from '../formatos'
 import {
   Botao,
@@ -33,6 +34,7 @@ import {
   mensagemDoErro,
   rotuloDaAcao,
 } from '../mensagens'
+import { useConfirmacao } from '../useConfirmacao'
 import { useLista } from '../useLista'
 import { AparelhosDoApp } from './AparelhosDoApp'
 
@@ -47,6 +49,7 @@ export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
   const { itens, erro, definirErro, recarregar } = useLista<Item>(carregar)
   const [nome, definirNome] = useState('')
   const [editando, definirEditando] = useState<{ id: string; nome: string } | null>(null)
+  const { pedirConfirmacao, dialogo } = useConfirmacao()
   const texto = TEXTO_DO_ITEM[tipo]
 
   async function executar(acao: () => Promise<unknown>, depois?: () => void) {
@@ -142,7 +145,14 @@ export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
                       <Botao
                         tamanho="pequeno"
                         variante="perigo"
-                        onClick={() => void executar(() => permissoes.desativar(tipo, item.id))}
+                        onClick={() =>
+                          pedirConfirmacao({
+                            rotulo: 'Desativar',
+                            texto: DO_ITEM.desativar(tipo, item.nome),
+                            perigo: true,
+                            acao: () => executar(() => permissoes.desativar(tipo, item.id)),
+                          })
+                        }
                       >
                         Desativar
                       </Botao>
@@ -150,7 +160,13 @@ export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
                       <Botao
                         tamanho="pequeno"
                         variante="secundario"
-                        onClick={() => void executar(() => permissoes.reativar(tipo, item.id))}
+                        onClick={() =>
+                          pedirConfirmacao({
+                            rotulo: 'Reativar',
+                            texto: DO_ITEM.reativar(tipo, item.nome),
+                            acao: () => executar(() => permissoes.reativar(tipo, item.id)),
+                          })
+                        }
                       >
                         Reativar
                       </Botao>
@@ -162,6 +178,7 @@ export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
           </CorpoDaTabela>
         </TabelaDados>
       </Tabela>
+      {dialogo}
     </Pagina>
   )
 }
@@ -197,6 +214,7 @@ export function Permissoes() {
   const [permissao, definirPermissao] = useState('')
   const [tipo, definirTipo] = useState<TipoDeAlvo>('CARGO')
   const [alvoId, definirAlvoId] = useState('')
+  const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   const recarregar = useCallback(() => {
     carregarDadosDePermissoes().then(definirDados).catch(definirErro)
@@ -212,8 +230,9 @@ export function Permissoes() {
           ? dados.setores.filter((s) => s.ativo)
           : dados.usuarios.filter((u) => u.situacao === 'ATIVO')
 
-  async function conceder(evento: FormEvent) {
-    evento.preventDefault()
+  const nomeDaPermissao = (codigo: string) => dados?.catalogo.find((p) => p.codigo === codigo)?.nome ?? codigo
+
+  async function conceder() {
     definirErro(null)
     definirAviso(null)
     try {
@@ -224,6 +243,16 @@ export function Permissoes() {
     } catch (falha) {
       definirErro(falha)
     }
+  }
+
+  function pedirParaConceder(evento: FormEvent) {
+    evento.preventDefault()
+    const alvo = opcoes.find((opcao) => opcao.id === alvoId)?.nome ?? ''
+    pedirConfirmacao({
+      rotulo: 'Conceder',
+      texto: DA_PERMISSAO.conceder(nomeDaPermissao(permissao), alvo),
+      acao: conceder,
+    })
   }
 
   async function revogar(concessao: Concessao) {
@@ -273,7 +302,7 @@ export function Permissoes() {
                 </div>
               </header>
               <div className="ds-cartao-corpo">
-                <form onSubmit={(evento) => void conceder(evento)} className="pilha">
+                <form onSubmit={pedirParaConceder} className="pilha">
                   <Selecao rotulo="Permissão" value={permissao} aoMudar={definirPermissao} required>
                     <option value="">Escolha…</option>
                     {dados.catalogo.map((p) => (
@@ -335,8 +364,7 @@ export function Permissoes() {
                     {dados.concessoes.map((concessao) => (
                       <LinhaDaTabela key={concessao.id}>
                         <CelulaDaTabela rotulo="Permissão" principal>
-                          {dados.catalogo.find((p) => p.codigo === concessao.permissao)?.nome ??
-                            concessao.permissao}
+                          {nomeDaPermissao(concessao.permissao)}
                         </CelulaDaTabela>
                         <CelulaDaTabela rotulo="Concedida a">
                           {ROTULO_DO_ALVO[concessao.alvo_tipo]}: {concessao.alvo.nome}
@@ -348,7 +376,14 @@ export function Permissoes() {
                           <Botao
                             tamanho="pequeno"
                             variante="perigo"
-                            onClick={() => void revogar(concessao)}
+                            onClick={() =>
+                              pedirConfirmacao({
+                                rotulo: 'Revogar',
+                                texto: DA_PERMISSAO.revogar(nomeDaPermissao(concessao.permissao)),
+                                perigo: true,
+                                acao: () => revogar(concessao),
+                              })
+                            }
                           >
                             Revogar
                           </Botao>
@@ -362,6 +397,7 @@ export function Permissoes() {
           </section>
         </>
       )}
+      {dialogo}
     </Pagina>
   )
 }
@@ -402,15 +438,24 @@ export function UsuarioDetalhe() {
   const [erro, definirErro] = useState<unknown>(null)
   const [cargoId, definirCargoId] = useState('')
   const [setorIds, definirSetorIds] = useState<string[]>([])
+  const { pedirConfirmacao, dialogo } = useConfirmacao()
+
+  // Só vale a carga mais recente: a que chega atrasada traria de volta a classificação antiga.
+  const ultimaCarga = useRef(0)
 
   const recarregar = useCallback(() => {
+    ultimaCarga.current += 1
+    const esta = ultimaCarga.current
     carregarDadosDoUsuario(id)
       .then((carregados) => {
+        if (esta !== ultimaCarga.current) return
         definirDados(carregados)
         definirCargoId(carregados.detalhe.cargo?.id ?? '')
         definirSetorIds(carregados.detalhe.setores.map((s) => s.id))
       })
-      .catch(definirErro)
+      .catch((falha: unknown) => {
+        if (esta === ultimaCarga.current) definirErro(falha)
+      })
   }, [id])
   useEffect(recarregar, [recarregar])
 
@@ -424,21 +469,27 @@ export function UsuarioDetalhe() {
     }
   }
 
+  const ativo = dados?.usuario?.situacao === 'ATIVO'
+  const nome = dados?.usuario?.nome ?? 'Usuário'
+
   function classificar(evento: FormEvent) {
     evento.preventDefault()
-    // Sem cargo não há setores: a API recusa setores sem cargo, então o site nem os envia.
-    void executar(() => permissoes.classificar(id, cargoId || null, cargoId ? setorIds : []))
+    pedirConfirmacao({
+      rotulo: 'Salvar classificação',
+      texto: cargoId ? DA_CLASSIFICACAO.salvar(nome) : DA_CLASSIFICACAO.tirarCargo(nome),
+      // Sem cargo não há setores: a API recusa setores sem cargo, então o site nem os envia.
+      acao: () => executar(() => permissoes.classificar(id, cargoId || null, cargoId ? setorIds : [])),
+    })
   }
 
   function alternarSetor(setorId: string, marcado: boolean) {
     definirSetorIds((atuais) => (marcado ? [...atuais, setorId] : atuais.filter((s) => s !== setorId)))
   }
 
-  const ativo = dados?.usuario?.situacao === 'ATIVO'
 
   return (
     <Pagina
-      titulo={dados?.usuario?.nome ?? 'Usuário'}
+      titulo={nome}
       acoes={
         <div className="grupo-botoes">
           <Link to="/admin/usuarios">Voltar</Link>
@@ -533,14 +584,27 @@ export function UsuarioDetalhe() {
                 {dados.acessoTotal ? (
                   <Botao
                     variante="perigo"
-                    onClick={() => void executar(() => permissoes.revogar(dados.acessoTotal?.id ?? ''))}
+                    onClick={() =>
+                      pedirConfirmacao({
+                        rotulo: 'Revogar acesso total',
+                        texto: DA_PERMISSAO.revogarAcessoTotal(nome),
+                        perigo: true,
+                        acao: () => executar(() => permissoes.revogar(dados.acessoTotal?.id ?? '')),
+                      })
+                    }
                   >
                     Revogar acesso total
                   </Botao>
                 ) : (
                   <Botao
                     variante="secundario"
-                    onClick={() => void executar(() => permissoes.conceder(ACESSO_TOTAL, 'USUARIO', id))}
+                    onClick={() =>
+                      pedirConfirmacao({
+                        rotulo: 'Conceder acesso total',
+                        texto: DA_PERMISSAO.concederAcessoTotal(nome),
+                        acao: () => executar(() => permissoes.conceder(ACESSO_TOTAL, 'USUARIO', id)),
+                      })
+                    }
                   >
                     Conceder acesso total
                   </Botao>
@@ -588,6 +652,7 @@ export function UsuarioDetalhe() {
           </section>
         </>
       )}
+      {dialogo}
     </Pagina>
   )
 }

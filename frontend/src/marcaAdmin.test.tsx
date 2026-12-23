@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { MARCA_PADRAO_NEUTRA } from './api/marca'
 import { ADMIN, DIRETOR, SEM_GOOGLE, erro, simularApi } from './test/api'
+import { confirmarNoDialogo } from './test/confirmar'
 
 const RESUMO = { 'GET /notificacoes/resumo/': { nao_lidas: 0, mais_recente_id: null } }
 
@@ -147,6 +148,7 @@ describe('Tela /admin/marca (CA-26)', () => {
 
     // Restaura padrão neutro em POST /marca/restaurar/
     await user.click(screen.getByRole('button', { name: 'Restaurar padrão' }))
+    await confirmarNoDialogo(user, 'Restaurar padrão')
 
     await waitFor(() => {
       expect(chamadas.some((c) => c.metodo === 'POST' && c.caminho === '/marca/restaurar/')).toBe(true)

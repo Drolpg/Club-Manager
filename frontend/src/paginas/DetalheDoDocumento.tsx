@@ -11,6 +11,7 @@ import {
   mensagemDoErro,
 } from '../mensagens'
 import { Botao, Cartao } from '../ui'
+import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { TextoLivre } from './apoioFeed'
 
 function NovaVersao({ id, aoConcluir }: { id: string; aoConcluir: (novo: DetalheDoDocumento) => void }) {
@@ -18,10 +19,10 @@ function NovaVersao({ id, aoConcluir }: { id: string; aoConcluir: (novo: Detalhe
   const [motivo, definirMotivo] = useState('')
   const [arquivo, definirArquivo] = useState<File | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
+  const { enviando, travar } = useTravaDeEnvio()
   const campos = errosPorCampo(erro)
 
-  async function enviar(evento: FormEvent) {
-    evento.preventDefault()
+  async function criar() {
     definirErro(null)
     try {
       aoConcluir(await comunicacao.novaVersao(id, { motivo, arquivo }))
@@ -32,9 +33,14 @@ function NovaVersao({ id, aoConcluir }: { id: string; aoConcluir: (novo: Detalhe
     }
   }
 
+  function enviar(evento: FormEvent) {
+    evento.preventDefault()
+    void travar(criar)
+  }
+
   return (
     <Cartao>
-      <form aria-label="Nova versão" onSubmit={(evento) => void enviar(evento)}>
+      <form aria-label="Nova versão" onSubmit={enviar}>
         <h2>Nova versão</h2>
         <Campo rotulo="Motivo" value={motivo} erros={campos.motivo} aoMudar={definirMotivo} />
         <div className="campo">
@@ -54,7 +60,7 @@ function NovaVersao({ id, aoConcluir }: { id: string; aoConcluir: (novo: Detalhe
         </div>
         <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
         <div>
-          <Botao type="submit" variante="primario">
+          <Botao type="submit" variante="primario" disabled={enviando}>
             Enviar nova versão
           </Botao>
         </div>
