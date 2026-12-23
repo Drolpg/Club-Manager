@@ -326,6 +326,7 @@ export const ACAO_FINANCEIRA_AUDITADA: Record<string, string> = {
   COMPLEMENTO_APROVADO: 'Complemento aprovado',
   COMPLEMENTO_RECUSADO: 'Complemento recusado',
   COMPLEMENTO_CANCELADO: 'Complemento cancelado',
+  COMPLEMENTO_REABERTO: 'Complemento de volta à análise',
   ESTORNO_REGISTRADO: 'Estorno registrado',
   RECORRENCIA_CRIADA: 'Recorrência criada',
   RECORRENCIA_ALTERADA: 'Recorrência alterada',

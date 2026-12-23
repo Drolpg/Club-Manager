@@ -672,6 +672,7 @@ export const TEXTOS = {
     COMPLEMENTO_APROVADO: 'Complemento aprovado',
     COMPLEMENTO_RECUSADO: 'Complemento recusado',
     COMPLEMENTO_CANCELADO: 'Complemento cancelado',
+    COMPLEMENTO_REABERTO: 'Complemento de volta à análise',
     SAIDA_LIQUIDADA: 'Saída liquidada',
     SAIDA_CANCELADA: 'Saída cancelada',
     ESTORNO_REGISTRADO: 'Estorno registrado',
