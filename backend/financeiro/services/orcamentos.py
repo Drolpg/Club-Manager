@@ -14,6 +14,7 @@ from auditoria import public as auditoria
 from financeiro.domain.transicoes import SituacaoSaida
 from financeiro.models import OrcamentoDeEvento, Saida
 from financeiro.services import avisos, gastos
+from kernel.errors import BusinessError
 
 _RECURSO_ENVIADO = (aprovacoes.Situacao.EM_EXECUCAO, aprovacoes.Situacao.ENCERRADA)
 
@@ -63,26 +64,35 @@ def cancelar_com_o_evento(
     """
     if evento_do_orcamento(solicitacao_id) != evento_id:
         raise ValueError(f"A solicitação {solicitacao_id} não é do evento {evento_id}.")
-    # A saída antes da solicitação: a mesma ordem de bloqueio do envio de recurso.
-    saida = (
-        Saida.objects.select_for_update()
-        .filter(solicitacao_id=solicitacao_id)
-        .exclude(situacao__in=[SituacaoSaida.CANCELADA.value, SituacaoSaida.ESTORNADA.value])
-        .first()
-    )
     situacao = aprovacoes.obter_solicitacao(solicitacao_id).situacao
     if situacao == aprovacoes.Situacao.CANCELADA:
         return
-    if situacao in _RECURSO_ENVIADO:
-        if saida is not None:
-            auditoria.registrar(
-                ator_id=ator_id,
-                acao="ORCAMENTO_DE_EVENTO_CANCELADO",
-                item_tipo="saida",
-                item_id=saida.id,
-                justificativa=motivo,
-                dados={"solicitacao_id": str(solicitacao_id), "evento_id": str(evento_id)},
+    if situacao not in _RECURSO_ENVIADO:
+        try:
+            # Trava o pedido e depois, no tratador, a saída: a mesma ordem do envio de recurso.
+            aprovacoes.cancelar_pelo_dono(
+                solicitacao_id, tipo=gastos.TIPO_GASTO, ator_id=ator_id, motivo=motivo
             )
-            avisos.orcamento_de_evento_cancelado(saida, titulo_do_evento=titulo_do_evento)
-        return
-    aprovacoes.cancelar_pelo_dono(solicitacao_id, tipo=gastos.TIPO_GASTO, ator_id=ator_id, motivo=motivo)
+            return
+        except BusinessError as recusa:
+            # O pedido mudou depois da leitura acima: ou foi cancelado, ou o recurso foi enviado.
+            if recusa.code != "NAO_PODE_CANCELAR":
+                raise
+        if aprovacoes.situacao_de(solicitacao_id) not in _RECURSO_ENVIADO:
+            return
+    # Sem trava: a saída não muda aqui, e a liquidação a trava antes do pedido.
+    saida = (
+        Saida.objects.filter(solicitacao_id=solicitacao_id)
+        .exclude(situacao__in=[SituacaoSaida.CANCELADA.value, SituacaoSaida.ESTORNADA.value])
+        .first()
+    )
+    if saida is not None:
+        auditoria.registrar(
+            ator_id=ator_id,
+            acao="ORCAMENTO_DE_EVENTO_CANCELADO",
+            item_tipo="saida",
+            item_id=saida.id,
+            justificativa=motivo,
+            dados={"solicitacao_id": str(solicitacao_id), "evento_id": str(evento_id)},
+        )
+        avisos.orcamento_de_evento_cancelado(saida, titulo_do_evento=titulo_do_evento)

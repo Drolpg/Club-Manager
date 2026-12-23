@@ -1,6 +1,9 @@
 """A rotina diária de `relatorios` (CA-08, CA-13, CA-14; ADR-020): expira os arquivos e dá como falha o
 pedido que parou de gerar ou que a fila perdeu; no fim, apaga o arquivo que um pedido com falha deixou.
 
+A parte dos presos roda também de hora em hora. Nas duas, `agora` é a hora em que a tarefa entrou na fila, e
+não a hora em que ela roda: é o que separa o pedido perdido do que ainda espera a vez (`relatorios/tasks.py`).
+
 Idempotente: cada pedido é tratado na própria transação, travado e com a situação conferida de novo, e a
 segunda execução no mesmo dia não muda nada. Só apaga do armazenamento a chave de um relatório, nunca outra.
 O erro de um pedido vai para o log e não impede os outros.
@@ -102,10 +105,7 @@ def _apagar_arquivos_sem_dono() -> None:
             logger.info("relatorios.rotina_diaria.arquivo_sem_dono", extra={"pedido_id": str(pedido_id)})
 
 
-def executar(agora: datetime) -> dict[str, int]:
-    contagem = {"expirados": 0, "parados": 0, "erros": 0}
-    vencidos = PedidoDeRelatorio.objects.filter(situacao=SituacaoDoPedido.PRONTO, expira_em__lte=agora)
-    _tratar(contagem, "expirados", list(vencidos.values_list("id", flat=True)), _expirar)
+def _encerrar_presos(contagem: dict[str, int], agora: datetime) -> None:
     parados = PedidoDeRelatorio.objects.filter(
         situacao=SituacaoDoPedido.GERANDO, iniciado_em__lt=agora - LIMITE_GERANDO
     )
@@ -114,6 +114,20 @@ def executar(agora: datetime) -> dict[str, int]:
         situacao=SituacaoDoPedido.NA_FILA, pedido_em__lt=agora - LIMITE_GERANDO
     )
     _tratar(contagem, "parados", list(perdidos.values_list("id", flat=True)), _falhar_perdido_na_fila)
+
+
+def encerrar_presos(agora: datetime) -> dict[str, int]:
+    """Só o que ocupa o limite de quem pediu: o que parou de gerar e o que a fila perdeu. De hora em hora."""
+    contagem = {"parados": 0, "erros": 0}
+    _encerrar_presos(contagem, agora)
+    return contagem
+
+
+def executar(agora: datetime) -> dict[str, int]:
+    contagem = {"expirados": 0, "parados": 0, "erros": 0}
+    vencidos = PedidoDeRelatorio.objects.filter(situacao=SituacaoDoPedido.PRONTO, expira_em__lte=agora)
+    _tratar(contagem, "expirados", list(vencidos.values_list("id", flat=True)), _expirar)
+    _encerrar_presos(contagem, agora)
     try:
         _apagar_arquivos_sem_dono()
     except Exception:

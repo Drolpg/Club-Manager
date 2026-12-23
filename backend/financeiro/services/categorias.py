@@ -12,13 +12,13 @@ from financeiro.services.autorizacao import exigir_admin, exigir_leitura_gestao
 ITEM_AUDITORIA = "categoria_financeira"
 
 
-def _auditar(ator_id: uuid.UUID, categoria: CategoriaFinanceira, acao: str) -> None:
+def _auditar(ator_id: uuid.UUID, categoria: CategoriaFinanceira, acao: str, **dados: str) -> None:
     auditoria.registrar(
         ator_id=ator_id,
         acao=acao,
         item_tipo=ITEM_AUDITORIA,
         item_id=categoria.id,
-        dados={"natureza": categoria.natureza, "ativa": categoria.ativa},
+        dados={"natureza": categoria.natureza, "ativa": categoria.ativa, **dados},
     )
 
 
@@ -72,9 +72,12 @@ def criar(*, ator_id: uuid.UUID, nome: str, natureza: str) -> CategoriaFinanceir
 def renomear(*, ator_id: uuid.UUID, categoria_id: uuid.UUID, nome: str) -> CategoriaFinanceira:
     exigir_admin(ator_id)
     categoria = _buscar_bloqueada(categoria_id)
+    anterior = categoria.nome
     categoria.renomear(nome)
     _salvar_unico(categoria)
-    _auditar(ator_id, categoria, "CATEGORIA_FINANCEIRA_RENOMEADA")
+    _auditar(
+        ator_id, categoria, "CATEGORIA_FINANCEIRA_RENOMEADA", nome_anterior=anterior, nome=categoria.nome
+    )
     return categoria
 
 

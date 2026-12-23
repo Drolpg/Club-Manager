@@ -216,6 +216,16 @@ CELERY_TASK_ACKS_LATE = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_WORKER_MAX_TASKS_PER_CHILD = 200
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+# Agendar com o Redis fora falha rápido: a operação já foi gravada, e quem pediu está esperando a resposta. A
+# nova tentativa, imediata, cobre a conexão aberta que caiu com o Redis no ar (ele reiniciou, por exemplo).
+CELERY_TASK_PUBLISH_RETRY_POLICY = {
+    "max_retries": 1,
+    "interval_start": 0,
+    "interval_step": 0,
+    "interval_max": 0,
+}
+# Em segundos. Sem eles, conectar ou publicar num Redis que não responde espera sem prazo.
+CELERY_BROKER_TRANSPORT_OPTIONS = {"socket_connect_timeout": 0.5, "socket_timeout": 2}
 
 
 def _starttls_da_url(parsed: ParseResult) -> bool:
@@ -319,6 +329,11 @@ CELERY_BEAT_SCHEDULE = {
     "eventos.processar_rotina_diaria": {
         "task": "eventos.processar_rotina_diaria",
         "schedule": crontab(minute=30, hour=6),
+    },
+    # De hora em hora: o pedido preso ocupa o limite de quem pediu (adendo 4 da spec de relatórios).
+    "relatorios.encerrar_pedidos_presos": {
+        "task": "relatorios.encerrar_pedidos_presos",
+        "schedule": crontab(minute=20),
     },
     # De madrugada, fora das rotinas das 06h: expira os arquivos de relatório (D8 da spec de relatórios).
     "relatorios.processar_rotina_diaria": {

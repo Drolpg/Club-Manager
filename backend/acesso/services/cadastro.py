@@ -55,9 +55,8 @@ def cadastrar(
         situacao=Situacao.AGUARDANDO_VERIFICACAO,
     )
     usar_convite(convite, usuario)
-    usuario_id = str(usuario.id)
-    # `robust`: com a fila fora do ar, o cadastro já gravado não vira erro; a pessoa pede o reenvio do link.
-    transaction.on_commit(lambda: tasks.enviar_email_de_verificacao.delay(usuario_id), robust=True)
+    # Com a fila fora do ar, nada repõe este e-mail: a pessoa pede o reenvio do link.
+    fila.agendar(tasks.enviar_email_de_verificacao, str(usuario.id))
     return usuario
 
 

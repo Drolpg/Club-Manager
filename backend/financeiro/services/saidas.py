@@ -62,21 +62,37 @@ def _resolver_categoria_devolucao(categoria_id: uuid.UUID | None) -> CategoriaFi
     return alternativa
 
 
-def _executar_pedido_do_complemento(
-    ator_id: uuid.UUID, saida_id: uuid.UUID, complemento_id: uuid.UUID
+def _exigir_envio_inicial(ator_id: uuid.UUID, saida: Saida | None) -> Saida:
+    if saida is None:
+        raise erro("NOT_FOUND")
+    autorizacao.exigir_comando_saida(saida, ator_id, ComandoSaida.ENVIAR_RECURSO)
+    if saida.situacao != SituacaoSaida.AGUARDANDO_ENVIO.value:
+        raise erro("NAO_AGUARDA_ENVIO")
+    return saida
+
+
+def _executar_pedido_do_envio(
+    ator_id: uuid.UUID, saida_id: uuid.UUID, complemento_id: uuid.UUID | None
 ) -> None:
     """Põe o pedido em execução antes de travar a saída, na ordem de travas do tratador (`handlers.py`).
 
-    Se o envio for recusado adiante, a transação desfaz também a execução. O complemento que não é desta
-    saída passa daqui: quem o recusa é a conferência do envio.
+    Se o envio for recusado adiante, a transação desfaz também a execução. O envio inicial é conferido já
+    aqui, sem trava, e de novo com ela: a recusa diz o motivo certo e não espera pela saída com o pedido
+    travado, o que daria impasse com a liquidação. O complemento que não é desta saída passa daqui: quem o
+    recusa é a conferência do envio.
     """
-    solicitacao_id = (
-        Complemento.objects.filter(pk=complemento_id, saida_id=saida_id)
-        .values_list("solicitacao_id", flat=True)
-        .first()
-    )
-    if solicitacao_id is None:
-        return
+    if complemento_id is None:
+        sem_trava = Saida.objects.filter(pk=saida_id).first()
+        solicitacao_id = _exigir_envio_inicial(ator_id, sem_trava).solicitacao_id
+    else:
+        do_complemento = (
+            Complemento.objects.filter(pk=complemento_id, saida_id=saida_id)
+            .values_list("solicitacao_id", flat=True)
+            .first()
+        )
+        if do_complemento is None:
+            return
+        solicitacao_id = do_complemento
     try:
         aprovacoes.iniciar_execucao(solicitacao_id, ator_id=ator_id)
     except BusinessError as exc:
@@ -97,19 +113,16 @@ def enviar_recurso(
 ) -> dict[str, Any]:
     """Registra remessa inicial ou envio de complemento aprovado com comprovante (CA-08, CA-09, CA-19)."""
     autorizacao.exigir_permissao(ator_id, PERM_SAIDAS_ENVIAR)
-    if complemento_id is not None:
-        _executar_pedido_do_complemento(ator_id, saida_id, complemento_id)
+    _executar_pedido_do_envio(ator_id, saida_id, complemento_id)
     saida = Saida.objects.select_for_update().filter(pk=saida_id).first()
     if saida is None:
         raise erro("NOT_FOUND")
-    autorizacao.exigir_comando_saida(saida, ator_id, ComandoSaida.ENVIAR_RECURSO)
 
     complemento: Complemento | None = None
-    eh_inicial = complemento_id is None
     if complemento_id is None:
-        if saida.situacao != SituacaoSaida.AGUARDANDO_ENVIO.value:
-            raise erro("NAO_AGUARDA_ENVIO")
+        _exigir_envio_inicial(ator_id, saida)
     else:
+        autorizacao.exigir_comando_saida(saida, ator_id, ComandoSaida.ENVIAR_RECURSO)
         complemento = Complemento.objects.select_for_update().filter(pk=complemento_id, saida=saida).first()
         if complemento is None or complemento.situacao != SituacaoComplemento.APROVADO:
             raise erro("NAO_AGUARDA_ENVIO")
@@ -129,8 +142,6 @@ def enviar_recurso(
         comprovante=anexo,
         complemento=complemento,
     )
-    if eh_inicial:
-        aprovacoes.iniciar_execucao(saida.solicitacao_id, ator_id=ator_id)
 
     auditoria.registrar(
         ator_id=ator_id,
