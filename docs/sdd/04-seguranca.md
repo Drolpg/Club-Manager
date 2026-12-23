@@ -78,6 +78,9 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Token do app roubado ou aparelho perdido | Armazenamento seguro; encerrar à distância pelo usuário (site ou app) e pelo admin; prazo sem uso | Implementada (A1) | CA-15 a CA-22 da sessão do aplicativo |
 | CSRF nas rotas do app | Rotas sem autenticação e sem cookie; escrita com token sem cookie | Implementada (A1) | CA-12 a CA-14 |
 | Token em log, banco ou erro | Só o hash; nunca em log, URL, fila, erro ou listagem | Implementada (A1) | CA-29, CA-30 |
+| Clube sem nenhum admin por dois pedidos ao mesmo tempo, ou ação de quem acabou de perder o papel | Toda ação de admin sobre um usuário trava o ator e o alvo em ordem de ID e confere o ator de novo depois da trava | Implementada (A10) | RN-024; `acesso/tests/test_concorrencia_dos_admins.py`, `permissoes/tests/test_concorrencia_das_permissoes.py` |
+| Sessão do aplicativo aberta com a senha antiga durante a redefinição, ou por quem é desativado no meio do login | Depois de travar o usuário, o login confere de novo o hash da senha e a situação; responde como senha errada | Implementada (A10) | RF-153; `acesso/tests/test_login_do_app_cruzado.py` |
+| Operação repetida porque a fila fora do ar respondia erro depois de gravar | O agendamento depois do commit não propaga a falha, que vai para o log sem dado pessoal; a varredura repõe e-mail e push, a rotina diária encerra o relatório, e o link do cadastro é reenviado a pedido | Implementada (A10) | RNF-10; `notificacoes/tests/test_fila_fora_do_ar.py`, `relatorios/tests/test_pedido_com_a_fila_fora_do_ar.py`, `acesso/tests/test_cadastro_com_a_fila_fora_do_ar.py` |
 | Sem verificação em duas etapas | — | Aceita | Backlog |
 | Push de um usuário no aparelho de outro | Token de push único entre os ativos; aparelho desativado ao encerrar a sessão do aplicativo; sessão conferida no envio; token recusado desativa o aparelho (RN-029, RF-161) | Implementada (A3: servidor e app) | `notificacoes/tests/test_registro_do_aparelho.py`, `test_desativacao_do_aparelho.py`, `test_envio_de_push.py`; `tests/test_push_ao_encerrar_sessoes.py`; no app, `src/telas/saidaComPush.test.tsx` |
 | Avisos guardados pelo provedor depois de uma saída sem rede | Encerramento pendente repetido na abertura e na volta da rede, com o token de push apagado de novo e a bandeja limpa com o app aberto; texto fixo e neutro; visibilidade privada na tela de bloqueio segura; o toque pede login | Aceita pelo dono (2026-12-07) | Rever se o push passar a levar dado sensível; `src/sessao/encerramentoPendente.test.tsx` |
@@ -118,6 +121,8 @@ preenchidas por `permissoes`, rotas de histórico.
 | Porta sem implementação | Padrão seguro, testado com a porta restaurada | Implementada (M3) | `acesso/tests/test_portas.py` |
 | Permissão órfã | Ignorada na resolução | Implementada (M3) | PER-R05; `test_permissao_fora_do_catalogo_e_ignorada` |
 | Alteração de permissão sem rastro | Auditoria na transação | Implementada (M3) | CA-29 |
+| Classificação com cargo ou setor desativado ao mesmo tempo | Classificar e conceder leem o cargo e o setor com trava; a classificação é recusada (`CARGO_INATIVO`, `SETOR_INATIVO`) | Implementada (A10) | PER-R07; `test_cargo_e_setor_com_trava.py` |
+| Cargo, setor ou categoria de documento renomeado sem dizer o que mudou | A auditoria guarda o nome antigo e o novo, que não são dados pessoais | Implementada (A10) | `test_auditoria_de_renomear.py`, `comunicacao/tests/test_edicao_da_categoria.py` |
 | Escrita autenticada sem token CSRF respondia `PERMISSION_DENIED` e não `CSRF_FAILED` | `kernel.http.SessionAuthentication.enforce_csrf` converte a falha em `CSRF_FAILED`, no mesmo texto de `csrf_failure` | Corrigida (revisão do PR #2) | `backend/tests/test_csrf.py` |
 
 ### M4: notificações
@@ -357,6 +362,8 @@ tela "Relatórios".
 | Contato ou texto livre no arquivo | Consultas com campos fixos; teste procura e-mail, telefone, justificativa e questionamento | Implementada (M10) | `test_parte8_conteudo.py`, `financeiro/tests/test_parte15_relatorios.py` |
 | Esgotar o worker | Três por usuário, sem `retry`, parado vira falha; medição dentro do limite | Implementada (M10) | `test_parte7_rotina_diaria.py`; medição nos contêineres |
 | A expiração apagar anexo ou registro | Só chaves de relatório | Implementada (M10) | `test_parte7_rotina_diaria.py`; percurso |
+| Pedido perdido na fila prender o limite da pessoa | Na fila há mais de uma hora, a rotina diária o dá como falha, avisa e libera o limite; a tarefa que chega depois não o revive | Implementada (A10) | `test_pedido_perdido_na_fila.py` |
+| Arquivo de relatório, inclusive "Meus dados", que sobra quando o worker morre antes de concluir | A rotina diária apaga de `relatorios/` o arquivo cujo pedido falhou; nenhum outro sai | Implementada (A10) | `test_arquivo_sem_dono.py` |
 
 ### M11: personalização de marca e design system
 
