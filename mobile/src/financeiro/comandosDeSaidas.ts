@@ -7,6 +7,7 @@ import type { components } from '@/api/esquema'
 import { ErroDaApi } from '@/api/erros'
 import { useApi } from '@/api/ProvedorDaApi'
 import { parteDoComprovante, type ComprovanteEscolhido } from '@/arquivos/comprovantes'
+import { useChaveDeEnvio } from '@/envio/useChaveDeEnvio'
 
 import { aoRecusarAcessoFinanceiro } from './consultas'
 import { chaveDoDetalheSaida } from './consultasDeSaidas'
@@ -47,6 +48,7 @@ function multipart(campos: Record<string, string>, comprovante: ComprovanteEscol
 
 export function useComandoDaSaida(id: string) {
   const api = useApi()
+  const comChave = useChaveDeEnvio()
   const cliente = useQueryClient()
   const params = { path: { saida_id: id } }
 
@@ -87,21 +89,25 @@ export function useComandoDaSaida(id: string) {
           if (!comprovante) {
             // A data vazia vai nula e a API usa a de hoje; a origem fica no padrão da API.
             const corpo = { valor, data, evidencia_texto: evidenciaTexto }
-            return resultado(
-              api.logada.POST('/api/v1/financeiro/saidas/{saida_id}/devolucoes/', {
-                params,
-                body: corpo as components['schemas']['RegistrarDevolucaoSaidaRequest'],
-              }),
+            return comChave([id, pedido], (header) =>
+              resultado(
+                api.logada.POST('/api/v1/financeiro/saidas/{saida_id}/devolucoes/', {
+                  params: { ...params, header },
+                  body: corpo as components['schemas']['RegistrarDevolucaoSaidaRequest'],
+                }),
+              ),
             )
           }
           // O FormData não carrega nulo: sem data, o campo fica de fora e a API aplica o mesmo padrão.
           const campos = { valor, evidencia_texto: evidenciaTexto, ...(data ? { data } : {}) }
-          return resultado(
-            api.logada.POST('/api/v1/financeiro/saidas/{saida_id}/devolucoes/', {
-              params,
-              body: { valor, origem: '', evidencia_texto: evidenciaTexto },
-              bodySerializer: () => multipart(campos, comprovante),
-            }),
+          return comChave([id, pedido], (header) =>
+            resultado(
+              api.logada.POST('/api/v1/financeiro/saidas/{saida_id}/devolucoes/', {
+                params: { ...params, header },
+                body: { valor, origem: '', evidencia_texto: evidenciaTexto },
+                bodySerializer: () => multipart(campos, comprovante),
+              }),
+            ),
           )
         }
         case 'devolver_prestacao':
@@ -119,16 +125,20 @@ export function useComandoDaSaida(id: string) {
             }),
           )
         case 'pedir_complemento':
-          return resultado(
-            api.logada.POST('/api/v1/financeiro/saidas/{saida_id}/complementos/', {
-              params,
-              body: {
-                itens: pedido.itens,
-                descricao: pedido.descricao,
-                cotacao_id: pedido.cotacaoId,
-                ...(pedido.aprovadorIndicadoId ? { aprovador_indicado_id: pedido.aprovadorIndicadoId } : {}),
-              },
-            }),
+          return comChave([id, pedido], (header) =>
+            resultado(
+              api.logada.POST('/api/v1/financeiro/saidas/{saida_id}/complementos/', {
+                params: { ...params, header },
+                body: {
+                  itens: pedido.itens,
+                  descricao: pedido.descricao,
+                  cotacao_id: pedido.cotacaoId,
+                  ...(pedido.aprovadorIndicadoId
+                    ? { aprovador_indicado_id: pedido.aprovadorIndicadoId }
+                    : {}),
+                },
+              }),
+            ),
           )
         case 'estornar':
           return resultado(

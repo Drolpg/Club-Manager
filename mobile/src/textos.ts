@@ -16,6 +16,8 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   VALIDATION_ERROR: 'Confira os campos destacados.',
   NOT_AUTHENTICATED: 'Sua sessão terminou. Entre de novo.',
   NETWORK_ERROR: SEM_SERVIDOR,
+  ENVIO_SEM_RESPOSTA:
+    'O servidor não respondeu. Pode tentar de novo: se o envio já tiver sido gravado, ele não se repete.',
   UNEXPECTED_RESPONSE: ALGO_DEU_ERRADO,
   GOOGLE_INDISPONIVEL_NO_APARELHO: 'Não foi possível usar o Google neste aparelho.',
   CONVITE_INVALIDO: 'Convite inválido ou expirado.',
@@ -69,7 +71,8 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   DIFERENCA_NAO_ACERTADA: 'Informe justificativa ou resolva a diferença antes de liquidar.',
   // Formulário do gasto: os textos do site. APROVADOR_NAO_INDICADO, NAO_ESTA_CONTESTADA_NEM_RETIRADA e
   // NAO_PODE_EDITAR não têm texto no site; o app mostra a mensagem da API.
-  COMPLEMENTO_JA_EM_ANDAMENTO: 'Já existe um pedido de complemento em andamento nesta saída.',
+  COMPLEMENTO_JA_EM_ANDAMENTO:
+    'Já existe um complemento em andamento, ou aprovado à espera de envio, nesta saída.',
   NAO_HA_EXCESSO_PARA_COMPLEMENTO: 'Só é possível pedir complemento quando o gasto supera o enviado.',
   // Documentos: os textos do site. DATA_FUTURA fica de fora: eventos e atas usam o mesmo código com textos
   // diferentes, então o app mostra a mensagem da API.
@@ -1244,6 +1247,7 @@ export const TEXTOS = {
     marcadoParaRemocao: (slot: string) => `${slot} marcado para remoção ao salvar.`,
     remocaoNoSlot: 'Marcado para remoção ao salvar.',
     falhaAoPreparar: 'Não foi possível preparar o arquivo escolhido.',
+    imagemSemResposta: 'O servidor não respondeu. Escolha a imagem de novo para enviá-la.',
     restaurar: 'Restaurar padrão neutro',
     restaurarExplicacao:
       'Volta nome, cores e tema padrão ao neutro e desvincula os ativos sem apagar registros.',

@@ -15,9 +15,17 @@ const ESTILOS: Record<Variante, { fonte: string; tamanho: number; cor: keyof Tem
   destaque: { fonte: FONTES.titulo, tamanho: 20, cor: 'textoDestaque' },
 }
 
-// O texto acompanha o tamanho de fonte escolhido no sistema (RNF-21): nada de allowFontScaling desligado.
+// O texto acompanha o tamanho de fonte escolhido no sistema (RNF-21): nada de allowFontScaling desligado. O
+// erro é um alerta numa região viva: no Android, é ela que faz o leitor de tela falar quando ele aparece.
 export function Texto({ variante = 'texto', style, ...resto }: TextProps & { variante?: Variante }) {
   const { tema } = useMarca()
   const { fonte, tamanho, cor } = ESTILOS[variante]
-  return <Text {...resto} style={[{ fontFamily: fonte, fontSize: tamanho, color: tema[cor] }, style]} />
+  return (
+    <Text
+      accessibilityRole={variante === 'erro' ? 'alert' : undefined}
+      accessibilityLiveRegion={variante === 'erro' ? 'polite' : undefined}
+      {...resto}
+      style={[{ fontFamily: fonte, fontSize: tamanho, color: tema[cor] }, style]}
+    />
+  )
 }

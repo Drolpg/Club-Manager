@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { resultado } from '@/api/cliente'
 import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
+import { useChaveDeEnvio } from '@/envio/useChaveDeEnvio'
 
 import { aoRecusarAcessoAosDocumentos } from '@/documentos/consultas'
 
@@ -23,17 +24,23 @@ import {
 /**
  * Reagir (RF-167): o app envia só o tipo tocado. Reagir, trocar ou retirar é decisão da API, que devolve as
  * contagens, a reação de quem pediu e quem reagiu.
+ *
+ * A mesma rota reage e retira. Por isso a reação `atual`, a que a tela mostra, faz parte do envio: depois de
+ * uma queda, o toque para retirar a reação que já apareceu é outro envio, e não a repetição do primeiro.
  */
-export function useReagir(comunicadoId: string) {
+export function useReagir(comunicadoId: string, atual: string | null) {
   const api = useApi()
+  const comChave = useChaveDeEnvio()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: (tipo: string) =>
-      resultado(
-        api.logada.POST('/api/v1/comunicacao/comunicados/{comunicado_id}/reacao/', {
-          params: { path: { comunicado_id: comunicadoId } },
-          body: { tipo },
-        }),
+      comChave(['reacao', comunicadoId, tipo, atual], (header) =>
+        resultado(
+          api.logada.POST('/api/v1/comunicacao/comunicados/{comunicado_id}/reacao/', {
+            params: { path: { comunicado_id: comunicadoId }, header },
+            body: { tipo },
+          }),
+        ),
       ),
     onSuccess: (reacoes: ReacoesDoComunicado) => aoReagir(cliente, comunicadoId, reacoes),
     onError: (erro) => aoFalharNoComunicado(cliente, comunicadoId, erro),
@@ -43,14 +50,17 @@ export function useReagir(comunicadoId: string) {
 /** Comentar (RF-136): a lista é consultada de novo, para o comentário novo entrar na ordem da API. */
 export function useComentar(comunicadoId: string) {
   const api = useApi()
+  const comChave = useChaveDeEnvio()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: (texto: string) =>
-      resultado(
-        api.logada.POST('/api/v1/comunicacao/comunicados/{comunicado_id}/comentarios/', {
-          params: { path: { comunicado_id: comunicadoId } },
-          body: { texto },
-        }),
+      comChave(['comentario', comunicadoId, texto], (header) =>
+        resultado(
+          api.logada.POST('/api/v1/comunicacao/comunicados/{comunicado_id}/comentarios/', {
+            params: { path: { comunicado_id: comunicadoId }, header },
+            body: { texto },
+          }),
+        ),
       ),
     onSuccess: () => aoMudarComentarios(cliente, comunicadoId),
     onError: (erro) => aoFalharNoComunicado(cliente, comunicadoId, erro),
@@ -67,13 +77,17 @@ interface PedidoDeComunicado {
 /** Publicar comunicado ou pauta (RF-132, RF-133): o detalhe criado entra no cache e o feed é consultado. */
 export function usePublicar() {
   const api = useApi()
+  const comChave = useChaveDeEnvio()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: ({ tipo, titulo, texto, documentosIds }: PedidoDeComunicado) =>
-      resultado(
-        api.logada.POST('/api/v1/comunicacao/comunicados/', {
-          body: { tipo, titulo, texto, documentos_ids: documentosIds },
-        }),
+      comChave(['comunicado', tipo, titulo, texto, documentosIds], (header) =>
+        resultado(
+          api.logada.POST('/api/v1/comunicacao/comunicados/', {
+            params: { header },
+            body: { tipo, titulo, texto, documentos_ids: documentosIds },
+          }),
+        ),
       ),
     onSuccess: (criado: Comunicado) => aoAtualizarComunicado(cliente, criado),
     onError: (erro) => aoRecusarAcessoAosDocumentos(cliente, erro),
@@ -89,14 +103,17 @@ interface PedidoDeEdicao {
 /** Editar o comunicado (RF-135): a lista de documentos é a inteira, e a API confere a situação. */
 export function useEditarComunicado(comunicadoId: string) {
   const api = useApi()
+  const comChave = useChaveDeEnvio()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: ({ titulo, texto, documentosIds }: PedidoDeEdicao) =>
-      resultado(
-        api.logada.POST('/api/v1/comunicacao/comunicados/{comunicado_id}/editar/', {
-          params: { path: { comunicado_id: comunicadoId } },
-          body: { titulo, texto, documentos_ids: documentosIds },
-        }),
+      comChave(['edicao', comunicadoId, titulo, texto, documentosIds], (header) =>
+        resultado(
+          api.logada.POST('/api/v1/comunicacao/comunicados/{comunicado_id}/editar/', {
+            params: { path: { comunicado_id: comunicadoId }, header },
+            body: { titulo, texto, documentos_ids: documentosIds },
+          }),
+        ),
       ),
     onSuccess: (atualizado: Comunicado) => aoAtualizarComunicado(cliente, atualizado),
     onError: (erro) => aoFalharNoComunicado(cliente, comunicadoId, erro),
@@ -171,14 +188,17 @@ export function useRepublicar(comunicadoId: string) {
 /** Editar o próprio comentário (RF-136): a resposta substitui o comentário na lista. */
 export function useEditarComentario(comunicadoId: string, comentarioId: string) {
   const api = useApi()
+  const comChave = useChaveDeEnvio()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: (texto: string) =>
-      resultado(
-        api.logada.POST('/api/v1/comunicacao/comentarios/{comentario_id}/editar/', {
-          params: { path: { comentario_id: comentarioId } },
-          body: { texto },
-        }),
+      comChave(['edicao', comentarioId, texto], (header) =>
+        resultado(
+          api.logada.POST('/api/v1/comunicacao/comentarios/{comentario_id}/editar/', {
+            params: { path: { comentario_id: comentarioId }, header },
+            body: { texto },
+          }),
+        ),
       ),
     onSuccess: (comentario: ComentarioDoComunicado) =>
       aoAtualizarComentario(cliente, comunicadoId, comentario),

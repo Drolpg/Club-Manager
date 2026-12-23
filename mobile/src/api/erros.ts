@@ -33,3 +33,8 @@ export function erroDaResposta(status: number, corpo: unknown): ErroDaApi {
 export function erroDeRede(): ErroDaApi {
   return new ErroDaApi(0, 'NETWORK_ERROR', 'Não foi possível falar com a API.')
 }
+
+/** A queda num envio com chave: ele pode ter sido gravado, e tentar de novo não o repete (ADR-030). */
+export function envioSemResposta(): ErroDaApi {
+  return new ErroDaApi(0, 'ENVIO_SEM_RESPOSTA', 'A API não respondeu ao envio.')
+}

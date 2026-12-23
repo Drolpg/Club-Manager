@@ -14,7 +14,7 @@ import { REACOES, textoDaReacao } from './rotulos'
 export function ReacoesDoComunicado({ comunicado }: { comunicado: Comunicado }) {
   const { tema } = useMarca()
   const conectado = useConectado()
-  const reagir = useReagir(comunicado.id)
+  const reagir = useReagir(comunicado.id, comunicado.reacoes.minha)
   const podeReagir = comunicado.acoes.includes('reagir')
 
   return (

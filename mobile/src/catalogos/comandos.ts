@@ -5,6 +5,7 @@ import { useMemo } from 'react'
 import { resultado } from '@/api/cliente'
 import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
+import { useChaveDeEnvio } from '@/envio/useChaveDeEnvio'
 
 import type { TipoDeCategoria } from './consultas'
 
@@ -59,11 +60,19 @@ export const CHAVES_AO_MUDAR_CHAVE_PIX: readonly QueryKey[] = [['financeiro', 'c
 
 export function useComandosDeChavePix() {
   const api = useApi()
+  const comChave = useChaveDeEnvio()
   return useMemo(() => {
     const daChave = (id: string) => ({ params: { path: { chave_id: id } } })
     return {
       cadastrar: (dados: DadosDaChavePix, padrao: boolean) =>
-        resultado(api.logada.POST('/api/v1/financeiro/chaves-pix/', { body: { ...dados, padrao } })),
+        comChave(['chave-pix', dados, padrao], (header) =>
+          resultado(
+            api.logada.POST('/api/v1/financeiro/chaves-pix/', {
+              params: { header },
+              body: { ...dados, padrao },
+            }),
+          ),
+        ),
       editar: (id: string, dados: DadosDaChavePix) =>
         resultado(
           api.logada.POST('/api/v1/financeiro/chaves-pix/{chave_id}/editar/', {
@@ -80,7 +89,7 @@ export function useComandosDeChavePix() {
       reativar: (id: string) =>
         resultado(api.logada.POST('/api/v1/financeiro/chaves-pix/{chave_id}/reativar/', daChave(id))),
     }
-  }, [api])
+  }, [api, comChave])
 }
 
 export function useComandosDeCategoria(tipo: TipoDeCategoria) {

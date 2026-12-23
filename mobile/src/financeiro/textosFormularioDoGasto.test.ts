@@ -5,7 +5,7 @@ import { textoDaAcaoDaSaida } from './rotulos'
 
 describe('textos do formulário do gasto (RF-165, RF-163, RF-035)', () => {
   it.each([
-    ['COMPLEMENTO_JA_EM_ANDAMENTO', 'Já existe um pedido de complemento em andamento nesta saída.'],
+    ['COMPLEMENTO_JA_EM_ANDAMENTO', 'Já existe um complemento em andamento, ou aprovado à espera de envio, nesta saída.'],
     ['NAO_HA_EXCESSO_PARA_COMPLEMENTO', 'Só é possível pedir complemento quando o gasto supera o enviado.'],
   ])('traduz o código %s com o mesmo texto do site', (codigo, esperado) => {
     expect(mensagemDoErro(new ErroDaApi(422, codigo, 'mensagem crua'))).toBe(esperado)

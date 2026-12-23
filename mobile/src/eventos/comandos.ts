@@ -6,6 +6,7 @@ import { resultado } from '@/api/cliente'
 import { ErroDaApi } from '@/api/erros'
 import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
+import { useChaveDeEnvio } from '@/envio/useChaveDeEnvio'
 
 import {
   aoRecusarAcessoEventos,
@@ -49,16 +50,20 @@ interface PedidoDeProposta {
 /** Propor um evento (RF-085): a solicitação nova entra na fila de quem decide. */
 export function usePropor() {
   const api = useApi()
+  const comChave = useChaveDeEnvio()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: ({ corpo, aprovadorIndicadoId }: PedidoDeProposta) =>
-      resultado(
-        api.logada.POST('/api/v1/eventos/', {
-          body: {
-            ...corpo,
-            ...(aprovadorIndicadoId ? { aprovador_indicado_id: aprovadorIndicadoId } : {}),
-          } as components['schemas']['PropostaRequest'],
-        }),
+      comChave(['evento', corpo, aprovadorIndicadoId], (header) =>
+        resultado(
+          api.logada.POST('/api/v1/eventos/', {
+            params: { header },
+            body: {
+              ...corpo,
+              ...(aprovadorIndicadoId ? { aprovador_indicado_id: aprovadorIndicadoId } : {}),
+            } as components['schemas']['PropostaRequest'],
+          }),
+        ),
       ),
     onSuccess: () => {
       void cliente.invalidateQueries({ queryKey: ['eventos'] })
@@ -71,14 +76,17 @@ export function usePropor() {
 /** Editar o evento (RF-089): uma nova versão vai ao motor, e o evento pode sair do calendário. */
 export function useEditar(eventoId: string) {
   const api = useApi()
+  const comChave = useChaveDeEnvio()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: ({ corpo, justificativa }: { corpo: CorpoDoEvento; justificativa: string }) =>
-      resultado(
-        api.logada.POST('/api/v1/eventos/{evento_id}/editar/', {
-          params: { path: { evento_id: eventoId } },
-          body: { ...corpo, justificativa } as components['schemas']['EventosEdicaoRequest'],
-        }),
+      comChave(['edicao', eventoId, corpo, justificativa], (header) =>
+        resultado(
+          api.logada.POST('/api/v1/eventos/{evento_id}/editar/', {
+            params: { path: { evento_id: eventoId }, header },
+            body: { ...corpo, justificativa } as components['schemas']['EventosEdicaoRequest'],
+          }),
+        ),
       ),
     onSuccess: () => {
       void cliente.invalidateQueries({ queryKey: ['eventos'] })
