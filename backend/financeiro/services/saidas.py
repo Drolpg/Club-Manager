@@ -356,7 +356,7 @@ def pedir_complemento(
             situacao=SituacaoSaida(saida.situacao),
             valor_prestacao=prest.valor if prest is not None else None,
             total_enviado=saida.total_enviado(),
-            tem_complemento_em_andamento=saida.complemento_em_andamento() is not None,
+            tem_complemento_em_andamento=saida.tem_complemento_sem_desfecho(),
         )
     except ErroDeRegraSaida as exc:
         raise erro(exc.codigo, mensagem=exc.mensagem) from None

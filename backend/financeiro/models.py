@@ -1327,6 +1327,14 @@ class Saida(models.Model):
             .first()
         )
 
+    def tem_complemento_sem_desfecho(self, *, alem_de: Complemento | None = None) -> bool:
+        """Um de cada vez: em andamento, ou aprovado e ainda não enviado, segura o seguinte (RF-079)."""
+        outros = self.complementos.exclude(pk=alem_de.pk) if alem_de is not None else self.complementos.all()
+        return outros.filter(
+            models.Q(situacao=SituacaoComplemento.EM_ANDAMENTO)
+            | models.Q(situacao=SituacaoComplemento.APROVADO, envio__isnull=True)
+        ).exists()
+
     def pedidos_de_complementos_enviados(self) -> list[uuid.UUID]:
         enviados = self.complementos.filter(envio__isnull=False).order_by("criado_em")
         return list(enviados.values_list("solicitacao_id", flat=True))
@@ -1644,7 +1652,7 @@ class Complemento(models.Model):
         self.exigir_sem_envio("NAO_PODE_EDITAR")
         if self.saida.situacao in SITUACOES_FINAIS_SAIDA:
             raise erro("NAO_ESTA_EM_CONFERENCIA")
-        if self.saida.complemento_em_andamento() is not None:
+        if self.saida.tem_complemento_sem_desfecho(alem_de=self):
             raise erro("COMPLEMENTO_JA_EM_ANDAMENTO")
         if valor is not None:
             self.valor = valor.quantia

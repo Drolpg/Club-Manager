@@ -2,8 +2,8 @@
 
 A API informa o complemento aprovado que ainda não teve envio, para que o app não escolha nada no
 aparelho. O campo acompanha os mesmos fatos que liberam o envio em `acoes`: não é nulo exatamente quando o
-envio está liberado por um complemento. Dois complementos aprovados sem envio podem coexistir, e o mais
-antigo vem primeiro.
+envio está liberado por um complemento. É um complemento de cada vez: o segundo só é pedido depois do envio do
+primeiro.
 """
 
 from typing import Any
@@ -157,10 +157,14 @@ def test_complemento_a_enviar_acompanha_o_envio_liberado_por_complemento() -> No
     _aprovar(ctx["c_aprov"], primeiro["solicitacao_id"], ctx["motivo_aprovar"])
     assert _conferir(ctx, saida_id) == {"id": primeiro["id"], "valor": "30.00"}
 
-    # Um segundo pedido é aceito enquanto o primeiro, já aprovado, espera o envio.
-    segundo = _pedir_complemento(ctx, saida_id, "30.00")
-    assert _conferir(ctx, saida_id) == {"id": primeiro["id"], "valor": "30.00"}
-    _aprovar(ctx["c_aprov"], segundo["solicitacao_id"], ctx["motivo_aprovar"])
+    # Um segundo pedido é recusado enquanto o primeiro, já aprovado, espera o envio.
+    cedo = ctx["c_sol"].post(
+        f"{BASE_FIN}saidas/{saida_id}/complementos/",
+        {"itens": [{"descricao": "Diferença", "valor": "30.00"}]},
+        format="json",
+    )
+    assert cedo.status_code == 422, cedo.content
+    assert cedo.json()["error"]["code"] == "COMPLEMENTO_JA_EM_ANDAMENTO"
     assert _conferir(ctx, saida_id) == {"id": primeiro["id"], "valor": "30.00"}
 
     envio_primeiro = ctx["c_env"].post(
@@ -169,7 +173,11 @@ def test_complemento_a_enviar_acompanha_o_envio_liberado_por_complemento() -> No
         format="multipart",
     )
     assert envio_primeiro.status_code == 201, envio_primeiro.content
-    assert envio_primeiro.json()["complemento_a_enviar"] == {"id": segundo["id"], "valor": "30.00"}
+    assert envio_primeiro.json()["complemento_a_enviar"] is None
+
+    segundo = _pedir_complemento(ctx, saida_id, "30.00")
+    assert _conferir(ctx, saida_id) is None
+    _aprovar(ctx["c_aprov"], segundo["solicitacao_id"], ctx["motivo_aprovar"])
     assert _conferir(ctx, saida_id) == {"id": segundo["id"], "valor": "30.00"}
 
     envio_segundo = ctx["c_env"].post(

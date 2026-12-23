@@ -185,7 +185,7 @@ def validar_pedido_complemento(
     total_enviado: Decimal,
     tem_complemento_em_andamento: bool,
 ) -> None:
-    """Garante no máximo um complemento em andamento por vez e apenas com gasto acima do enviado (P12)."""
+    """Um complemento de cada vez até o envio, e só com o gasto acima do enviado (RF-079)."""
     if situacao != SituacaoSaida.EM_CONFERENCIA:
         raise ErroDeRegraSaida(
             "NAO_ESTA_EM_CONFERENCIA",
@@ -194,7 +194,7 @@ def validar_pedido_complemento(
     if tem_complemento_em_andamento:
         raise ErroDeRegraSaida(
             "COMPLEMENTO_JA_EM_ANDAMENTO",
-            "Já existe um pedido de complemento em andamento para esta saída.",
+            "Já existe um complemento em andamento, ou aprovado à espera de envio, nesta saída.",
         )
     if valor_prestacao is None or valor_prestacao <= total_enviado:
         raise ErroDeRegraSaida(

@@ -54,7 +54,10 @@ _MENSAGENS: dict[str, tuple[int, str]] = {
     "NAO_ESTA_EM_CONFERENCIA": (422, "Esta ação exige que a saída esteja em conferência."),
     "NAO_ACEITA_DEVOLUCAO": (422, "Esta saída não aceita devolução nesta situação."),
     "DEVOLUCAO_ACIMA_DO_ENVIADO": (422, "A soma das devoluções não pode ultrapassar o total enviado."),
-    "COMPLEMENTO_JA_EM_ANDAMENTO": (422, "Já existe um pedido de complemento em andamento para esta saída."),
+    "COMPLEMENTO_JA_EM_ANDAMENTO": (
+        422,
+        "Já existe um complemento em andamento, ou aprovado à espera de envio, nesta saída.",
+    ),
     "NAO_HA_EXCESSO_PARA_COMPLEMENTO": (
         422,
         "Só cabe complemento quando o gasto informado supera o total enviado.",
