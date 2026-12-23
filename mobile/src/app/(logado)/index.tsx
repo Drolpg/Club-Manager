@@ -1,18 +1,19 @@
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
-import { SecaoDoClube } from '@/inicio/SecaoDoClube'
+import { useAtalhos } from '@/inicio/useAtalhos'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { CartaoDePermissao } from '@/notificacoes/CartaoDePermissao'
 import { useSessao } from '@/sessao/ProvedorDeSessao'
 import { usePainel } from '@/painel/consultas'
 import { Painel } from '@/painel/Painel'
 import { TEXTOS } from '@/textos'
-import { Escudo, Tela, Texto } from '@/ui'
+import { Atalhos, Escudo, Tela, Texto } from '@/ui'
 
 export default function Inicio() {
   const { nomeDoClube } = useMarca()
   const { usuario } = useSessao()
   const painel = usePainel()
+  const atalhos = useAtalhos()
   return (
     <Tela>
       <ScrollView
@@ -28,8 +29,7 @@ export default function Inicio() {
           </View>
         </View>
         <CartaoDePermissao />
-        <Painel consulta={painel} />
-        <SecaoDoClube />
+        <Painel consulta={painel} atalhos={<Atalhos itens={atalhos} />} />
       </ScrollView>
     </Tela>
   )

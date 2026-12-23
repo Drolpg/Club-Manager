@@ -23,18 +23,17 @@ afterEach(() => {
 })
 
 describe('painel completo no "Início" (RF-168, RF-102)', () => {
-  it('mostra os blocos na ordem, antes da seção "Clube"', async () => {
+  it('mostra os atalhos e os blocos na ordem', async () => {
     await abrirApp(apiDoPainel(painelCompleto(), { [ACOES_DE_EVENTOS]: comAcoes('ver_eventos') }))
 
     await screen.findByRole('header', { name: 'Dezembro de 2026' })
-    await screen.findByRole('header', { name: 'Clube' })
+    await screen.findByTestId('atalho-eventos')
     const blocos = [
       'Dezembro de 2026',
       'Hoje, 19/12/2026',
       'Próximos eventos',
       'Últimos comunicados',
       'Minhas cobranças',
-      'Clube',
     ]
     const cabecalhos = screen.getAllByRole('header').map((no) => no.props.children)
     expect(cabecalhos.filter((nome) => blocos.includes(nome))).toEqual(blocos)

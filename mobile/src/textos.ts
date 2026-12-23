@@ -742,6 +742,16 @@ export const TEXTOS = {
   confiraOsItens: 'Confira os itens.',
   // Eventos e calendário no app (RF-166, RF-160, RF-035).
   secaoClube: 'Clube',
+  atalhos: { decidir: 'Decidir', cobrancas: 'Cobranças' },
+  destaque: {
+    proximaCobranca: (vencimento: string) => `Sua próxima cobrança · vence ${vencimento}`,
+    abrirCobranca: 'Abrir cobrança',
+    semCobranca: 'Nenhuma cobrança em aberto',
+    emDia: 'Você está em dia',
+    atrasadas: 'Cobranças atrasadas',
+    emAberto: 'Cobranças em aberto',
+    verCobrancas: 'Ver cobranças',
+  },
   inicioEventos: 'Eventos',
   eventosTitulo: 'Eventos',
   proporEvento: 'Propor evento',

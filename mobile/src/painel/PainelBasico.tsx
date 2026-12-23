@@ -1,23 +1,43 @@
 import { router } from 'expo-router'
+import type { ReactNode } from 'react'
 
+import { reais } from '@/formatos/dinheiro'
 import { TEXTOS } from '@/textos'
-import { Botao, Texto } from '@/ui'
+import { Cartao, LinhaDeItem, Texto } from '@/ui'
 
 import type { DadosDoPainelBasico } from './consultas'
-import { MinhasCobrancas } from './MinhasCobrancas'
+import { DestaqueDasMinhasCobrancas } from './DestaqueDasMinhasCobrancas'
 
 // Sem número do clube: a API não os manda a este painel, e o app não os pede por outra rota (RF-103).
-export function PainelBasico({ painel }: { painel: DadosDoPainelBasico }) {
+export function PainelBasico({ painel, atalhos }: { painel: DadosDoPainelBasico; atalhos: ReactNode }) {
+  const { em_aberto: emAberto, atrasadas, em_validacao: emValidacao } = painel.minhas_cobrancas
   return (
     <>
       {painel.classificacao_pendente && <Texto>{TEXTOS.painel.classificacaoPendente}</Texto>}
-      <MinhasCobrancas cobrancas={painel.minhas_cobrancas} />
-      <Texto>{TEXTOS.painel.naoLidas(painel.notificacoes_nao_lidas)}</Texto>
-      <Botao
-        rotulo={TEXTOS.painel.abrirNotificacoes}
-        variante="secundario"
-        aoTocar={() => router.push('/notificacoes')}
-      />
+      <DestaqueDasMinhasCobrancas cobrancas={painel.minhas_cobrancas} />
+      {atalhos}
+      <Cartao>
+        <LinhaDeItem
+          icone="wallet-outline"
+          titulo={TEXTOS.painel.minhasCobrancas}
+          detalhe={TEXTOS.painel.resumoDasCobrancas(
+            emAberto.quantidade,
+            reais(emAberto.total),
+            atrasadas.quantidade,
+            reais(atrasadas.total),
+            emValidacao.quantidade,
+          )}
+          aoTocar={() => router.push({ pathname: '/financeiro', params: { opcao: 'minhas' } })}
+          testID="linha-minhas-cobrancas"
+        />
+        <LinhaDeItem
+          icone="notifications-outline"
+          titulo={TEXTOS.abaNotificacoes}
+          detalhe={TEXTOS.painel.naoLidas(painel.notificacoes_nao_lidas)}
+          aoTocar={() => router.push('/notificacoes')}
+          testID="linha-notificacoes"
+        />
+      </Cartao>
     </>
   )
 }

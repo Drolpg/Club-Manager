@@ -33,8 +33,8 @@ describe('entrada "Feed" na seção "Clube" do Início (RF-167, ADR-026)', () =>
     )
 
     const botaoFeed = await screen.findByRole('button', { name: 'Feed' })
-    const botoes = screen.getAllByTestId(/^inicio-(eventos|documentos|feed)$/).map((b) => b.props.testID)
-    expect(botoes).toEqual(['inicio-eventos', 'inicio-documentos', 'inicio-feed'])
+    const botoes = screen.getAllByTestId(/^atalho-(eventos|documentos|feed)$/).map((b) => b.props.testID)
+    expect(botoes).toEqual(['atalho-eventos', 'atalho-documentos', 'atalho-feed'])
 
     await fireEvent.press(botaoFeed)
 

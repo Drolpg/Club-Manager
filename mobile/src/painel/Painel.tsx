@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { useConectado } from '@/rede/conexao'
@@ -9,7 +10,7 @@ import { PainelBasico } from './PainelBasico'
 import { PainelCompleto } from './PainelCompleto'
 
 // O erro e o carregamento ficam no bloco do painel: o resto do "Início" continua (RF-168, RF-171).
-export function Painel({ consulta }: { consulta: ConsultaDoPainel }) {
+export function Painel({ consulta, atalhos }: { consulta: ConsultaDoPainel; atalhos: ReactNode }) {
   const conectado = useConectado()
   const { dados, erro } = consulta
   // Sem rede e sem painel, só o aviso de que ele aparece depois, sem texto de erro.
@@ -23,8 +24,14 @@ export function Painel({ consulta }: { consulta: ConsultaDoPainel }) {
           <Botao rotulo={TEXTOS.tentarDeNovo} aoTocar={consulta.atualizar} desabilitado={!conectado} />
         </View>
       )}
-      {dados?.tipo === 'COMPLETO' && <PainelCompleto painel={dados} aoTrocarMes={consulta.trocarMes} />}
-      {dados?.tipo === 'BASICO' && <PainelBasico painel={dados} />}
+      {!dados && atalhos}
+      {dados?.tipo === 'COMPLETO' && (
+        <>
+          {atalhos}
+          <PainelCompleto painel={dados} aoTrocarMes={consulta.trocarMes} />
+        </>
+      )}
+      {dados?.tipo === 'BASICO' && <PainelBasico painel={dados} atalhos={atalhos} />}
       {!dados && !conectado && <Texto>{TEXTOS.painel.semPainelSemRede}</Texto>}
       {!dados && conectado && !mostraErro && <Texto variante="suave">{TEXTOS.carregando}</Texto>}
     </View>
