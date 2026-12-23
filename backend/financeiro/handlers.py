@@ -23,7 +23,10 @@ from financeiro.tipos import OrcamentoDeEventoMudou
 from kernel import events
 from kernel.dinheiro import Dinheiro
 
-_RECUSA_DEPOIS_DO_ENVIO = {aprovacoes.Acontecimento.CANCELADA: "NAO_PODE_CANCELAR"}
+_RECUSA_DEPOIS_DO_ENVIO = {
+    aprovacoes.Acontecimento.CANCELADA: "NAO_PODE_CANCELAR",
+    aprovacoes.Acontecimento.EDITADA: "NAO_PODE_EDITAR",
+}
 
 
 def ao_desativar_usuario(evento: acesso.UsuarioDesativado) -> None:
@@ -98,6 +101,11 @@ def _tratar_complemento(mudanca: aprovacoes.MudancaDeSolicitacao, comp: Compleme
         _auditar_complemento(mudanca, comp, "COMPLEMENTO_RECUSADO")
     elif acontecimento == aprovacoes.Acontecimento.CANCELADA and comp.cancelar(agora):
         _auditar_complemento(mudanca, comp, "COMPLEMENTO_CANCELADO")
+    elif acontecimento in (
+        aprovacoes.Acontecimento.EDITADA,
+        aprovacoes.Acontecimento.REABERTA,
+    ) and comp.reabrir(valor=mudanca.valor):
+        _auditar_complemento(mudanca, comp, "COMPLEMENTO_REABERTO", valor=str(comp.valor))
 
 
 def _tratar_saida_inicial(

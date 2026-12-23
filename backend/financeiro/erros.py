@@ -41,6 +41,7 @@ _MENSAGENS: dict[str, tuple[int, str]] = {
     "SEM_QUESTIONAMENTO_ABERTO": (422, "Esta cobrança não possui questionamento em aberto."),
     "NAO_PODE_ISENTAR": (422, "Apenas cobranças abertas ou atrasadas podem ser isentas."),
     "NAO_PODE_CANCELAR": (422, "Apenas cobranças abertas ou atrasadas podem ser canceladas."),
+    "NAO_PODE_EDITAR": (422, "Este pedido não pode mais ser editado."),
     "SEM_CONVOCACAO_ABERTA": (422, "Esta cobrança não possui convocação aberta para decisão."),
     "NAO_ESTA_ATRASADA": (422, "Esta ação exige que a cobrança esteja atrasada."),
     "NAO_ESTA_PAGA": (422, "O recibo só fica disponível depois que a cobrança é paga."),

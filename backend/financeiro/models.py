@@ -20,6 +20,7 @@ from financeiro.domain.saidas import (
     validar_envio_inicial,
 )
 from financeiro.domain.transicoes import (
+    SITUACOES_FINAIS_SAIDA,
     ComandoCobranca,
     ComandoEntrada,
     ComandoSaida,
@@ -1624,6 +1625,23 @@ class Complemento(models.Model):
         self.exigir_sem_envio("NAO_PODE_CANCELAR")
         self.situacao = SituacaoComplemento.CANCELADO
         self.decidido_em = agora
+        self.save()
+        return True
+
+    def reabrir(self, *, valor: Dinheiro | None) -> bool:
+        """O pedido editado ou reaberto volta à análise: nada é enviado até a nova decisão."""
+        if self.situacao == SituacaoComplemento.EM_ANDAMENTO:
+            return False
+        self.exigir_sem_envio("NAO_PODE_EDITAR")
+        if self.saida.situacao in SITUACOES_FINAIS_SAIDA:
+            raise erro("NAO_ESTA_EM_CONFERENCIA")
+        if self.saida.complemento_em_andamento() is not None:
+            raise erro("COMPLEMENTO_JA_EM_ANDAMENTO")
+        if valor is not None:
+            self.valor = valor.quantia
+        self.situacao = SituacaoComplemento.EM_ANDAMENTO
+        self.aprovado_em = None
+        self.decidido_em = None
         self.save()
         return True
 
