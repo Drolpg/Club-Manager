@@ -22,6 +22,7 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { useTravaDeEnvio } from '../useTravaDeEnvio'
 
 function tomDoPedido(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
   switch (situacao) {
@@ -93,6 +94,7 @@ export function Relatorios() {
   const [aviso, definirAviso] = useState('')
   const [pedidos, definirPedidos] = useState<PedidoDeRelatorio[]>([])
   const [temMais, definirTemMais] = useState(false)
+  const { enviando, travar } = useTravaDeEnvio()
 
   const tipo = tipos.find((t) => t.codigo === codigo)
 
@@ -133,15 +135,17 @@ export function Relatorios() {
   }
 
   function enviar(novo: NovoPedido) {
-    definirAviso('')
-    pedidosDeRelatorio
-      .pedir(novo)
-      .then(() => {
+    void travar(async () => {
+      definirAviso('')
+      try {
+        await pedidosDeRelatorio.pedir(novo)
         definirErro(null)
         definirAviso('Pedido na fila. Você recebe um aviso quando o arquivo ficar pronto.')
         atualizar()
-      })
-      .catch(definirErro)
+      } catch (falha) {
+        definirErro(falha)
+      }
+    })
   }
 
   function pedir(evento: FormEvent) {
@@ -248,7 +252,7 @@ export function Relatorios() {
           )}
           <p className="ajuda">O arquivo fica disponível por 7 dias depois de pronto.</p>
           <div className="grupo-botoes">
-            <Botao type="submit" variante="primario" disabled={!tipo}>
+            <Botao type="submit" variante="primario" disabled={!tipo || enviando}>
               Pedir
             </Botao>
           </div>
@@ -300,6 +304,7 @@ export function Relatorios() {
                         <Botao
                           tamanho="pequeno"
                           variante="secundario"
+                          disabled={enviando}
                           onClick={() =>
                             enviar({
                               tipo: p.tipo,

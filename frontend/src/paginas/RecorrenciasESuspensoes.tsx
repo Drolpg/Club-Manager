@@ -18,6 +18,7 @@ import {
 } from '../mensagens'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
 import { usePodeFinanceiro } from '../useFinanceiro'
+import { useTravaDeEnvio } from '../useTravaDeEnvio'
 
 function LinhaRecorrencia({
   recorrencia,
@@ -136,6 +137,9 @@ export function RecorrenciasESuspensoes() {
   const [fimSus, definirFimSus] = useState('')
   const [justificativaSus, definirJustificativaSus] = useState('')
 
+  const envioDaRecorrencia = useTravaDeEnvio()
+  const envioDaSuspensao = useTravaDeEnvio()
+
   const recarregar = useCallback(() => {
     Promise.all([
       financeiro.categorias({ natureza: 'ENTRADA' }),
@@ -165,8 +169,7 @@ export function RecorrenciasESuspensoes() {
     }
   }
 
-  async function criarRecorrencia(evento: FormEvent) {
-    evento.preventDefault()
+  async function criarRecorrencia() {
     const ok = await executar(() =>
       financeiro.criarRecorrencia({
         devedor_id: devedorId,
@@ -186,8 +189,7 @@ export function RecorrenciasESuspensoes() {
     }
   }
 
-  async function criarSuspensao(evento: FormEvent) {
-    evento.preventDefault()
+  async function criarSuspensao() {
     const ok = await executar(() =>
       financeiro.criarSuspensao({
         diretor_id: diretorSusId,
@@ -200,6 +202,16 @@ export function RecorrenciasESuspensoes() {
     if (ok) {
       definirJustificativaSus('')
     }
+  }
+
+  function enviarRecorrencia(evento: FormEvent) {
+    evento.preventDefault()
+    void envioDaRecorrencia.travar(criarRecorrencia)
+  }
+
+  function enviarSuspensao(evento: FormEvent) {
+    evento.preventDefault()
+    void envioDaSuspensao.travar(criarSuspensao)
   }
 
   const campos = errosPorCampo(erro)
@@ -225,7 +237,7 @@ export function RecorrenciasESuspensoes() {
         </ul>
 
         {podeCriar && (
-          <form aria-label="Nova recorrência" onSubmit={(e) => void criarRecorrencia(e)}>
+          <form aria-label="Nova recorrência" onSubmit={enviarRecorrencia}>
             <h3>Nova recorrência</h3>
             <Campo
               rotulo="ID do devedor"
@@ -265,7 +277,7 @@ export function RecorrenciasESuspensoes() {
               aoMudar={definirAntecedencia}
             />
             <div>
-              <Botao type="submit" variante="primario">
+              <Botao type="submit" variante="primario" disabled={envioDaRecorrencia.enviando}>
                 Criar recorrência
               </Botao>
             </div>
@@ -300,7 +312,7 @@ export function RecorrenciasESuspensoes() {
         </ul>
 
         {podeSuspender && (
-          <form aria-label="Nova suspensão" onSubmit={(e) => void criarSuspensao(e)}>
+          <form aria-label="Nova suspensão" onSubmit={enviarSuspensao}>
             <h3>Nova suspensão</h3>
             <Campo rotulo="ID do diretor" value={diretorSusId} aoMudar={definirDiretorSusId} />
             <Selecao rotulo="Recorrência (opcional)" value={recSusId} aoMudar={definirRecSusId}>
@@ -315,7 +327,7 @@ export function RecorrenciasESuspensoes() {
             <Campo rotulo="Fim (opcional)" type="date" value={fimSus} aoMudar={definirFimSus} />
             <Campo rotulo="Justificativa" value={justificativaSus} aoMudar={definirJustificativaSus} />
             <div>
-              <Botao type="submit" variante="primario">
+              <Botao type="submit" variante="primario" disabled={envioDaSuspensao.enviando}>
                 Suspender
               </Botao>
             </div>

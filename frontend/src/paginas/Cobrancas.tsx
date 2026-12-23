@@ -28,6 +28,7 @@ import {
   TabelaDados,
 } from '../ui'
 import { usePodeFinanceiro } from '../useFinanceiro'
+import { useTravaDeEnvio } from '../useTravaDeEnvio'
 
 function tomDaCobranca(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
   switch (situacao) {
@@ -68,10 +69,10 @@ function FormularioAvulso({
   const [limite, definirLimite] = useState('30')
   const [chavePixId, definirChavePixId] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
+  const { enviando, travar } = useTravaDeEnvio()
   const campos = errosPorCampo(erro)
 
-  async function enviar(evento: FormEvent) {
-    evento.preventDefault()
+  async function criar() {
     definirErro(null)
     try {
       await financeiro.criarCobranca({
@@ -91,8 +92,13 @@ function FormularioAvulso({
     }
   }
 
+  function enviar(evento: FormEvent) {
+    evento.preventDefault()
+    void travar(criar)
+  }
+
   return (
-    <form aria-label="Nova cobrança avulsa" onSubmit={(e) => void enviar(e)}>
+    <form aria-label="Nova cobrança avulsa" onSubmit={enviar}>
       <h3>Nova cobrança avulsa</h3>
       {ehAdmin ? (
         <Selecao rotulo="Devedor" value={devedorId} aoMudar={definirDevedorId}>
@@ -143,7 +149,7 @@ function FormularioAvulso({
       </Selecao>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       <div>
-        <Botao type="submit" variante="primario">
+        <Botao type="submit" variante="primario" disabled={enviando}>
           Criar cobrança
         </Botao>
       </div>
@@ -165,10 +171,10 @@ function FormularioLote({
   const [valor, definirValor] = useState('')
   const [vencimento, definirVencimento] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
+  const { enviando, travar } = useTravaDeEnvio()
   const campos = errosPorCampo(erro)
 
-  async function enviar(evento: FormEvent) {
-    evento.preventDefault()
+  async function criar() {
     definirErro(null)
     try {
       const devedorIds = todos
@@ -194,8 +200,13 @@ function FormularioLote({
     }
   }
 
+  function enviar(evento: FormEvent) {
+    evento.preventDefault()
+    void travar(criar)
+  }
+
   return (
-    <form aria-label="Cobrança em lote" onSubmit={(e) => void enviar(e)}>
+    <form aria-label="Cobrança em lote" onSubmit={enviar}>
       <h3>Cobrança em lote</h3>
       <label className="opcao">
         <input type="checkbox" checked={todos} onChange={(e) => definirTodos(e.target.checked)} />
@@ -234,7 +245,7 @@ function FormularioLote({
       />
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       <div>
-        <Botao type="submit" variante="primario">
+        <Botao type="submit" variante="primario" disabled={enviando}>
           Criar em lote
         </Botao>
       </div>

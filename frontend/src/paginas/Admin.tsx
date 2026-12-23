@@ -18,6 +18,7 @@ import {
   TabelaDados,
 } from '../ui'
 import { useLista } from '../useLista'
+import { useTravaDeEnvio } from '../useTravaDeEnvio'
 
 function tomDoConvite(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
   switch (situacao) {
@@ -37,17 +38,20 @@ function tomDoConvite(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'm
 export function Convites() {
   const { itens, erro, definirErro, recarregar } = useLista<Convite>(acesso.convites)
   const [link, definirLink] = useState<string | null>(null)
+  const { enviando, travar } = useTravaDeEnvio()
 
-  async function executar(acao: () => Promise<Convite | ConviteGerado>) {
-    definirErro(null)
-    try {
-      const resultado = await acao()
-      // Só gerar e regenerar devolvem o link.
-      definirLink('link' in resultado ? resultado.link : null)
-      recarregar()
-    } catch (falha) {
-      definirErro(falha)
-    }
+  function executar(acao: () => Promise<Convite | ConviteGerado>) {
+    void travar(async () => {
+      definirErro(null)
+      try {
+        const resultado = await acao()
+        // Só gerar e regenerar devolvem o link.
+        definirLink('link' in resultado ? resultado.link : null)
+        recarregar()
+      } catch (falha) {
+        definirErro(falha)
+      }
+    })
   }
 
   return (
@@ -59,7 +63,8 @@ export function Convites() {
           <Botao
             type="button"
             variante="primario"
-            onClick={() => void executar(acesso.gerarConvite)}
+            disabled={enviando}
+            onClick={() => executar(acesso.gerarConvite)}
           >
             Gerar convite
           </Botao>
@@ -114,7 +119,8 @@ export function Convites() {
                         type="button"
                         variante="perigo"
                         tamanho="pequeno"
-                        onClick={() => void executar(() => acesso.revogarConvite(convite.id))}
+                        disabled={enviando}
+                        onClick={() => executar(() => acesso.revogarConvite(convite.id))}
                       >
                         Revogar
                       </Botao>
@@ -123,7 +129,8 @@ export function Convites() {
                       <Botao
                         type="button"
                         tamanho="pequeno"
-                        onClick={() => void executar(() => acesso.regenerarConvite(convite.id))}
+                        disabled={enviando}
+                        onClick={() => executar(() => acesso.regenerarConvite(convite.id))}
                       >
                         Regenerar
                       </Botao>

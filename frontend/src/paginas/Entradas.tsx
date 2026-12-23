@@ -16,6 +16,7 @@ import { dataCurta, reais } from '../formatos'
 import { SITUACAO_DA_ENTRADA, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { BarraDeFiltros, Botao, Cartao, SeloDeSituacao } from '../ui'
 import { useMotivosPorTipo, usePodeFinanceiro } from '../useFinanceiro'
+import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { AreaDeTexto, SeletorDeMotivo } from './apoioFinanceiro'
 import { BlocoEstorno } from './apoioSaidas'
 
@@ -60,10 +61,10 @@ function FormularioDecisaoEntrada({
   const [motivoId, definirMotivoId] = useState('')
   const [texto, definirTexto] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
+  const { enviando, travar } = useTravaDeEnvio()
   const campos = errosPorCampo(erro)
 
-  async function confirmar(evento: FormEvent) {
-    evento.preventDefault()
+  async function decidir() {
     definirErro(null)
     try {
       if (acao === 'validar') {
@@ -79,10 +80,15 @@ function FormularioDecisaoEntrada({
     }
   }
 
+  function confirmar(evento: FormEvent) {
+    evento.preventDefault()
+    void travar(decidir)
+  }
+
   const varianteConfirmar = acao === 'validar' ? 'primario' : 'perigo'
 
   return (
-    <form aria-label={ROTULO_DECISAO_ENTRADA[acao]} onSubmit={(e) => void confirmar(e)}>
+    <form aria-label={ROTULO_DECISAO_ENTRADA[acao]} onSubmit={confirmar}>
       <SeletorDeMotivo
         motivos={motivos}
         valor={motivoId}
@@ -97,7 +103,7 @@ function FormularioDecisaoEntrada({
       />
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       <div className="grupo-opcoes">
-        <Botao type="submit" variante={varianteConfirmar}>
+        <Botao type="submit" variante={varianteConfirmar} disabled={enviando}>
           Confirmar
         </Botao>
         <Botao type="button" variante="secundario" onClick={aoFechar}>
@@ -121,6 +127,7 @@ export function Entradas() {
   const [decidindo, definirDecidindo] = useState<{ id: string; acao: AcaoEntrada } | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
   const [recarga, definirRecarga] = useState(0)
+  const { enviando, travar } = useTravaDeEnvio()
 
   const [categoriaId, definirCategoriaId] = useState('')
   const [valor, definirValor] = useState('')
@@ -157,8 +164,7 @@ export function Entradas() {
     }
   }, [filtros, recarga, carregarResumo])
 
-  async function registrar(evento: FormEvent) {
-    evento.preventDefault()
+  async function registrar() {
     definirErro(null)
     try {
       await financeiro.registrarEntrada({
@@ -177,6 +183,11 @@ export function Entradas() {
     } catch (falha) {
       definirErro(falha)
     }
+  }
+
+  function enviar(evento: FormEvent) {
+    evento.preventDefault()
+    void travar(registrar)
   }
 
   async function carregarMais() {
@@ -324,7 +335,7 @@ export function Entradas() {
 
       {podeRegistrar && (
         <Cartao>
-          <form aria-label="Registrar entrada" onSubmit={(e) => void registrar(e)}>
+          <form aria-label="Registrar entrada" onSubmit={enviar}>
             <h3>Registrar entrada</h3>
             <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId}>
               <option value="">Escolha a categoria</option>
@@ -359,7 +370,7 @@ export function Entradas() {
               />
             </div>
             <div>
-              <Botao type="submit" variante="primario">
+              <Botao type="submit" variante="primario" disabled={enviando}>
                 Registrar entrada
               </Botao>
             </div>

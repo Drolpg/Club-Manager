@@ -3,6 +3,7 @@ import { eventos, type DetalheDoEvento } from '../api/eventos'
 import { financeiro, type ReferenciasGastos } from '../api/financeiro'
 import { Alerta, Campo, Selecao } from '../componentes'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
+import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
 
 /** RF-086: quem aprova eventos abre o orçamento, uma solicitação de gasto ligada ao evento. Sugere a descrição
@@ -21,6 +22,7 @@ export function OrcamentoDoEvento({
   const [itens, definirItens] = useState<ItemEditavel[]>([{ chave: 1, descricao: '', valor: '' }])
   const [aprovador, definirAprovador] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
+  const { enviando, travar } = useTravaDeEnvio()
   const campos = errosPorCampo(erro)
 
   useEffect(() => {
@@ -34,8 +36,7 @@ export function OrcamentoDoEvento({
       .catch((e: unknown) => definirErro(e))
   }, [])
 
-  async function enviar(formulario: FormEvent) {
-    formulario.preventDefault()
+  async function abrir() {
     definirErro(null)
     try {
       const novo = await eventos.abrirOrcamento(evento.id, {
@@ -51,8 +52,13 @@ export function OrcamentoDoEvento({
     }
   }
 
+  function enviar(formulario: FormEvent) {
+    formulario.preventDefault()
+    void travar(abrir)
+  }
+
   return (
-    <form aria-label="Abrir orçamento" onSubmit={(formulario) => void enviar(formulario)}>
+    <form aria-label="Abrir orçamento" onSubmit={enviar}>
       <h3>Abrir orçamento</h3>
       <Campo rotulo="Descrição do orçamento" value={descricao} erros={campos.descricao} aoMudar={definirDescricao} />
       <Selecao rotulo="Categoria de saída" value={categoria} aoMudar={definirCategoria}>
@@ -82,7 +88,9 @@ export function OrcamentoDoEvento({
         </Selecao>
       )}
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      <button type="submit">Abrir orçamento</button>
+      <button type="submit" disabled={enviando}>
+        Abrir orçamento
+      </button>
     </form>
   )
 }
