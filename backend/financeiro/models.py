@@ -196,15 +196,22 @@ class ChavePix(models.Model):
             ativa=True,
         )
 
-    def editar(self, *, tipo: str, chave: str, nome_recebedor: str, cidade: str) -> None:
+    def editar(self, *, tipo: str, chave: str, nome_recebedor: str, cidade: str) -> list[str]:
+        """Devolve os nomes dos dados que mudaram, comparados já normalizados, para a auditoria."""
         try:
             chave_norm = normalizar_e_validar_chave(tipo, chave)
         except ValueError as exc:
             raise erro_validacao("chave", str(exc)) from None
-        self.tipo = tipo
-        self.chave = chave_norm
-        self.nome_recebedor = nome_recebedor.strip()
-        self.cidade = cidade.strip()
+        novos = {
+            "chave": chave_norm,
+            "tipo": tipo,
+            "nome_recebedor": nome_recebedor.strip(),
+            "cidade": cidade.strip(),
+        }
+        alterados = [campo for campo, valor in novos.items() if getattr(self, campo) != valor]
+        for campo, valor in novos.items():
+            setattr(self, campo, valor)
+        return alterados
 
     def marcar_como_padrao(self) -> None:
         if not self.ativa:
