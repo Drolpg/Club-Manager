@@ -69,7 +69,8 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   DIFERENCA_NAO_ACERTADA: 'Informe justificativa ou resolva a diferença antes de liquidar.',
   // Formulário do gasto: os textos do site. APROVADOR_NAO_INDICADO, NAO_ESTA_CONTESTADA_NEM_RETIRADA e
   // NAO_PODE_EDITAR não têm texto no site; o app mostra a mensagem da API.
-  COMPLEMENTO_JA_EM_ANDAMENTO: 'Já existe um pedido de complemento em andamento nesta saída.',
+  COMPLEMENTO_JA_EM_ANDAMENTO:
+    'Já existe um complemento em andamento, ou aprovado à espera de envio, nesta saída.',
   NAO_HA_EXCESSO_PARA_COMPLEMENTO: 'Só é possível pedir complemento quando o gasto supera o enviado.',
   // Documentos: os textos do site. DATA_FUTURA fica de fora: eventos e atas usam o mesmo código com textos
   // diferentes, então o app mostra a mensagem da API.

@@ -142,7 +142,7 @@ describe('pedir complemento da saída (RF-079, RF-165)', () => {
   })
 
   it.each([
-    ['COMPLEMENTO_JA_EM_ANDAMENTO', 'Já existe um pedido de complemento em andamento nesta saída.'],
+    ['COMPLEMENTO_JA_EM_ANDAMENTO', 'Já existe um complemento em andamento, ou aprovado à espera de envio, nesta saída.'],
     ['NAO_HA_EXCESSO_PARA_COMPLEMENTO', 'Só é possível pedir complemento quando o gasto supera o enviado.'],
   ])('um 422 %s mostra o texto do site e consulta o detalhe de novo', async (codigo, texto) => {
     const falsa = await abrirComplemento(['pedir_complemento'], {
