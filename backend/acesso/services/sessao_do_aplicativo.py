@@ -17,7 +17,7 @@ from acesso.domain import token_de_acesso
 from acesso.models import ModoDeEntrada, MotivoDoEncerramento, SessaoDoAplicativo, Usuario
 from acesso.services import google
 from acesso.services import sessao as sessao_do_site
-from acesso.services.autorizacao import exigir_admin
+from acesso.services.autorizacao import exigir_admin, travar_admin_e_usuarios
 from auditoria import public as auditoria
 from kernel import events
 from kernel.errors import BusinessError
@@ -278,6 +278,12 @@ def _usuario_existe(usuario_id: uuid.UUID) -> None:
         raise BusinessError("NOT_FOUND", "Usuário não encontrado.", status=404)
 
 
+def _travar_para_encerrar(ator: Usuario, usuario_id: uuid.UUID) -> None:
+    exigir_admin(ator)
+    if usuario_id not in travar_admin_e_usuarios(ator.id, usuario_id):
+        raise BusinessError("NOT_FOUND", "Usuário não encontrado.", status=404)
+
+
 def listar_do_usuario(
     *, ator: Usuario, usuario_id: uuid.UUID, agora: datetime | None = None
 ) -> list[SessaoDoAplicativo]:
@@ -290,8 +296,7 @@ def listar_do_usuario(
 def encerrar_do_usuario(
     *, ator: Usuario, usuario_id: uuid.UUID, sessao_id: uuid.UUID, agora: datetime | None = None
 ) -> None:
-    exigir_admin(ator)
-    _usuario_existe(usuario_id)
+    _travar_para_encerrar(ator, usuario_id)
     sessao = (
         SessaoDoAplicativo.objects.select_for_update().filter(pk=sessao_id, usuario_id=usuario_id).first()
     )
@@ -300,9 +305,9 @@ def encerrar_do_usuario(
     _encerrar(sessao, motivo=MotivoDoEncerramento.ENCERRADA_PELO_ADMIN, ator_id=ator.id, agora=_agora(agora))
 
 
+@transaction.atomic
 def encerrar_todas_do_usuario(*, ator: Usuario, usuario_id: uuid.UUID, agora: datetime | None = None) -> int:
-    exigir_admin(ator)
-    _usuario_existe(usuario_id)
+    _travar_para_encerrar(ator, usuario_id)
     return encerrar_todas(
         usuario_id=usuario_id, motivo=MotivoDoEncerramento.ENCERRADA_PELO_ADMIN, ator_id=ator.id, agora=agora
     )

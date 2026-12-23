@@ -57,6 +57,7 @@ def classificar(
     auditoria.
     """
     exigir_admin(ator_id)
+    acesso.travar_admin_e_usuarios(ator_id, usuario_id)
     _exigir_usuario_ativo(usuario_id)
     setor_ids = list(setor_ids)
 

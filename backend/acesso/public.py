@@ -12,6 +12,7 @@ from datetime import datetime
 from acesso import portas
 from acesso.domain import sessao_do_aplicativo as regras_da_sessao
 from acesso.models import SessaoDoAplicativo, Situacao, Usuario
+from acesso.services import autorizacao
 from acesso.services.historico import Ator, RegistroDoHistorico, com_nomes
 
 
@@ -143,6 +144,11 @@ def id_da_sessao_do_aplicativo(credencial: object) -> uuid.UUID | None:
     return credencial.id if isinstance(credencial, SessaoDoAplicativo) else None
 
 
+def travar_admin_e_usuarios(ator_id: uuid.UUID, *usuario_ids: uuid.UUID) -> None:
+    """Trava o ator e os usuários até o fim da transação e confere se o ator é admin ativo (RN-024)."""
+    autorizacao.travar_admin_e_usuarios(ator_id, *usuario_ids)
+
+
 def historico_com_nomes(item_tipo: str, item_id: uuid.UUID) -> list[RegistroDoHistorico]:
     """O histórico de um item, do mais recente para o mais antigo, com o nome de quem agiu."""
     return com_nomes(item_tipo, item_id)
@@ -170,6 +176,7 @@ __all__ = (
     "registrar_portas",
     "restaurar_portas",
     "sessao_do_aplicativo_vale",
+    "travar_admin_e_usuarios",
     "usuario_por_id",
     "usuarios_ativos",
     "usuarios_com_cargo",

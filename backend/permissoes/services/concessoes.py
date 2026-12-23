@@ -77,6 +77,12 @@ def _publicar_se_individual(concessao: Concessao, *, concedida: bool) -> None:
         )
 
 
+def _travar_ator_e_pessoa(ator_id: uuid.UUID, alvo_tipo: str, alvo_id: uuid.UUID) -> None:
+    """Confere o ator de novo depois da trava; a pessoa que recebe ou perde a permissão também é travada."""
+    pessoas = (alvo_id,) if alvo_tipo == AlvoDaConcessao.USUARIO else ()
+    acesso.travar_admin_e_usuarios(ator_id, *pessoas)
+
+
 def _validar_alvo(alvo_tipo: AlvoDaConcessao, alvo_id: uuid.UUID) -> dict[str, uuid.UUID]:
     """Confere que o alvo existe e devolve o campo do modelo que o referencia."""
     if alvo_tipo is AlvoDaConcessao.CARGO:
@@ -115,6 +121,7 @@ def conceder(
         raise BusinessError(
             "ACESSO_TOTAL_SO_PARA_USUARIO", "O acesso total só pode ser concedido a uma pessoa."
         )
+    _travar_ator_e_pessoa(ator_id, tipo, alvo_id)
     alvo = _validar_alvo(tipo, alvo_id)
 
     existente = _ativa(permissao, tipo, alvo)
@@ -152,9 +159,12 @@ def conceder_acesso_total(ator_id: uuid.UUID, usuario_id: uuid.UUID) -> tuple[Co
 @transaction.atomic
 def revogar(ator_id: uuid.UUID, concessao_id: uuid.UUID) -> Concessao:
     exigir_admin(ator_id)
-    concessao = Concessao.objects.select_for_update().filter(pk=concessao_id).first()
-    if concessao is None:
+    # O alvo de uma concessão nunca muda: dá para lê-lo antes e travar os usuários primeiro, como em conceder.
+    lida = Concessao.objects.filter(pk=concessao_id).first()
+    if lida is None:
         raise BusinessError("NOT_FOUND", "Concessão não encontrada.", status=404)
+    _travar_ator_e_pessoa(ator_id, lida.alvo_tipo, _alvo_id(lida))
+    concessao = Concessao.objects.select_for_update().get(pk=concessao_id)
     if not concessao.ativa:
         raise BusinessError("CONCESSAO_JA_REVOGADA", "Esta concessão já foi revogada.")
     concessao.revogar(por=ator_id, agora=timezone.now())
