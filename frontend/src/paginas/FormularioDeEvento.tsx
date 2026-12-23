@@ -5,6 +5,7 @@ import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao } from '../ui'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
+import { useTravaDeEnvio } from '../useTravaDeEnvio'
 
 interface Dados {
   titulo: string
@@ -36,7 +37,7 @@ export function FormularioDeEvento() {
   const [aprovadorIndicado, definirAprovadorIndicado] = useState('')
   const [justificativa, definirJustificativa] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
-  const [enviando, definirEnviando] = useState(false)
+  const { enviando, travar } = useTravaDeEnvio()
   const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
 
@@ -69,10 +70,8 @@ export function FormularioDeEvento() {
     definirDados({ ...dados, [campo]: valor })
   }
 
-  async function enviar(evento: FormEvent) {
-    evento.preventDefault()
+  async function salvar() {
     definirErro(null)
-    definirEnviando(true)
     try {
       const salvo = editando
         ? await eventos.editar(chave, id, { ...dados, justificativa })
@@ -85,9 +84,12 @@ export function FormularioDeEvento() {
       void navegar(`/eventos/${salvo.id}`)
     } catch (e) {
       definirErro(e)
-    } finally {
-      definirEnviando(false)
     }
+  }
+
+  function enviar(evento: FormEvent) {
+    evento.preventDefault()
+    void travar(salvar)
   }
 
   if (!carregado) {
@@ -103,7 +105,7 @@ export function FormularioDeEvento() {
       <Cartao>
         <form
           aria-label={editando ? 'Editar evento' : 'Propor evento'}
-          onSubmit={(evento) => void enviar(evento)}
+          onSubmit={enviar}
         >
           <Campo
             rotulo="Título"

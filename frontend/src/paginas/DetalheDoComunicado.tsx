@@ -44,21 +44,24 @@ function ItemDoComentario({
   const [texto, definirTexto] = useState(comentario.texto)
   const [motivo, definirMotivo] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
+  const { enviando, travar } = useTravaDeEnvio()
   const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
   const oculto = comentario.situacao === 'OCULTO'
   const meu = usuario?.id === comentario.autor.id
   const pode = (acao: string) => comentario.acoes.includes(acao as never)
 
-  async function executar(acao: () => Promise<Comentario>) {
-    definirErro(null)
-    try {
-      aoMudar(await acao())
-      definirEditando(false)
-      definirMotivo('')
-    } catch (e) {
-      definirErro(e)
-    }
+  function executar(acao: () => Promise<Comentario>) {
+    return travar(async () => {
+      definirErro(null)
+      try {
+        aoMudar(await acao())
+        definirEditando(false)
+        definirMotivo('')
+      } catch (e) {
+        definirErro(e)
+      }
+    })
   }
 
   function salvar(formulario: FormEvent) {
@@ -90,7 +93,7 @@ function ItemDoComentario({
         <form aria-label="Edição do comentário" onSubmit={salvar}>
           <AreaDeTexto rotulo="Editar comentário" value={texto} erros={campos.texto} aoMudar={definirTexto} />
           <div className="grupo-opcoes">
-            <Botao type="submit" variante="primario" tamanho="pequeno">
+            <Botao type="submit" variante="primario" tamanho="pequeno" disabled={enviando}>
               Salvar
             </Botao>
             <Botao

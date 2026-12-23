@@ -12,6 +12,7 @@ import { valorParaApi } from '../formatos'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao, type VarianteDeBotao } from '../ui'
 import { useMotivosPorTipo } from '../useFinanceiro'
+import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { SeletorDeMotivo } from './apoioFinanceiro'
 import { ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
 
@@ -133,7 +134,7 @@ function FormularioDaAcao({
   )
   const [gastoCotacaoId] = useState<string | null>(() => gastoInicial?.cotacao_id ?? null)
   const [erro, definirErro] = useState<unknown>(null)
-  const [enviando, definirEnviando] = useState(false)
+  const { enviando, travar } = useTravaDeEnvio()
   const campos = errosPorCampo(erro)
 
   useEffect(() => {
@@ -192,10 +193,8 @@ function FormularioDaAcao({
     }
   }
 
-  async function confirmar(evento: FormEvent) {
-    evento.preventDefault()
+  async function executar() {
     definirErro(null)
-    definirEnviando(true)
     try {
       await aprovacoes.executar(detalhe.id, acao, corpo())
       aoConcluir()
@@ -205,9 +204,12 @@ function FormularioDaAcao({
         await recarregar()
       }
       definirErro(falha)
-    } finally {
-      definirEnviando(false)
     }
+  }
+
+  function confirmar(evento: FormEvent) {
+    evento.preventDefault()
+    void travar(executar)
   }
 
   let camposDaAcao: ReactNode = null
@@ -327,7 +329,7 @@ function FormularioDaAcao({
     VARIANTE_DA_ACAO[acao] === 'perigo' ? 'perigo' : 'primario'
 
   return (
-    <form aria-label={ROTULO[acao]} onSubmit={(evento) => void confirmar(evento)}>
+    <form aria-label={ROTULO[acao]} onSubmit={confirmar}>
       <h3>{ROTULO[acao]}</h3>
       {camposDaAcao}
       {mudou ? (

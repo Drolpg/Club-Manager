@@ -11,6 +11,7 @@ import { Alerta, Campo, Selecao } from '../componentes'
 import { valorParaApi } from '../formatos'
 import { errosPorCampo, errosPorItem, mensagemDoErro } from '../mensagens'
 import { useMotivosPorTipo, usePessoasParaEscolher } from '../useFinanceiro'
+import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { AreaDeTexto, FalhaDasPessoas, SeletorDeMotivo, SeletorDePessoa } from './apoioFinanceiro'
 import { Botao, Cartao, type VarianteDeBotao } from '../ui'
 
@@ -76,7 +77,7 @@ function FormularioAcao({
   const [parcelas, definirParcelas] = useState<ParcelaForm[]>([{ id: 1, valor: '', vencimento: '' }])
   const [proxId, definirProxId] = useState(2)
 
-  const [enviando, definirEnviando] = useState(false)
+  const { enviando, travar } = useTravaDeEnvio()
   const [erro, definirErro] = useState<unknown>(null)
   const campos = errosPorCampo(erro)
   const errosDasParcelas = errosPorItem(erro, 'parcelas')
@@ -132,27 +133,28 @@ function FormularioAcao({
     }
   }
 
-  async function confirmar(evento: FormEvent) {
-    evento.preventDefault()
+  async function executar() {
     if (acao === 'registrar_pagamento' && forma === 'COMPROVANTE' && !comprovante) {
       definirErro(new Error('Anexe o comprovante do pagamento.'))
       return
     }
     definirErro(null)
-    definirEnviando(true)
     try {
       const atualizada = await executarAcao()
       aoConcluir(atualizada)
     } catch (falha) {
       definirErro(falha)
-    } finally {
-      definirEnviando(false)
     }
+  }
+
+  function confirmar(evento: FormEvent) {
+    evento.preventDefault()
+    void travar(executar)
   }
 
   const precisaMotivo = acao in TIPO_DECISAO_FINANCEIRO
   return (
-    <form aria-label={ROTULO_ACAO[acao]} onSubmit={(e) => void confirmar(e)}>
+    <form aria-label={ROTULO_ACAO[acao]} onSubmit={confirmar}>
       <h3>{ROTULO_ACAO[acao]}</h3>
       {acao === 'registrar_pagamento' && (
         <>

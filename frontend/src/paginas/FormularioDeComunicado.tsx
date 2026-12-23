@@ -5,6 +5,7 @@ import { Alerta, AreaDeTexto, Campo, Pagina, Selecao } from '../componentes'
 import { TIPO_DE_COMUNICADO, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao } from '../ui'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
+import { useTravaDeEnvio } from '../useTravaDeEnvio'
 
 interface Opcao {
   id: string
@@ -27,7 +28,7 @@ export function FormularioDeComunicado() {
   const [temMaisDocumentos, definirTemMaisDocumentos] = useState(false)
   const [carregado, definirCarregado] = useState(!editando)
   const [erro, definirErro] = useState<unknown>(null)
-  const [enviando, definirEnviando] = useState(false)
+  const { enviando, travar } = useTravaDeEnvio()
   const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
 
@@ -85,10 +86,8 @@ export function FormularioDeComunicado() {
     )
   }
 
-  async function enviar(evento: FormEvent) {
-    evento.preventDefault()
+  async function salvar() {
     definirErro(null)
-    definirEnviando(true)
     try {
       const dados = { titulo, texto, documentos_ids: escolhidos }
       const salvo = editando
@@ -97,9 +96,12 @@ export function FormularioDeComunicado() {
       void navegar(`/feed/${salvo.id}`)
     } catch (e) {
       definirErro(e)
-    } finally {
-      definirEnviando(false)
     }
+  }
+
+  function enviar(evento: FormEvent) {
+    evento.preventDefault()
+    void travar(salvar)
   }
 
   const nome = editando ? 'Editar comunicado' : 'Publicar comunicado'
@@ -111,7 +113,7 @@ export function FormularioDeComunicado() {
   return (
     <Pagina titulo={nome}>
       <Cartao>
-        <form aria-label={nome} onSubmit={(evento) => void enviar(evento)}>
+        <form aria-label={nome} onSubmit={enviar}>
           {!editando && (
             <Selecao rotulo="Tipo" value={tipo} aoMudar={definirTipo}>
               {Object.entries(TIPO_DE_COMUNICADO).map(([valor, rotulo]) => (

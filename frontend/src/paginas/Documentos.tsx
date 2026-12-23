@@ -18,6 +18,7 @@ import {
   temPermissao,
   useMinhasDaMoldura,
 } from '../useMinhas'
+import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { BarraDeFiltros, Botao, Cartao, EstadoVazio } from '../ui'
 import { TextoLivre } from './apoioFeed'
 
@@ -66,14 +67,12 @@ function FormularioDeEnvio({ categorias }: { categorias: CategoriaDeDocumento[] 
   const [categoriaId, definirCategoriaId] = useState('')
   const [arquivo, definirArquivo] = useState<File | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
-  const [enviando, definirEnviando] = useState(false)
+  const { enviando, travar } = useTravaDeEnvio()
   const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
 
-  async function enviar(evento: FormEvent) {
-    evento.preventDefault()
+  async function criar() {
     definirErro(null)
-    definirEnviando(true)
     try {
       const criado = await comunicacao.enviarDocumento(chave, {
         titulo,
@@ -84,14 +83,17 @@ function FormularioDeEnvio({ categorias }: { categorias: CategoriaDeDocumento[] 
       void navegar(`/documentos/${criado.id}`)
     } catch (e) {
       definirErro(e)
-    } finally {
-      definirEnviando(false)
     }
+  }
+
+  function enviar(evento: FormEvent) {
+    evento.preventDefault()
+    void travar(criar)
   }
 
   return (
     <Cartao>
-      <form aria-label="Enviar documento" onSubmit={(evento) => void enviar(evento)}>
+      <form aria-label="Enviar documento" onSubmit={enviar}>
         <h2>Enviar documento</h2>
         <Campo rotulo="Título" value={titulo} erros={campos.titulo} aoMudar={definirTitulo} />
         <AreaDeTexto
@@ -133,14 +135,12 @@ function FormularioDeAta() {
   const [data, definirData] = useState('')
   const [arquivo, definirArquivo] = useState<File | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
-  const [enviando, definirEnviando] = useState(false)
+  const { enviando, travar } = useTravaDeEnvio()
   const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
 
-  async function enviar(evento: FormEvent) {
-    evento.preventDefault()
+  async function criar() {
     definirErro(null)
-    definirEnviando(true)
     try {
       const criada = await comunicacao.registrarAta(chave, {
         titulo,
@@ -151,14 +151,17 @@ function FormularioDeAta() {
       void navegar(`/documentos/${criada.id}`)
     } catch (e) {
       definirErro(e)
-    } finally {
-      definirEnviando(false)
     }
+  }
+
+  function enviar(evento: FormEvent) {
+    evento.preventDefault()
+    void travar(criar)
   }
 
   return (
     <Cartao>
-      <form aria-label="Registrar ata" onSubmit={(evento) => void enviar(evento)}>
+      <form aria-label="Registrar ata" onSubmit={enviar}>
         <h2>Registrar ata</h2>
         <Campo rotulo="Título" value={titulo} erros={campos.titulo} aoMudar={definirTitulo} />
         <AreaDeTexto
