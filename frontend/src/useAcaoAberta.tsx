@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react'
-import { ApiError } from './api/client'
+import { recusouOPedido } from './api/client'
 import { Alerta } from './componentes'
 import { mensagemDoErro } from './mensagens'
 
@@ -9,17 +9,11 @@ interface AcaoAberta<A extends string> {
   vez: number
 }
 
-const semResposta = (falha: unknown) =>
-  falha instanceof ApiError && (falha.code === 'NETWORK_ERROR' || falha.code === 'ENVIO_SEM_RESPOSTA')
-
-/**
- * Sem o formulário, a chave do envio se foi: repetir pode gravar outro. Por isso a queda não diz que a ação
- * falhou nem que é seguro tentar de novo.
- */
+/** Só a recusa da API prova que nada foi gravado: o resto não diz que a ação falhou. */
 function textoDaFalha(acao: string, falha: unknown): string {
-  return semResposta(falha)
-    ? `A ação "${acao}" ficou sem resposta e pode ter sido gravada. Confira a situação antes de repetir.`
-    : `A ação "${acao}" não foi concluída. ${mensagemDoErro(falha)}`
+  return recusouOPedido(falha)
+    ? `A ação "${acao}" não foi concluída. ${mensagemDoErro(falha)}`
+    : `A ação "${acao}" ficou sem resposta e pode ter sido gravada. Confira a situação antes de repetir.`
 }
 
 /**
@@ -55,7 +49,7 @@ export function useAcaoAberta<A extends string>(rotulos: Record<A, string>, aoFi
 
   function falharForaDaTela({ acao, vez }: AcaoAberta<A>, falha: unknown) {
     avisar(vez, textoDaFalha(rotulos[acao], falha), 'erro')
-    if (semResposta(falha)) aoFicarSemResposta()
+    if (!recusouOPedido(falha)) aoFicarSemResposta()
   }
 
   return { aberta, avisos, abrir, fechar: () => definirAberta(null), concluir, falharForaDaTela }

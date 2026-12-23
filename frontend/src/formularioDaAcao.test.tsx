@@ -407,3 +407,47 @@ describe('chave do envio', () => {
     expect(chaves[1][1]).not.toBe(chaves[0][1])
   })
 })
+
+const cair = () => {
+  throw new TypeError('Failed to fetch')
+}
+
+/** Confirma a primeira ação, fecha o formulário e só então deixa a resposta chegar. */
+async function fecharAntesDaResposta(tela: Tela, resposta: unknown) {
+  const envio = await confirmarSemResposta(tela, resposta)
+  await envio.user.click(within(formulario(tela.primeira)).getByRole('button', { name: 'Fechar' }))
+  const antes = consultas(envio.chamadas, tela.detalhe)
+  await envio.responder()
+  return { ...envio, novasConsultas: () => consultas(envio.chamadas, tela.detalhe) - antes }
+}
+
+describe('só a recusa da API prova que a ação não foi gravada', () => {
+  const SEM_PROVA: [string, unknown][] = [
+    ['queda', cair],
+    ['504 do proxy, sem envelope', [504, {}]],
+    ['500 com envelope', erro(500, 'INTERNAL_ERROR')],
+    ['403 sem envelope', [403, {}]],
+  ]
+  const casos = TELAS.flatMap((tela) =>
+    SEM_PROVA.map(([caso, falha]) => ({ nome: tela.nome, caso, tela, falha })),
+  )
+
+  it.each(casos)('$nome, $caso: pode ter sido gravada, e busca o detalhe', async ({ tela, falha }) => {
+    const { novasConsultas } = await fecharAntesDaResposta(tela, falha)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(semResposta(tela.primeira))
+    await waitFor(() => expect(novasConsultas()).toBe(1))
+  })
+
+  it.each([
+    [401, 'NOT_AUTHENTICATED'],
+    [403, 'PERMISSION_DENIED'],
+    [429, 'MUITAS_TENTATIVAS'],
+    [422, 'VALOR_INVALIDO'],
+  ])('%i %s, no envelope da API: não foi concluída', async (status, code) => {
+    const { novasConsultas } = await fecharAntesDaResposta(TELAS[2], erro(status, code))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('"Devolver sobra" não foi concluída.')
+    expect(novasConsultas()).toBe(0)
+  })
+})
