@@ -17,6 +17,7 @@ from rest_framework.views import APIView
 
 from kernel.anexos import resposta_anexo
 from kernel.contrato import erros_da_rota, resposta_de_arquivo
+from kernel.idempotencia import idempotente
 from relatorios import tipos
 from relatorios.domain import parametros
 from relatorios.domain.pedido import SituacaoDoPedido, acoes_do_pedido
@@ -283,6 +284,7 @@ class PedidosDeRelatorioView(APIView):
         request=PedirRelatorioSerializer,
         responses={202: PedidoDeRelatorioSerializer},
     )
+    @idempotente
     def post(self, request: Request) -> Response:
         ator_id = _ator_id(request)
         entrada = PedirRelatorioSerializer(data=request.data)
@@ -313,6 +315,7 @@ class RepetirPedidoView(APIView):
         request=None,
         responses={202: PedidoDeRelatorioSerializer, **erros_da_rota(400)},
     )
+    @idempotente
     def post(self, request: Request, pedido_id: uuid.UUID) -> Response:
         ator_id = _ator_id(request)
         pedido = pedidos.repetir(ator_id, pedido_id)

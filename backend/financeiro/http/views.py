@@ -253,6 +253,7 @@ class ChavesPixView(APIView):
         request=NovaChavePixSerializer,
         responses={201: ChavePixSerializer},
     )
+    @idempotente
     def post(self, request: Request) -> Response:
         ator_id = _ator_id(request)
         dados = _validar(NovaChavePixSerializer, request.data)
@@ -387,6 +388,7 @@ class CobrancasView(APIView):
         request=NovaCobrancaSerializer,
         responses={201: CobrancaDetalheSerializer},
     )
+    @idempotente
     def post(self, request: Request) -> Response:
         ator_id = _ator_id(request)
         dados = _validar(NovaCobrancaSerializer, request.data)
@@ -412,6 +414,7 @@ class CobrancaLoteView(APIView):
         request=NovoLoteCobrancasSerializer,
         responses={201: CobrancaItemSerializer(many=True)},
     )
+    @idempotente
     def post(self, request: Request) -> Response:
         dados = _validar(NovoLoteCobrancasSerializer, request.data)
         criadas = cobrancas.criar_lote(
@@ -721,6 +724,7 @@ class RecorrenciasView(APIView):
         request=NovaRecorrenciaSerializer,
         responses={201: RecorrenciaSerializer},
     )
+    @idempotente
     def post(self, request: Request) -> Response:
         dados = _validar(NovaRecorrenciaSerializer, request.data)
         item = recorrencias.criar(
@@ -808,6 +812,7 @@ class SuspensoesView(APIView):
         request=NovaSuspensaoSerializer,
         responses={201: SuspensaoSerializer},
     )
+    @idempotente
     def post(self, request: Request) -> Response:
         dados = _validar(NovaSuspensaoSerializer, request.data)
         item = suspensoes.criar(
@@ -1023,6 +1028,7 @@ class CotacoesView(APIView):
         request=UploadCotacaoSerializer,
         responses={201: CotacaoSerializer, **erros_da_rota(415)},
     )
+    @idempotente
     def post(self, request: Request) -> Response:
         dados = _validar(UploadCotacaoSerializer, request.data)
         cot = gastos.upload_cotacao(_ator_id(request), dados["arquivo"])
@@ -1056,6 +1062,7 @@ class GastosView(APIView):
         request=NovaSolicitacaoGastoSerializer,
         responses={201: SolicitacaoGastoCriadaSerializer},
     )
+    @idempotente
     def post(self, request: Request) -> Response:
         dados = _validar(NovaSolicitacaoGastoSerializer, request.data)
         itens = [{"descricao": i["descricao"], "valor": str(i["valor"])} for i in dados["itens"]]
@@ -1240,6 +1247,7 @@ class SaidaComplementosView(APIView):
         request=PedirComplementoSerializer,
         responses={201: ComplementoCriadoSerializer},
     )
+    @idempotente
     def post(self, request: Request, saida_id: uuid.UUID) -> Response:
         dados = _validar(PedirComplementoSerializer, request.data)
         itens = [{"descricao": i["descricao"], "valor": str(i["valor"])} for i in dados["itens"]]

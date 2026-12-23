@@ -63,6 +63,7 @@ from comunicacao.services import (
 )
 from kernel.anexos import TIPOS_DE_ANEXO
 from kernel.contrato import erros_da_rota, resposta_de_arquivo
+from kernel.idempotencia import idempotente
 
 
 def _ator_id(request: Request) -> uuid.UUID:
@@ -144,6 +145,7 @@ class ComunicadosView(APIView):
         request=ComunicadoEntradaSerializer,
         responses={201: ComunicadoSerializer},
     )
+    @idempotente
     def post(self, request: Request) -> Response:
         dados = _validar(ComunicadoEntradaSerializer, request.data)
         ator_id = _ator_id(request)
@@ -179,6 +181,7 @@ class EditarComunicadoView(APIView):
     @extend_schema(
         summary="Editar o comunicado", request=EdicaoDoComunicadoSerializer, responses=ComunicadoSerializer
     )
+    @idempotente
     def post(self, request: Request, comunicado_id: uuid.UUID) -> Response:
         dados = _validar(EdicaoDoComunicadoSerializer, request.data)
         ator_id = _ator_id(request)
@@ -240,6 +243,7 @@ class ReacaoView(APIView):
         request=ReacaoEntradaSerializer,
         responses=ReacoesSerializer,
     )
+    @idempotente
     def post(self, request: Request, comunicado_id: uuid.UUID) -> Response:
         dados = _validar(ReacaoEntradaSerializer, request.data)
         quadro = reacoes.reagir(_ator_id(request), comunicado_id, dados["tipo"])
@@ -268,6 +272,7 @@ class ComentariosView(APIView):
         return Response(PaginaDeComentariosSerializer(pagina).data)
 
     @extend_schema(summary="Comentar", request=TextoSerializer, responses={201: ComentarioSerializer})
+    @idempotente
     def post(self, request: Request, comunicado_id: uuid.UUID) -> Response:
         dados = _validar(TextoSerializer, request.data)
         ator_id = _ator_id(request)
@@ -281,6 +286,7 @@ class EditarComentarioView(APIView):
     @extend_schema(
         summary="Editar o próprio comentário", request=TextoSerializer, responses=ComentarioSerializer
     )
+    @idempotente
     def post(self, request: Request, comentario_id: uuid.UUID) -> Response:
         dados = _validar(TextoSerializer, request.data)
         ator_id = _ator_id(request)
@@ -339,6 +345,7 @@ class DocumentosView(APIView):
         request={"multipart/form-data": DocumentoEntradaSerializer},
         responses={201: DetalheDoDocumentoSerializer, **erros_da_rota(415)},
     )
+    @idempotente
     def post(self, request: Request) -> Response:
         dados = _validar(DocumentoEntradaSerializer, request.data)
         ator_id = _ator_id(request)
@@ -355,6 +362,7 @@ class AtasView(APIView):
         request={"multipart/form-data": AtaEntradaSerializer},
         responses={201: DetalheDoDocumentoSerializer, **erros_da_rota(415)},
     )
+    @idempotente
     def post(self, request: Request) -> Response:
         dados = _validar(AtaEntradaSerializer, request.data)
         ator_id = _ator_id(request)
@@ -398,6 +406,7 @@ class NovaVersaoView(APIView):
         request={"multipart/form-data": NovaVersaoEntradaSerializer},
         responses={201: DetalheDoDocumentoSerializer, **erros_da_rota(415)},
     )
+    @idempotente
     def post(self, request: Request, documento_id: uuid.UUID) -> Response:
         dados = _validar(NovaVersaoEntradaSerializer, request.data)
         ator_id = _ator_id(request)

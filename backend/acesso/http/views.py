@@ -53,6 +53,7 @@ from acesso.services import (
 )
 from acesso.services import google as servico_google
 from kernel.contrato import erros_da_rota
+from kernel.idempotencia import idempotente
 
 
 def _ator(request: Request) -> Usuario:
@@ -137,6 +138,7 @@ class ConvitesView(APIView):
         return Response(ConviteSerializer(lista, many=True, context={"agora": timezone.now()}).data)
 
     @extend_schema(summary="Gerar convite", request=None, responses={201: ConviteGeradoSerializer})
+    @idempotente(guarda_resposta=False)
     def post(self, request: Request) -> Response:
         convite, token = convites.gerar(ator=_ator(request))
         return Response(_convite_gerado(convite, token), status=201)
