@@ -876,3 +876,21 @@ Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo re
 | `RF-138` | Implementado | `backend/comunicacao/tests/test_parte2_reacoes_e_comentarios.py` (CA-15) |
 | `RF-139` | Implementado | `backend/comunicacao/tests/test_parte3_documentos_e_atas.py` (CA-24), `backend/comunicacao/tests/test_parte4_categorias_e_download.py` (CA-27: a versão anterior continua baixável) |
 | `RF-140` | Implementado | `backend/comunicacao/tests/test_parte3_documentos_e_atas.py` (CA-26), `backend/comunicacao/tests/test_parte4_categorias_e_download.py` (CA-27: o arquivado continua baixável) |
+| `RF-100` | Implementado | `backend/relatorios/tests/test_parte1_perfil.py`, `backend/relatorios/tests/test_parte2_http.py` (o dono vê só o que é dele); preferências: `backend/notificacoes/tests/test_rotas.py` (CA-17) |
+| `RF-102` | Implementado | `backend/relatorios/tests/test_parte3_dashboard.py` (CA-06, CA-09 e CA-13), `backend/relatorios/tests/test_parte4_dashboard_http.py` (CA-09 e CA-21), `backend/eventos/tests/test_parte8_proximos_eventos.py`, `backend/comunicacao/tests/test_ultimos_comunicados.py` |
+| `RF-103` | Implementado | `backend/relatorios/tests/test_parte3_dashboard.py` (CA-11), `backend/relatorios/tests/test_parte4_dashboard_http.py` (CA-11) |
+| `RF-105` | Implementado | `backend/relatorios/tests/test_parte8_conteudo.py` (CA-16 e CA-25), `backend/relatorios/tests/test_escritores.py` (PDF e CSV) |
+| `RF-106` | Implementado | `backend/relatorios/tests/test_parte8_conteudo.py` (CA-17 e CA-25) |
+| `RF-107` | Implementado | `backend/relatorios/tests/test_parte8_conteudo.py` (CA-18 e CA-25) |
+| `RF-108` | Implementado | `backend/relatorios/tests/test_parte8_conteudo.py` (CA-19: conteúdo e PDF); o CSV deste relatório está sem teste próprio |
+| `RF-109` | Implementado | `backend/relatorios/tests/test_parte8_conteudo.py` (CA-20 e CA-25) |
+| `RF-110` | Implementado | `backend/relatorios/tests/test_parte8_conteudo.py` (CA-21 e CA-25) |
+| `RF-144` | Implementado | `backend/relatorios/tests/test_parte8_conteudo.py` (CA-22) |
+| `RF-145` | Implementado | `backend/relatorios/tests/test_parte5_pedidos.py` (CA-01), `backend/relatorios/tests/test_parte7_rotina_diaria.py` (CA-13) |
+| `RF-146` | Implementado | `backend/relatorios/tests/test_parte7_rotina_diaria.py` (CA-13 e CA-14), `backend/relatorios/tests/test_parte9_relatorios_http.py` (CA-09) |
+| `RF-147` | Implementado | `backend/relatorios/tests/test_parte9_relatorios_http.py` (CA-09, CA-11 e CA-12) |
+| `RN-022` | Implementado | `backend/relatorios/tests/test_parte5_pedidos.py` (CA-02), `backend/relatorios/tests/test_parte8_conteudo.py` (CA-22), `backend/relatorios/tests/test_parte9_relatorios_http.py` (CA-10) |
+| `RF-112` | Implementado | `backend/marca/tests/test_rotas_e_seguranca.py` (CA-09 e CA-14), `backend/marca/tests/test_modelos_e_servicos.py` (CA-05, CA-09 e CA-14) |
+| `RF-113` | Implementado | `frontend/src/marca.test.tsx` (CA-21 e CA-22), `backend/marca/tests/test_dominio_cores.py` (três temas derivados das cores base) |
+| `RF-114` | Implementado | `backend/marca/tests/test_rotas_e_seguranca.py` (CA-09), `backend/marca/tests/test_modelos_e_servicos.py` (CA-05), `frontend/src/marca.test.tsx` (CA-23) |
+| `RF-115` | Implementado | `backend/marca/tests/test_rotas_e_seguranca.py` (CA-01 e CA-11), `backend/marca/tests/test_modelos_e_servicos.py` (CA-18), `backend/relatorios/tests/test_escritores.py` (CA-19), `backend/relatorios/tests/test_parte6_geracao.py` (CA-19) |
