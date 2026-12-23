@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { useMontado } from '@/arquivos/montado'
 import { TEXTOS } from '@/textos'
 import { Secao, Texto } from '@/ui'
 
@@ -27,6 +28,7 @@ export function FormularioDoComplemento({
   const referencias = useReferenciasDeGastos(true)
   const estado = useEstadoDoGasto({}, comprovanteInicial, erroInicial)
   const garantirCotacao = useCotacaoDoGasto(estado.cotacao)
+  const montado = useMontado()
   const comando = useComandoDaSaida(detalhe.id)
   const [enviando, definirEnviando] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
@@ -36,6 +38,8 @@ export function FormularioDoComplemento({
     definirEnviando(true)
     try {
       const cotacaoId = await garantirCotacao()
+      // Quem saiu da tela enquanto o arquivo subia desistiu do pedido.
+      if (!montado.current) return
       await comando.mutateAsync({
         acao: 'pedir_complemento',
         itens: itensParaApi(estado.itens),

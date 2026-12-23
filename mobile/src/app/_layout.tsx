@@ -21,8 +21,11 @@ export default function Raiz() {
 }
 
 function App({ endereco }: { endereco: string }) {
-  // Cache só em memória (ADR-025): nada de persistência no aparelho.
-  const [cliente] = useState(() => new QueryClient())
+  // Cache só em memória (ADR-025): nada de persistência no aparelho. A escrita não espera a rede: sem ela,
+  // falha na hora, em vez de ficar pausada e sair sozinha depois (sem fila de ações offline).
+  const [cliente] = useState(
+    () => new QueryClient({ defaultOptions: { mutations: { networkMode: 'always' } } }),
+  )
   useEffect(() => ligarConexaoAoCache(), [])
   return (
     <ProvedorDaApi endereco={endereco}>
