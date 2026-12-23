@@ -1,4 +1,4 @@
-// As 20 ações sensíveis do admin e da marca: nenhum pedido sai antes da confirmação do aparelho (ADR-027).
+// As 22 ações sensíveis do admin e da marca: nenhum pedido sai antes da confirmação do aparelho (ADR-027).
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { Alert, type AlertButton } from 'react-native'
 
@@ -7,6 +7,7 @@ import { guardado, limparArmazenamento } from '@/test/armazenamentoFalso'
 import {
   abrirCatalogo,
   apiDosCatalogos,
+  CADASTRAR_CHAVE_PIX,
   chavePix,
   CHAVES_PIX,
   listaDe,
@@ -208,6 +209,21 @@ function acaoDeCatalogo(indice: number): Acao {
 
 const CONCEDIDA = concessao(1)
 
+async function chavesAbertas(rota: string, resposta: Responder) {
+  const api = apiDosCatalogos({ [CHAVES_PIX]: listaDe(chavePix(1)), [rota]: resposta })
+  await abrirCatalogo(api, '/chaves-pix', 'Chaves Pix')
+  await screen.findByText(/pix1@clube/)
+  return api
+}
+
+async function preencherChaveNova() {
+  await fireEvent.changeText(screen.getByLabelText('Chave'), 'novo@clube.example')
+  await fireEvent.changeText(screen.getByLabelText('Nome do recebedor'), 'Clube Exemplo')
+  await fireEvent.changeText(screen.getByLabelText('Cidade'), 'Curitiba')
+}
+
+const marcaDePadrao = () => screen.getByRole('checkbox', { name: 'Definir como chave padrão' })
+
 const ACOES: Acao[] = [
   acaoDoUsuario('1. desativar usuário', 'desativar', 'desativar', 'Desativar'),
   acaoDoUsuario('2. reativar usuário', 'reativar', 'reativar', 'Reativar'),
@@ -324,6 +340,25 @@ const ACOES: Acao[] = [
       return { api, botao: porNome('Restaurar padrão') }
     },
   },
+  {
+    nome: '21. salvar a edição de uma chave Pix',
+    rota: rotaDaChavePix(ID_ATIVO, 'editar'),
+    abrir: async (resposta) => {
+      const api = await chavesAbertas(rotaDaChavePix(ID_ATIVO, 'editar'), resposta)
+      await fireEvent.press(screen.getByRole('button', { name: 'Editar' }))
+      return { api, botao: porNome('Salvar chave') }
+    },
+  },
+  {
+    nome: '22. cadastrar uma chave Pix como padrão',
+    rota: CADASTRAR_CHAVE_PIX,
+    abrir: async (resposta) => {
+      const api = await chavesAbertas(CADASTRAR_CHAVE_PIX, resposta)
+      await preencherChaveNova()
+      await fireEvent.press(marcaDePadrao())
+      return { api, botao: porNome('Cadastrar chave Pix') }
+    },
+  },
 ]
 
 describe('cada ação sensível espera a confirmação do aparelho', () => {
@@ -432,5 +467,68 @@ describe('recusa, repetição e janela', () => {
     await fireEvent.press(botao())
     await confirmarNoDialogo(alerta)
     expect(screen.queryByText(CANCELADA)).toBeNull()
+  })
+})
+
+describe('chave Pix: o que muda o destino do dinheiro', () => {
+  const salvar = ACOES.at(-2)!
+  const cadastrarPadrao = ACOES.at(-1)!
+  const DIALOGOS = [
+    {
+      acao: salvar,
+      titulo: 'Salvar',
+      texto: 'As próximas cobranças com esta chave usam os dados novos. Confira a chave e o recebedor.',
+    },
+    {
+      acao: cadastrarPadrao,
+      titulo: 'Cadastrar chave Pix',
+      texto:
+        'Ela passa a ser a chave padrão, e as próximas cobranças a usam. Confira a chave e o recebedor.',
+    },
+  ]
+  const digitado = () => screen.getAllByLabelText('Chave').map((campo) => campo.props.value)
+
+  it.each(DIALOGOS)('$acao.nome: o diálogo diz o efeito', async ({ acao, titulo, texto }) => {
+    const alerta = espiarAlerta()
+    const { botao } = await acao.abrir(semRede)
+
+    await fireEvent.press(botao())
+
+    const [tituloDoAlerta, mensagem, botoes] = alerta.mock.calls.at(-1) ?? []
+    expect(tituloDoAlerta).toBe(titulo)
+    expect(mensagem).toBe(texto)
+    expect(botoes?.map((b) => b.text)).toEqual(['Cancelar', titulo])
+  })
+
+  it.each(DIALOGOS)('$acao.nome: cancelar mantém o que foi digitado', async ({ acao }) => {
+    const alerta = espiarAlerta()
+    const { api, botao } = await acao.abrir(semConteudo)
+    const antes = digitado()
+
+    await fireEvent.press(botao())
+    const botoes = alerta.mock.calls.at(-1)?.[2] as AlertButton[]
+    await act(async () => botoes.find((b) => b.style === 'cancel')?.onPress?.())
+    expect(pedidosDeConfirmacao).toHaveLength(0)
+
+    recusarConfirmacao('user_cancel')
+    await fireEvent.press(botao())
+    await confirmarNoDialogo(alerta)
+
+    expect(await screen.findByText(CANCELADA)).toBeOnTheScreen()
+    expect(quantos(api, acao.rota)).toBe(0)
+    expect(digitado()).toEqual(antes)
+    expect(botao()).toBeEnabled()
+  })
+
+  it('cadastrar sem marcar como padrão envia direto, sem pedir nada', async () => {
+    const alerta = espiarAlerta()
+    const api = await chavesAbertas(CADASTRAR_CHAVE_PIX, semRede)
+    await preencherChaveNova()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Cadastrar chave Pix' }))
+
+    expect(quantos(api, CADASTRAR_CHAVE_PIX)).toBe(1)
+    expect(alerta).not.toHaveBeenCalled()
+    expect(pedidosDeConfirmacao).toHaveLength(0)
   })
 })

@@ -47,7 +47,7 @@ export function TelaDeChavesPix() {
     void enviar(comando, CHAVES_AO_MUDAR_CHAVE_PIX)
   }
 
-  const cadastrar = () =>
+  const enviarCadastro = () =>
     executar(NOVA, async () => {
       await comandos.cadastrar(nova, padrao)
       // Como no site: o recebedor e a cidade ficam para a próxima chave.
@@ -55,11 +55,20 @@ export function TelaDeChavesPix() {
       definirPadrao(false)
     })
 
+  // Muda para onde vai o dinheiro das próximas cobranças: o cadastro como padrão e toda edição, porque uma
+  // recorrência pode usar uma chave que não é a padrão (ADR-027).
+  const cadastrar = () => {
+    if (padrao) confirmar(textos.cadastrar, textos.confirmarCadastrarPadrao, enviarCadastro)
+    else enviarCadastro()
+  }
+
   const salvar = ({ id, dados }: { id: string; dados: DadosDaChavePix }) =>
-    executar(id, async () => {
-      await comandos.editar(id, dados)
-      definirEditando(null)
-    })
+    confirmar(textos.tituloAoSalvar, textos.confirmarSalvar, () =>
+      executar(id, async () => {
+        await comandos.editar(id, dados)
+        definirEditando(null)
+      }),
+    )
 
   const editar = ({ id, tipo, chave, nome_recebedor, cidade }: ChavePix) => {
     definirOrigem(null)

@@ -1148,6 +1148,11 @@ export const TEXTOS = {
       nenhuma: 'Nenhuma chave Pix cadastrada.',
       linha: (tipo: string, chave: string, nome: string, cidade: string) =>
         `${tipo}: ${chave} — ${nome} (${cidade})`,
+      tituloAoSalvar: 'Salvar',
+      confirmarSalvar:
+        'As próximas cobranças com esta chave usam os dados novos. Confira a chave e o recebedor.',
+      confirmarCadastrarPadrao:
+        'Ela passa a ser a chave padrão, e as próximas cobranças a usam. Confira a chave e o recebedor.',
       confirmarMarcarPadrao:
         'Esta chave passa a ser usada por padrão nas novas cobranças, no lugar da chave padrão atual.',
       confirmarDesativar:

@@ -44,6 +44,8 @@ const AVISO =
   'para pagamento. Prefira CNPJ do clube, e-mail institucional ou chave aleatória.'
 const cartao = (id: string) => within(screen.getByTestId(`chave-pix-${id}`))
 const espiarAlerta = () => jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+const confirmarNoDialogo = (alerta: ReturnType<typeof espiarAlerta>) =>
+  act(async () => alerta.mock.calls.at(-1)?.[2]?.[1]?.onPress?.())
 
 async function abrir(extras: Record<string, Responder> = {}) {
   const api = apiDosCatalogos(extras)
@@ -144,11 +146,14 @@ describe('chaves Pix (RF-169)', () => {
     await screen.findByText('Nenhuma chave Pix cadastrada.')
     await preencher('novo@clube.example')
     await fireEvent.press(marcaDePadrao())
+    const alerta = espiarAlerta()
     const botao = cadastrar()
     await act(async () => {
       void fireEvent.press(botao)
       void fireEvent.press(botao)
     })
+    await confirmarNoDialogo(alerta)
+    await confirmarNoDialogo(alerta)
     expect(cadastrar()).toBeDisabled()
     expect(quantos(api, CADASTRAR_CHAVE_PIX)).toBe(1)
     expect(corpoDe(api, CADASTRAR_CHAVE_PIX)).toEqual({
@@ -217,7 +222,9 @@ describe('chaves Pix (RF-169)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Editar' }))
     await fireEvent.changeText(item().getByLabelText('Chave'), 'outro@clube.example')
     api.rotas[CHAVES_PIX] = listaDe(editada)
+    const alerta = espiarAlerta()
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar chave' }))
+    await confirmarNoDialogo(alerta)
     expect(await screen.findByText(/outro@clube\.example/)).toBeOnTheScreen()
     expect(screen.queryByRole('button', { name: 'Salvar chave' })).toBeNull()
     expect(corpoDe(api, rotaDaChavePix(ID, 'editar'))).toEqual({
@@ -237,7 +244,9 @@ describe('chaves Pix (RF-169)', () => {
     })
     await screen.findByText(/pix1@clube/)
     await fireEvent.press(screen.getByRole('button', { name: 'Editar' }))
+    const alerta = espiarAlerta()
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar chave' }))
+    await confirmarNoDialogo(alerta)
     expect(await screen.findByText('Chave inválida.')).toBeOnTheScreen()
     expect(cartao(ID).getByText('Chave inválida.')).toBeOnTheScreen()
     expect(screen.getAllByText('Chave inválida.')).toHaveLength(1)
