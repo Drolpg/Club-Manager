@@ -107,6 +107,15 @@ export function BarraDeAbas({
                 )}
               </View>
               <Texto style={[estilos.rotulo, { color: cor }]}>{rotulo}</Texto>
+              {/* A aba ativa não depende só da cor (RNF-21); o espaço fica reservado nas outras. */}
+              <View style={estilos.lugarDaMarca}>
+                {ativa && (
+                  <View
+                    testID={testID ? `${testID}-marca` : undefined}
+                    style={[estilos.marcaDaAtiva, { backgroundColor: cor }]}
+                  />
+                )}
+              </View>
             </Pressable>
           )
         })}
@@ -138,4 +147,6 @@ const estilos = StyleSheet.create({
   },
   textoSelo: { fontFamily: FONTES.textoNegrito, fontSize: 12 },
   rotulo: { fontFamily: FONTES.textoForte, fontSize: 12 },
+  lugarDaMarca: { height: 3 },
+  marcaDaAtiva: { width: 20, height: 3, borderRadius: 2 },
 })

@@ -5,7 +5,7 @@ import { useMarca } from '@/marca/ProvedorDeMarca'
 import { FONTES } from '@/marca/tema'
 import { TEXTOS } from '@/textos'
 
-import { ALVO_MINIMO } from './Botao'
+import { ALVO_MINIMO, RAIO_DO_CONTROLE } from './Botao'
 import { Texto } from './Texto'
 
 interface Props
@@ -93,7 +93,7 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: RAIO_DO_CONTROLE,
     minHeight: ALVO_MINIMO,
   },
   entrada: { flex: 1, minHeight: ALVO_MINIMO, paddingHorizontal: 12, fontFamily: FONTES.texto, fontSize: 16 },
