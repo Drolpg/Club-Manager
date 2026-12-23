@@ -129,6 +129,16 @@ def test_derivar_temas_garante_contraste_wcag_aa_nos_tres_temas(
         "--destaque-aviso",
         "--destaque-acao",
         "--destaque-texto-sobre-acao",
+        "--destaque-ok",
+        "--destaque-erro",
+        "--destaque-borda",
+        "--destaque-filete",
+        "--tela-fundo",
+        "--tela-luz",
+        "--tela-luz-suave",
+        "--cartao-fundo",
+        "--cartao-sutil",
+        "--cartao-borda",
     }
 
     for nome_tema, tokens in resultado.temas.items():
