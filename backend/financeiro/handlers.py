@@ -9,6 +9,7 @@ from acesso import public as acesso
 from aprovacoes import public as aprovacoes
 from auditoria import public as auditoria
 from financeiro.domain.transicoes import SituacaoCobranca, SituacaoSaida
+from financeiro.erros import erro
 from financeiro.models import (
     CategoriaFinanceira,
     Cobranca,
@@ -120,6 +121,12 @@ def _tratar_saida_inicial(
         ).exists()
         if ja_existe:
             return
+        if conteudo.get("saida_origem_id"):
+            # A segunda barreira: um pedido de antes de `conferir_origem`, que diz ser complemento e não é.
+            raise erro(
+                "COMPLEMENTO_ACIMA_DA_DIFERENCA",
+                mensagem="Este complemento não foi pedido pela saída. Recuse-o; quem pediu o refaz na saída.",
+            )
         valor = mudanca.valor or (Dinheiro(info.valor) if info.valor is not None else None)
         if valor is None:
             raise ValueError("Solicitação de gasto aprovada sem valor definido.")
