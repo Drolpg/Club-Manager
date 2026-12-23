@@ -10,46 +10,65 @@ export interface CabecalhoDaChave {
   'Idempotency-Key': string
 }
 
-/** Uma recusa no envelope da API diz que nada foi gravado. Queda, 5xx e resposta sem envelope não dizem. */
+/** Sessão, permissão e limite: a API responde antes de olhar a chave. */
+const ANTES_DA_CHAVE = [401, 403, 429]
+
+/**
+ * A recusa da própria rota, no envelope da API, diz que este conteúdo não foi gravado. Queda, 5xx, resposta
+ * sem envelope e o que a API responde antes de olhar a chave não dizem.
+ */
 function foiRecusado(erro: unknown): boolean {
   return (
     erro instanceof ErroDaApi &&
     erro.status >= 400 &&
     erro.status < 500 &&
+    !ANTES_DA_CHAVE.includes(erro.status) &&
     erro.codigo !== 'UNEXPECTED_RESPONSE'
   )
 }
 
+interface Envio {
+  conteudo: string
+  chave: string
+}
+
 /**
- * Guarda a chave do envio, só em memória, enquanto não se sabe se ele foi gravado. A nova tentativa com o
- * mesmo `conteudo` repete a chave; sucesso, recusa ou mudança no conteúdo a trocam. O arquivo escolhido conta
- * pelo endereço da cópia, que é outro a cada escolha.
+ * Guarda, só em memória, a chave de cada conteúdo que ainda não se sabe se foi gravado: quem muda um campo e
+ * volta atrás repete a primeira. A recusa solta a do conteúdo recusado; o sucesso solta todas, porque o envio
+ * do formulário terminou. O arquivo escolhido conta pelo endereço da cópia, que é outro a cada escolha.
+ *
+ * `soOUltimo` é para o que muda algo que já existe: o envio que fica sem resposta descarta os anteriores. Se
+ * A e B foram gravados e a pessoa volta a A, a chave antiga traria a resposta guardada, e B continuaria
+ * valendo.
  */
-export function useChaveDeEnvio() {
-  const semResposta = useRef<{ conteudo: string; chave: string } | null>(null)
+export function useChaveDeEnvio({ soOUltimo = false } = {}) {
+  const semResposta = useRef<Envio[]>([])
 
   return useCallback(
     async <T>(conteudo: unknown[], enviar: (cabecalho: CabecalhoDaChave) => Promise<T>): Promise<T> => {
       const texto = JSON.stringify(conteudo)
-      const envio =
-        semResposta.current?.conteudo === texto
-          ? semResposta.current
-          : { conteudo: texto, chave: Crypto.randomUUID() }
-      semResposta.current = envio
-      const soltar = () => {
-        if (semResposta.current === envio) semResposta.current = null
+      // O fim de um envio só mexe nos que já existiam quando ele saiu, e não num que começou depois.
+      const anteriores = semResposta.current.filter((outro) => outro.conteudo !== texto)
+      let envio = semResposta.current.find((outro) => outro.conteudo === texto)
+      if (!envio) {
+        envio = { conteudo: texto, chave: Crypto.randomUUID() }
+        semResposta.current.push(envio)
+      }
+      const soltar = (envios: Envio[]) => {
+        semResposta.current = semResposta.current.filter((outro) => !envios.includes(outro))
       }
       try {
         const resposta = await enviar({ 'Idempotency-Key': envio.chave })
-        soltar()
+        soltar([...anteriores, envio])
         return resposta
       } catch (erro) {
-        if (foiRecusado(erro)) soltar()
+        if (foiRecusado(erro)) soltar([envio])
+        else if (soOUltimo) soltar(anteriores)
         // Só aqui é verdade que tentar de novo não repete o envio: as outras escritas não têm chave.
         if (erro instanceof ErroDaApi && erro.codigo === 'NETWORK_ERROR') throw envioSemResposta()
         throw erro
       }
     },
-    [],
+    [soOUltimo],
   )
 }

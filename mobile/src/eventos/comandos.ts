@@ -76,7 +76,7 @@ export function usePropor() {
 /** Editar o evento (RF-089): uma nova versão vai ao motor, e o evento pode sair do calendário. */
 export function useEditar(eventoId: string) {
   const api = useApi()
-  const comChave = useChaveDeEnvio()
+  const comChave = useChaveDeEnvio({ soOUltimo: true })
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: ({ corpo, justificativa }: { corpo: CorpoDoEvento; justificativa: string }) =>
