@@ -118,6 +118,7 @@ referência entre módulos por ID, sem chave estrangeira.
 ├── mobile/                   Aplicativo (Expo); sem regra de negócio
 │   ├── app.config.ts         Nome e pacote neutros, retrato, backup desligado, permissões, plugins
 │   ├── plugins/              Plugin que aponta o CMake do SDK (variável ANDROID_CMAKE_DIR)
+│   │                         e plugin que impede o reenvio automático de escritas no Android
 │   ├── scripts/contrato.mjs  Gera os tipos de backend/openapi.yaml; --conferir falha se divergirem
 │   └── src/                  app/ (rotas; (acesso)/ fora da sessão; solicitacao/, cobranca/, entrada/,
 │                             recorrencia/, suspensao/, saida/, estornos, gasto/, evento/, documento/,
@@ -263,6 +264,7 @@ são acessados por `127.0.0.1`, porque `localhost` tenta IPv6 primeiro.
 | 12 | O recurso do orçamento pode ser enviado antes de o evento ser publicado (ordem livre entre as aprovações) | Aceito (M8): se o evento for recusado ou cancelado, a saída segue a prestação de contas, e quem liquida é avisado |
 | 13 | A biblioteca gratuita de login do Google do app usa o SDK legado do Google no Android, marcado como obsoleto | Aceito (A2): gatilho de troca na ADR-022; alternativa, um módulo próprio sobre o Credential Manager |
 | 14 | O build nativo do app no Windows esbarra no limite de 260 caracteres de caminho do ninja do CMake padrão | Mitigado (A2): o plugin do app aponta um CMake mais novo do SDK pela variável `ANDROID_CMAKE_DIR` (passo a passo no README) |
+| 15 | O cliente HTTP do Android reenvia sozinho uma escrita quando a conexão cai antes da resposta, e ela é gravada mais de uma vez | Mitigado no Android (A10): plugin do app que marca toda escrita como de uso único; prova no emulador pendente. Depende do OkHttp 4.9.2 do React Native 0.88: rever o plugin a cada troca do SDK. O iOS não foi conferido |
 
 ## 7. Débitos e melhorias futuras
 
