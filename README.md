@@ -128,9 +128,9 @@ npm ci
 npm run verify
 ```
 
-Cada `verify` roda lint, tipos e testes com cobertura (o do backend também o formato e as vulnerabilidades; o
-do site, o build; o do app, a conferência dos tipos do contrato). O CI roda os mesmos comandos. Não rode dois
-ao mesmo tempo.
+Cada `verify` roda lint, tipos e testes com cobertura (o do backend também o formato; o do site, o build; o do
+app, a conferência dos tipos do contrato). Vulnerabilidades: `uv run poe audit` em `backend/` e `npm audit` em
+`frontend/` e `mobile/`, à parte. O CI roda os dois. Não rode dois `verify` ao mesmo tempo.
 
 O ponta a ponta do app roda cinco fluxos com o Maestro num emulador Android 17, contra a API do compose, no CI
 (`mobile-e2e`), em `push` na `dev` e por disparo manual. Para rodar na máquina: API no ar num banco sem
@@ -155,6 +155,9 @@ flowchart LR
     db[("PostgreSQL")]
     redis[("Redis, só fila")]
   end
+  google[/"Google<br/>login"/]
+  email[/"Servidor de e-mail"/]
+  push[/"FCM<br/>push no celular"/]
   user --> web
   user --> mobile
   mobile -->|"/api"| api
@@ -163,6 +166,10 @@ flowchart LR
   api --> redis
   redis --> worker
   worker --> db
+  api -->|"confere o login"| google
+  worker --> email
+  worker --> push
+  push --> mobile
 ```
 
 Toda regra de negócio, permissão e auditoria fica na API. O site e o aplicativo só chamam e mostram.
@@ -183,7 +190,9 @@ flowchart TB
   notif --> perm --> ace["acesso"] --> aud["auditoria"]
 ```
 
-Os três módulos centrais são `aprovacoes`, `financeiro` e `eventos`. O ciclo que eles implementam:
+Os três módulos centrais são `aprovacoes`, `financeiro` e `eventos`. O caminho principal do ciclo que eles
+implementam (faltam aqui retirar, reabrir, editar e cancelar a solicitação, e devolver a prestação, cancelar e
+estornar a saída, que estão na [especificação](docs/sdd/01-spec.md)):
 
 ```mermaid
 stateDiagram-v2

@@ -14,8 +14,9 @@ Restrições que não mudam sem decisão registrada no [plano](02-plan.md):
 - custo mínimo: uma única instância AWS, só os ambientes local e produção;
 - uma API única serve o site e o aplicativo; regras de negócio, permissões e auditoria ficam sempre nela;
 - os valores são escriturais: o sistema registra e o dinheiro se move por fora, na conta do clube;
-- nada é apagado: desativa-se, cancela-se ou estorna-se (a exceção é o arquivo derivado de um relatório, que
-  expira com o pedido registrado, ADR-020);
+- nada é apagado: desativa-se, cancela-se ou estorna-se (as exceções são o arquivo derivado de um relatório,
+  que expira com o pedido registrado, ADR-020, e o registro técnico da chave de envio, que não é dado do clube
+  e é apagado depois de 48 horas, ADR-030);
 - o sistema não coleta CPF.
 
 Etapas futuras (torcedor e jogador, gestão do time, multi-cliente) não são implementadas, mas nada pode
@@ -153,8 +154,8 @@ Uma feature só termina quando:
 - [ ] a regra de negócio está no aggregate, nas funções de decisão ou no serviço; não vazou para a API nem para o site;
 - [ ] toda invariante tocada tem teste; o fluxo do caso de uso tem teste de integração com o banco real;
 - [ ] toda ação relevante gera registro de auditoria, e isso está testado;
-- [ ] a verificação completa passa (`uv run poe verify` em `backend/` e `npm run verify` em `frontend/`) e a cobertura
-      de 80% foi respeitada;
+- [ ] a verificação completa passa (`uv run poe verify` em `backend/` e `npm run verify` em `frontend/` e em
+      `mobile/`) e a cobertura de 80% foi respeitada;
 - [ ] o teste de fronteira de módulos continua verde;
 - [ ] a revisão de segurança foi registrada em [04-seguranca](04-seguranca.md), sem achado crítico ou alto em aberto;
 - [ ] o contrato da API e a documentação foram atualizados, se o contrato mudou;

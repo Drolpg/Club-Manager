@@ -43,7 +43,7 @@ do M12: o M12 vem depois do A10 e antes do A11.
 | A7 Eventos e comunicação | Eventos, calendário, feed, documentos e atas | RF-160, RF-166, RF-167, RF-170 | Concluído | 2026-12-18 | — |
 | A8 Dashboards, perfil e relatórios | Dashboards, perfil e relatórios | RF-160, RF-167, RF-168 | Concluído | 2026-12-19 | — |
 | A9 Painel do admin | Usuários, convites, permissões, motivos, categorias, chaves Pix e marca | RF-101, RF-142, RF-151, RF-152, RF-160, RF-169, RF-170, RF-171 | Concluído | 2026-12-21 | — |
-| A10 Qualidade e segurança do app | Ponta a ponta no emulador, revisão de segurança e LGPD da fase | RNF-17, RNF-19 | Em andamento | | — |
+| A10 Qualidade e segurança do app | Ponta a ponta no emulador, revisão de segurança e LGPD da fase | RNF-17, RNF-19, RNF-23 | Em andamento | | — |
 | A11 Distribuição | Release Android por HTTPS, canal de menor custo, guia | RNF-20, RNF-22 | Pendente | | — |
 
 ## Dependências
@@ -356,7 +356,9 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 
 - [x] Ponta a ponta dos fluxos críticos com Maestro no emulador, no CI (só em `push` na `dev` e por disparo
   manual, não nos pull requests): cinco fluxos contra a API do compose, verdes no runner
-- [ ] Revisão de segurança e LGPD da fase (token, push, anexos, perda do aparelho) e auditoria de coerência
+- [ ] Revisão de segurança e LGPD da fase (token, push, anexos, perda do aparelho): feita na leitura do código
+  e no emulador; falta o que depende do aparelho físico e da proteção contra envio repetido no site e no app
+- [ ] Auditoria de coerência
 - [x] Bloquear a captura de tela onde há link, token ou senha visível (miniatura de apps recentes do Android):
   conferido no emulador; a miniatura fica para o aparelho físico
 - [ ] Conferir no aparelho o que o acesso pelo app não conferiu no emulador (débito D-34)
@@ -381,10 +383,11 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [x] Compilar o app Android de desenvolvimento no CI, sem segredo (débito D-30, proposto como resolvido)
 - [x] Rever o `npm audit` do app com a decisão do dono por aviso (débito D-29, revisto)
 - [x] Passo `npm audit` do CI do app passa a barrar só falhas críticas; as 16 altas de ferramenta ficam como risco
-  aceito pelo dono em 2026-12-22 (D-67)
+  aceito pelo dono em 2026-12-22 (D-67); a contagem de 2026-12-23, com 19 altas, está no D-29
 - [ ] Conferir a notificação local aberta pela bandeja do sistema, que não pôde ser disparada na feature de build
   nativo (sem a conta de serviço do Firebase): fica na prova em aparelho real da feature de push (não é débito)
-- [ ] Tratar o aviso do `redirectTo` com link no `expo-router` (débito D-66)
+- [x] Rever o aviso do `redirectTo` com link no `expo-router`: mantido como débito, com o gatilho na feature
+  de links do A11 ou na troca do SDK (D-66)
 - [x] Rever o desempenho da tela "Permissões", os pedidos repetidos de ações gerais no "Início" e a
   rolagem até "Conceder" depois de escolher uma pessoa (débitos D-61, D-63 e D-64, propostos como
   resolvidos; o D-61 pela medição já feita)
@@ -394,6 +397,16 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   2026-12-09)
 - [x] A API passar a mandar `Cache-Control: no-store` nas respostas JSON: um middleware em `kernel/` que põe o
   cabeçalho em toda resposta de `/api/` sem `Cache-Control`, preservando os que existem, com teste
+- [ ] Não criar outro registro quando um envio se repete (`RNF-23`, ADR-030): a API reconhece a chave em 25
+  rotas; o site e o app a mandam em toda rota protegida que usam. Fecha com os dois clientes na `dev`
+- [x] Decidir só a versão que a pessoa leu, na API, no site e no app (`RF-036` a `RF-038`)
+- [x] Complemento de gasto que segue o pedido até o envio, um de cada vez e nunca acima da diferença
+  (`RF-079`, `RF-128`)
+- [x] Corridas entre pessoas e fila fora do ar: dois admins, login, estorno e liquidação, envio e
+  cancelamento, relatório preso (`RN-024`, `RN-025`, `RNF-10`)
+- [x] Confirmação em diálogo das ações sensíveis do admin no site, como no app
+- [x] Primeiro lote do novo desenho do app: formas, aba ativa e cabeçalho do "Início"; a aparência nos três
+  temas e com a fonte em 200% é conferida na prova final
 
 ### A11 — Distribuição
 
