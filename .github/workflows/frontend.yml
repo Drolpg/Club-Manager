@@ -1,12 +1,33 @@
 name: frontend
 
-# Roda só quando o site muda, para caber no plano gratuito (RNF-04).
+# Roda só quando o site muda, para caber no plano gratuito (RNF-04). Os arquivos do backend são os que declaram os
+# códigos de permissão e de decisão: `frontend/src/codigosDaApi.test.ts` os lê e compara com os do site.
 on:
   push:
     branches: [main, dev]
-    paths: ["frontend/**", ".github/workflows/frontend.yml"]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/frontend.yml"
+      - "backend/aprovacoes/tipos.py"
+      - "backend/comunicacao/domain/autorizacao.py"
+      - "backend/eventos/domain/autorizacao.py"
+      - "backend/financeiro/domain/autorizacao.py"
+      - "backend/financeiro/tipos.py"
+      - "backend/marca/apps.py"
+      - "backend/permissoes/catalogo.py"
+      - "backend/permissoes/domain/resolucao.py"
   pull_request:
-    paths: ["frontend/**", ".github/workflows/frontend.yml"]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/frontend.yml"
+      - "backend/aprovacoes/tipos.py"
+      - "backend/comunicacao/domain/autorizacao.py"
+      - "backend/eventos/domain/autorizacao.py"
+      - "backend/financeiro/domain/autorizacao.py"
+      - "backend/financeiro/tipos.py"
+      - "backend/marca/apps.py"
+      - "backend/permissoes/catalogo.py"
+      - "backend/permissoes/domain/resolucao.py"
 
 concurrency:
   group: frontend-${{ github.ref }}
