@@ -7,6 +7,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react'
+import { Botao } from './ui'
 
 export function Pagina({
   titulo,
@@ -48,6 +49,18 @@ export function Alerta({
     <p role={papel} className={`alerta alerta--${variante}`}>
       {children}
     </p>
+  )
+}
+
+/** O que falhou e o botão para repetir: a lista que não carregou não pode parecer vazia. */
+export function FalhaComNovaTentativa({ children, aoTentar }: { children: ReactNode; aoTentar: () => void }) {
+  return (
+    <div className="grupo-opcoes">
+      <Alerta>{children}</Alerta>
+      <Botao type="button" tamanho="pequeno" onClick={aoTentar}>
+        Tentar de novo
+      </Botao>
+    </div>
   )
 }
 

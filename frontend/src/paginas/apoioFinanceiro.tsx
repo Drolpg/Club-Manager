@@ -1,6 +1,6 @@
 import { useId } from 'react'
-import { type Motivo } from '../api/aprovacoes'
-import { Selecao } from '../componentes'
+import { FalhaComNovaTentativa, Selecao } from '../componentes'
+import type { MotivosDoTipo } from '../useFinanceiro'
 
 export function AreaDeTexto({
   rotulo,
@@ -42,7 +42,7 @@ export function SeletorDeMotivo({
   aoMudar,
   erros,
 }: {
-  motivos: Motivo[]
+  motivos: MotivosDoTipo
   valor: string
   aoMudar: (valor: string) => void
   erros?: string[]
@@ -51,12 +51,17 @@ export function SeletorDeMotivo({
     <>
       <Selecao rotulo="Motivo" value={valor} aoMudar={aoMudar}>
         <option value="">Escolha um motivo</option>
-        {motivos.map((m) => (
+        {motivos.itens.map((m) => (
           <option key={m.id} value={m.id}>
             {m.texto}
           </option>
         ))}
       </Selecao>
+      {motivos.falhou && (
+        <FalhaComNovaTentativa aoTentar={motivos.tentarDeNovo}>
+          Não foi possível carregar os motivos.
+        </FalhaComNovaTentativa>
+      )}
       {erros?.map((erro) => (
         <p key={erro} className="erro-de-campo">
           {erro}

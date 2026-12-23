@@ -9,7 +9,7 @@ import {
   type CobrancaItem,
   type FiltrosCobrancas,
 } from '../api/financeiro'
-import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais, valorParaApi } from '../formatos'
 import { SITUACAO_DA_COBRANCA, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
@@ -265,6 +265,8 @@ export function Cobrancas() {
   const [categorias, definirCategorias] = useState<Categoria[]>([])
   const [chaves, definirChaves] = useState<ChavePix[]>([])
   const [usuarios, definirUsuarios] = useState<Usuario[]>([])
+  const [listasQueFalharam, definirListasQueFalharam] = useState<string[]>([])
+  const [tentativa, definirTentativa] = useState(0)
   const [itens, definirItens] = useState<CobrancaItem[]>([])
   const [temMais, definirTemMais] = useState(false)
   const [carregada, definirCarregada] = useState(false)
@@ -272,12 +274,24 @@ export function Cobrancas() {
   const [erro, definirErro] = useState<unknown>(null)
 
   useEffect(() => {
-    financeiro.categorias({ natureza: 'ENTRADA' }).then(definirCategorias).catch(() => undefined)
-    financeiro.chavesPix().then(definirChaves).catch(() => undefined)
-    if (usuario?.admin) {
-      acesso.usuarios().then(definirUsuarios).catch(() => undefined)
+    let vivo = true
+    const falhou = (lista: string) => () => {
+      if (vivo) definirListasQueFalharam((atuais) => [...atuais, lista])
     }
-  }, [usuario?.admin])
+    financeiro.categorias({ natureza: 'ENTRADA' }).then(definirCategorias).catch(falhou('categorias'))
+    financeiro.chavesPix().then(definirChaves).catch(falhou('chaves Pix'))
+    if (usuario?.admin) {
+      acesso.usuarios().then(definirUsuarios).catch(falhou('diretores'))
+    }
+    return () => {
+      vivo = false
+    }
+  }, [usuario?.admin, tentativa])
+
+  function tentarDeNovo() {
+    definirListasQueFalharam([])
+    definirTentativa((atual) => atual + 1)
+  }
 
   useEffect(() => {
     let vivo = true
@@ -307,6 +321,9 @@ export function Cobrancas() {
       definirErro(falha)
     }
   }
+
+  // Chaves Pix e diretores só servem aos formulários de criar.
+  const faltam = listasQueFalharam.filter((lista) => podeCriar || lista === 'categorias')
 
   const ativos = [
     filtros.situacao,
@@ -366,6 +383,12 @@ export function Cobrancas() {
           Só inadimplentes
         </label>
       </BarraDeFiltros>
+      {faltam.length > 0 && (
+        <FalhaComNovaTentativa aoTentar={tentarDeNovo}>
+          Não foi possível carregar: {faltam.join(', ')}.
+          {faltam.includes('chaves Pix') && ' Sem as chaves Pix, a cobrança sai com a chave padrão do clube.'}
+        </FalhaComNovaTentativa>
+      )}
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {carregada && itens.length === 0 && <EstadoVazio>Nenhuma cobrança encontrada.</EstadoVazio>}
       {itens.length > 0 && (

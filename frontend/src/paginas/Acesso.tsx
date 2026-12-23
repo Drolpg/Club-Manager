@@ -2,11 +2,28 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { acesso } from '../api/acesso'
 import { ApiError } from '../api/client'
-import { Alerta, AvisoDePrivacidade, BotaoGoogle, Campo, Pagina } from '../componentes'
+import {
+  Alerta,
+  AvisoDePrivacidade,
+  BotaoGoogle,
+  Campo,
+  FalhaComNovaTentativa,
+  Pagina,
+} from '../componentes'
 import { useMarcaOpcional } from '../marca'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
 import { Botao, Cartao, IconeEscudoPadrao } from '../ui'
+
+const PEDIDO_NAO_ENVIADO = 'Não foi possível enviar o pedido. Tente de novo.'
+
+/**
+ * O pedido de e-mail só é dado como falho quando a rede caiu ou a API falhou. Toda outra resposta segue com o
+ * texto neutro de sempre: mostrá-la poderia revelar se a conta existe.
+ */
+function pedidoFalhou(falha: unknown): boolean {
+  return falha instanceof ApiError && (falha.status === 0 || falha.status >= 500)
+}
 
 export function Entrar() {
   const { definirUsuario, googleClientId } = useSessao()
@@ -17,10 +34,12 @@ export function Entrar() {
   const [senha, definirSenha] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
   const [reenviado, definirReenviado] = useState(false)
+  const [reenvioFalhou, definirReenvioFalhou] = useState(false)
 
   async function concluir(pedido: Promise<{ usuario: Parameters<typeof definirUsuario>[0] }>) {
     definirErro(null)
     definirReenviado(false)
+    definirReenvioFalhou(false)
     try {
       definirUsuario((await pedido).usuario)
       navegar('/')
@@ -35,9 +54,16 @@ export function Entrar() {
   }
 
   async function reenviar() {
-    await acesso.reenviarVerificacao(identificador).catch(() => undefined)
+    definirReenvioFalhou(false)
+    let falhou = false
+    try {
+      await acesso.reenviarVerificacao(identificador)
+    } catch (falha) {
+      falhou = pedidoFalhou(falha)
+    }
     definirErro(null)
-    definirReenviado(true)
+    definirReenvioFalhou(falhou)
+    definirReenviado(!falhou)
   }
 
   const faltaVerificar = erro instanceof ApiError && erro.code === 'EMAIL_NAO_VERIFICADO'
@@ -98,6 +124,9 @@ export function Entrar() {
               <Botao type="button" onClick={() => void reenviar()}>
                 Reenviar o link de verificação
               </Botao>
+            )}
+            {reenvioFalhou && (
+              <FalhaComNovaTentativa aoTentar={() => void reenviar()}>{PEDIDO_NAO_ENVIADO}</FalhaComNovaTentativa>
             )}
             {reenviado && (
               <p>Se a conta aguarda verificação, enviamos outro link para o e-mail dela.</p>
@@ -318,11 +347,20 @@ export function VerificarEmail() {
 export function RecuperarSenha() {
   const [email, definirEmail] = useState('')
   const [enviado, definirEnviado] = useState(false)
+  const [falhou, definirFalhou] = useState(false)
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
+    definirFalhou(false)
+    try {
+      await acesso.recuperarSenha(email)
+    } catch (falha) {
+      if (pedidoFalhou(falha)) {
+        definirFalhou(true)
+        return
+      }
+    }
     // A resposta é sempre a mesma, exista a conta ou não.
-    await acesso.recuperarSenha(email).catch(() => undefined)
     definirEnviado(true)
   }
 
@@ -334,8 +372,9 @@ export function RecuperarSenha() {
         ) : (
           <form onSubmit={(evento) => void enviar(evento)}>
             <Campo rotulo="E-mail" type="email" value={email} aoMudar={definirEmail} required />
+            <Alerta>{falhou ? PEDIDO_NAO_ENVIADO : null}</Alerta>
             <Botao type="submit" variante="primario" bloco>
-              Enviar instruções
+              {falhou ? 'Tentar de novo' : 'Enviar instruções'}
             </Botao>
           </form>
         )}
