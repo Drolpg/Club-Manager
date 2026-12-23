@@ -330,6 +330,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "eventos.processar_rotina_diaria",
         "schedule": crontab(minute=30, hour=6),
     },
+    # De hora em hora: o pedido preso ocupa o limite de quem pediu (adendo 4 da spec de relatórios).
+    "relatorios.encerrar_pedidos_presos": {
+        "task": "relatorios.encerrar_pedidos_presos",
+        "schedule": crontab(minute=20),
+    },
     # De madrugada, fora das rotinas das 06h: expira os arquivos de relatório (D8 da spec de relatórios).
     "relatorios.processar_rotina_diaria": {
         "task": "relatorios.processar_rotina_diaria",

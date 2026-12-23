@@ -5,8 +5,34 @@ repetir é decisão de quem pediu (D3).
 """
 
 import uuid
+from datetime import datetime
+from typing import Any
 
-from celery import shared_task
+from celery import Task, shared_task
+
+ENTROU_NA_FILA_EM = "entrou_na_fila_em"
+
+
+class _TarefaQueSabeQuandoEntrou(Task):  # type: ignore[misc]
+    """Leva no cabeçalho a hora em que entrou na fila.
+
+    A fila é uma só e entrega na ordem: quando esta tarefa roda, todo pedido que entrou antes dela já foi
+    entregue. O que ainda está em `NA_FILA` foi perdido; o que entrou depois ainda espera a vez, por mais que
+    demore. Por isso o prazo dos presos conta desta hora, e não da hora em que a tarefa roda.
+    """
+
+    def apply_async(self, args: Any = None, kwargs: Any = None, **opcoes: Any) -> Any:
+        from django.utils import timezone
+
+        cabecalhos = {**(opcoes.pop("headers", None) or {}), ENTROU_NA_FILA_EM: timezone.now().isoformat()}
+        return super().apply_async(args, kwargs, headers=cabecalhos, **opcoes)
+
+    def entrou_na_fila_em(self) -> datetime:
+        """Chamada direto, sem passar pela fila, é a hora atual."""
+        from django.utils import timezone
+
+        entrou = (self.request.headers or {}).get(ENTROU_NA_FILA_EM)
+        return datetime.fromisoformat(entrou) if entrou else timezone.now()
 
 
 @shared_task(name="relatorios.gerar_relatorio")
@@ -16,11 +42,17 @@ def gerar_relatorio(pedido_id: str) -> None:
     geracao.gerar(uuid.UUID(pedido_id))
 
 
-@shared_task(name="relatorios.processar_rotina_diaria")
-def processar_rotina_diaria() -> dict[str, int]:
-    """Uma vez por dia, às 03h00: expira os arquivos e dá como falha o que parou (D8). Idempotente."""
-    from django.utils import timezone
-
+@shared_task(name="relatorios.encerrar_pedidos_presos", base=_TarefaQueSabeQuandoEntrou, bind=True)
+def encerrar_pedidos_presos(self: Any) -> dict[str, int]:
+    """De hora em hora: dá como falha o pedido que a fila perdeu e o que parou de gerar. Idempotente."""
     from relatorios.services import rotina_diaria
 
-    return rotina_diaria.executar(timezone.now())
+    return rotina_diaria.encerrar_presos(self.entrou_na_fila_em())
+
+
+@shared_task(name="relatorios.processar_rotina_diaria", base=_TarefaQueSabeQuandoEntrou, bind=True)
+def processar_rotina_diaria(self: Any) -> dict[str, int]:
+    """Uma vez por dia, às 03h00: expira os arquivos e dá como falha o que parou (D8). Idempotente."""
+    from relatorios.services import rotina_diaria
+
+    return rotina_diaria.executar(self.entrou_na_fila_em())
