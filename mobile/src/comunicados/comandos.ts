@@ -24,14 +24,17 @@ import {
 /**
  * Reagir (RF-167): o app envia só o tipo tocado. Reagir, trocar ou retirar é decisão da API, que devolve as
  * contagens, a reação de quem pediu e quem reagiu.
+ *
+ * A mesma rota reage e retira. Por isso a reação `atual`, a que a tela mostra, faz parte do envio: depois de
+ * uma queda, o toque para retirar a reação que já apareceu é outro envio, e não a repetição do primeiro.
  */
-export function useReagir(comunicadoId: string) {
+export function useReagir(comunicadoId: string, atual: string | null) {
   const api = useApi()
   const comChave = useChaveDeEnvio()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: (tipo: string) =>
-      comChave(['reacao', comunicadoId, tipo], (header) =>
+      comChave(['reacao', comunicadoId, tipo, atual], (header) =>
         resultado(
           api.logada.POST('/api/v1/comunicacao/comunicados/{comunicado_id}/reacao/', {
             params: { path: { comunicado_id: comunicadoId }, header },

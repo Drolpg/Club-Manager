@@ -72,7 +72,7 @@ const CASOS: Caso[] = [
   },
   {
     rota: `${C}/comunicados/{comunicado_id}/reacao/`,
-    usar: () => useReagir(ID).mutateAsync,
+    usar: () => useReagir(ID, null).mutateAsync,
     dados: ['CURTIR'],
   },
   {
