@@ -383,7 +383,7 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [x] Compilar o app Android de desenvolvimento no CI, sem segredo (débito D-30, proposto como resolvido)
 - [x] Rever o `npm audit` do app com a decisão do dono por aviso (débito D-29, revisto)
 - [x] Passo `npm audit` do CI do app passa a barrar só falhas críticas; as 16 altas de ferramenta ficam como risco
-  aceito pelo dono em 2026-12-22 (D-67); em 2026-12-23 eram 17 nas mesmas cadeias
+  aceito pelo dono em 2026-12-22 (D-67); a contagem de 2026-12-23, com 19 altas, está no D-29
 - [ ] Conferir a notificação local aberta pela bandeja do sistema, que não pôde ser disparada na feature de build
   nativo (sem a conta de serviço do Firebase): fica na prova em aparelho real da feature de push (não é débito)
 - [x] Rever o aviso do `redirectTo` com link no `expo-router`: mantido como débito, com o gatilho na feature
