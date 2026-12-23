@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import {
   TIPO_DE_DECISAO,
   aprovacoes,
@@ -102,7 +102,7 @@ function FormularioDaAcao({
 }: {
   acao: Acao
   detalhe: DetalheDaSolicitacao
-  recarregar: () => Promise<void>
+  recarregar: () => Promise<unknown>
   aoConcluir: (naTela: boolean) => void
   aoFalharForaDaTela: (falha: unknown) => void
   aoFechar: () => void
@@ -371,17 +371,14 @@ function FormularioDaAcao({
 /** Os botões do que quem está logado pode fazer agora (o campo `acoes` da API) e o formulário de cada. */
 export function AcoesDaSolicitacao({
   detalhe,
-  recarregar,
+  buscarDetalhe,
 }: {
   detalhe: DetalheDaSolicitacao
-  recarregar: () => Promise<void>
+  buscarDetalhe: () => Promise<boolean>
 }) {
-  // Uma recarga de cada vez: a página só se lembra de quem pediu a última, e a outra espera não terminaria.
-  const recargas = useRef(Promise.resolve())
-  const recarregarNaVez = () => (recargas.current = recargas.current.then(recarregar))
-  const { aberta, avisos, abrir, fechar, concluir, falharForaDaTela } = useAcaoAberta(
+  const { aberta, avisos, abrir, fechar, concluir, falharForaDaTela, recarregar } = useAcaoAberta(
     ROTULO,
-    () => void recarregarNaVez(),
+    buscarDetalhe,
   )
 
   // O pedido mudou de situação com o formulário aberto: ele não serve mais, e a pessoa precisa saber por quê.
@@ -414,11 +411,11 @@ export function AcoesDaSolicitacao({
           key={aberta.vez}
           acao={aberta.acao}
           detalhe={detalhe}
-          recarregar={recarregarNaVez}
+          recarregar={recarregar}
           aoFechar={fechar}
           aoConcluir={(naTela) => {
             concluir(aberta, naTela)
-            void recarregarNaVez()
+            void recarregar()
           }}
           aoFalharForaDaTela={(falha) => falharForaDaTela(aberta, falha)}
         />

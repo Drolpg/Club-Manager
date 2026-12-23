@@ -306,12 +306,15 @@ function FormularioAcao({
 export function AcoesDaCobranca({
   detalhe,
   aoAtualizar,
+  buscarDetalhe,
 }: {
   detalhe: CobrancaDetalhe
   aoAtualizar: (atualizada: CobrancaDetalhe) => void
+  buscarDetalhe: () => Promise<boolean>
 }) {
-  const { aberta, avisos, abrir, fechar, concluir, falharForaDaTela } = useAcaoAberta(ROTULO_ACAO, () =>
-    aoAtualizar(detalhe),
+  const { aberta, avisos, abrir, fechar, concluir, falharForaDaTela, recarregar } = useAcaoAberta(
+    ROTULO_ACAO,
+    buscarDetalhe,
   )
 
   if (detalhe.acoes.length === 0 && !aberta && avisos.length === 0) return null
@@ -340,6 +343,7 @@ export function AcoesDaCobranca({
           aoConcluir={(atualizada, naTela) => {
             concluir(aberta, naTela)
             aoAtualizar(atualizada)
+            void recarregar()
           }}
           aoFalharForaDaTela={(falha) => falharForaDaTela(aberta, falha)}
         />

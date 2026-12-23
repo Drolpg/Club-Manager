@@ -18,10 +18,12 @@ function textoDaFalha(acao: string, falha: unknown): string {
 
 /**
  * O formulário de ação aberto num quadro de ações. A resposta de um envio só fecha o formulário que o mandou;
- * se ele já não está na tela, um aviso diz de qual ação é a resposta. `aoFicarSemResposta` busca o estado
- * atual.
+ * se ele já não está na tela, um aviso diz de qual ação é a resposta. `recarregar` busca o estado atual.
  */
-export function useAcaoAberta<A extends string>(rotulos: Record<A, string>, aoFicarSemResposta: () => void) {
+export function useAcaoAberta<A extends string>(
+  rotulos: Record<A, string>,
+  recarregar: () => Promise<boolean>,
+) {
   const [aberta, definirAberta] = useState<AcaoAberta<A> | null>(null)
   const [avisos, definirAvisos] = useState<ReactElement[]>([])
   const ultimaVez = useRef(0)
@@ -49,10 +51,10 @@ export function useAcaoAberta<A extends string>(rotulos: Record<A, string>, aoFi
 
   function falharForaDaTela({ acao, vez }: AcaoAberta<A>, falha: unknown) {
     avisar(vez, textoDaFalha(rotulos[acao], falha), 'erro')
-    if (!recusouOPedido(falha)) aoFicarSemResposta()
+    if (!recusouOPedido(falha)) void recarregar()
   }
 
-  return { aberta, avisos, abrir, fechar: () => definirAberta(null), concluir, falharForaDaTela }
+  return { aberta, avisos, abrir, fechar: () => definirAberta(null), concluir, falharForaDaTela, recarregar }
 }
 
 /**

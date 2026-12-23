@@ -1,8 +1,7 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import {
   aprovacoes,
-  type DetalheDaSolicitacao,
   type ItemDaLista,
   type RegistroDoHistorico,
   type TipoDeSolicitacao,
@@ -10,6 +9,7 @@ import {
 } from '../api/aprovacoes'
 import { Alerta, Pagina, Selecao } from '../componentes'
 import { financeiro, isConteudoGasto, type VisaoDoCaixa } from '../api/financeiro'
+import { useDetalhe } from '../useDetalhe'
 import { AcoesDaSolicitacao } from './AcoesDaSolicitacao'
 import { CartoesDoCaixa, DetalhesConteudoGasto } from './apoioSaidas'
 import { dataEHora, reais } from '../formatos'
@@ -363,55 +363,31 @@ function Historico({ registros }: { registros: RegistroDoHistorico[] }) {
   )
 }
 
+const buscarSolicitacao = async (id: string) => {
+  const [detalhe, historico] = await Promise.all([aprovacoes.detalhe(id), aprovacoes.historico(id)])
+  return { detalhe, historico }
+}
+
 /** Todas as versões, as decisões, a indicação e o histórico de uma solicitação (CA-28). */
 export function DetalheDeSolicitacao() {
   const { id = '' } = useParams()
-  const [detalhe, definirDetalhe] = useState<DetalheDaSolicitacao | null>(null)
-  const [historico, definirHistorico] = useState<RegistroDoHistorico[]>([])
+  const { dados, erro, recarregar } = useDetalhe(id, buscarSolicitacao)
   const [caixa, definirCaixa] = useState<VisaoDoCaixa | null>(null)
-  const [erro, definirErro] = useState<unknown>(null)
-  // Sobe depois de cada comando, para o detalhe e o histórico virem de novo da API.
-  const [recarga, definirRecarga] = useState(0)
-  // Quem espera a recarga terminar, com ou sem resposta.
-  const aoRecarregar = useRef<(() => void) | null>(null)
-  const recarregar = useCallback(
-    () =>
-      new Promise<void>((resolver) => {
-        aoRecarregar.current = resolver
-        definirRecarga((atual) => atual + 1)
-      }),
-    [],
-  )
 
+  // `dados` muda a cada recarga: o caixa vem de novo com ela.
   useEffect(() => {
+    if (dados?.detalhe.tipo !== 'financeiro.gasto' || dados.detalhe.situacao !== 'EM_ANALISE') return
     let vivo = true
-    Promise.all([aprovacoes.detalhe(id), aprovacoes.historico(id)])
-      .then(([encontrado, registros]) => {
-        if (!vivo) return
-        definirErro(null)
-        definirDetalhe(encontrado)
-        definirHistorico(registros)
-        if (encontrado.tipo === 'financeiro.gasto' && encontrado.situacao === 'EM_ANALISE') {
-          void financeiro
-            .caixa()
-            .then((cx) => vivo && definirCaixa(cx))
-            .catch(() => undefined)
-        } else {
-          definirCaixa(null)
-        }
-      })
-      .catch((falha) => vivo && definirErro(falha))
-      .finally(() => {
-        if (!vivo) return
-        aoRecarregar.current?.()
-        aoRecarregar.current = null
-      })
+    financeiro
+      .caixa()
+      .then((atual) => vivo && definirCaixa(atual))
+      .catch(() => undefined)
     return () => {
       vivo = false
     }
-  }, [id, recarga])
+  }, [dados])
 
-  if (!detalhe) {
+  if (!dados) {
     return (
       <Pagina titulo="Solicitação">
         <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
@@ -420,6 +396,7 @@ export function DetalheDeSolicitacao() {
     )
   }
 
+  const { detalhe, historico } = dados
   const atual = detalhe.versoes.find((v) => v.numero === detalhe.numero_da_versao_atual)
   return (
     <Pagina
@@ -443,7 +420,7 @@ export function DetalheDeSolicitacao() {
       {caixa && detalhe.tipo === 'financeiro.gasto' && detalhe.situacao === 'EM_ANALISE' && (
         <CartoesDoCaixa caixa={caixa} />
       )}
-      <AcoesDaSolicitacao detalhe={detalhe} recarregar={recarregar} />
+      <AcoesDaSolicitacao detalhe={detalhe} buscarDetalhe={recarregar} />
       <h2>Versões</h2>
       {[...detalhe.versoes].reverse().map((versao) => (
         <VersaoDaSolicitacao

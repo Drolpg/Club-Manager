@@ -10,7 +10,6 @@ import {
   urlComprovantePrestacaoSaida,
   urlCotacao,
   type AcaoSaida,
-  type HistoricoFinanceiro,
   type ReferenciasGastos,
   type SaidaDetalhe,
 } from '../api/financeiro'
@@ -29,6 +28,7 @@ import { useSessao } from '../sessao'
 import { Botao, Cartao, EstadoVazio, ListaDeDetalhes, SeloDeSituacao, type VarianteDeBotao } from '../ui'
 import { useAcaoAberta, useNaTela } from '../useAcaoAberta'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
+import { useDetalhe } from '../useDetalhe'
 import { useMotivosPorTipo } from '../useFinanceiro'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { AreaDeTexto, SeletorDeMotivo } from './apoioFinanceiro'
@@ -365,40 +365,26 @@ function FormularioAcaoSaida({
   )
 }
 
+const buscarSaida = async (id: string) => {
+  const [detalhe, historico] = await Promise.all([financeiro.detalheSaida(id), financeiro.historicoSaida(id)])
+  return { detalhe, historico }
+}
+
 /** Detalhe operacional completo de uma saída financeira e todas as ações permitidas (CA-06 a CA-33). */
 export function DetalheDaSaida() {
   const { id = '' } = useParams()
   const { usuario } = useSessao()
-  const [detalhe, definirDetalhe] = useState<SaidaDetalhe | null>(null)
-  const [historico, definirHistorico] = useState<HistoricoFinanceiro[]>([])
-  const [erro, definirErro] = useState<unknown>(null)
-  const [recarga, definirRecarga] = useState(0)
-  const recarregar = () => definirRecarga((r) => r + 1)
-  const { aberta, avisos, abrir, fechar, concluir, falharForaDaTela } = useAcaoAberta(
+  const { dados, erro, recarregar: buscarDetalhe } = useDetalhe(id, buscarSaida)
+  const { aberta, avisos, abrir, fechar, concluir, falharForaDaTela, recarregar } = useAcaoAberta(
     ROTULO_ACAO_SAIDA,
-    recarregar,
+    buscarDetalhe,
   )
   // Ficam na página, e não no formulário: fechá-lo sem resposta não pode perder a chave. São duas porque o
   // sucesso de uma ação solta as chaves do guardador dela, e a outra pode ainda estar sem resposta.
   const chaveDaDevolucao = useChaveDeEnvio()
   const chaveDoComplemento = useChaveDeEnvio()
 
-  useEffect(() => {
-    let vivo = true
-    Promise.all([financeiro.detalheSaida(id), financeiro.historicoSaida(id)])
-      .then(([enc, hist]) => {
-        if (!vivo) return
-        definirDetalhe(enc)
-        definirHistorico(hist)
-        definirErro(null)
-      })
-      .catch((falha) => vivo && definirErro(falha))
-    return () => {
-      vivo = false
-    }
-  }, [id, recarga])
-
-  if (!detalhe) {
+  if (!dados) {
     return (
       <Pagina titulo="Saída">
         <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
@@ -407,6 +393,7 @@ export function DetalheDaSaida() {
     )
   }
 
+  const { detalhe, historico } = dados
   const podeCancelarPreEnvio =
     detalhe.situacao === 'AGUARDANDO_ENVIO' &&
     detalhe.envios.length === 0 &&
@@ -488,7 +475,7 @@ export function DetalheDaSaida() {
               aoFechar={fechar}
               aoConcluir={(naTela) => {
                 concluir(aberta, naTela)
-                recarregar()
+                void recarregar()
               }}
               aoFalharForaDaTela={(falha) => falharForaDaTela(aberta, falha)}
             />

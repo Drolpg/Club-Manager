@@ -506,3 +506,93 @@ describe('a mesma devolução refeita depois de ficar sem resposta', () => {
     expect(dois.cabecalhos['Idempotency-Key']).toBe(um.cabecalhos['Idempotency-Key'])
   })
 })
+
+describe('recarga que não termina', () => {
+  const TELA: Tela = {
+    ...TELAS[0],
+    rotas: { ...TELAS[0].rotas, [`POST ${SOLICITACAO}reabrir/`]: erro(422, 'TRANSICAO_INVALIDA') },
+  }
+  const confirmar = () => within(formulario('Reabrir')).getByRole('button', { name: 'Confirmar' })
+
+  it('a de uma ação aceita não prende o formulário seguinte', async () => {
+    const { chamadas, user, responder } = await confirmarSemResposta(TELA)
+    const antes = consultas(chamadas, SOLICITACAO)
+    segurar(`GET ${SOLICITACAO}`, 1)
+    await responder()
+    await waitFor(() => expect(consultas(chamadas, SOLICITACAO)).toBe(antes + 1))
+
+    await user.click(botao('Reabrir'))
+    await user.click(confirmar())
+
+    expect(await within(formulario('Reabrir')).findByRole('alert')).toBeInTheDocument()
+    await waitFor(() => expect(confirmar()).toBeEnabled())
+  })
+
+  it('a que começa depois não prende o formulário que já esperava a sua', async () => {
+    const { chamadas, user, responder } = await confirmarSemResposta(TELA)
+    const antes = consultas(chamadas, SOLICITACAO)
+    const daSegunda = segurar(`GET ${SOLICITACAO}`, 1)
+    await user.click(botao('Reabrir'))
+    await user.click(confirmar())
+    await waitFor(() => expect(consultas(chamadas, SOLICITACAO)).toBe(antes + 1))
+    segurar(`GET ${SOLICITACAO}`, 2)
+    await responder()
+    await waitFor(() => expect(consultas(chamadas, SOLICITACAO)).toBe(antes + 2))
+    expect(confirmar()).toBeDisabled()
+
+    await act(async () => daSegunda.soltar())
+
+    expect(await within(formulario('Reabrir')).findByRole('alert')).toBeInTheDocument()
+    await waitFor(() => expect(confirmar()).toBeEnabled())
+  })
+})
+
+describe('cobrança: o detalhe antigo não volta por cima do novo', () => {
+  const [, TELA] = TELAS
+  const ISENTA = cobranca({ situacao: 'ISENTA', acoes: [] })
+  const botaoIsentar = () => screen.queryByRole('button', { name: 'Isentar' })
+
+  async function isentar(user: UserEvent) {
+    await user.click(botao('Isentar'))
+    await user.click(within(formulario('Isentar')).getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() => expect(botaoIsentar()).not.toBeInTheDocument())
+  }
+
+  it('quando a primeira ação cai depois de a segunda ser aceita, e a recarga também cai', async () => {
+    let foraDoAr = false
+    let atual = cobranca()
+    const rotas = {
+      [`GET ${COBRANCA}`]: () => (foraDoAr ? cair() : atual),
+      [`POST ${COBRANCA}isentar/`]: () => (atual = ISENTA),
+    }
+    const { user, responder } = await confirmarSemResposta({ ...TELA, rotas }, cair)
+    await isentar(user)
+    foraDoAr = true
+
+    await responder()
+
+    await screen.findByText(semResposta('Questionar'))
+    expect(botaoIsentar()).not.toBeInTheDocument()
+  })
+
+  it('quando uma recarga pedida antes da segunda ação termina depois dela', async () => {
+    const antiga = cobranca()
+    let cargas = 0
+    const rotas = {
+      // 1ª: a abertura; 2ª: depois da queda, atrasada; 3ª: depois da isenção, que cai.
+      [`GET ${COBRANCA}`]: () => (++cargas === 3 ? cair() : antiga),
+      [`POST ${COBRANCA}isentar/`]: ISENTA,
+    }
+    const { user, responder } = await confirmarSemResposta({ ...TELA, rotas }, cair)
+    await user.click(within(formulario('Questionar')).getByRole('button', { name: 'Fechar' }))
+    const recarga = segurar(`GET ${COBRANCA}`, 1)
+    await responder()
+    await waitFor(() => expect(cargas).toBe(2))
+    await isentar(user)
+    await waitFor(() => expect(cargas).toBe(3))
+
+    await act(async () => recarga.soltar())
+
+    expect(botaoIsentar()).not.toBeInTheDocument()
+  })
+})
