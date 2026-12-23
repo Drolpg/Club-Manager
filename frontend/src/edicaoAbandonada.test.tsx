@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { abrir } from './test/abrir'
 import { simularApi } from './test/api'
 import { confirmarNoDialogo } from './test/confirmar'
-import { AGORA, COMO_ADMIN, MENSALIDADE, recorrencia } from './test/dados'
+import { AGORA, BIA, COMO_ADMIN, MENSALIDADE, recorrencia } from './test/dados'
 
-// RF-047, RF-050: o que se digitou e abandonou em "Desistir" não volta na edição seguinte.
+// RF-047, RF-050, RF-136: o que se digitou e abandonou não volta na edição seguinte.
 
 const PIX = {
   id: 'pix-1',
@@ -107,5 +107,49 @@ describe('edição abandonada', () => {
     expect(segunda.getByLabelText('Descrição')).toHaveValue('Mensalidade padrão')
     expect(segunda.getByLabelText('Valor (R$)')).toHaveValue('100.00')
     expect(segunda.getByLabelText('Dia do vencimento')).toHaveValue(10)
+  })
+
+  it('o comentário recomeça do texto atual', async () => {
+    const comentario = {
+      id: 'co-1',
+      texto: 'Combinado',
+      situacao: 'VISIVEL',
+      autor: { id: 'u-0', nome: 'Ana Admin' },
+      criado_em: AGORA,
+      editado: false,
+      oculto: null,
+      acoes: ['editar_comentario'],
+    }
+    simularApi({
+      ...COMO_ADMIN,
+      'GET /comunicacao/comunicados/k1/': {
+        id: 'k1',
+        tipo: 'COMUNICADO',
+        titulo: 'Aviso',
+        texto: 'Texto do aviso',
+        autor: BIA,
+        situacao: 'PUBLICADO',
+        fixado: false,
+        fixado_em: null,
+        publicado_em: AGORA,
+        editado: false,
+        editado_em: null,
+        despublicado: null,
+        documentos: [],
+        reacoes: { contagem: { CIENTE: 0, DE_ACORDO: 0, DUVIDA: 0, COMEMORACAO: 0 }, minha: null },
+        total_de_comentarios: 1,
+        acoes: [],
+      },
+      'GET /comunicacao/comunicados/k1/comentarios/': { itens: [comentario], tem_mais: false },
+    })
+    const user = userEvent.setup()
+    abrir('/feed/k1')
+    await user.click(await screen.findByRole('button', { name: 'Editar' }))
+    await user.type(screen.getByLabelText('Editar comentário'), ' e abandonado')
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+    await user.click(screen.getByRole('button', { name: 'Editar' }))
+
+    expect(screen.getByLabelText('Editar comentário')).toHaveValue('Combinado')
   })
 })

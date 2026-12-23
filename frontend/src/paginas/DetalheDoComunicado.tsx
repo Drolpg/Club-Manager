@@ -113,7 +113,11 @@ function ItemDoComentario({
             type="button"
             variante="secundario"
             tamanho="pequeno"
-            onClick={() => definirEditando(true)}
+            onClick={() => {
+              // Sempre do texto atual: o que se abandonou em "Cancelar" não volta.
+              definirTexto(comentario.texto)
+              definirEditando(true)
+            }}
           >
             Editar
           </Botao>
