@@ -719,7 +719,7 @@ export const TEXTOS = {
   removerItem: (numero: number) => `Remover item ${numero}`,
   campoCotacaoOpcional: 'Cotação (opcional)',
   cotacaoEscolhida: (nome: string) => `Cotação escolhida: ${nome}`,
-  cotacaoMantida: (nome: string) => `Cotação mantida: ${nome}`,
+  cotacaoMantida: (nome: string | null) => (nome ? `Cotação mantida: ${nome}` : 'Cotação mantida'),
   campoAprovadorIndicado: 'Aprovador indicado',
   escolhaQuemDecide: 'Escolha quem vai decidir este pedido.',
   ninguemParaIndicar: 'Ninguém disponível para indicar.',

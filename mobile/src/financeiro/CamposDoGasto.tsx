@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
+import { nomeLegivelDoAnexo } from '@/arquivos/nomeLegivel'
 import { errosPorCampo, TEXTOS } from '@/textos'
 import { Campo, ItemDeEscolha, Texto } from '@/ui'
 
@@ -196,8 +197,9 @@ export function CamposDoGasto({
           textoEscolhido={TEXTOS.cotacaoEscolhida}
         />
       )}
-      {!comCotacao && cotacaoMantida && (
-        <Texto variante="suave">{TEXTOS.cotacaoMantida(cotacaoMantida)}</Texto>
+      {/* Nulo é "sem cotação"; vazio é cotação sem nome, e a linha continua. */}
+      {!comCotacao && cotacaoMantida != null && (
+        <Texto variante="suave">{TEXTOS.cotacaoMantida(nomeLegivelDoAnexo(cotacaoMantida))}</Texto>
       )}
       {comCotacao && referencias.precisa_indicar_aprovador && (
         <AprovadorIndicado
