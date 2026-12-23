@@ -41,9 +41,13 @@ def _buscar(categoria_id: uuid.UUID) -> CategoriaDeDocumento:
     return categoria
 
 
-def _auditar(ator_id: uuid.UUID, categoria: CategoriaDeDocumento, acao: str) -> None:
+def _auditar(ator_id: uuid.UUID, categoria: CategoriaDeDocumento, acao: str, **dados: str) -> None:
     auditoria.registrar(
-        ator_id=ator_id, acao=acao, item_tipo=ITEM, item_id=categoria.id, dados={"nome": categoria.nome}
+        ator_id=ator_id,
+        acao=acao,
+        item_tipo=ITEM,
+        item_id=categoria.id,
+        dados={"nome": categoria.nome, **dados},
     )
 
 
@@ -76,9 +80,15 @@ def editar(ator_id: uuid.UUID, categoria_id: uuid.UUID, nome: str) -> CategoriaD
     limpo = _nome(nome)
     categoria = _buscar(categoria_id)
     _sem_repeticao(limpo, exceto=categoria.id)
+    anterior = categoria.nome
     categoria.nome = limpo
-    categoria.save()
-    _auditar(ator_id, categoria, "CATEGORIA_DE_DOCUMENTO_EDITADA")
+    try:
+        # Outra edição pode gravar o mesmo nome entre a conferência acima e esta gravação.
+        with transaction.atomic():
+            categoria.save()
+    except IntegrityError:
+        raise erro("CATEGORIA_JA_EXISTE") from None
+    _auditar(ator_id, categoria, "CATEGORIA_DE_DOCUMENTO_EDITADA", nome_anterior=anterior)
     return categoria
 
 

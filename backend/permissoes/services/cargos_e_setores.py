@@ -18,9 +18,11 @@ def _tipo(modelo: Modelo) -> str:
     return "cargo" if modelo is Cargo else "setor"
 
 
-def _auditar(ator_id: uuid.UUID, item: Item, acao: str) -> None:
+def _auditar(ator_id: uuid.UUID, item: Item, acao: str, dados: dict[str, str] | None = None) -> None:
     tipo = _tipo(type(item))
-    auditoria.registrar(ator_id=ator_id, acao=f"{tipo.upper()}_{acao}", item_tipo=tipo, item_id=item.id)
+    auditoria.registrar(
+        ator_id=ator_id, acao=f"{tipo.upper()}_{acao}", item_tipo=tipo, item_id=item.id, dados=dados
+    )
 
 
 def _nome_em_uso() -> BusinessError:
@@ -61,9 +63,11 @@ def criar(modelo: Modelo, *, ator_id: uuid.UUID, nome: str) -> Item:
 def renomear(modelo: Modelo, *, ator_id: uuid.UUID, item_id: uuid.UUID, nome: str) -> Item:
     exigir_admin(ator_id)
     item = _buscar(modelo, item_id)
+    anterior = item.nome
     item.renomear(nome.strip())
     _salvar_nome(modelo, item)
-    _auditar(ator_id, item, "RENOMEADO")
+    # O nome de um cargo ou setor não é dado pessoal, e sem ele o registro não diz o que mudou.
+    _auditar(ator_id, item, "RENOMEADO", {"nome_anterior": anterior, "nome": item.nome})
     return item
 
 

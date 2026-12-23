@@ -1,5 +1,5 @@
 """A rotina diária de `relatorios` (CA-08, CA-13, CA-14; ADR-020): expira os arquivos e dá como falha o
-pedido que parou de gerar ou que a fila perdeu.
+pedido que parou de gerar ou que a fila perdeu; no fim, apaga o arquivo que um pedido com falha deixou.
 
 Idempotente: cada pedido é tratado na própria transação, travado e com a situação conferida de novo, e a
 segunda execução no mesmo dia não muda nada. Só apaga do armazenamento a chave de um relatório, nunca outra.
@@ -23,7 +23,8 @@ from relatorios.services import avisos, pedidos
 logger = logging.getLogger(__name__)
 
 # Só o que a geração grava. Defesa em profundidade: uma chave de outro contexto nunca é apagada.
-_CHAVE_DE_RELATORIO = re.compile(r"relatorios/[0-9a-f-]{36}\.(pdf|csv|zip)")
+_PASTA = "relatorios"
+_CHAVE_DE_RELATORIO = re.compile(r"relatorios/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.(pdf|csv|zip)")
 
 
 def _apagar_arquivo(chave: str) -> None:
@@ -80,6 +81,27 @@ def _tratar(
             contagem["erros"] += 1
 
 
+def _apagar_arquivos_sem_dono() -> None:
+    """O worker que morreu entre gravar o arquivo e concluir deixa um arquivo que nenhum pedido aponta.
+
+    A chave leva o ID do pedido: sai só o arquivo do pedido que falhou, que nunca mais fica pronto.
+    """
+    try:
+        nomes = default_storage.listdir(_PASTA)[1]
+    except FileNotFoundError:
+        return
+    por_pedido: dict[uuid.UUID, list[str]] = {}
+    for nome in nomes:
+        achado = _CHAVE_DE_RELATORIO.fullmatch(f"{_PASTA}/{nome}")
+        if achado:
+            por_pedido.setdefault(uuid.UUID(achado[1]), []).append(achado[0])
+    falhos = PedidoDeRelatorio.objects.filter(id__in=por_pedido, situacao=SituacaoDoPedido.FALHOU)
+    for pedido_id in falhos.values_list("id", flat=True):
+        for chave in por_pedido[pedido_id]:
+            _apagar_arquivo(chave)
+            logger.info("relatorios.rotina_diaria.arquivo_sem_dono", extra={"pedido_id": str(pedido_id)})
+
+
 def executar(agora: datetime) -> dict[str, int]:
     contagem = {"expirados": 0, "parados": 0, "erros": 0}
     vencidos = PedidoDeRelatorio.objects.filter(situacao=SituacaoDoPedido.PRONTO, expira_em__lte=agora)
@@ -92,4 +114,9 @@ def executar(agora: datetime) -> dict[str, int]:
         situacao=SituacaoDoPedido.NA_FILA, pedido_em__lt=agora - LIMITE_GERANDO
     )
     _tratar(contagem, "parados", list(perdidos.values_list("id", flat=True)), _falhar_perdido_na_fila)
+    try:
+        _apagar_arquivos_sem_dono()
+    except Exception:
+        logger.exception("relatorios.rotina_diaria.falhou", extra={"etapa": "arquivos_sem_dono"})
+        contagem["erros"] += 1
     return contagem
