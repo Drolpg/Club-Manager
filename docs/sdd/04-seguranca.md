@@ -204,6 +204,7 @@ inadimplência e renegociação, entradas sem devedor, armazenamento de anexos e
 | XSS via SVG do QR Code ou textos | Renderização declarativa em `<QrCodePix />` sem `dangerouslySetInnerHTML` | Implementada (M6) | `frontend/src/financeiro.test.tsx` |
 | Data futura em pagamento, entrada, devolução ou envio, para adiar o prazo ou mudar o mês do valor | O serviço recusa (`DATA_FUTURA`, `422`, no campo) pelo dia no fuso do clube, antes de guardar o anexo; a auditoria do envio registra a data informada | Implementada (A10) | `RF-054`, `RF-071`, `RF-075`, `RF-078`; `test_data_no_futuro.py` |
 | Questionamento esquecido em cobrança encerrada | Isentar, perdoar, renegociar e validar o pagamento fecham o questionamento aberto na mesma transação, com registro próprio na auditoria | Implementada (A10) | `RF-057`, `RF-063`, `RF-068`, `RF-069`; `test_encerramento_fecha_questionamento.py` |
+| Destino da recorrência trocado sem querer por campo ausente na edição | A edição exige a chave, a antecedência e o limite (`400` se faltar); só o nulo explícito usa a chave padrão | Implementada (A10) | `RF-050`; `test_edicao_da_recorrencia_exige_os_campos.py` |
 | BR Code recusado por algum banco real | Payload EMV + CRC16 conferido nos testes e nos contêineres; resta teste manual com bancos reais | Pendente do dono (risco 3) | [02-plan](02-plan.md) § 6 |
 
 ### M7: financeiro — gastos, saídas, prestação de contas e estornos

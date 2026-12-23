@@ -15636,21 +15636,22 @@ components:
           type: integer
           maximum: 90
           minimum: 0
-          default: 5
         limite_de_inadimplencia:
           type: integer
           maximum: 365
           minimum: 1
-          default: 30
         chave_pix_id:
           type:
           - string
           - 'null'
           format: uuid
       required:
+      - antecedencia_dias
       - categoria_id
+      - chave_pix_id
       - descricao
       - dia_vencimento
+      - limite_de_inadimplencia
       - valor
     EmAnalisePorTipo:
       type: object

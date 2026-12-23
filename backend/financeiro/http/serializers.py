@@ -362,12 +362,16 @@ class EditarRecorrenciaSerializer(serializers.Serializer[Any]):
     mes_vencimento = serializers.IntegerField(
         min_value=1, max_value=12, required=False, allow_null=True, default=None
     )
-    antecedencia_dias = serializers.IntegerField(min_value=0, max_value=90, required=False, default=5)
-    limite_de_inadimplencia = serializers.IntegerField(min_value=1, max_value=365, required=False, default=30)
-    chave_pix_id = serializers.UUIDField(required=False, allow_null=True, default=None)
+    # Sem valor padrão: a falta de um destes na edição trocaria o destino ou os prazos sem ninguém pedir.
+    antecedencia_dias = serializers.IntegerField(min_value=0, max_value=90)
+    limite_de_inadimplencia = serializers.IntegerField(min_value=1, max_value=365)
+    chave_pix_id = serializers.UUIDField(allow_null=True)
 
 
 class NovaRecorrenciaSerializer(EditarRecorrenciaSerializer):
+    antecedencia_dias = serializers.IntegerField(min_value=0, max_value=90, required=False, default=5)
+    limite_de_inadimplencia = serializers.IntegerField(min_value=1, max_value=365, required=False, default=30)
+    chave_pix_id = serializers.UUIDField(required=False, allow_null=True, default=None)
     devedor_id = serializers.UUIDField()
     periodicidade = serializers.ChoiceField(choices=_PERIODICIDADES)
     a_partir_de = serializers.DateField(required=False, allow_null=True, default=None)
