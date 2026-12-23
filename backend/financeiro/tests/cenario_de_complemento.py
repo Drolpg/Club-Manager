@@ -26,6 +26,7 @@ from financeiro.tests.conftest import (
     garantir_motivo,
     novo_diretor,
 )
+from tests.apoio import versao_atual_de
 
 _PDF = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n"
 
@@ -110,7 +111,11 @@ class Cenario:
         }
 
     def decidir(self, comando: str, solicitacao_id: Any) -> Any:
-        corpo = {"motivo_id": self.motivos[comando], "texto": ""}
+        corpo = {
+            "versao": versao_atual_de(solicitacao_id),
+            "motivo_id": self.motivos[comando],
+            "texto": "",
+        }
         if comando == "contestar":
             corpo["mensagem"] = "Detalhe os itens."
         return self.c_aprov.post(

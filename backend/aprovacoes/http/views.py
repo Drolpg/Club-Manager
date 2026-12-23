@@ -225,7 +225,11 @@ def _cancelar(request: Request, ator_id: uuid.UUID, solicitacao_id: uuid.UUID) -
 def _aprovar(request: Request, ator_id: uuid.UUID, solicitacao_id: uuid.UUID) -> Any:
     dados = _validar(DecisaoSerializer, request.data)
     return decisoes.aprovar(
-        ator_id=ator_id, solicitacao_id=solicitacao_id, motivo_id=dados["motivo_id"], texto=dados["texto"]
+        ator_id=ator_id,
+        solicitacao_id=solicitacao_id,
+        versao=dados["versao"],
+        motivo_id=dados["motivo_id"],
+        texto=dados["texto"],
     )
 
 
@@ -234,6 +238,7 @@ def _contestar(request: Request, ator_id: uuid.UUID, solicitacao_id: uuid.UUID) 
     return decisoes.contestar(
         ator_id=ator_id,
         solicitacao_id=solicitacao_id,
+        versao=dados["versao"],
         motivo_id=dados["motivo_id"],
         texto=dados["texto"],
         mensagem=dados["mensagem"],
@@ -244,7 +249,11 @@ def _contestar(request: Request, ator_id: uuid.UUID, solicitacao_id: uuid.UUID) 
 def _recusar(request: Request, ator_id: uuid.UUID, solicitacao_id: uuid.UUID) -> Any:
     dados = _validar(DecisaoSerializer, request.data)
     return decisoes.recusar(
-        ator_id=ator_id, solicitacao_id=solicitacao_id, motivo_id=dados["motivo_id"], texto=dados["texto"]
+        ator_id=ator_id,
+        solicitacao_id=solicitacao_id,
+        versao=dados["versao"],
+        motivo_id=dados["motivo_id"],
+        texto=dados["texto"],
     )
 
 

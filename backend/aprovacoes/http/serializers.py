@@ -80,6 +80,8 @@ class CancelamentoSerializer(serializers.Serializer[Any]):
 
 
 class DecisaoSerializer(serializers.Serializer[Any]):
+    # A versão que a pessoa leu: a decisão não vale para outra.
+    versao = serializers.IntegerField(min_value=1)
     motivo_id = serializers.UUIDField()
     texto = serializers.CharField(max_length=1000, required=False, allow_blank=True, default="")
 

@@ -28,6 +28,7 @@ from financeiro.tests.conftest import (
     novo_diretor,
 )
 from kernel.dinheiro import Dinheiro
+from tests.apoio import versao_atual_de
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -58,7 +59,11 @@ class _Cenario:
         )
         resposta = client(self.financeiro).post(
             f"/api/v1/aprovacoes/solicitacoes/{solicitacao.id}/aprovar/",
-            {"motivo_id": garantir_motivo(c_admin, "solicitacao.aprovar"), "texto": "Ok"},
+            {
+                "versao": versao_atual_de(solicitacao.id),
+                "motivo_id": garantir_motivo(c_admin, "solicitacao.aprovar"),
+                "texto": "Ok",
+            },
             format="json",
         )
         assert resposta.status_code == 200, resposta.content

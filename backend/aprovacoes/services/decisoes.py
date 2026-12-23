@@ -1,7 +1,9 @@
 """Aprovar, contestar e recusar (RF-036 a RF-038; RN-010 a RN-012).
 
 Ordem: entrada (textos, teto e motivo) → leitura de gestão → existência, com a linha bloqueada → quem pode e
-situação (`avaliar`) → regras da versão (teto só com valor) → decisão → auditoria → aviso ao módulo dono.
+situação (`avaliar`) → a versão lida é a atual → regras da versão (teto só com valor) → decisão → auditoria →
+aviso ao módulo dono. A versão é conferida com a linha bloqueada, para um reenvio não entrar no meio, e depois
+de quem pode, para o erro não contar a quem não decide que o pedido mudou.
 O bloqueio da linha faz a segunda de duas decisões simultâneas esperar e encontrar a solicitação fora de
 análise (CA-06); o índice único da decisão por versão é a segunda barreira.
 """
@@ -14,6 +16,7 @@ from django.db import transaction
 from aprovacoes import tipos
 from aprovacoes.domain.decisores import avaliar
 from aprovacoes.domain.transicoes import Comando
+from aprovacoes.erros import erro
 from aprovacoes.models import Solicitacao
 from aprovacoes.services import avisos
 from aprovacoes.services.autorizacao import exigir, fatos_de
@@ -64,6 +67,7 @@ def _decidir(
     *,
     ator_id: uuid.UUID,
     solicitacao_id: uuid.UUID,
+    versao: int,
     motivo_id: uuid.UUID,
     texto: str | None,
     mensagem: str = "",
@@ -74,6 +78,8 @@ def _decidir(
     solicitacao = bloquear(ator_id, solicitacao_id)
     avaliacao = avaliar(comando, fatos_de(solicitacao, ator_id))
     exigir(avaliacao)
+    if versao != solicitacao.numero_da_versao_atual:
+        raise erro("VERSAO_DESATUALIZADA")
     propria = avaliacao.aprovacao_propria
     if comando is Comando.CONTESTAR:
         decisao = solicitacao.contestar(
@@ -116,10 +122,20 @@ def _decidir(
 
 @transaction.atomic
 def aprovar(
-    *, ator_id: uuid.UUID, solicitacao_id: uuid.UUID, motivo_id: uuid.UUID, texto: str | None = None
+    *,
+    ator_id: uuid.UUID,
+    solicitacao_id: uuid.UUID,
+    versao: int,
+    motivo_id: uuid.UUID,
+    texto: str | None = None,
 ) -> Solicitacao:
     return _decidir(
-        Comando.APROVAR, ator_id=ator_id, solicitacao_id=solicitacao_id, motivo_id=motivo_id, texto=texto
+        Comando.APROVAR,
+        ator_id=ator_id,
+        solicitacao_id=solicitacao_id,
+        versao=versao,
+        motivo_id=motivo_id,
+        texto=texto,
     )
 
 
@@ -128,6 +144,7 @@ def contestar(
     *,
     ator_id: uuid.UUID,
     solicitacao_id: uuid.UUID,
+    versao: int,
     motivo_id: uuid.UUID,
     mensagem: str,
     texto: str | None = None,
@@ -138,6 +155,7 @@ def contestar(
         Comando.CONTESTAR,
         ator_id=ator_id,
         solicitacao_id=solicitacao_id,
+        versao=versao,
         motivo_id=motivo_id,
         texto=texto,
         mensagem=texto_obrigatorio("mensagem", mensagem),
@@ -147,8 +165,18 @@ def contestar(
 
 @transaction.atomic
 def recusar(
-    *, ator_id: uuid.UUID, solicitacao_id: uuid.UUID, motivo_id: uuid.UUID, texto: str | None = None
+    *,
+    ator_id: uuid.UUID,
+    solicitacao_id: uuid.UUID,
+    versao: int,
+    motivo_id: uuid.UUID,
+    texto: str | None = None,
 ) -> Solicitacao:
     return _decidir(
-        Comando.RECUSAR, ator_id=ator_id, solicitacao_id=solicitacao_id, motivo_id=motivo_id, texto=texto
+        Comando.RECUSAR,
+        ator_id=ator_id,
+        solicitacao_id=solicitacao_id,
+        versao=versao,
+        motivo_id=motivo_id,
+        texto=texto,
     )

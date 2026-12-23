@@ -164,7 +164,7 @@ class Clube:
             "itens": [{"descricao": "Arbitragem", "valor": valor}],
         }
         solicitacao = _ok(self._c_sol.post(f"{FIN}gastos/", corpo, format="json"), 201)["id"]
-        aprovar = {"motivo_id": self._motivos["solicitacao.aprovar"], "texto": "Ok"}
+        aprovar = {"motivo_id": self._motivos["solicitacao.aprovar"], "texto": "Ok", "versao": 1}
         _ok(
             self._c_fin.post(
                 f"/api/v1/aprovacoes/solicitacoes/{solicitacao}/aprovar/", aprovar, format="json"

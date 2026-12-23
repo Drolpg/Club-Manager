@@ -39,6 +39,7 @@ def decidir(usuario: Usuario, solicitacao_id: uuid.UUID, acao: str, **corpo: Any
     """Decide pela rota do motor, com o primeiro motivo do tipo de decisão."""
     corpo.setdefault("motivo_id", motivo(usuario, f"solicitacao.{acao}"))
     corpo.setdefault("texto", "")
+    corpo.setdefault("versao", apoio.versao_atual_de(solicitacao_id))
     if acao == "contestar":
         corpo.setdefault("mensagem", "Ajuste, por favor.")
     return apoio.cliente_de(usuario).post(f"{SOLICITACOES}{solicitacao_id}/{acao}/", corpo, format="json")

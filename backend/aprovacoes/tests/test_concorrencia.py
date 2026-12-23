@@ -47,7 +47,7 @@ def test_ca06_duas_decisoes_simultaneas_so_uma_vale(tipo_de_teste: TipoDeTeste) 
     def decidir(comando: Callable[..., Any], ator_id: uuid.UUID, motivo_id: uuid.UUID) -> None:
         try:
             barreira.wait(timeout=_ESPERA)
-            comando(ator_id=ator_id, solicitacao_id=solicitacao_id, motivo_id=motivo_id)
+            comando(ator_id=ator_id, solicitacao_id=solicitacao_id, motivo_id=motivo_id, versao=1)
             resultado = "sucesso"
         except BusinessError as erro:
             resultado = erro.code

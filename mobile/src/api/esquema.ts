@@ -4229,6 +4229,7 @@ export interface components {
             google_client_id: string | null;
         };
         ContestacaoRequest: {
+            versao: number;
             /** Format: uuid */
             motivo_id: string;
             /** @default  */
@@ -4399,6 +4400,7 @@ export interface components {
             criada_em: string;
         };
         DecisaoRequest: {
+            versao: number;
             /** Format: uuid */
             motivo_id: string;
             /** @default  */
