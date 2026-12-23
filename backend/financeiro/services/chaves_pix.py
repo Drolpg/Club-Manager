@@ -12,13 +12,19 @@ from financeiro.services.autorizacao import exigir_admin, exigir_leitura_gestao
 ITEM_AUDITORIA = "chave_pix"
 
 
-def _auditar(ator_id: uuid.UUID, chave: ChavePix, acao: str) -> None:
+def _auditar(
+    ator_id: uuid.UUID, chave: ChavePix, acao: str, campos_alterados: list[str] | None = None
+) -> None:
+    dados: dict[str, object] = {"tipo": chave.tipo, "padrao": chave.padrao, "ativa": chave.ativa}
+    if campos_alterados is not None:
+        # Só os nomes: a chave pode ser telefone, e-mail ou documento, e não vai nem mascarada (RNF-13).
+        dados["campos_alterados"] = campos_alterados
     auditoria.registrar(
         ator_id=ator_id,
         acao=acao,
         item_tipo=ITEM_AUDITORIA,
         item_id=chave.id,
-        dados={"tipo": chave.tipo, "padrao": chave.padrao, "ativa": chave.ativa},
+        dados=dados,
     )
 
 
@@ -87,9 +93,9 @@ def editar(
 ) -> ChavePix:
     exigir_admin(ator_id)
     registro = _buscar_bloqueada(chave_id)
-    registro.editar(tipo=tipo, chave=chave, nome_recebedor=nome_recebedor, cidade=cidade)
+    alterados = registro.editar(tipo=tipo, chave=chave, nome_recebedor=nome_recebedor, cidade=cidade)
     registro.save()
-    _auditar(ator_id, registro, "CHAVE_PIX_EDITADA")
+    _auditar(ator_id, registro, "CHAVE_PIX_EDITADA", alterados)
     return registro
 
 
