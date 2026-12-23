@@ -84,11 +84,11 @@ def _travar_ator_e_pessoa(ator_id: uuid.UUID, alvo_tipo: str, alvo_id: uuid.UUID
 
 
 def _validar_alvo(alvo_tipo: AlvoDaConcessao, alvo_id: uuid.UUID) -> dict[str, uuid.UUID]:
-    """Confere que o alvo existe e devolve o campo do modelo que o referencia."""
+    """Confere que o alvo existe, com o cargo ou o setor travado, e devolve o campo que o referencia."""
     if alvo_tipo is AlvoDaConcessao.CARGO:
-        existe, campo = Cargo.objects.filter(pk=alvo_id).exists(), "cargo_id"
+        existe, campo = Cargo.objects.select_for_update().filter(pk=alvo_id).first() is not None, "cargo_id"
     elif alvo_tipo is AlvoDaConcessao.SETOR:
-        existe, campo = Setor.objects.filter(pk=alvo_id).exists(), "setor_id"
+        existe, campo = Setor.objects.select_for_update().filter(pk=alvo_id).first() is not None, "setor_id"
     else:
         existe, campo = acesso.usuario_por_id(alvo_id) is not None, "usuario_id"
     if not existe:
