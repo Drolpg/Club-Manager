@@ -694,8 +694,8 @@ Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo re
 | `RF-015, RF-016` | Implementado | `backend/permissoes/tests/test_auditoria_de_renomear.py` (nome antigo e novo na auditoria), `frontend/src/confirmacaoDoAdmin.test.tsx` |
 | `RF-141` | Implementado | `backend/comunicacao/tests/test_edicao_da_categoria.py` (nome antigo e novo na auditoria; mesmo nome em duas edições ao mesmo tempo), `frontend/src/confirmacaoDoAdmin.test.tsx` |
 | `RF-002, RF-012, RF-020, RF-023, RF-033, RF-046, RF-047, RF-084` | Implementado | `frontend/src/confirmacaoDoAdmin.test.tsx` (a ação sensível do admin só sai depois de confirmada, e uma vez só) |
-| `RF-011` | Implementado | `frontend/src/sair.test.tsx` (a tela só diz que saiu quando a sessão acabou) |
-| `RF-010` | Implementado | `frontend/src/falhaVisivel.test.tsx` (pedido de e-mail sem rede ou com erro da API; as listas de motivos e da cobrança que não carregam) |
+| `RF-011` | Implementado | `backend/acesso/tests/test_sessao.py` (CA-23: a sessão acaba no servidor), `frontend/src/sair.test.tsx` (a tela só diz que saiu quando a sessão acabou) |
+| `RF-010` | Implementado | `backend/acesso/tests/test_senha.py` (CA-24 a CA-26), `frontend/src/falhaVisivel.test.tsx` (pedido de e-mail sem rede ou com erro da API; as listas de motivos e da cobrança que não carregam) |
 | `RF-031` | Implementado | `frontend/src/trocaDeItem.test.tsx` (abrir outro item pelo sino não leva o formulário do anterior) |
 | `RF-048, RF-049, RF-064` | Implementado | `frontend/src/envioUnico.test.tsx` (clique duplo), `frontend/src/valorDigitado.test.tsx` (vírgula e ponto de milhar), `frontend/src/permissoesDoFinanceiro.test.tsx` (quem tem a permissão vê o formulário), `frontend/src/pessoasDoFinanceiro.test.tsx` (a pessoa é escolhida pelo nome, na lista da finalidade) |
 | `RF-134, RF-135` | Implementado | `frontend/src/envioUnico.test.tsx` (clique duplo na reação e no comentário) |
@@ -704,10 +704,10 @@ Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo re
 | `RF-036, RF-037, RF-038` | Implementado | `backend/aprovacoes/tests/test_versao_lida.py`, `backend/eventos/tests/test_versao_lida_do_evento.py`, `backend/financeiro/tests/test_versao_lida_do_gasto.py`, `frontend/src/versaoLida.test.tsx` (a decisão vale só para a versão que a pessoa leu) |
 | `RF-079` | Implementado | `backend/financeiro/tests/test_origem_do_complemento.py` (só o complemento pedido pela saída declara a saída de origem) |
 | `RF-104` | Implementado | `backend/financeiro/tests/test_parte14_lancamentos.py` (os quatro tipos, os filtros e quem não pode ver), `frontend/src/carregarMais.test.tsx` (página seguinte uma vez só e do filtro atual) |
-| `RF-005` | Implementado | `backend/acesso/tests/test_cadastro_com_a_fila_fora_do_ar.py` (cadastro com a fila fora do ar) |
+| `RF-005` | Implementado | `backend/acesso/tests/test_cadastro.py` (CA-09 e CA-11), `backend/acesso/tests/test_sessao.py` (CA-10: sem o e-mail verificado, não entra), `backend/acesso/tests/test_cadastro_com_a_fila_fora_do_ar.py` (cadastro com a fila fora do ar) |
 | `RF-111` | Implementado | `backend/relatorios/tests/test_pedido_perdido_na_fila.py`, `backend/relatorios/tests/test_pedido_com_a_fila_fora_do_ar.py`, `backend/relatorios/tests/test_arquivo_sem_dono.py`, `backend/relatorios/tests/test_pedidos_presos_de_hora_em_hora.py` (pedido perdido na fila e arquivo sem dono) |
 | `RNF-10` | Implementado | `backend/notificacoes/tests/test_varredura.py`, `backend/notificacoes/tests/test_fila_fora_do_ar.py`, `backend/relatorios/tests/test_parte7_rotina_diaria.py`, `backend/tests/test_fila.py` |
-| `RN-025` | Implementado | `backend/acesso/tests/test_links_com_a_fila_fora_do_ar.py` (reenvio e recuperação com a fila fora do ar) |
+| `RN-025` | Implementado | `backend/acesso/tests/test_sessao.py` (CA-21), `backend/acesso/tests/test_login_do_app.py` (CA-02), `backend/acesso/tests/test_convites.py` (CA-06), `backend/acesso/tests/test_senha.py` (CA-24), `backend/acesso/tests/test_cadastro.py` (reenvio), `backend/acesso/tests/test_links_com_a_fila_fora_do_ar.py` (reenvio e recuperação com a fila fora do ar) |
 | `RF-033, RN-018` | Implementado | `backend/tests/test_auditoria_dos_textos_editados.py`, `backend/eventos/tests/test_edicao_da_categoria.py` (texto antigo e novo na auditoria; mesmo nome em duas edições ao mesmo tempo) |
 | `RF-075` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-01 a CA-07), `backend/financeiro/tests/test_parte10_saidas_http.py` (403 sem a permissão e 400 sem o comprovante), `backend/financeiro/tests/test_envio_inicial_simultaneo.py` (envio ao mesmo tempo que o cancelamento ou a edição do pedido) |
 | `RF-154` | Implementado | `backend/acesso/tests/test_encerramento_pelo_sistema.py`, `backend/acesso/tests/test_dominio_sessao_do_aplicativo.py` |
@@ -790,3 +790,21 @@ Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo re
 | `RN-026` | Implementado | `backend/financeiro/tests/test_parte13_totais.py` (CA-03) |
 | `RN-027` | Implementado | `backend/financeiro/tests/test_parte13_totais.py` (CA-04), `backend/financeiro/tests/test_parte14_lancamentos.py` (CA-16) |
 | `RNF-11` | Implementado | `backend/kernel/tests/test_dinheiro.py`, `backend/kernel/tests/test_dinheiro_digitado.py`, `backend/relatorios/tests/test_dominio_relatorios.py` (ponto flutuante recusado também no arquivo) |
+| `RF-001` | Implementado | `backend/acesso/tests/test_convites.py` (CA-03, CA-04 e a validade de 24 horas), `backend/permissoes/tests/test_portas.py` (CA-27: quem tem a permissão), `backend/acesso/tests/test_cadastro.py` (o mesmo convite não serve duas vezes) |
+| `RF-002` | Implementado | `backend/acesso/tests/test_convites.py` (CA-07 e a revogação), `backend/permissoes/tests/test_portas.py` (CA-27) |
+| `RF-003` | Implementado | `backend/acesso/tests/test_convites.py` (CA-05), `backend/acesso/tests/test_convite_domain.py` |
+| `RF-004` | Implementado | `backend/acesso/tests/test_cadastro.py` (CA-09 e CA-13) |
+| `RF-006` | Implementado | `backend/acesso/tests/test_sessao.py` (CA-20) |
+| `RF-007` | Implementado | `backend/acesso/tests/test_google.py` (CA-17) |
+| `RF-008` | Implementado | `backend/acesso/tests/test_google.py` (CA-15 e CA-18) |
+| `RF-009` | Implementado | `backend/acesso/tests/test_google.py` (CA-19) |
+| `RF-012` | Implementado | `backend/acesso/tests/test_usuarios_admin.py` (CA-28, CA-29 e CA-32) |
+| `RF-013` | Implementado | `backend/tests/test_notificacoes_de_ponta_a_ponta.py` (CA-20), `backend/notificacoes/tests/test_tratadores.py` (CA-20) |
+| `RF-014` | Implementado | `backend/acesso/tests/test_criar_admin.py` |
+| `RF-116` | Implementado | `backend/acesso/tests/test_usuarios_admin.py` (CA-31 e CA-32) |
+| `RF-117` | Implementado | `backend/acesso/tests/test_usuarios_admin.py` (CA-27), `backend/acesso/tests/test_convites.py` (CA-08) |
+| `RF-143` | Implementado | `backend/acesso/tests/test_telefone.py` (só o próprio telefone, e a auditoria sem o número) |
+| `RN-001` | Implementado | `backend/acesso/tests/test_cadastro.py` e `backend/acesso/tests/test_google.py` (CA-19 e o convite inválido) |
+| `RN-002` | Implementado | `backend/acesso/tests/test_usuario.py`, `backend/acesso/tests/test_cadastro.py` (CA-13), `backend/acesso/tests/test_google.py` (CA-16 e CA-17) |
+| `RN-003` | Implementado | `backend/acesso/tests/test_cadastro.py` (CA-14) |
+| `RN-004` | Implementado | `backend/acesso/tests/test_usuarios_admin.py` (CA-28 e CA-29: o desativado volta com o mesmo ID e o histórico); a recusa de apagar um usuário está sem teste |
