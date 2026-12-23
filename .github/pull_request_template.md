@@ -14,7 +14,7 @@
 ## Validação
 
 - [ ] Testes escritos antes do código e passando
-- [ ] `uv run poe verify` (backend) e `npm run verify` (site) verdes
+- [ ] `uv run poe verify` (backend) e `npm run verify` (site e app) verdes
 - [ ] Teste de fronteira de módulos verde
 - [ ] Sistema subido e fluxo percorrido, quando a mudança afeta o que roda nos contêineres
 

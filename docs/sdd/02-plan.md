@@ -11,15 +11,17 @@ futuras. Complementa a [constituição](00-constitution.md) e a [spec](01-spec.m
 flowchart LR
   admin(["Admin"])
   diretor(["Diretores"])
-  system["Club Manager<br/>site + API"]
+  system["Club Manager<br/>site, aplicativo e API"]
   google[/"Google (login social)"/]
   email[/"Provedor de e-mail"/]
+  push[/"FCM (push no celular)"/]
   fora(["Titular da conta e banco<br/>fora do sistema"])
 
   admin -->|"gerencia usuários, permissões e cadastros"| system
   diretor -->|"pedem, aprovam, pagam, consultam"| system
   system -->|"valida o login"| google
   system -->|"envia notificações"| email
+  system -->|"envia avisos ao aplicativo"| push
   diretor -.->|"pagam e transferem por fora"| fora
 ```
 
@@ -177,7 +179,7 @@ dependência (as fronteiras trocam por configuração do Django).
 | Site | React 19, React Router 8, Vite 8, TypeScript 7, Vitest, Testing Library, oxlint, Caddy 2 |
 | Aplicativo | Expo SDK 58 (React Native 0.88.2, React 19.3.0), TypeScript 6.0.3, Expo Router, TanStack Query (cache só em memória), tipos gerados do contrato com `openapi-typescript` e chamadas tipadas com `openapi-fetch`, armazenamento seguro do Expo, notificações do sistema e push pelo token nativo do FCM com `expo-notifications` (arquivo do Firebase fora do repositório, por `GOOGLE_SERVICES_JSON`), login do Google com `@react-native-google-signin/google-signin` (versão gratuita), arquivos e mídia de comprovantes com `expo-file-system`, `expo-image-picker`, `expo-document-picker`, `expo-image-manipulator` e `expo-clipboard` (só escrita sensível), confirmação forte do aparelho com `expo-local-authentication` e bloqueio de captura de tela com `expo-screen-capture` (ADR-027), Jest e Testing Library de React Native, oxlint; Maestro no emulador Android (A10). Documentação da versão fixada: <https://docs.expo.dev/versions/v58.0.0/> e <https://reactnative.dev/docs/0.88/>; trocar o SDK é decisão do dono |
 | Push | FCM HTTP v1 pelo `google-auth`, atrás da port `ProvedorDePush` (fake nos testes) |
-| CI | GitHub Actions, um workflow por pasta |
+| CI | GitHub Actions, com workflows por pasta: um em `backend/`, um em `frontend/` e três em `mobile/` (verificação, build do Android e ponta a ponta) |
 
 Comandos do dia a dia:
 
@@ -352,7 +354,6 @@ retomar. Uma decisão em aberto que bloqueia trabalho fica na tabela da seção 
 | D-63 | O "Início" do app pede as quatro rotas `acoes/` de aprovações, financeiro, eventos e comunicação duas vezes na entrada (visto no teste do app, com a API falsa) | Débito | O comportamento é anterior a esta feature e só custa pedidos repetidos | A10 | Proposto como resolvido no A10: as rotas de ações gerais são pedidas uma vez, conferido por teste (aguarda o dono) |
 | D-64 | Em "Permissões" no app, depois de escolher uma pessoa na lista longa do formulário de concessão, a lista fecha mas a rolagem permanece dentro de "Concessões ativas", longe do botão "Conceder" | Melhoria | Achado menor de usabilidade na prova completa da feature de classificação e permissões; não impede o uso | O A10, ou queixa de quem usa o app | Proposto como resolvido no A10: depois da escolha, a pessoa e "Conceder" ficam à vista, conferido no emulador a 100% e 200% (aguarda o dono) |
 | D-65 | O A9 não foi conferido manualmente em: aparelho físico, iOS, build de release e leitor de tela; folha de compartilhamento do convite (não capturada para não expor o link); "Revogar acesso total" sem rede no emulador; troca visual de tema claro e escuro pelo padrão do clube no emulador (que tinha escolha pessoal fixa) | Débito | Limitações do emulador e do roteiro; os comportamentos estão cobertos por testes automatizados | O A10 (ponta a ponta no emulador e conferência no aparelho) | Aberto |
-
 | D-66 | O `expo-router` 58.1.1 avisa em execução que o `redirectTo` de um `Protected` com caminho de rota (`/entrar`, em `app/_layout`) é um link, que está obsoleto e será removido: a tela protegida fica vazia até o redirecionamento | Débito | O aviso é novo da atualização de patch do A10; o comportamento atual segue correto e mexer na proteção de rotas está fora do escopo da base nativa | A feature de links do A11, que volta a mudar `app/_layout`, ou a troca do SDK. O gatilho anterior (a próxima mudança em `app/_layout`) disparou no A10 numa correção que não tocava a proteção de rotas | Aberto; mantido no A10 |
 | D-67 | O passo `npm audit --audit-level=high` de `mobile.yml` já sai com código 1 na `dev` desde antes do A10, por 12 avisos altos em ferramenta de build (cadeia `plist`); a atualização do `jest-expo` somou 4 (cadeia `parse5`). O passo, que a decisão P1 manteve bloqueante, fica vermelho em todo PR do app | Débito | Corrigir exige `overrides` ou `npm audit fix --force`, proibidos sem decisão do dono; não há correção sem quebrar o SDK 58 | Decisão do dono em 2026-12-22 (opção A): aceitar as 16 altas por escrito (`04-seguranca.md`) e passar o passo para `--audit-level=critical`. Reabrir na próxima troca de SDK, se `plist` ou `parse5` passar a ir no app, ou se surgir versão corrigida na mesma versão maior; as altas são revistas no início de cada marco. Em 2026-12-23 eram 17 nas duas cadeias (12 e 5), mais 2 do `react-native-svg`, aceitas à parte | Risco aceito pelo dono em 2026-12-22 |
 | D-68 | Se o Android recriar a tela ou encerrar o app com a câmera ou a galeria aberta, a foto não volta ao formulário, sem aviso, e a pessoa precisa tirá-la de novo; se só a tela foi recriada, o primeiro toque seguinte em "Tirar foto" também não faz nada, e o segundo funciona | Débito | Defeito do Expo no SDK 58 (`expo-modules-core`), presente desde a primeira versão do app e sem correção publicada até a 58.2.4; as propostas <https://github.com/expo/expo/pull/55057> e <https://github.com/expo/expo/pull/55058> estão abertas. Descartados: aplicar as propostas como remendo, porque mexem no núcleo de todos os módulos do Expo, e uma câmera própria, que pede dependência nova e não cobre a galeria. Mudar o tamanho da fonte com a câmera aberta também recria a tela (D-35) | Correção publicada na série 58, troca de SDK ou queixa de quem usa o app; conferir no início de cada marco do app | Aberto |

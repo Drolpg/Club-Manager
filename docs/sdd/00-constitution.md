@@ -154,8 +154,8 @@ Uma feature só termina quando:
 - [ ] a regra de negócio está no aggregate, nas funções de decisão ou no serviço; não vazou para a API nem para o site;
 - [ ] toda invariante tocada tem teste; o fluxo do caso de uso tem teste de integração com o banco real;
 - [ ] toda ação relevante gera registro de auditoria, e isso está testado;
-- [ ] a verificação completa passa (`uv run poe verify` em `backend/` e `npm run verify` em `frontend/`) e a cobertura
-      de 80% foi respeitada;
+- [ ] a verificação completa passa (`uv run poe verify` em `backend/` e `npm run verify` em `frontend/` e em
+      `mobile/`) e a cobertura de 80% foi respeitada;
 - [ ] o teste de fronteira de módulos continua verde;
 - [ ] a revisão de segurança foi registrada em [04-seguranca](04-seguranca.md), sem achado crítico ou alto em aberto;
 - [ ] o contrato da API e a documentação foram atualizados, se o contrato mudou;
