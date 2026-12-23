@@ -500,10 +500,10 @@ tabela STRIDE e as ações novas cobrem as ameaças; abaixo, o que a implementa�
 
 Elementos novos no app: a caixa de notificações e a notificação aberta, o cartão de permissão, o registro do
 token de push, os canais do sistema, o toque no push, as preferências em "Mais", a limpeza da bandeja e do
-token de push na saída e o encerramento pendente da saída que a API não confirmou (a quarta chave do
-armazenamento seguro, `cm.encerramento`). A dependência nova é o `expo-notifications` 58.1.11; a fronteira
-com ele é um arquivo só (`src/notificacoes/sistema.ts`), que não carrega a biblioteca sem o arquivo do
-Firebase no build. A linha "Push no aparelho" da tabela STRIDE cobre as ameaças; abaixo, o que a
+token de push na saída e o encerramento pendente, gravado em toda saída e apagado com a confirmação da API (a
+quarta chave do armazenamento seguro, `cm.encerramento`). A dependência nova é o `expo-notifications` 58.1.11;
+a fronteira com ele é um arquivo só (`src/notificacoes/sistema.ts`), que não carrega a biblioteca sem o
+arquivo do Firebase no build. A linha "Push no aparelho" da tabela STRIDE cobre as ameaças; abaixo, o que a
 implementação conferiu.
 
 | Ameaça | Mitigação | Status | Registro |
@@ -511,7 +511,10 @@ implementação conferiu.
 | Toque com o ID de outra pessoa ou com dados alterados | O app lê do push só o ID, aceito só como UUID, e busca a notificação pela API com a própria sessão; o 404 de um toque abre a caixa sem texto | Implementada (A3) | `src/notificacoes/sistema.test.ts`, `src/telas/toque.test.tsx` |
 | Toque que abre a notificação depois de outra pessoa entrar | O toque espera em memória só enquanto a sessão é conferida ou sem rede; sem sessão, é descartado, e o login seguinte não o abre | Implementada (A3) | `src/telas/toque.test.tsx` |
 | Aviso de uma pessoa na bandeja ou no aparelho da seguinte | Ao sair e em qualquer 401, a bandeja é limpa e o token de push é apagado no provedor; quem entra registra o próprio token para a própria sessão | Implementada (A3) | `src/telas/saidaComPush.test.tsx` |
-| Saída sem rede | O token de acesso sai da sessão e fica só como encerramento pendente, usado só no pedido de encerramento, pela instância aberta (o 401 dele não encerra a sessão de quem entrou depois); a confirmação, o 401 e o login seguinte o apagam | Implementada (A3) | `src/sessao/encerramentoPendente.test.tsx`, `src/telas/saidaComPush.test.tsx` |
+| Saída sem rede | Em toda saída, o token de acesso sai da sessão e é gravado só como encerramento pendente, usado só no pedido de encerramento, pela instância aberta (o 401 dele não encerra a sessão de quem entrou depois); a confirmação, o 401 e o login seguinte o apagam | Implementada (A3) | `src/sessao/encerramentoPendente.test.tsx`, `src/telas/saidaComPush.test.tsx` |
+| Saída com a rede travada, em que o pedido não responde | "Sair" tira o token da memória, guarda o encerramento pendente, limpa o aparelho e mostra a entrada sem esperar a rede; a falha ao guardar ou numa etapa da limpeza não prende a saída; a resposta só apaga o pendente se ele ainda for o mesmo token | Implementada (A10) | `src/sessao/saidaSemEspera.test.tsx`, `src/telas/saidaSemEsperaNaTela.test.tsx` |
+| App fechado no meio da saída voltar a abrir com a sessão | Na abertura, um token igual ao pendente é uma saída já decidida: ele sai do armazenamento antes do pedido, e o que a conta deixou é limpo, como na abertura sem sessão | Implementada (A10) | `src/sessao/saidaSemEspera.test.tsx` |
+| Esquecimento do push de quem saiu alcançar a conta seguinte | O token de quem saiu é esquecido na hora, sem esperar registro nenhum; o registro seguinte espera o esquecimento por até 10 segundos; cada sessão tem a própria fila de registro, e o token obtido para uma não é registrado em outra; se o esquecimento terminar depois do limite, quem estiver dentro é registrado de novo | Implementada (A10) | `src/telas/pushDaContaSeguinte.test.tsx` |
 | Avisos guardados pelo provedor durante a saída sem rede | A prova no emulador mostrou que, sem rede, o apagamento do token não chega ao provedor e que os avisos aceitos nesse período aparecem cerca de 2 segundos depois de a rede voltar, ou quando o aparelho é ligado de novo, dentro da validade de 24 horas do aviso; cada repetição do encerramento apaga de novo o token e limpa a bandeja com o app aberto | Aceita pelo dono (2026-12-07) | Seção 1, ações |
 | Token de push ou token pendente em log, URL ou armazenamento | O token de push só vai no corpo do registro; o app guarda em memória só qual registrou; nenhum `console` no código; só quatro chaves no armazenamento seguro | Implementada (A3) | `src/notificacoes/seguranca.test.tsx` |
 | Permissões além das do push | Bloqueadas as 20 permissões de selo no ícone de fabricantes e a de origem da instalação, que as bibliotecas das notificações acrescentam; `VIBRATE` continua bloqueada, e os canais funcionam sem ela. O `RECEIVE_BOOT_COMPLETED` da biblioteca fica, sem uso pelo app (ela o usa para avisos locais agendados) | Implementada (A3); o `RECEIVE_BOOT_COMPLETED` aceito | `app.config.test.ts`, manifesto mesclado da release |
