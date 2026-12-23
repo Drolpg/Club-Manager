@@ -620,25 +620,31 @@ export const financeiro = {
     ),
   cobrancas: (filtros: FiltrosCobrancas = {}) =>
     apiGet<PaginaCobrancas>(`${base}/cobrancas/${query({ ...filtros, limite: POR_PAGINA })}`),
-  criarCobranca: (dados: {
-    devedor_id: string
-    categoria_id: string
-    descricao: string
-    valor: string
-    vencimento: string
-    limite_de_inadimplencia: number
-    chave_pix_id?: string | null
-  }) => apiPost<CobrancaDetalhe>(`${base}/cobrancas/`, dados),
-  criarCobrancasEmLote: (dados: {
-    devedor_ids: string[]
-    todos_ativos_com_cargo: boolean
-    categoria_id: string
-    descricao: string
-    valor: string
-    vencimento: string
-    limite_de_inadimplencia: number
-    chave_pix_id?: string | null
-  }) => apiPost<CobrancaItem[]>(`${base}/cobrancas/lote/`, dados),
+  criarCobranca: (
+    chave: GuardadorDeChave,
+    dados: {
+      devedor_id: string
+      categoria_id: string
+      descricao: string
+      valor: string
+      vencimento: string
+      limite_de_inadimplencia: number
+      chave_pix_id?: string | null
+    },
+  ) => apiPostComChave<CobrancaDetalhe>(chave, `${base}/cobrancas/`, dados),
+  criarCobrancasEmLote: (
+    chave: GuardadorDeChave,
+    dados: {
+      devedor_ids: string[]
+      todos_ativos_com_cargo: boolean
+      categoria_id: string
+      descricao: string
+      valor: string
+      vencimento: string
+      limite_de_inadimplencia: number
+      chave_pix_id?: string | null
+    },
+  ) => apiPostComChave<CobrancaItem[]>(chave, `${base}/cobrancas/lote/`, dados),
   detalheCobranca: (id: string) => apiGet<CobrancaDetalhe>(`${base}/cobrancas/${id}/`),
   historicoCobranca: (id: string) =>
     apiGet<HistoricoFinanceiro[]>(`${base}/cobrancas/${id}/historico/`),
@@ -679,19 +685,22 @@ export const financeiro = {
 
   recorrencias: (opcoes: { devedor_id?: string; todas?: boolean } = {}) =>
     apiGet<Recorrencia[]>(`${base}/recorrencias/${query(opcoes)}`),
-  criarRecorrencia: (dados: {
-    devedor_id: string
-    categoria_id: string
-    descricao: string
-    valor: string
-    periodicidade: Periodicidade
-    dia_vencimento: number
-    mes_vencimento: number | null
-    antecedencia_dias: number
-    limite_de_inadimplencia: number
-    chave_pix_id?: string | null
-    a_partir_de?: string | null
-  }) => apiPost<Recorrencia>(`${base}/recorrencias/`, dados),
+  criarRecorrencia: (
+    chave: GuardadorDeChave,
+    dados: {
+      devedor_id: string
+      categoria_id: string
+      descricao: string
+      valor: string
+      periodicidade: Periodicidade
+      dia_vencimento: number
+      mes_vencimento: number | null
+      antecedencia_dias: number
+      limite_de_inadimplencia: number
+      chave_pix_id?: string | null
+      a_partir_de?: string | null
+    },
+  ) => apiPostComChave<Recorrencia>(chave, `${base}/recorrencias/`, dados),
   editarRecorrencia: (
     id: string,
     dados: {
@@ -709,13 +718,16 @@ export const financeiro = {
 
   suspensoes: (opcoes: { diretor_id?: string; todas?: boolean } = {}) =>
     apiGet<Suspensao[]>(`${base}/suspensoes/${query(opcoes)}`),
-  criarSuspensao: (dados: {
-    diretor_id: string
-    recorrencia_id: string | null
-    inicio: string
-    fim: string | null
-    justificativa: string
-  }) => apiPost<Suspensao>(`${base}/suspensoes/`, dados),
+  criarSuspensao: (
+    chave: GuardadorDeChave,
+    dados: {
+      diretor_id: string
+      recorrencia_id: string | null
+      inicio: string
+      fim: string | null
+      justificativa: string
+    },
+  ) => apiPostComChave<Suspensao>(chave, `${base}/suspensoes/`, dados),
   encerrarSuspensao: (id: string) => apiPost<Suspensao>(`${base}/suspensoes/${id}/encerrar/`),
 
   lancamentos: (filtros: FiltrosLancamentos = {}) =>

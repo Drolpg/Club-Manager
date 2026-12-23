@@ -17,6 +17,7 @@ import {
   mensagemDoErro,
 } from '../mensagens'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
+import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { usePessoasParaEscolher, usePodeFinanceiro } from '../useFinanceiro'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { FalhaDasPessoas, SeletorDePessoa } from './apoioFinanceiro'
@@ -175,7 +176,9 @@ export function RecorrenciasESuspensoes() {
   const [justificativaSus, definirJustificativaSus] = useState('')
 
   const envioDaRecorrencia = useTravaDeEnvio()
+  const chaveDaRecorrencia = useChaveDeEnvio()
   const envioDaSuspensao = useTravaDeEnvio()
+  const chaveDaSuspensao = useChaveDeEnvio()
 
   const recarregar = useCallback(() => {
     Promise.all([
@@ -209,7 +212,7 @@ export function RecorrenciasESuspensoes() {
 
   async function criarRecorrencia() {
     const ok = await executar(
-      () => financeiro.criarRecorrencia({
+      () => financeiro.criarRecorrencia(chaveDaRecorrencia, {
         devedor_id: devedorId,
         categoria_id: categoriaId,
         descricao,
@@ -230,7 +233,7 @@ export function RecorrenciasESuspensoes() {
 
   async function criarSuspensao() {
     const ok = await executar(() =>
-      financeiro.criarSuspensao({
+      financeiro.criarSuspensao(chaveDaSuspensao, {
         diretor_id: diretorSusId,
         recorrencia_id: recSusId || null,
         inicio: inicioSus,

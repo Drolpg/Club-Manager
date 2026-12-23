@@ -51,6 +51,10 @@ const CASOS: [rota: string, enviar: Enviar][] = [
   ['/api/v1/eventos/', (chave) => eventos.propor(chave, EVENTO)],
   ['/api/v1/eventos/{evento_id}/editar/', (chave) => eventos.editar(chave, 'id', { ...EVENTO, justificativa: '' })],
   [`${F}/chaves-pix/`, (chave) => financeiro.criarChavePix(chave, { ...PIX, padrao: false })],
+  [`${F}/cobrancas/`, (chave) => financeiro.criarCobranca(chave, {} as never)],
+  [`${F}/cobrancas/lote/`, (chave) => financeiro.criarCobrancasEmLote(chave, {} as never)],
+  [`${F}/recorrencias/`, (chave) => financeiro.criarRecorrencia(chave, {} as never)],
+  [`${F}/suspensoes/`, (chave) => financeiro.criarSuspensao(chave, {} as never)],
   [`${F}/cotacoes/`, (chave) => financeiro.enviarCotacao(chave, FOTO)],
   [`${F}/entradas/`, (chave) => financeiro.registrarEntrada(chave, { ...ENTRADA, comprovante: null })],
   [`${F}/entradas/`, (chave) => financeiro.registrarEntrada(chave, { ...ENTRADA, comprovante: FOTO })],
@@ -76,14 +80,6 @@ const CASOS: [rota: string, enviar: Enviar][] = [
 // O site abre o gasto e o evento pelas rotas próprias, e pede o relatório de novo com um pedido novo.
 const O_SITE_NAO_USA = ['/api/v1/aprovacoes/solicitacoes/', '/api/v1/relatorios/pedidos/{pedido_id}/repetir/']
 
-// Ainda sem chave: as telas delas estão em outra frente. A lista precisa ficar vazia e sair daqui.
-const PENDENTES: [rota: string, enviar: () => Promise<unknown>][] = [
-  [`${F}/cobrancas/`, () => financeiro.criarCobranca({} as never)],
-  [`${F}/cobrancas/lote/`, () => financeiro.criarCobrancasEmLote({} as never)],
-  [`${F}/recorrencias/`, () => financeiro.criarRecorrencia({} as never)],
-  [`${F}/suspensoes/`, () => financeiro.criarSuspensao({} as never)],
-]
-
 const { readFileSync, readdirSync } = await vi.importActual<{
   readFileSync: (caminho: string, codificacao: 'utf8') => string
   readdirSync: (caminho: string) => string[]
@@ -108,11 +104,10 @@ const codigoDasChamadas = readdirSync('src/api')
 describe('rotas protegidas da repetição', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  it('cada uma do contrato tem um caso, está pendente ou o site não a usa', () => {
+  it('cada uma do contrato tem um caso, ou o site não a usa', () => {
     const comCaso = [...new Set(CASOS.map(([rota]) => rota))]
-    const pendentes = PENDENTES.map(([rota]) => rota)
 
-    expect([...comCaso, ...O_SITE_NAO_USA, ...pendentes].sort()).toEqual(protegidasNoContrato().sort())
+    expect([...comCaso, ...O_SITE_NAO_USA].sort()).toEqual(protegidasNoContrato().sort())
   })
 
   it('as que o site não usa não aparecem nas chamadas', () => {
@@ -140,20 +135,6 @@ describe('rotas protegidas da repetição', () => {
     expect(chaves[0]).toMatch(/^[0-9a-f-]{36}$/)
     expect(chaves[1]).toBe(chaves[0])
     expect(chaves[2]).not.toBe(chaves[0])
-  })
-
-  it.each(PENDENTES)('%s segue pendente: sem chave e com o texto de antes', async (rota, enviar) => {
-    const fetchFalso = vi.fn(async (_url: string, _init: RequestInit) => {
-      throw new TypeError('Failed to fetch')
-    })
-    vi.stubGlobal('fetch', fetchFalso)
-
-    await expect(enviar()).rejects.toMatchObject({ code: 'NETWORK_ERROR' })
-
-    const [url, init] = fetchFalso.mock.calls[0]
-    expect(url).toBe(rota)
-    // Falhou aqui? A rota ganhou a chave: passe-a para os casos e tire-a dos pendentes.
-    expect(init.headers).not.toHaveProperty('Idempotency-Key')
   })
 
   it('a reação que a tela mostra faz parte do envio: retirá-la não é repetir o toque que a marcou', async () => {
