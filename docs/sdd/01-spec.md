@@ -459,6 +459,7 @@ Em `VALIDATION_ERROR`, `details` traz os motivos por campo.
 | `MOTIVO_JA_EXISTE` | 409 | Motivo com o texto de outro do mesmo tipo de decisão, ativo ou inativo (sem diferenciar maiúsculas) |
 | `SO_O_DEVEDOR`, `DEVEDOR_NAO_VALIDA`, `DEVEDOR_NAO_DECIDE`, `REGISTRADOR_NAO_VALIDA` | 403 | Ação exclusiva do devedor ou tentativa de autovalidação/autodecisão no financeiro |
 | `CATEGORIA_JA_EXISTE` | 409 | Categoria financeira com o mesmo nome e natureza, ou categoria de evento ou de documento com o mesmo nome |
+| `CHAVE_PIX_PADRAO_ALTERADA` | 409 | Outra chave Pix foi definida como padrão ao mesmo tempo |
 | `CHAVE_PIX_PADRAO_NAO_CONFIGURADA`, `CHAVE_PIX_INATIVA`, `CATEGORIA_INATIVA`, `DEVEDOR_INATIVO`, `RECEBEDOR_INVALIDO` | 422 | Dependência ausente ou inativa em cobrança, pagamento, recorrência, entrada ou documento novo |
 | `VALOR_INVALIDO`, `VENCIMENTO_NO_PASSADO`, `PARCELAS_INVALIDAS`, `COBRANCA_JA_GERADA` | 422 | Valores inválidos ou duplicidade de competência |
 | `NAO_ACEITA_PAGAMENTO`, `NAO_ESTA_EM_VALIDACAO`, `NAO_ACEITA_QUESTIONAMENTO`, `QUESTIONAMENTO_JA_ABERTO`, `SEM_QUESTIONAMENTO_ABERTO`, `NAO_PODE_ISENTAR`, `SEM_CONVOCACAO_ABERTA`, `NAO_ESTA_ATRASADA`, `NAO_ESTA_PAGA`, `SUSPENSAO_JA_ENCERRADA` | 422 | Comando incompatível com a situação atual de cobrança, pagamento, entrada ou suspensão |
@@ -636,6 +637,7 @@ Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo re
 | `RF-057, RF-063, RF-068, RF-069` | Implementado | `backend/financeiro/tests/test_encerramento_fecha_questionamento.py` (o encerramento fecha o questionamento aberto) |
 | `RF-050` | Implementado | `backend/financeiro/tests/test_edicao_da_recorrencia_exige_os_campos.py` (a edição exige a chave, a antecedência e o limite) |
 | `RF-026` | Implementado | `backend/financeiro/tests/test_auditoria_do_destino_da_cobranca.py` (chave de destino na criação da cobrança e troca da chave padrão) |
+| `RF-052` | Implementado | `backend/financeiro/tests/test_duas_chaves_padrao_ao_mesmo_tempo.py` (duas chaves padrão ao mesmo tempo) |
 | `RF-101` | Implementado (site no M9; app no A9) | `backend/relatorios/tests/test_parte1_perfil.py`, `backend/relatorios/tests/test_parte2_http.py`; app: `mobile/src/telas/perfilDeOutroUsuario.test.tsx` |
 | `RF-142` | Implementado (o app avisa antes da consulta e não relê sozinho) | `backend/relatorios/tests/test_parte1_perfil.py`, `backend/relatorios/tests/test_parte2_http.py`; app: `mobile/src/telas/perfilDeOutroUsuario.test.tsx` |
 | `RF-148` | Implementado | `backend/acesso/tests/test_login_do_app.py`, `backend/acesso/tests/test_autenticacao_por_token.py`, `backend/acesso/tests/test_dominio_sessao_do_aplicativo.py`; app: `mobile/src/telas/entrada.test.tsx`, `mobile/src/sessao/sessao.test.tsx` |

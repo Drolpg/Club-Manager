@@ -2,7 +2,7 @@
 
 import uuid
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 
 from auditoria import public as auditoria
 from financeiro.erros import erro
@@ -33,6 +33,15 @@ def _buscar_bloqueada(chave_id: uuid.UUID) -> ChavePix:
     if chave is None:
         raise erro("NOT_FOUND")
     return chave
+
+
+def _salvar_com_padrao_unica(chave: ChavePix) -> None:
+    """Salva a chave; se outra virou a padrão ao mesmo tempo, o índice único barra e o cliente recebe 409."""
+    try:
+        with transaction.atomic():
+            chave.save()
+    except IntegrityError as exc:
+        raise erro("CHAVE_PIX_PADRAO_ALTERADA") from exc
 
 
 def _desmarcar_padrao_atual(ator_id: uuid.UUID, *, exceto_id: uuid.UUID | None = None) -> None:
@@ -77,7 +86,7 @@ def cadastrar(
         cidade=cidade,
         padrao=padrao,
     )
-    registro.save()
+    _salvar_com_padrao_unica(registro)
     _auditar(ator_id, registro, "CHAVE_PIX_CADASTRADA")
     return registro
 
@@ -108,7 +117,7 @@ def marcar_padrao(*, ator_id: uuid.UUID, chave_id: uuid.UUID) -> ChavePix:
         raise erro("CHAVE_PIX_INATIVA")
     _desmarcar_padrao_atual(ator_id, exceto_id=registro.id)
     registro.marcar_como_padrao()
-    registro.save(update_fields=["padrao"])
+    _salvar_com_padrao_unica(registro)
     _auditar(ator_id, registro, "CHAVE_PIX_DEFINIDA_PADRAO")
     return registro
 

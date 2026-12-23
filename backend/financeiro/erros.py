@@ -15,6 +15,10 @@ _MENSAGENS: dict[str, tuple[int, str]] = {
         409,
         "Já existe uma categoria financeira com esse nome nesta natureza. Se inativa, reative-a.",
     ),
+    "CHAVE_PIX_PADRAO_ALTERADA": (
+        409,
+        "Outra chave Pix foi definida como padrão ao mesmo tempo. Atualize a lista e tente de novo.",
+    ),
     "CHAVE_PIX_PADRAO_NAO_CONFIGURADA": (
         422,
         "Nenhuma chave Pix padrão ativa está configurada para o clube.",
