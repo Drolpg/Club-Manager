@@ -5,8 +5,7 @@ name: mobile-e2e
 # do repositório: as senhas são sorteadas em cada execução e morrem com o runner.
 on:
   push:
-    # A branch da feature entra só para a prova antes do merge, e sai no último commit.
-    branches: [dev, feat/mobile-ponta-a-ponta]
+    branches: [dev]
     paths: ["mobile/**", "backend/openapi.yaml", ".github/workflows/mobile-e2e.yml"]
   workflow_dispatch:
 
