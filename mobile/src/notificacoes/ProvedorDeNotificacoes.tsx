@@ -140,9 +140,9 @@ export function ProvedorDeNotificacoes({ children }: { children: ReactNode }) {
     }
   }, [cliente, guardarToque, lerPermissao, registrar])
 
-  // Saída ou 401 (inclusive o da sessão guardada, na conferência da abertura): os avisos do app saem da
-  // bandeja e o token de push é apagado no provedor, para o próximo usuário do aparelho não ver nem receber
-  // nada do anterior (RN-029, RNF-17).
+  // Saída, 401 (inclusive o da sessão guardada, na conferência da abertura) ou abertura sem token: os avisos
+  // do app saem da bandeja e o token de push é apagado no provedor, para o próximo usuário do aparelho não
+  // ver nem receber nada do anterior (RN-029, RNF-17).
   useEffect(() => {
     const anterior = estadoAnterior.current
     estadoAnterior.current = estado
@@ -150,8 +150,9 @@ export function ProvedorDeNotificacoes({ children }: { children: ReactNode }) {
       limpouNaSaida.current = false
       return
     }
-    const sessaoAcabou = anterior === 'DENTRO' || anterior === 'CONFERINDO' || aviso !== null
-    if (!sessaoAcabou || limpouNaSaida.current) return
+    // De "iniciando" direto para fora é a abertura sem token.
+    const semSessao = anterior !== 'FORA' || aviso !== null
+    if (!semSessao || limpouNaSaida.current) return
     limpouNaSaida.current = true
     retirarDaBandeja().catch(() => undefined)
     void esquecerToken()
@@ -162,6 +163,8 @@ export function ProvedorDeNotificacoes({ children }: { children: ReactNode }) {
   useEffect(
     () =>
       aoRepetirEncerramento(() => {
+        // Na abertura, a repetição já é a limpeza: a passagem para fora não a refaz.
+        if (estadoAtual.current === 'INICIANDO') limpouNaSaida.current = true
         void esquecerToken()
         if (AppState.currentState !== 'background') retirarDaBandeja().catch(() => undefined)
       }),

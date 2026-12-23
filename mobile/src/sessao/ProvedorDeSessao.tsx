@@ -156,6 +156,8 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
       const token = await armazenamento.lerToken()
       if (!ativo) return
       if (!token) {
+        // Sem sessão, ninguém vai recuperar a foto que ficou: ela não pode chegar à conta seguinte.
+        apagarFotosDosSeletores()
         aplicar('SEM_TOKEN')
         return
       }
