@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 import { CamposDoArquivo } from '@/documentos/CamposDoArquivo'
 import { useEnviarDocumento } from '@/documentos/comandos'
 import { useReferenciasDaComunicacao } from '@/documentos/consultas'
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useEscolhaDoComprovante } from '@/financeiro/EscolhaDeComprovante'
 import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { useFotoRecuperada } from '@/financeiro/fotoRecuperada'
@@ -29,6 +30,7 @@ export default function EnviarDocumentoTela() {
   const [descricao, definirDescricao] = useState('')
   const [categoriaId, definirCategoriaId] = useState<string | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erro)
   const { aplicar } = arquivo
 
@@ -108,7 +110,7 @@ export default function EnviarDocumentoTela() {
           {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
           <Botao
             rotulo={TEXTOS.enviarDocumento}
-            aoTocar={() => void enviarDocumento()}
+            aoTocar={() => void travar(enviarDocumento)}
             desabilitado={!conectado || enviar.isPending}
             testID="documento-enviar"
           />
