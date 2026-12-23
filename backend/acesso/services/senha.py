@@ -13,7 +13,7 @@ from acesso.models import MotivoDoEncerramento, Situacao, Usuario
 from acesso.services import sessao_do_aplicativo
 from acesso.services.tokens import link_invalido
 from auditoria import public as auditoria
-from kernel import rate_limit
+from kernel import fila, rate_limit
 from kernel.errors import BusinessError
 
 # Pedido de recuperação: 3 por hora por e-mail (technical-spec, "Limites").
@@ -27,14 +27,18 @@ def gerar_token_de_recuperacao(usuario: Usuario) -> str:
 
 
 def pedir_recuperacao(*, email: str) -> None:
-    """Enfileira o e-mail se a conta existe e está ativa. Nunca diz se ela existe (RN-025)."""
+    """Enfileira o e-mail se a conta existe e está ativa. Nunca diz se ela existe (RN-025).
+
+    Sem conta, a tarefa leva um ID que não é de ninguém e não envia nada: com a fila fora do ar ou lenta, o
+    tempo da resposta também diria quem existe.
+    """
     email = normalizar_email(email)
     if rate_limit.exceeded("recuperacao-de-senha", email, limit=_LIMITE_DE_PEDIDOS):
         return
     rate_limit.hit("recuperacao-de-senha", email, window=_JANELA_DE_PEDIDOS)
     usuario = Usuario.objects.filter(email__iexact=email, situacao=Situacao.ATIVO).first()
-    if usuario is not None:
-        tasks.enviar_email_de_recuperacao.delay(str(usuario.id))
+    destino = usuario.id if usuario is not None else uuid.uuid4()
+    fila.agendar_agora(tasks.enviar_email_de_recuperacao, str(destino))
 
 
 @transaction.atomic
