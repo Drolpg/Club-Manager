@@ -54,7 +54,8 @@ def cadastrar(
     )
     usar_convite(convite, usuario)
     usuario_id = str(usuario.id)
-    transaction.on_commit(lambda: tasks.enviar_email_de_verificacao.delay(usuario_id))
+    # `robust`: com a fila fora do ar, o cadastro já gravado não vira erro; a pessoa pede o reenvio do link.
+    transaction.on_commit(lambda: tasks.enviar_email_de_verificacao.delay(usuario_id), robust=True)
     return usuario
 
 
