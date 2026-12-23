@@ -25,7 +25,7 @@ async function comGuardador() {
       return 'criado'
     })
   const falhar = (conteudo: unknown[], falha: unknown) =>
-    expect(enviar(conteudo, falha)).rejects.toBe(falha)
+    expect(enviar(conteudo, falha)).rejects.toBeInstanceOf(Error)
   return { enviar, falhar, usadas }
 }
 
@@ -48,6 +48,27 @@ it.each([
   await enviar(structuredClone(CONTEUDO))
 
   expect(usadas).toEqual(['chave-1', 'chave-1', 'chave-1'])
+})
+
+it('a queda vira um erro próprio, que diz que tentar de novo não repete o envio', async () => {
+  const { enviar } = await comGuardador()
+
+  await expect(enviar(CONTEUDO, erroDeRede())).rejects.toMatchObject({
+    status: 0,
+    codigo: 'ENVIO_SEM_RESPOSTA',
+  })
+})
+
+it('os outros erros sobem como vieram', async () => {
+  const { enviar } = await comGuardador()
+
+  for (const falha of [
+    new ErroDaApi(500, 'INTERNAL_ERROR', 'Erro interno.'),
+    new ErroDaApi(422, 'VALOR_INVALIDO', 'Recusado.'),
+    new ErroDaApi(0, 'SESSAO_TROCADA', 'A sessão mudou.'),
+  ]) {
+    await expect(enviar(CONTEUDO, falha)).rejects.toBe(falha)
+  }
 })
 
 it('troca a chave depois de um sucesso: o mesmo conteúdo é outro registro', async () => {

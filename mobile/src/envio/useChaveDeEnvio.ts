@@ -3,7 +3,7 @@
 import * as Crypto from 'expo-crypto'
 import { useCallback, useRef } from 'react'
 
-import { ErroDaApi } from '@/api/erros'
+import { envioSemResposta, ErroDaApi } from '@/api/erros'
 
 /** Vai no parâmetro `header` do pedido: o contrato só o aceita nas rotas protegidas da repetição. */
 export interface CabecalhoDaChave {
@@ -45,6 +45,8 @@ export function useChaveDeEnvio() {
         return resposta
       } catch (erro) {
         if (foiRecusado(erro)) soltar()
+        // Só aqui é verdade que tentar de novo não repete o envio: as outras escritas não têm chave.
+        if (erro instanceof ErroDaApi && erro.codigo === 'NETWORK_ERROR') throw envioSemResposta()
         throw erro
       }
     },

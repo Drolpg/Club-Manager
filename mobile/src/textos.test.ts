@@ -13,6 +13,10 @@ describe('catálogo de textos', () => {
     ['ACESSO_SO_POR_CONVITE', 'O acesso é só por convite. Peça um ao administrador.'],
     ['NOT_AUTHENTICATED', 'Sua sessão terminou. Entre de novo.'],
     ['NETWORK_ERROR', 'Não foi possível falar com o servidor. Confira a sua conexão.'],
+    [
+      'ENVIO_SEM_RESPOSTA',
+      'O servidor não respondeu. Pode tentar de novo: se o envio já tiver sido gravado, ele não se repete.',
+    ],
   ])('%s mostra o texto do catálogo', (codigo, texto) => {
     expect(mensagemDoErro(new ErroDaApi(400, codigo, 'mensagem da API'))).toBe(texto)
   })

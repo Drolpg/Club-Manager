@@ -16,6 +16,8 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   VALIDATION_ERROR: 'Confira os campos destacados.',
   NOT_AUTHENTICATED: 'Sua sessão terminou. Entre de novo.',
   NETWORK_ERROR: SEM_SERVIDOR,
+  ENVIO_SEM_RESPOSTA:
+    'O servidor não respondeu. Pode tentar de novo: se o envio já tiver sido gravado, ele não se repete.',
   UNEXPECTED_RESPONSE: ALGO_DEU_ERRADO,
   GOOGLE_INDISPONIVEL_NO_APARELHO: 'Não foi possível usar o Google neste aparelho.',
   CONVITE_INVALIDO: 'Convite inválido ou expirado.',

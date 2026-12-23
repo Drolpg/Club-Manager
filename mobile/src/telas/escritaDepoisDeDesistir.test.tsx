@@ -48,7 +48,8 @@ jest.mock(
   () => jest.requireActual('@/test/comprovantesFalsos').sistemaDeArquivosComEnviosFalso,
 )
 
-const SEM_SERVIDOR = 'Não foi possível falar com o servidor. Confira a sua conexão.'
+const SEM_RESPOSTA =
+  'O servidor não respondeu. Pode tentar de novo: se o envio já tiver sido gravado, ele não se repete.'
 const FOTO = { uri: 'file:///tmp/orcamento.jpg', width: 1200, height: 900, fileName: 'orcamento.jpg' }
 const COMPLEMENTOS = `POST /api/v1/financeiro/saidas/${SAIDA_ID}/complementos/`
 
@@ -157,7 +158,7 @@ describe('a rede cai entre a cotação e o pedido', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Enviar solicitação' }))
 
-    expect(await screen.findByText(SEM_SERVIDOR)).toBeOnTheScreen()
+    expect(await screen.findByText(SEM_RESPOSTA)).toBeOnTheScreen()
     const tentativas = contar(falsa, GASTOS)
     expect(tentativas).toBe(1)
 

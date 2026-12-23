@@ -233,7 +233,7 @@ it.each(CASOS.map((caso, posicao) => [`${caso.rota} (${posicao})`, caso] as cons
       return falha
     }
 
-    expect(await enviar()).toMatchObject({ codigo: 'NETWORK_ERROR' })
+    expect(await enviar()).toMatchObject({ codigo: 'ENVIO_SEM_RESPOSTA' })
     expect(await enviar()).toBeNull()
     // A cotação aceita não é enviada de novo com o mesmo arquivo: não há terceiro envio a conferir.
     if (rota !== `${F}/cotacoes/`) {
