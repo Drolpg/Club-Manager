@@ -95,26 +95,7 @@ jobs:
             sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      # A conferir na primeira execução: a forma do api-level do Android 17 ("37.0") não está documentada.
-      - uses: actions/cache@v6
-        id: avd
-        with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: avd-37.0-google_apis_playstore-x86_64
-      - name: Criar o emulador para o cache
-        if: steps.avd.outputs.cache-hit != 'true'
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        with:
-          api-level: "37.0"
-          target: google_apis_playstore
-          arch: x86_64
-          profile: medium_phone
-          force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          disable-animations: false
-          script: echo "Emulador criado."
+      # Sem cache do emulador: restaurar os 4 GB levava mais do que criar um novo.
       - name: Rodar os fluxos
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         env:
@@ -125,7 +106,6 @@ jobs:
           target: google_apis_playstore
           arch: x86_64
           profile: medium_phone
-          force-avd-creation: false
           emulator-options: >-
             -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
