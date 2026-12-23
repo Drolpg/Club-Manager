@@ -43,7 +43,12 @@ export function Atalhos({ itens }: { itens: readonly Atalho[] }) {
           ]}
         >
           <Ionicons name={item.icone} size={22} color={tema.textoDestaque} />
-          <Texto variante="suave" style={[estilos.rotulo, { color: tema.texto }]}>
+          <Texto
+            variante="suave"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={[estilos.rotulo, { color: tema.texto }]}
+          >
             {item.rotulo}
           </Texto>
         </Pressable>
@@ -53,7 +58,7 @@ export function Atalhos({ itens }: { itens: readonly Atalho[] }) {
 }
 
 const estilos = StyleSheet.create({
-  atalhos: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  atalhos: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   atalho: {
     minHeight: ALVO_MINIMO + 24,
     minWidth: ALVO_MINIMO,
@@ -63,10 +68,9 @@ const estilos = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 14,
     paddingVertical: 10,
-    paddingHorizontal: 2,
   },
   emLinha: { flexGrow: 1, flexBasis: 0 },
   duasColunas: { flexGrow: 1, flexBasis: '46%' },
   umaColuna: { flexGrow: 1, flexBasis: '100%' },
-  rotulo: { textAlign: 'center', fontSize: 12 },
+  rotulo: { alignSelf: 'stretch', textAlign: 'center', fontSize: 12 },
 })

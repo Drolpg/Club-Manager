@@ -59,6 +59,14 @@ describe('tela de 360 dp (RNF-21)', () => {
     expect(estilo(screen.getByText('Documentos')).fontSize).toBe(12)
   })
 
+  it('o rótulo fica numa linha só e encolhe em vez de partir a palavra', async () => {
+    await mostrarAtalho()
+    expect(screen.getByText('Documentos').props).toMatchObject({
+      numberOfLines: 1,
+      adjustsFontSizeToFit: true,
+    })
+  })
+
   it('as cinco abas usam pouco respiro lateral, para a última não sair da tela', async () => {
     guardado.set('cm.token', 'cma_guardado')
     await abrirApp(apiDoPainel())
