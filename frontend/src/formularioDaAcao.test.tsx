@@ -451,3 +451,58 @@ describe('só a recusa da API prova que a ação não foi gravada', () => {
     expect(novasConsultas()).toBe(0)
   })
 })
+
+describe('a mesma devolução refeita depois de ficar sem resposta', () => {
+  const [, , TELA] = TELAS
+
+  async function devolver(user: UserEvent) {
+    await user.click(botao('Devolver sobra'))
+    const devolucao = within(formulario('Devolver sobra'))
+    await user.type(devolucao.getByLabelText('Valor devolvido (R$)'), '10')
+    await user.click(devolucao.getByRole('button', { name: 'Confirmar' }))
+  }
+
+  async function pedirComplemento(user: UserEvent) {
+    await user.click(botao('Pedir complemento'))
+    const complemento = within(formulario('Pedir complemento'))
+    await user.type(complemento.getByLabelText('Descrição do item 1'), 'Pedágio')
+    await waitFor(() => expect(complemento.getByRole('button', { name: 'Confirmar' })).toBeEnabled())
+    await user.click(complemento.getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('form', { name: 'Pedir complemento' })).not.toBeInTheDocument(),
+    )
+  }
+
+  it.each([
+    ['com o formulário fechado e reaberto', false],
+    ['com um complemento aceito entre as duas', true],
+  ])('repete a chave, %s', async (_caso, comComplemento) => {
+    const chamadas = simularApi({
+      ...COMO_ADMIN,
+      ...TELA.rotas,
+      [`GET ${SAIDA}historico/`]: [],
+      'GET /financeiro/referencias-gastos/': REFERENCIAS_DE_GASTOS,
+      [`POST ${TELA.envio}`]: [504, {}],
+      [`POST ${SAIDA}complementos/`]: [201, { id: 'comp-1' }],
+    })
+    const { soltar } = segurar(`POST ${TELA.envio}`, 1)
+    const envios = () => chamadas.filter((c) => c.caminho === TELA.envio)
+    const user = userEvent.setup()
+    abrir(TELA.caminho)
+    await screen.findByRole('button', { name: 'Devolver sobra' })
+    await devolver(user)
+    await waitFor(() => expect(envios()).toHaveLength(1))
+    await user.click(within(formulario('Devolver sobra')).getByRole('button', { name: 'Fechar' }))
+    await act(async () => soltar())
+    await screen.findByRole('alert')
+    if (comComplemento) await pedirComplemento(user)
+
+    await devolver(user)
+
+    await waitFor(() => expect(envios()).toHaveLength(2))
+    const [um, dois] = envios()
+    expect(dois.corpo).toEqual(um.corpo)
+    expect(um.cabecalhos['Idempotency-Key']).toBeTruthy()
+    expect(dois.cabecalhos['Idempotency-Key']).toBe(um.cabecalhos['Idempotency-Key'])
+  })
+})

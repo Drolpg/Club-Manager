@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { aprovacoes } from '../api/aprovacoes'
+import type { GuardadorDeChave } from '../api/chaveDeEnvio'
 import {
   TIPO_DECISAO_FINANCEIRO,
   financeiro,
@@ -77,12 +78,14 @@ function tomDaSaida(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'mar
 function FormularioAcaoSaida({
   acao,
   detalhe,
+  chave,
   aoConcluir,
   aoFalharForaDaTela,
   aoFechar,
 }: {
   acao: AcaoDoQuadro
   detalhe: SaidaDetalhe
+  chave: GuardadorDeChave
   aoConcluir: (naTela: boolean) => void
   aoFalharForaDaTela: (falha: unknown) => void
   aoFechar: () => void
@@ -103,7 +106,6 @@ function FormularioAcaoSaida({
   const [aprovadorId, definirAprovadorId] = useState('')
   const { enviando, travar } = useTravaDeEnvio()
   const [erro, definirErro] = useState<unknown>(null)
-  const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
   const pedindoComplemento = acao === 'pedir_complemento'
   const naTela = useNaTela()
@@ -376,6 +378,10 @@ export function DetalheDaSaida() {
     ROTULO_ACAO_SAIDA,
     recarregar,
   )
+  // Ficam na página, e não no formulário: fechá-lo sem resposta não pode perder a chave. São duas porque o
+  // sucesso de uma ação solta as chaves do guardador dela, e a outra pode ainda estar sem resposta.
+  const chaveDaDevolucao = useChaveDeEnvio()
+  const chaveDoComplemento = useChaveDeEnvio()
 
   useEffect(() => {
     let vivo = true
@@ -478,6 +484,7 @@ export function DetalheDaSaida() {
               key={aberta.vez}
               acao={aberta.acao}
               detalhe={detalhe}
+              chave={aberta.acao === 'pedir_complemento' ? chaveDoComplemento : chaveDaDevolucao}
               aoFechar={fechar}
               aoConcluir={(naTela) => {
                 concluir(aberta, naTela)
