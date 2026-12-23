@@ -1288,6 +1288,11 @@ class Saida(models.Model):
         )
         return sum(valores, Decimal("0.00"))
 
+    def _complementos_ate_o_envio_de(self, complemento: Complemento) -> Decimal:
+        """Os já enviados e o que está sendo enviado: outro aprovado ainda pode ser cancelado."""
+        enviados = self.complementos.filter(envio__isnull=False).values_list("valor", flat=True)
+        return sum(enviados, complemento.valor)
+
     def valor_aprovado_total(self) -> Decimal:
         return self.valor_aprovado + self.complementos_aprovados_total()
 
@@ -1397,7 +1402,7 @@ class Saida(models.Model):
                     situacao=situacao_atual,
                     valor=valor.quantia,
                     valor_aprovado=self.valor_aprovado,
-                    complementos_aprovados=self.complementos_aprovados_total(),
+                    complementos_aprovados=self._complementos_ate_o_envio_de(complemento),
                     total_ja_enviado=self.total_enviado(),
                     tem_complemento_aprovado_pendente=True,
                     tem_comprovante=tem_comp,
