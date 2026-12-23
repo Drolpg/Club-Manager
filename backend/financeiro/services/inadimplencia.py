@@ -151,6 +151,7 @@ def renegociar(
                 "total_parcelas": total_parcelas,
                 "valor": str(parcela.valor),
                 "vencimento": parcela.vencimento.isoformat(),
+                "chave_pix_id": str(chave_pix.id),
             },
         )
         novas_parcelas.append(parcela)

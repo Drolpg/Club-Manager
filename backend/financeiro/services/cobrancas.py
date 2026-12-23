@@ -90,7 +90,12 @@ def criar_avulsa(
         acao="COBRANCA_CRIADA",
         item_tipo=ITEM_AUDITORIA,
         item_id=cobranca.id,
-        dados={"devedor_id": str(devedor_id), "valor": str(valor), "vencimento": vencimento.isoformat()},
+        dados={
+            "devedor_id": str(devedor_id),
+            "valor": str(valor),
+            "vencimento": vencimento.isoformat(),
+            "chave_pix_id": str(chave_pix.id),
+        },
     )
     avisos.cobranca_criada(cobranca)
     return cobranca
@@ -137,6 +142,7 @@ def criar_lote(
                 "devedor_id": str(devedor_id),
                 "valor": str(valor),
                 "vencimento": vencimento.isoformat(),
+                "chave_pix_id": str(chave_pix.id),
                 "lote": True,
             },
         )

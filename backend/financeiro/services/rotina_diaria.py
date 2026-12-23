@@ -45,7 +45,12 @@ def _gerar_para_competencia(rec: Recorrencia, codigo: str, vencimento: date, hoj
             ator_id=None,
             item_tipo="cobranca",
             item_id=cobranca.id,
-            dados={"recorrencia_id": str(rec.id), "competencia": codigo},
+            dados={
+                "recorrencia_id": str(rec.id),
+                "competencia": codigo,
+                "valor": str(cobranca.valor),
+                "chave_pix_id": str(cobranca.chave_pix_id),
+            },
         )
         avisos.cobranca_criada(cobranca)
         return True

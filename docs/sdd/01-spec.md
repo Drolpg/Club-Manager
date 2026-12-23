@@ -635,6 +635,7 @@ Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo re
 | `RF-054, RF-055, RF-071, RF-075, RF-078` | Implementado | `backend/financeiro/tests/test_data_no_futuro.py` (data do pagamento, da entrada, do envio e da devolução) |
 | `RF-057, RF-063, RF-068, RF-069` | Implementado | `backend/financeiro/tests/test_encerramento_fecha_questionamento.py` (o encerramento fecha o questionamento aberto) |
 | `RF-050` | Implementado | `backend/financeiro/tests/test_edicao_da_recorrencia_exige_os_campos.py` (a edição exige a chave, a antecedência e o limite) |
+| `RF-026` | Implementado | `backend/financeiro/tests/test_auditoria_do_destino_da_cobranca.py` (chave de destino na criação da cobrança e troca da chave padrão) |
 | `RF-101` | Implementado (site no M9; app no A9) | `backend/relatorios/tests/test_parte1_perfil.py`, `backend/relatorios/tests/test_parte2_http.py`; app: `mobile/src/telas/perfilDeOutroUsuario.test.tsx` |
 | `RF-142` | Implementado (o app avisa antes da consulta e não relê sozinho) | `backend/relatorios/tests/test_parte1_perfil.py`, `backend/relatorios/tests/test_parte2_http.py`; app: `mobile/src/telas/perfilDeOutroUsuario.test.tsx` |
 | `RF-148` | Implementado | `backend/acesso/tests/test_login_do_app.py`, `backend/acesso/tests/test_autenticacao_por_token.py`, `backend/acesso/tests/test_dominio_sessao_do_aplicativo.py`; app: `mobile/src/telas/entrada.test.tsx`, `mobile/src/sessao/sessao.test.tsx` |
