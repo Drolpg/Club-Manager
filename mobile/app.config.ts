@@ -72,6 +72,7 @@ export default function configuracaoDoApp(): ExpoConfig {
       ['expo-splash-screen', { image: './assets/abertura.png', imageWidth: 160, backgroundColor: '#F8FAFC' }],
       '@react-native-google-signin/google-signin',
       './plugins/cmake-do-sdk',
+      './plugins/escrita-sem-repeticao',
       [
         'expo-notifications',
         { icon: './assets/icone-do-aviso.png', color: '#1D4ED8', defaultChannel: 'informativos' },
