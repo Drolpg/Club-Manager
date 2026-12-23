@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { abrir } from './test/abrir'
-import { erro, simularApi, type Chamada } from './test/api'
+import { ADMIN, erro, simularApi, type Chamada } from './test/api'
 import { AGORA, BIA, COMO_ADMIN, REFERENCIAS_DE_GASTOS, detalheDaCobranca, detalheDaSaida } from './test/dados'
 import { segurar } from './test/segurar'
 
@@ -279,6 +279,79 @@ describe('versão lida no segundo formulário', () => {
     const aprovar = within(formulario('Aprovar'))
     await user.click(await aprovar.findByRole('button', { name: JA_CONFERI }))
     await waitFor(() => expect(aprovar.getByRole('button', { name: 'Confirmar' })).toBeEnabled())
+  })
+})
+
+describe('cancelar a solicitação, na saída', () => {
+  const CANCELAR = 'Cancelar solicitação'
+  const MOTIVO = 'Motivo do cancelamento'
+  const ENVIO = '/aprovacoes/solicitacoes/sol-s-1/cancelar/'
+  // O botão só aparece para quem pediu a saída, antes do primeiro envio de recurso.
+  const doProprio = saida({ solicitante: ADMIN })
+  const TELA: Tela = {
+    ...TELAS[2],
+    envio: ENVIO,
+    resposta: { id: 'sol-s-1', situacao: 'CANCELADA' },
+    rotas: { [`GET ${SAIDA}`]: doProprio },
+    primeira: CANCELAR,
+  }
+  const motivo = () => within(formulario(CANCELAR)).getByLabelText(MOTIVO)
+
+  it('dois cliques no mesmo instante mandam um pedido só', async () => {
+    const chamadas = simularApi({
+      ...COMO_ADMIN,
+      ...TELA.rotas,
+      [`GET ${SAIDA}historico/`]: [],
+      [`POST ${ENVIO}`]: TELA.resposta,
+    })
+    const { soltar } = segurar(`POST ${ENVIO}`)
+    const user = userEvent.setup()
+    abrir(TELA.caminho)
+    await user.click(await screen.findByRole('button', { name: CANCELAR }))
+    const confirmar = within(formulario(CANCELAR)).getByRole('button', { name: 'Confirmar' })
+
+    await act(async () => {
+      confirmar.click()
+      confirmar.click()
+    })
+
+    expect(chamadas.filter((c) => c.caminho === ENVIO)).toHaveLength(1)
+    await act(async () => soltar())
+  })
+
+  it('reaberto antes da resposta, não fecha nem perde o motivo digitado', async () => {
+    const { chamadas, user, responder } = await confirmarSemResposta(TELA)
+    await user.click(within(formulario(CANCELAR)).getByRole('button', { name: 'Fechar' }))
+    await user.click(botao(CANCELAR))
+    await user.type(motivo(), 'Evento adiado')
+    const antes = consultas(chamadas, SAIDA)
+
+    await responder()
+
+    await waitFor(() => expect(consultas(chamadas, SAIDA)).toBe(antes + 1))
+    expect(motivo()).toHaveValue('Evento adiado')
+    expect(screen.getByText(concluida(CANCELAR))).toBeInTheDocument()
+  })
+
+  it('com o formulário fechado antes da resposta, a falha diz de qual ação é', async () => {
+    const { user, responder } = await confirmarSemResposta(TELA, FALHOU)
+    await user.click(within(formulario(CANCELAR)).getByRole('button', { name: 'Fechar' }))
+
+    await responder()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(naoConcluida(CANCELAR, SEM_PERMISSAO))
+  })
+
+  it('com o formulário aberto, a falha fica nele, com o motivo digitado', async () => {
+    const { user, responder } = await confirmarSemResposta(TELA, FALHOU)
+    await user.type(motivo(), 'Evento adiado')
+
+    await responder()
+
+    const alerta = await screen.findByRole('alert')
+    expect(alerta).toHaveTextContent(SEM_PERMISSAO)
+    expect(formulario(CANCELAR)).toContainElement(alerta)
+    expect(motivo()).toHaveValue('Evento adiado')
   })
 })
 
