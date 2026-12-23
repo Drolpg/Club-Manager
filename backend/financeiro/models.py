@@ -1322,6 +1322,10 @@ class Saida(models.Model):
             .first()
         )
 
+    def pedidos_de_complementos_enviados(self) -> list[uuid.UUID]:
+        enviados = self.complementos.filter(envio__isnull=False).order_by("criado_em")
+        return list(enviados.values_list("solicitacao_id", flat=True))
+
     @classmethod
     def abrir(
         cls,

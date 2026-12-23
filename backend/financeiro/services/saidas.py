@@ -29,7 +29,10 @@ from financeiro.services import autorizacao, avisos, consulta, entradas, gastos
 from financeiro.services.datas import exigir_data_nao_futura
 from kernel.anexos import AnexoSalvo, resposta_anexo, validar_e_salvar_anexo
 from kernel.dinheiro import Dinheiro
+from kernel.errors import BusinessError
 from permissoes import public as permissoes
+
+_PEDIDO_A_ENCERRAR = (aprovacoes.Situacao.APROVADA, aprovacoes.Situacao.EM_EXECUCAO)
 
 
 def _buscar_saida_bloqueada(ator_id: uuid.UUID, saida_id: uuid.UUID) -> Saida:
@@ -59,6 +62,29 @@ def _resolver_categoria_devolucao(categoria_id: uuid.UUID | None) -> CategoriaFi
     return alternativa
 
 
+def _executar_pedido_do_complemento(
+    ator_id: uuid.UUID, saida_id: uuid.UUID, complemento_id: uuid.UUID
+) -> None:
+    """Põe o pedido em execução antes de travar a saída, na ordem de travas do tratador (`handlers.py`).
+
+    Se o envio for recusado adiante, a transação desfaz também a execução. O complemento que não é desta
+    saída passa daqui: quem o recusa é a conferência do envio.
+    """
+    solicitacao_id = (
+        Complemento.objects.filter(pk=complemento_id, saida_id=saida_id)
+        .values_list("solicitacao_id", flat=True)
+        .first()
+    )
+    if solicitacao_id is None:
+        return
+    try:
+        aprovacoes.iniciar_execucao(solicitacao_id, ator_id=ator_id)
+    except BusinessError as exc:
+        if exc.code != "NAO_ESTA_APROVADA":
+            raise
+        raise erro("NAO_AGUARDA_ENVIO") from None
+
+
 @transaction.atomic
 def enviar_recurso(
     ator_id: uuid.UUID,
@@ -71,6 +97,8 @@ def enviar_recurso(
 ) -> dict[str, Any]:
     """Registra remessa inicial ou envio de complemento aprovado com comprovante (CA-08, CA-09, CA-19)."""
     autorizacao.exigir_permissao(ator_id, PERM_SAIDAS_ENVIAR)
+    if complemento_id is not None:
+        _executar_pedido_do_complemento(ator_id, saida_id, complemento_id)
     saida = Saida.objects.select_for_update().filter(pk=saida_id).first()
     if saida is None:
         raise erro("NOT_FOUND")
@@ -392,7 +420,7 @@ def liquidar(
     *,
     justificativa: str = "",
 ) -> dict[str, Any]:
-    """Liquida saída após fechamento de contas e encerra a solicitação no motor (CA-20 a CA-25)."""
+    """Liquida a saída e encerra no motor o pedido dela e os dos complementos enviados (RF-081)."""
     autorizacao.exigir_permissao(ator_id, PERM_SAIDAS_LIQUIDAR)
     saida = Saida.objects.select_for_update().filter(pk=saida_id).first()
     if saida is None:
@@ -400,6 +428,11 @@ def liquidar(
     autorizacao.exigir_comando_saida(saida, ator_id, ComandoSaida.LIQUIDAR)
     resultado = saida.liquidar(por_id=ator_id, justificativa=justificativa, agora=timezone.now())
     aprovacoes.encerrar(saida.solicitacao_id, ator_id=ator_id)
+    for solicitacao_id in saida.pedidos_de_complementos_enviados():
+        # Antes de o envio pôr o pedido em execução, ele podia ser cancelado ou recusado depois do envio. Esse
+        # dado antigo não prende a saída.
+        if aprovacoes.situacao_de(solicitacao_id) in _PEDIDO_A_ENCERRAR:
+            aprovacoes.encerrar(solicitacao_id, ator_id=ator_id)
     auditoria.registrar(
         ator_id=ator_id,
         acao="SAIDA_LIQUIDADA",
