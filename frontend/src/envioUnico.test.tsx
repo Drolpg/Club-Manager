@@ -213,6 +213,16 @@ const CASOS: Caso[] = [
     botao: 'Comentar',
   },
   {
+    nome: 'reação',
+    caminho: '/feed/k1',
+    rotas: {
+      'GET /comunicacao/comunicados/k1/': { ...COMUNICADO, acoes: ['reagir'] },
+      'GET /comunicacao/comunicados/k1/comentarios/': VAZIA,
+    },
+    envio: '/comunicacao/comunicados/k1/reacao/',
+    botao: 'Ciente 0',
+  },
+  {
     nome: 'pedido de relatório',
     caminho: '/relatorios',
     rotas: RELATORIOS,
