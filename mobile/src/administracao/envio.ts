@@ -6,7 +6,11 @@ import { Alert } from 'react-native'
 
 import { ErroDaApi } from '@/api/erros'
 import { useConectado } from '@/rede/conexao'
-import { ErroDeConfirmacaoForte, exigirConfirmacaoForte } from '@/seguranca/confirmacaoForte'
+import {
+  ErroDeConfirmacaoForte,
+  exigirConfirmacaoForte,
+  sessaoDaConfirmacao,
+} from '@/seguranca/confirmacaoForte'
 import { TEXTOS } from '@/textos'
 
 import { useAoRecusar } from './acoesGerais'
@@ -55,10 +59,18 @@ export function useEnvio(aoRecusar?: (erro: unknown) => void) {
 }
 
 /** A confirmação de um comando, com o efeito escrito, sem pedir a do aparelho. */
+// O diálogo fica aberto mesmo que a sessão acabe: o toque que vem depois não faz nada (RNF-17, ADR-027).
 export function confirmarSimples(titulo: string, texto: string, aoConfirmar: () => void) {
+  const daSessao = sessaoDaConfirmacao()
   Alert.alert(titulo, texto, [
     { text: TEXTOS.cancelar, style: 'cancel' },
-    { text: titulo, style: 'destructive', onPress: aoConfirmar },
+    {
+      text: titulo,
+      style: 'destructive',
+      onPress: () => {
+        if (daSessao === sessaoDaConfirmacao()) aoConfirmar()
+      },
+    },
   ])
 }
 
