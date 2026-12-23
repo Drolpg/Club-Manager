@@ -10,18 +10,21 @@ import {
   type FiltrosPorSituacaoEPessoa,
   type PessoaEscolha,
 } from './consultas'
+import { EstadoDaLista, type ConsultaDaLista } from './EstadoDaLista'
 
 // Filtros de recorrências e de suspensões: só as em vigor (padrão) ou todas, e a pessoa. As pessoas vêm só da
 // lista já carregada sem filtro de pessoa, sem consultar a lista geral de usuários (RNF-12).
 export function FiltrosDeSituacaoEPessoa({
   filtros,
   pessoas,
+  consultaDasPessoas,
   rotuloEmVigor,
   prefixo,
   aoMudar,
 }: {
   filtros: FiltrosPorSituacaoEPessoa
   pessoas: PessoaEscolha[]
+  consultaDasPessoas: ConsultaDaLista
   rotuloEmVigor: string
   prefixo: string
   aoMudar: (novos: FiltrosPorSituacaoEPessoa) => void
@@ -71,6 +74,8 @@ export function FiltrosDeSituacaoEPessoa({
             aoEscolher={() => aoMudar({ ...filtros, pessoaId: null })}
             testID={`${prefixo}-pessoa-todas`}
           />
+          {/* Sem pessoa escolhida, essa consulta é a da própria lista, que já mostra a falha. */}
+          {filtros.pessoaId !== null && <EstadoDaLista consulta={consultaDasPessoas} />}
           {pessoasFiltradas.map((pessoa) => (
             <ItemDeEscolha
               key={pessoa.id}

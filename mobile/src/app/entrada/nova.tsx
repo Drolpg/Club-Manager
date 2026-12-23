@@ -17,6 +17,7 @@ import { useMontado } from '@/arquivos/montado'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useRegistrarEntrada } from '@/financeiro/comandos'
 import { useCategoriasEntrada } from '@/financeiro/consultas'
+import { EstadoDaLista } from '@/financeiro/EstadoDaLista'
 import { dataDeHoje, dataParaApi } from '@/formatos/data'
 import { valorParaApi } from '@/formatos/dinheiro'
 import { useMarca } from '@/marca/ProvedorDeMarca'
@@ -175,7 +176,10 @@ export default function NovaEntradaTela() {
 
         <View style={estilos.grupo}>
           <Texto variante="forte">{TEXTOS.campoCategoria}</Texto>
-          {!categoriaId && <Texto variante="suave">{TEXTOS.escolhaACategoria}</Texto>}
+          {categorias.data && !categoriaId && (
+            <Texto variante="suave">{TEXTOS.escolhaACategoria}</Texto>
+          )}
+          <EstadoDaLista consulta={categorias} />
           {(categorias.data ?? []).map((categoria) => (
             <ItemDeEscolha
               key={categoria.id}

@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useCriarSuspensao } from '@/financeiro/comandos'
 import { usePessoasEscolha, useRecorrencias } from '@/financeiro/consultas'
+import { EstadoDaLista } from '@/financeiro/EstadoDaLista'
 import { SeletorDePessoas } from '@/financeiro/SeletorDePessoas'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { dataOpcionalParaApi, dataParaApi } from '@/formatos/data'
@@ -81,8 +82,7 @@ export default function NovaSuspensaoTela() {
         <SeletorDePessoas
           modo="unico"
           rotulo={TEXTOS.campoPessoa}
-          pessoas={pessoas.data ?? []}
-          carregando={pessoas.isLoading}
+          consulta={pessoas}
           selecionado={pessoaId}
           aoMudar={escolherPessoa}
           erros={campos.diretor_id}
@@ -98,6 +98,7 @@ export default function NovaSuspensaoTela() {
               aoEscolher={() => definirRecorrenciaId(null)}
               testID="suspensao-recorrencia-todas"
             />
+            <EstadoDaLista consulta={recorrencias} />
             {(recorrencias.data ?? []).map((item) => (
               <ItemDeEscolha
                 key={item.id}
@@ -108,7 +109,6 @@ export default function NovaSuspensaoTela() {
                 testID={`suspensao-recorrencia-${item.id}`}
               />
             ))}
-            {recorrencias.isError && <Texto variante="erro">{mensagemDoErro(recorrencias.error)}</Texto>}
             <ErrosDoCampo erros={campos.recorrencia_id} />
           </View>
         )}

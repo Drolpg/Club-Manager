@@ -7,12 +7,12 @@ import { ALVO_MINIMO, Campo, ItemDeEscolha, Texto } from '@/ui'
 import { correspondeBusca } from '@/ui/normalizarBusca'
 
 import type { PessoaEscolha } from './consultas'
+import { EstadoDaLista, type ConsultaDaLista } from './EstadoDaLista'
 
 interface PropsUnico {
   modo: 'unico'
   rotulo: string
-  pessoas: PessoaEscolha[]
-  carregando?: boolean
+  consulta: ConsultaDaLista & { data: PessoaEscolha[] | undefined }
   selecionado: string | null
   aoMudar: (id: string) => void
   erros?: string[]
@@ -22,8 +22,7 @@ interface PropsUnico {
 interface PropsMultiplo {
   modo: 'multiplo'
   rotulo: string
-  pessoas: PessoaEscolha[]
-  carregando?: boolean
+  consulta: ConsultaDaLista & { data: PessoaEscolha[] | undefined }
   selecionados: string[]
   aoMudar: (ids: string[]) => void
   erros?: string[]
@@ -34,15 +33,16 @@ export type PropsSeletorDePessoas = PropsUnico | PropsMultiplo
 
 export function SeletorDePessoas(props: PropsSeletorDePessoas) {
   const { tema } = useMarca()
-  const { rotulo, pessoas, carregando = false, erros = [], testIDPrefixo = 'pessoa' } = props
+  const { rotulo, consulta, erros = [], testIDPrefixo = 'pessoa' } = props
+  const pessoas = consulta.data
   const [busca, definirBusca] = useState('')
-  const filtradas = pessoas.filter((pessoa) => correspondeBusca(pessoa.nome, busca))
+  const filtradas = (pessoas ?? []).filter((pessoa) => correspondeBusca(pessoa.nome, busca))
 
   return (
     <View style={estilos.grupo}>
       <Texto variante="forte">{rotulo}</Texto>
-      {carregando ? (
-        <Texto variante="suave">{TEXTOS.carregando}</Texto>
+      {!pessoas ? (
+        <EstadoDaLista consulta={consulta} />
       ) : pessoas.length === 0 ? (
         <Texto variante="suave">{TEXTOS.escolhaUmaPessoa}</Texto>
       ) : (

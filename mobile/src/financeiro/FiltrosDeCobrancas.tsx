@@ -12,6 +12,7 @@ import {
   type FiltrosCobrancasGestao,
   type FiltrosMinhasCobrancas,
 } from './consultas'
+import { EstadoDaLista } from './EstadoDaLista'
 import { textoDaSituacaoDaCobranca } from './rotulos'
 
 export function FiltrosMinhas({
@@ -117,6 +118,7 @@ export function FiltrosGestao({
             escolhido={filtros.categoriaId === null}
             aoEscolher={() => aoMudar({ ...filtros, categoriaId: null })}
           />
+          <EstadoDaLista consulta={categorias} />
           {(categorias.data ?? []).map((categoria) => (
             <ItemDeEscolha
               key={categoria.id}

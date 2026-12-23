@@ -7,6 +7,7 @@ import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useCriarCobranca } from '@/financeiro/comandos'
 import { useCategoriasEntrada, useChavesPix, usePessoasEscolha } from '@/financeiro/consultas'
 import { mensagemDoErroDaCobranca } from '@/financeiro/erros'
+import { EstadoDaLista } from '@/financeiro/EstadoDaLista'
 import { SeletorDePessoas } from '@/financeiro/SeletorDePessoas'
 import { dataParaApi } from '@/formatos/data'
 import { valorParaApi } from '@/formatos/dinheiro'
@@ -94,8 +95,7 @@ export default function NovaCobrancaTela() {
         <SeletorDePessoas
           modo="unico"
           rotulo={TEXTOS.campoDevedor}
-          pessoas={pessoas.data ?? []}
-          carregando={pessoas.isLoading}
+          consulta={pessoas}
           selecionado={devedorId}
           aoMudar={definirDevedorId}
           erros={campos.devedor_id}
@@ -104,7 +104,10 @@ export default function NovaCobrancaTela() {
 
         <View style={estilos.grupo}>
           <Texto variante="forte">{TEXTOS.campoCategoria}</Texto>
-          {!categoriaId && <Texto variante="suave">{TEXTOS.escolhaACategoria}</Texto>}
+          {categorias.data && !categoriaId && (
+            <Texto variante="suave">{TEXTOS.escolhaACategoria}</Texto>
+          )}
+          <EstadoDaLista consulta={categorias} />
           {(categorias.data ?? []).map((cat) => (
             <ItemDeEscolha
               key={cat.id}
@@ -166,6 +169,7 @@ export default function NovaCobrancaTela() {
             aoEscolher={() => definirChavePixId(null)}
             testID="chave-pix-padrao"
           />
+          <EstadoDaLista consulta={chavesPix} />
           {(chavesPix.data ?? []).map((chave) => (
             <ItemDeEscolha
               key={chave.id}

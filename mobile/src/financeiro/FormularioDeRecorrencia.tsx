@@ -15,6 +15,7 @@ import {
   usePessoasEscolha,
   type ItemDeRecorrencia,
 } from './consultas'
+import { EstadoDaLista } from './EstadoDaLista'
 import { textoDaPeriodicidade } from './rotulos'
 import { SeletorDePessoas } from './SeletorDePessoas'
 
@@ -162,8 +163,7 @@ export function FormularioDeRecorrencia({ recorrencia }: { recorrencia?: ItemDeR
         <SeletorDePessoas
           modo="unico"
           rotulo={TEXTOS.campoPessoa}
-          pessoas={pessoas.data ?? []}
-          carregando={pessoas.isLoading}
+          consulta={pessoas}
           selecionado={pessoaId}
           aoMudar={definirPessoaId}
           erros={campos.devedor_id}
@@ -173,7 +173,10 @@ export function FormularioDeRecorrencia({ recorrencia }: { recorrencia?: ItemDeR
 
       <View style={estilos.grupo}>
         <Texto variante="forte">{TEXTOS.campoCategoria}</Texto>
-        {!valores.categoriaId && <Texto variante="suave">{TEXTOS.escolhaACategoria}</Texto>}
+        {categorias.data && !valores.categoriaId && (
+          <Texto variante="suave">{TEXTOS.escolhaACategoria}</Texto>
+        )}
+        <EstadoDaLista consulta={categorias} />
         {(categorias.data ?? []).map((categoria) => (
           <ItemDeEscolha
             key={categoria.id}
@@ -262,6 +265,7 @@ export function FormularioDeRecorrencia({ recorrencia }: { recorrencia?: ItemDeR
           aoEscolher={() => mudar('chavePixId', null)}
           testID="recorrencia-chave-padrao"
         />
+        <EstadoDaLista consulta={chavesPix} />
         {(chavesPix.data ?? []).map((chave) => (
           <ItemDeEscolha
             key={chave.id}

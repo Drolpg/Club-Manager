@@ -222,8 +222,7 @@ export function FormularioDePagamento({
         <SeletorDePessoas
           modo="unico"
           rotulo={TEXTOS.campoRecebedor}
-          pessoas={pessoas.data ?? []}
-          carregando={pessoas.isLoading}
+          consulta={pessoas}
           selecionado={recebedorId}
           aoMudar={definirRecebedorId}
           erros={campos.recebedor_id}

@@ -10,6 +10,7 @@ import {
   useCategoriasEntrada,
   type FiltrosEntradas,
 } from './consultas'
+import { EstadoDaLista } from './EstadoDaLista'
 import { textoDaSituacaoDaEntrada } from './rotulos'
 
 function quantosAtivos(filtros: FiltrosEntradas): number {
@@ -66,6 +67,7 @@ export function FiltrosDeEntradas({
             escolhido={filtros.categoriaId === null}
             aoEscolher={() => aoMudar({ ...filtros, categoriaId: null })}
           />
+          <EstadoDaLista consulta={categorias} />
           {(categorias.data ?? []).map((categoria) => (
             <ItemDeEscolha
               key={categoria.id}
