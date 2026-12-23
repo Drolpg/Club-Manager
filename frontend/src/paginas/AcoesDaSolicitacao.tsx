@@ -6,6 +6,7 @@ import {
   type DetalheDaSolicitacao,
   type Motivo,
 } from '../api/aprovacoes'
+import { ApiError } from '../api/client'
 import { Alerta, Campo, Selecao } from '../componentes'
 import { financeiro, isConteudoGasto, type ConteudoGasto, type ReferenciasGastos } from '../api/financeiro'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
@@ -22,6 +23,10 @@ const ROTULO: Record<Acao, string> = {
   contestar: 'Contestar',
   recusar: 'Recusar',
 }
+
+const PEDIDO_MUDOU = 'Este pedido mudou depois que você o abriu. Confira a versão atual antes de decidir.'
+const ACAO_NAO_VALE_MAIS =
+  'Este pedido mudou depois que você o abriu, e esta ação não vale mais. Veja a situação atual.'
 
 const VARIANTE_DA_ACAO: Record<Acao, VarianteDeBotao> = {
   aprovar: 'primario',
@@ -103,11 +108,13 @@ function lerConteudo(texto: string): unknown {
 function FormularioDaAcao({
   acao,
   detalhe,
+  recarregar,
   aoConcluir,
   aoFechar,
 }: {
   acao: Acao
   detalhe: DetalheDaSolicitacao
+  recarregar: () => Promise<void>
   aoConcluir: () => void
   aoFechar: () => void
 }) {
@@ -116,6 +123,11 @@ function FormularioDaAcao({
   const ehGasto = detalhe.tipo === 'financeiro.gasto' && isConteudoGasto(atual?.conteudo)
   const gastoInicial: ConteudoGasto | null = ehGasto ? (atual?.conteudo as ConteudoGasto) : null
 
+  const decisao = acao === 'aprovar' || acao === 'contestar' || acao === 'recusar'
+  // A decisão vale para a versão que estava na tela ao abrir o formulário. Se o detalhe passa a ter outra, só
+  // a pessoa, depois de conferir, troca a que vai no pedido.
+  const [versaoLida, definirVersaoLida] = useState(detalhe.numero_da_versao_atual)
+  const mudou = decisao && versaoLida !== detalhe.numero_da_versao_atual
   const [motivoId, definirMotivoId] = useState('')
   const [texto, definirTexto] = useState('')
   const [mensagem, definirMensagem] = useState('')
@@ -166,9 +178,15 @@ function FormularioDaAcao({
     switch (acao) {
       case 'aprovar':
       case 'recusar':
-        return { motivo_id: motivoId, texto }
+        return { versao: versaoLida, motivo_id: motivoId, texto }
       case 'contestar':
-        return { motivo_id: motivoId, texto, mensagem, teto_sugerido: teto.trim() || null }
+        return {
+          versao: versaoLida,
+          motivo_id: motivoId,
+          texto,
+          mensagem,
+          teto_sugerido: teto.trim() || null,
+        }
       case 'reabrir':
         return { justificativa }
       case 'cancelar':
@@ -190,13 +208,16 @@ function FormularioDaAcao({
       await aprovacoes.executar(detalhe.id, acao, corpo())
       aoConcluir()
     } catch (falha) {
+      // O pedido mudou com a tela aberta: ela só é liberada com o estado atual, ou se ele não vier.
+      if (falha instanceof ApiError && (falha.code === 'VERSAO_DESATUALIZADA' || falha.status === 422)) {
+        await recarregar()
+      }
       definirErro(falha)
     } finally {
       definirEnviando(false)
     }
   }
 
-  const decisao = acao === 'aprovar' || acao === 'contestar' || acao === 'recusar'
   let camposDaAcao: ReactNode = null
   if (decisao) {
     camposDaAcao = (
@@ -314,11 +335,27 @@ function FormularioDaAcao({
     <form aria-label={ROTULO[acao]} onSubmit={(evento) => void confirmar(evento)}>
       <h3>{ROTULO[acao]}</h3>
       {camposDaAcao}
-      <Alerta>
-        {erro instanceof ConteudoInvalido ? erro.message : erro ? mensagemDoErro(erro) : null}
-      </Alerta>
+      {mudou ? (
+        <>
+          <Alerta>{PEDIDO_MUDOU}</Alerta>
+          <Botao
+            type="button"
+            variante="secundario"
+            onClick={() => {
+              definirVersaoLida(detalhe.numero_da_versao_atual)
+              definirErro(null)
+            }}
+          >
+            Já conferi a versão atual
+          </Botao>
+        </>
+      ) : (
+        <Alerta>
+          {erro instanceof ConteudoInvalido ? erro.message : erro ? mensagemDoErro(erro) : null}
+        </Alerta>
+      )}
       <div className="grupo-opcoes">
-        <Botao type="submit" variante={varianteConfirmar} disabled={enviando}>
+        <Botao type="submit" variante={varianteConfirmar} disabled={enviando || mudou}>
           Confirmar
         </Botao>
         <Botao type="button" variante="secundario" onClick={aoFechar}>
@@ -332,16 +369,20 @@ function FormularioDaAcao({
 /** Os botões do que quem está logado pode fazer agora (o campo `acoes` da API) e o formulário de cada. */
 export function AcoesDaSolicitacao({
   detalhe,
-  aoMudar,
+  recarregar,
 }: {
   detalhe: DetalheDaSolicitacao
-  aoMudar: () => void
+  recarregar: () => Promise<void>
 }) {
   const [aberta, definirAberta] = useState<Acao | null>(null)
-  if (detalhe.acoes.length === 0) return null
+  // O pedido mudou de situação com o formulário aberto: ele não serve mais, e a pessoa precisa saber por quê.
+  const naoValeMais = aberta !== null && !detalhe.acoes.includes(aberta)
+  const aviso = naoValeMais ? <Alerta>{ACAO_NAO_VALE_MAIS}</Alerta> : null
+  if (detalhe.acoes.length === 0) return aviso
 
   return (
     <Cartao aria-label="Ações" titulo="Ações">
+      {aviso}
       <div className="grupo-opcoes">
         {detalhe.acoes.map((acao) => (
           <Botao
@@ -354,15 +395,16 @@ export function AcoesDaSolicitacao({
           </Botao>
         ))}
       </div>
-      {aberta && (
+      {aberta && !naoValeMais && (
         <FormularioDaAcao
           key={aberta}
           acao={aberta}
           detalhe={detalhe}
+          recarregar={recarregar}
           aoFechar={() => definirAberta(null)}
           aoConcluir={() => {
             definirAberta(null)
-            aoMudar()
+            void recarregar()
           }}
         />
       )}
