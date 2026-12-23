@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { rotuloDaAcaoFinanceira } from './mensagens'
 import { ADMIN, DIRETOR, SEM_GOOGLE, erro, simularApi, type Chamada } from './test/api'
+import { confirmarNoDialogo } from './test/confirmar'
 
 function abrir(caminho: string) {
   return render(
@@ -260,6 +261,7 @@ describe('configuração financeira do admin (categorias e Pix com aviso LGPD)',
     expect(chamou(chamadas, 'POST', '/financeiro/categorias/cat-1/renomear/')).toBe(true)
 
     await user.click(screen.getAllByRole('button', { name: 'Desativar' })[0])
+    await confirmarNoDialogo(user, 'Desativar')
     await user.click(screen.getAllByRole('button', { name: 'Reativar' })[0])
     expect(chamou(chamadas, 'POST', '/financeiro/categorias/cat-1/desativar/')).toBe(true)
     expect(chamou(chamadas, 'POST', '/financeiro/categorias/cat-2/reativar/')).toBe(true)
@@ -274,6 +276,7 @@ describe('configuração financeira do admin (categorias e Pix com aviso LGPD)',
     await user.type(within(formPix).getByLabelText('Cidade'), 'Sao Paulo')
     await user.click(within(formPix).getByLabelText('Definir como chave padrão'))
     await user.click(within(formPix).getByRole('button', { name: 'Cadastrar chave Pix' }))
+    await confirmarNoDialogo(user, 'Cadastrar chave Pix')
     expect(chamadas.find((c) => c.caminho === '/financeiro/chaves-pix/' && c.metodo === 'POST')?.corpo).toEqual({
       tipo: 'CPF',
       chave: '52998224725',
@@ -284,6 +287,7 @@ describe('configuração financeira do admin (categorias e Pix com aviso LGPD)',
 
     await user.click(screen.getAllByRole('button', { name: 'Editar' })[0])
     await user.click(screen.getByRole('button', { name: 'Salvar chave' }))
+    await confirmarNoDialogo(user, 'Salvar')
     expect(chamou(chamadas, 'POST', '/financeiro/chaves-pix/pix-1/editar/')).toBe(true)
   })
 })

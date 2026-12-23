@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { ADMIN, DIRETOR, SEM_GOOGLE, erro, simularApi, type Chamada } from './test/api'
+import { confirmarNoDialogo } from './test/confirmar'
 
 function abrir(caminho: string) {
   return render(
@@ -655,6 +656,7 @@ describe('motivos de decisão (CA-29 a CA-31)', () => {
     await usuario.type(campo, 'Cabe no orçamento')
     await usuario.click(within(aprovar).getByRole('button', { name: 'Salvar' }))
     await usuario.click(await within(aprovar).findByRole('button', { name: 'Desativar' }))
+    await confirmarNoDialogo(usuario, 'Desativar')
     const recusar = screen.getByRole('region', { name: 'Recusar solicitação' })
     await usuario.click(within(recusar).getByRole('button', { name: 'Reativar' }))
 

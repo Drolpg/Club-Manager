@@ -3,18 +3,13 @@ import { acesso, type SessaoDoAplicativo } from '../api/acesso'
 import { Alerta } from '../componentes'
 import { dataCurta } from '../formatos'
 import { mensagemDoErro } from '../mensagens'
-import { Botao, Cartao, EstadoVazio, Modal } from '../ui'
+import { Botao, Cartao, EstadoVazio } from '../ui'
+import { useConfirmacao } from '../useConfirmacao'
 
 const PLATAFORMA: Record<SessaoDoAplicativo['plataforma'], string> = { ANDROID: 'Android', IOS: 'iOS' }
 
 /** O horário que a API manda já vem no fuso do clube: recorta o texto, sem converter pelo navegador. */
 const quando = (valor: string) => `${dataCurta(valor.slice(0, 10))} às ${valor.slice(11, 16)}`
-
-interface Confirmacao {
-  rotulo: string
-  texto: string
-  encerrar: () => Promise<unknown>
-}
 
 /**
  * As sessões do aplicativo de um usuário: sem `outro`, as de quem está logado. A lista só é pedida quando a
@@ -24,7 +19,7 @@ export function AparelhosDoApp({ outro }: { outro?: { id: string; nome: string }
   const [sessoes, definirSessoes] = useState<SessaoDoAplicativo[] | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
   const [ocupado, definirOcupado] = useState(false)
-  const [confirmacao, definirConfirmacao] = useState<Confirmacao | null>(null)
+  const { pedirConfirmacao, dialogo } = useConfirmacao()
   const rotuloDeTodas = outro ? 'Encerrar todas' : 'Sair de todos os aparelhos'
 
   async function executar(acao?: () => Promise<unknown>) {
@@ -38,12 +33,6 @@ export function AparelhosDoApp({ outro }: { outro?: { id: string; nome: string }
     } finally {
       definirOcupado(false)
     }
-  }
-
-  function confirmar() {
-    const acao = confirmacao?.encerrar
-    definirConfirmacao(null)
-    void executar(acao)
   }
 
   return (
@@ -71,10 +60,11 @@ export function AparelhosDoApp({ outro }: { outro?: { id: string; nome: string }
                   variante="perigo"
                   disabled={ocupado}
                   onClick={() =>
-                    definirConfirmacao({
+                    pedirConfirmacao({
                       rotulo: 'Encerrar',
                       texto: 'O aparelho precisará entrar de novo.',
-                      encerrar: () => acesso.encerrarSessaoDoAplicativo(sessao.id, outro?.id),
+                      perigo: true,
+                      acao: () => executar(() => acesso.encerrarSessaoDoAplicativo(sessao.id, outro?.id)),
                     })
                   }
                 >
@@ -88,12 +78,13 @@ export function AparelhosDoApp({ outro }: { outro?: { id: string; nome: string }
               variante="perigo"
               disabled={ocupado}
               onClick={() =>
-                definirConfirmacao({
+                pedirConfirmacao({
                   rotulo: rotuloDeTodas,
                   texto: outro
                     ? `Todos os aparelhos de ${outro.nome} precisarão entrar de novo.`
                     : 'Todos os seus aparelhos com o app precisarão entrar de novo. O site continua aberto.',
-                  encerrar: () => acesso.encerrarSessoesDoAplicativo(outro?.id),
+                  perigo: true,
+                  acao: () => executar(() => acesso.encerrarSessoesDoAplicativo(outro?.id)),
                 })
               }
             >
@@ -103,19 +94,7 @@ export function AparelhosDoApp({ outro }: { outro?: { id: string; nome: string }
         </>
       )}
 
-      <Modal
-        aberto={confirmacao !== null}
-        titulo={confirmacao?.rotulo ?? ''}
-        aoFechar={() => definirConfirmacao(null)}
-      >
-        <p>{confirmacao?.texto}</p>
-        <div className="grupo-botoes">
-          <Botao variante="perigo" onClick={confirmar}>
-            {confirmacao?.rotulo}
-          </Botao>
-          <Botao onClick={() => definirConfirmacao(null)}>Cancelar</Botao>
-        </div>
-      </Modal>
+      {dialogo}
     </Cartao>
   )
 }

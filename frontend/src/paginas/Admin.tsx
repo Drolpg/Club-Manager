@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { acesso, type AcaoDeUsuario, type Convite, type ConviteGerado, type Usuario } from '../api/acesso'
 import { Alerta, Pagina } from '../componentes'
+import { DO_CONVITE, DO_USUARIO } from '../confirmacoes'
 import { dataEHora } from '../formatos'
 import { SITUACAO_DO_CONVITE, SITUACAO_DO_USUARIO, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
@@ -17,6 +18,7 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { useConfirmacao } from '../useConfirmacao'
 import { useLista } from '../useLista'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 
@@ -39,9 +41,10 @@ export function Convites() {
   const { itens, erro, definirErro, recarregar } = useLista<Convite>(acesso.convites)
   const [link, definirLink] = useState<string | null>(null)
   const { enviando, travar } = useTravaDeEnvio()
+  const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   function executar(acao: () => Promise<Convite | ConviteGerado>) {
-    void travar(async () => {
+    return travar(async () => {
       definirErro(null)
       try {
         const resultado = await acao()
@@ -64,7 +67,7 @@ export function Convites() {
             type="button"
             variante="primario"
             disabled={enviando}
-            onClick={() => executar(acesso.gerarConvite)}
+            onClick={() => void executar(acesso.gerarConvite)}
           >
             Gerar convite
           </Botao>
@@ -120,7 +123,14 @@ export function Convites() {
                         variante="perigo"
                         tamanho="pequeno"
                         disabled={enviando}
-                        onClick={() => executar(() => acesso.revogarConvite(convite.id))}
+                        onClick={() =>
+                          pedirConfirmacao({
+                            rotulo: 'Revogar',
+                            texto: DO_CONVITE.revogar,
+                            perigo: true,
+                            acao: () => executar(() => acesso.revogarConvite(convite.id)),
+                          })
+                        }
                       >
                         Revogar
                       </Botao>
@@ -130,7 +140,13 @@ export function Convites() {
                         type="button"
                         tamanho="pequeno"
                         disabled={enviando}
-                        onClick={() => executar(() => acesso.regenerarConvite(convite.id))}
+                        onClick={() =>
+                          pedirConfirmacao({
+                            rotulo: 'Regenerar',
+                            texto: DO_CONVITE.regenerar,
+                            acao: () => executar(() => acesso.regenerarConvite(convite.id)),
+                          })
+                        }
                       >
                         Regenerar
                       </Botao>
@@ -142,6 +158,7 @@ export function Convites() {
           </CorpoDaTabela>
         </TabelaDados>
       </Tabela>
+      {dialogo}
     </Pagina>
   )
 }
@@ -153,6 +170,8 @@ const ROTULO_DA_ACAO: Record<AcaoDeUsuario, string> = {
   'remover-admin': 'Tirar o papel de admin',
 }
 
+const tiraAcesso = (acao: AcaoDeUsuario) => acao === 'desativar' || acao === 'remover-admin'
+
 function acoesPara(usuario: Usuario): AcaoDeUsuario[] {
   if (usuario.situacao === 'INATIVO') return ['reativar']
   if (usuario.situacao !== 'ATIVO') return []
@@ -162,6 +181,7 @@ function acoesPara(usuario: Usuario): AcaoDeUsuario[] {
 export function Usuarios() {
   const { usuario: eu } = useSessao()
   const { itens, erro, definirErro, recarregar } = useLista<Usuario>(acesso.usuarios)
+  const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   async function executar(usuario: Usuario, acao: AcaoDeUsuario) {
     definirErro(null)
@@ -213,11 +233,16 @@ export function Usuarios() {
                         <Botao
                           key={acao}
                           type="button"
-                          variante={
-                            acao === 'desativar' || acao === 'remover-admin' ? 'perigo' : 'secundario'
-                          }
+                          variante={tiraAcesso(acao) ? 'perigo' : 'secundario'}
                           tamanho="pequeno"
-                          onClick={() => void executar(usuario, acao)}
+                          onClick={() =>
+                            pedirConfirmacao({
+                              rotulo: ROTULO_DA_ACAO[acao],
+                              texto: DO_USUARIO[acao](usuario.nome),
+                              perigo: tiraAcesso(acao),
+                              acao: () => executar(usuario, acao),
+                            })
+                          }
                         >
                           {ROTULO_DA_ACAO[acao]}
                         </Botao>
@@ -229,6 +254,7 @@ export function Usuarios() {
           </CorpoDaTabela>
         </TabelaDados>
       </Tabela>
+      {dialogo}
     </Pagina>
   )
 }

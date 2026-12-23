@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { abrir } from './test/abrir'
 import { simularApi } from './test/api'
+import { confirmarNoDialogo } from './test/confirmar'
 import { AGORA, COMO_ADMIN, MENSALIDADE, recorrencia } from './test/dados'
 
 // RF-047, RF-050: o que se digitou e abandonou em "Desistir" não volta na edição seguinte.
@@ -70,6 +71,7 @@ describe('edição abandonada', () => {
     const user = userEvent.setup()
     abrir('/configuracao/financeiro')
     await user.click(await screen.findByRole('button', { name: 'Marcar padrão' }))
+    await confirmarNoDialogo(user, 'Marcar padrão')
     await waitFor(() => expect(screen.getByText(/nova@clube\.org\.br/)).toBeInTheDocument())
 
     await user.click(screen.getByRole('button', { name: 'Editar' }))

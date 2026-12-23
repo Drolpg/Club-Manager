@@ -10,6 +10,7 @@ import {
   type TipoDeAtivo,
 } from '../api/marca'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { RESTAURAR_MARCA } from '../confirmacoes'
 import { dataEHora } from '../formatos'
 import { useMarca } from '../marca'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
@@ -29,6 +30,7 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { useConfirmacao } from '../useConfirmacao'
 
 interface DefinicaoDeSlot {
   chave: 'escudo' | 'simbolo_secundario' | SlotDeIcone
@@ -284,6 +286,7 @@ export function Marca() {
   const [erro, definirErro] = useState<unknown>(null)
   const [mensagem, definirMensagem] = useState<string | null>(null)
   const [ocupado, definirOcupado] = useState(false)
+  const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   const nome = rascunho.nome ?? marca.nome_do_clube
   const corPrimaria = rascunho.corPrimaria ?? marca.cor_primaria
@@ -527,7 +530,18 @@ export function Marca() {
           maxLength={500}
         />
         <div className="marca-acoes-barra">
-          <Botao variante="perigo" disabled={ocupado} onClick={() => void restaurarPadrao()}>
+          <Botao
+            variante="perigo"
+            disabled={ocupado}
+            onClick={() =>
+              pedirConfirmacao({
+                rotulo: 'Restaurar padrão',
+                texto: RESTAURAR_MARCA,
+                perigo: true,
+                acao: restaurarPadrao,
+              })
+            }
+          >
             Restaurar padrão
           </Botao>
         </div>
@@ -565,6 +579,7 @@ export function Marca() {
           </Tabela>
         )}
       </Cartao>
+      {dialogo}
     </Pagina>
   )
 }

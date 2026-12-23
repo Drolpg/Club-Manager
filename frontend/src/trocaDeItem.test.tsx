@@ -3,6 +3,7 @@ import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { abrir } from './test/abrir'
 import { DIRETOR, erro, simularApi } from './test/api'
+import { confirmarNoDialogo } from './test/confirmar'
 import { AGORA, BIA, COMO_ADMIN, avisoPara, detalheDaCobranca } from './test/dados'
 import { segurar } from './test/segurar'
 
@@ -148,9 +149,11 @@ describe('classificação do usuário', () => {
     const salvar = await screen.findByRole('button', { name: 'Salvar classificação' })
     const { soltar } = segurar('GET /permissoes/usuarios/u-1/', 1)
     await user.click(salvar)
+    await confirmarNoDialogo(user, 'Salvar classificação')
     await waitFor(() => expect(cargas).toBe(2))
     await user.selectOptions(screen.getByLabelText('Cargo'), 'ca-2')
     await user.click(salvar)
+    await confirmarNoDialogo(user, 'Salvar classificação')
     await waitFor(() => expect(cargas).toBe(3))
     const permissoes = () => within(screen.getByRole('main')).getByLabelText('Cargo')
     await waitFor(() => expect(permissoes()).toHaveValue('ca-2'))

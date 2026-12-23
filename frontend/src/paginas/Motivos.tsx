@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { aprovacoes, type Motivo, type TipoDeDecisao } from '../api/aprovacoes'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { DESATIVAR_NO_CATALOGO } from '../confirmacoes'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao, EstadoVazio, SeloDeSituacao } from '../ui'
+import { useConfirmacao } from '../useConfirmacao'
 
 type Executar = (acao: () => Promise<unknown>) => Promise<boolean>
 
 function LinhaDoMotivo({ motivo, executar }: { motivo: Motivo; executar: Executar }) {
   const [editando, definirEditando] = useState(false)
   const [texto, definirTexto] = useState(motivo.texto)
+  const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
@@ -54,7 +57,14 @@ function LinhaDoMotivo({ motivo, executar }: { motivo: Motivo; executar: Executa
             type="button"
             variante="perigo"
             tamanho="pequeno"
-            onClick={() => void executar(() => aprovacoes.desativarMotivo(motivo.id))}
+            onClick={() =>
+              pedirConfirmacao({
+                rotulo: 'Desativar',
+                texto: DESATIVAR_NO_CATALOGO.motivo,
+                perigo: true,
+                acao: () => executar(() => aprovacoes.desativarMotivo(motivo.id)),
+              })
+            }
           >
             Desativar
           </Botao>
@@ -68,6 +78,7 @@ function LinhaDoMotivo({ motivo, executar }: { motivo: Motivo; executar: Executa
           </Botao>
         )}
       </div>
+      {dialogo}
     </li>
   )
 }

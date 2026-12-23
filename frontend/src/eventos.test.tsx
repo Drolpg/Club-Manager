@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { ADMIN, DIRETOR, SEM_GOOGLE, erro, simularApi } from './test/api'
+import { confirmarNoDialogo } from './test/confirmar'
 
 function abrir(caminho: string) {
   return render(
@@ -422,6 +423,7 @@ describe('categorias de evento', () => {
     await user.type(within(jogo).getByLabelText('Nome de Jogo'), 'Jogo oficial')
     await user.click(within(jogo).getByRole('button', { name: 'Renomear' }))
     await user.click(within(jogo).getByRole('button', { name: 'Desativar' }))
+    await confirmarNoDialogo(user, 'Desativar')
     const antiga = screen.getByRole('listitem', { name: 'Antiga' })
     await user.click(within(antiga).getByRole('button', { name: 'Reativar' }))
     await waitFor(() => expect(chamadas.some((c) => c.caminho === '/eventos/categorias/cat-2/reativar/')).toBe(true))

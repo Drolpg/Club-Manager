@@ -145,6 +145,8 @@ interface Caso {
   rotas: Record<string, unknown>
   envio: string
   botao: string
+  /** A ação pede confirmação: o envio sai do botão do diálogo. */
+  confirma?: boolean
   /** O botão que abre o formulário, quando ele não está sempre na tela. */
   antes?: string
 }
@@ -237,6 +239,7 @@ const CASOS: Caso[] = [
     rotas: CONVITES,
     envio: '/acesso/convites/co-1/regenerar/',
     botao: 'Regenerar',
+    confirma: true,
   },
   {
     nome: 'convite revogado',
@@ -244,6 +247,7 @@ const CASOS: Caso[] = [
     rotas: CONVITES,
     envio: '/acesso/convites/co-1/revogar/',
     botao: 'Revogar',
+    confirma: true,
   },
   {
     nome: 'orçamento do evento',
@@ -282,10 +286,14 @@ describe('clique duplo', () => {
     await waitFor(() => expect(botao).toBeEnabled())
 
     // Os dois cliques chegam antes de a tela se redesenhar: só desabilitar o botão não bastaria.
-    await act(async () => {
-      botao.click()
-      botao.click()
-    })
+    const clicarDuasVezes = (alvo: HTMLElement) =>
+      act(async () => {
+        alvo.click()
+        alvo.click()
+      })
+    const noDialogo = () => within(screen.getByRole('dialog')).getByRole('button', { name: caso.botao })
+    await clicarDuasVezes(botao)
+    if (caso.confirma) await clicarDuasVezes(noDialogo())
 
     expect(envios()).toHaveLength(1)
     expect(botao).toBeDisabled()
@@ -293,6 +301,7 @@ describe('clique duplo', () => {
     await act(async () => soltar())
     await waitFor(() => expect(botao).toBeEnabled())
     await act(async () => botao.click())
+    if (caso.confirma) await act(async () => noDialogo().click())
     expect(envios()).toHaveLength(2)
   })
 })
