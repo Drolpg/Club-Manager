@@ -18,6 +18,7 @@ from financeiro.domain.saidas import (
     validar_devolucao_de_sobra,
     validar_envio_complemento,
     validar_envio_inicial,
+    validar_valor_do_complemento,
 )
 from financeiro.domain.transicoes import (
     SITUACOES_FINAIS_SAIDA,
@@ -1335,6 +1336,21 @@ class Saida(models.Model):
             | models.Q(situacao=SituacaoComplemento.APROVADO, envio__isnull=True)
         ).exists()
 
+    def exigir_so_a_diferenca(self, valor: Decimal, *, orientacao: str = "") -> None:
+        """Com a prestação devolvida para correção não há diferença a conferir."""
+        prestacao = self.prestacao_vigente()
+        if prestacao is None:
+            return
+        try:
+            validar_valor_do_complemento(
+                valor=valor,
+                valor_prestacao=prestacao.valor,
+                total_enviado=self.total_enviado(),
+                orientacao=orientacao,
+            )
+        except ErroDeRegraSaida as exc:
+            raise _traduzir_regra(exc) from None
+
     def pedidos_de_complementos_enviados(self) -> list[uuid.UUID]:
         enviados = self.complementos.filter(envio__isnull=False).order_by("criado_em")
         return list(enviados.values_list("solicitacao_id", flat=True))
@@ -1405,6 +1421,10 @@ class Saida(models.Model):
                 or Envio.objects.filter(complemento=complemento).exists()
             ):
                 raise erro("NAO_AGUARDA_ENVIO")
+            # A prestação pode ter sido corrigida para menos depois da aprovação do complemento.
+            self.exigir_so_a_diferenca(
+                complemento.valor, orientacao=" Edite ou cancele o pedido antes de enviar."
+            )
             try:
                 validar_envio_complemento(
                     situacao=situacao_atual,
@@ -1417,6 +1437,8 @@ class Saida(models.Model):
                 )
             except ErroDeRegraSaida as exc:
                 raise _traduzir_regra(exc) from None
+            # A sobra do envio inicial cabe no aprovado, mas não autoriza mandar mais do que foi gasto.
+            self.exigir_so_a_diferenca(valor.quantia)
 
         return Envio.objects.create(
             saida=self,
@@ -1621,6 +1643,7 @@ class Complemento(models.Model):
             return False
         if valor is not None:
             self.valor = valor.quantia
+        self.saida.exigir_so_a_diferenca(self.valor)
         self.situacao = SituacaoComplemento.APROVADO
         self.aprovado_em = agora
         self.decidido_em = agora
@@ -1656,6 +1679,7 @@ class Complemento(models.Model):
             raise erro("COMPLEMENTO_JA_EM_ANDAMENTO")
         if valor is not None:
             self.valor = valor.quantia
+        self.saida.exigir_so_a_diferenca(self.valor)
         self.situacao = SituacaoComplemento.EM_ANDAMENTO
         self.aprovado_em = None
         self.decidido_em = None

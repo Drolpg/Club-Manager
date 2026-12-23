@@ -203,6 +203,20 @@ def validar_pedido_complemento(
         )
 
 
+def validar_valor_do_complemento(
+    *, valor: Decimal, valor_prestacao: Decimal, total_enviado: Decimal, orientacao: str = ""
+) -> None:
+    """O complemento é só da diferença entre o gasto informado e o enviado (RF-079)."""
+    diferenca = valor_prestacao - total_enviado
+    if valor > diferenca:
+        em_reais = f"{diferenca:.2f}".replace(".", ",")
+        raise ErroDeRegraSaida(
+            "COMPLEMENTO_ACIMA_DA_DIFERENCA",
+            f"O complemento não pode passar da diferença entre o gasto e o enviado (R$ {em_reais})."
+            f"{orientacao}",
+        )
+
+
 def avaliar_liquidacao(
     *,
     situacao: SituacaoSaida,

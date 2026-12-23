@@ -378,6 +378,7 @@ def pedir_complemento(
     info = aprovacoes.obter_solicitacao(sol_id)
     if info.valor is None:
         raise erro("VALOR_INVALIDO")
+    saida.exigir_so_a_diferenca(info.valor)
     agora = timezone.now()
     autoaprovada = info.situacao == aprovacoes.Situacao.APROVADA
     comp = Complemento.objects.create(

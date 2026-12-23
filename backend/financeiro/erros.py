@@ -58,6 +58,10 @@ _MENSAGENS: dict[str, tuple[int, str]] = {
         422,
         "Já existe um complemento em andamento, ou aprovado à espera de envio, nesta saída.",
     ),
+    "COMPLEMENTO_ACIMA_DA_DIFERENCA": (
+        422,
+        "O complemento não pode passar da diferença entre o gasto e o enviado.",
+    ),
     "NAO_HA_EXCESSO_PARA_COMPLEMENTO": (
         422,
         "Só cabe complemento quando o gasto informado supera o total enviado.",
