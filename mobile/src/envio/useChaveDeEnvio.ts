@@ -1,7 +1,7 @@
 // Quando a conexão cai depois de a API gravar, quem enviou vê um erro e tenta de novo. A chave diz à API que
 // é o mesmo envio: ela devolve o registro já criado, em vez de criar outro (ADR-030).
 import * as Crypto from 'expo-crypto'
-import { useCallback, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 
 import { envioSemResposta, ErroDaApi } from '@/api/erros'
 
@@ -30,6 +30,7 @@ function foiRecusado(erro: unknown): boolean {
 interface Envio {
   conteudo: string
   chave: string
+  emCurso: number
 }
 
 /**
@@ -40,23 +41,30 @@ interface Envio {
  * `soOUltimo` é para o que muda algo que já existe: o envio que fica sem resposta descarta os anteriores. Se
  * A e B foram gravados e a pessoa volta a A, a chave antiga traria a resposta guardada, e B continuaria
  * valendo.
+ *
+ * `esquecer` solta o que ficou sem resposta, quando outra ação aceita faz do reenvio um pedido novo. O envio
+ * ainda em curso fica: se ele cair, a nova tentativa repete a chave dele.
  */
 export function useChaveDeEnvio({ soOUltimo = false } = {}) {
   const semResposta = useRef<Envio[]>([])
 
-  return useCallback(
-    async <T>(conteudo: unknown[], enviar: (cabecalho: CabecalhoDaChave) => Promise<T>): Promise<T> => {
+  return useMemo(() => {
+    const comChave = async <T>(
+      conteudo: unknown[],
+      enviar: (cabecalho: CabecalhoDaChave) => Promise<T>,
+    ): Promise<T> => {
       const texto = JSON.stringify(conteudo)
       // O fim de um envio só mexe nos que já existiam quando ele saiu, e não num que começou depois.
       const anteriores = semResposta.current.filter((outro) => outro.conteudo !== texto)
       let envio = semResposta.current.find((outro) => outro.conteudo === texto)
       if (!envio) {
-        envio = { conteudo: texto, chave: Crypto.randomUUID() }
+        envio = { conteudo: texto, chave: Crypto.randomUUID(), emCurso: 0 }
         semResposta.current.push(envio)
       }
       const soltar = (envios: Envio[]) => {
         semResposta.current = semResposta.current.filter((outro) => !envios.includes(outro))
       }
+      envio.emCurso += 1
       try {
         const resposta = await enviar({ 'Idempotency-Key': envio.chave })
         soltar([...anteriores, envio])
@@ -67,8 +75,13 @@ export function useChaveDeEnvio({ soOUltimo = false } = {}) {
         // Só aqui é verdade que tentar de novo não repete o envio: as outras escritas não têm chave.
         if (erro instanceof ErroDaApi && erro.codigo === 'NETWORK_ERROR') throw envioSemResposta()
         throw erro
+      } finally {
+        envio.emCurso -= 1
       }
-    },
-    [soOUltimo],
-  )
+    }
+    const esquecer = () => {
+      semResposta.current = semResposta.current.filter((envio) => envio.emCurso > 0)
+    }
+    return Object.assign(comChave, { esquecer })
+  }, [soOUltimo])
 }
