@@ -135,6 +135,8 @@ export function Entradas() {
   const [origem, definirOrigem] = useState('')
   const [evidencia, definirEvidencia] = useState('')
   const [comprovante, definirComprovante] = useState<File | null>(null)
+  // O navegador guarda o nome do arquivo no campo: só um campo novo o esvazia depois de registrar.
+  const [campoDeArquivo, definirCampoDeArquivo] = useState(0)
 
   const carregarResumo = useCallback(() => {
     const { categoria_id, de, ate } = filtros
@@ -179,6 +181,7 @@ export function Entradas() {
       definirOrigem('')
       definirEvidencia('')
       definirComprovante(null)
+      definirCampoDeArquivo((atual) => atual + 1)
       definirRecarga((r) => r + 1)
     } catch (falha) {
       definirErro(falha)
@@ -363,6 +366,7 @@ export function Entradas() {
             <div className="campo">
               <label htmlFor={fileId}>Comprovante (opcional)</label>
               <input
+                key={campoDeArquivo}
                 id={fileId}
                 type="file"
                 accept=".pdf,.png,.jpg,.jpeg,.webp"
