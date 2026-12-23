@@ -8,6 +8,8 @@ interface Api {
   logada: ClienteDaApi
   /** O token em uso, só em memória; a cópia durável fica no armazenamento seguro. */
   definirToken: (token: string | null) => void
+  /** O token em uso, para quem encerra a sessão dele depois de tirá-lo da memória. */
+  lerToken: () => string | null
   /** Quem trata o fim da sessão quando a API responde 401 numa rota logada. */
   aoNaoAutenticado: (tratar: () => void) => void
 }
@@ -38,6 +40,7 @@ export function ProvedorDaApi({
       definirToken: (novo) => {
         token.current = novo
       },
+      lerToken: () => token.current,
       aoNaoAutenticado: (tratar) => {
         tratarNaoAutenticado.current = tratar
       },
