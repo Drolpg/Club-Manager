@@ -127,7 +127,11 @@ def abrir(
     """Abre a sessão e devolve o token, que só existe aqui. O banco guarda o hash."""
     agora = _agora(agora)
     # Trava o usuário: dois logins dele ao mesmo tempo não passam juntos do limite.
-    Usuario.objects.select_for_update().filter(pk=usuario.pk).first()
+    atual = Usuario.objects.select_for_update().filter(pk=usuario.pk).first()
+    # A senha pode ter sido trocada, ou o usuário desativado, entre a conferência e a trava: esta sessão
+    # sobreviveria ao encerramento das outras (RF-153).
+    if atual is None or not atual.is_active or atual.password != usuario.password:
+        raise sessao_do_site.credenciais_invalidas()
     _liberar_instalacao(instalacao_id, ator_id=usuario.id, agora=agora)
     _abrir_espaco(usuario, agora)
     try:
