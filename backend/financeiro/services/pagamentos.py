@@ -17,7 +17,7 @@ from financeiro.domain.transicoes import ComandoCobranca, SituacaoCobranca
 from financeiro.erros import erro
 from financeiro.models import Cobranca, FormaPagamento, Pagamento, SituacaoPagamento
 from financeiro.recibo_pdf import DadosRecibo, gerar_recibo_pdf
-from financeiro.services import autorizacao, avisos, consulta
+from financeiro.services import autorizacao, avisos, consulta, questionamentos
 from financeiro.services.datas import exigir_data_nao_futura
 from kernel.anexos import AnexoSalvo, resposta_anexo, validar_e_salvar_anexo
 
@@ -97,6 +97,7 @@ def validar(
     cobranca = _trancar_cobranca(cobranca_id)
     autorizacao.exigir_comando_cobranca(cobranca, ator_id, ComandoCobranca.VALIDAR_PAGAMENTO)
     motivo_texto = aprovacoes.motivo_aplicado(motivo_id, tipos.DECISAO_PAGAMENTO_VALIDAR)
+    questionamento = cobranca.questionamento_aberto
     pagamento = cobranca.validar_pagamento(
         por_id=ator_id,
         motivo_id=motivo_id,
@@ -112,6 +113,7 @@ def validar(
         justificativa=f"{motivo_texto} {texto.strip()}".strip(),
         dados={"pagamento_id": str(pagamento.id), "valor": str(cobranca.valor)},
     )
+    questionamentos.auditar_fechamento(ator_id, questionamento)
     avisos.pagamento_validado(cobranca, pagamento)
     return cobranca
 
