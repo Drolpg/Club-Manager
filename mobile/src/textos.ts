@@ -43,6 +43,10 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   RECEBEDOR_INVALIDO: 'Escolha um recebedor ativo que não seja o próprio devedor.',
   CATEGORIA_INATIVA: 'Esta categoria está inativa.',
   CHAVE_PIX_INATIVA: 'Esta chave Pix está inativa.',
+  // Serve à ativa e à desativada: a API usa o mesmo código para as duas.
+  CHAVE_PIX_JA_CADASTRADA:
+    'Esta chave Pix já está cadastrada. Veja na lista: se estiver ativa, marque-a como padrão para usá-la; ' +
+    'se estiver inativa, reative-a.',
   CHAVE_PIX_PADRAO_NAO_CONFIGURADA: 'Configure uma chave Pix padrão antes de gerar cobranças.',
   NAO_ACEITA_PAGAMENTO: 'Esta cobrança não aceita pagamento nesta situação.',
   NAO_ESTA_EM_VALIDACAO: 'Este item não está aguardando validação.',
