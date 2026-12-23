@@ -2,8 +2,8 @@
 import { useRef } from 'react'
 
 /**
- * Para o que cria ou move dinheiro ou decide uma solicitação: enquanto um envio corre, os outros toques são
- * ignorados. A trava solta quando ele termina, com sucesso ou com falha.
+ * Para o que cria ou move dinheiro, decide uma solicitação ou guarda uma versão nova: enquanto um envio
+ * corre, os outros toques são ignorados. A trava solta quando ele termina, com sucesso ou com falha.
  */
 export function useTravaDeEnvio(): (envio: () => Promise<unknown>) => Promise<void> {
   const enviando = useRef(false)

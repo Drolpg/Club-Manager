@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 import { useEditarComunicado } from '@/comunicados/comandos'
 import { useDetalheDoComunicado, type Comunicado } from '@/comunicados/consultas'
 import { FormularioDoComunicado, type ValoresDoComunicado } from '@/comunicados/FormularioDoComunicado'
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { useConectado } from '@/rede/conexao'
@@ -23,6 +24,7 @@ function Formulario({ comunicado }: { comunicado: Comunicado }) {
   })
   const [jaLigados] = useState(comunicado.documentos)
   const [erro, definirErro] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erro)
   const temErroDeCampo = Object.keys(campos).length > 0
 
@@ -52,7 +54,7 @@ function Formulario({ comunicado }: { comunicado: Comunicado }) {
       {erro !== null && !temErroDeCampo && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
       <Botao
         rotulo={TEXTOS.salvarEdicao}
-        aoTocar={() => void salvar()}
+        aoTocar={() => void travar(salvar)}
         desabilitado={!conectado || editar.isPending}
         testID="comunicado-salvar-edicao"
       />

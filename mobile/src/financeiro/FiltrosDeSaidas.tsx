@@ -12,6 +12,7 @@ import {
   useReferenciasDeGastos,
   type FiltrosSaidas,
 } from './consultasDeSaidas'
+import { EstadoDaLista } from './EstadoDaLista'
 import { textoDaSituacaoDaSaida } from './rotulos'
 
 // A fila escolhida não conta como filtro: ela é a visão da lista, e "Limpar filtros" a mantém.
@@ -121,6 +122,8 @@ export function FiltrosDeSaidas({
             aoEscolher={(situacao) => aoMudar({ ...filtros, situacao })}
             prefixo="saidas-situacao"
           />
+          {/* Uma vez só: categoria, setor e solicitante vêm da mesma consulta. */}
+          <EstadoDaLista consulta={referencias} />
           <Grupo
             titulo={TEXTOS.filtroCategoria}
             todas={TEXTOS.filtroTodasAsCategorias}

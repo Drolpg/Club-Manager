@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { EstadoDaLista } from '@/financeiro/EstadoDaLista'
 import { TEXTOS } from '@/textos'
 import { Botao, Campo, ItemDeEscolha, Texto } from '@/ui'
 
@@ -69,6 +70,7 @@ export function FiltrosDeEventos({
             aoEscolher={() => aoMudar({ ...filtros, categoriaId: null })}
             testID="eventos-filtro-categoria-todas"
           />
+          <EstadoDaLista consulta={categorias} />
           {(categorias.data ?? []).map((categoria) => (
             <ItemDeEscolha
               key={categoria.id}

@@ -7,6 +7,7 @@ import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useCriarLote } from '@/financeiro/comandos'
 import { useCategoriasEntrada, usePessoasEscolha } from '@/financeiro/consultas'
 import { mensagemDoErroDaCobranca } from '@/financeiro/erros'
+import { EstadoDaLista } from '@/financeiro/EstadoDaLista'
 import { SeletorDePessoas } from '@/financeiro/SeletorDePessoas'
 import { dataParaApi } from '@/formatos/data'
 import { valorParaApi } from '@/formatos/dinheiro'
@@ -103,8 +104,7 @@ export default function CobrancaEmLoteTela() {
           <SeletorDePessoas
             modo="multiplo"
             rotulo={TEXTOS.campoPessoas}
-            pessoas={pessoas.data ?? []}
-            carregando={pessoas.isLoading}
+            consulta={pessoas}
             selecionados={devedorIds}
             aoMudar={definirDevedorIds}
             erros={campos.devedor_ids}
@@ -114,7 +114,10 @@ export default function CobrancaEmLoteTela() {
 
         <View style={estilos.grupo}>
           <Texto variante="forte">{TEXTOS.campoCategoria}</Texto>
-          {!categoriaId && <Texto variante="suave">{TEXTOS.escolhaACategoria}</Texto>}
+          {categorias.data && !categoriaId && (
+            <Texto variante="suave">{TEXTOS.escolhaACategoria}</Texto>
+          )}
+          <EstadoDaLista consulta={categorias} />
           {(categorias.data ?? []).map((cat) => (
             <ItemDeEscolha
               key={cat.id}

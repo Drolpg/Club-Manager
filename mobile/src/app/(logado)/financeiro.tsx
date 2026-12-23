@@ -453,6 +453,7 @@ function Recorrencias() {
       <FiltrosDeSituacaoEPessoa
         filtros={filtros}
         pessoas={pessoas}
+        consultaDasPessoas={semPessoa}
         rotuloEmVigor={TEXTOS.opcaoAtivas}
         prefixo="recorrencias"
         aoMudar={definirFiltros}
@@ -516,6 +517,7 @@ function Suspensoes() {
       <FiltrosDeSituacaoEPessoa
         filtros={filtros}
         pessoas={pessoas}
+        consultaDasPessoas={semPessoa}
         rotuloEmVigor={TEXTOS.opcaoVigentes}
         prefixo="suspensoes"
         aoMudar={definirFiltros}

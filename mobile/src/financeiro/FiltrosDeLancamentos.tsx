@@ -11,6 +11,7 @@ import {
   useCategoriasDosLancamentos,
   type FiltrosLancamentos,
 } from './consultasDeSaidas'
+import { EstadoDaLista } from './EstadoDaLista'
 import { Grupo } from './FiltrosDeSaidas'
 import { textoDoEstadoDoLancamento, textoDoTipoDoLancamento } from './rotulos'
 
@@ -92,6 +93,7 @@ export function FiltrosDeLancamentos({
             aoEscolher={(categoriaId) => aoMudar({ ...filtros, categoriaId })}
             prefixo="lancamentos-categoria"
           />
+          <EstadoDaLista consulta={categorias} />
           <Botao
             rotulo={TEXTOS.limparFiltros}
             variante="secundario"
