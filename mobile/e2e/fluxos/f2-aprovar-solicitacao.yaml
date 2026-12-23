@@ -1,0 +1,60 @@
+# O aprovador abre a fila, abre a solicitação da semente, aprova e vê a nova situação (RF-044, RN-011).
+appId: app.clubmanager
+---
+- runFlow:
+    file: ../subfluxos/abrir-app.yaml
+    env:
+      CONTA: a10e.aprovador
+      SENHA: ${E2E_SENHA_APROVADOR}
+- tapOn:
+    id: aba-aprovacoes
+# O ID da solicitação muda a cada semente: o seletor casa o formato, e a fila só tem a da semente.
+- extendedWaitUntil:
+    visible:
+      id: "solicitacao-[0-9a-f-]{36}"
+    timeout: 30000
+- tapOn:
+    id: "solicitacao-[0-9a-f-]{36}"
+- extendedWaitUntil:
+    visible:
+      id: detalhe-da-solicitacao
+    timeout: 30000
+# Espera folgada: numa tela pesada (o QR code do Pix são centenas de nós), cada leitura demora.
+- scrollUntilVisible:
+    element:
+      id: acao-aprovar
+    direction: DOWN
+    timeout: 60000
+- tapOn:
+    id: acao-aprovar
+# Qualquer motivo serve: são os de referência, criados pelas migrações.
+- scrollUntilVisible:
+    element:
+      id: "motivo-[0-9a-f-]{36}"
+    direction: DOWN
+    timeout: 60000
+- tapOn:
+    id: "motivo-[0-9a-f-]{36}"
+    index: 0
+- scrollUntilVisible:
+    element:
+      id: acao-confirmar
+    direction: DOWN
+    timeout: 60000
+- tapOn:
+    id: acao-confirmar
+- extendedWaitUntil:
+    notVisible:
+      id: formulario-da-acao
+    timeout: 30000
+# A nova situação, no selo do cabeçalho: o histórico também diz "Aprovada" e não vale como prova.
+- scrollUntilVisible:
+    element:
+      id: situacao-da-solicitacao
+    direction: UP
+    timeout: 60000
+- assertVisible:
+    id: situacao-da-solicitacao
+    text: "Situação: Aprovada"
+- assertNotVisible:
+    id: acao-aprovar

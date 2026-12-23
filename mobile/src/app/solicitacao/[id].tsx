@@ -80,6 +80,7 @@ export default function DetalheDaSolicitacao() {
                 texto={situacao}
                 tom={tomDaSituacao(dados.situacao)}
                 rotulo={TEXTOS.seloDeSituacao(situacao)}
+                testID="situacao-da-solicitacao"
               />
             </View>
             <Texto>{TEXTOS.solicitante(dados.solicitante.nome)}</Texto>

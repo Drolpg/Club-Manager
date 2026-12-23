@@ -1,0 +1,24 @@
+# O aprovador abre a aba de notificações, toca na notificação gerada pela semente e chega ao item (RF-158).
+appId: app.clubmanager
+---
+- runFlow:
+    file: ../subfluxos/abrir-app.yaml
+    env:
+      CONTA: a10e.aprovador
+      SENHA: ${E2E_SENHA_APROVADOR}
+- tapOn:
+    id: aba-notificacoes
+- extendedWaitUntil:
+    visible:
+      id: caixa-lista
+    timeout: 30000
+# Pelo título, para não depender da ordem da caixa.
+- tapOn:
+    id: "caixa-item-[0-9a-f-]{36}"
+    containsChild:
+      text: "Solicitação para decidir"
+- extendedWaitUntil:
+    visible:
+      id: detalhe-da-solicitacao
+    timeout: 30000
+- assertVisible: "Solicitação de teste"
