@@ -1,6 +1,6 @@
 import Constants from 'expo-constants'
 import { router } from 'expo-router'
-import { Alert, ScrollView, StyleSheet } from 'react-native'
+import { Alert, ScrollView, StyleSheet, View } from 'react-native'
 
 import { TelefoneDaConta } from '@/acesso/TelefoneDaConta'
 import {
@@ -9,8 +9,9 @@ import {
   useAcoesGeraisDoAcesso,
 } from '@/administracao/acoesGerais'
 import { useGerenciaMotivos } from '@/aprovacoes/acoesGerais'
-import { useGerenciaCategoriasDeDocumento } from '@/documentos/acoesGerais'
-import { useGerenciaCategoriasDeEvento } from '@/eventos/acoesGerais'
+import { useVeFeed } from '@/comunicados/acoesGerais'
+import { useGerenciaCategoriasDeDocumento, useVeDocumentos } from '@/documentos/acoesGerais'
+import { useGerenciaCategoriasDeEvento, useVeEventos } from '@/eventos/acoesGerais'
 import {
   useGerenciaCategoriasFinanceiras,
   useGerenciaChavesPix,
@@ -47,6 +48,9 @@ export default function Mais() {
   const gerenciaCategoriasDeDocumento = useGerenciaCategoriasDeDocumento()
   const gerenciaChavesPix = useGerenciaChavesPix()
   const gerenciaMarca = useGerenciaMarca()
+  const veEventos = useVeEventos()
+  const veDocumentos = useVeDocumentos()
+  const veFeed = useVeFeed()
   const administra = [
     gerenciaUsuarios,
     gerenciaConvites,
@@ -96,6 +100,36 @@ export default function Mais() {
               testID="mais-aparelhos"
             />
           </Secao>
+        )}
+        {(veEventos || veDocumentos || veFeed) && (
+          <View testID="mais-clube">
+            <Secao titulo={TEXTOS.secaoClube}>
+              {veEventos && (
+                <Botao
+                  rotulo={TEXTOS.inicioEventos}
+                  variante="secundario"
+                  aoTocar={() => router.push('/eventos')}
+                  testID="mais-eventos"
+                />
+              )}
+              {veDocumentos && (
+                <Botao
+                  rotulo={TEXTOS.inicioDocumentos}
+                  variante="secundario"
+                  aoTocar={() => router.push('/documentos')}
+                  testID="mais-documentos"
+                />
+              )}
+              {veFeed && (
+                <Botao
+                  rotulo={TEXTOS.inicioFeed}
+                  variante="secundario"
+                  aoTocar={() => router.push('/feed')}
+                  testID="mais-feed"
+                />
+              )}
+            </Secao>
+          </View>
         )}
         {administra && (
           <Secao titulo={TEXTOS.administracao.titulo}>
