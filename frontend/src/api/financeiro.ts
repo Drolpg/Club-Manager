@@ -521,9 +521,9 @@ export interface EstornoCobrancaResposta extends EstornoItem {
   registro: CobrancaDetalhe
 }
 
-export const PERM_COBRANCAS_CRIAR = 'financeiro.cobrancas.criar'
-export const PERM_COBRANCAS_SUSPENDER = 'financeiro.cobrancas.suspender'
-export const PERM_ENTRADAS_REGISTRAR = 'financeiro.entradas.registrar'
+export const PERM_COBRANCAS_CRIAR = 'cobrancas.criar'
+export const PERM_COBRANCAS_SUSPENDER = 'cobrancas.suspender'
+export const PERM_ENTRADAS_REGISTRAR = 'entradas.registrar'
 export const PERM_GASTOS_APROVAR = 'gastos.aprovar'
 export const PERM_SAIDAS_ENVIAR = 'saidas.enviar'
 export const PERM_SAIDAS_LIQUIDAR = 'saidas.liquidar'

@@ -474,7 +474,7 @@ describe('cobranças do clube e detalhe com QR Code seguro e ações', () => {
 
   it('executa pagamento em mão, isenção e decisão de questionamento no detalhe', async () => {
     const chamadas = simularApi({
-      ...comPermissoes('financeiro.cobrancas.isentar', 'financeiro.questionamentos.decidir'),
+      ...comPermissoes('cobrancas.isentar', 'questionamentos.decidir'),
       'GET /financeiro/cobrancas/cob-3/': cobrancaDetalhe('cob-3', {
         situacao: 'ATRASADA',
         tem_questionamento_aberto: true,
@@ -530,7 +530,7 @@ describe('cobranças do clube e detalhe com QR Code seguro e ações', () => {
 describe('recorrências e suspensões', () => {
   it('lista, cria, edita e desativa recorrência; cria e encerra suspensão', async () => {
     const chamadas = simularApi({
-      ...comPermissoes('financeiro.cobrancas.criar', 'financeiro.cobrancas.suspender'),
+      ...comPermissoes('cobrancas.criar', 'cobrancas.suspender'),
       'GET /financeiro/categorias/?natureza=ENTRADA': [CATEGORIA_ENT],
       'GET /financeiro/chaves-pix/': [CHAVE_PIX],
       'GET /financeiro/recorrencias/': [
@@ -620,7 +620,7 @@ describe('recorrências e suspensões', () => {
 describe('entradas sem devedor', () => {
   it('mostra resumo consolidado, registra entrada e valida ou rejeita com motivo', async () => {
     const chamadas = simularApi({
-      ...comPermissoes('financeiro.entradas.registrar', 'financeiro.entradas.validar'),
+      ...comPermissoes('entradas.registrar', 'entradas.validar'),
       'GET /financeiro/categorias/?natureza=ENTRADA': [CATEGORIA_ENT],
       'GET /financeiro/entradas/resumo/': { quantidade: 2, total: '1500.00' },
       'GET /financeiro/entradas/?limite=20': {
@@ -716,7 +716,7 @@ describe('Variantes de ação e rótulos financeiros', () => {
       cargo: { id: 'ca-1', nome: 'Tesoureiro', ativo: true },
       setores: [],
       permissoes: [
-        { codigo: 'financeiro.entradas.registrar', nome: 'Registrar entradas', origens: [] },
+        { codigo: 'entradas.registrar', nome: 'Registrar entradas', origens: [] },
       ],
     },
     ...SEM_GOOGLE,
