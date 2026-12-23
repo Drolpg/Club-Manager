@@ -60,7 +60,8 @@ export const CHAVES_AO_MUDAR_CHAVE_PIX: readonly QueryKey[] = [['financeiro', 'c
 
 export function useComandosDeChavePix() {
   const api = useApi()
-  const comChave = useChaveDeEnvio()
+  // Cadastrar a padrão tira a marca da anterior: vale só o último envio sem resposta.
+  const comChave = useChaveDeEnvio({ soOUltimo: true })
   return useMemo(() => {
     const daChave = (id: string) => ({ params: { path: { chave_id: id } } })
     return {

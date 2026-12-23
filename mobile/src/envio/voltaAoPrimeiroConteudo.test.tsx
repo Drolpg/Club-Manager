@@ -3,6 +3,8 @@
 // resposta guardada sem executar, e o segundo conteúdo continuaria valendo (ADR-030).
 import { act, renderHook } from '@testing-library/react-native'
 
+import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
+import { useComandosDeChavePix } from '@/catalogos/comandos'
 import {
   useComentar,
   useEditarComentario,
@@ -10,16 +12,22 @@ import {
   usePublicar,
   useReagir,
 } from '@/comunicados/comandos'
+import { useNovaVersao } from '@/documentos/comandos'
 import { useEditar } from '@/eventos/comandos'
 import { apiFalsa } from '@/test/apiFalsa'
 import { criarProvedores } from '@/test/provedores'
 
 jest.mock('expo-secure-store', () => jest.requireActual('@/test/armazenamentoFalso').armazenamentoSeguroFalso)
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('node:crypto').randomUUID() }))
+jest.mock('@/arquivos/comprovantes', () => ({
+  ...jest.requireActual('@/arquivos/comprovantes'),
+  parteDoComprovante: () => 'parte do arquivo',
+}))
 
 const ID = '0190d000-0000-7000-8000-0000000000a1'
 const EDICAO = { texto: 'Texto', documentosIds: [] }
 const PUBLICACAO = { ...EDICAO, tipo: 'COMUNICADO' }
+const PDF: ComprovanteEscolhido = { uri: 'file:///envios/a.pdf', nome: 'a.pdf', mime: 'application/pdf' }
 
 type Usar = () => (dados: never) => Promise<unknown>
 type Caso = [nome: string, usar: Usar, primeiro: unknown, segundo: unknown]
@@ -39,6 +47,24 @@ const MUDAM: Caso[] = [
     { corpo: { titulo: 'B' }, justificativa: 'Mudou' },
   ],
   ['reagir', () => useReagir(ID, null).mutateAsync, 'CIENTE', 'CURTIR'],
+  // A chave nova tira a marca de padrão da anterior.
+  [
+    'cadastrar chave Pix padrão',
+    () => {
+      const { cadastrar } = useComandosDeChavePix()
+      return (chave: string) =>
+        cadastrar({ tipo: 'EMAIL', chave, nome_recebedor: 'Clube', cidade: 'Recife' }, true)
+    },
+    'a@example.org',
+    'b@example.org',
+  ],
+  // A versão nova vira a vigente do documento.
+  [
+    'enviar nova versão',
+    () => useNovaVersao(ID).mutateAsync,
+    { motivo: 'A', arquivo: PDF },
+    { motivo: 'B', arquivo: PDF },
+  ],
 ]
 
 const CRIAM: Caso[] = [
@@ -81,6 +107,13 @@ it.each(MUDAM)('%s: a queda com o mesmo conteúdo repete a chave', async (_nome,
   const chaves = await chavesComQueda(usar, [primeiro, primeiro])
 
   expect(chaves[1]).toBe(chaves[0])
+})
+
+it.each(MUDAM)('%s: repetir o último envio repete a chave dele', async (_nome, usar, primeiro, segundo) => {
+  const chaves = await chavesComQueda(usar, [primeiro, segundo, segundo])
+
+  expect(chaves[1]).not.toBe(chaves[0])
+  expect(chaves[2]).toBe(chaves[1])
 })
 
 it.each(CRIAM)('%s: a volta ao primeiro repete a chave dele', async (_nome, usar, primeiro, segundo) => {
