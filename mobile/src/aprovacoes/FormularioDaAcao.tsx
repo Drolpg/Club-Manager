@@ -80,6 +80,7 @@ export function FormularioDaAcao({ acao, detalhe, aoConcluir, aoFechar }: Props)
               rotulo={item.texto}
               escolhido={motivoId === item.id}
               aoEscolher={() => definirMotivoId(item.id)}
+              testID={`motivo-${item.id}`}
             />
           ))}
           {(campos.motivo_id ?? []).map((erro) => (

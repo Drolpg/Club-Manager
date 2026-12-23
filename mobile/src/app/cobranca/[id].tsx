@@ -136,6 +136,7 @@ export default function DetalheDaCobrancaTela() {
                 texto={situacao}
                 tom={tomDaSituacaoDaCobranca(dados.situacao)}
                 rotulo={TEXTOS.seloDeSituacao(situacao)}
+                testID="situacao-da-cobranca"
               />
             </View>
             <Texto>{TEXTOS.devedor(dados.devedor.nome)}</Texto>

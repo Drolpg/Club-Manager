@@ -8,6 +8,11 @@ on:
     paths: ["mobile/**", ".github/workflows/mobile-build.yml"]
   workflow_dispatch:
   workflow_call:
+    inputs:
+      arquiteturas:
+        description: "Arquiteturas do build (ex.: x86_64). Vazio: todas, como nos pull requests."
+        type: string
+        default: ""
 
 concurrency:
   group: mobile-build-${{ github.ref }}
@@ -41,7 +46,9 @@ jobs:
         run: npx expo prebuild --platform android --no-install
       - name: Compilar o APK de desenvolvimento
         working-directory: mobile/android
-        run: ./gradlew assembleDebug
+        env:
+          ARQUITETURAS: ${{ inputs.arquiteturas }}
+        run: ./gradlew assembleDebug ${ARQUITETURAS:+"-PreactNativeArchitectures=$ARQUITETURAS"}
       # O cliente de desenvolvimento não embute o JavaScript: este APK só prova que o código nativo compila.
       - uses: actions/upload-artifact@v7
         with:

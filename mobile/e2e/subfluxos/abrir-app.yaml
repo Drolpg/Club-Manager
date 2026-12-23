@@ -1,0 +1,31 @@
+# Abre o app sem estado nenhum, ligado ao Metro, e entra com a conta recebida em CONTA e SENHA.
+appId: app.clubmanager
+---
+- clearState
+# Android 17: a build de desenvolvimento pede acesso à rede local para falar com o Metro, e o clearState tira
+# a permissão. Só ela é concedida; as outras ficam como num aparelho novo.
+- setPermissions:
+    permissions:
+      android.permission.ACCESS_LOCAL_NETWORK: allow
+# Os parâmetros __expo_disable_* evitam o aviso inicial, o menu e o botão do cliente de desenvolvimento.
+- openLink: "exp+club-manager://?__expo_url=http%3A%2F%2Flocalhost%3A8081\
+    &__expo_disable_onboarding=1&__expo_disable_auto_launch=1&__expo_disable_fab=1"
+# A primeira abertura espera o Metro montar o pacote.
+- extendedWaitUntil:
+    visible:
+      id: entrada-identificador
+    timeout: 180000
+- tapOn:
+    id: entrada-identificador
+- inputText: ${CONTA}
+- tapOn:
+    id: entrada-senha
+- inputText: ${SENHA}
+# O teclado cobre o botão.
+- hideKeyboard
+- tapOn:
+    id: entrada-botao-entrar
+- extendedWaitUntil:
+    visible:
+      id: aba-inicio
+    timeout: 60000

@@ -132,6 +132,11 @@ Cada `verify` roda lint, tipos e testes com cobertura (o do backend também o fo
 do site, o build; o do app, a conferência dos tipos do contrato). O CI roda os mesmos comandos. Não rode dois
 ao mesmo tempo.
 
+O ponta a ponta do app roda cinco fluxos com o Maestro num emulador Android 17, contra a API do compose, no CI
+(`mobile-e2e`), em `push` na `dev` e por disparo manual. Para rodar na máquina: API no ar num banco sem
+usuários, dados criados por `backend/scripts/semente_e2e.py`, Metro no ar e `mobile/e2e/rodar.sh`, num
+aparelho sem bloqueio de tela. As variáveis estão no começo dos dois arquivos.
+
 O `verify` do backend também confere o contrato da API, `backend/openapi.yaml`: mudou uma rota, rode `uv run
 poe contrato` em `backend/` e inclua o arquivo no commit. Os testes do backend conferem cada resposta da API
 contra esse contrato. O app gera os tipos dele a partir do mesmo arquivo: depois, rode `npm run contrato` em

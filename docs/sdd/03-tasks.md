@@ -354,8 +354,8 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 
 ### A10 — Qualidade e segurança do app
 
-- [ ] Ponta a ponta dos fluxos críticos com Maestro no emulador, no CI (só em `push` na `dev` e por disparo manual, não nos pull requests: o build nativo do app passou de 15
-  minutos com cache quente, gatilho da ADR-028)
+- [x] Ponta a ponta dos fluxos críticos com Maestro no emulador, no CI (só em `push` na `dev` e por disparo
+  manual, não nos pull requests): cinco fluxos contra a API do compose, verdes no runner
 - [ ] Revisão de segurança e LGPD da fase (token, push, anexos, perda do aparelho) e auditoria de coerência
 - [x] Bloquear a captura de tela onde há link, token ou senha visível (miniatura de apps recentes do Android):
   conferido no emulador; a miniatura fica para o aparelho físico
