@@ -31,7 +31,14 @@ export function AcoesDaSolicitacao({ detalhe, aoConcluir }: { detalhe: Detalhe; 
     (acao): acao is Acao | AcaoDaVersao => eAcaoDoApp(acao) || (gasto !== null && eAcaoDaVersao(acao)),
   )
   const noSite = gasto === null && detalhe.acoes.some(eAcaoDaVersao)
-  if (botoes.length === 0 && !noSite) return null
+  // O pedido mudou de situação com o formulário aberto: ele não serve mais, e a pessoa precisa saber por quê.
+  const naoValeMais = aberta !== null && !detalhe.acoes.includes(aberta)
+  const aviso = naoValeMais && (
+    <Texto variante="erro" accessibilityRole="alert" accessibilityLiveRegion="assertive">
+      {TEXTOS.acaoNaoValeMais}
+    </Texto>
+  )
+  if (botoes.length === 0 && !noSite) return aviso || null
 
   function concluir() {
     definirAberta(null)
@@ -40,6 +47,7 @@ export function AcoesDaSolicitacao({ detalhe, aoConcluir }: { detalhe: Detalhe; 
 
   return (
     <View testID="acoes-da-solicitacao">
+      {aviso}
       <Secao titulo={TEXTOS.acoesTitulo}>
         {botoes.map((acao) => (
           <Botao
@@ -53,7 +61,7 @@ export function AcoesDaSolicitacao({ detalhe, aoConcluir }: { detalhe: Detalhe; 
         ))}
         {noSite && <Texto variante="suave">{TEXTOS.reenviarOuEditarNoSite}</Texto>}
       </Secao>
-      {aberta && (
+      {aberta && !naoValeMais && (
         <View style={estilos.formulario}>
           {eAcaoDaVersao(aberta) && gasto ? (
             <FormularioDaVersaoDoGasto

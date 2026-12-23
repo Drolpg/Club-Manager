@@ -37,6 +37,10 @@ export function FormularioDaAcao({ acao, detalhe, aoConcluir, aoFechar }: Props)
   const motivos = useMotivos(tipoDeDecisao)
   const comando = useComando(detalhe.id)
   const travar = useTravaDeEnvio()
+  // A decisão vale para a versão que estava na tela ao abrir o formulário. Se o detalhe passa a ter outra, só
+  // a pessoa, depois de conferir, troca a que vai no pedido.
+  const [versaoLida, definirVersaoLida] = useState(detalhe.numero_da_versao_atual)
+  const mudou = tipoDeDecisao !== null && versaoLida !== detalhe.numero_da_versao_atual
   const [motivoId, definirMotivoId] = useState<string | null>(null)
   const [texto, definirTexto] = useState('')
   const [mensagem, definirMensagem] = useState('')
@@ -49,12 +53,18 @@ export function FormularioDaAcao({ acao, detalhe, aoConcluir, aoFechar }: Props)
     switch (acao) {
       case 'aprovar':
       case 'recusar':
-        return motivoId ? { acao, corpo: { motivo_id: motivoId, texto } } : null
+        return motivoId ? { acao, corpo: { versao: versaoLida, motivo_id: motivoId, texto } } : null
       case 'contestar':
         return motivoId && mensagem.trim()
           ? {
               acao,
-              corpo: { motivo_id: motivoId, texto, mensagem, teto_sugerido: valorParaApi(teto) },
+              corpo: {
+                versao: versaoLida,
+                motivo_id: motivoId,
+                texto,
+                mensagem,
+                teto_sugerido: valorParaApi(teto),
+              },
             }
           : null
       case 'reabrir':
@@ -146,7 +156,24 @@ export function FormularioDaAcao({ acao, detalhe, aoConcluir, aoFechar }: Props)
         />
       )}
       {acao === 'retirar' && <Texto>{TEXTOS.avisoRetirar}</Texto>}
-      {comando.isError && <Texto variante="erro">{mensagemDoErro(comando.error)}</Texto>}
+      {mudou ? (
+        <View style={estilos.botoes}>
+          <Texto variante="erro" accessibilityRole="alert" accessibilityLiveRegion="assertive">
+            {TEXTOS.pedidoMudou}
+          </Texto>
+          <Botao
+            rotulo={TEXTOS.jaConferiAVersao}
+            variante="secundario"
+            aoTocar={() => {
+              definirVersaoLida(detalhe.numero_da_versao_atual)
+              comando.reset()
+            }}
+            testID="acao-ja-conferi"
+          />
+        </View>
+      ) : (
+        comando.isError && <Texto variante="erro">{mensagemDoErro(comando.error)}</Texto>
+      )}
       <View style={estilos.botoes}>
         <Botao
           rotulo={TEXTOS.confirmar}
@@ -159,7 +186,7 @@ export function FormularioDaAcao({ acao, detalhe, aoConcluir, aoFechar }: Props)
                 ),
             )
           }}
-          desabilitado={!conectado || !pronto || comando.isPending}
+          desabilitado={!conectado || !pronto || mudou || comando.isPending}
           testID="acao-confirmar"
         />
         <Botao rotulo={TEXTOS.fechar} variante="secundario" aoTocar={aoFechar} testID="acao-fechar" />

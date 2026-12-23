@@ -330,6 +330,10 @@ export const TEXTOS = {
   avisoRetirar: 'A solicitação sai da fila e volta à análise quando você a reenviar.',
   confirmar: 'Confirmar',
   fechar: 'Fechar',
+  pedidoMudou: 'Este pedido mudou depois que você o abriu. Confira a versão atual antes de decidir.',
+  jaConferiAVersao: 'Já conferi a versão atual',
+  acaoNaoValeMais:
+    'Este pedido mudou depois que você o abriu, e esta ação não vale mais. Veja a situação atual.',
   solicitacaoAtualizada: 'Pronto: a solicitação foi atualizada.',
   reenviarOuEditarNoSite: 'Para reenviar ou editar esta solicitação, use o site.',
   abrindoArquivo: 'Abrindo o arquivo…',

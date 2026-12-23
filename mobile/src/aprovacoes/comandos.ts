@@ -63,10 +63,14 @@ export function useComando(id: string) {
         void cliente.invalidateQueries({ queryKey })
       }
     },
-    onError: (erro) => {
+    onError: async (erro) => {
       aoRecusarAcesso(cliente, erro)
-      if (erro instanceof ErroDaApi && erro.status === 422) {
-        void cliente.invalidateQueries({ queryKey: chaveDoDetalhe(id) })
+      if (!(erro instanceof ErroDaApi)) return
+      if (erro.status === 422) void cliente.invalidateQueries({ queryKey: chaveDoDetalhe(id) })
+      // A versão lida já não é a atual: o comando só termina, e libera a tela, com a versão nova nela.
+      if (erro.codigo === 'VERSAO_DESATUALIZADA') {
+        void cliente.invalidateQueries({ queryKey: ['aprovacoes', 'fila'] })
+        await cliente.invalidateQueries({ queryKey: chaveDoDetalhe(id) })
       }
     },
   })
