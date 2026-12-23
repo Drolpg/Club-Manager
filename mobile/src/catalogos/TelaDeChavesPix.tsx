@@ -55,12 +55,14 @@ export function TelaDeChavesPix() {
       definirPadrao(false)
     })
 
-  // Muda para onde vai o dinheiro das próximas cobranças: o cadastro como padrão e toda edição, porque uma
-  // recorrência pode usar uma chave que não é a padrão (ADR-027).
-  const cadastrar = () => {
-    if (padrao) confirmar(textos.cadastrar, textos.confirmarCadastrarPadrao, enviarCadastro)
-    else enviarCadastro()
-  }
+  // Muda para onde vai o dinheiro das próximas cobranças: todo cadastro, porque a chave pode ser escolhida
+  // depois numa cobrança ou recorrência, e toda edição e reativação (ADR-027).
+  const cadastrar = () =>
+    confirmar(
+      textos.cadastrar,
+      padrao ? textos.confirmarCadastrarPadrao : textos.confirmarCadastrar,
+      enviarCadastro,
+    )
 
   const salvar = ({ id, dados }: { id: string; dados: DadosDaChavePix }) =>
     confirmar(textos.tituloAoSalvar, textos.confirmarSalvar, () =>
@@ -81,11 +83,6 @@ export function TelaDeChavesPix() {
         await comando()
       }),
     )
-
-  const reativar = (id: string) =>
-    executar(null, async () => {
-      await comandos.reativar(id)
-    })
 
   return (
     <Tela>
@@ -186,7 +183,11 @@ export function TelaDeChavesPix() {
               <Botao
                 rotulo={textos.reativar}
                 variante="secundario"
-                aoTocar={() => reativar(chave.id)}
+                aoTocar={() =>
+                  confirmarEExecutar(textos.reativar, textos.confirmarReativar, () =>
+                    comandos.reativar(chave.id),
+                  )
+                }
                 desabilitado={bloqueado}
                 testID={`chave-pix-reativar-${chave.id}`}
               />

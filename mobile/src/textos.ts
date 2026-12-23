@@ -1151,6 +1151,10 @@ export const TEXTOS = {
       tituloAoSalvar: 'Salvar',
       confirmarSalvar:
         'As próximas cobranças com esta chave usam os dados novos. Confira a chave e o recebedor.',
+      confirmarCadastrar:
+        'A chave passa a poder ser escolhida em cobranças e recorrências. Confira a chave e o recebedor.',
+      confirmarReativar:
+        'A chave volta a poder ser escolhida, e as recorrências paradas por ela voltam a gerar cobranças.',
       confirmarCadastrarPadrao:
         'Ela passa a ser a chave padrão, e as próximas cobranças a usam. Confira a chave e o recebedor.',
       confirmarMarcarPadrao:
