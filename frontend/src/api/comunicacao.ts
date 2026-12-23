@@ -198,8 +198,8 @@ export const comunicacao = {
   desafixar: (id: string) => apiPost<Comunicado>(`${base}/comunicados/${id}/desafixar/`),
 
   /**
-   * A mesma rota reage e retira. Por isso a reação `atual`, a que a tela mostra, faz parte do envio: depois de
-   * uma queda, o clique para retirar a reação que já apareceu não é a repetição do que a marcou.
+   * A mesma rota reage e retira. Por isso a reação `atual`, a que a tela mostra, faz parte do envio: depois
+   * de uma queda, o clique para retirar a reação que já apareceu não é a repetição do que a marcou.
    */
   reagir: (chave: GuardadorDeChave, id: string, tipo: TipoDeReacao, atual: TipoDeReacao | null) =>
     apiPostComChave<Reacoes>(chave, `${base}/comunicados/${id}/reacao/`, { tipo }, [atual]),

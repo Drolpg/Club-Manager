@@ -140,7 +140,12 @@ describe('a chave do envio', () => {
     const [chave] = chaves
     expect(chave).toMatch(UUID)
     const enderecos = vi.mocked(fetch).mock.calls.map(([url]) => String(url)).join()
-    const guardado = JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie, location.href])
+    const guardado = JSON.stringify([
+      { ...localStorage },
+      { ...sessionStorage },
+      document.cookie,
+      location.href,
+    ])
     const escrito = JSON.stringify(espioes.flatMap((espiao) => espiao.mock.calls))
     for (const lugar of [enderecos, guardado, escrito]) expect(lugar).not.toContain(chave)
     vi.restoreAllMocks()

@@ -1,5 +1,5 @@
-// Quando a conexão cai depois de a API gravar, quem enviou vê um erro e tenta de novo. A chave diz à API que é o
-// mesmo envio: ela devolve o registro já criado, em vez de criar outro (ADR-030).
+// Quando a conexão cai depois de a API gravar, quem enviou vê um erro e tenta de novo. A chave diz à API que
+// é o mesmo envio: ela devolve o registro já criado, em vez de criar outro (ADR-030).
 
 import { ApiError } from './client'
 
@@ -37,7 +37,9 @@ export function criarGuardador(): GuardadorDeChave {
   return {
     async enviar(conteudo, enviar) {
       const envio =
-        semResposta && saoIguais(semResposta.conteudo, conteudo) ? semResposta : { conteudo, chave: novaChave() }
+        semResposta && saoIguais(semResposta.conteudo, conteudo)
+          ? semResposta
+          : { conteudo, chave: novaChave() }
       semResposta = envio
       const soltar = () => {
         if (semResposta === envio) semResposta = null

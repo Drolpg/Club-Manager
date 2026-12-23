@@ -122,7 +122,9 @@ export const apiPostComChave = <T>(
   body: unknown = {},
   contexto: unknown[] = [],
 ) =>
-  guardador.enviar([path, JSON.stringify(body), ...contexto], (chave) => request<T>('POST', path, body, chave))
+  guardador.enviar([path, JSON.stringify(body), ...contexto], (chave) =>
+    request<T>('POST', path, body, chave),
+  )
 
 export const apiPostFormComChave = <T>(guardador: GuardadorDeChave, path: string, formData: FormData) =>
   guardador.enviar([path, ...Array.from(formData.entries()).flat()], (chave) =>

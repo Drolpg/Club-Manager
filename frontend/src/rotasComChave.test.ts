@@ -7,8 +7,8 @@ import { financeiro } from './api/financeiro'
 import { marcaApi } from './api/marca'
 import { pedidosDeRelatorio } from './api/relatorios'
 
-// ADR-030: toda rota que a API protege da repetição, e que o site usa, manda a chave. A lista vem do contrato:
-// uma rota protegida nova falha aqui até ganhar o caso dela.
+// ADR-030: toda rota que a API protege da repetição, e que o site usa, manda a chave. A lista vem do
+// contrato: uma rota protegida nova falha aqui até ganhar o caso dela.
 
 type Enviar = (chave: GuardadorDeChave) => Promise<unknown>
 
@@ -49,7 +49,10 @@ const CASOS: [rota: string, enviar: Enviar][] = [
       comunicacao.registrarAta(chave, { titulo: 'T', descricao: '', data_da_reuniao: '', arquivo: FOTO }),
   ],
   ['/api/v1/eventos/', (chave) => eventos.propor(chave, EVENTO)],
-  ['/api/v1/eventos/{evento_id}/editar/', (chave) => eventos.editar(chave, 'id', { ...EVENTO, justificativa: '' })],
+  [
+    '/api/v1/eventos/{evento_id}/editar/',
+    (chave) => eventos.editar(chave, 'id', { ...EVENTO, justificativa: '' }),
+  ],
   [`${F}/chaves-pix/`, (chave) => financeiro.criarChavePix(chave, { ...PIX, padrao: false })],
   [`${F}/cobrancas/`, (chave) => financeiro.criarCobranca(chave, {} as never)],
   [`${F}/cobrancas/lote/`, (chave) => financeiro.criarCobrancasEmLote(chave, {} as never)],
@@ -61,10 +64,21 @@ const CASOS: [rota: string, enviar: Enviar][] = [
   [
     `${F}/gastos/`,
     (chave) =>
-      financeiro.abrirGasto(chave, { descricao: 'Bolas', categoria_id: 'c-1', setor_id: 's-1', itens: ITENS }),
+      financeiro.abrirGasto(chave, {
+        descricao: 'Bolas',
+        categoria_id: 'c-1',
+        setor_id: 's-1',
+        itens: ITENS,
+      }),
   ],
-  [`${F}/saidas/{saida_id}/complementos/`, (chave) => financeiro.pedirComplemento(chave, 'id', { itens: ITENS })],
-  [`${F}/saidas/{saida_id}/devolucoes/`, (chave) => financeiro.devolverSobra(chave, 'id', { valor: '10.00' })],
+  [
+    `${F}/saidas/{saida_id}/complementos/`,
+    (chave) => financeiro.pedirComplemento(chave, 'id', { itens: ITENS }),
+  ],
+  [
+    `${F}/saidas/{saida_id}/devolucoes/`,
+    (chave) => financeiro.devolverSobra(chave, 'id', { valor: '10.00' }),
+  ],
   [
     `${F}/saidas/{saida_id}/devolucoes/`,
     (chave) => financeiro.devolverSobra(chave, 'id', { valor: '10.00', comprovante: FOTO }),
@@ -73,7 +87,9 @@ const CASOS: [rota: string, enviar: Enviar][] = [
   [
     '/api/v1/relatorios/pedidos/',
     (chave) =>
-      pedidosDeRelatorio.pedir(chave, { tipo: 'financeiro' } as Parameters<typeof pedidosDeRelatorio.pedir>[1]),
+      pedidosDeRelatorio.pedir(chave, {
+        tipo: 'financeiro',
+      } as Parameters<typeof pedidosDeRelatorio.pedir>[1]),
   ],
 ]
 
@@ -156,7 +172,8 @@ describe('rotas protegidas da repetição', () => {
     expect(chaves[2]).not.toBe(chaves[0])
   })
 
-  it('a reação que a tela mostra faz parte do envio: retirá-la não é repetir o toque que a marcou', async () => {
+  it('a reação que a tela mostra faz parte do envio: ' +
+    'retirá-la não é repetir o toque que a marcou', async () => {
     const chaves: string[] = []
     vi.stubGlobal(
       'fetch',

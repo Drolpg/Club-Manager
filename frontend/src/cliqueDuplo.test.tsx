@@ -14,8 +14,8 @@ import {
 import { escolherPessoa } from './test/escolherPessoa'
 import { segurar } from './test/segurar'
 
-// Desabilitar o botão só vale no próximo desenho da tela: o segundo clique pode chegar antes. A chave do envio não
-// dispensa a trava: o pedido repetido ainda sairia, e nem toda rota tem chave.
+// Desabilitar o botão só vale no próximo desenho da tela: o segundo clique pode chegar antes. A chave do
+// envio não dispensa a trava: o pedido repetido ainda sairia, e nem toda rota tem chave.
 
 type Rotas = Parameters<typeof simularApi>[0]
 
