@@ -1,4 +1,4 @@
-import { RefreshControl, ScrollView, StyleSheet } from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
 import { SecaoDoClube } from '@/inicio/SecaoDoClube'
 import { useMarca } from '@/marca/ProvedorDeMarca'
@@ -20,9 +20,13 @@ export default function Inicio() {
         contentContainerStyle={estilos.conteudo}
         refreshControl={<RefreshControl refreshing={painel.atualizando} onRefresh={painel.atualizar} />}
       >
-        <Escudo tamanho={96} />
-        <Texto variante="destaque">{nomeDoClube}</Texto>
-        {usuario && <Texto variante="titulo">{TEXTOS.saudacao(usuario.nome)}</Texto>}
+        <View testID="inicio-cabecalho" style={estilos.cabecalho}>
+          <Escudo tamanho={48} />
+          <View testID="inicio-cabecalho-textos" style={estilos.textos}>
+            <Texto variante="suave">{nomeDoClube}</Texto>
+            {usuario && <Texto variante="titulo">{TEXTOS.saudacao(usuario.nome)}</Texto>}
+          </View>
+        </View>
         <CartaoDePermissao />
         <Painel consulta={painel} />
         <SecaoDoClube />
@@ -31,4 +35,8 @@ export default function Inicio() {
   )
 }
 
-const estilos = StyleSheet.create({ conteudo: { padding: 24, gap: 16, alignItems: 'center' } })
+const estilos = StyleSheet.create({
+  conteudo: { padding: 24, gap: 16, alignItems: 'center' },
+  cabecalho: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 12 },
+  textos: { flexShrink: 1 },
+})
