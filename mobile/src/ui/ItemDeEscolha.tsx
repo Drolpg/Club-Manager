@@ -55,8 +55,11 @@ export function ItemDeEscolha({
           />
         )}
       </View>
-      <Texto style={estilos.rotulo}>{rotulo}</Texto>
-      {observacao && <Texto variante="suave">{observacao}</Texto>}
+      {/* Com a fonte grande, a observação desce para a linha de baixo em vez de espremer o rótulo. */}
+      <View style={estilos.textos}>
+        <Texto style={estilos.rotulo}>{rotulo}</Texto>
+        {observacao && <Texto variante="suave">{observacao}</Texto>}
+      </View>
     </Pressable>
   )
 }
@@ -74,6 +77,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
   },
   ponto: { width: 10, height: 10, borderRadius: 5 },
+  textos: { flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
   rotulo: { flexShrink: 1 },
   marcadorQuadrado: { borderRadius: 4 },
   pontoQuadrado: { borderRadius: 2 },
