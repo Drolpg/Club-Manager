@@ -10,6 +10,11 @@ export interface GuardadorDeChave {
    * Com `soOUltimo`, o envio que fica sem resposta clara descarta as chaves dos anteriores.
    */
   enviar<T>(conteudo: unknown[], enviar: (chave: string) => Promise<T>, soOUltimo?: boolean): Promise<T>
+  /**
+   * Solta o que ficou sem resposta, quando outra ação aceita faz do reenvio um pedido novo. O envio ainda em
+   * curso fica: se ele cair, a nova tentativa repete a chave dele.
+   */
+  esquecer(): void
 }
 
 /** Um UUID versão 4. O `crypto.randomUUID` do navegador só existe em HTTPS ou no localhost. */
@@ -46,15 +51,16 @@ const saoIguais = (um: unknown[], outro: unknown[]) =>
  * primeira. Ficam só em memória, e nunca vão para o endereço, o console ou o navegador.
  */
 export function criarGuardador(): GuardadorDeChave {
-  let semResposta: { conteudo: unknown[]; chave: string }[] = []
+  let semResposta: { conteudo: unknown[]; chave: string; emCurso: number }[] = []
 
   return {
     async enviar(conteudo, enviar, soOUltimo = false) {
       let envio = semResposta.find((anterior) => saoIguais(anterior.conteudo, conteudo))
       if (!envio) {
-        envio = { conteudo, chave: novaChave() }
+        envio = { conteudo, chave: novaChave(), emCurso: 0 }
         semResposta.push(envio)
       }
+      envio.emCurso += 1
       try {
         const resposta = await enviar(envio.chave)
         // O envio deste formulário terminou: um igual, feito depois, é outro registro.
@@ -68,7 +74,12 @@ export function criarGuardador(): GuardadorDeChave {
           throw new ApiError(0, 'ENVIO_SEM_RESPOSTA', 'A API não respondeu ao envio.')
         }
         throw erro
+      } finally {
+        envio.emCurso -= 1
       }
+    },
+    esquecer() {
+      semResposta = semResposta.filter((envio) => envio.emCurso > 0)
     },
   }
 }
