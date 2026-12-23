@@ -171,7 +171,7 @@ describe('moldura das telas logadas', () => {
   })
 
   it('Sair, na moldura, encerra a sessão', async () => {
-    simularApi({ ...COMO_DIRETOR, 'GET /notificacoes/resumo/': resumo(0, null), 'POST /acesso/sessao/sair/': [204, null] })
+    simularApi({ ...COMO_DIRETOR, 'GET /notificacoes/resumo/': resumo(0, null), 'DELETE /acesso/sessao/': [204, null] })
     abrir('/')
 
     await userEvent.click(await screen.findByRole('button', { name: 'Sair' }))
