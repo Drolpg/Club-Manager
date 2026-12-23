@@ -3664,7 +3664,7 @@ adb shell run-as app.clubmanager ls -laR cache
 | Responsável | o dono do projeto |
 | Ferramentas | `uv run poe verify`, `npm run verify`, execuções do `mobile-e2e` e leitura do log e dos artefatos |
 | Especificação | `mobile/ponta-a-ponta`; RNF-19, RNF-20, ADR-027, ADR-028; [01-spec](01-spec.md) |
-| Achados aceitos sem correção | Nenhum |
+| Achados aceitos sem correção | CVE-2026-137940 na Pillow 13.0.0 (débito D-69), risco aceito pelo dono em 2026-12-23 |
 
 ### 1. Contexto e escopo
 
@@ -3692,6 +3692,7 @@ npm run verify
 | --- | --- | --- | --- | --- |
 | Senha digitada gravada nos registros do Maestro (`commands.json`, `maestro.log`) | Média | Visto na máquina de desenvolvimento | Esses registros não viram artefato | No CI, sem senha nem PIN no log nem no relatório |
 | Instalador por script remoto e ação por versão móvel | Média | No desenho inicial | Pacote com SHA-256 e ação presa ao commit | Execuções verdes |
+| SCA do backend (`pip-audit`) | Média | 1 aviso na Pillow, publicado em 2026-12-22 e sem versão corrigida | O `poe audit` ignora só este código | Nenhum outro aviso |
 | Análise estática e testes | Funcional | — | — | Backend: 3282 testes, cobertura 95,29%; app: 2256 testes em 273 suítes; `EXIT=0` |
 
 ### 5. Controles verificados e lacunas
@@ -3704,6 +3705,7 @@ npm run verify
 | Log e artefatos sem senha, PIN ou token | Segredos aparecem mascarados; o relatório traz só nomes e tempos | Log e artefato da execução |
 | Elementos legíveis nas telas com bloqueio de captura | Conferido no emulador; a captura sai preta | Registros guardados fora do git |
 | Biometria simulada no CI e biometria real | Fora do CI: a digital simulada foi provada na feature de proteção; a real fica para o aparelho físico | Seção 37 |
+| Aviso da Pillow (`ImageMath`) | O projeto e as bibliotecas instaladas não usam o `ImageMath`; a API só aceita PNG e WebP, conferidos pelo conteúdo | Busca no código e nas dependências; débito D-69 |
 | Capturas de uma falha em telas sem bloqueio | Mostram os dados sintéticos da execução | Artefato com retenção de 3 dias |
 
 ### 6. Evidências

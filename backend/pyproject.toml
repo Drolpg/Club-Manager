@@ -151,5 +151,7 @@ migrations-check = "python manage.py makemigrations --check --dry-run --settings
 contrato = "python manage.py contrato --settings=config.settings_test"
 contrato-check = "python manage.py contrato --conferir --settings=config.settings_test"
 test = "pytest"
-audit = "pip-audit"
+# Exceção única, com o risco aceito: falha no ImageMath da Pillow, que o projeto não usa, sem versão corrigida.
+# Sai quando houver correção (D-69).
+audit = "pip-audit --ignore-vuln CVE-2026-137940"
 verify = ["format-check", "lint", "types", "imports", "migrations-check", "contrato-check", "test"]

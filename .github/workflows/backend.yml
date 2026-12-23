@@ -49,4 +49,4 @@ jobs:
       - name: Formato, lint, tipos, fronteiras, migrações e testes
         run: uv run poe verify
       - name: Vulnerabilidades nas dependências
-        run: uv run pip-audit
+        run: uv run poe audit
