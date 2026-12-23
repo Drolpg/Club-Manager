@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { Navigate, Route, Routes } from 'react-router'
+import { Fragment, type ReactNode } from 'react'
+import { Navigate, Route, Routes, useParams } from 'react-router'
 import { CadastroPorConvite, Entrar, RecuperarSenha, RedefinirSenha, VerificarEmail } from './paginas/Acesso'
 import { Moldura } from './Moldura'
 import { Convites, Usuarios } from './paginas/Admin'
@@ -76,6 +76,13 @@ function ProtegidaDeGestao({ children }: { children: ReactNode }) {
   return children
 }
 
+// Ir de um item a outro pela mesma rota (pelo sino, por exemplo) monta a tela de novo: sem isso, o formulário
+// aberto no primeiro item passaria para o segundo.
+function PorId({ children }: { children: ReactNode }) {
+  const { id } = useParams()
+  return <Fragment key={id}>{children}</Fragment>
+}
+
 function App() {
   return (
     <ProvedorDeMarca>
@@ -115,7 +122,9 @@ function App() {
             path="/admin/usuarios/:id"
             element={
               <Protegida soAdmin>
-                <UsuarioDetalhe />
+                <PorId>
+                  <UsuarioDetalhe />
+                </PorId>
               </Protegida>
             }
           />
@@ -155,7 +164,9 @@ function App() {
             path="/solicitacoes/:id"
             element={
               <ProtegidaDeGestao>
-                <DetalheDeSolicitacao />
+                <PorId>
+                  <DetalheDeSolicitacao />
+                </PorId>
               </ProtegidaDeGestao>
             }
           />
@@ -195,7 +206,9 @@ function App() {
             path="/admin/usuarios/:id/perfil"
             element={
               <Protegida soAdmin>
-                <Perfil />
+                <PorId>
+                  <Perfil />
+                </PorId>
               </Protegida>
             }
           />
@@ -227,7 +240,9 @@ function App() {
             path="/cobrancas/:id"
             element={
               <Protegida>
-                <DetalheDaCobranca />
+                <PorId>
+                  <DetalheDaCobranca />
+                </PorId>
               </Protegida>
             }
           />
@@ -251,7 +266,9 @@ function App() {
             path="/entradas/:id"
             element={
               <ProtegidaDeGestao>
-                <DetalheDaEntrada />
+                <PorId>
+                  <DetalheDaEntrada />
+                </PorId>
               </ProtegidaDeGestao>
             }
           />
@@ -283,7 +300,9 @@ function App() {
             path="/saidas/:id"
             element={
               <ProtegidaDeGestao>
-                <DetalheDaSaida />
+                <PorId>
+                  <DetalheDaSaida />
+                </PorId>
               </ProtegidaDeGestao>
             }
           />
@@ -323,7 +342,9 @@ function App() {
             path="/eventos/:id"
             element={
               <ProtegidaDeGestao>
-                <DetalheDoEvento />
+                <PorId>
+                  <DetalheDoEvento />
+                </PorId>
               </ProtegidaDeGestao>
             }
           />
@@ -331,7 +352,9 @@ function App() {
             path="/eventos/:id/editar"
             element={
               <ProtegidaDeGestao>
-                <FormularioDeEvento />
+                <PorId>
+                  <FormularioDeEvento />
+                </PorId>
               </ProtegidaDeGestao>
             }
           />
@@ -363,7 +386,9 @@ function App() {
             path="/feed/:id"
             element={
               <ProtegidaDeGestao>
-                <DetalheDoComunicado />
+                <PorId>
+                  <DetalheDoComunicado />
+                </PorId>
               </ProtegidaDeGestao>
             }
           />
@@ -371,7 +396,9 @@ function App() {
             path="/feed/:id/editar"
             element={
               <ProtegidaDeGestao>
-                <FormularioDeComunicado />
+                <PorId>
+                  <FormularioDeComunicado />
+                </PorId>
               </ProtegidaDeGestao>
             }
           />
@@ -387,7 +414,9 @@ function App() {
             path="/documentos/:id"
             element={
               <ProtegidaDeGestao>
-                <DetalheDoDocumento />
+                <PorId>
+                  <DetalheDoDocumento />
+                </PorId>
               </ProtegidaDeGestao>
             }
           />

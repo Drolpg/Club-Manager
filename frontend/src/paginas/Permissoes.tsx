@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { acesso, type RegistroDoHistorico, type Usuario } from '../api/acesso'
 import {
@@ -403,14 +403,22 @@ export function UsuarioDetalhe() {
   const [cargoId, definirCargoId] = useState('')
   const [setorIds, definirSetorIds] = useState<string[]>([])
 
+  // Só vale a carga mais recente: a que chega atrasada traria de volta a classificação antiga.
+  const ultimaCarga = useRef(0)
+
   const recarregar = useCallback(() => {
+    ultimaCarga.current += 1
+    const esta = ultimaCarga.current
     carregarDadosDoUsuario(id)
       .then((carregados) => {
+        if (esta !== ultimaCarga.current) return
         definirDados(carregados)
         definirCargoId(carregados.detalhe.cargo?.id ?? '')
         definirSetorIds(carregados.detalhe.setores.map((s) => s.id))
       })
-      .catch(definirErro)
+      .catch((falha: unknown) => {
+        if (esta === ultimaCarga.current) definirErro(falha)
+      })
   }, [id])
   useEffect(recarregar, [recarregar])
 
