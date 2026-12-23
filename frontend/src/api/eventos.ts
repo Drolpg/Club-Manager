@@ -1,6 +1,7 @@
 // Chamadas da API de eventos (`/api/v1/eventos/`). O site só chama e mostra: quem pode o quê vem em `acoes`.
 
-import { apiGet, apiPost } from './client'
+import type { GuardadorDeChave } from './chaveDeEnvio'
+import { apiGet, apiPost, apiPostComChave, apiPostDeMudanca } from './client'
 
 const base = '/eventos'
 
@@ -146,10 +147,10 @@ export const eventos = {
   historico: (filtros: FiltrosDoHistorico = {}) => apiGet<PaginaDeEventos>(`${base}/?${consulta(filtros)}`),
   detalhe: (id: string) => apiGet<DetalheDoEvento>(`${base}/${id}/`),
   registros: (id: string) => apiGet<RegistroDoHistorico[]>(`${base}/${id}/historico/`),
-  propor: (dados: DadosDoEvento & { aprovador_indicado_id?: string | null }) =>
-    apiPost<DetalheDoEvento>(`${base}/`, dados),
-  editar: (id: string, dados: DadosDoEvento & { justificativa: string }) =>
-    apiPost<DetalheDoEvento>(`${base}/${id}/editar/`, dados),
+  propor: (chave: GuardadorDeChave, dados: DadosDoEvento & { aprovador_indicado_id?: string | null }) =>
+    apiPostComChave<DetalheDoEvento>(chave, `${base}/`, dados),
+  editar: (chave: GuardadorDeChave, id: string, dados: DadosDoEvento & { justificativa: string }) =>
+    apiPostDeMudanca<DetalheDoEvento>(chave, `${base}/${id}/editar/`, dados),
   reabrir: (id: string, justificativa: string) =>
     apiPost<DetalheDoEvento>(`${base}/${id}/reabrir/`, { justificativa }),
   abrirOrcamento: (id: string, dados: DadosDoOrcamento) =>

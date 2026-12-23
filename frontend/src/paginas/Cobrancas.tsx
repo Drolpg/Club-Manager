@@ -27,6 +27,7 @@ import {
   TabelaDados,
 } from '../ui'
 import { useCarregarMais } from '../useCarregarMais'
+import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { usePessoasParaEscolher, usePodeFinanceiro } from '../useFinanceiro'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { SeletorDePessoa, SeletorDePessoas } from './apoioFinanceiro'
@@ -68,13 +69,14 @@ function FormularioAvulso({
   const [limite, definirLimite] = useState('30')
   const [chavePixId, definirChavePixId] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
+  const chave = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
   const campos = errosPorCampo(erro)
 
   async function criar() {
     definirErro(null)
     try {
-      await financeiro.criarCobranca({
+      await financeiro.criarCobranca(chave, {
         devedor_id: devedorId,
         categoria_id: categoriaId,
         descricao,
@@ -165,13 +167,14 @@ function FormularioLote({
   const [valor, definirValor] = useState('')
   const [vencimento, definirVencimento] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
+  const chave = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
   const campos = errosPorCampo(erro)
 
   async function criar() {
     definirErro(null)
     try {
-      await financeiro.criarCobrancasEmLote({
+      await financeiro.criarCobrancasEmLote(chave, {
         devedor_ids: todos ? [] : devedorIds,
         todos_ativos_com_cargo: todos,
         categoria_id: categoriaId,

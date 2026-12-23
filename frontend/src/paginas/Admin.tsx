@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { acesso, type AcaoDeUsuario, type Convite, type ConviteGerado, type Usuario } from '../api/acesso'
+import { ApiError } from '../api/client'
 import { Alerta, Pagina } from '../componentes'
 import { DO_CONVITE, DO_USUARIO } from '../confirmacoes'
 import { dataEHora } from '../formatos'
@@ -18,6 +19,7 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useConfirmacao } from '../useConfirmacao'
 import { useLista } from '../useLista'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
@@ -39,6 +41,7 @@ function tomDoConvite(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'm
 
 export function Convites() {
   const { itens, erro, definirErro, recarregar } = useLista<Convite>(acesso.convites)
+  const chave = useChaveDeEnvio()
   const [link, definirLink] = useState<string | null>(null)
   const { enviando, travar } = useTravaDeEnvio()
   const { pedirConfirmacao, dialogo } = useConfirmacao()
@@ -53,6 +56,8 @@ export function Convites() {
         recarregar()
       } catch (falha) {
         definirErro(falha)
+        // O convite do envio que ficou sem resposta existe, mas a lista na tela é a de antes dele.
+        if (falha instanceof ApiError && falha.code === 'ENVIO_JA_REGISTRADO') recarregar()
       }
     })
   }
@@ -67,7 +72,7 @@ export function Convites() {
             type="button"
             variante="primario"
             disabled={enviando}
-            onClick={() => void executar(acesso.gerarConvite)}
+            onClick={() => void executar(() => acesso.gerarConvite(chave))}
           >
             Gerar convite
           </Botao>

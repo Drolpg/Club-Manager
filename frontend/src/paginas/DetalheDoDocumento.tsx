@@ -11,6 +11,7 @@ import {
   mensagemDoErro,
 } from '../mensagens'
 import { Botao, Cartao } from '../ui'
+import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { TextoLivre } from './apoioFeed'
 
@@ -19,13 +20,14 @@ function NovaVersao({ id, aoConcluir }: { id: string; aoConcluir: (novo: Detalhe
   const [motivo, definirMotivo] = useState('')
   const [arquivo, definirArquivo] = useState<File | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
+  const chave = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
   const campos = errosPorCampo(erro)
 
   async function criar() {
     definirErro(null)
     try {
-      aoConcluir(await comunicacao.novaVersao(id, { motivo, arquivo }))
+      aoConcluir(await comunicacao.novaVersao(chave, id, { motivo, arquivo }))
       definirMotivo('')
       definirArquivo(null)
     } catch (e) {

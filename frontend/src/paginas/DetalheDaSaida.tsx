@@ -26,7 +26,9 @@ import {
 } from '../mensagens'
 import { useSessao } from '../sessao'
 import { Botao, Cartao, EstadoVazio, ListaDeDetalhes, SeloDeSituacao, type VarianteDeBotao } from '../ui'
+import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useMotivosPorTipo } from '../useFinanceiro'
+import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { AreaDeTexto, SeletorDeMotivo } from './apoioFinanceiro'
 import { BlocoEstorno, ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
 
@@ -91,8 +93,9 @@ function FormularioAcaoSaida({
   const [itens, definirItens] = useState<ItemEditavel[]>([{ chave: 1, descricao: '', valor: '' }])
   const [refs, definirRefs] = useState<ReferenciasGastos | null>(null)
   const [aprovadorId, definirAprovadorId] = useState('')
-  const [enviando, definirEnviando] = useState(false)
+  const { enviando, travar } = useTravaDeEnvio()
   const [erro, definirErro] = useState<unknown>(null)
+  const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
   const pedindoComplemento = acao === 'pedir_complemento'
 
@@ -108,14 +111,12 @@ function FormularioAcaoSaida({
     }
   }, [pedindoComplemento])
 
-  async function confirmar(evento: FormEvent) {
-    evento.preventDefault()
+  async function executar() {
     if (acao === 'enviar_recurso' && !comprovante) {
       definirErro(new Error('Anexe o comprovante do envio.'))
       return
     }
     definirErro(null)
-    definirEnviando(true)
     try {
       switch (acao) {
         case 'enviar_recurso':
@@ -136,7 +137,7 @@ function FormularioAcaoSaida({
           await financeiro.devolverPrestacao(detalhe.id, { motivo_id: motivoId, texto })
           break
         case 'devolver_sobra':
-          await financeiro.devolverSobra(detalhe.id, {
+          await financeiro.devolverSobra(chave, detalhe.id, {
             valor: valorParaApi(valor),
             data: data || undefined,
             evidencia_texto: descricao,
@@ -144,7 +145,7 @@ function FormularioAcaoSaida({
           })
           break
         case 'pedir_complemento':
-          await financeiro.pedirComplemento(detalhe.id, {
+          await financeiro.pedirComplemento(chave, detalhe.id, {
             itens: itens.map((it) => ({ descricao: it.descricao, valor: valorParaApi(it.valor) })),
             descricao,
             ...(refs?.precisa_indicar_aprovador ? { aprovador_indicado_id: aprovadorId } : {}),
@@ -160,13 +161,16 @@ function FormularioAcaoSaida({
       aoConcluir()
     } catch (falha) {
       definirErro(falha)
-    } finally {
-      definirEnviando(false)
     }
   }
 
+  function confirmar(evento: FormEvent) {
+    evento.preventDefault()
+    void travar(executar)
+  }
+
   return (
-    <form aria-label={ROTULO_ACAO_SAIDA[acao]} onSubmit={(e) => void confirmar(e)}>
+    <form aria-label={ROTULO_ACAO_SAIDA[acao]} onSubmit={confirmar}>
       <h3>{ROTULO_ACAO_SAIDA[acao]}</h3>
 
       {acao === 'enviar_recurso' && (

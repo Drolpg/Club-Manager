@@ -1,7 +1,8 @@
 // Chamadas da API de comunicação (`/api/v1/comunicacao/`). O site só chama e mostra: quem pode o quê vem em
 // `acoes`, e o texto livre é mostrado como texto (R9).
 
-import { apiGet, apiPost, apiPostForm } from './client'
+import type { GuardadorDeChave } from './chaveDeEnvio'
+import { apiGet, apiPost, apiPostComChave, apiPostDeMudanca, apiPostFormComChave } from './client'
 
 const base = '/comunicacao'
 
@@ -186,25 +187,30 @@ export const comunicacao = {
   despublicados: (antes?: string) =>
     apiGet<PaginaDeComunicados>(`${base}/comunicados/despublicados/${consulta({ antes })}`),
   detalhe: (id: string) => apiGet<Comunicado>(`${base}/comunicados/${id}/`),
-  publicar: (dados: DadosDoComunicado & { tipo: string }) =>
-    apiPost<Comunicado>(`${base}/comunicados/`, dados),
-  editar: (id: string, dados: DadosDoComunicado) =>
-    apiPost<Comunicado>(`${base}/comunicados/${id}/editar/`, dados),
+  publicar: (chave: GuardadorDeChave, dados: DadosDoComunicado & { tipo: string }) =>
+    apiPostComChave<Comunicado>(chave, `${base}/comunicados/`, dados),
+  editar: (chave: GuardadorDeChave, id: string, dados: DadosDoComunicado) =>
+    apiPostDeMudanca<Comunicado>(chave, `${base}/comunicados/${id}/editar/`, dados),
   despublicar: (id: string, motivo: string) =>
     apiPost<Comunicado>(`${base}/comunicados/${id}/despublicar/`, { motivo }),
   republicar: (id: string) => apiPost<Comunicado>(`${base}/comunicados/${id}/republicar/`),
   fixar: (id: string) => apiPost<Comunicado>(`${base}/comunicados/${id}/fixar/`),
   desafixar: (id: string) => apiPost<Comunicado>(`${base}/comunicados/${id}/desafixar/`),
 
-  reagir: (id: string, tipo: TipoDeReacao) => apiPost<Reacoes>(`${base}/comunicados/${id}/reacao/`, { tipo }),
+  /**
+   * A mesma rota reage e retira. Por isso a reação `atual`, a que a tela mostra, faz parte do envio: depois
+   * de uma queda, o clique para retirar a reação que já apareceu não é a repetição do que a marcou.
+   */
+  reagir: (chave: GuardadorDeChave, id: string, tipo: TipoDeReacao, atual: TipoDeReacao | null) =>
+    apiPostDeMudanca<Reacoes>(chave, `${base}/comunicados/${id}/reacao/`, { tipo }, [atual]),
   retirarReacao: (id: string) => apiPost<Reacoes>(`${base}/comunicados/${id}/reacao/retirar/`),
 
   comentarios: (id: string, depois?: string) =>
     apiGet<PaginaDeComentarios>(`${base}/comunicados/${id}/comentarios/${consulta({ depois })}`),
-  comentar: (id: string, texto: string) =>
-    apiPost<Comentario>(`${base}/comunicados/${id}/comentarios/`, { texto }),
-  editarComentario: (id: string, texto: string) =>
-    apiPost<Comentario>(`${base}/comentarios/${id}/editar/`, { texto }),
+  comentar: (chave: GuardadorDeChave, id: string, texto: string) =>
+    apiPostComChave<Comentario>(chave, `${base}/comunicados/${id}/comentarios/`, { texto }),
+  editarComentario: (chave: GuardadorDeChave, id: string, texto: string) =>
+    apiPostDeMudanca<Comentario>(chave, `${base}/comentarios/${id}/editar/`, { texto }),
   ocultarComentario: (id: string, motivo: string) =>
     apiPost<Comentario>(`${base}/comentarios/${id}/ocultar/`, { motivo }),
   reexibirComentario: (id: string) => apiPost<Comentario>(`${base}/comentarios/${id}/reexibir/`),
@@ -212,22 +218,33 @@ export const comunicacao = {
   documentos: (filtros: FiltrosDeDocumentos = {}) =>
     apiGet<PaginaDeDocumentos>(`${base}/documentos/${consulta({ ...filtros })}`),
   detalheDoDocumento: (id: string) => apiGet<DetalheDoDocumento>(`${base}/documentos/${id}/`),
-  enviarDocumento: (dados: {
-    titulo: string
-    descricao: string
-    categoria_id: string
-    arquivo: File | null
-  }) =>
-    apiPostForm<DetalheDoDocumento>(`${base}/documentos/`, formulario(dados)),
-  registrarAta: (dados: {
-    titulo: string
-    descricao: string
-    data_da_reuniao: string
-    arquivo: File | null
-  }) =>
-    apiPostForm<DetalheDoDocumento>(`${base}/documentos/atas/`, formulario(dados)),
-  novaVersao: (id: string, dados: { motivo: string; arquivo: File | null }) =>
-    apiPostForm<DetalheDoDocumento>(`${base}/documentos/${id}/versoes/`, formulario(dados)),
+  enviarDocumento: (
+    chave: GuardadorDeChave,
+    dados: {
+      titulo: string
+      descricao: string
+      categoria_id: string
+      arquivo: File | null
+    },
+  ) =>
+    apiPostFormComChave<DetalheDoDocumento>(chave, `${base}/documentos/`, formulario(dados)),
+  registrarAta: (
+    chave: GuardadorDeChave,
+    dados: {
+      titulo: string
+      descricao: string
+      data_da_reuniao: string
+      arquivo: File | null
+    },
+  ) =>
+    apiPostFormComChave<DetalheDoDocumento>(chave, `${base}/documentos/atas/`, formulario(dados)),
+  novaVersao: (chave: GuardadorDeChave, id: string, dados: { motivo: string; arquivo: File | null }) =>
+    apiPostFormComChave<DetalheDoDocumento>(
+      chave,
+      `${base}/documentos/${id}/versoes/`,
+      formulario(dados),
+      true,
+    ),
   arquivar: (id: string) => apiPost<DetalheDoDocumento>(`${base}/documentos/${id}/arquivar/`),
   desarquivar: (id: string) => apiPost<DetalheDoDocumento>(`${base}/documentos/${id}/desarquivar/`),
 

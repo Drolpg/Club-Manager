@@ -11,12 +11,14 @@ import { Alerta, AreaDeTexto, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta } from '../formatos'
 import { SITUACAO_DO_DOCUMENTO, TIPO_DE_DOCUMENTO, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
+import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import {
   COMUNICACAO_ENVIAR_DOCUMENTOS,
   COMUNICACAO_REGISTRAR_ATAS,
   temPermissao,
   useMinhasDaMoldura,
 } from '../useMinhas'
+import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { BarraDeFiltros, Botao, Cartao, EstadoVazio } from '../ui'
 import { TextoLivre } from './apoioFeed'
 
@@ -65,15 +67,14 @@ function FormularioDeEnvio({ categorias }: { categorias: CategoriaDeDocumento[] 
   const [categoriaId, definirCategoriaId] = useState('')
   const [arquivo, definirArquivo] = useState<File | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
-  const [enviando, definirEnviando] = useState(false)
+  const { enviando, travar } = useTravaDeEnvio()
+  const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
 
-  async function enviar(evento: FormEvent) {
-    evento.preventDefault()
+  async function criar() {
     definirErro(null)
-    definirEnviando(true)
     try {
-      const criado = await comunicacao.enviarDocumento({
+      const criado = await comunicacao.enviarDocumento(chave, {
         titulo,
         descricao,
         categoria_id: categoriaId,
@@ -82,14 +83,17 @@ function FormularioDeEnvio({ categorias }: { categorias: CategoriaDeDocumento[] 
       void navegar(`/documentos/${criado.id}`)
     } catch (e) {
       definirErro(e)
-    } finally {
-      definirEnviando(false)
     }
+  }
+
+  function enviar(evento: FormEvent) {
+    evento.preventDefault()
+    void travar(criar)
   }
 
   return (
     <Cartao>
-      <form aria-label="Enviar documento" onSubmit={(evento) => void enviar(evento)}>
+      <form aria-label="Enviar documento" onSubmit={enviar}>
         <h2>Enviar documento</h2>
         <Campo rotulo="Título" value={titulo} erros={campos.titulo} aoMudar={definirTitulo} />
         <AreaDeTexto
@@ -131,15 +135,14 @@ function FormularioDeAta() {
   const [data, definirData] = useState('')
   const [arquivo, definirArquivo] = useState<File | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
-  const [enviando, definirEnviando] = useState(false)
+  const { enviando, travar } = useTravaDeEnvio()
+  const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
 
-  async function enviar(evento: FormEvent) {
-    evento.preventDefault()
+  async function criar() {
     definirErro(null)
-    definirEnviando(true)
     try {
-      const criada = await comunicacao.registrarAta({
+      const criada = await comunicacao.registrarAta(chave, {
         titulo,
         descricao,
         data_da_reuniao: data,
@@ -148,14 +151,17 @@ function FormularioDeAta() {
       void navegar(`/documentos/${criada.id}`)
     } catch (e) {
       definirErro(e)
-    } finally {
-      definirEnviando(false)
     }
+  }
+
+  function enviar(evento: FormEvent) {
+    evento.preventDefault()
+    void travar(criar)
   }
 
   return (
     <Cartao>
-      <form aria-label="Registrar ata" onSubmit={(evento) => void enviar(evento)}>
+      <form aria-label="Registrar ata" onSubmit={enviar}>
         <h2>Registrar ata</h2>
         <Campo rotulo="Título" value={titulo} erros={campos.titulo} aoMudar={definirTitulo} />
         <AreaDeTexto

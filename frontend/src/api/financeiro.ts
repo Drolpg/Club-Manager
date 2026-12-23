@@ -1,4 +1,12 @@
-import { apiGet, apiPost, apiPostForm } from './client'
+import type { GuardadorDeChave } from './chaveDeEnvio'
+import {
+  apiGet,
+  apiPost,
+  apiPostComChave,
+  apiPostDeMudanca,
+  apiPostForm,
+  apiPostFormComChave,
+} from './client'
 
 /** Para que a pessoa será escolhida: a API devolve só a lista de quem pode fazer aquilo. */
 export type FinalidadeDaPessoa = 'devedor' | 'suspensao' | 'recebedor'
@@ -595,13 +603,16 @@ export const financeiro = {
 
   chavesPix: (opcoes: { todas?: boolean } = {}) =>
     apiGet<ChavePix[]>(`${base}/chaves-pix/${query(opcoes)}`),
-  criarChavePix: (dados: {
-    tipo: TipoChavePix
-    chave: string
-    nome_recebedor: string
-    cidade: string
-    padrao: boolean
-  }) => apiPost<ChavePix>(`${base}/chaves-pix/`, dados),
+  criarChavePix: (
+    chave: GuardadorDeChave,
+    dados: {
+      tipo: TipoChavePix
+      chave: string
+      nome_recebedor: string
+      cidade: string
+      padrao: boolean
+    },
+  ) => apiPostDeMudanca<ChavePix>(chave, `${base}/chaves-pix/`, dados),
   editarChavePix: (
     id: string,
     dados: { tipo: TipoChavePix; chave: string; nome_recebedor: string; cidade: string },
@@ -616,25 +627,31 @@ export const financeiro = {
     ),
   cobrancas: (filtros: FiltrosCobrancas = {}) =>
     apiGet<PaginaCobrancas>(`${base}/cobrancas/${query({ ...filtros, limite: POR_PAGINA })}`),
-  criarCobranca: (dados: {
-    devedor_id: string
-    categoria_id: string
-    descricao: string
-    valor: string
-    vencimento: string
-    limite_de_inadimplencia: number
-    chave_pix_id?: string | null
-  }) => apiPost<CobrancaDetalhe>(`${base}/cobrancas/`, dados),
-  criarCobrancasEmLote: (dados: {
-    devedor_ids: string[]
-    todos_ativos_com_cargo: boolean
-    categoria_id: string
-    descricao: string
-    valor: string
-    vencimento: string
-    limite_de_inadimplencia: number
-    chave_pix_id?: string | null
-  }) => apiPost<CobrancaItem[]>(`${base}/cobrancas/lote/`, dados),
+  criarCobranca: (
+    chave: GuardadorDeChave,
+    dados: {
+      devedor_id: string
+      categoria_id: string
+      descricao: string
+      valor: string
+      vencimento: string
+      limite_de_inadimplencia: number
+      chave_pix_id?: string | null
+    },
+  ) => apiPostComChave<CobrancaDetalhe>(chave, `${base}/cobrancas/`, dados),
+  criarCobrancasEmLote: (
+    chave: GuardadorDeChave,
+    dados: {
+      devedor_ids: string[]
+      todos_ativos_com_cargo: boolean
+      categoria_id: string
+      descricao: string
+      valor: string
+      vencimento: string
+      limite_de_inadimplencia: number
+      chave_pix_id?: string | null
+    },
+  ) => apiPostComChave<CobrancaItem[]>(chave, `${base}/cobrancas/lote/`, dados),
   detalheCobranca: (id: string) => apiGet<CobrancaDetalhe>(`${base}/cobrancas/${id}/`),
   historicoCobranca: (id: string) =>
     apiGet<HistoricoFinanceiro[]>(`${base}/cobrancas/${id}/historico/`),
@@ -675,19 +692,22 @@ export const financeiro = {
 
   recorrencias: (opcoes: { devedor_id?: string; todas?: boolean } = {}) =>
     apiGet<Recorrencia[]>(`${base}/recorrencias/${query(opcoes)}`),
-  criarRecorrencia: (dados: {
-    devedor_id: string
-    categoria_id: string
-    descricao: string
-    valor: string
-    periodicidade: Periodicidade
-    dia_vencimento: number
-    mes_vencimento: number | null
-    antecedencia_dias: number
-    limite_de_inadimplencia: number
-    chave_pix_id?: string | null
-    a_partir_de?: string | null
-  }) => apiPost<Recorrencia>(`${base}/recorrencias/`, dados),
+  criarRecorrencia: (
+    chave: GuardadorDeChave,
+    dados: {
+      devedor_id: string
+      categoria_id: string
+      descricao: string
+      valor: string
+      periodicidade: Periodicidade
+      dia_vencimento: number
+      mes_vencimento: number | null
+      antecedencia_dias: number
+      limite_de_inadimplencia: number
+      chave_pix_id?: string | null
+      a_partir_de?: string | null
+    },
+  ) => apiPostComChave<Recorrencia>(chave, `${base}/recorrencias/`, dados),
   editarRecorrencia: (
     id: string,
     dados: {
@@ -705,13 +725,16 @@ export const financeiro = {
 
   suspensoes: (opcoes: { diretor_id?: string; todas?: boolean } = {}) =>
     apiGet<Suspensao[]>(`${base}/suspensoes/${query(opcoes)}`),
-  criarSuspensao: (dados: {
-    diretor_id: string
-    recorrencia_id: string | null
-    inicio: string
-    fim: string | null
-    justificativa: string
-  }) => apiPost<Suspensao>(`${base}/suspensoes/`, dados),
+  criarSuspensao: (
+    chave: GuardadorDeChave,
+    dados: {
+      diretor_id: string
+      recorrencia_id: string | null
+      inicio: string
+      fim: string | null
+      justificativa: string
+    },
+  ) => apiPostComChave<Suspensao>(chave, `${base}/suspensoes/`, dados),
   encerrarSuspensao: (id: string) => apiPost<Suspensao>(`${base}/suspensoes/${id}/encerrar/`),
 
   lancamentos: (filtros: FiltrosLancamentos = {}) =>
@@ -722,14 +745,17 @@ export const financeiro = {
     apiGet<PaginaEntradas>(`${base}/entradas/${query({ ...filtros, limite: POR_PAGINA })}`),
   resumoEntradas: (filtros: Omit<FiltrosEntradas, 'situacao' | 'antes'> = {}) =>
     apiGet<ResumoEntradas>(`${base}/entradas/resumo/${query(filtros)}`),
-  registrarEntrada: (dados: {
-    categoria_id: string
-    valor: string
-    data: string
-    origem: string
-    evidencia_texto: string
-    comprovante: File | null
-  }) => {
+  registrarEntrada: (
+    chave: GuardadorDeChave,
+    dados: {
+      categoria_id: string
+      valor: string
+      data: string
+      origem: string
+      evidencia_texto: string
+      comprovante: File | null
+    },
+  ) => {
     if (dados.comprovante) {
       const fd = new FormData()
       fd.set('categoria_id', dados.categoria_id)
@@ -738,9 +764,9 @@ export const financeiro = {
       fd.set('origem', dados.origem)
       fd.set('evidencia_texto', dados.evidencia_texto)
       fd.set('comprovante', dados.comprovante)
-      return apiPostForm<Entrada>(`${base}/entradas/`, fd)
+      return apiPostFormComChave<Entrada>(chave, `${base}/entradas/`, fd)
     }
-    return apiPost<Entrada>(`${base}/entradas/`, {
+    return apiPostComChave<Entrada>(chave, `${base}/entradas/`, {
       categoria_id: dados.categoria_id,
       valor: dados.valor,
       data: dados.data,
@@ -757,19 +783,22 @@ export const financeiro = {
   pessoas: (finalidade: FinalidadeDaPessoa) =>
     apiGet<PessoaFinanceira[]>(`${base}/pessoas/${query({ finalidade })}`),
   referenciasGastos: () => apiGet<ReferenciasGastos>(`${base}/referencias-gastos/`),
-  enviarCotacao: (arquivo: File) => {
+  enviarCotacao: (chave: GuardadorDeChave, arquivo: File) => {
     const fd = new FormData()
     fd.set('arquivo', arquivo)
-    return apiPostForm<Cotacao>(`${base}/cotacoes/`, fd)
+    return apiPostFormComChave<Cotacao>(chave, `${base}/cotacoes/`, fd)
   },
-  abrirGasto: (dados: {
-    descricao: string
-    categoria_id: string
-    setor_id: string
-    itens: ItemDeGasto[]
-    cotacao_id?: string | null
-    aprovador_indicado_id?: string | null
-  }) => apiPost<SolicitacaoGastoCriada>(`${base}/gastos/`, dados),
+  abrirGasto: (
+    chave: GuardadorDeChave,
+    dados: {
+      descricao: string
+      categoria_id: string
+      setor_id: string
+      itens: ItemDeGasto[]
+      cotacao_id?: string | null
+      aprovador_indicado_id?: string | null
+    },
+  ) => apiPostComChave<SolicitacaoGastoCriada>(chave, `${base}/gastos/`, dados),
 
   saidas: (filtros: FiltrosSaidas = {}) =>
     apiGet<PaginaSaidas>(`${base}/saidas/${query({ ...filtros, limite: POR_PAGINA })}`),
@@ -802,6 +831,7 @@ export const financeiro = {
   devolverPrestacao: (id: string, corpo: { motivo_id: string; texto: string }) =>
     apiPost<SaidaDetalhe>(`${base}/saidas/${id}/devolver-prestacao/`, corpo),
   devolverSobra: (
+    chave: GuardadorDeChave,
     id: string,
     dados: { valor: string; data?: string; evidencia_texto?: string; comprovante?: File | null },
   ) => {
@@ -811,15 +841,16 @@ export const financeiro = {
       if (dados.data) fd.set('data', dados.data)
       if (dados.evidencia_texto) fd.set('evidencia_texto', dados.evidencia_texto)
       fd.set('comprovante', dados.comprovante)
-      return apiPostForm<Entrada>(`${base}/saidas/${id}/devolucoes/`, fd)
+      return apiPostFormComChave<Entrada>(chave, `${base}/saidas/${id}/devolucoes/`, fd)
     }
-    return apiPost<Entrada>(`${base}/saidas/${id}/devolucoes/`, {
+    return apiPostComChave<Entrada>(chave, `${base}/saidas/${id}/devolucoes/`, {
       valor: dados.valor,
       ...(dados.data ? { data: dados.data } : {}),
       ...(dados.evidencia_texto ? { evidencia_texto: dados.evidencia_texto } : {}),
     })
   },
   pedirComplemento: (
+    chave: GuardadorDeChave,
     id: string,
     dados: {
       itens: ItemDeGasto[]
@@ -827,7 +858,7 @@ export const financeiro = {
       cotacao_id?: string | null
       aprovador_indicado_id?: string | null
     },
-  ) => apiPost<ComplementoCriado>(`${base}/saidas/${id}/complementos/`, dados),
+  ) => apiPostComChave<ComplementoCriado>(chave, `${base}/saidas/${id}/complementos/`, dados),
   liquidarSaida: (id: string, justificativa = '') =>
     apiPost<SaidaDetalhe>(`${base}/saidas/${id}/liquidar/`, { justificativa }),
 

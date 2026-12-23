@@ -344,13 +344,14 @@ describe('Google', () => {
 
   it('entra com a credencial devolvida pelo Google', async () => {
     let aoReceber: (resposta: { credential: string }) => void = () => {}
+    const renderButton = vi.fn()
     vi.stubGlobal('google', {
       accounts: {
         id: {
           initialize: (opcoes: { callback: typeof aoReceber }) => {
             aoReceber = opcoes.callback
           },
-          renderButton: vi.fn(),
+          renderButton,
         },
       },
     })
@@ -361,6 +362,8 @@ describe('Google', () => {
     })
     abrir('/entrar')
     await screen.findByTestId('botao-google')
+    // A `div` aparece antes de o site entregar ao Google a função que recebe a credencial.
+    await waitFor(() => expect(renderButton).toHaveBeenCalled())
 
     aoReceber({ credential: 'credencial-do-google' })
 

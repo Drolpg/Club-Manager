@@ -13,6 +13,7 @@ import { dataEHora } from '../formatos'
 import { ROTULO_DA_REACAO, TIPO_DE_COMUNICADO, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
+import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { DocumentosLigados, Reacoes, TextoLivre } from './apoioFeed'
 
@@ -43,25 +44,29 @@ function ItemDoComentario({
   const [texto, definirTexto] = useState(comentario.texto)
   const [motivo, definirMotivo] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
+  const { enviando, travar } = useTravaDeEnvio()
+  const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
   const oculto = comentario.situacao === 'OCULTO'
   const meu = usuario?.id === comentario.autor.id
   const pode = (acao: string) => comentario.acoes.includes(acao as never)
 
-  async function executar(acao: () => Promise<Comentario>) {
-    definirErro(null)
-    try {
-      aoMudar(await acao())
-      definirEditando(false)
-      definirMotivo('')
-    } catch (e) {
-      definirErro(e)
-    }
+  function executar(acao: () => Promise<Comentario>) {
+    return travar(async () => {
+      definirErro(null)
+      try {
+        aoMudar(await acao())
+        definirEditando(false)
+        definirMotivo('')
+      } catch (e) {
+        definirErro(e)
+      }
+    })
   }
 
   function salvar(formulario: FormEvent) {
     formulario.preventDefault()
-    void executar(() => comunicacao.editarComentario(comentario.id, texto))
+    void executar(() => comunicacao.editarComentario(chave, comentario.id, texto))
   }
 
   function ocultar(formulario: FormEvent) {
@@ -88,7 +93,7 @@ function ItemDoComentario({
         <form aria-label="Edição do comentário" onSubmit={salvar}>
           <AreaDeTexto rotulo="Editar comentário" value={texto} erros={campos.texto} aoMudar={definirTexto} />
           <div className="grupo-opcoes">
-            <Botao type="submit" variante="primario" tamanho="pequeno">
+            <Botao type="submit" variante="primario" tamanho="pequeno" disabled={enviando}>
               Salvar
             </Botao>
             <Botao
@@ -169,6 +174,7 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
   const [texto, definirTexto] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
   const { enviando, travar } = useTravaDeEnvio()
+  const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
 
   useEffect(() => {
@@ -201,7 +207,7 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
   async function comentar() {
     definirErro(null)
     try {
-      const novo = await comunicacao.comentar(comunicado.id, texto)
+      const novo = await comunicacao.comentar(chave, comunicado.id, texto)
       definirItens([...itens, novo])
       definirTexto('')
     } catch (e) {

@@ -5,6 +5,8 @@ import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { valorParaApi } from '../formatos'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao } from '../ui'
+import { useChaveDeEnvio } from '../useChaveDeEnvio'
+import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
 
 /** Formulário estruturado para abrir solicitação de gasto no motor de aprovações (CA-01, CA-02, CA-04). */
@@ -21,7 +23,10 @@ export function NovaSolicitacaoDeGasto() {
   const [aprovadorId, definirAprovadorId] = useState('')
   // Cotação já aceita pela API para o arquivo escolhido: uma nova tentativa do pedido a reaproveita.
   const cotacaoAceita = useRef<{ arquivo: File; id: string } | null>(null)
-  const [enviando, definirEnviando] = useState(false)
+  // A cotação e o pedido são dois envios, cada um com a sua chave.
+  const chaveDaCotacao = useChaveDeEnvio()
+  const chaveDoPedido = useChaveDeEnvio()
+  const { enviando, travar } = useTravaDeEnvio()
   const [erro, definirErro] = useState<unknown>(null)
 
   useEffect(() => {
@@ -35,15 +40,13 @@ export function NovaSolicitacaoDeGasto() {
     }
   }, [])
 
-  async function enviar(evento: FormEvent) {
-    evento.preventDefault()
+  async function pedir() {
     definirErro(null)
-    definirEnviando(true)
     try {
       let cotacaoId: string | null = null
       if (arquivoCotacao) {
         if (cotacaoAceita.current?.arquivo !== arquivoCotacao) {
-          const cotacao = await financeiro.enviarCotacao(arquivoCotacao)
+          const cotacao = await financeiro.enviarCotacao(chaveDaCotacao, arquivoCotacao)
           cotacaoAceita.current = { arquivo: arquivoCotacao, id: cotacao.id }
         }
         cotacaoId = cotacaoAceita.current.id
@@ -56,13 +59,16 @@ export function NovaSolicitacaoDeGasto() {
         cotacao_id: cotacaoId,
         ...(refs?.precisa_indicar_aprovador ? { aprovador_indicado_id: aprovadorId } : {}),
       }
-      const criada = await financeiro.abrirGasto(payload)
+      const criada = await financeiro.abrirGasto(chaveDoPedido, payload)
       void navigate(`/solicitacoes/${criada.id}`)
     } catch (falha) {
       definirErro(falha)
-    } finally {
-      definirEnviando(false)
     }
+  }
+
+  function enviar(evento: FormEvent) {
+    evento.preventDefault()
+    void travar(pedir)
   }
 
   const campos = errosPorCampo(erro)
@@ -71,7 +77,7 @@ export function NovaSolicitacaoDeGasto() {
     <Pagina titulo="Pedir gasto">
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       <Cartao>
-        <form aria-label="Nova solicitação de gasto" onSubmit={(e) => void enviar(e)}>
+        <form aria-label="Nova solicitação de gasto" onSubmit={enviar}>
           <Campo
             rotulo="Descrição geral"
             value={descricao}

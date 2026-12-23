@@ -1,6 +1,7 @@
 // Chamadas da API de relatórios (`/api/v1/relatorios/`): o perfil. Só leitura; o site só mostra.
 
-import { apiGet, apiPost } from './client'
+import type { GuardadorDeChave } from './chaveDeEnvio'
+import { apiGet, apiPostComChave } from './client'
 
 const base = '/relatorios/perfil'
 
@@ -169,7 +170,8 @@ export const pedidosDeRelatorio = {
     apiGet<Pagina<PedidoDeRelatorio>>(
       `/relatorios/pedidos/${antes ? `?${new URLSearchParams({ antes })}` : ''}`,
     ),
-  pedir: (novo: NovoPedido) => apiPost<PedidoDeRelatorio>('/relatorios/pedidos/', novo),
+  pedir: (chave: GuardadorDeChave, novo: NovoPedido) =>
+    apiPostComChave<PedidoDeRelatorio>(chave, '/relatorios/pedidos/', novo),
   /** O endereço do arquivo: o navegador baixa com a sessão; a API confere que o pedido é de quem pede. */
   arquivo: (id: string) => `/api/v1/relatorios/pedidos/${id}/arquivo/`,
 }

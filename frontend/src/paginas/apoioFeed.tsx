@@ -10,6 +10,7 @@ import {
 } from '../api/comunicacao'
 import { Alerta } from '../componentes'
 import { ROTULO_DA_REACAO, mensagemDoErro } from '../mensagens'
+import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 
 /** Texto de comunicado ou comentário: sempre como texto do React, com as quebras de linha (R9, CA-31). */
@@ -43,6 +44,7 @@ export function Reacoes({
   aoMudar: (novo: Comunicado) => void
 }) {
   const [erro, definirErro] = useState<unknown>(null)
+  const chave = useChaveDeEnvio()
   // Sem a trava, o segundo clique retira a reação que o primeiro marcou.
   const { enviando, travar } = useTravaDeEnvio()
   const { contagem, minha } = comunicado.reacoes
@@ -51,7 +53,7 @@ export function Reacoes({
   async function reagir(tipo: TipoDeReacao) {
     definirErro(null)
     try {
-      const reacoes = await comunicacao.reagir(comunicado.id, tipo)
+      const reacoes = await comunicacao.reagir(chave, comunicado.id, tipo, minha)
       aoMudar({ ...comunicado, reacoes })
     } catch (e) {
       definirErro(e)

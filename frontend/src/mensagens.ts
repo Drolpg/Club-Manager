@@ -29,6 +29,9 @@ const TEXTO: Record<string, string> = {
     'Você já tem três relatórios na fila ou sendo gerados. Espere um terminar para pedir outro.',
   RELATORIO_NAO_DISPONIVEL: 'O arquivo deste relatório não está disponível. Peça de novo.',
   NETWORK_ERROR: 'Não foi possível falar com o servidor. Confira a sua conexão.',
+  ENVIO_SEM_RESPOSTA:
+    'O servidor não respondeu. Pode tentar de novo: se o envio já tiver sido gravado, ele não se repete.',
+  IMAGEM_SEM_RESPOSTA: 'O servidor não respondeu. Escolha a imagem de novo para enviá-la.',
   CATEGORIA_JA_EXISTE: 'Já existe uma categoria com este nome e natureza.',
   CHAVE_PIX_PADRAO_NAO_CONFIGURADA: 'Configure uma chave Pix padrão antes de gerar cobranças.',
   SO_O_DEVEDOR: 'Só o devedor da cobrança pode executar esta ação.',
