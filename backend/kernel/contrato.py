@@ -69,7 +69,8 @@ def _codigos(caminho: str, metodo: str, operacao: dict[str, Any]) -> set[str]:
     seguranca = operacao.get("security", [])
     logada = bool(seguranca) and {} not in seguranca
     codigos = {"500"}
-    if "requestBody" in operacao or any(p.get("in") == "query" for p in operacao.get("parameters", [])):
+    entradas = {parametro.get("in") for parametro in operacao.get("parameters", [])}
+    if "requestBody" in operacao or entradas & {"query", "header"}:
         codigos.add("400")
     if logada:
         codigos |= {"401", "403"}

@@ -8706,6 +8706,15 @@ paths:
     post:
       operationId: financeiro_entradas_create
       summary: Registrar entrada sem devedor
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       tags:
       - financeiro
       requestBody:
@@ -10153,6 +10162,14 @@ paths:
       operationId: financeiro_saidas_devolucoes_create
       summary: Registrar devolução de sobra vinculada à saída
       parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       - in: path
         name: saida_id
         schema:

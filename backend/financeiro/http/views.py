@@ -120,6 +120,7 @@ from financeiro.services import (
 from kernel.anexos import TIPOS_DE_ANEXO
 from kernel.contrato import erros_da_rota, resposta_de_arquivo
 from kernel.dinheiro import Dinheiro
+from kernel.idempotencia import idempotente
 
 
 def _ator_id(request: Request) -> uuid.UUID:
@@ -873,6 +874,7 @@ class EntradasView(APIView):
         request=NovaEntradaSerializer,
         responses={201: EntradaSerializer},
     )
+    @idempotente
     def post(self, request: Request) -> Response:
         dados = _validar(NovaEntradaSerializer, request.data)
         item = entradas.registrar(
@@ -1214,6 +1216,7 @@ class SaidaDevolucoesView(APIView):
         request=RegistrarDevolucaoSaidaSerializer,
         responses={201: EntradaSerializer},
     )
+    @idempotente
     def post(self, request: Request, saida_id: uuid.UUID) -> Response:
         dados = _validar(RegistrarDevolucaoSaidaSerializer, request.data)
         item = saidas.devolver_sobra(

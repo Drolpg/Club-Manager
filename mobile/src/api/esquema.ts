@@ -16508,7 +16508,10 @@ export interface operations {
     financeiro_entradas_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -18073,7 +18076,10 @@ export interface operations {
     financeiro_saidas_devolucoes_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 saida_id: string;
             };
