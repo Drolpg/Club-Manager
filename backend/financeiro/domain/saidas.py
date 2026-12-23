@@ -185,7 +185,7 @@ def validar_pedido_complemento(
     total_enviado: Decimal,
     tem_complemento_em_andamento: bool,
 ) -> None:
-    """Garante no máximo um complemento em andamento por vez e apenas com gasto acima do enviado (P12)."""
+    """Um complemento de cada vez até o envio, e só com o gasto acima do enviado (RF-079)."""
     if situacao != SituacaoSaida.EM_CONFERENCIA:
         raise ErroDeRegraSaida(
             "NAO_ESTA_EM_CONFERENCIA",
@@ -194,12 +194,26 @@ def validar_pedido_complemento(
     if tem_complemento_em_andamento:
         raise ErroDeRegraSaida(
             "COMPLEMENTO_JA_EM_ANDAMENTO",
-            "Já existe um pedido de complemento em andamento para esta saída.",
+            "Já existe um complemento em andamento, ou aprovado à espera de envio, nesta saída.",
         )
     if valor_prestacao is None or valor_prestacao <= total_enviado:
         raise ErroDeRegraSaida(
             "NAO_HA_EXCESSO_PARA_COMPLEMENTO",
             "O valor gasto informado precisa superar o total enviado para pedir complemento.",
+        )
+
+
+def validar_valor_do_complemento(
+    *, valor: Decimal, valor_prestacao: Decimal, total_enviado: Decimal, orientacao: str = ""
+) -> None:
+    """O complemento é só da diferença entre o gasto informado e o enviado (RF-079)."""
+    diferenca = valor_prestacao - total_enviado
+    if valor > diferenca:
+        em_reais = f"{diferenca:.2f}".replace(".", ",")
+        raise ErroDeRegraSaida(
+            "COMPLEMENTO_ACIMA_DA_DIFERENCA",
+            f"O complemento não pode passar da diferença entre o gasto e o enviado (R$ {em_reais})."
+            f"{orientacao}",
         )
 
 

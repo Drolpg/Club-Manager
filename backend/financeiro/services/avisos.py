@@ -418,7 +418,8 @@ def prestacao_devolvida(saida: Saida, prestacao: PrestacaoDeContas) -> None:
     )
 
 
-def complemento_aprovado(saida: Saida, complemento: Complemento) -> None:
+def complemento_aprovado(saida: Saida, complemento: Complemento, *, versao: int) -> None:
+    """A versão entra na chave: editado e aprovado de novo, o valor muda, e quem envia precisa saber."""
     _enviar_saida(
         saida,
         tipo=tipos.NOTIF_COMPLEMENTO_APROVADO,
@@ -428,7 +429,7 @@ def complemento_aprovado(saida: Saida, complemento: Complemento) -> None:
             f"Um complemento de {_reais(complemento.valor)} para “{saida.descricao}” foi aprovado e "
             "aguarda envio."
         ),
-        chave=f"complemento-aprovado:{complemento.id}",
+        chave=f"complemento-aprovado:{complemento.id}:{versao}",
     )
 
 

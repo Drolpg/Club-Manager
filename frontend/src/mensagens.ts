@@ -67,7 +67,8 @@ const TEXTO: Record<string, string> = {
   VALOR_ACIMA_DO_APROVADO: 'O valor informado ultrapassa o valor aprovado.',
   NAO_ESTA_EM_CONFERENCIA: 'A saída precisa estar em conferência para esta ação.',
   DEVOLUCAO_ACIMA_DO_ENVIADO: 'A devolução não pode ultrapassar o total enviado.',
-  COMPLEMENTO_JA_EM_ANDAMENTO: 'Já existe um pedido de complemento em andamento nesta saída.',
+  COMPLEMENTO_JA_EM_ANDAMENTO:
+    'Já existe um complemento em andamento, ou aprovado à espera de envio, nesta saída.',
   NAO_HA_EXCESSO_PARA_COMPLEMENTO: 'Só é possível pedir complemento quando o gasto supera o enviado.',
   DEVOLUCAO_PENDENTE: 'Aguarde a validação da devolução pendente antes de liquidar.',
   DIFERENCA_NAO_ACERTADA: 'Informe justificativa ou resolva a diferença antes de liquidar.',
@@ -325,6 +326,7 @@ export const ACAO_FINANCEIRA_AUDITADA: Record<string, string> = {
   COMPLEMENTO_APROVADO: 'Complemento aprovado',
   COMPLEMENTO_RECUSADO: 'Complemento recusado',
   COMPLEMENTO_CANCELADO: 'Complemento cancelado',
+  COMPLEMENTO_REABERTO: 'Complemento de volta à análise',
   ESTORNO_REGISTRADO: 'Estorno registrado',
   RECORRENCIA_CRIADA: 'Recorrência criada',
   RECORRENCIA_ALTERADA: 'Recorrência alterada',

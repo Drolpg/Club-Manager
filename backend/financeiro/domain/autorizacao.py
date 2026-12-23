@@ -371,7 +371,9 @@ def _acao_saida_habilitada_no_estado(comando: ComandoSaida, fatos: FatosSaida) -
     if comando == ComandoSaida.DEVOLVER_SOBRA:
         return fatos.tem_saldo_para_devolver
     if comando == ComandoSaida.PEDIR_COMPLEMENTO:
-        return fatos.tem_excesso_para_complemento and not fatos.tem_complemento_em_andamento
+        return fatos.tem_excesso_para_complemento and not (
+            fatos.tem_complemento_em_andamento or fatos.tem_complemento_aprovado_para_enviar
+        )
     if comando == ComandoSaida.LIQUIDAR:
         return not (
             fatos.tem_devolucao_em_validacao
