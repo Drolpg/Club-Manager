@@ -61,6 +61,13 @@
   --texto-sobre-acento: #ffffff;
   --marca-superficie-destaque: #e8edfb;
   --marca-texto-destaque: #1d4ed8;
+  --destaque-fundo: #1b2744;
+  --destaque-luz: #212f54;
+  --destaque-texto: #f8fafc;
+  --destaque-texto-suave: #cbd5e1;
+  --destaque-aviso: #fbbf24;
+  --destaque-acao: #547be8;
+  --destaque-texto-sobre-acao: #0f172a;
   --fonte-titulo: 'Plus Jakarta Sans', system-ui, sans-serif;
   --fonte-corpo: 'Inter', system-ui, sans-serif;
   --fonte-numero: 'Inter', system-ui, sans-serif;

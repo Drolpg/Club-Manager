@@ -288,6 +288,34 @@ def _calibrar_texto_destaque(cor_primaria: str, superficies: tuple[str, ...], te
     return texto_fallback
 
 
+# O destaque é escuro nos temas claro e escuro. O brilho fica em 0,10: acima disso, com primária clara, o
+# texto sobre ele perde o AA.
+_PESO_DA_LUZ = 0.10
+_DESTAQUE_NEUTRO = {
+    "--destaque-fundo": "#27272A",
+    "--destaque-luz": "#27272A",
+    "--destaque-texto": "#F4F4F5",
+    "--destaque-texto-suave": "#D4D4D8",
+    "--destaque-aviso": "#FBBF24",
+    "--destaque-acao": "#F4F4F5",
+    "--destaque-texto-sobre-acao": "#18181B",
+}
+
+
+def _derivar_destaque(escuro: dict[str, str]) -> dict[str, str]:
+    """Os tokens do destaque, tirados do tema escuro já calibrado."""
+    fundo = escuro["--marca-superficie-destaque"]
+    return {
+        "--destaque-fundo": fundo,
+        "--destaque-luz": _misturar_hex(fundo, escuro["--marca-primaria"], _PESO_DA_LUZ),
+        "--destaque-texto": escuro["--texto"],
+        "--destaque-texto-suave": escuro["--texto-suave"],
+        "--destaque-aviso": escuro["--aviso"],
+        "--destaque-acao": escuro["--marca-primaria"],
+        "--destaque-texto-sobre-acao": escuro["--texto-sobre-primaria"],
+    }
+
+
 def derivar_temas(primaria: str, secundaria: str, acento: str) -> TemasDerivados:
     """Deriva os tokens de `claro`, `escuro` e `neutro` garantindo WCAG AA (`>= 4.5:1`)."""
     p_orig = normalizar_hex(primaria)
@@ -355,5 +383,10 @@ def derivar_temas(primaria: str, secundaria: str, acento: str) -> TemasDerivados
         )
 
         temas[nome_tema] = base
+
+    destaque = _derivar_destaque(temas["escuro"])
+    temas["claro"].update(destaque)
+    temas["escuro"].update(destaque)
+    temas["neutro"].update(_DESTAQUE_NEUTRO)
 
     return TemasDerivados(temas=temas, avisos=tuple(avisos))

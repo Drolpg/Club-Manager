@@ -122,6 +122,13 @@ def test_derivar_temas_garante_contraste_wcag_aa_nos_tres_temas(
         "--aviso",
         "--erro",
         "--texto-sobre-erro",
+        "--destaque-fundo",
+        "--destaque-luz",
+        "--destaque-texto",
+        "--destaque-texto-suave",
+        "--destaque-aviso",
+        "--destaque-acao",
+        "--destaque-texto-sobre-acao",
     }
 
     for nome_tema, tokens in resultado.temas.items():
