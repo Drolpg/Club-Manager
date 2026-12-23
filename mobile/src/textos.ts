@@ -1247,6 +1247,7 @@ export const TEXTOS = {
     marcadoParaRemocao: (slot: string) => `${slot} marcado para remoção ao salvar.`,
     remocaoNoSlot: 'Marcado para remoção ao salvar.',
     falhaAoPreparar: 'Não foi possível preparar o arquivo escolhido.',
+    imagemSemResposta: 'O servidor não respondeu. Escolha a imagem de novo para enviá-la.',
     restaurar: 'Restaurar padrão neutro',
     restaurarExplicacao:
       'Volta nome, cores e tema padrão ao neutro e desvincula os ativos sem apagar registros.',

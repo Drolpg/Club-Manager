@@ -128,6 +128,12 @@ function Identidade({ vigente }: { vigente: ConfiguracaoDaMarca }) {
         const { id, largura, altura } = await comandos.enviarAtivo(tipo, escolha.arquivo)
         definirPendentes((atual) => ({ ...atual, [chave]: { id, largura, altura } }))
         definirAviso({ texto: TEXTOS.marca.enviado(rotulo) })
+      } catch (falha) {
+        // O arquivo é apagado abaixo: tentar de novo é escolher outro, e esse seria outro envio.
+        if (falha instanceof ErroDaApi && falha.codigo === 'ENVIO_SEM_RESPOSTA') {
+          throw new ErroDaApi(0, 'IMAGEM_SEM_RESPOSTA', TEXTOS.marca.imagemSemResposta)
+        }
+        throw falha
       } finally {
         apagarArquivo(escolha.arquivo.uri)
       }
