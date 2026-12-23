@@ -33,7 +33,7 @@ beforeEach(() => {
   guardado.set('cm.token', 'cma_guardado')
 })
 
-it('a tela diz que pode tentar de novo, e a nova tentativa repete a chave', async () => {
+it('a tela anuncia que pode tentar de novo, e a nova tentativa repete a chave', async () => {
   const chaves: (string | null)[] = []
   const falsa = apiFinanceiroFalsa(
     rotasBaseFinanceiro({
@@ -58,7 +58,8 @@ it('a tela diz que pode tentar de novo, e a nova tentativa repete a chave', asyn
   await fireEvent.changeText(screen.getByLabelText('Vencimento'), '25/01/2027')
 
   await fireEvent.press(screen.getByRole('button', { name: 'Criar cobrança' }))
-  expect(await screen.findByText(SEM_RESPOSTA)).toBeOnTheScreen()
+  // Como alerta, o leitor de tela o anuncia sem a pessoa procurar.
+  expect(await screen.findByRole('alert')).toHaveTextContent(SEM_RESPOSTA)
 
   await fireEvent.press(screen.getByRole('button', { name: 'Criar cobrança' }))
   await act(async () => void (await jest.advanceTimersByTimeAsync(50)))
