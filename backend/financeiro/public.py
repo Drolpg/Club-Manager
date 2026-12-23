@@ -37,6 +37,7 @@ from financeiro.services.consulta import (
     resumo_entradas_validadas,
     visao_do_caixa,
 )
+from financeiro.services.datas import exigir_data_nao_futura
 from financeiro.services.relatorios import (
     Balancete,
     CobrancaInadimplente,
@@ -127,6 +128,7 @@ def registrar_devolucao_de_saida(
     categoria = CategoriaFinanceira.objects.filter(pk=categoria_id).first()
     if categoria is None:
         raise erro("NOT_FOUND")
+    exigir_data_nao_futura("data", data)
     saida: Saida | None = None
     if saida_id is not None:
         saida = Saida.objects.select_for_update().filter(pk=saida_id).first()

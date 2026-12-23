@@ -21,6 +21,7 @@ _MENSAGENS: dict[str, tuple[int, str]] = {
     ),
     "VALOR_INVALIDO": (422, "O valor precisa ser maior que zero."),
     "VENCIMENTO_NO_PASSADO": (422, "O vencimento não pode estar no passado."),
+    "DATA_FUTURA": (422, "A data não pode estar no futuro."),
     "PARCELAS_INVALIDAS": (422, "Informe ao menos uma parcela válida para a renegociação."),
     "DEVEDOR_INATIVO": (422, "O diretor selecionado precisa estar ativo."),
     "RECEBEDOR_INVALIDO": (422, "O recebedor em mão precisa ser outro usuário ativo."),

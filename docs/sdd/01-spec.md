@@ -466,7 +466,7 @@ Em `VALIDATION_ERROR`, `details` traz os motivos por campo.
 | `EVENTO_ENCERRADO` | 422 | Qualquer comando sobre evento realizado ou cancelado |
 | `NAO_ESTA_RECUSADO`, `NAO_ESTA_PUBLICADO` | 422 | Reabrir evento que não está recusado; realizar ou responder presença fora de publicado |
 | `EVENTO_SEM_CUSTO`, `ORCAMENTO_JA_VINCULADO` | 422 | Orçamento para evento sem custo; segundo orçamento; tirar o custo de evento com orçamento |
-| `DATA_FUTURA` | 422 | Data de realização do evento, ou data da reunião de uma ata, no futuro |
+| `DATA_FUTURA` | 422 | Data de realização do evento, da reunião de uma ata, do pagamento, da entrada, da devolução ou do envio do recurso no futuro |
 | `COMUNICADO_NAO_PUBLICADO`, `COMUNICADO_JA_PUBLICADO`, `COMUNICADO_JA_DESPUBLICADO`, `JA_ESTA_FIXADO`, `NAO_ESTA_FIXADO` | 422 | Editar, fixar, reagir ou comentar em comunicado despublicado; despublicar, republicar, fixar ou desafixar fora da situação |
 | `SEM_REACAO`, `COMENTARIO_JA_OCULTO`, `COMENTARIO_NAO_ESTA_OCULTO` | 422 | Retirar a reação que não existe; ocultar o oculto ou reexibir o que não está oculto |
 | `DOCUMENTO_ARQUIVADO`, `DOCUMENTO_JA_ARQUIVADO`, `DOCUMENTO_NAO_ESTA_ARQUIVADO` | 422 | Nova versão ou vínculo com documento arquivado; arquivar o arquivado ou desarquivar o vigente |
@@ -632,6 +632,7 @@ Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo re
 | --- | --- | --- |
 | `RNF-15` | Implementado | `backend/marca/tests/test_dominio_cores.py` (contraste WCAG AA nos três temas e em paletas extremas para `--marca-texto-destaque`, `--texto-sobre-erro`, `--borda-campo`, `--ok`, `--aviso` e `--erro`); `frontend/src/ui.test.tsx`, `frontend/src/moldura.test.tsx`, `frontend/src/notificacoes.test.tsx`, `frontend/src/App.test.tsx`, `frontend/src/dashboard.test.tsx`, `frontend/src/aprovacoes.test.tsx`, `frontend/src/financeiro.test.tsx`, `frontend/src/saidas.test.tsx`, `frontend/src/eventos.test.tsx`, `frontend/src/feed.test.tsx`, `frontend/src/permissoes.test.tsx` e `frontend/src/marcaAdmin.test.tsx` |
 | `RF-083` | Implementado | `backend/financeiro/tests/test_parte9_estornos_e_caixa.py`, `backend/financeiro/tests/test_estorno_de_devolucao_e_liquidacao.py` (estorno da devolução ao mesmo tempo que a liquidação) |
+| `RF-054, RF-055, RF-071, RF-075, RF-078` | Implementado | `backend/financeiro/tests/test_data_no_futuro.py` (data do pagamento, da entrada, do envio e da devolução) |
 | `RF-101` | Implementado (site no M9; app no A9) | `backend/relatorios/tests/test_parte1_perfil.py`, `backend/relatorios/tests/test_parte2_http.py`; app: `mobile/src/telas/perfilDeOutroUsuario.test.tsx` |
 | `RF-142` | Implementado (o app avisa antes da consulta e não relê sozinho) | `backend/relatorios/tests/test_parte1_perfil.py`, `backend/relatorios/tests/test_parte2_http.py`; app: `mobile/src/telas/perfilDeOutroUsuario.test.tsx` |
 | `RF-148` | Implementado | `backend/acesso/tests/test_login_do_app.py`, `backend/acesso/tests/test_autenticacao_por_token.py`, `backend/acesso/tests/test_dominio_sessao_do_aplicativo.py`; app: `mobile/src/telas/entrada.test.tsx`, `mobile/src/sessao/sessao.test.tsx` |

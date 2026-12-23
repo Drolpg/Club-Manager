@@ -18,6 +18,7 @@ from financeiro.erros import erro
 from financeiro.models import Cobranca, FormaPagamento, Pagamento, SituacaoPagamento
 from financeiro.recibo_pdf import DadosRecibo, gerar_recibo_pdf
 from financeiro.services import autorizacao, avisos, consulta
+from financeiro.services.datas import exigir_data_nao_futura
 from kernel.anexos import AnexoSalvo, resposta_anexo, validar_e_salvar_anexo
 
 
@@ -47,6 +48,7 @@ def registrar(
     autorizacao.exigir_diretor_ativo(ator_id)
     cobranca = _trancar_cobranca(cobranca_id)
     autorizacao.exigir_comando_cobranca(cobranca, ator_id, ComandoCobranca.REGISTRAR_PAGAMENTO)
+    exigir_data_nao_futura("data_pagamento", data_pagamento)
 
     forma_enum = FormaPagamento(forma)
     anexo: AnexoSalvo | None = None

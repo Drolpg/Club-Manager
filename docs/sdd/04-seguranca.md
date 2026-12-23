@@ -202,6 +202,7 @@ inadimplência e renegociação, entradas sem devedor, armazenamento de anexos e
 | Enumeração de IDs por diretor sem cargo | 403 imediato ao consultar recurso de outro devedor ou rotas de gestão | Implementada (M6) | CA-45; `test_parte1_cobrancas.py` |
 | Concorrência em validação dupla ou duplicata recorrente | `select_for_update()`, índices únicos parciais (`EM_VALIDACAO`, competência) e unicidade atômica | Implementada (M6) | CA-22; `test_parte2_pagamentos.py`, `test_parte3_recorrencias.py` |
 | XSS via SVG do QR Code ou textos | Renderização declarativa em `<QrCodePix />` sem `dangerouslySetInnerHTML` | Implementada (M6) | `frontend/src/financeiro.test.tsx` |
+| Data futura em pagamento, entrada, devolução ou envio, para adiar o prazo ou mudar o mês do valor | O serviço recusa (`DATA_FUTURA`, `422`, no campo) pelo dia no fuso do clube, antes de guardar o anexo; a auditoria do envio registra a data informada | Implementada (A10) | `RF-054`, `RF-071`, `RF-075`, `RF-078`; `test_data_no_futuro.py` |
 | BR Code recusado por algum banco real | Payload EMV + CRC16 conferido nos testes e nos contêineres; resta teste manual com bancos reais | Pendente do dono (risco 3) | [02-plan](02-plan.md) § 6 |
 
 ### M7: financeiro — gastos, saídas, prestação de contas e estornos
