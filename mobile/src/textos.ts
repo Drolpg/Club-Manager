@@ -719,7 +719,7 @@ export const TEXTOS = {
   removerItem: (numero: number) => `Remover item ${numero}`,
   campoCotacaoOpcional: 'Cotação (opcional)',
   cotacaoEscolhida: (nome: string) => `Cotação escolhida: ${nome}`,
-  cotacaoMantida: (nome: string) => `Cotação mantida: ${nome}`,
+  cotacaoMantida: (nome: string | null) => (nome ? `Cotação mantida: ${nome}` : 'Cotação mantida'),
   campoAprovadorIndicado: 'Aprovador indicado',
   escolhaQuemDecide: 'Escolha quem vai decidir este pedido.',
   ninguemParaIndicar: 'Ninguém disponível para indicar.',
@@ -1148,6 +1148,11 @@ export const TEXTOS = {
       nenhuma: 'Nenhuma chave Pix cadastrada.',
       linha: (tipo: string, chave: string, nome: string, cidade: string) =>
         `${tipo}: ${chave} — ${nome} (${cidade})`,
+      tituloAoSalvar: 'Salvar',
+      confirmarSalvar:
+        'As próximas cobranças com esta chave usam os dados novos. Confira a chave e o recebedor.',
+      confirmarCadastrarPadrao:
+        'Ela passa a ser a chave padrão, e as próximas cobranças a usam. Confira a chave e o recebedor.',
       confirmarMarcarPadrao:
         'Esta chave passa a ser usada por padrão nas novas cobranças, no lugar da chave padrão atual.',
       confirmarDesativar:

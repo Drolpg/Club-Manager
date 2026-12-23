@@ -1,6 +1,7 @@
 // O que a câmera, o seletor e a redução de imagem deixam fora de cache/envios/: os arquivos temporários das
 // bibliotecas e a foto que o módulo nativo guarda para entregar depois. Tudo sai com os dados do usuário, na
-// saída e no 401, e nunca na abertura, para quem segue com a sessão recuperar a foto (RNF-17, ADR-025).
+// saída, no 401 e na abertura sem sessão; na abertura com sessão, fica, para a foto ser recuperada (RNF-17,
+// ADR-025).
 import { Directory, Paths } from 'expo-file-system'
 import * as ImagePicker from 'expo-image-picker'
 

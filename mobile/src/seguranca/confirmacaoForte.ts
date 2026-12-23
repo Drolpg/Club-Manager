@@ -42,6 +42,9 @@ export function limparConfirmacaoForte() {
   sessao += 1
 }
 
+/** A sessão de agora, para quem guarda uma ação e só a executa depois. */
+export const sessaoDaConfirmacao = () => sessao
+
 /** Só para os testes: além de limpar, deixa de acompanhar o estado do app. */
 export function reiniciarConfirmacaoForte() {
   limparConfirmacaoForte()
