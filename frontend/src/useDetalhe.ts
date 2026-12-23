@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 /**
- * Carrega o detalhe de um registro e permite recarregar depois de uma ação. Cada recarga termina por si: a que
+ * Carrega o detalhe de um registro e o recarrega depois de uma ação. Cada recarga termina por si: a que
  * não responde não segura quem espera outra. A que termina depois de uma mais nova é descartada.
  */
 export function useDetalhe<T>(id: string, buscar: (id: string) => Promise<T>) {

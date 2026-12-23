@@ -596,3 +596,44 @@ describe('cobrança: o detalhe antigo não volta por cima do novo', () => {
     expect(botaoIsentar()).not.toBeInTheDocument()
   })
 })
+
+describe('o aviso de que a ação pode ter sido gravada', () => {
+  it.each(TELAS)('$nome: continua ao reabrir a mesma ação e ao abrir outra', async (tela) => {
+    const { user, novasConsultas } = await fecharAntesDaResposta(tela, cair)
+    await waitFor(() => expect(novasConsultas()).toBe(1))
+
+    await user.click(botao(tela.primeira))
+    expect(screen.getByText(semResposta(tela.primeira))).toBeInTheDocument()
+    await user.click(botao(tela.segunda))
+
+    expect(screen.getByText(semResposta(tela.primeira))).toBeInTheDocument()
+  })
+
+  async function liquidarDepoisDaQueda(recargaCai: boolean) {
+    let foraDoAr = false
+    const rotas = {
+      [`GET ${SAIDA}`]: () => (foraDoAr ? cair() : saida()),
+      [`POST ${SAIDA}liquidar/`]: saida(),
+    }
+    const { user, novasConsultas } = await fecharAntesDaResposta({ ...TELAS[2], rotas }, cair)
+    await waitFor(() => expect(novasConsultas()).toBe(1))
+    expect(screen.getByText(semResposta('Devolver sobra'))).toBeInTheDocument()
+    foraDoAr = recargaCai
+    await user.click(botao('Liquidar'))
+    await user.click(within(formulario('Liquidar')).getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() => expect(novasConsultas()).toBe(2))
+  }
+
+  it('sai quando uma recarga pedida depois dele termina bem', async () => {
+    await liquidarDepoisDaQueda(false)
+
+    await waitFor(() => expect(screen.queryByText(semResposta('Devolver sobra'))).not.toBeInTheDocument())
+  })
+
+  it('fica quando a recarga pedida depois dele falha', async () => {
+    await liquidarDepoisDaQueda(true)
+
+    expect(await screen.findByText(/Não foi possível falar com o servidor/)).toBeInTheDocument()
+    expect(screen.getByText(semResposta('Devolver sobra'))).toBeInTheDocument()
+  })
+})
