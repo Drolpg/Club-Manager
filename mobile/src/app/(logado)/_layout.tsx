@@ -15,27 +15,37 @@ import { BarraDeAbas } from '@/ui'
 // (RNF-12, RNF-16): a de aprovações aparece só pelo que a API informa nas ações gerais (ADR-026).
 type Icone = ComponentProps<typeof Ionicons>['name']
 
-const ABAS: readonly { nome: string; rotulo: string; icone: Icone; testID: string }[] = [
-  { nome: 'index', rotulo: TEXTOS.abaInicio, icone: 'home-outline', testID: 'aba-inicio' },
+// "cheio" é o desenho da aba ativa; as reticências não têm um, e nelas vale só o traço da barra.
+const ABAS: readonly { nome: string; rotulo: string; icone: Icone; cheio: Icone; testID: string }[] = [
+  { nome: 'index', rotulo: TEXTOS.abaInicio, icone: 'home-outline', cheio: 'home', testID: 'aba-inicio' },
   {
     nome: 'aprovacoes',
     rotulo: TEXTOS.abaAprovacoes,
     icone: 'checkbox-outline',
+    cheio: 'checkbox',
     testID: 'aba-aprovacoes',
   },
   {
     nome: 'financeiro',
     rotulo: TEXTOS.abaFinanceiro,
     icone: 'wallet-outline',
+    cheio: 'wallet',
     testID: 'aba-financeiro',
   },
   {
     nome: 'notificacoes',
     rotulo: TEXTOS.abaNotificacoes,
     icone: 'notifications-outline',
+    cheio: 'notifications',
     testID: 'aba-notificacoes',
   },
-  { nome: 'mais', rotulo: TEXTOS.abaMais, icone: 'ellipsis-horizontal', testID: 'aba-mais' },
+  {
+    nome: 'mais',
+    rotulo: TEXTOS.abaMais,
+    icone: 'ellipsis-horizontal',
+    cheio: 'ellipsis-horizontal',
+    testID: 'aba-mais',
+  },
 ]
 
 export default function AreaLogada() {
@@ -70,8 +80,13 @@ export default function AreaLogada() {
               aba.nome === 'notificacoes' && naoLidas > 0 ? TEXTOS.naoLidas(naoLidas) : aba.rotulo,
             tabBarBadge: aba.nome === 'notificacoes' ? numeroDaAba(naoLidas) : undefined,
             tabBarButtonTestID: aba.testID,
-            tabBarIcon: ({ color, size }) => (
-              <Ionicons name={aba.icone} color={String(color)} size={size} testID={`${aba.testID}-icone`} />
+            tabBarIcon: ({ focused, color, size }) => (
+              <Ionicons
+                name={focused ? aba.cheio : aba.icone}
+                color={String(color)}
+                size={size}
+                testID={`${aba.testID}-icone`}
+              />
             ),
           }}
         />
