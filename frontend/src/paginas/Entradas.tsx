@@ -12,7 +12,7 @@ import {
   type ResumoEntradas,
 } from '../api/financeiro'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
-import { dataCurta, reais } from '../formatos'
+import { dataCurta, reais, valorParaApi } from '../formatos'
 import { SITUACAO_DA_ENTRADA, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { BarraDeFiltros, Botao, Cartao, SeloDeSituacao } from '../ui'
 import { useMotivosPorTipo, usePodeFinanceiro } from '../useFinanceiro'
@@ -169,7 +169,7 @@ export function Entradas() {
     try {
       await financeiro.registrarEntrada({
         categoria_id: categoriaId,
-        valor,
+        valor: valorParaApi(valor),
         data,
         origem,
         evidencia_texto: evidencia,

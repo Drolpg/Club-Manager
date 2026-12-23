@@ -8,7 +8,8 @@ import {
   type FormaPagamento,
 } from '../api/financeiro'
 import { Alerta, Campo, Selecao } from '../componentes'
-import { errosPorCampo, mensagemDoErro } from '../mensagens'
+import { valorParaApi } from '../formatos'
+import { errosPorCampo, errosPorItem, mensagemDoErro } from '../mensagens'
 import { useMotivosPorTipo } from '../useFinanceiro'
 import { AreaDeTexto, SeletorDeMotivo } from './apoioFinanceiro'
 import { Botao, Cartao, type VarianteDeBotao } from '../ui'
@@ -77,6 +78,7 @@ function FormularioAcao({
   const [enviando, definirEnviando] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
   const campos = errosPorCampo(erro)
+  const errosDasParcelas = errosPorItem(erro, 'parcelas')
 
   async function executarAcao(): Promise<CobrancaDetalhe> {
     switch (acao) {
@@ -124,7 +126,7 @@ function FormularioAcao({
         return financeiro.renegociarDivida(cobrancaId, {
           motivo_id: motivoId,
           texto,
-          parcelas: parcelas.map(({ valor, vencimento }) => ({ valor, vencimento })),
+          parcelas: parcelas.map(({ valor, vencimento }) => ({ valor: valorParaApi(valor), vencimento })),
         })
     }
   }
@@ -219,6 +221,7 @@ function FormularioAcao({
                 rotulo={`Valor da parcela ${idx + 1} (R$)`}
                 inputMode="decimal"
                 value={p.valor}
+                erros={errosDasParcelas[idx]?.valor}
                 aoMudar={(valor) =>
                   definirParcelas((atuais) =>
                     atuais.map((item) => (item.id === p.id ? { ...item, valor } : item)),
@@ -229,6 +232,7 @@ function FormularioAcao({
                 rotulo={`Vencimento da parcela ${idx + 1}`}
                 type="date"
                 value={p.vencimento}
+                erros={errosDasParcelas[idx]?.vencimento}
                 aoMudar={(vencimento) =>
                   definirParcelas((atuais) =>
                     atuais.map((item) => (item.id === p.id ? { ...item, vencimento } : item)),

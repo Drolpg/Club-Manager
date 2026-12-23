@@ -10,7 +10,7 @@ import {
   type FiltrosCobrancas,
 } from '../api/financeiro'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
-import { dataCurta, reais } from '../formatos'
+import { dataCurta, reais, valorParaApi } from '../formatos'
 import { SITUACAO_DA_COBRANCA, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
 import {
@@ -79,7 +79,7 @@ function FormularioAvulso({
         devedor_id: devedorId,
         categoria_id: categoriaId,
         descricao,
-        valor,
+        valor: valorParaApi(valor),
         vencimento,
         limite_de_inadimplencia: Number(limite) || 30,
         ...(chavePixId ? { chave_pix_id: chavePixId } : {}),
@@ -188,7 +188,7 @@ function FormularioLote({
         todos_ativos_com_cargo: todos,
         categoria_id: categoriaId,
         descricao,
-        valor,
+        valor: valorParaApi(valor),
         vencimento,
         limite_de_inadimplencia: 30,
       })

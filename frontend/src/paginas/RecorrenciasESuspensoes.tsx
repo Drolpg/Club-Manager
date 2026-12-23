@@ -9,7 +9,7 @@ import {
   type Suspensao,
 } from '../api/financeiro'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
-import { dataCurta, reais } from '../formatos'
+import { dataCurta, reais, valorParaApi } from '../formatos'
 import {
   PERIODICIDADE_FINANCEIRA,
   SITUACAO_DA_SUSPENSAO,
@@ -24,11 +24,16 @@ function LinhaRecorrencia({
   recorrencia,
   categorias,
   podeEditar,
+  erros,
+  aoEditar,
   executar,
 }: {
   recorrencia: Recorrencia
   categorias: Categoria[]
   podeEditar: boolean
+  /** Os motivos por campo da última tentativa de salvar esta recorrência. */
+  erros: Record<string, string[]>
+  aoEditar: () => void
   executar: (acao: () => Promise<unknown>) => Promise<boolean>
 }) {
   const [editando, definirEditando] = useState(false)
@@ -43,6 +48,7 @@ function LinhaRecorrencia({
     definirDescricao(recorrencia.descricao)
     definirValor(recorrencia.valor)
     definirDia(String(recorrencia.dia_vencimento))
+    aoEditar()
     definirEditando(true)
   }
 
@@ -52,7 +58,7 @@ function LinhaRecorrencia({
       financeiro.editarRecorrencia(recorrencia.id, {
         categoria_id: categoriaId,
         descricao,
-        valor,
+        valor: valorParaApi(valor),
         dia_vencimento: Number(dia),
         mes_vencimento: recorrencia.mes_vencimento,
         antecedencia_dias: recorrencia.antecedencia_dias,
@@ -66,7 +72,7 @@ function LinhaRecorrencia({
   if (editando) {
     return (
       <li className="lista-item-linha">
-        <form onSubmit={(e) => void salvar(e)}>
+        <form aria-label="Editar recorrência" onSubmit={(e) => void salvar(e)}>
           <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId}>
             {categorias.map((c) => (
               <option key={c.id} value={c.id}>
@@ -74,9 +80,26 @@ function LinhaRecorrencia({
               </option>
             ))}
           </Selecao>
-          <Campo rotulo="Descrição" value={descricao} aoMudar={definirDescricao} />
-          <Campo rotulo="Valor (R$)" value={valor} aoMudar={definirValor} />
-          <Campo rotulo="Dia do vencimento" type="number" value={dia} aoMudar={definirDia} />
+          <Campo
+            rotulo="Descrição"
+            value={descricao}
+            aoMudar={definirDescricao}
+            erros={erros.descricao}
+          />
+          <Campo
+            rotulo="Valor (R$)"
+            inputMode="decimal"
+            value={valor}
+            aoMudar={definirValor}
+            erros={erros.valor}
+          />
+          <Campo
+            rotulo="Dia do vencimento"
+            type="number"
+            value={dia}
+            aoMudar={definirDia}
+            erros={erros.dia_vencimento}
+          />
           <div className="grupo-opcoes">
             <Botao type="submit" variante="primario" tamanho="pequeno">
               Salvar
@@ -130,6 +153,8 @@ export function RecorrenciasESuspensoes() {
   const [todasRec, definirTodasRec] = useState(false)
   const [todasSus, definirTodasSus] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
+  // De qual formulário veio a falha: 'nova' ou o ID da recorrência editada. Só ele marca os campos.
+  const [origem, definirOrigem] = useState('')
 
   const [devedorId, definirDevedorId] = useState('')
   const [categoriaId, definirCategoriaId] = useState('')
@@ -166,8 +191,9 @@ export function RecorrenciasESuspensoes() {
 
   useEffect(recarregar, [recarregar])
 
-  async function executar(acao: () => Promise<unknown>): Promise<boolean> {
+  async function executar(acao: () => Promise<unknown>, deOnde = ''): Promise<boolean> {
     definirErro(null)
+    definirOrigem(deOnde)
     try {
       await acao()
       recarregar()
@@ -179,18 +205,19 @@ export function RecorrenciasESuspensoes() {
   }
 
   async function criarRecorrencia() {
-    const ok = await executar(() =>
-      financeiro.criarRecorrencia({
+    const ok = await executar(
+      () => financeiro.criarRecorrencia({
         devedor_id: devedorId,
         categoria_id: categoriaId,
         descricao,
-        valor,
+        valor: valorParaApi(valor),
         periodicidade,
         dia_vencimento: Number(dia),
         mes_vencimento: periodicidade === 'ANUAL' && mes ? Number(mes) : null,
         antecedencia_dias: Number(antecedencia),
         limite_de_inadimplencia: 30,
       }),
+      'nova',
     )
     if (ok) {
       definirDescricao('')
@@ -223,7 +250,8 @@ export function RecorrenciasESuspensoes() {
     void envioDaSuspensao.travar(criarSuspensao)
   }
 
-  const campos = errosPorCampo(erro)
+  const camposDe = (formulario: string) => (origem === formulario ? errosPorCampo(erro) : {})
+  const campos: Record<string, string[]> = camposDe('nova')
   return (
     <Pagina titulo="Recorrências e suspensões">
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
@@ -240,7 +268,9 @@ export function RecorrenciasESuspensoes() {
               recorrencia={r}
               categorias={categorias}
               podeEditar={podeCriar}
-              executar={executar}
+              erros={camposDe(r.id)}
+              aoEditar={() => definirErro(null)}
+              executar={(acao) => executar(acao, r.id)}
             />
           ))}
         </ul>
@@ -262,8 +292,19 @@ export function RecorrenciasESuspensoes() {
                 </option>
               ))}
             </Selecao>
-            <Campo rotulo="Descrição" value={descricao} aoMudar={definirDescricao} />
-            <Campo rotulo="Valor (R$)" inputMode="decimal" value={valor} aoMudar={definirValor} />
+            <Campo
+              rotulo="Descrição"
+              value={descricao}
+              aoMudar={definirDescricao}
+              erros={campos.descricao}
+            />
+            <Campo
+              rotulo="Valor (R$)"
+              inputMode="decimal"
+              value={valor}
+              aoMudar={definirValor}
+              erros={campos.valor}
+            />
             <Selecao
               rotulo="Periodicidade"
               value={periodicidade}
@@ -275,15 +316,28 @@ export function RecorrenciasESuspensoes() {
                 </option>
               ))}
             </Selecao>
-            <Campo rotulo="Dia do vencimento" type="number" value={dia} aoMudar={definirDia} />
+            <Campo
+              rotulo="Dia do vencimento"
+              type="number"
+              value={dia}
+              aoMudar={definirDia}
+              erros={campos.dia_vencimento}
+            />
             {periodicidade === 'ANUAL' && (
-              <Campo rotulo="Mês do vencimento" type="number" value={mes} aoMudar={definirMes} />
+              <Campo
+                rotulo="Mês do vencimento"
+                type="number"
+                value={mes}
+                aoMudar={definirMes}
+                erros={campos.mes_vencimento}
+              />
             )}
             <Campo
               rotulo="Antecedência (dias)"
               type="number"
               value={antecedencia}
               aoMudar={definirAntecedencia}
+              erros={campos.antecedencia_dias}
             />
             <div>
               <Botao type="submit" variante="primario" disabled={envioDaRecorrencia.enviando}>

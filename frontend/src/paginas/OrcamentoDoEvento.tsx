@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { eventos, type DetalheDoEvento } from '../api/eventos'
 import { financeiro, type ReferenciasGastos } from '../api/financeiro'
 import { Alerta, Campo, Selecao } from '../componentes'
+import { valorParaApi } from '../formatos'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
@@ -43,7 +44,7 @@ export function OrcamentoDoEvento({
         descricao,
         categoria_id: categoria,
         setor_id: setor,
-        itens: itens.map((item) => ({ descricao: item.descricao, valor: item.valor })),
+        itens: itens.map((item) => ({ descricao: item.descricao, valor: valorParaApi(item.valor) })),
         ...(referencias?.precisa_indicar_aprovador ? { aprovador_indicado_id: aprovador } : {}),
       })
       aoConcluir(novo)
@@ -76,7 +77,12 @@ export function OrcamentoDoEvento({
           </option>
         ))}
       </Selecao>
-      <ListaDeItensEditavel itens={itens} aoMudar={definirItens} erros={campos.itens} />
+      <ListaDeItensEditavel
+        itens={itens}
+        aoMudar={definirItens}
+        erros={campos.itens}
+        erro={erro}
+      />
       {referencias?.precisa_indicar_aprovador && (
         <Selecao rotulo="Aprovador indicado" value={aprovador} aoMudar={definirAprovador} required>
           <option value="">Escolha quem vai decidir</option>

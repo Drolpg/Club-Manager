@@ -103,20 +103,44 @@ export function mensagemDoErro(erro: unknown): string {
   return 'Algo deu errado. Tente de novo.'
 }
 
-/** Os motivos por campo de um `VALIDATION_ERROR`, já como lista de textos. */
-export function errosPorCampo(erro: unknown): Record<string, string[]> {
+function objeto(valor: unknown): Record<string, unknown> | null {
+  return typeof valor === 'object' && valor !== null ? (valor as Record<string, unknown>) : null
+}
+
+function detalhesDaValidacao(erro: unknown): Record<string, unknown> {
   if (!(erro instanceof ApiError) || erro.code !== 'VALIDATION_ERROR') return {}
-  if (typeof erro.details !== 'object' || erro.details === null) return {}
+  return objeto(erro.details) ?? {}
+}
+
+function textosPorCampo(detalhes: Record<string, unknown>): Record<string, string[]> {
   const campos: Record<string, string[]> = {}
-  for (const [campo, valor] of Object.entries(erro.details as Record<string, unknown>)) {
-    const itens = Array.isArray(valor) ? valor : [valor]
-    campos[campo] = itens.map((item) =>
-      typeof item === 'object' && item !== null && 'message' in item
-        ? String((item as { message: unknown }).message)
-        : String(item),
-    )
+  for (const [campo, valor] of Object.entries(detalhes)) {
+    const textos: string[] = []
+    for (const item of Array.isArray(valor) ? valor : [valor]) {
+      const motivo = objeto(item)
+      if (!motivo) textos.push(String(item))
+      else if ('message' in motivo) textos.push(String(motivo.message))
+      // Objeto sem `message` é o erro de um item da lista: quem o lê é o `errosPorItem`.
+    }
+    if (textos.length > 0) campos[campo] = textos
   }
   return campos
+}
+
+/** Os motivos por campo de um `VALIDATION_ERROR`, já como lista de textos. */
+export function errosPorCampo(erro: unknown): Record<string, string[]> {
+  return textosPorCampo(detalhesDaValidacao(erro))
+}
+
+/** Os motivos por campo de cada item de uma lista enviada ("parcelas", "itens"), na posição do item. */
+export function errosPorItem(erro: unknown, lista: string): Record<string, string[]>[] {
+  const itens = detalhesDaValidacao(erro)[lista]
+  if (!Array.isArray(itens)) return []
+  const porItem = itens.map((item) => {
+    const doItem = objeto(item)
+    return doItem && !('message' in doItem) ? textosPorCampo(doItem) : {}
+  })
+  return porItem.some((item) => Object.keys(item).length > 0) ? porItem : []
 }
 
 export const SITUACAO_DO_USUARIO: Record<string, string> = {
