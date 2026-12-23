@@ -96,10 +96,20 @@ function protegidasNoContrato(): string[] {
   return rotas
 }
 
-const codigoDasChamadas = readdirSync('src/api')
+const arquivosDasChamadas = readdirSync('src/api')
   .filter((nome) => !nome.includes('.test.'))
   .map((nome) => readFileSync(`src/api/${nome}`, 'utf8'))
-  .join('\n')
+const codigoDasChamadas = arquivosDasChamadas.join('\n')
+
+/** As rotas de `apiPost` e `apiPostForm`, que não mandam a chave, com `{}` no lugar de cada variável. */
+function rotasSemChave(codigo: string): string[] {
+  const base = /const base = '([^']+)'/.exec(codigo)?.[1] ?? ''
+  const chamadas = codigo.matchAll(/\bapiPost(?:Form)?(?:<[^(]*>)?\(\s*[`']([^`']+)[`']/g)
+  return Array.from(
+    chamadas,
+    ([, rota]) => `/api/v1${rota.replace('${base}', base).replace(/\$\{[^}]*\}/g, '{}')}`,
+  )
+}
 
 describe('rotas protegidas da repetição', () => {
   afterEach(() => vi.unstubAllGlobals())
@@ -110,12 +120,21 @@ describe('rotas protegidas da repetição', () => {
     expect([...comCaso, ...O_SITE_NAO_USA].sort()).toEqual(protegidasNoContrato().sort())
   })
 
+  it('nenhuma sai pelo `apiPost` ou pelo `apiPostForm` comum', () => {
+    const semChave = arquivosDasChamadas.flatMap(rotasSemChave)
+    const protegidas = protegidasNoContrato().map((rota) => rota.replace(/\{[^}]+\}/g, '{}'))
+
+    expect(semChave.filter((rota) => protegidas.includes(rota))).toEqual([])
+    // Toda chamada foi lida: uma escrita de outro jeito passaria sem ser conferida.
+    expect(semChave).toHaveLength(codigoDasChamadas.match(/\bapiPost(Form)?[<(]/g)?.length ?? 0)
+  })
+
   it('as que o site não usa não aparecem nas chamadas', () => {
     expect(codigoDasChamadas).not.toMatch(/\/repetir\//)
     expect(codigoDasChamadas).not.toMatch(/apiPost\w*(<[^>]*>)?\([^)]*\/solicitacoes\/`/)
   })
 
-  it.each(CASOS)('%s: a queda repete a chave, e o sucesso a troca', async (rota, enviar) => {
+  it.each(CASOS)('%s: já sai com a chave, a queda a repete e o sucesso a troca', async (rota, enviar) => {
     const chaves: string[] = []
     vi.stubGlobal(
       'fetch',
