@@ -97,6 +97,10 @@ referência entre módulos por ID, sem chave estrangeira.
 - **Motor de aprovações.** O módulo dono de um tipo chama `aprovacoes.public.registrar_tipo(codigo, nome,
   permissao_de_aprovar, tem_valor, preparar, ao_mudar, permissao_de_enviar)`. `preparar` valida e normaliza o
   conteúdo; `ao_mudar` recebe cada mudança, na mesma transação. Só o módulo dono põe em execução e encerra.
+- **Envio repetido.** A rota `POST` que cria registro sem uma situação que barre a segunda vez recebe
+  `@idempotente` (`kernel/idempotencia.py`, ADR-030). A chave é a primeira gravação da transação da criação:
+  dois envios iguais ao mesmo tempo esperam um pelo outro. `tests/test_idempotencia_rotas.py` falha se uma
+  rota `POST` nova não estiver classificada como protegida ou dispensada, com o motivo.
 - **Depois do commit.** E-mail e trabalho pesado usam `transaction.on_commit`; a tarefa recebe só IDs, nunca um
   token.
 
@@ -216,6 +220,7 @@ Só o dono do projeto muda um status para aceito ou resolvido.
 | ADR-026 | Ações gerais do usuário por módulo | Cada módulo com área no app expõe `GET <modulo>/acoes/`, com os códigos do que quem pergunta pode ver ou iniciar ali, calculados com as mesmas conferências das rotas; lista vazia a quem não pode, nunca `403`; o app mostra áreas e botões só por essa rota e pelo `acoes` dos itens | O app ler as permissões e repetir as condições do site; mostrar tudo e deixar a API recusar; um campo no usuário da sessão; uma rota única em `relatorios` | Aceita |
 | ADR-027 | Confirmação forte do aparelho e bloqueio de captura | No app, as ações sensíveis do admin e da marca pedem a biometria ou a credencial de tela do aparelho antes do pedido, com janela curta só em memória; sem bloqueio de tela, a ação é recusada. É um controle local: a API continua conferindo a permissão e não sabe se houve confirmação. A captura de tela é bloqueada só onde há link, token ou senha | Reautenticação por senha no servidor; manter só o diálogo; bloquear também as telas financeiras ou o app inteiro | Aceita |
 | ADR-028 | Ponta a ponta do aplicativo | Maestro num emulador Android contra a API do compose, em workflow próprio, só em `push` na `dev` e por disparo manual (adendo 1: o build passou da meta de 15 minutos); dados de uma semente atrás de flag; nenhum segredo de produção | Rodar em todo pull request; Maestro só local; Detox ou Appium | Aceita |
+| ADR-030 | Chave de idempotência nas criações | Chave gerada pelo cliente (`Idempotency-Key`), gravada no banco na mesma transação da criação, por pessoa, com o resumo do conteúdo e a resposta de sucesso; vale 48 horas e é apagada de hora em hora; opcional na API, e o site e o app a mandam sempre | Chave no Redis; recusar criações iguais num intervalo curto; só o texto de erro pedindo para conferir a lista | Aceita |
 
 ## 5. Estratégia de testes
 
@@ -267,7 +272,7 @@ são acessados por `127.0.0.1`, porque `localhost` tenta IPv6 primeiro.
 | 12 | O recurso do orçamento pode ser enviado antes de o evento ser publicado (ordem livre entre as aprovações) | Aceito (M8): se o evento for recusado ou cancelado, a saída segue a prestação de contas, e quem liquida é avisado |
 | 13 | A biblioteca gratuita de login do Google do app usa o SDK legado do Google no Android, marcado como obsoleto | Aceito (A2): gatilho de troca na ADR-022; alternativa, um módulo próprio sobre o Credential Manager |
 | 14 | O build nativo do app no Windows esbarra no limite de 260 caracteres de caminho do ninja do CMake padrão | Mitigado (A2): o plugin do app aponta um CMake mais novo do SDK pela variável `ANDROID_CMAKE_DIR` (passo a passo no README) |
-| 15 | O cliente HTTP do Android reenvia sozinho uma escrita quando a conexão cai antes da resposta, e ela é gravada mais de uma vez | Mitigado no Android (A10): plugin do app que marca toda escrita como de uso único, conferido no emulador. Depende do OkHttp 4.9.2 do React Native 0.88: rever o plugin a cada troca do SDK. O envio de arquivo próprio do `expo-file-system` (`FileSystemUploadTask`) não passa pela fábrica do plugin: enviar só pelo cliente da API, como hoje. O iOS não foi conferido |
+| 15 | O cliente HTTP do Android e o navegador (visto no Chrome) reenviam sozinhos uma escrita quando a conexão cai antes da resposta, e ela é gravada mais de uma vez | Mitigado no Android (A10): plugin do app que marca toda escrita como de uso único, conferido no emulador. Depende do OkHttp 4.9.2 do React Native 0.88: rever o plugin a cada troca do SDK. O envio de arquivo próprio do `expo-file-system` (`FileSystemUploadTask`) não passa pela fábrica do plugin: enviar só pelo cliente da API, como hoje. O iOS não foi conferido. No site, a página não tem como impedir o reenvio: a chave de envio (ADR-030) vai já no primeiro pedido, e a API devolve o registro já criado em vez de criar outro. Nas rotas sem chave, a situação do registro ou o nome único recusa a segunda vez, ou repetir deixa o mesmo estado |
 
 ## 7. Débitos e melhorias futuras
 

@@ -43,7 +43,7 @@ do M12: o M12 vem depois do A10 e antes do A11.
 | A7 Eventos e comunicação | Eventos, calendário, feed, documentos e atas | RF-160, RF-166, RF-167, RF-170 | Concluído | 2026-12-18 | — |
 | A8 Dashboards, perfil e relatórios | Dashboards, perfil e relatórios | RF-160, RF-167, RF-168 | Concluído | 2026-12-19 | — |
 | A9 Painel do admin | Usuários, convites, permissões, motivos, categorias, chaves Pix e marca | RF-101, RF-142, RF-151, RF-152, RF-160, RF-169, RF-170, RF-171 | Concluído | 2026-12-21 | — |
-| A10 Qualidade e segurança do app | Ponta a ponta no emulador, revisão de segurança e LGPD da fase | RNF-17, RNF-19 | Em andamento | | — |
+| A10 Qualidade e segurança do app | Ponta a ponta no emulador, revisão de segurança e LGPD da fase | RNF-17, RNF-19, RNF-23 | Em andamento | | — |
 | A11 Distribuição | Release Android por HTTPS, canal de menor custo, guia | RNF-20, RNF-22 | Pendente | | — |
 
 ## Dependências

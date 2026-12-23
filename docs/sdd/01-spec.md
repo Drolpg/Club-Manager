@@ -335,6 +335,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RNF-20 | Desenvolver, testar e distribuir o app no Android não tem custo recorrente, e o CI do app cabe no plano gratuito | Operação | Conferência das contas e dos minutos do CI no fechamento da fase |
 | RNF-21 | O app aplica a marca de forma consistente, com contraste WCAG AA nos três temas, alvos de toque >= 44 px e fontes locais | Usabilidade e Acessibilidade | Testes do app e conferência no emulador |
 | RNF-22 | O app de release só fala com a API por HTTPS | Segurança | Configuração de release e teste no A11 |
+| RNF-23 | Repetir um envio de criação não cria outro registro | Confiabilidade | Testes da API com a mesma chave, em sequência e ao mesmo tempo; teste que classifica toda rota `POST`; testes do site e do app que exigem a chave em cada rota protegida que usam |
 
 
 
@@ -474,6 +475,8 @@ Em `VALIDATION_ERROR`, `details` traz os motivos por campo.
 | `DOCUMENTO_ARQUIVADO`, `DOCUMENTO_JA_ARQUIVADO`, `DOCUMENTO_NAO_ESTA_ARQUIVADO` | 422 | Nova versão ou vínculo com documento arquivado; arquivar o arquivado ou desarquivar o vigente |
 | `PEDIDOS_EM_ANDAMENTO` | 409 | Pedir um relatório com três pedidos próprios na fila ou gerando |
 | `RELATORIO_NAO_DISPONIVEL` | 409 | Baixar o arquivo de um pedido que não está pronto; `details` traz a situação |
+| `CHAVE_DE_IDEMPOTENCIA_REUTILIZADA` | 409 | A mesma `Idempotency-Key` com outra rota ou outro conteúdo; nada é gravado |
+| `ENVIO_JA_REGISTRADO` | 409 | Repetição de um envio cuja resposta tem um segredo e não é guardada (gerar convite); a lista mostra o convite, que pode ser regenerado |
 | `INTERNAL_ERROR` | 500 | Erro inesperado; o detalhe fica só no log, com o `X-Request-ID` da resposta |
 
 Login, recuperação de senha, reenvio de verificação e convite inválido respondem do mesmo jeito exista a conta (ou o
@@ -543,6 +546,31 @@ convite) ou não.
 | Marca e ativos | `GET`, `PUT marca/`; `POST marca/ativos/`; `GET marca/ativos/{ativo_id}/`; `POST marca/restaurar/`; `GET marca/historico/` | Leitura vigente e ativo atualmente vinculado: aberta (ativo desvinculado responde `404`); upload, edição, restauração e histórico: admin ou permissão `marca.gerenciar` |
 | Contrato | `GET schema/`, `GET docs/` | Admin |
 
+**Envio repetido (ADR-030).** 25 das 134 rotas `POST` aceitam o cabeçalho opcional `Idempotency-Key`, um UUID
+gerado pelo cliente para cada envio; o contrato o declara em cada uma. São as que criam registro sem uma
+situação que barre a segunda vez, mais editar comunicado, comentário e evento, e reagir. A autenticação e a
+permissão da rota são conferidas antes da chave, que vale por pessoa e por 48 horas.
+
+| Pedido | Resposta |
+| --- | --- |
+| Sem o cabeçalho | Como em qualquer rota: a repetição cria outro registro |
+| Mesma chave, mesma rota e mesmo conteúdo | A resposta original, com o mesmo código, sem criar, auditar nem avisar de novo |
+| Mesma chave com outra rota ou outro conteúdo | `CHAVE_DE_IDEMPOTENCIA_REUTILIZADA` |
+| Repetição ao gerar convite | `ENVIO_JA_REGISTRADO`: o link nunca é guardado |
+| Chave que não é um UUID | `VALIDATION_ERROR` |
+
+Uma recusa não prende a chave: só a resposta de sucesso é guardada. O site e o app mandam a chave já no
+primeiro envio e a guardam só em memória, em cada formulário. Quando repeti-la:
+
+- queda, erro 5xx, resposta cortada ou sem o envelope, 401, 403 e 429 não dizem se o envio foi gravado: o
+  mesmo conteúdo repete a chave;
+- as outras recusas 4xx soltam só a chave daquele conteúdo, e o sucesso solta todas as do formulário;
+- cada conteúdo sem resposta guarda a sua chave: quem muda um campo e volta atrás repete a primeira;
+- nas rotas que mudam algo que já existe, vale só o último envio sem resposta, porque a chave de um anterior
+  traria a resposta guardada sem aplicar a mudança: editar comunicado, comentário e evento, reagir, cadastrar
+  chave Pix (que pode trocar a padrão) e enviar nova versão de documento (que troca a vigente);
+- mudar o conteúdo, escolher o arquivo de novo ou fechar o formulário é outro envio, com outra chave.
+
 Notificação nunca é alterada nem apagada: não há rota `DELETE` nem preferência que desligue o registro; a rota `ler`
 só preenche `lida_em` na primeira leitura. A caixa vem da mais recente para a mais antiga, e `tem_mais` diz se há
 outras depois da última página; um `antes` que não é do usuário responde 400 `VALIDATION_ERROR`. Um item traz
@@ -577,6 +605,8 @@ fuso é lida no fuso do clube (`America/Sao_Paulo`).
   gatilho no banco.
 - O arquivo gerado de um relatório é derivado: expira em 7 dias e sai do armazenamento, e o pedido fica,
   como expirado (ADR-020). Anexos originais e registros do negócio nunca expiram.
+- A chave de envio e a resposta guardada com ela são registro técnico, e não dado do clube: vencem em 48
+  horas, e uma tarefa de hora em hora as apaga (ADR-030).
 - Migrações do Django, versionadas e reversíveis, em `<modulo>/migrations/`.
 
 ### Aggregates e estados
@@ -696,3 +726,4 @@ Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo re
 | `RNF-22` | Aprovado (trava no A2; release no A11) | `mobile/src/config/configuracao.test.ts`, `mobile/src/telas/raiz.test.tsx` |
 | `RNF-01` | Implementado | `backend/tests/conferencia_do_contrato.py` (o teste de contrato, em toda a suíte do backend), `backend/tests/test_conferencia_do_contrato.py`, `frontend/src/codigosDaApi.test.ts` (os códigos de permissão e de decisão do site existem na API) |
 | `RNF-07` | Implementado (revisão final de LGPD no A10 e no M12) | `backend/kernel/tests/test_sem_cache.py` (`Cache-Control: no-store` nas respostas sob `/api/` sem diretiva própria, preservando `private, no-store` em anexos e relatórios e `public, max-age=300` nos ativos públicos da marca); `backend/kernel/tests/test_anexos.py` e testes de acesso negado a anexos nos módulos donos, `backend/notificacoes/tests/test_log_do_registro_do_aparelho.py` (token de push fora do log) |
+| `RNF-23` | Implementado | API: `backend/tests/test_idempotencia.py`, `backend/tests/test_idempotencia_corridas.py` (dois envios iguais ao mesmo tempo), `backend/tests/test_idempotencia_rotas.py` (toda rota `POST` classificada), `backend/kernel/tests/test_idempotencia_resumo.py`, `backend/kernel/tests/test_idempotencia_limpeza.py`, `backend/kernel/tests/test_migracoes.py`, `backend/acesso/tests/test_idempotencia_do_convite.py`, `backend/relatorios/tests/test_idempotencia_do_pedido.py`; site: `frontend/src/api/chaveDeEnvio.test.ts`, `frontend/src/rotasComChave.test.ts`, `frontend/src/envioComChave.test.tsx`; app: `mobile/src/envio/useChaveDeEnvio.test.ts`, `mobile/src/envio/rotasComChave.test.tsx`, `mobile/src/telas/envioSemResposta.test.tsx`, `mobile/src/telas/imagemDaMarcaSemResposta.test.tsx`, `mobile/src/comunicados/reagirDepoisDaQueda.test.tsx` |

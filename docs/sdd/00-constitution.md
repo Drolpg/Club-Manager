@@ -14,8 +14,9 @@ Restrições que não mudam sem decisão registrada no [plano](02-plan.md):
 - custo mínimo: uma única instância AWS, só os ambientes local e produção;
 - uma API única serve o site e o aplicativo; regras de negócio, permissões e auditoria ficam sempre nela;
 - os valores são escriturais: o sistema registra e o dinheiro se move por fora, na conta do clube;
-- nada é apagado: desativa-se, cancela-se ou estorna-se (a exceção é o arquivo derivado de um relatório, que
-  expira com o pedido registrado, ADR-020);
+- nada é apagado: desativa-se, cancela-se ou estorna-se (as exceções são o arquivo derivado de um relatório,
+  que expira com o pedido registrado, ADR-020, e o registro técnico da chave de envio, que não é dado do clube
+  e é apagado depois de 48 horas, ADR-030);
 - o sistema não coleta CPF.
 
 Etapas futuras (torcedor e jogador, gestão do time, multi-cliente) não são implementadas, mas nada pode
