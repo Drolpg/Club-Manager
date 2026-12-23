@@ -703,6 +703,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-136` | Implementado | `frontend/src/edicaoAbandonada.test.tsx` (a edição do comentário recomeça do texto atual) |
 | `RF-037, RF-079` | Implementado | `frontend/src/acoesDaSolicitacao.test.tsx` (valor digitado ao reenviar, editar e no teto; motivos e categorias que não carregam) |
 | `RF-036, RF-037, RF-038` | Implementado | `backend/aprovacoes/tests/test_versao_lida.py`, `backend/eventos/tests/test_versao_lida_do_evento.py`, `backend/financeiro/tests/test_versao_lida_do_gasto.py`, `frontend/src/versaoLida.test.tsx` (a decisão vale só para a versão que a pessoa leu) |
+| `RF-036, RF-055, RF-079` | Implementado | `frontend/src/formularioDaAcao.test.tsx` (a resposta de uma ação só fecha o formulário dela, na solicitação, na cobrança e na saída) |
 | `RF-079` | Implementado | `backend/financeiro/tests/test_origem_do_complemento.py` (só o complemento pedido pela saída declara a saída de origem) |
 | `RF-104` | Implementado | `backend/financeiro/tests/test_parte14_lancamentos.py` (os quatro tipos, os filtros e quem não pode ver), `frontend/src/carregarMais.test.tsx` (página seguinte uma vez só e do filtro atual) |
 | `RF-005` | Implementado | `backend/acesso/tests/test_cadastro.py` (CA-09 e CA-11), `backend/acesso/tests/test_sessao.py` (CA-10: sem o e-mail verificado, não entra), `backend/acesso/tests/test_cadastro_com_a_fila_fora_do_ar.py` (cadastro com a fila fora do ar) |
