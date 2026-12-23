@@ -809,6 +809,19 @@ de tela e a limpeza do que é baixado, fotografado ou escolhido. Duas dependênc
 | Temporários da câmera, do seletor e da redução, e a foto ainda não entregue, alcançarem a conta seguinte | Saída e `401` apagam as três pastas das bibliotecas no cache e consomem a foto pendente quando o módulo nativo a entrega (quando ela fica presa na biblioteca, o arquivo é apagado com as pastas); a abertura do app não toca nisso, para a foto ser recuperada por quem segue com a sessão | Implementada (A10); limpeza das pastas e troca de conta conferidas no emulador; o consumo da pendente, só por teste | `src/telas/limpezaDasFotosNoFimDaSessao.test.tsx` |
 | Temporário da câmera sobrar quando o sistema encerra o app com a câmera aberta | O arquivo fica no cache privado do app até a próxima saída ou `401` | Risco aceito pelo dono em 2026-12-22 | — |
 
+### A10: ponta a ponta do app
+
+Elementos novos: uma semente de desenvolvimento, fluxos do Maestro e um workflow que sobe a API, o banco e um
+emulador num runner. Sem segredo do repositório, sem ambiente de produção e sem dependência nova no app.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Senha, PIN ou token do teste em log ou artefato público | Sorteados a cada execução e mascarados; banco descartado com o runner; só o relatório JUnit e, na falha, as capturas viram artefato, com retenção de 3 dias | Implementada (A10) | `.github/workflows/mobile-e2e.yml` |
+| Semente rodar num banco com dados | Flag explícita, recusa com qualquer usuário, sem senha padrão, fora da imagem de produção | Implementada (A10) | `backend/tests/test_semente_e2e.py` |
+| Instalador ou ação de terceiro adulterado no CI | Maestro pelo pacote da versão fixada com SHA-256 conferido; ação do emulador presa ao commit; `contents: read` | Implementada (A10); `actions/*` e `gradle/*` seguem por versão maior | `.github/workflows/mobile-e2e.yml` |
+| Proteção do app afrouxada para o teste passar | Sem build de release com `http://`; o bloqueio de captura fica ligado, e o app só ganhou identificadores de elemento | Implementada (A10) | `mobile/e2e/` |
+| Roteiro deixar PIN num aparelho de desenvolvimento | O PIN é posto só durante o fluxo e tirado mesmo em falha; um aparelho que já tem bloqueio não é mexido | Implementada (A10) | `mobile/e2e/rodar.sh` |
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |
@@ -3640,3 +3653,62 @@ adb shell run-as app.clubmanager ls -laR cache
 | --- | --- |
 | Verificação do aplicativo | `npm run verify` em `mobile/` (2256 testes em 273 suítes, `EXIT=0`) |
 | Manifesto, instalação e capturas | Registros guardados fora do git |
+
+## 38. Relatório de vulnerabilidades — A10 (ponta a ponta do app)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | `mobile/e2e/`, `backend/scripts/semente_e2e.py`, `mobile-e2e.yml`, parâmetro de arquitetura no `mobile-build.yml` e identificadores de elemento no app |
+| Data da execução | 2026-12-23 |
+| Responsável | o dono do projeto |
+| Ferramentas | `uv run poe verify`, `npm run verify`, execuções do `mobile-e2e` e leitura do log e dos artefatos |
+| Especificação | `mobile/ponta-a-ponta`; RNF-19, RNF-20, ADR-027, ADR-028; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | Nenhum |
+
+### 1. Contexto e escopo
+
+Os testes do app usam uma API falsa. Esta entrega roda o app compilado contra a API real, num emulador, em
+cinco fluxos. Nenhuma tela, texto, rota ou contrato muda; o app ganha só identificadores de elemento.
+
+### 2. Ameaças tratadas e LGPD
+
+As ameaças estão na seção 1, em "A10: ponta a ponta do app". LGPD: só dados sintéticos, criados e descartados
+a cada execução; nenhuma coleta, finalidade ou exposição nova.
+
+### 3. Como reproduzir
+
+```text
+# em backend/
+uv run poe verify
+# em mobile/
+npm run verify
+# no CI: push na dev ou disparo manual do workflow mobile-e2e
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Correções | Final |
+| --- | --- | --- | --- | --- |
+| Senha digitada gravada nos registros do Maestro (`commands.json`, `maestro.log`) | Média | Visto na máquina de desenvolvimento | Esses registros não viram artefato | No CI, sem senha nem PIN no log nem no relatório |
+| Instalador por script remoto e ação por versão móvel | Média | No desenho inicial | Pacote com SHA-256 e ação presa ao commit | Execuções verdes |
+| Análise estática e testes | Funcional | — | — | Backend: 3282 testes, cobertura 95,29%; app: 2256 testes em 273 suítes; `EXIT=0` |
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Semente recusa sem flag, sem senha e com usuário | Conferido por teste e dentro do contêiner | `backend/tests/test_semente_e2e.py` |
+| Cinco fluxos no runner | Verdes em três execuções, sem repetição | Execuções 51234704522 e 51242206871 |
+| Fluxo quebrado deixa o workflow vermelho, sem segredo nas capturas | Conferido numa branch temporária: o fluxo de aprovação falhou nas duas tentativas, os outros passaram e o job ficou vermelho; a repetição depois de uma escrita falha, nunca dá verde falso; as capturas mostram só dados sintéticos | Execução 51238517733 |
+| Log e artefatos sem senha, PIN ou token | Segredos aparecem mascarados; o relatório traz só nomes e tempos | Log e artefato da execução |
+| Elementos legíveis nas telas com bloqueio de captura | Conferido no emulador; a captura sai preta | Registros guardados fora do git |
+| Biometria simulada no CI e biometria real | Fora do CI: a digital simulada foi provada na feature de proteção; a real fica para o aparelho físico | Seção 37 |
+| Capturas de uma falha em telas sem bloqueio | Mostram os dados sintéticos da execução | Artefato com retenção de 3 dias |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Fluxos no CI | Workflow `mobile-e2e` |
+| Semente | `backend/tests/test_semente_e2e.py` |

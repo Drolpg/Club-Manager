@@ -224,6 +224,7 @@ Só o dono do projeto muda um status para aceito ou resolvido.
 | Tarefas agendadas | Cada tarefa roda duas vezes e não duplica efeito; nos testes, rodam na hora, sem worker | `<modulo>/tests/` |
 | Site | Vitest e Testing Library, com a API simulada; nenhum teste de regra de negócio | `frontend/src/**/*.test.tsx` |
 | Aplicativo | Jest com o preset do Expo e Testing Library de React Native; fronteiras falsas só no armazenamento seguro, no Google, na rede, nas notificações do sistema, nos arquivos/mídia, na área de transferência e na API; nenhum teste de regra de negócio | `mobile/src/**/*.test.ts(x)` |
+| Aplicativo, ponta a ponta | Maestro num emulador Android 17 contra a API do compose: entrar e sair, aprovar uma solicitação, pagar uma cobrança em mão, ação sensível do admin (sem bloqueio, cancelada e com PIN) e abrir uma notificação. Os dados vêm de uma semente atrás de flag, num banco sem usuários; cada fluxo repete no máximo uma vez | `mobile/e2e/`, `backend/scripts/semente_e2e.py`, `mobile-e2e.yml` na `dev` e por disparo manual (RNF-19, ADR-028) |
 | Fluxos críticos | Aprovação, validação, permissões e recorrência com teste de ponta a ponta (RNF-14), a consolidar no M12 | CI |
 | Sistema no ar | Subir os contêineres e percorrer o fluxo antes de fechar um marco; o CI não faz isso | Manual, com evidência |
 
