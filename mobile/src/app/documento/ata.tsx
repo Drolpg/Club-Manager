@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet } from 'react-native'
 
 import { CamposDoArquivo } from '@/documentos/CamposDoArquivo'
 import { useRegistrarAta } from '@/documentos/comandos'
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useEscolhaDoComprovante } from '@/financeiro/EscolhaDeComprovante'
 import { useFotoRecuperada } from '@/financeiro/fotoRecuperada'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
@@ -27,6 +28,7 @@ export default function RegistrarAtaTela() {
   const [descricao, definirDescricao] = useState('')
   const [data, definirData] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erro)
   const { aplicar } = arquivo
 
@@ -89,7 +91,7 @@ export default function RegistrarAtaTela() {
         {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
         <Botao
           rotulo={TEXTOS.registrarAta}
-          aoTocar={() => void registrarAta()}
+          aoTocar={() => void travar(registrarAta)}
           desabilitado={!conectado || registrar.isPending}
           testID="ata-registrar"
         />

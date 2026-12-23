@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { errosPorCampo, TEXTOS } from '@/textos'
 import { Campo, Secao } from '@/ui'
 
@@ -13,6 +14,7 @@ export function FormularioDeLiquidacao({ detalhe, aoFechar, aoConcluir }: PropsD
   const comando = useComandoDaSaida(detalhe.id)
   const [justificativa, definirJustificativa] = useState('')
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
 
   async function confirmar() {
@@ -41,7 +43,7 @@ export function FormularioDeLiquidacao({ detalhe, aoFechar, aoConcluir }: PropsD
         pronto
         pendente={comando.isPending}
         erro={erroEnvio}
-        aoConfirmar={() => void confirmar()}
+        aoConfirmar={() => void travar(confirmar)}
         aoFechar={aoFechar}
       />
     </Secao>

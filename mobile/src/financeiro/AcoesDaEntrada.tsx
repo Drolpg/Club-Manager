@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Campo, ItemDeEscolha, Secao, Texto } from '@/ui'
 
 import { useComandoDaEntrada, type PedidoDaEntrada } from './comandos'
 import { useMotivosFinanceiro, type ItemDeEntrada } from './consultas'
+import { FalhaDaArea } from './FalhaDaArea'
 import { textoDaAcaoDaEntrada } from './rotulos'
 import { TIPOS_DE_DECISAO_DA_ENTRADA } from './tiposDeDecisao'
 
@@ -48,6 +50,7 @@ function FormularioDaEntrada({
   const [motivoId, definirMotivoId] = useState<string | null>(null)
   const [texto, definirTexto] = useState('')
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
   const estorno = acao === 'estornar'
 
@@ -76,7 +79,9 @@ function FormularioDaEntrada({
     <Secao titulo={textoDaAcaoDaEntrada(acao)}>
       <View style={estilos.grupo}>
         <Texto variante="forte">{TEXTOS.campoMotivo}</Texto>
-        {motivos.isLoading ? (
+        {motivos.isError ? (
+          <FalhaDaArea erro={motivos.error} aoTentar={() => void motivos.refetch()} />
+        ) : motivos.isLoading ? (
           <Texto variante="suave">{TEXTOS.carregando}</Texto>
         ) : (
           <>
@@ -110,7 +115,7 @@ function FormularioDaEntrada({
       <View style={estilos.grupo}>
         <Botao
           rotulo={TEXTOS.confirmar}
-          aoTocar={() => void confirmar()}
+          aoTocar={() => void travar(confirmar)}
           desabilitado={!conectado || comando.isPending || !pronto}
           testID={`entrada-confirmar-${acao}`}
         />

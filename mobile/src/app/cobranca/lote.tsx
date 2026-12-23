@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native'
 
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useCriarLote } from '@/financeiro/comandos'
 import { useCategoriasEntrada, usePessoasEscolha } from '@/financeiro/consultas'
 import { mensagemDoErroDaCobranca } from '@/financeiro/erros'
@@ -34,6 +35,7 @@ export default function CobrancaEmLoteTela() {
   const [vencimentoTexto, definirVencimentoTexto] = useState('')
   const [aviso, definirAviso] = useState<string | null>(null)
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
 
   const campos = errosPorCampo(erroEnvio)
 
@@ -161,7 +163,7 @@ export default function CobrancaEmLoteTela() {
 
         <Botao
           rotulo={TEXTOS.criarEmLote}
-          aoTocar={() => void enviar()}
+          aoTocar={() => void travar(enviar)}
           desabilitado={!podeEnviar}
           testID="lote-enviar"
         />

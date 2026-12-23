@@ -5,10 +5,14 @@ Decimal com duas casas, não negativo. Recusa ponto flutuante e não arredonda: 
 decimal_places=2)`; na API, texto.
 """
 
+import re
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
 _CENTAVO = Decimal("0.01")
+# A forma que o campo decimal das entradas aceita: até dez dígitos inteiros e duas casas escritas. "1e3" e
+# "1_500", que o `Decimal()` também lê, ficam de fora.
+_DIGITADO = re.compile(r"[+-]?(0*\d{1,10}(\.\d{0,2})?|\.\d{1,2})", re.ASCII)
 
 
 def _como_decimal(valor: object) -> Decimal:
@@ -39,3 +43,13 @@ class Dinheiro:
 
     def __str__(self) -> str:
         return f"{self.quantia:.2f}"
+
+
+def dinheiro_digitado(valor: Decimal | int | str) -> Dinheiro:
+    """O `Dinheiro` de uma entrada que chega sem campo decimal na API.
+
+    O texto é conferido como foi escrito: o `Dinheiro` sozinho leria "0.500" como 0,50 e "1.5000" como 1,50.
+    """
+    if isinstance(valor, str) and not _DIGITADO.fullmatch(valor.strip()):
+        raise ValueError(f"Valor em dinheiro inválido: {valor!r}.")
+    return Dinheiro(valor)

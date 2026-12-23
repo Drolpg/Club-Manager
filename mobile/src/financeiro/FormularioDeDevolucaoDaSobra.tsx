@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { dataParaApi } from '@/formatos/data'
 import { valorParaApi } from '@/formatos/dinheiro'
 import { errosPorCampo, TEXTOS } from '@/textos'
@@ -25,6 +26,7 @@ export function FormularioDeDevolucaoDaSobra({
   const [data, definirData] = useState('')
   const [evidencia, definirEvidencia] = useState('')
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
 
   async function confirmar() {
@@ -83,7 +85,7 @@ export function FormularioDeDevolucaoDaSobra({
         pronto={Boolean(valor.trim())}
         pendente={comando.isPending}
         erro={erroEnvio}
-        aoConfirmar={() => void confirmar()}
+        aoConfirmar={() => void travar(confirmar)}
         aoFechar={aoFechar}
       />
     </Secao>

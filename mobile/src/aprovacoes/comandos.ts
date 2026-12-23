@@ -56,7 +56,13 @@ export function useComando(id: string) {
           return resultado(api.logada.POST(`${raiz}/retirar/`, { params }))
       }
     },
-    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['aprovacoes'] }),
+    // A decisão muda as outras áreas: o gasto aprovado abre uma saída, o evento muda de situação e o painel
+    // muda de números.
+    onSuccess: () => {
+      for (const queryKey of [['aprovacoes'], ['financeiro'], ['eventos'], ['relatorios', 'painel']]) {
+        void cliente.invalidateQueries({ queryKey })
+      }
+    },
     onError: (erro) => {
       aoRecusarAcesso(cliente, erro)
       if (erro instanceof ErroDaApi && erro.status === 422) {

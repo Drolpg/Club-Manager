@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import type { components } from '@/api/esquema'
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { dataParaApi } from '@/formatos/data'
 import { valorParaApi } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
@@ -11,6 +12,7 @@ import { Botao, Campo, ItemDeEscolha, Secao, Texto } from '@/ui'
 import { useComandoDaCobranca, type PedidoDaCobranca } from './comandos'
 import { useMotivosFinanceiro } from './consultas'
 import { mensagemDoErroDaCobranca } from './erros'
+import { FalhaDaArea } from './FalhaDaArea'
 import { textoDaAcaoDaCobranca } from './rotulos'
 import { TIPOS_DE_DECISAO_DA_COBRANCA } from './tiposDeDecisao'
 
@@ -71,6 +73,7 @@ export function FormularioDeAcao({
   const proximaChave = useRef(2)
   const [parcelas, definirParcelas] = useState<ParcelaDigitada[]>([{ chave: 1, valor: '', vencimento: '' }])
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
 
   const campos = errosPorCampo(erroEnvio)
 
@@ -162,7 +165,9 @@ export function FormularioDeAcao({
       {tipoDeDecisao && (
         <View style={estilos.grupo}>
           <Texto variante="forte">{TEXTOS.campoMotivo}</Texto>
-          {motivos.isLoading ? (
+          {motivos.isError ? (
+            <FalhaDaArea erro={motivos.error} aoTentar={() => void motivos.refetch()} />
+          ) : motivos.isLoading ? (
             <Texto variante="suave">{TEXTOS.carregando}</Texto>
           ) : (
             <>
@@ -262,7 +267,7 @@ export function FormularioDeAcao({
       <View style={estilos.botoes}>
         <Botao
           rotulo={TEXTOS.confirmar}
-          aoTocar={() => void confirmar()}
+          aoTocar={() => void travar(confirmar)}
           desabilitado={!conectado || comando.isPending || !pronto}
           testID={`acao-confirmar-${acao}`}
         />

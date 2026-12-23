@@ -3,6 +3,8 @@ import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
+import { useMontado } from '@/arquivos/montado'
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { CamposDoGasto, useEstadoDoGasto } from '@/financeiro/CamposDoGasto'
 import { usePedirGasto } from '@/financeiro/comandosDoGasto'
 import { aoRecusarAcessoFinanceiro } from '@/financeiro/consultas'
@@ -24,10 +26,12 @@ export default function PedirGastoTela() {
   const referencias = useReferenciasDeGastos(true)
   const estado = useEstadoDoGasto()
   const garantirCotacao = useCotacaoDoGasto(estado.cotacao)
+  const montado = useMontado()
   const pedir = usePedirGasto()
   const foto = useFotoRecuperada(true)
   const [enviando, definirEnviando] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
   const { aplicar } = estado.cotacao
 
   useEffect(() => {
@@ -40,6 +44,8 @@ export default function PedirGastoTela() {
     definirEnviando(true)
     try {
       const cotacaoId = await garantirCotacao()
+      // Quem saiu da tela enquanto o arquivo subia desistiu do pedido.
+      if (!montado.current) return
       const criada = await pedir.mutateAsync({
         descricao: estado.descricao,
         categoriaId: estado.categoriaId,
@@ -82,7 +88,7 @@ export default function PedirGastoTela() {
           {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
           <Botao
             rotulo={TEXTOS.enviarSolicitacao}
-            aoTocar={() => void enviar()}
+            aoTocar={() => void travar(enviar)}
             desabilitado={!conectado || enviando}
             testID="gasto-enviar"
           />

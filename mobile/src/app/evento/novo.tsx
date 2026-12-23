@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { usePropor } from '@/eventos/comandos'
 import { aoRecusarAcessoEventos, useReferenciasDoEvento } from '@/eventos/consultas'
 import { CamposDoEvento, corpoDoEvento, useEstadoDoEvento } from '@/eventos/FormularioDoEvento'
@@ -21,6 +22,7 @@ export default function ProporEventoTela() {
   const estado = useEstadoDoEvento()
   const propor = usePropor()
   const [erro, definirErro] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
 
   async function enviar() {
     definirErro(null)
@@ -54,7 +56,7 @@ export default function ProporEventoTela() {
           {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
           <Botao
             rotulo={TEXTOS.proporEvento}
-            aoTocar={() => void enviar()}
+            aoTocar={() => void travar(enviar)}
             desabilitado={!conectado || propor.isPending}
             testID="propor-evento-enviar"
           />

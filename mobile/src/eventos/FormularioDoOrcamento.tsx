@@ -3,9 +3,12 @@ import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 
 import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
+import { useMontado } from '@/arquivos/montado'
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { CamposDoGasto, useEstadoDoGasto } from '@/financeiro/CamposDoGasto'
 import { useReferenciasDeGastos } from '@/financeiro/consultasDeSaidas'
 import { useCotacaoDoGasto } from '@/financeiro/cotacaoDoGasto'
+import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { itensParaApi } from '@/financeiro/ItensDoGasto'
 import { TEXTOS } from '@/textos'
 import { Secao, Texto } from '@/ui'
@@ -36,9 +39,11 @@ function Campos({
     categoriaId: categoriaSugerida(referencias.categorias_saida),
   })
   const garantirCotacao = useCotacaoDoGasto(estado.cotacao)
+  const montado = useMontado()
   const abrir = useAbrirOrcamento(evento.id)
   const [enviando, definirEnviando] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
   const { aplicar } = estado.cotacao
 
   useEffect(() => {
@@ -51,6 +56,8 @@ function Campos({
     definirEnviando(true)
     try {
       const cotacaoId = await garantirCotacao()
+      // Quem saiu da tela enquanto o arquivo subia desistiu do pedido.
+      if (!montado.current) return
       await abrir.mutateAsync({
         descricao: estado.descricao,
         categoriaId: estado.categoriaId,
@@ -82,7 +89,7 @@ function Campos({
         acao="vincular_orcamento"
         pendente={enviando}
         erro={erro}
-        aoConfirmar={() => void confirmar()}
+        aoConfirmar={() => void travar(confirmar)}
         aoFechar={aoFechar}
       />
     </>
@@ -115,6 +122,8 @@ export function FormularioDoOrcamento({
             aoFechar={aoFechar}
             aoConcluir={aoConcluir}
           />
+        ) : referencias.isError ? (
+          <FalhaDaArea erro={referencias.error} aoTentar={() => void referencias.refetch()} />
         ) : (
           <Texto variante="suave">{TEXTOS.carregando}</Texto>
         )}

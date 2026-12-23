@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { reais, valorParaApi } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
@@ -72,6 +73,7 @@ export function FormularioDeEnvio({
   const escolha = useEscolhaDoComprovante(comprovanteInicial, erroInicial)
   const [valor, definirValor] = useState('')
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
   const complemento = detalhe.complemento_a_enviar
 
@@ -113,7 +115,7 @@ export function FormularioDeEnvio({
         pronto={Boolean(valor.trim())}
         pendente={comando.isPending}
         erro={erroEnvio}
-        aoConfirmar={() => void confirmar()}
+        aoConfirmar={() => void travar(confirmar)}
         aoFechar={aoFechar}
       />
     </Secao>
@@ -133,6 +135,7 @@ export function FormularioDePrestacao({
   const [valor, definirValor] = useState('')
   const [descricao, definirDescricao] = useState('')
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
 
   async function confirmar() {
@@ -181,7 +184,7 @@ export function FormularioDePrestacao({
         pronto={Boolean(valor.trim())}
         pendente={comando.isPending}
         erro={erroEnvio}
-        aoConfirmar={() => void confirmar()}
+        aoConfirmar={() => void travar(confirmar)}
         aoFechar={aoFechar}
       />
     </Secao>

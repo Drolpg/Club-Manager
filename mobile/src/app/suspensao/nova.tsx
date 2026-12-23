@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useCriarSuspensao } from '@/financeiro/comandos'
 import { usePessoasEscolha, useRecorrencias } from '@/financeiro/consultas'
 import { SeletorDePessoas } from '@/financeiro/SeletorDePessoas'
@@ -37,6 +38,7 @@ export default function NovaSuspensaoTela() {
   const [justificativa, definirJustificativa] = useState('')
   const [aviso, definirAviso] = useState<string | null>(null)
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
   const recorrencias = useRecorrencias({ todas: false, pessoaId }, pessoaId !== null)
   const campos = errosPorCampo(erroEnvio)
 
@@ -143,7 +145,7 @@ export default function NovaSuspensaoTela() {
 
         <Botao
           rotulo={TEXTOS.suspender}
-          aoTocar={() => void enviar()}
+          aoTocar={() => void travar(enviar)}
           desabilitado={!conectado || criar.isPending || !completo}
           testID="suspensao-enviar"
         />

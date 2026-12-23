@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { useNovaVersaoDoGasto, type AcaoDaVersao } from '@/aprovacoes/comandos'
 import type { VersaoEditavelDoGasto } from '@/aprovacoes/conteudo'
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { valorParaEdicao } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
@@ -10,6 +11,7 @@ import { Botao, Secao, Texto } from '@/ui'
 
 import { CamposDoGasto, useEstadoDoGasto } from './CamposDoGasto'
 import { useReferenciasDeGastos } from './consultasDeSaidas'
+import { FalhaDaArea } from './FalhaDaArea'
 import { itensParaApi } from './ItensDoGasto'
 
 function ativo(lista: { id: string }[], id: string | null): string | null {
@@ -42,6 +44,7 @@ export function FormularioDaVersaoDoGasto({
     itens: versao.itens.map((item) => ({ descricao: item.descricao, valor: valorParaEdicao(item.valor) })),
   })
   const [erro, definirErro] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
 
   function conteudo(): Record<string, unknown> {
     const dados = referencias.data
@@ -82,6 +85,8 @@ export function FormularioDaVersaoDoGasto({
           cotacaoMantida={versao.cotacao?.nome ?? null}
           comJustificativa={acao === 'editar'}
         />
+      ) : referencias.isError ? (
+        <FalhaDaArea erro={referencias.error} aoTentar={() => void referencias.refetch()} />
       ) : (
         <Texto variante="suave">{TEXTOS.carregando}</Texto>
       )}
@@ -89,7 +94,7 @@ export function FormularioDaVersaoDoGasto({
       <View style={estilos.botoes}>
         <Botao
           rotulo={TEXTOS.confirmar}
-          aoTocar={() => void confirmar()}
+          aoTocar={() => void travar(confirmar)}
           desabilitado={!conectado || comando.isPending || !referencias.data}
           testID={`versao-confirmar-${acao}`}
         />

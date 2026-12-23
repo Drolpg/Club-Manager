@@ -1,6 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { useMontado } from '@/arquivos/montado'
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { TEXTOS } from '@/textos'
 import { Secao, Texto } from '@/ui'
 
@@ -9,6 +11,7 @@ import { useComandoDaSaida } from './comandosDeSaidas'
 import { aoRecusarAcessoFinanceiro } from './consultas'
 import { useReferenciasDeGastos } from './consultasDeSaidas'
 import { useCotacaoDoGasto } from './cotacaoDoGasto'
+import { FalhaDaArea } from './FalhaDaArea'
 import { Rodape, type PropsDoFormulario } from './FormulariosDeEnvioEPrestacao'
 import { itensParaApi } from './ItensDoGasto'
 import { textoDaAcaoDaSaida } from './rotulos'
@@ -26,15 +29,19 @@ export function FormularioDoComplemento({
   const referencias = useReferenciasDeGastos(true)
   const estado = useEstadoDoGasto({}, comprovanteInicial, erroInicial)
   const garantirCotacao = useCotacaoDoGasto(estado.cotacao)
+  const montado = useMontado()
   const comando = useComandoDaSaida(detalhe.id)
   const [enviando, definirEnviando] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
 
   async function confirmar() {
     definirErro(null)
     definirEnviando(true)
     try {
       const cotacaoId = await garantirCotacao()
+      // Quem saiu da tela enquanto o arquivo subia desistiu do pedido.
+      if (!montado.current) return
       await comando.mutateAsync({
         acao: 'pedir_complemento',
         itens: itensParaApi(estado.itens),
@@ -62,6 +69,8 @@ export function FormularioDoComplemento({
           erro={erro}
           prefixo="saida-complemento"
         />
+      ) : referencias.isError ? (
+        <FalhaDaArea erro={referencias.error} aoTentar={() => void referencias.refetch()} />
       ) : (
         <Texto variante="suave">{TEXTOS.carregando}</Texto>
       )}
@@ -70,7 +79,7 @@ export function FormularioDoComplemento({
         pronto={Boolean(referencias.data)}
         pendente={enviando}
         erro={erro}
-        aoConfirmar={() => void confirmar()}
+        aoConfirmar={() => void travar(confirmar)}
         aoFechar={aoFechar}
       />
     </Secao>

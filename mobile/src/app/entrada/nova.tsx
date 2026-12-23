@@ -14,6 +14,7 @@ import {
   type ResultadoDaEscolha,
 } from '@/arquivos/comprovantes'
 import { useMontado } from '@/arquivos/montado'
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useRegistrarEntrada } from '@/financeiro/comandos'
 import { useCategoriasEntrada } from '@/financeiro/consultas'
 import { dataDeHoje, dataParaApi } from '@/formatos/data'
@@ -59,6 +60,7 @@ export default function NovaEntradaTela() {
   const [erroMidia, definirErroMidia] = useState<string | null>(null)
   const [aviso, definirAviso] = useState<string | null>(null)
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
 
   const comprovanteRef = useRef<ComprovanteEscolhido | null>(null)
@@ -281,7 +283,7 @@ export default function NovaEntradaTela() {
 
         <Botao
           rotulo={TEXTOS.registrarEntrada}
-          aoTocar={() => void enviar()}
+          aoTocar={() => void travar(enviar)}
           desabilitado={!conectado || registrar.isPending || !categoriaId}
           testID="nova-entrada-enviar"
         />

@@ -189,7 +189,9 @@ describe('chaves Pix (RF-169)', () => {
     await screen.findByText('Nenhuma chave Pix cadastrada.')
     await escolherTipo('CPF')
     await fireEvent.changeText(screen.getByLabelText('Chave'), 'nao-e-cpf')
+    const alerta = espiarAlerta()
     await fireEvent.press(cadastrar())
+    await confirmarNoDialogo(alerta)
     expect(await screen.findByText('Chave inválida para este tipo.')).toBeOnTheScreen()
     expect(screen.getByText('Informe o nome.')).toBeOnTheScreen()
     expect(screen.getByText('Informe a cidade.')).toBeOnTheScreen()
@@ -303,7 +305,7 @@ describe('chaves Pix (RF-169)', () => {
     expect(await screen.findByText(acao === 'desativar' ? 'Inativa' : 'Padrão')).toBeOnTheScreen()
   })
 
-  it('reativar envia direto, sem diálogo', async () => {
+  it('reativar confirma no diálogo e envia', async () => {
     const alerta = espiarAlerta()
     const rota = rotaDaChavePix(ID, 'reativar')
     const api = await abrir({
@@ -313,10 +315,11 @@ describe('chaves Pix (RF-169)', () => {
     await screen.findByText('Inativa')
     api.rotas[CHAVES_PIX] = listaDe(chavePix(1))
     await fireEvent.press(screen.getByRole('button', { name: 'Reativar' }))
+    await confirmarNoDialogo(alerta)
     await waitFor(() => expect(screen.queryByText('Inativa')).toBeNull())
     expect(screen.queryByText('Padrão')).toBeNull()
     expect(quantos(api, rota)).toBe(1)
-    expect(alerta).not.toHaveBeenCalled()
+    expect(alerta).toHaveBeenCalledTimes(1)
   })
 
   it.each([
@@ -329,7 +332,9 @@ describe('chaves Pix (RF-169)', () => {
       [rotaDaChavePix(ID, 'reativar')]: erroDaApi(422, codigo, 'da API'),
     })
     await screen.findByText('Inativa')
+    const alerta = espiarAlerta()
     await fireEvent.press(screen.getByRole('button', { name: 'Reativar' }))
+    await confirmarNoDialogo(alerta)
     expect(await screen.findByText(texto)).toBeOnTheScreen()
   })
 
@@ -338,7 +343,9 @@ describe('chaves Pix (RF-169)', () => {
     await screen.findByText('Nenhuma chave Pix cadastrada.')
     const antes = { acoes: quantos(api, ACOES_DO_FINANCEIRO), lista: quantos(api, CHAVES_PIX) }
     await preencher('x@clube.example')
+    const alerta = espiarAlerta()
     await fireEvent.press(cadastrar())
+    await confirmarNoDialogo(alerta)
     expect(await screen.findByText('Você não tem permissão para fazer isso.')).toBeOnTheScreen()
     await waitFor(() => expect(quantos(api, ACOES_DO_FINANCEIRO)).toBe(antes.acoes + 1))
     expect(quantos(api, CHAVES_PIX)).toBe(antes.lista)

@@ -341,6 +341,19 @@ const ACOES: Acao[] = [
     },
   },
   {
+    nome: '23. reativar uma chave Pix',
+    rota: rotaDaChavePix(ID_ATIVO, 'reativar'),
+    abrir: async (resposta) => {
+      const api = apiDosCatalogos({
+        [CHAVES_PIX]: listaDe(chavePix(1, { ativa: false })),
+        [rotaDaChavePix(ID_ATIVO, 'reativar')]: resposta,
+      })
+      await abrirCatalogo(api, '/chaves-pix', 'Chaves Pix')
+      await screen.findByText(/pix1@clube/)
+      return { api, botao: porNome('Reativar') }
+    },
+  },
+  {
     nome: '21. salvar a edição de uma chave Pix',
     rota: rotaDaChavePix(ID_ATIVO, 'editar'),
     abrir: async (resposta) => {
@@ -520,15 +533,35 @@ describe('chave Pix: o que muda o destino do dinheiro', () => {
     expect(botao()).toBeEnabled()
   })
 
-  it('cadastrar sem marcar como padrão envia direto, sem pedir nada', async () => {
+  it('cadastrar sem marcar como padrão também pede o diálogo e a confirmação do aparelho', async () => {
     const alerta = espiarAlerta()
     const api = await chavesAbertas(CADASTRAR_CHAVE_PIX, semRede)
     await preencherChaveNova()
 
     await fireEvent.press(screen.getByRole('button', { name: 'Cadastrar chave Pix' }))
 
+    expect(quantos(api, CADASTRAR_CHAVE_PIX)).toBe(0)
+    expect(alerta.mock.calls.at(-1)?.[1]).toBe(
+      'A chave passa a poder ser escolhida em cobranças e recorrências. Confira a chave e o recebedor.',
+    )
+
+    await confirmarNoDialogo(alerta)
+
+    expect(pedidosDeConfirmacao).toHaveLength(1)
     expect(quantos(api, CADASTRAR_CHAVE_PIX)).toBe(1)
-    expect(alerta).not.toHaveBeenCalled()
-    expect(pedidosDeConfirmacao).toHaveLength(0)
+  })
+
+  it('reativar: o diálogo diz o efeito', async () => {
+    const alerta = espiarAlerta()
+    const { botao } = await ACOES.find((acao) => acao.nome.startsWith('23.'))!.abrir(semRede)
+
+    await fireEvent.press(botao())
+
+    const [titulo, mensagem, botoes] = alerta.mock.calls.at(-1) ?? []
+    expect(titulo).toBe('Reativar')
+    expect(mensagem).toBe(
+      'A chave volta a poder ser escolhida, e as recorrências paradas por ela voltam a gerar cobranças.',
+    )
+    expect(botoes?.map((b) => b.text)).toEqual(['Cancelar', 'Reativar'])
   })
 })

@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet } from 'react-native'
 
 import { usePublicar } from '@/comunicados/comandos'
 import { FormularioDoComunicado, type ValoresDoComunicado } from '@/comunicados/FormularioDoComunicado'
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
@@ -18,6 +19,7 @@ export default function PublicarComunicadoTela() {
   const publicar = usePublicar()
   const [valores, definirValores] = useState(VALORES_INICIAIS)
   const [erro, definirErro] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erro)
   const temErroDeCampo = Object.keys(campos).length > 0
 
@@ -43,7 +45,7 @@ export default function PublicarComunicadoTela() {
         {erro !== null && !temErroDeCampo && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
         <Botao
           rotulo={TEXTOS.publicar}
-          aoTocar={() => void enviar()}
+          aoTocar={() => void travar(enviar)}
           desabilitado={!conectado || publicar.isPending}
           testID="comunicado-publicar"
         />

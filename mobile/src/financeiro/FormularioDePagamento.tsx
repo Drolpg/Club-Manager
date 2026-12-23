@@ -10,6 +10,7 @@ import {
   type ResultadoDaEscolha,
 } from '@/arquivos/comprovantes'
 import { useMontado } from '@/arquivos/montado'
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { dataDeHoje, dataParaApi } from '@/formatos/data'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, TEXTOS } from '@/textos'
@@ -46,6 +47,7 @@ export function FormularioDePagamento({
   const [erroMidia, definirErroMidia] = useState<string | null>(erroInicial)
   const [recebedorId, definirRecebedorId] = useState<string | null>(null)
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
 
   const comprovanteRef = useRef<ComprovanteEscolhido | null>(comprovanteInicial)
   comprovanteRef.current = comprovante
@@ -234,7 +236,7 @@ export function FormularioDePagamento({
       <View style={estilos.grupo}>
         <Botao
           rotulo={TEXTOS.confirmar}
-          aoTocar={() => void confirmar()}
+          aoTocar={() => void travar(confirmar)}
           desabilitado={!podeConfirmar}
           testID="pagamento-confirmar"
         />
