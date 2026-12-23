@@ -158,6 +158,10 @@ def estornar_entrada(
 ) -> dict[str, Any]:
     """Estorna entrada validada; devolução vinculada a saída liquidada exige estornar a saída antes."""
     usuario: acesso.UsuarioInfo = autorizacao.exigir_permissao(ator_id, PERM_FINANCEIRO_ESTORNAR)
+    # Na devolução, a saída é travada antes da entrada: a liquidação trava a mesma saída antes de conferir.
+    saida_id = Entrada.objects.filter(pk=entrada_id).values_list("saida_id", flat=True).first()
+    if saida_id is not None:
+        Saida.objects.select_for_update().filter(pk=saida_id).first()
     entrada = Entrada.objects.select_for_update().filter(pk=entrada_id).first()
     if entrada is None:
         raise erro("NOT_FOUND")

@@ -226,6 +226,7 @@ devolução de sobra ligada a `Entrada` (`saida`), rotina diária de lembretes (
 | Cancelamento ou alteração após transferência financeira | Transição atômica `Solicitacao -> EM_EXECUCAO` no primeiro `Envio` (`INV-SAI-08`, `INV-SOL-09`) | Implementada (M7) | `CA-10`; `test_parte8_saidas_servicos.py` |
 | Autoliquidação ou ação fora do solicitante | `avaliar_saida` centraliza segregação (`SO_O_SOLICITANTE`, `SOLICITANTE_NAO_LIQUIDA`), inclusive com `acesso.total`, com teste de paridade | Implementada (M7) | `CA-12`, `CA-25`; `test_parte10_saidas_http.py` |
 | Estorno duplo, retroativo inconsistente ou alteração de saldo final | Modelo imutável `Estorno` (`OneToOneField` + `CheckConstraint`), bloqueio de devolução de saída liquidada e remoção de recibo estornado | Implementada (M7) | `ADR-013`, `INV-SAI-09`; `test_parte9_estornos_e_caixa.py` |
+| Devolução estornada enquanto a saída é liquidada | O estorno da devolução trava a saída antes da entrada e só então confere; a liquidação trava a mesma saída | Implementada (A10) | `RF-083`, `ADR-013`; `test_estorno_de_devolucao_e_liquidacao.py` |
 | Acesso a anexos de gasto por diretor sem cargo | `LeGestao` nas rotas de cotação, envio e prestação + `nosniff` e `private, no-store` | Implementada (M7) | `P6`; `test_parte10_saidas_http.py` e E2E |
 | Notificações repetidas de atraso em reexecução | `lembrete_5_dias_em` / `aviso_7_dias_em` gravados sob `select_for_update()` + chave idempotente | Implementada (M7) | `RF-126`, `CA-14`; `test_parte9_estornos_e_caixa.py` |
 
