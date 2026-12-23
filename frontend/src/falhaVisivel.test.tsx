@@ -117,7 +117,7 @@ describe('listas da cobrança nova', () => {
       ...COMO_ADMIN,
       'GET /financeiro/categorias/?natureza=ENTRADA': depoisDeFalhar([MENSALIDADE]),
       'GET /financeiro/chaves-pix/': depoisDeFalhar([PIX]),
-      'GET /acesso/usuarios/': depoisDeFalhar([DIRETOR]),
+      'GET /financeiro/pessoas/?finalidade=devedor': depoisDeFalhar([DIRETOR]),
       'GET /financeiro/cobrancas/?limite=20': VAZIA,
     })
     const user = userEvent.setup()
@@ -140,7 +140,7 @@ describe('listas da cobrança nova', () => {
       ...COMO_ADMIN,
       'GET /financeiro/categorias/?natureza=ENTRADA': FALHOU,
       'GET /financeiro/chaves-pix/': [],
-      'GET /acesso/usuarios/': [],
+      'GET /financeiro/pessoas/?finalidade=devedor': [],
       'GET /financeiro/cobrancas/?limite=20': VAZIA,
     })
     abrir('/cobrancas')

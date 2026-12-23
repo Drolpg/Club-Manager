@@ -7,6 +7,7 @@ import { errosPorCampo, errosPorItem } from './mensagens'
 import { abrir } from './test/abrir'
 import { erro, simularApi } from './test/api'
 import {
+  BIA,
   COMO_ADMIN,
   MENSALIDADE,
   REFERENCIAS_DE_GASTOS,
@@ -16,6 +17,7 @@ import {
   evento,
   recorrencia,
 } from './test/dados'
+import { escolherPessoa } from './test/escolherPessoa'
 
 // RNF-11: o valor digitado à brasileira vai à API na forma dela, com a mesma regra do aplicativo.
 
@@ -89,10 +91,12 @@ describe('erros de cada item de uma lista', () => {
 const DA_COBRANCA = {
   'GET /financeiro/categorias/?natureza=ENTRADA': [MENSALIDADE],
   'GET /financeiro/chaves-pix/': [],
-  'GET /acesso/usuarios/': [],
+  'GET /financeiro/pessoas/?finalidade=devedor': [BIA],
   'GET /financeiro/cobrancas/?limite=20': VAZIA,
 }
 const DA_RECORRENCIA = {
+  'GET /financeiro/pessoas/?finalidade=devedor': [BIA],
+  'GET /financeiro/pessoas/?finalidade=suspensao': [BIA],
   'GET /financeiro/categorias/?natureza=ENTRADA': [MENSALIDADE],
   'GET /financeiro/recorrencias/': [recorrencia()],
   'GET /financeiro/suspensoes/': [],
@@ -127,6 +131,8 @@ interface Caso {
   envio: string
   lista?: 'itens' | 'parcelas'
   comprovante?: string
+  /** O campo em que a pessoa é escolhida antes do envio. */
+  pessoa?: string
 }
 
 const CASOS: Caso[] = [
@@ -137,6 +143,7 @@ const CASOS: Caso[] = [
     formulario: 'Nova cobrança avulsa',
     campo: 'Valor (R$)',
     botao: 'Criar cobrança',
+    pessoa: 'Devedor',
     envio: '/financeiro/cobrancas/',
   },
   {
@@ -146,6 +153,7 @@ const CASOS: Caso[] = [
     formulario: 'Cobrança em lote',
     campo: 'Valor (R$)',
     botao: 'Criar em lote',
+    pessoa: 'caixa',
     envio: '/financeiro/cobrancas/lote/',
   },
   {
@@ -168,6 +176,7 @@ const CASOS: Caso[] = [
     formulario: 'Nova recorrência',
     campo: 'Valor (R$)',
     botao: 'Criar recorrência',
+    pessoa: 'Devedor',
     envio: '/financeiro/recorrencias/',
   },
   {
@@ -273,7 +282,9 @@ describe('valor digitado nos formulários', () => {
     const user = userEvent.setup()
     abrir(caso.caminho)
     if (caso.antes) await user.click(await screen.findByRole('button', { name: caso.antes }))
-    const formulario = within(await screen.findByRole('form', { name: caso.formulario }))
+    const quadro = await screen.findByRole('form', { name: caso.formulario })
+    const formulario = within(quadro)
+    if (caso.pessoa) await escolherPessoa(quadro, caso.pessoa, BIA.nome)
     if (caso.comprovante) {
       const recibo = new File(['x'], 'recibo.png', { type: 'image/png' })
       await user.upload(formulario.getByLabelText(caso.comprovante), recibo)

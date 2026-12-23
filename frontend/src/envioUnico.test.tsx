@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { ADMIN, SEM_GOOGLE, erro, simularApi } from './test/api'
+import { escolherPessoa } from './test/escolherPessoa'
 import { segurar } from './test/segurar'
 
 // RF-048, RF-049, RF-050, RF-064, RF-071: dois cliques no mesmo botão gravam uma vez só.
@@ -19,10 +20,12 @@ const COMO_ADMIN = {
 const COBRANCAS = {
   'GET /financeiro/categorias/?natureza=ENTRADA': [],
   'GET /financeiro/chaves-pix/': [],
-  'GET /acesso/usuarios/': [],
+  'GET /financeiro/pessoas/?finalidade=devedor': [BIA],
   'GET /financeiro/cobrancas/?limite=20': VAZIA,
 }
 const RECORRENCIAS = {
+  'GET /financeiro/pessoas/?finalidade=devedor': [BIA],
+  'GET /financeiro/pessoas/?finalidade=suspensao': [BIA],
   'GET /financeiro/categorias/?natureza=ENTRADA': [],
   'GET /financeiro/recorrencias/': [],
   'GET /financeiro/suspensoes/': [],
@@ -147,6 +150,8 @@ interface Caso {
   botao: string
   /** A ação pede confirmação: o envio sai do botão do diálogo. */
   confirma?: boolean
+  /** O formulário e o campo em que a pessoa é escolhida antes do envio. */
+  pessoa?: [formulario: string, campo: string]
   /** O botão que abre o formulário, quando ele não está sempre na tela. */
   antes?: string
 }
@@ -158,6 +163,7 @@ const CASOS: Caso[] = [
     rotas: COBRANCAS,
     envio: '/financeiro/cobrancas/',
     botao: 'Criar cobrança',
+    pessoa: ['Nova cobrança avulsa', 'Devedor'],
   },
   {
     nome: 'cobrança em lote',
@@ -165,6 +171,7 @@ const CASOS: Caso[] = [
     rotas: COBRANCAS,
     envio: '/financeiro/cobrancas/lote/',
     botao: 'Criar em lote',
+    pessoa: ['Cobrança em lote', 'caixa'],
   },
   {
     nome: 'entrada',
@@ -187,6 +194,7 @@ const CASOS: Caso[] = [
     rotas: RECORRENCIAS,
     envio: '/financeiro/recorrencias/',
     botao: 'Criar recorrência',
+    pessoa: ['Nova recorrência', 'Devedor'],
   },
   {
     nome: 'suspensão',
@@ -194,6 +202,7 @@ const CASOS: Caso[] = [
     rotas: RECORRENCIAS,
     envio: '/financeiro/suspensoes/',
     botao: 'Suspender',
+    pessoa: ['Nova suspensão', 'Diretor'],
   },
   {
     nome: 'versão de documento',
@@ -289,6 +298,10 @@ describe('clique duplo', () => {
     if (caso.antes) {
       const abrir = await screen.findByRole('button', { name: caso.antes })
       act(() => abrir.click())
+    }
+    if (caso.pessoa) {
+      const [nome, campo] = caso.pessoa
+      await escolherPessoa(await screen.findByRole('form', { name: nome }), campo, BIA.nome)
     }
     const formulario = caso.nome === 'orçamento do evento' ? { name: caso.botao } : null
     const onde = formulario ? within(await screen.findByRole('form', formulario)) : screen

@@ -70,7 +70,7 @@ const CASOS: Caso[] = [
     rotas: {
       'GET /financeiro/categorias/?natureza=ENTRADA': [],
       'GET /financeiro/chaves-pix/': [],
-      'GET /acesso/usuarios/': [],
+      'GET /financeiro/pessoas/?finalidade=devedor': [],
     },
     lista: 'GET /financeiro/cobrancas/?limite=20',
     seguinte: 'GET /financeiro/cobrancas/?antes=x1&limite=20',

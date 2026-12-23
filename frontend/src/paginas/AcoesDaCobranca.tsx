@@ -10,8 +10,8 @@ import {
 import { Alerta, Campo, Selecao } from '../componentes'
 import { valorParaApi } from '../formatos'
 import { errosPorCampo, errosPorItem, mensagemDoErro } from '../mensagens'
-import { useMotivosPorTipo } from '../useFinanceiro'
-import { AreaDeTexto, SeletorDeMotivo } from './apoioFinanceiro'
+import { useMotivosPorTipo, usePessoasParaEscolher } from '../useFinanceiro'
+import { AreaDeTexto, FalhaDasPessoas, SeletorDeMotivo, SeletorDePessoa } from './apoioFinanceiro'
 import { Botao, Cartao, type VarianteDeBotao } from '../ui'
 
 const ROTULO_ACAO: Record<AcaoCobranca, string> = {
@@ -67,6 +67,7 @@ function FormularioAcao({
   const [forma, definirForma] = useState<FormaPagamento>('COMPROVANTE')
   const [dataPagamento, definirDataPagamento] = useState('')
   const [recebedorId, definirRecebedorId] = useState('')
+  const recebedores = usePessoasParaEscolher(forma === 'EM_MAO' ? 'recebedor' : null)
   const [comprovante, definirComprovante] = useState<File | null>(null)
 
   const [motivoId, definirMotivoId] = useState('')
@@ -181,12 +182,16 @@ function FormularioAcao({
               />
             </div>
           ) : (
-            <Campo
-              rotulo="ID do recebedor"
-              value={recebedorId}
-              aoMudar={definirRecebedorId}
-              erros={campos.recebedor_id}
-            />
+            <>
+              <SeletorDePessoa
+                rotulo="Recebedor"
+                pessoas={recebedores.itens}
+                valor={recebedorId}
+                aoMudar={definirRecebedorId}
+                erros={campos.recebedor_id}
+              />
+              <FalhaDasPessoas pessoas={recebedores} />
+            </>
           )}
         </>
       )}

@@ -17,8 +17,9 @@ import {
   mensagemDoErro,
 } from '../mensagens'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
-import { usePodeFinanceiro } from '../useFinanceiro'
+import { usePessoasParaEscolher, usePodeFinanceiro } from '../useFinanceiro'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
+import { FalhaDasPessoas, SeletorDePessoa } from './apoioFinanceiro'
 
 function LinhaRecorrencia({
   recorrencia,
@@ -146,6 +147,8 @@ function LinhaRecorrencia({
 export function RecorrenciasESuspensoes() {
   const podeCriar = usePodeFinanceiro(PERM_COBRANCAS_CRIAR)
   const podeSuspender = usePodeFinanceiro(PERM_COBRANCAS_SUSPENDER)
+  const devedores = usePessoasParaEscolher(podeCriar ? 'devedor' : null)
+  const diretores = usePessoasParaEscolher(podeSuspender ? 'suspensao' : null)
 
   const [categorias, definirCategorias] = useState<Categoria[]>([])
   const [recorrencias, definirRecorrencias] = useState<Recorrencia[]>([])
@@ -278,12 +281,14 @@ export function RecorrenciasESuspensoes() {
         {podeCriar && (
           <form aria-label="Nova recorrência" onSubmit={enviarRecorrencia}>
             <h3>Nova recorrência</h3>
-            <Campo
-              rotulo="ID do devedor"
-              value={devedorId}
+            <SeletorDePessoa
+              rotulo="Devedor"
+              pessoas={devedores.itens}
+              valor={devedorId}
               aoMudar={definirDevedorId}
               erros={campos.devedor_id}
             />
+            <FalhaDasPessoas pessoas={devedores} />
             <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId}>
               <option value="">Escolha a categoria</option>
               {categorias.map((c) => (
@@ -377,7 +382,13 @@ export function RecorrenciasESuspensoes() {
         {podeSuspender && (
           <form aria-label="Nova suspensão" onSubmit={enviarSuspensao}>
             <h3>Nova suspensão</h3>
-            <Campo rotulo="ID do diretor" value={diretorSusId} aoMudar={definirDiretorSusId} />
+            <SeletorDePessoa
+              rotulo="Diretor"
+              pessoas={diretores.itens}
+              valor={diretorSusId}
+              aoMudar={definirDiretorSusId}
+            />
+            <FalhaDasPessoas pessoas={diretores} />
             <Selecao rotulo="Recorrência (opcional)" value={recSusId} aoMudar={definirRecSusId}>
               <option value="">Todas as recorrências do diretor</option>
               {recorrencias.map((r) => (

@@ -1,5 +1,8 @@
 import { apiGet, apiPost, apiPostForm } from './client'
 
+/** Para que a pessoa será escolhida: a API devolve só a lista de quem pode fazer aquilo. */
+export type FinalidadeDaPessoa = 'devedor' | 'suspensao' | 'recebedor'
+
 export interface PessoaFinanceira {
   id: string
   nome: string
@@ -751,6 +754,8 @@ export const financeiro = {
     apiPost<Entrada>(`${base}/entradas/${id}/rejeitar/`, corpo),
 
   caixa: () => apiGet<VisaoDoCaixa>(`${base}/caixa/`),
+  pessoas: (finalidade: FinalidadeDaPessoa) =>
+    apiGet<PessoaFinanceira[]>(`${base}/pessoas/${query({ finalidade })}`),
   referenciasGastos: () => apiGet<ReferenciasGastos>(`${base}/referencias-gastos/`),
   enviarCotacao: (arquivo: File) => {
     const fd = new FormData()

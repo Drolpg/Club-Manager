@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { acesso, type Usuario } from '../api/acesso'
 import {
   PERM_COBRANCAS_CRIAR,
   financeiro,
@@ -8,11 +7,11 @@ import {
   type ChavePix,
   type CobrancaItem,
   type FiltrosCobrancas,
+  type PessoaFinanceira,
 } from '../api/financeiro'
 import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais, valorParaApi } from '../formatos'
 import { SITUACAO_DA_COBRANCA, errosPorCampo, mensagemDoErro } from '../mensagens'
-import { useSessao } from '../sessao'
 import {
   BarraDeFiltros,
   Botao,
@@ -28,8 +27,9 @@ import {
   TabelaDados,
 } from '../ui'
 import { useCarregarMais } from '../useCarregarMais'
-import { usePodeFinanceiro } from '../useFinanceiro'
+import { usePessoasParaEscolher, usePodeFinanceiro } from '../useFinanceiro'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
+import { SeletorDePessoa, SeletorDePessoas } from './apoioFinanceiro'
 
 function tomDaCobranca(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
   switch (situacao) {
@@ -52,14 +52,12 @@ function tomDaCobranca(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | '
 function FormularioAvulso({
   categorias,
   chaves,
-  usuarios,
-  ehAdmin,
+  pessoas,
   aoCriar,
 }: {
   categorias: Categoria[]
   chaves: ChavePix[]
-  usuarios: Usuario[]
-  ehAdmin: boolean
+  pessoas: PessoaFinanceira[] | null
   aoCriar: () => void
 }) {
   const [devedorId, definirDevedorId] = useState('')
@@ -101,20 +99,13 @@ function FormularioAvulso({
   return (
     <form aria-label="Nova cobrança avulsa" onSubmit={enviar}>
       <h3>Nova cobrança avulsa</h3>
-      {ehAdmin ? (
-        <Selecao rotulo="Devedor" value={devedorId} aoMudar={definirDevedorId}>
-          <option value="">Escolha o diretor</option>
-          {usuarios
-            .filter((u) => u.situacao === 'ATIVO')
-            .map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.nome}
-              </option>
-            ))}
-        </Selecao>
-      ) : (
-        <Campo rotulo="Devedor" value={devedorId} aoMudar={definirDevedorId} erros={campos.devedor_id} />
-      )}
+      <SeletorDePessoa
+        rotulo="Devedor"
+        pessoas={pessoas}
+        valor={devedorId}
+        aoMudar={definirDevedorId}
+        erros={campos.devedor_id}
+      />
       <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId}>
         <option value="">Escolha a categoria</option>
         {categorias.map((c) => (
@@ -160,13 +151,15 @@ function FormularioAvulso({
 
 function FormularioLote({
   categorias,
+  pessoas,
   aoCriar,
 }: {
   categorias: Categoria[]
+  pessoas: PessoaFinanceira[] | null
   aoCriar: () => void
 }) {
   const [todos, definirTodos] = useState(false)
-  const [idsTexto, definirIdsTexto] = useState('')
+  const [devedorIds, definirDevedorIds] = useState<string[]>([])
   const [categoriaId, definirCategoriaId] = useState('')
   const [descricao, definirDescricao] = useState('')
   const [valor, definirValor] = useState('')
@@ -178,14 +171,8 @@ function FormularioLote({
   async function criar() {
     definirErro(null)
     try {
-      const devedorIds = todos
-        ? []
-        : idsTexto
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean)
       await financeiro.criarCobrancasEmLote({
-        devedor_ids: devedorIds,
+        devedor_ids: todos ? [] : devedorIds,
         todos_ativos_com_cargo: todos,
         categoria_id: categoriaId,
         descricao,
@@ -214,10 +201,11 @@ function FormularioLote({
         Todos os diretores ativos com cargo
       </label>
       {!todos && (
-        <Campo
-          rotulo="IDs dos devedores (separados por vírgula)"
-          value={idsTexto}
-          aoMudar={definirIdsTexto}
+        <SeletorDePessoas
+          rotulo="Devedores"
+          pessoas={pessoas}
+          selecionadas={devedorIds}
+          aoMudar={definirDevedorIds}
           erros={campos.devedor_ids}
         />
       )}
@@ -246,7 +234,11 @@ function FormularioLote({
       />
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       <div>
-        <Botao type="submit" variante="primario" disabled={enviando}>
+        <Botao
+          type="submit"
+          variante="primario"
+          disabled={enviando || (!todos && devedorIds.length === 0)}
+        >
           Criar em lote
         </Botao>
       </div>
@@ -256,8 +248,8 @@ function FormularioLote({
 
 /** Lista geral das cobranças do clube para gestão e criação (avulsa e em lote). */
 export function Cobrancas() {
-  const { usuario } = useSessao()
   const podeCriar = usePodeFinanceiro(PERM_COBRANCAS_CRIAR)
+  const pessoas = usePessoasParaEscolher(podeCriar ? 'devedor' : null)
   // O dashboard abre esta tela já filtrada pelos inadimplentes (`?inadimplentes=1`).
   const [parametros] = useSearchParams()
   const [filtros, definirFiltros] = useState<FiltrosCobrancas>(() =>
@@ -265,7 +257,6 @@ export function Cobrancas() {
   )
   const [categorias, definirCategorias] = useState<Categoria[]>([])
   const [chaves, definirChaves] = useState<ChavePix[]>([])
-  const [usuarios, definirUsuarios] = useState<Usuario[]>([])
   const [listasQueFalharam, definirListasQueFalharam] = useState<string[]>([])
   const [tentativa, definirTentativa] = useState(0)
   const [itens, definirItens] = useState<CobrancaItem[]>([])
@@ -281,17 +272,15 @@ export function Cobrancas() {
     }
     financeiro.categorias({ natureza: 'ENTRADA' }).then(definirCategorias).catch(falhou('categorias'))
     financeiro.chavesPix().then(definirChaves).catch(falhou('chaves Pix'))
-    if (usuario?.admin) {
-      acesso.usuarios().then(definirUsuarios).catch(falhou('diretores'))
-    }
     return () => {
       vivo = false
     }
-  }, [usuario?.admin, tentativa])
+  }, [tentativa])
 
   function tentarDeNovo() {
     definirListasQueFalharam([])
     definirTentativa((atual) => atual + 1)
+    if (pessoas.falhou) pessoas.tentarDeNovo()
   }
 
   useEffect(() => {
@@ -330,6 +319,7 @@ export function Cobrancas() {
 
   // Chaves Pix e diretores só servem aos formulários de criar.
   const faltam = listasQueFalharam.filter((lista) => podeCriar || lista === 'categorias')
+  if (pessoas.falhou) faltam.push('diretores')
 
   const ativos = [
     filtros.situacao,
@@ -448,13 +438,16 @@ export function Cobrancas() {
             <FormularioAvulso
               categorias={categorias}
               chaves={chaves}
-              usuarios={usuarios}
-              ehAdmin={!!usuario?.admin}
+              pessoas={pessoas.itens}
               aoCriar={() => definirRecarga((r) => r + 1)}
             />
           </Cartao>
           <Cartao>
-            <FormularioLote categorias={categorias} aoCriar={() => definirRecarga((r) => r + 1)} />
+            <FormularioLote
+              categorias={categorias}
+              pessoas={pessoas.itens}
+              aoCriar={() => definirRecarga((r) => r + 1)}
+            />
           </Cartao>
         </section>
       )}

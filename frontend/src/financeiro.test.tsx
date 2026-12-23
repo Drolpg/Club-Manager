@@ -298,7 +298,7 @@ describe('cobranças do clube e detalhe com QR Code seguro e ações', () => {
       ...COMO_ADMIN,
       'GET /financeiro/categorias/?natureza=ENTRADA': [CATEGORIA_ENT],
       'GET /financeiro/chaves-pix/': [CHAVE_PIX],
-      'GET /acesso/usuarios/': [
+      'GET /financeiro/pessoas/?finalidade=devedor': [
         ADMIN,
         { ...DIRETOR, id: 'u-1', tem_cargo: true },
         { ...DIRETOR, id: 'u-2', nome: 'Carlos', nome_de_usuario: 'carlos', tem_cargo: true },
@@ -475,6 +475,7 @@ describe('cobranças do clube e detalhe com QR Code seguro e ações', () => {
   it('executa pagamento em mão, isenção e decisão de questionamento no detalhe', async () => {
     const chamadas = simularApi({
       ...comPermissoes('cobrancas.isentar', 'questionamentos.decidir'),
+      'GET /financeiro/pessoas/?finalidade=recebedor': [{ id: 'u-2', nome: 'Carlos' }],
       'GET /financeiro/cobrancas/cob-3/': cobrancaDetalhe('cob-3', {
         situacao: 'ATRASADA',
         tem_questionamento_aberto: true,
@@ -517,7 +518,8 @@ describe('cobranças do clube e detalhe com QR Code seguro e ações', () => {
     const formPag = screen.getByRole('form', { name: 'Registrar pagamento' })
     await user.selectOptions(within(formPag).getByLabelText('Forma'), 'EM_MAO')
     await user.type(within(formPag).getByLabelText('Data do pagamento'), '2026-11-14')
-    await user.type(within(formPag).getByLabelText('ID do recebedor'), 'u-2')
+    await within(formPag).findByRole('option', { name: 'Carlos' })
+    await user.selectOptions(within(formPag).getByLabelText('Recebedor'), 'u-2')
     await user.click(within(formPag).getByRole('button', { name: 'Confirmar' }))
     expect(chamadas.find((c) => c.caminho === '/financeiro/cobrancas/cob-3/pagamentos/')?.corpo).toEqual({
       forma: 'EM_MAO',
@@ -531,6 +533,8 @@ describe('recorrências e suspensões', () => {
   it('lista, cria, edita e desativa recorrência; cria e encerra suspensão', async () => {
     const chamadas = simularApi({
       ...comPermissoes('cobrancas.criar', 'cobrancas.suspender'),
+      'GET /financeiro/pessoas/?finalidade=devedor': [BIA],
+      'GET /financeiro/pessoas/?finalidade=suspensao': [BIA],
       'GET /financeiro/categorias/?natureza=ENTRADA': [CATEGORIA_ENT],
       'GET /financeiro/chaves-pix/': [CHAVE_PIX],
       'GET /financeiro/recorrencias/': [
@@ -579,7 +583,8 @@ describe('recorrências e suspensões', () => {
     expect(screen.getByText(/Afastamento médico/)).toBeInTheDocument()
 
     const formRec = screen.getByRole('form', { name: 'Nova recorrência' })
-    await user.type(within(formRec).getByLabelText('ID do devedor'), 'u-1')
+    await within(formRec).findByRole('option', { name: 'Bia Diretora' })
+    await user.selectOptions(within(formRec).getByLabelText('Devedor'), 'u-1')
     await user.selectOptions(within(formRec).getByLabelText('Categoria'), 'cat-1')
     await user.type(within(formRec).getByLabelText('Descrição'), 'Anuidade')
     await user.type(within(formRec).getByLabelText('Valor (R$)'), '500.00')
@@ -603,7 +608,8 @@ describe('recorrências e suspensões', () => {
     expect(chamou(chamadas, 'POST', '/financeiro/recorrencias/rec-1/desativar/')).toBe(true)
 
     const formSus = screen.getByRole('form', { name: 'Nova suspensão' })
-    await user.type(within(formSus).getByLabelText('ID do diretor'), 'u-1')
+    await within(formSus).findByRole('option', { name: 'Bia Diretora' })
+    await user.selectOptions(within(formSus).getByLabelText('Diretor'), 'u-1')
     await user.type(within(formSus).getByLabelText('Início'), '2026-12-01')
     await user.type(within(formSus).getByLabelText('Justificativa'), 'Licença')
     await user.click(within(formSus).getByRole('button', { name: 'Suspender' }))
