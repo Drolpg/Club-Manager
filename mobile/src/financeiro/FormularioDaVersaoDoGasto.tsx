@@ -10,6 +10,7 @@ import { Botao, Secao, Texto } from '@/ui'
 
 import { CamposDoGasto, useEstadoDoGasto } from './CamposDoGasto'
 import { useReferenciasDeGastos } from './consultasDeSaidas'
+import { FalhaDaArea } from './FalhaDaArea'
 import { itensParaApi } from './ItensDoGasto'
 
 function ativo(lista: { id: string }[], id: string | null): string | null {
@@ -82,6 +83,8 @@ export function FormularioDaVersaoDoGasto({
           cotacaoMantida={versao.cotacao?.nome ?? null}
           comJustificativa={acao === 'editar'}
         />
+      ) : referencias.isError ? (
+        <FalhaDaArea erro={referencias.error} aoTentar={() => void referencias.refetch()} />
       ) : (
         <Texto variante="suave">{TEXTOS.carregando}</Texto>
       )}

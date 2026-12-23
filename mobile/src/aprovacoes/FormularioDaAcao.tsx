@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { valorParaApi } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
@@ -73,7 +74,10 @@ export function FormularioDaAcao({ acao, detalhe, aoConcluir, aoFechar }: Props)
       {tipoDeDecisao && (
         <View style={estilos.grupo}>
           <Texto variante="forte">{TEXTOS.campoMotivo}</Texto>
-          {!motivoId && <Texto variante="suave">{TEXTOS.escolhaUmMotivo}</Texto>}
+          {motivos.isError && (
+            <FalhaDaArea erro={motivos.error} aoTentar={() => void motivos.refetch()} />
+          )}
+          {!motivos.isError && !motivoId && <Texto variante="suave">{TEXTOS.escolhaUmMotivo}</Texto>}
           {(motivos.data ?? []).map((item) => (
             <ItemDeEscolha
               key={item.id}

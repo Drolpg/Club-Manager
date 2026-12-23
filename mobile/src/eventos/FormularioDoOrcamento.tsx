@@ -6,6 +6,7 @@ import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
 import { CamposDoGasto, useEstadoDoGasto } from '@/financeiro/CamposDoGasto'
 import { useReferenciasDeGastos } from '@/financeiro/consultasDeSaidas'
 import { useCotacaoDoGasto } from '@/financeiro/cotacaoDoGasto'
+import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { itensParaApi } from '@/financeiro/ItensDoGasto'
 import { TEXTOS } from '@/textos'
 import { Secao, Texto } from '@/ui'
@@ -115,6 +116,8 @@ export function FormularioDoOrcamento({
             aoFechar={aoFechar}
             aoConcluir={aoConcluir}
           />
+        ) : referencias.isError ? (
+          <FalhaDaArea erro={referencias.error} aoTentar={() => void referencias.refetch()} />
         ) : (
           <Texto variante="suave">{TEXTOS.carregando}</Texto>
         )}

@@ -11,6 +11,7 @@ import { Botao, Campo, ItemDeEscolha, Secao, Texto } from '@/ui'
 import { useComandoDaCobranca, type PedidoDaCobranca } from './comandos'
 import { useMotivosFinanceiro } from './consultas'
 import { mensagemDoErroDaCobranca } from './erros'
+import { FalhaDaArea } from './FalhaDaArea'
 import { textoDaAcaoDaCobranca } from './rotulos'
 import { TIPOS_DE_DECISAO_DA_COBRANCA } from './tiposDeDecisao'
 
@@ -162,7 +163,9 @@ export function FormularioDeAcao({
       {tipoDeDecisao && (
         <View style={estilos.grupo}>
           <Texto variante="forte">{TEXTOS.campoMotivo}</Texto>
-          {motivos.isLoading ? (
+          {motivos.isError ? (
+            <FalhaDaArea erro={motivos.error} aoTentar={() => void motivos.refetch()} />
+          ) : motivos.isLoading ? (
             <Texto variante="suave">{TEXTOS.carregando}</Texto>
           ) : (
             <>

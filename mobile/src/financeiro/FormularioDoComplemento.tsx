@@ -9,6 +9,7 @@ import { useComandoDaSaida } from './comandosDeSaidas'
 import { aoRecusarAcessoFinanceiro } from './consultas'
 import { useReferenciasDeGastos } from './consultasDeSaidas'
 import { useCotacaoDoGasto } from './cotacaoDoGasto'
+import { FalhaDaArea } from './FalhaDaArea'
 import { Rodape, type PropsDoFormulario } from './FormulariosDeEnvioEPrestacao'
 import { itensParaApi } from './ItensDoGasto'
 import { textoDaAcaoDaSaida } from './rotulos'
@@ -62,6 +63,8 @@ export function FormularioDoComplemento({
           erro={erro}
           prefixo="saida-complemento"
         />
+      ) : referencias.isError ? (
+        <FalhaDaArea erro={referencias.error} aoTentar={() => void referencias.refetch()} />
       ) : (
         <Texto variante="suave">{TEXTOS.carregando}</Texto>
       )}

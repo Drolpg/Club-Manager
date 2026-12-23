@@ -6,6 +6,7 @@ import { Campo, ItemDeEscolha, Secao, Texto } from '@/ui'
 
 import { useComandoDaSaida, type PedidoDaSaida } from './comandosDeSaidas'
 import { useMotivosFinanceiro } from './consultas'
+import { FalhaDaArea } from './FalhaDaArea'
 import { LIMITE_TEXTO, Rodape, type PropsDoFormulario } from './FormulariosDeEnvioEPrestacao'
 import { textoDaAcaoDaSaida } from './rotulos'
 import { TIPOS_DE_DECISAO_DA_SAIDA } from './tiposDeDecisao'
@@ -65,7 +66,9 @@ function FormularioDeDecisaoDaSaida({
     <Secao titulo={textoDaAcaoDaSaida(acao)}>
       <View style={estilos.grupo}>
         <Texto variante="forte">{TEXTOS.campoMotivo}</Texto>
-        {motivos.isLoading ? (
+        {motivos.isError ? (
+          <FalhaDaArea erro={motivos.error} aoTentar={() => void motivos.refetch()} />
+        ) : motivos.isLoading ? (
           <Texto variante="suave">{TEXTOS.carregando}</Texto>
         ) : (
           <>
