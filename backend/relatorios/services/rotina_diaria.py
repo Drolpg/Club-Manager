@@ -1,5 +1,5 @@
 """A rotina diária de `relatorios` (CA-08, CA-13, CA-14; ADR-020): expira os arquivos e dá como falha o
-pedido que parou de gerar.
+pedido que parou de gerar ou que a fila perdeu.
 
 Idempotente: cada pedido é tratado na própria transação, travado e com a situação conferida de novo, e a
 segunda execução no mesmo dia não muda nada. Só apaga do armazenamento a chave de um relatório, nunca outra.
@@ -56,6 +56,17 @@ def _falhar_parado(pedido_id: uuid.UUID) -> int:
         return 1
 
 
+def _falhar_perdido_na_fila(pedido_id: uuid.UUID) -> int:
+    """A rotina assume o pedido, como o worker faria, e o dá como falha na mesma transação.
+
+    O que o worker já pegou não volta, e a tarefa que chegar depois não o acha mais na fila.
+    """
+    with transaction.atomic():
+        if pedidos.iniciar_geracao(pedido_id) is None:
+            return 0
+        return _falhar_parado(pedido_id)
+
+
 def _tratar(
     contagem: dict[str, int], etapa: str, ids: list[uuid.UUID], acao: Callable[[uuid.UUID], int]
 ) -> None:
@@ -77,4 +88,8 @@ def executar(agora: datetime) -> dict[str, int]:
         situacao=SituacaoDoPedido.GERANDO, iniciado_em__lt=agora - LIMITE_GERANDO
     )
     _tratar(contagem, "parados", list(parados.values_list("id", flat=True)), _falhar_parado)
+    perdidos = PedidoDeRelatorio.objects.filter(
+        situacao=SituacaoDoPedido.NA_FILA, pedido_em__lt=agora - LIMITE_GERANDO
+    )
+    _tratar(contagem, "parados", list(perdidos.values_list("id", flat=True)), _falhar_perdido_na_fila)
     return contagem
