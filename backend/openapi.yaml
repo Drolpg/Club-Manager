@@ -702,6 +702,15 @@ paths:
     post:
       operationId: acesso_convites_create
       summary: Gerar convite
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       tags:
       - acesso
       security:
@@ -714,6 +723,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConviteGerado'
           description: ''
+        '400':
+          description: Entrada inválida (`VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
         '401':
           description: Sem credencial válida (`NOT_AUTHENTICATED`).
           content:
@@ -2479,6 +2494,15 @@ paths:
         pelo módulo dono do tipo. Quem pode aprovar o tipo e não tem auto-aprovação
         indica outro aprovador.
       summary: Enviar solicitação
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       tags:
       - aprovacoes
       requestBody:
@@ -3613,6 +3637,14 @@ paths:
       operationId: comunicacao_comentarios_editar_create
       summary: Editar o próprio comentário
       parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       - in: path
         name: comentario_id
         schema:
@@ -3873,6 +3905,15 @@ paths:
     post:
       operationId: comunicacao_comunicados_create
       summary: Publicar comunicado ou pauta
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       tags:
       - comunicacao
       requestBody:
@@ -4045,6 +4086,14 @@ paths:
       operationId: comunicacao_comunicados_comentarios_create
       summary: Comentar
       parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       - in: path
         name: comunicado_id
         schema:
@@ -4249,6 +4298,14 @@ paths:
       operationId: comunicacao_comunicados_editar_create
       summary: Editar o comunicado
       parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       - in: path
         name: comunicado_id
         schema:
@@ -4381,6 +4438,14 @@ paths:
       operationId: comunicacao_comunicados_reacao_create
       summary: Reagir, trocar ou (repetindo o tipo) retirar a reação
       parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       - in: path
         name: comunicado_id
         schema:
@@ -4699,6 +4764,15 @@ paths:
     post:
       operationId: comunicacao_documentos_create
       summary: Enviar documento
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       tags:
       - comunicacao
       requestBody:
@@ -4994,6 +5068,14 @@ paths:
       operationId: comunicacao_documentos_versoes_create
       summary: Enviar nova versão do documento
       parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       - in: path
         name: documento_id
         schema:
@@ -5136,6 +5218,15 @@ paths:
     post:
       operationId: comunicacao_documentos_atas_create
       summary: Registrar ata
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       tags:
       - comunicacao
       requestBody:
@@ -5321,6 +5412,15 @@ paths:
     post:
       operationId: eventos_create
       summary: Propor um evento
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       tags:
       - eventos
       requestBody:
@@ -5501,6 +5601,14 @@ paths:
       operationId: eventos_editar_create
       summary: Editar o evento
       parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       - in: path
         name: evento_id
         schema:
@@ -6814,6 +6922,15 @@ paths:
     post:
       operationId: financeiro_chaves_pix_create
       summary: Cadastrar chave Pix
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       tags:
       - financeiro
       requestBody:
@@ -7284,6 +7401,15 @@ paths:
     post:
       operationId: financeiro_cobrancas_create
       summary: Criar cobrança avulsa
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       tags:
       - financeiro
       requestBody:
@@ -8433,6 +8559,15 @@ paths:
     post:
       operationId: financeiro_cobrancas_lote_create
       summary: Criar cobranças em lote
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       tags:
       - financeiro
       requestBody:
@@ -8494,6 +8629,15 @@ paths:
     post:
       operationId: financeiro_cotacoes_create
       summary: Enviar arquivo de cotação
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       tags:
       - financeiro
       requestBody:
@@ -8706,6 +8850,15 @@ paths:
     post:
       operationId: financeiro_entradas_create
       summary: Registrar entrada sem devedor
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       tags:
       - financeiro
       requestBody:
@@ -9270,6 +9423,15 @@ paths:
     post:
       operationId: financeiro_gastos_create
       summary: Abrir solicitação estruturada de gasto
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       tags:
       - financeiro
       requestBody:
@@ -9638,6 +9800,15 @@ paths:
     post:
       operationId: financeiro_recorrencias_create
       summary: Criar recorrência financeira
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       tags:
       - financeiro
       requestBody:
@@ -10081,6 +10252,14 @@ paths:
       operationId: financeiro_saidas_complementos_create
       summary: Solicitar complemento de recurso para saída em conferência
       parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       - in: path
         name: saida_id
         schema:
@@ -10153,6 +10332,14 @@ paths:
       operationId: financeiro_saidas_devolucoes_create
       summary: Registrar devolução de sobra vinculada à saída
       parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       - in: path
         name: saida_id
         schema:
@@ -10838,6 +11025,15 @@ paths:
     post:
       operationId: financeiro_suspensoes_create
       summary: Criar suspensão temporária de cobrança recorrente
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       tags:
       - financeiro
       requestBody:
@@ -11158,6 +11354,15 @@ paths:
       operationId: marca_ativos_create
       description: Envio autenticado e validado de ativos PNG/WebP.
       summary: Envia imagem PNG ou WebP para um slot de marca
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       tags:
       - marca
       requestBody:
@@ -13006,6 +13211,15 @@ paths:
       description: Pedir um relatório (202, a geração é em segundo plano) e listar
         os próprios pedidos.
       summary: Pedir um relatório
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       tags:
       - relatorios
       requestBody:
@@ -13181,6 +13395,14 @@ paths:
         do próprio usuário (RF-168).
       summary: Repetir um pedido de relatório
       parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
       - in: path
         name: pedido_id
         schema:

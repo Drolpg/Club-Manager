@@ -37,6 +37,7 @@ from eventos.http.serializers import (
     ReferenciasSerializer,
 )
 from eventos.services import autorizacao, categorias, consulta, eventos, presencas
+from kernel.idempotencia import idempotente
 
 
 def _ator_id(request: Request) -> uuid.UUID:
@@ -113,6 +114,7 @@ class EventosView(APIView):
         return Response(PaginaEventosSerializer(pagina).data)
 
     @extend_schema(summary="Propor um evento", request=PropostaSerializer, responses={201: DetalheSerializer})
+    @idempotente
     def post(self, request: Request) -> Response:
         dados = _validar(PropostaSerializer, request.data)
         ator_id = _ator_id(request)
@@ -141,6 +143,7 @@ class EditarView(APIView):
     permission_classes = (LeGestao,)
 
     @extend_schema(summary="Editar o evento", request=EdicaoSerializer, responses=DetalheSerializer)
+    @idempotente
     def post(self, request: Request, evento_id: uuid.UUID) -> Response:
         dados = _validar(EdicaoSerializer, request.data)
         ator_id = _ator_id(request)

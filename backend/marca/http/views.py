@@ -16,6 +16,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from kernel.contrato import erros_da_rota
+from kernel.idempotencia import idempotente
 from marca.domain.ativos import validar_tipo_de_ativo
 from marca.http.permissions import PodeGerenciarMarca
 from marca.http.serializers import (
@@ -116,6 +117,7 @@ class MarcaAtivosUploadView(APIView):
         request=UploadAtivoEntradaSerializer,
         responses={201: AtivoUploadSaidaSerializer, **erros_da_rota(415)},
     )
+    @idempotente
     def post(self, request: Request) -> Response:
         entrada = UploadAtivoEntradaSerializer(data=request.data)
         entrada.is_valid(raise_exception=True)

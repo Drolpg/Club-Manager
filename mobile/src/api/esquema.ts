@@ -6884,7 +6884,10 @@ export interface operations {
     acesso_convites_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -6896,6 +6899,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConviteGerado"];
+                };
+            };
+            /** @description Entrada inválida (`VALIDATION_ERROR`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
                 };
             };
             /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
@@ -9088,7 +9100,10 @@ export interface operations {
     aprovacoes_solicitacoes_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -10480,7 +10495,10 @@ export interface operations {
     comunicacao_comentarios_editar_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 comentario_id: string;
             };
@@ -10798,7 +10816,10 @@ export interface operations {
     comunicacao_comunicados_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -11001,7 +11022,10 @@ export interface operations {
     comunicacao_comunicados_comentarios_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 comunicado_id: string;
             };
@@ -11252,7 +11276,10 @@ export interface operations {
     comunicacao_comunicados_editar_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 comunicado_id: string;
             };
@@ -11415,7 +11442,10 @@ export interface operations {
     comunicacao_comunicados_reacao_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 comunicado_id: string;
             };
@@ -11773,7 +11803,10 @@ export interface operations {
     comunicacao_documentos_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -12126,7 +12159,10 @@ export interface operations {
     comunicacao_documentos_versoes_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 documento_id: string;
             };
@@ -12284,7 +12320,10 @@ export interface operations {
     comunicacao_documentos_atas_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -12485,7 +12524,10 @@ export interface operations {
     eventos_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -12707,7 +12749,10 @@ export interface operations {
     eventos_editar_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 evento_id: string;
             };
@@ -14309,7 +14354,10 @@ export interface operations {
     financeiro_chaves_pix_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -14840,7 +14888,10 @@ export interface operations {
     financeiro_cobrancas_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -16216,7 +16267,10 @@ export interface operations {
     financeiro_cobrancas_lote_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -16293,7 +16347,10 @@ export interface operations {
     financeiro_cotacoes_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -16508,7 +16565,10 @@ export interface operations {
     financeiro_entradas_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -17148,7 +17208,10 @@ export interface operations {
     financeiro_gastos_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -17509,7 +17572,10 @@ export interface operations {
     financeiro_recorrencias_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -17985,7 +18051,10 @@ export interface operations {
     financeiro_saidas_complementos_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 saida_id: string;
             };
@@ -18073,7 +18142,10 @@ export interface operations {
     financeiro_saidas_devolucoes_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 saida_id: string;
             };
@@ -18844,7 +18916,10 @@ export interface operations {
     financeiro_suspensoes_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -19240,7 +19315,10 @@ export interface operations {
     marca_ativos_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -21513,7 +21591,10 @@ export interface operations {
     relatorios_pedidos_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -21715,7 +21796,10 @@ export interface operations {
     relatorios_pedidos_repetir_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 pedido_id: string;
             };

@@ -35,6 +35,7 @@ from aprovacoes.http.serializers import (
     TipoDeSolicitacaoSerializer,
 )
 from aprovacoes.services import autorizacao, consulta, decisoes, motivos, solicitacoes
+from kernel.idempotencia import idempotente
 
 
 def _ator_id(request: Request) -> uuid.UUID:
@@ -177,6 +178,7 @@ class SolicitacoesView(APIView):
         request=EnvioSerializer,
         responses={201: SolicitacaoSerializer},
     )
+    @idempotente
     def post(self, request: Request) -> Response:
         dados = _validar(EnvioSerializer, request.data)
         solicitacao = solicitacoes.enviar(
