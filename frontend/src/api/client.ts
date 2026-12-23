@@ -3,6 +3,7 @@
 import type { GuardadorDeChave } from './chaveDeEnvio'
 
 const BASE_URL = '/api/v1'
+const CABECALHO_DA_CHAVE = 'Idempotency-Key'
 
 interface ErrorEnvelope {
   error: { code: string; message: string; details: unknown }
@@ -29,11 +30,12 @@ function isErrorEnvelope(body: unknown): body is ErrorEnvelope {
   return typeof error === 'object' && error !== null && 'code' in error && 'message' in error
 }
 
+/** O corpo lido, ou `undefined` se ele não é JSON ou chegou cortado. */
 async function readJson(response: Response): Promise<unknown> {
   try {
     return await response.json()
   } catch {
-    return null
+    return undefined
   }
 }
 
@@ -62,7 +64,11 @@ async function executeFetch<T>(
   }
 
   const data = response.status === 204 ? null : await readJson(response)
-  if (response.ok) return data as T
+  // Num envio com chave, o sucesso que chega cortado conta como queda: a nova tentativa recebe o registro.
+  if (response.ok && data === undefined && CABECALHO_DA_CHAVE in headers) {
+    throw new ApiError(0, 'NETWORK_ERROR', 'A resposta da API chegou incompleta.')
+  }
+  if (response.ok) return (data ?? null) as T
 
   if (isErrorEnvelope(data)) {
     throw new ApiError(response.status, data.error.code, data.error.message, data.error.details)
@@ -71,7 +77,7 @@ async function executeFetch<T>(
 }
 
 const cabecalhoDaChave = (chave?: string): Record<string, string> =>
-  chave ? { 'Idempotency-Key': chave } : {}
+  chave ? { [CABECALHO_DA_CHAVE]: chave } : {}
 
 async function request<T>(method: string, path: string, body?: unknown, chave?: string): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json', ...cabecalhoDaChave(chave) }

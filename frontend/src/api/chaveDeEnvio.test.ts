@@ -8,7 +8,7 @@ import { apiPost, apiPostComChave, apiPostFormComChave } from './client'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const CORPO = { valor: '150.00', itens: [{ descricao: 'Bolas' }] }
 
-type Resultado = [number, unknown] | 'queda' | 'html'
+type Resultado = [number, unknown] | 'queda' | 'html' | 'cortada'
 let chaves: (string | undefined)[]
 let resultados: Resultado[]
 
@@ -22,6 +22,7 @@ beforeEach(() => {
       const resultado = resultados.shift() ?? [201, { id: 'criado' }]
       if (resultado === 'queda') throw new TypeError('Failed to fetch')
       if (resultado === 'html') return new Response('<html>erro</html>', { status: 404 })
+      if (resultado === 'cortada') return new Response('{"id": "cri', { status: 201 })
       return new Response(JSON.stringify(resultado[1]), { status: resultado[0] })
     }),
   )
@@ -61,6 +62,7 @@ describe('a chave do envio', () => {
     ['a conexão cai', 'queda'],
     ['a API dá 500', recusa(500, 'INTERNAL_ERROR')],
     ['a resposta não tem o envelope da API', 'html'],
+    ['a conexão cai no meio da resposta de sucesso', 'cortada'],
   ])('se repete quando %s e o conteúdo é igual', async (_caso, resultado) => {
     resultados = [resultado, resultado]
 
@@ -204,6 +206,16 @@ describe('a queda', () => {
     expect(mensagemDoErro(erro)).toBe(
       'O servidor não respondeu. Pode tentar de novo: se o envio já tiver sido gravado, ele não se repete.',
     )
+  })
+
+  it('no meio da resposta de sucesso também é queda: a tela não recebe um registro vazio', async () => {
+    resultados = ['cortada', 'cortada']
+
+    const erro = await falha(apiPostComChave(criarGuardador(), '/financeiro/entradas/', CORPO))
+
+    expect(erro).toMatchObject({ status: 0, code: 'ENVIO_SEM_RESPOSTA' })
+    // Nas outras escritas, a leitura continua como era.
+    await expect(apiPost('/financeiro/categorias/', CORPO)).resolves.toBeNull()
   })
 
   it('nas outras escritas, continua com o texto de antes e sem chave', async () => {
