@@ -34,6 +34,7 @@ from financeiro.services import cobrancas, entradas, estornos, gastos, pagamento
 from financeiro.tests.conftest import conceder_permissoes, garantir_chave_pix, garantir_motivo, novo_diretor
 from kernel.dinheiro import Dinheiro
 from permissoes import public as permissoes
+from tests.apoio import versao_atual_de
 
 FUSO = ZoneInfo("America/Sao_Paulo")
 _PDF = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n"
@@ -195,7 +196,7 @@ class Livro:
         )
         resp = self.c_fin.post(
             f"/api/v1/aprovacoes/solicitacoes/{sol.id}/aprovar/",
-            {"motivo_id": self.m_apr, "texto": "Ok"},
+            {"motivo_id": self.m_apr, "texto": "Ok", "versao": versao_atual_de(sol.id)},
             format="json",
         )
         assert resp.status_code == 200, resp.content

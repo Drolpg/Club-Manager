@@ -148,6 +148,7 @@ def test_ca08_orcamento_contestado_e_reenviado_pela_tela_continua_ligado_ao_even
     contestar = ctx["c_aprov"].post(
         f"{SOLICITACOES}{sol_id}/contestar/",
         {
+            "versao": 1,
             "motivo_id": garantir_motivo(c_admin, "solicitacao.contestar"),
             "mensagem": "Reduza a arbitragem.",
             "texto": "",
@@ -207,6 +208,7 @@ def test_orcamento_ainda_em_decisao_e_cancelado(situacao: str) -> None:
         resposta = ctx["c_aprov"].post(
             f"{SOLICITACOES}{sol_id}/contestar/",
             {
+                "versao": 1,
                 "motivo_id": garantir_motivo(_cliente(ctx["admin"]), "solicitacao.contestar"),
                 "mensagem": "Ajuste.",
                 "texto": "",

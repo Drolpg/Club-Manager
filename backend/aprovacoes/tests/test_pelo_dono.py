@@ -297,7 +297,9 @@ def test_decisoes_continuam_pela_rota_e_acoes_so_mostram_as_decisoes(tipo_do_don
     motivo = MotivoDeDecisao.objects.filter(tipo_de_decisao="solicitacao.aprovar", ativo=True).first()
     assert motivo is not None
     resposta = _post(
-        aprovador, f"{SOLICITACOES}{solicitacao.id}/aprovar/", {"motivo_id": str(motivo.id), "texto": ""}
+        aprovador,
+        f"{SOLICITACOES}{solicitacao.id}/aprovar/",
+        {"motivo_id": str(motivo.id), "texto": "", "versao": 1},
     )
     assert resposta.status_code == 200, resposta.content
     solicitacao.refresh_from_db()

@@ -69,7 +69,7 @@ def _enviada(solicitante: Usuario, tipo: str = TIPO, indicado: Usuario | None = 
 
 
 def _decidir(client: APIClient, solicitacao: Solicitacao, acao: str, **corpo: Any) -> Any:
-    dados = CORPOS[acao](**corpo)
+    dados = {"versao": apoio.versao_atual_de(solicitacao.id), **CORPOS[acao](**corpo)}
     return client.post(f"{SOLICITACOES}{solicitacao.id}/{acao}/", dados, format="json")
 
 
@@ -124,7 +124,7 @@ def test_ca04_decisao_sem_motivo_e_recusada(
     solicitante: Usuario, client_aprovador: APIClient, acao: str
 ) -> None:
     solicitacao = _enviada(solicitante)
-    corpo = CORPOS[acao]()
+    corpo = CORPOS[acao](versao=1)
     del corpo["motivo_id"]
 
     resposta = client_aprovador.post(f"{SOLICITACOES}{solicitacao.id}/{acao}/", corpo, format="json")
@@ -236,7 +236,7 @@ def test_ca08_inv_sol_04_contestar_sem_mensagem_e_recusado(
     solicitante: Usuario, client_aprovador: APIClient, mensagem: str | None
 ) -> None:
     solicitacao = _enviada(solicitante)
-    corpo = _contestar_corpo()
+    corpo = _contestar_corpo(versao=1)
     if mensagem is None:
         del corpo["mensagem"]
     else:
@@ -431,7 +431,10 @@ def test_a2_o_servico_tambem_exige_a_leitura_de_gestao(solicitante: Usuario) -> 
 
     with pytest.raises(BusinessError) as erro:
         decisoes.aprovar(
-            ator_id=sem_cargo.id, solicitacao_id=solicitacao.id, motivo_id=_motivo("Dentro do orçamento").id
+            ator_id=sem_cargo.id,
+            solicitacao_id=solicitacao.id,
+            motivo_id=_motivo("Dentro do orçamento").id,
+            versao=1,
         )
 
     assert (erro.value.status, erro.value.code) == (403, "PERMISSION_DENIED")
@@ -514,7 +517,7 @@ def test_a11_textos_da_decisao_ate_1000_caracteres(
 
 def test_decidir_solicitacao_inexistente(client_aprovador: APIClient) -> None:
     resposta = client_aprovador.post(
-        f"{SOLICITACOES}{uuid.uuid7()}/aprovar/", _aprovar_corpo(), format="json"
+        f"{SOLICITACOES}{uuid.uuid7()}/aprovar/", _aprovar_corpo(versao=1), format="json"
     )
 
     assert _erro(resposta) == (404, "NOT_FOUND")

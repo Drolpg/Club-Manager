@@ -26,7 +26,8 @@ it('aprovar deixa velhas as listas do financeiro, dos eventos e do painel', asyn
   for (const chave of [...AFETADAS, ALHEIA]) cliente.setQueryData(chave, [])
   const { result } = await renderHook(() => useComando(ID), { wrapper: Provedores })
 
-  await act(() => result.current.mutateAsync({ acao: 'aprovar', corpo: { motivo_id: ID, texto: '' } }))
+  const corpo = { versao: 1, motivo_id: ID, texto: '' }
+  await act(() => result.current.mutateAsync({ acao: 'aprovar', corpo }))
 
   await waitFor(() => {
     for (const chave of AFETADAS) expect(cliente.getQueryState(chave)?.isInvalidated).toBe(true)

@@ -154,6 +154,7 @@ def test_ca07_a_contestacao_notifica_o_solicitante_com_texto_padrao_mensagem_e_t
         aprovador,
         solicitacao,
         "contestar",
+        versao=1,
         motivo_id=_motivo(motivo),
         mensagem="Pesquise mais duas lojas.",
         teto_sugerido="120.00",
@@ -173,6 +174,7 @@ def test_a11_o_texto_da_notificacao_e_cortado_para_caber(solicitante: Usuario, a
         aprovador,
         solicitacao,
         "contestar",
+        versao=1,
         motivo_id=_motivo("Falta justificativa"),
         mensagem="m" * 1000,
     )
@@ -213,6 +215,7 @@ def test_a6_nas_versoes_seguintes_o_indicado_recebe_o_aviso_de_decidir(aprovador
 
 def _contestar() -> dict[str, Any]:
     return {
+        "versao": 1,
         "motivo_id": _motivo("Faltam detalhes dos itens"),
         "mensagem": "Detalhe os itens.",
     }
@@ -226,7 +229,7 @@ def test_ca23_a_aprovacao_propria_avisa_os_admins(tipo_de_teste: TipoDeTeste, ad
     outro = _outro_admin()
     solicitacao = enviada(auto)
 
-    _post(auto, solicitacao, "aprovar", motivo_id=_motivo("Dentro do orçamento"))
+    _post(auto, solicitacao, "aprovar", versao=1, motivo_id=_motivo("Dentro do orçamento"))
 
     for quem in (admin, outro):
         (aviso,) = _do_tipo(quem, "aprovacoes.aprovacao_propria")
@@ -239,7 +242,7 @@ def test_a5_a_aprovacao_propria_de_um_admin_avisa_os_outros_admins(
     outro = _outro_admin()
     solicitacao = enviada(admin)
 
-    _post(admin, solicitacao, "aprovar", motivo_id=_motivo("Dentro do orçamento"))
+    _post(admin, solicitacao, "aprovar", versao=1, motivo_id=_motivo("Dentro do orçamento"))
 
     assert len(_do_tipo(outro, "aprovacoes.aprovacao_propria")) == 1
     assert _do_tipo(admin, "aprovacoes.aprovacao_propria") == []
@@ -248,7 +251,7 @@ def test_a5_a_aprovacao_propria_de_um_admin_avisa_os_outros_admins(
 def test_a5_sem_outro_admin_fica_so_a_auditoria(tipo_de_teste: TipoDeTeste, admin: Usuario) -> None:
     solicitacao = enviada(admin)
 
-    _post(admin, solicitacao, "aprovar", motivo_id=_motivo("Dentro do orçamento"))
+    _post(admin, solicitacao, "aprovar", versao=1, motivo_id=_motivo("Dentro do orçamento"))
 
     assert _do_tipo(admin, "aprovacoes.aprovacao_propria") == []
     registros = auditoria.historico_do_item("solicitacao", solicitacao.id)

@@ -16,7 +16,13 @@ def _contestar(solicitante: Usuario, teto: str) -> Any:
     aprovador = com_cargo("decisor_do_teto", APROVAR_TESTE)
     solicitacao = enviada(solicitante)
     motivo = MotivoDeDecisao.objects.get(texto="Valor acima do necessário")
-    corpo = {"motivo_id": str(motivo.id), "mensagem": "Reduza.", "texto": "", "teto_sugerido": teto}
+    corpo = {
+        "versao": 1,
+        "motivo_id": str(motivo.id),
+        "mensagem": "Reduza.",
+        "texto": "",
+        "teto_sugerido": teto,
+    }
     return apoio.cliente_de(aprovador).post(
         f"{SOLICITACOES}{solicitacao.id}/contestar/", corpo, format="json"
     )

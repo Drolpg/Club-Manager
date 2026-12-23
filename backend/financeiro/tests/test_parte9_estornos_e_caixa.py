@@ -36,6 +36,7 @@ from financeiro.tests.conftest import (
 from kernel.dinheiro import Dinheiro
 from kernel.errors import BusinessError
 from permissoes import public as permissoes
+from tests.apoio import versao_atual_de
 
 pytestmark = pytest.mark.django_db
 
@@ -110,7 +111,7 @@ def _nova_saida(ctx: dict[str, Any], descricao: str, valor: str) -> Saida:
     )
     resp = ctx["c_fin"].post(
         f"/api/v1/aprovacoes/solicitacoes/{sol.id}/aprovar/",
-        {"motivo_id": ctx["m_apr"], "texto": "Ok"},
+        {"motivo_id": ctx["m_apr"], "texto": "Ok", "versao": versao_atual_de(sol.id)},
         format="json",
     )
     assert resp.status_code == 200, resp.content

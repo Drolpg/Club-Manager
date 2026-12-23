@@ -34,7 +34,7 @@ from financeiro.tests.conftest import (
     novo_diretor,
 )
 from permissoes import public as permissoes
-from tests.apoio import criar_diretor
+from tests.apoio import criar_diretor, versao_atual_de
 
 pytestmark = pytest.mark.django_db
 
@@ -128,7 +128,7 @@ def _cenario_http() -> dict[str, Any]:
 def _aprovar(c_aprov: Any, sol_id: str, motivo_id: str) -> None:
     r = c_aprov.post(
         f"{BASE_APROV}solicitacoes/{sol_id}/aprovar/",
-        {"motivo_id": motivo_id, "texto": "Aprovado"},
+        {"motivo_id": motivo_id, "texto": "Aprovado", "versao": versao_atual_de(sol_id)},
         format="json",
     )
     assert r.status_code == 200, r.content

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import {
   aprovacoes,
@@ -372,12 +372,23 @@ export function DetalheDeSolicitacao() {
   const [erro, definirErro] = useState<unknown>(null)
   // Sobe depois de cada comando, para o detalhe e o histórico virem de novo da API.
   const [recarga, definirRecarga] = useState(0)
+  // Quem espera a recarga terminar, com ou sem resposta.
+  const aoRecarregar = useRef<(() => void) | null>(null)
+  const recarregar = useCallback(
+    () =>
+      new Promise<void>((resolver) => {
+        aoRecarregar.current = resolver
+        definirRecarga((atual) => atual + 1)
+      }),
+    [],
+  )
 
   useEffect(() => {
     let vivo = true
     Promise.all([aprovacoes.detalhe(id), aprovacoes.historico(id)])
       .then(([encontrado, registros]) => {
         if (!vivo) return
+        definirErro(null)
         definirDetalhe(encontrado)
         definirHistorico(registros)
         if (encontrado.tipo === 'financeiro.gasto' && encontrado.situacao === 'EM_ANALISE') {
@@ -390,6 +401,11 @@ export function DetalheDeSolicitacao() {
         }
       })
       .catch((falha) => vivo && definirErro(falha))
+      .finally(() => {
+        if (!vivo) return
+        aoRecarregar.current?.()
+        aoRecarregar.current = null
+      })
     return () => {
       vivo = false
     }
@@ -427,7 +443,7 @@ export function DetalheDeSolicitacao() {
       {caixa && detalhe.tipo === 'financeiro.gasto' && detalhe.situacao === 'EM_ANALISE' && (
         <CartoesDoCaixa caixa={caixa} />
       )}
-      <AcoesDaSolicitacao detalhe={detalhe} aoMudar={() => definirRecarga((atual) => atual + 1)} />
+      <AcoesDaSolicitacao detalhe={detalhe} recarregar={recarregar} />
       <h2>Versões</h2>
       {[...detalhe.versoes].reverse().map((versao) => (
         <VersaoDaSolicitacao

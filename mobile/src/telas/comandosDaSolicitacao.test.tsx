@@ -96,7 +96,11 @@ describe('comandos da solicitação', () => {
     await fireEvent.changeText(formulario.getByLabelText('Texto (opcional)'), 'Pode comprar')
     await fireEvent.press(formulario.getByRole('button', { name: 'Confirmar' }))
     await waitFor(() =>
-      expect(corpoDe(falsa, comando(acao))).toEqual({ motivo_id: MOTIVO.id, texto: 'Pode comprar' }),
+      expect(corpoDe(falsa, comando(acao))).toEqual({
+        versao: 1,
+        motivo_id: MOTIVO.id,
+        texto: 'Pode comprar',
+      }),
     )
   })
 
@@ -111,6 +115,7 @@ describe('comandos da solicitação', () => {
     await fireEvent.press(formulario.getByRole('button', { name: 'Confirmar' }))
     await waitFor(() =>
       expect(corpoDe(falsa, comando('contestar'))).toEqual({
+        versao: 1,
         motivo_id: MOTIVO.id,
         texto: '',
         mensagem: 'Reduza o valor',

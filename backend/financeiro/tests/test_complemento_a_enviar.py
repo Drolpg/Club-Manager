@@ -25,6 +25,7 @@ from financeiro.tests.conftest import (
     novo_diretor,
 )
 from permissoes import public as permissoes
+from tests.apoio import versao_atual_de
 
 pytestmark = pytest.mark.django_db
 
@@ -38,7 +39,7 @@ def _pdf(nome: str) -> SimpleUploadedFile:
 def _aprovar(c_aprov: APIClient, solicitacao_id: str, motivo_id: str) -> None:
     resposta = c_aprov.post(
         f"{BASE_APROV}solicitacoes/{solicitacao_id}/aprovar/",
-        {"motivo_id": motivo_id, "texto": "Aprovado"},
+        {"motivo_id": motivo_id, "texto": "Aprovado", "versao": versao_atual_de(solicitacao_id)},
         format="json",
     )
     assert resposta.status_code == 200, resposta.content

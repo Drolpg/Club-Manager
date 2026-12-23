@@ -39,6 +39,7 @@ from kernel import events
 from kernel.dinheiro import Dinheiro
 from kernel.errors import BusinessError
 from permissoes import public as permissoes
+from tests.apoio import versao_atual_de
 
 pytestmark = pytest.mark.django_db
 
@@ -117,7 +118,11 @@ def _setup_gastos() -> dict[str, Any]:
 def _aprovar_solicitacao(ctx: dict[str, Any], solicitacao_id: uuid.UUID) -> None:
     resp = ctx["c_aprov"].post(
         f"/api/v1/aprovacoes/solicitacoes/{solicitacao_id}/aprovar/",
-        {"motivo_id": ctx["m_apr"], "texto": "Aprovado para compra."},
+        {
+            "motivo_id": ctx["m_apr"],
+            "texto": "Aprovado para compra.",
+            "versao": versao_atual_de(solicitacao_id),
+        },
         format="json",
     )
     assert resp.status_code == 200, resp.content
@@ -463,7 +468,12 @@ def test_complemento_contestado_e_reenviado_pela_tela_continua_complemento() -> 
     m_contestar = garantir_motivo(c_admin, "solicitacao.contestar")
     resp = ctx["c_aprov"].post(
         f"{base}/contestar/",
-        {"motivo_id": m_contestar, "mensagem": "Detalhe a diferença por item.", "texto": ""},
+        {
+            "versao": 1,
+            "motivo_id": m_contestar,
+            "mensagem": "Detalhe a diferença por item.",
+            "texto": "",
+        },
         format="json",
     )
     assert resp.status_code == 200, resp.content

@@ -146,6 +146,7 @@ def levar_a(solicitacao: Any, situacao: str, *, avisos: list[Any] | None = None)
             ator_id=decisor,
             solicitacao_id=solicitacao.id,
             motivo_id=_motivo_do_cenario(tipo_de_decisao),
+            versao=apoio.versao_atual_de(solicitacao.id),
             **extra,
         )
 

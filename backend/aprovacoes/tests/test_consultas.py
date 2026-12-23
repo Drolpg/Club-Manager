@@ -232,6 +232,7 @@ def test_ca28_o_detalhe_mostra_versoes_decisoes_indicacao_e_acoes(aprovador: Usu
         f"{SOLICITACOES}{solicitacao.id}/contestar/",
         {
             "motivo_id": str(contestar.id),
+            "versao": 1,
             "mensagem": "Reduza.",
             "texto": "Veja o teto.",
             "teto_sugerido": "90",
@@ -355,7 +356,11 @@ def _corpo(comando: str) -> dict[str, Any]:
     }
     corpo = corpos.get(comando, {})
     if comando in motivo:
-        corpo = {**corpo, "motivo_id": str(MotivoDeDecisao.objects.get(texto=motivo[comando]).id)}
+        corpo = {
+            **corpo,
+            "versao": 1,
+            "motivo_id": str(MotivoDeDecisao.objects.get(texto=motivo[comando]).id),
+        }
     return corpo
 
 

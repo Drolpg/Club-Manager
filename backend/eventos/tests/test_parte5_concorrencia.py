@@ -91,7 +91,7 @@ def test_cancelar_e_aprovar_ao_mesmo_tempo_terminam_coerentes() -> None:
     def aprovar() -> None:
         resposta = apoio.cliente_de(aprovador).post(
             f"/api/v1/aprovacoes/solicitacoes/{solicitacao_id}/aprovar/",
-            {"motivo_id": motivo, "texto": ""},
+            {"motivo_id": motivo, "texto": "", "versao": 1},
             format="json",
         )
         if resposta.status_code != 200:
@@ -119,7 +119,7 @@ def test_duas_respostas_de_presenca_simultaneas_do_mesmo_diretor_deixam_uma() ->
     motivo = _motivo_de_aprovar()
     resposta = apoio.cliente_de(aprovador).post(
         f"/api/v1/aprovacoes/solicitacoes/{evento.id_da_solicitacao_do_evento}/aprovar/",
-        {"motivo_id": motivo, "texto": ""},
+        {"motivo_id": motivo, "texto": "", "versao": 1},
         format="json",
     )
     assert resposta.status_code == 200, resposta.content

@@ -390,7 +390,11 @@ describe('ações no detalhe (CA-03, CA-07 a CA-16)', () => {
     await usuario.click(within(formulario).getByRole('button', { name: 'Confirmar' }))
 
     await waitFor(() =>
-      expect(postado(chamadas, 'aprovar')?.corpo).toEqual({ motivo_id: 'm-a', texto: 'Pode comprar.' }),
+      expect(postado(chamadas, 'aprovar')?.corpo).toEqual({
+        versao: 2,
+        motivo_id: 'm-a',
+        texto: 'Pode comprar.',
+      }),
     )
     await waitFor(() =>
       expect(chamadas.filter((c) => c.caminho === '/aprovacoes/solicitacoes/s-1/')).toHaveLength(2),
@@ -416,6 +420,7 @@ describe('ações no detalhe (CA-03, CA-07 a CA-16)', () => {
     await waitFor(() =>
       expect(postado(chamadas, 'contestar')?.corpo).toEqual({
         motivo_id: 'm-c',
+        versao: 2,
         texto: '',
         mensagem: 'Pesquise mais.',
         teto_sugerido: '90.00',
@@ -448,7 +453,9 @@ describe('ações no detalhe (CA-03, CA-07 a CA-16)', () => {
     await usuario.selectOptions(within(formulario).getByLabelText('Motivo'), 'm-r')
     await usuario.click(within(formulario).getByRole('button', { name: 'Confirmar' }))
 
-    await waitFor(() => expect(postado(chamadas, 'recusar')?.corpo).toEqual({ motivo_id: 'm-r', texto: '' }))
+    await waitFor(() =>
+      expect(postado(chamadas, 'recusar')?.corpo).toEqual({ versao: 2, motivo_id: 'm-r', texto: '' }),
+    )
   })
 
   it('mostra o erro da API e os erros por campo', async () => {

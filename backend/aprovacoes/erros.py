@@ -1,4 +1,5 @@
-"""Os códigos de erro do motor e as mensagens deles. Os de "quem pode" são 403; os de regra, 422.
+"""Os códigos de erro do motor e as mensagens deles. Os de "quem pode" são 403; os de regra, 422; o da
+versão que mudou, 409.
 
 Os códigos são contrato com os clientes (technical-spec, tabela de erros, e o adendo 1 dela) e não mudam.
 """
@@ -26,6 +27,10 @@ _MENSAGENS = {
     "NAO_PODE_CANCELAR": (422, "Esta solicitação não pode mais ser cancelada."),
     "NAO_ESTA_APROVADA": (422, "A solicitação não está aprovada."),
     "NAO_PODE_ENCERRAR": (422, "Esta solicitação não pode ser encerrada."),
+    "VERSAO_DESATUALIZADA": (
+        409,
+        "Este pedido mudou depois que você o abriu. Confira a versão atual antes de decidir.",
+    ),
     "TETO_SEM_VALOR": (422, "Só se sugere teto numa solicitação que tem valor."),
     decisores.COMANDO_DO_MODULO_DONO: (
         422,
