@@ -668,7 +668,8 @@ recuperações guardam só o hash do token. Detalhes e pendências de LGPD em [0
 | A11 | Distribuição (depois do M12) | App instalado nos aparelhos dos diretores, falando com a API de produção por HTTPS |
 | — | Etapas futuras "só documentadas" (torcedor e jogador, gestão do time, multi-cliente) | Seção de etapas futuras na documentação, sem implementação |
 
-Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo requisito tem pelo menos um teste.
+Critério de aceite de cada requisito: o teste automatizado que o cobre. Onde não há teste, ou ele cobre só uma
+parte, a linha diz "sem teste" e o que falta.
 
 ### Matriz requisito → teste
 
