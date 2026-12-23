@@ -37,6 +37,15 @@ function LinhaRecorrencia({
   const [valor, definirValor] = useState(recorrencia.valor)
   const [dia, definirDia] = useState(String(recorrencia.dia_vencimento))
 
+  // Sempre do valor atual: o que se abandonou em "Desistir" não pode ser gravado na edição seguinte.
+  function editar() {
+    definirCategoriaId(recorrencia.categoria_id)
+    definirDescricao(recorrencia.descricao)
+    definirValor(recorrencia.valor)
+    definirDia(String(recorrencia.dia_vencimento))
+    definirEditando(true)
+  }
+
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
     const ok = await executar(() =>
@@ -93,7 +102,7 @@ function LinhaRecorrencia({
       </div>
       {podeEditar && recorrencia.ativa && (
         <div className="grupo-opcoes">
-          <Botao type="button" tamanho="pequeno" onClick={() => definirEditando(true)}>
+          <Botao type="button" tamanho="pequeno" onClick={editar}>
             Editar
           </Botao>
           <Botao

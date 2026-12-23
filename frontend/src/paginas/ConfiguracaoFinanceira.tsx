@@ -102,6 +102,15 @@ function LinhaChavePix({
   const [recebedor, definirRecebedor] = useState(chave.nome_recebedor)
   const [cidade, definirCidade] = useState(chave.cidade)
 
+  // Sempre do valor atual: o que se abandonou em "Desistir" não pode ser gravado na edição seguinte.
+  function editar() {
+    definirTipo(chave.tipo)
+    definirValor(chave.chave)
+    definirRecebedor(chave.nome_recebedor)
+    definirCidade(chave.cidade)
+    definirEditando(true)
+  }
+
   async function salvar(evento: FormEvent) {
     evento.preventDefault()
     const ok = await executar(() =>
@@ -144,7 +153,7 @@ function LinhaChavePix({
             {!chave.ativa && <SeloDeSituacao tom="neutro">Inativa</SeloDeSituacao>}
           </div>
           <div className="grupo-opcoes">
-            <Botao type="button" tamanho="pequeno" onClick={() => definirEditando(true)}>
+            <Botao type="button" tamanho="pequeno" onClick={editar}>
               Editar
             </Botao>
             {!chave.padrao && chave.ativa && (
