@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { useMontado } from '@/arquivos/montado'
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { TEXTOS } from '@/textos'
 import { Secao, Texto } from '@/ui'
 
@@ -32,6 +33,7 @@ export function FormularioDoComplemento({
   const comando = useComandoDaSaida(detalhe.id)
   const [enviando, definirEnviando] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
 
   async function confirmar() {
     definirErro(null)
@@ -77,7 +79,7 @@ export function FormularioDoComplemento({
         pronto={Boolean(referencias.data)}
         pendente={enviando}
         erro={erro}
-        aoConfirmar={() => void confirmar()}
+        aoConfirmar={() => void travar(confirmar)}
         aoFechar={aoFechar}
       />
     </Secao>

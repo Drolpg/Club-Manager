@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import type { components } from '@/api/esquema'
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { dataParaApi } from '@/formatos/data'
 import { valorParaApi } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
@@ -72,6 +73,7 @@ export function FormularioDeAcao({
   const proximaChave = useRef(2)
   const [parcelas, definirParcelas] = useState<ParcelaDigitada[]>([{ chave: 1, valor: '', vencimento: '' }])
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
 
   const campos = errosPorCampo(erroEnvio)
 
@@ -265,7 +267,7 @@ export function FormularioDeAcao({
       <View style={estilos.botoes}>
         <Botao
           rotulo={TEXTOS.confirmar}
-          aoTocar={() => void confirmar()}
+          aoTocar={() => void travar(confirmar)}
           desabilitado={!conectado || comando.isPending || !pronto}
           testID={`acao-confirmar-${acao}`}
         />

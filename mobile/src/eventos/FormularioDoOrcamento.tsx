@@ -4,6 +4,7 @@ import { View } from 'react-native'
 
 import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
 import { useMontado } from '@/arquivos/montado'
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { CamposDoGasto, useEstadoDoGasto } from '@/financeiro/CamposDoGasto'
 import { useReferenciasDeGastos } from '@/financeiro/consultasDeSaidas'
 import { useCotacaoDoGasto } from '@/financeiro/cotacaoDoGasto'
@@ -42,6 +43,7 @@ function Campos({
   const abrir = useAbrirOrcamento(evento.id)
   const [enviando, definirEnviando] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
   const { aplicar } = estado.cotacao
 
   useEffect(() => {
@@ -87,7 +89,7 @@ function Campos({
         acao="vincular_orcamento"
         pendente={enviando}
         erro={erro}
-        aoConfirmar={() => void confirmar()}
+        aoConfirmar={() => void travar(confirmar)}
         aoFechar={aoFechar}
       />
     </>

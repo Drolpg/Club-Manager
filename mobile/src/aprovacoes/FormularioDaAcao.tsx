@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { valorParaApi } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
@@ -35,6 +36,7 @@ export function FormularioDaAcao({ acao, detalhe, aoConcluir, aoFechar }: Props)
   const tipoDeDecisao = TIPO_DE_DECISAO[acao] ?? null
   const motivos = useMotivos(tipoDeDecisao)
   const comando = useComando(detalhe.id)
+  const travar = useTravaDeEnvio()
   const [motivoId, definirMotivoId] = useState<string | null>(null)
   const [texto, definirTexto] = useState('')
   const [mensagem, definirMensagem] = useState('')
@@ -149,7 +151,13 @@ export function FormularioDaAcao({ acao, detalhe, aoConcluir, aoFechar }: Props)
         <Botao
           rotulo={TEXTOS.confirmar}
           aoTocar={() => {
-            if (pronto) comando.mutate(pronto, { onSuccess: aoConcluir })
+            if (!pronto) return
+            void travar(
+              () =>
+                new Promise<void>((soltar) =>
+                  comando.mutate(pronto, { onSuccess: aoConcluir, onSettled: () => soltar() }),
+                ),
+            )
           }}
           desabilitado={!conectado || !pronto || comando.isPending}
           testID="acao-confirmar"

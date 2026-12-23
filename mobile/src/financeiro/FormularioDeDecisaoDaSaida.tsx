@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { errosPorCampo, TEXTOS } from '@/textos'
 import { Campo, ItemDeEscolha, Secao, Texto } from '@/ui'
 
@@ -38,6 +39,7 @@ function FormularioDeDecisaoDaSaida({
   const [motivoId, definirMotivoId] = useState<string | null>(null)
   const [texto, definirTexto] = useState('')
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
   const estorno = acao === 'estornar'
 
@@ -100,7 +102,7 @@ function FormularioDeDecisaoDaSaida({
         pronto={pronto !== null}
         pendente={comando.isPending}
         erro={erroEnvio}
-        aoConfirmar={() => void confirmar()}
+        aoConfirmar={() => void travar(confirmar)}
         aoFechar={aoFechar}
       />
     </Secao>

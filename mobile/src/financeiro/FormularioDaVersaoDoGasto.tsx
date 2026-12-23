@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { useNovaVersaoDoGasto, type AcaoDaVersao } from '@/aprovacoes/comandos'
 import type { VersaoEditavelDoGasto } from '@/aprovacoes/conteudo'
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { valorParaEdicao } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
@@ -43,6 +44,7 @@ export function FormularioDaVersaoDoGasto({
     itens: versao.itens.map((item) => ({ descricao: item.descricao, valor: valorParaEdicao(item.valor) })),
   })
   const [erro, definirErro] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
 
   function conteudo(): Record<string, unknown> {
     const dados = referencias.data
@@ -92,7 +94,7 @@ export function FormularioDaVersaoDoGasto({
       <View style={estilos.botoes}>
         <Botao
           rotulo={TEXTOS.confirmar}
-          aoTocar={() => void confirmar()}
+          aoTocar={() => void travar(confirmar)}
           desabilitado={!conectado || comando.isPending || !referencias.data}
           testID={`versao-confirmar-${acao}`}
         />

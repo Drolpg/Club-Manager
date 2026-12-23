@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { dataOpcionalParaApi } from '@/formatos/data'
 import { valorParaApi, valorParaEdicao } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
@@ -96,6 +97,7 @@ export function FormularioDeRecorrencia({ recorrencia }: { recorrencia?: ItemDeR
   )
   const [aviso, definirAviso] = useState<string | null>(null)
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
   const anual = (recorrencia?.periodicidade ?? periodicidade) === 'ANUAL'
 
@@ -288,7 +290,7 @@ export function FormularioDeRecorrencia({ recorrencia }: { recorrencia?: ItemDeR
 
       <Botao
         rotulo={recorrencia ? TEXTOS.salvarAlteracoes : TEXTOS.criarRecorrencia}
-        aoTocar={() => void enviar()}
+        aoTocar={() => void travar(enviar)}
         desabilitado={!conectado || enviando || !completo}
         testID="recorrencia-enviar"
       />

@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
+import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useCriarCobranca } from '@/financeiro/comandos'
 import { useCategoriasEntrada, useChavesPix, usePessoasEscolha } from '@/financeiro/consultas'
 import { mensagemDoErroDaCobranca } from '@/financeiro/erros'
@@ -36,6 +37,7 @@ export default function NovaCobrancaTela() {
   const [chavePixId, definirChavePixId] = useState<string | null>(null)
   const [aviso, definirAviso] = useState<string | null>(null)
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
+  const travar = useTravaDeEnvio()
 
   const campos = errosPorCampo(erroEnvio)
 
@@ -184,7 +186,7 @@ export default function NovaCobrancaTela() {
 
         <Botao
           rotulo={TEXTOS.criarCobranca}
-          aoTocar={() => void enviar()}
+          aoTocar={() => void travar(enviar)}
           desabilitado={!conectado || criar.isPending || !devedorId || !categoriaId}
           testID="nova-cobranca-enviar"
         />
