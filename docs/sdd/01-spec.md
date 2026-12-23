@@ -692,7 +692,7 @@ Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo re
 | `RN-024` | Implementado | `backend/acesso/tests/test_usuarios_admin.py`; dois admins ao mesmo tempo: `backend/acesso/tests/test_concorrencia_dos_admins.py`, `backend/permissoes/tests/test_concorrencia_das_permissoes.py` |
 | `RF-017, RF-018, RF-019` | Implementado | `backend/permissoes/tests/test_cargo_e_setor_com_trava.py` (cargo ou setor desativado ao mesmo tempo), `frontend/src/confirmacaoDoAdmin.test.tsx` |
 | `RF-015, RF-016` | Implementado | `backend/permissoes/tests/test_auditoria_de_renomear.py` (nome antigo e novo na auditoria), `frontend/src/confirmacaoDoAdmin.test.tsx` |
-| `RF-141` | Implementado | `backend/comunicacao/tests/test_edicao_da_categoria.py` (nome antigo e novo na auditoria; mesmo nome em duas edições ao mesmo tempo), `frontend/src/confirmacaoDoAdmin.test.tsx` |
+| `RF-141` | Implementado | `backend/comunicacao/tests/test_parte4_categorias_e_download.py` (CA-28), `backend/comunicacao/tests/test_edicao_da_categoria.py` (nome antigo e novo na auditoria; mesmo nome em duas edições ao mesmo tempo), `frontend/src/confirmacaoDoAdmin.test.tsx` |
 | `RF-002, RF-012, RF-020, RF-023, RF-033, RF-046, RF-047, RF-084` | Implementado | `frontend/src/confirmacaoDoAdmin.test.tsx` (a ação sensível do admin só sai depois de confirmada, e uma vez só) |
 | `RF-011` | Implementado | `backend/acesso/tests/test_sessao.py` (CA-23: a sessão acaba no servidor), `frontend/src/sair.test.tsx` (a tela só diz que saiu quando a sessão acabou) |
 | `RF-010` | Implementado | `backend/acesso/tests/test_senha.py` (CA-24 a CA-26), `frontend/src/falhaVisivel.test.tsx` (pedido de e-mail sem rede ou com erro da API; as listas de motivos e da cobrança que não carregam) |
@@ -846,3 +846,33 @@ Critério de aceite de cada requisito: o teste automatizado que o cobre. Todo re
 | `RF-121` | Implementado | `backend/aprovacoes/tests/test_lembretes.py` (CA-32) |
 | `RF-122` | Implementado | `backend/aprovacoes/tests/test_consultas.py` (CA-27) |
 | `RN-010` | Implementado | `backend/aprovacoes/tests/test_modelos.py` (uma decisão por versão, também no banco), `backend/eventos/tests/test_parte1_proposta_e_publicacao.py` (CA-07: duas solicitações ligadas) |
+| `RF-084` | Implementado | `backend/eventos/tests/test_parte6_http.py` (CA-01) |
+| `RF-085` | Implementado | `backend/eventos/tests/test_parte1_proposta_e_publicacao.py` (CA-02 e CA-03) |
+| `RF-086` | Implementado | `backend/eventos/tests/test_parte1_proposta_e_publicacao.py` (CA-06) |
+| `RF-087` | Implementado | `backend/eventos/tests/test_parte1_proposta_e_publicacao.py` (CA-04, CA-05 e CA-07) |
+| `RF-088` | Implementado | `backend/eventos/tests/test_parte6_http.py` (CA-11 e CA-12) |
+| `RF-089` | Implementado | `backend/eventos/tests/test_parte2_edicao_e_presenca.py` (CA-15 a CA-17) |
+| `RF-090` | Implementado | `backend/eventos/tests/test_parte6_http.py` (CA-26, CA-12 e o detalhe do cancelado e do realizado) |
+| `RF-091, RF-131` | Implementado | `backend/eventos/tests/test_parte4_rotina_diaria.py` (CA-18) |
+| `RF-092` | Implementado | `backend/eventos/tests/test_parte3_encerramento.py` (CA-19 e CA-20) |
+| `RF-093` | Implementado | `backend/eventos/tests/test_parte3_encerramento.py` (CA-22 a CA-24) |
+| `RF-129` | Implementado | `backend/eventos/tests/test_parte2_edicao_e_presenca.py` (CA-13 e CA-14) |
+| `RF-130` | Implementado | `backend/eventos/tests/test_parte4_rotina_diaria.py` (CA-25) |
+| `RN-018` | Implementado | `backend/financeiro/tests/test_parte1_cobrancas.py` (CA-02), `backend/eventos/tests/test_modelos.py`, `backend/comunicacao/tests/test_parte4_categorias_e_download.py` (CA-28) |
+| `RN-020` | Implementado | `backend/eventos/tests/test_parte1_proposta_e_publicacao.py` (CA-05, CA-07 e CA-08) |
+| `RN-021` | Implementado | `backend/eventos/tests/test_parte6_http.py` (CA-11 e CA-26) |
+| `RF-094` | Implementado | `backend/comunicacao/tests/test_parte1_comunicados.py` (CA-03) |
+| `RF-095` | Implementado | `backend/comunicacao/tests/test_parte1_comunicados.py` (CA-10) |
+| `RF-096` | Implementado | `backend/comunicacao/tests/test_parte1_comunicados.py` (CA-02 e CA-07) |
+| `RF-097` | Implementado | `backend/comunicacao/tests/test_parte1_comunicados.py` (CA-05) |
+| `RF-098` | Implementado | `backend/comunicacao/tests/test_parte3_documentos_e_atas.py` (CA-21 e CA-23), `backend/comunicacao/tests/test_parte4_categorias_e_download.py` (CA-27) |
+| `RF-099` | Implementado | `backend/comunicacao/tests/test_parte3_documentos_e_atas.py` (CA-22) |
+| `RF-132` | Implementado | `backend/comunicacao/tests/test_parte1_comunicados.py` (CA-06 e CA-07) |
+| `RF-133` | Implementado | `backend/comunicacao/tests/test_parte1_comunicados.py` (CA-08 e CA-09) |
+| `RF-134` | Implementado | `backend/comunicacao/tests/test_parte2_reacoes_e_comentarios.py` (CA-11 a CA-13) |
+| `RF-135` | Implementado | `backend/comunicacao/tests/test_parte2_reacoes_e_comentarios.py` (CA-14) |
+| `RF-136` | Implementado | `backend/comunicacao/tests/test_parte2_reacoes_e_comentarios.py` (CA-16) |
+| `RF-137` | Implementado | `backend/comunicacao/tests/test_parte2_reacoes_e_comentarios.py` (CA-17 a CA-19) |
+| `RF-138` | Implementado | `backend/comunicacao/tests/test_parte2_reacoes_e_comentarios.py` (CA-15) |
+| `RF-139` | Implementado | `backend/comunicacao/tests/test_parte3_documentos_e_atas.py` (CA-24), `backend/comunicacao/tests/test_parte4_categorias_e_download.py` (CA-27: a versão anterior continua baixável) |
+| `RF-140` | Implementado | `backend/comunicacao/tests/test_parte3_documentos_e_atas.py` (CA-26), `backend/comunicacao/tests/test_parte4_categorias_e_download.py` (CA-27: o arquivado continua baixável) |
