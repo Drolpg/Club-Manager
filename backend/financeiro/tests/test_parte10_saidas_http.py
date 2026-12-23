@@ -9,6 +9,7 @@ import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APIClient
 
+from auditoria import public as auditoria
 from financeiro import tipos
 from financeiro.domain.autorizacao import (
     PERM_COBRANCAS_CRIAR,
@@ -20,7 +21,7 @@ from financeiro.domain.autorizacao import (
     PERM_SAIDAS_ENVIAR,
     PERM_SAIDAS_LIQUIDAR,
 )
-from financeiro.models import CategoriaFinanceira
+from financeiro.models import CategoriaFinanceira, Estorno
 from financeiro.tests.conftest import (
     BASE_APROV,
     BASE_FIN,
@@ -31,6 +32,7 @@ from financeiro.tests.conftest import (
     garantir_chave_pix,
     garantir_motivo,
     hoje_local,
+    notificacoes_do,
     novo_diretor,
 )
 from permissoes import public as permissoes
@@ -533,3 +535,47 @@ def test_http_complemento_sem_reembolso_cancelamento_e_estornos() -> None:
     assert len(p2["itens"]) == 1
     assert p2["tem_mais"] is False
     assert len(ctx["c_sol"].get(f"{BASE_FIN}estornos/?alvo_tipo=COBRANCA").json()["itens"]) == 1
+
+
+def test_estorno_de_cobranca_sem_a_permissao_e_negado_e_nao_grava_nada() -> None:
+    ctx = _cenario_http()
+    cobranca = criar_cobranca(
+        ctx["c_fin"],
+        devedor_id=ctx["sol"].id,
+        categoria_id=ctx["cat_div_id"],
+        valor="90.00",
+        chave_pix_id=ctx["pix_id"],
+    )
+    rota = f"{BASE_FIN}cobrancas/{cobranca['id']}/"
+    pagamento = ctx["c_sol"].post(
+        f"{rota}pagamentos/",
+        {"forma": "COMPROVANTE", "data_pagamento": hoje_local().isoformat(), "comprovante": _pdf("p.pdf")},
+        format="multipart",
+    )
+    assert pagamento.status_code == 201, pagamento.content
+    validacao = ctx["c_fin"].post(
+        f"{rota}validar-pagamento/", {"motivo_id": ctx["m_val_p"], "texto": "Conferido"}, format="json"
+    )
+    assert validacao.status_code == 200, validacao.content
+
+    def gravado() -> tuple[Any, ...]:
+        return (
+            ctx["c_sol"].get(rota).json(),
+            Estorno.objects.count(),
+            auditoria.historico_do_item("cobranca", uuid.UUID(cobranca["id"])),
+            notificacoes_do(ctx["c_sol"]),
+            notificacoes_do(ctx["c_admin"]),
+        )
+
+    antes = gravado()
+    assert antes[0]["situacao"] == "PAGA"
+    corpo = {"motivo_id": ctx["m_est"], "justificativa": "Comprovante cancelado"}
+
+    # `c_fin` tem as outras permissões do financeiro, menos `financeiro.estornar`.
+    negado = ctx["c_fin"].post(f"{rota}estornar/", corpo, format="json")
+    assert negado.status_code == 403, negado.content
+    assert erro(negado) == (403, "PERMISSION_DENIED")
+    assert gravado() == antes
+
+    # O mesmo pedido passa com a permissão: a recusa foi por ela, e não pela cobrança ou pelo corpo.
+    assert ctx["c_est"].post(f"{rota}estornar/", corpo, format="json").status_code == 201
