@@ -8,6 +8,7 @@ import { ErroDaApi } from '@/api/erros'
 import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
 import { parteDoComprovante, type ComprovanteEscolhido } from '@/arquivos/comprovantes'
+import { useChaveDeEnvio } from '@/envio/useChaveDeEnvio'
 
 import { aoRecusarAcessoFinanceiro, chaveDoDetalheCobranca, chaveDoDetalheEntrada } from './consultas'
 
@@ -117,11 +118,16 @@ export function useComandoDaCobranca(id: string) {
 
 export function useCriarCobranca() {
   const api = useApi()
+  const comChave = useChaveDeEnvio()
   const cliente = useQueryClient()
 
   return useMutation({
     mutationFn: (corpo: Esquemas['NovaCobrancaRequest']) =>
-      resultado(api.logada.POST('/api/v1/financeiro/cobrancas/', { body: corpo })),
+      comChave(['cobranca', corpo], (header) =>
+        resultado(
+          api.logada.POST('/api/v1/financeiro/cobrancas/', { params: { header }, body: corpo }),
+        ),
+      ),
     onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
     onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
   })
@@ -129,11 +135,19 @@ export function useCriarCobranca() {
 
 export function useCriarLote() {
   const api = useApi()
+  const comChave = useChaveDeEnvio()
   const cliente = useQueryClient()
 
   return useMutation({
     mutationFn: (corpo: Esquemas['NovoLoteCobrancasRequest']) =>
-      resultado(api.logada.POST('/api/v1/financeiro/cobrancas/lote/', { body: corpo })),
+      comChave(['lote', corpo], (header) =>
+        resultado(
+          api.logada.POST('/api/v1/financeiro/cobrancas/lote/', {
+            params: { header },
+            body: corpo,
+          }),
+        ),
+      ),
     onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
     onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
   })
@@ -181,24 +195,32 @@ export interface PedidoNovaEntrada {
 // ou comprovante é da API, que devolve o erro no campo (RF-071, RF-170).
 export function useRegistrarEntrada() {
   const api = useApi()
+  const comChave = useChaveDeEnvio()
   const cliente = useQueryClient()
 
   return useMutation({
     mutationFn: ({ corpo, comprovante }: PedidoNovaEntrada) => {
       if (!comprovante) {
-        return resultado(api.logada.POST('/api/v1/financeiro/entradas/', { body: corpo }))
+        return comChave(['entrada', corpo, comprovante], (header) =>
+          resultado(
+            api.logada.POST('/api/v1/financeiro/entradas/', { params: { header }, body: corpo }),
+          ),
+        )
       }
-      return resultado(
-        api.logada.POST('/api/v1/financeiro/entradas/', {
-          body: corpo,
-          bodySerializer: () => {
-            const dados = new FormData()
-            for (const [campo, valor] of Object.entries(corpo)) dados.append(campo, valor)
-            // Parte compatível com o fetch do Expo SDK 58: name, type e bytes() do File.
-            dados.append('comprovante', parteDoComprovante(comprovante) as unknown as Blob)
-            return dados
-          },
-        }),
+      return comChave(['entrada', corpo, comprovante], (header) =>
+        resultado(
+          api.logada.POST('/api/v1/financeiro/entradas/', {
+            params: { header },
+            body: corpo,
+            bodySerializer: () => {
+              const dados = new FormData()
+              for (const [campo, valor] of Object.entries(corpo)) dados.append(campo, valor)
+              // Parte compatível com o fetch do Expo SDK 58: name, type e bytes() do File.
+              dados.append('comprovante', parteDoComprovante(comprovante) as unknown as Blob)
+              return dados
+            },
+          }),
+        ),
       )
     },
     onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
@@ -208,10 +230,15 @@ export function useRegistrarEntrada() {
 
 export function useCriarRecorrencia() {
   const api = useApi()
+  const comChave = useChaveDeEnvio()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: (corpo: Esquemas['NovaRecorrenciaRequest']) =>
-      resultado(api.logada.POST('/api/v1/financeiro/recorrencias/', { body: corpo })),
+      comChave(['recorrencia', corpo], (header) =>
+        resultado(
+          api.logada.POST('/api/v1/financeiro/recorrencias/', { params: { header }, body: corpo }),
+        ),
+      ),
     onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
     onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
   })
@@ -250,10 +277,15 @@ export function useDesativarRecorrencia(id: string) {
 
 export function useCriarSuspensao() {
   const api = useApi()
+  const comChave = useChaveDeEnvio()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: (corpo: Esquemas['NovaSuspensaoRequest']) =>
-      resultado(api.logada.POST('/api/v1/financeiro/suspensoes/', { body: corpo })),
+      comChave(['suspensao', corpo], (header) =>
+        resultado(
+          api.logada.POST('/api/v1/financeiro/suspensoes/', { params: { header }, body: corpo }),
+        ),
+      ),
     onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
     onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
   })

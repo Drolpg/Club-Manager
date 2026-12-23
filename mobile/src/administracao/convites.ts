@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { resultado } from '@/api/cliente'
 import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
+import { useChaveDeEnvio } from '@/envio/useChaveDeEnvio'
 
 export type Convite = components['schemas']['Convite']
 
@@ -23,14 +24,18 @@ export function useConvites() {
 
 export function useComandosDeConvite() {
   const api = useApi()
+  const comChave = useChaveDeEnvio()
   return useMemo(() => {
     const doConvite = (id: string) => ({ params: { path: { convite_id: id } } })
     return {
-      gerar: () => resultado(api.logada.POST('/api/v1/acesso/convites/')),
+      gerar: () =>
+        comChave(['convite'], (header) =>
+          resultado(api.logada.POST('/api/v1/acesso/convites/', { params: { header } })),
+        ),
       regenerar: (id: string) =>
         resultado(api.logada.POST('/api/v1/acesso/convites/{convite_id}/regenerar/', doConvite(id))),
       revogar: (id: string) =>
         resultado(api.logada.POST('/api/v1/acesso/convites/{convite_id}/revogar/', doConvite(id))),
     }
-  }, [api])
+  }, [api, comChave])
 }

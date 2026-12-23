@@ -7,6 +7,7 @@ import { ErroDaApi } from '@/api/erros'
 import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
 import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
+import { useChaveDeEnvio } from '@/envio/useChaveDeEnvio'
 
 import {
   aoRecusarAcessoAosDocumentos,
@@ -39,18 +40,22 @@ interface PedidoDeDocumento {
 /** Enviar um documento (RF-139): o detalhe criado entra no cache, e a lista é consultada de novo. */
 export function useEnviarDocumento() {
   const api = useApi()
+  const comChave = useChaveDeEnvio()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: ({ titulo, descricao, categoriaId, arquivo }: PedidoDeDocumento) =>
-      resultado(
-        api.logada.POST('/api/v1/comunicacao/documentos/', {
-          body: { titulo, descricao } as components['schemas']['DocumentoEntradaRequest'],
-          bodySerializer: () =>
-            multipartDeDocumento(
-              { titulo, descricao, ...(categoriaId ? { categoria_id: categoriaId } : {}) },
-              arquivo,
-            ),
-        }),
+      comChave(['documento', titulo, descricao, categoriaId, arquivo], (header) =>
+        resultado(
+          api.logada.POST('/api/v1/comunicacao/documentos/', {
+            params: { header },
+            body: { titulo, descricao } as components['schemas']['DocumentoEntradaRequest'],
+            bodySerializer: () =>
+              multipartDeDocumento(
+                { titulo, descricao, ...(categoriaId ? { categoria_id: categoriaId } : {}) },
+                arquivo,
+              ),
+          }),
+        ),
       ),
     onSuccess: (criado: DetalheDoDocumento) => aoAtualizarDocumento(cliente, criado),
     onError: (erro) => aoRecusarAcessoAosDocumentos(cliente, erro),
@@ -67,22 +72,26 @@ interface PedidoDeAta {
 /** Registrar uma ata (RF-099): o detalhe criado entra no cache, e a lista é consultada de novo. */
 export function useRegistrarAta() {
   const api = useApi()
+  const comChave = useChaveDeEnvio()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: ({ titulo, descricao, dataDaReuniao, arquivo }: PedidoDeAta) =>
-      resultado(
-        api.logada.POST('/api/v1/comunicacao/documentos/atas/', {
-          body: { titulo, descricao } as components['schemas']['AtaEntradaRequest'],
-          bodySerializer: () =>
-            multipartDeDocumento(
-              {
-                titulo,
-                descricao,
-                ...(dataDaReuniao ? { data_da_reuniao: dataDaReuniao } : {}),
-              },
-              arquivo,
-            ),
-        }),
+      comChave(['ata', titulo, descricao, dataDaReuniao, arquivo], (header) =>
+        resultado(
+          api.logada.POST('/api/v1/comunicacao/documentos/atas/', {
+            params: { header },
+            body: { titulo, descricao } as components['schemas']['AtaEntradaRequest'],
+            bodySerializer: () =>
+              multipartDeDocumento(
+                {
+                  titulo,
+                  descricao,
+                  ...(dataDaReuniao ? { data_da_reuniao: dataDaReuniao } : {}),
+                },
+                arquivo,
+              ),
+          }),
+        ),
       ),
     onSuccess: (criada: DetalheDoDocumento) => aoAtualizarDocumento(cliente, criada),
     onError: (erro) => aoRecusarAcessoAosDocumentos(cliente, erro),
@@ -97,15 +106,18 @@ interface PedidoDeNovaVersao {
 /** Enviar nova versão (RF-139, RN-013): a versão anterior continua no detalhe como substituída. */
 export function useNovaVersao(documentoId: string) {
   const api = useApi()
+  const comChave = useChaveDeEnvio()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: ({ motivo, arquivo }: PedidoDeNovaVersao) =>
-      resultado(
-        api.logada.POST('/api/v1/comunicacao/documentos/{documento_id}/versoes/', {
-          params: { path: { documento_id: documentoId } },
-          body: { motivo } as components['schemas']['NovaVersaoEntradaRequest'],
-          bodySerializer: () => multipartDeDocumento({ motivo }, arquivo),
-        }),
+      comChave(['versao', documentoId, motivo, arquivo], (header) =>
+        resultado(
+          api.logada.POST('/api/v1/comunicacao/documentos/{documento_id}/versoes/', {
+            params: { path: { documento_id: documentoId }, header },
+            body: { motivo } as components['schemas']['NovaVersaoEntradaRequest'],
+            bodySerializer: () => multipartDeDocumento({ motivo }, arquivo),
+          }),
+        ),
       ),
     onSuccess: (atualizado: DetalheDoDocumento) => aoAtualizarDocumento(cliente, atualizado),
     onError: (erro) => aoFalharNoDocumento(cliente, documentoId, erro),

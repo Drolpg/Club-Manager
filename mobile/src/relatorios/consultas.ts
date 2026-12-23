@@ -8,6 +8,7 @@ import { resultado } from '@/api/cliente'
 import { ErroDaApi } from '@/api/erros'
 import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
+import { useChaveDeEnvio } from '@/envio/useChaveDeEnvio'
 import { useConectado } from '@/rede/conexao'
 
 export type TipoDeRelatorio = components['schemas']['TipoDeRelatorio']
@@ -91,13 +92,16 @@ export function usePedido(id: string) {
 // Repetir é do servidor: o app não converte os parâmetros guardados (RNF-16).
 export function useRepetir(pedidoId: string) {
   const api = useApi()
+  const comChave = useChaveDeEnvio()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: () =>
-      resultado(
-        api.logada.POST('/api/v1/relatorios/pedidos/{pedido_id}/repetir/', {
-          params: { path: { pedido_id: pedidoId } },
-        }),
+      comChave(['repetir', pedidoId], (header) =>
+        resultado(
+          api.logada.POST('/api/v1/relatorios/pedidos/{pedido_id}/repetir/', {
+            params: { path: { pedido_id: pedidoId }, header },
+          }),
+        ),
       ),
     networkMode: 'always',
     onSuccess: () => void cliente.invalidateQueries({ queryKey: CHAVE_DOS_PEDIDOS }),
@@ -112,10 +116,15 @@ export function useRepetir(pedidoId: string) {
 
 export function usePedir() {
   const api = useApi()
+  const comChave = useChaveDeEnvio()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: (corpo: NovoPedido) =>
-      resultado(api.logada.POST('/api/v1/relatorios/pedidos/', { body: corpo })),
+      comChave(['relatorio', corpo], (header) =>
+        resultado(
+          api.logada.POST('/api/v1/relatorios/pedidos/', { params: { header }, body: corpo }),
+        ),
+      ),
     // Sem rede falha na hora: nada fica em fila para depois.
     networkMode: 'always',
     onSuccess: () => void cliente.invalidateQueries({ queryKey: CHAVE_DOS_PEDIDOS }),

@@ -6,6 +6,7 @@ import { resultado } from '@/api/cliente'
 import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
 import { parteDoComprovante, type ComprovanteEscolhido } from '@/arquivos/comprovantes'
+import { useChaveDeEnvio } from '@/envio/useChaveDeEnvio'
 import { TEXTOS } from '@/textos'
 
 import { CHAVE_DA_MARCA } from './ProvedorDeMarca'
@@ -106,6 +107,7 @@ async function aplicar(cliente: QueryClient, marca: ConfiguracaoDaMarca) {
 
 export function useComandosDaMarca() {
   const api = useApi()
+  const comChave = useChaveDeEnvio()
   const cliente = useQueryClient()
   return useMemo(
     () => ({
@@ -119,18 +121,21 @@ export function useComandosDaMarca() {
           ),
         ),
       enviarAtivo: (tipo: TipoDeAtivo, arquivo: ComprovanteEscolhido) =>
-        resultado(
-          api.logada.POST('/api/v1/marca/ativos/', {
-            body: { tipo } as components['schemas']['UploadAtivoEntradaRequest'],
-            bodySerializer: () => {
-              const dados = new FormData()
-              dados.append('tipo', tipo)
-              dados.append('arquivo', parteDoComprovante(arquivo) as unknown as Blob)
-              return dados
-            },
-          }),
+        comChave(['ativo', tipo, arquivo], (header) =>
+          resultado(
+            api.logada.POST('/api/v1/marca/ativos/', {
+              params: { header },
+              body: { tipo } as components['schemas']['UploadAtivoEntradaRequest'],
+              bodySerializer: () => {
+                const dados = new FormData()
+                dados.append('tipo', tipo)
+                dados.append('arquivo', parteDoComprovante(arquivo) as unknown as Blob)
+                return dados
+              },
+            }),
+          ),
         ),
     }),
-    [api, cliente],
+    [api, cliente, comChave],
   )
 }

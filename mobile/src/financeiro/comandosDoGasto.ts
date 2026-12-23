@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { resultado } from '@/api/cliente'
 import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
+import { useChaveDeEnvio } from '@/envio/useChaveDeEnvio'
 
 import { aoRecusarAcessoFinanceiro } from './consultas'
 
@@ -19,6 +20,7 @@ export interface PedidoDeGasto {
 
 export function usePedirGasto() {
   const api = useApi()
+  const comChave = useChaveDeEnvio()
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: (pedido: PedidoDeGasto) => {
@@ -31,10 +33,13 @@ export function usePedirGasto() {
         cotacao_id: pedido.cotacaoId,
         ...(pedido.aprovadorIndicadoId ? { aprovador_indicado_id: pedido.aprovadorIndicadoId } : {}),
       }
-      return resultado(
-        api.logada.POST('/api/v1/financeiro/gastos/', {
-          body: corpo as components['schemas']['NovaSolicitacaoGastoRequest'],
-        }),
+      return comChave(['gasto', pedido], (header) =>
+        resultado(
+          api.logada.POST('/api/v1/financeiro/gastos/', {
+            params: { header },
+            body: corpo as components['schemas']['NovaSolicitacaoGastoRequest'],
+          }),
+        ),
       )
     },
     // A fila, as saídas e o caixa mudam (com a auto-aprovação, a saída nasce na hora).
