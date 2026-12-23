@@ -98,7 +98,7 @@ const O_SITE_NAO_USA = ['/api/v1/aprovacoes/solicitacoes/', '/api/v1/relatorios/
 
 const { readFileSync, readdirSync } = await vi.importActual<{
   readFileSync: (caminho: string, codificacao: 'utf8') => string
-  readdirSync: (caminho: string) => string[]
+  readdirSync: (caminho: string, opcoes?: { recursive: boolean }) => string[]
 }>('node:fs')
 
 /** As rotas do contrato em que o cabeçalho da chave é declarado. */
@@ -119,8 +119,8 @@ const codigoDasChamadas = arquivosDasChamadas.join('\n')
 
 /** As rotas de `apiPost` e `apiPostForm`, que não mandam a chave, com `{}` no lugar de cada variável. */
 function rotasSemChave(codigo: string): string[] {
-  const base = /const base = '([^']+)'/.exec(codigo)?.[1] ?? ''
-  const chamadas = codigo.matchAll(/\bapiPost(?:Form)?(?:<[^(]*>)?\(\s*[`']([^`']+)[`']/g)
+  const base = /const base = ['"]([^'"]+)['"]/.exec(codigo)?.[1] ?? ''
+  const chamadas = codigo.matchAll(/\bapiPost(?:Form)?(?:<[^(]*>)?\(\s*[`'"]([^`'"]+)[`'"]/g)
   return Array.from(
     chamadas,
     ([, rota]) => `/api/v1${rota.replace('${base}', base).replace(/\$\{[^}]*\}/g, '{}')}`,
@@ -143,6 +143,24 @@ describe('rotas protegidas da repetição', () => {
     expect(semChave.filter((rota) => protegidas.includes(rota))).toEqual([])
     // Toda chamada foi lida: uma escrita de outro jeito passaria sem ser conferida.
     expect(semChave).toHaveLength(codigoDasChamadas.match(/\bapiPost(Form)?[<(]/g)?.length ?? 0)
+  })
+
+  it.each([
+    ['simples', "const base = '/financeiro'\napiPost(`${base}/entradas/`, dados)"],
+    ['duplas na base', 'const base = "/financeiro"\napiPost(`${base}/entradas/`, dados)'],
+    ['duplas na rota', 'apiPostForm<Entrada>("/financeiro/entradas/", dados)'],
+  ])('a leitura das chamadas entende aspas %s', (_caso, codigo) => {
+    expect(rotasSemChave(codigo)).toEqual([`${F}/entradas/`])
+  })
+
+  it('só o `client.ts` chama o `fetch`: fora dele, um pedido sairia sem ser conferido', () => {
+    const arquivos = readdirSync('src', { recursive: true })
+      .map((nome) => nome.replaceAll('\\', '/'))
+      .filter((nome) => /\.tsx?$/.test(nome) && !nome.includes('.test.') && !nome.startsWith('test/'))
+
+    const comFetch = arquivos.filter((nome) => /\bfetch\s*\(/.test(readFileSync(`src/${nome}`, 'utf8')))
+
+    expect(comFetch).toEqual(['api/client.ts'])
   })
 
   it('as que o site não usa não aparecem nas chamadas', () => {
