@@ -48,12 +48,12 @@ function conferirAlvo(elemento: Elemento, minimo = 44) {
 }
 
 describe('acessibilidade dos eventos (RNF-21)', () => {
-  it('a barra da área quebra em linhas, sem truncar, com alvos de 48 e papel de aba', async () => {
+  it('a barra da área rola para o lado, sem truncar, com alvos de 48 e papel de aba', async () => {
     await abrirApp(apiDeEventos(['ver_eventos', 'propor_evento']))
     await fireEvent.press(await screen.findByRole('button', { name: 'Eventos' }))
 
     const barra = await screen.findByTestId('eventos-opcoes')
-    expect(StyleSheet.flatten(barra.props.style).flexWrap).toBe('wrap')
+    expect(barra.props.horizontal).toBe(true)
     for (const aba of within(barra).getAllByRole('tab')) {
       conferirAlvo(aba, 48)
       const rotulo = within(aba).getByText(String(aba.props.accessibilityLabel))

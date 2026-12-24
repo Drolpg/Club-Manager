@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { StyleSheet, View } from 'react-native'
 
 import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
 import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Texto } from '@/ui'
+import { acoesEmLinhas, Texto } from '@/ui'
 
 import { useArquivar, useDesarquivar } from './comandos'
 import type { DetalheDoDocumento } from './consultas'
@@ -19,7 +18,7 @@ export type AcaoDoDocumento = (typeof ACOES_DO_DOCUMENTO)[number]
 const eAcaoDoDocumento = (acao: string): acao is AcaoDoDocumento =>
   (ACOES_DO_DOCUMENTO as readonly string[]).includes(acao)
 
-export function AcoesDoDocumento({
+export function useAcoesDoDocumento({
   documento,
   aberta,
   fotoRecuperada,
@@ -39,8 +38,6 @@ export function AcoesDoDocumento({
   const pendente = arquivar.isPending || desarquivar.isPending
   const acoes = documento.acoes.filter(eAcaoDoDocumento)
 
-  if (acoes.length === 0 && erroDireto === null) return null
-
   async function executarDireta(acao: 'arquivar' | 'desarquivar') {
     definirErroDireto(null)
     aoAbrir(null)
@@ -52,39 +49,36 @@ export function AcoesDoDocumento({
     }
   }
 
-  return (
-    <View style={estilos.acoes}>
-      {acoes.map((acao) => (
-        <Botao
-          key={acao}
-          rotulo={TEXTOS.acoesDoDocumento[acao] ?? acao}
-          variante={aberta === acao ? 'principal' : 'secundario'}
-          desabilitado={acao === 'nova_versao' ? pendente : !conectado || pendente}
-          aoTocar={() => {
-            if (acao === 'nova_versao') {
-              definirErroDireto(null)
-              aoAbrir('nova_versao')
-            } else {
-              void executarDireta(acao)
-            }
-          }}
-          testID={`documento-acao-${acao}`}
-        />
-      ))}
-      {erroDireto !== null && <Texto variante="erro">{mensagemDoErro(erroDireto)}</Texto>}
-      {aberta === 'nova_versao' && acoes.includes('nova_versao') && (
-        <FormularioDeNovaVersao
-          documentoId={documento.id}
-          fotoRecuperada={fotoRecuperada}
-          aoFechar={() => aoAbrir(null)}
-          aoConcluir={(texto) => {
-            aoAbrir(null)
-            aoConcluir(texto)
-          }}
-        />
-      )}
-    </View>
-  )
+  const enviando = aberta === 'nova_versao' && acoes.includes('nova_versao')
+  return {
+    chaveDoFormulario: enviando ? 'nova_versao' : null,
+    formulario: enviando && (
+      <FormularioDeNovaVersao
+        documentoId={documento.id}
+        fotoRecuperada={fotoRecuperada}
+        aoFechar={() => aoAbrir(null)}
+        aoConcluir={(texto) => {
+          aoAbrir(null)
+          aoConcluir(texto)
+        }}
+      />
+    ),
+    linhas: acoesEmLinhas(
+      acoes.map((acao) => ({
+        acao,
+        rotulo: TEXTOS.acoesDoDocumento[acao] ?? acao,
+        aoTocar: () => {
+          if (acao === 'nova_versao') {
+            definirErroDireto(null)
+            aoAbrir('nova_versao')
+          } else {
+            void executarDireta(acao)
+          }
+        },
+        desabilitado: acao === 'nova_versao' ? pendente : !conectado || pendente,
+        testID: `documento-acao-${acao}`,
+      })),
+    ),
+    notaDaBarra: erroDireto !== null && <Texto variante="erro">{mensagemDoErro(erroDireto)}</Texto>,
+  }
 }
-
-const estilos = StyleSheet.create({ acoes: { gap: 8 } })

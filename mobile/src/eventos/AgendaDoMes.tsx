@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { RefreshControl, SectionList, StyleSheet, View } from 'react-native'
 
-import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { dataDaApi } from '@/formatos/data'
 import { useConectado } from '@/rede/conexao'
-import { TEXTOS } from '@/textos'
-import { Botao, Selo, Texto } from '@/ui'
+import { mensagemDoErro, TEXTOS } from '@/textos'
+import { Botao, FalhaDaLista, GrupoDeBotoes, ListaCarregando, ListaVazia, Selo, Texto } from '@/ui'
 
 import {
   agruparPorDia,
@@ -32,7 +31,7 @@ export function AgendaDoMes() {
 
   const cabecalho = (
     <View style={estilos.cabecalho}>
-      <View style={estilos.navegacao}>
+      <GrupoDeBotoes>
         <Botao
           rotulo={TEXTOS.mesAnterior}
           variante="secundario"
@@ -47,14 +46,17 @@ export function AgendaDoMes() {
           desabilitado={!conectado}
           testID="agenda-proximo"
         />
-      </View>
+      </GrupoDeBotoes>
       <Texto variante="subtitulo" accessibilityRole="header" testID="agenda-mes">
         {nomeDoMes(mes)}
       </Texto>
       {calendario.isError && (
-        <FalhaDaArea erro={calendario.error} aoTentar={() => void calendario.refetch()} />
+        <FalhaDaLista
+          mensagem={mensagemDoErro(calendario.error)}
+          aoTentar={() => void calendario.refetch()}
+        />
       )}
-      {!calendario.data && !calendario.isError && <Texto variante="suave">{TEXTOS.carregando}</Texto>}
+      {!calendario.data && !calendario.isError && <ListaCarregando />}
     </View>
   )
 
@@ -68,7 +70,7 @@ export function AgendaDoMes() {
         <RefreshControl refreshing={calendario.isRefetching} onRefresh={() => void calendario.refetch()} />
       }
       ListHeaderComponent={cabecalho}
-      ListEmptyComponent={calendario.data ? <Texto>{TEXTOS.nenhumEventoNoMes}</Texto> : undefined}
+      ListEmptyComponent={calendario.data ? <ListaVazia texto={TEXTOS.nenhumEventoNoMes} /> : undefined}
       renderSectionHeader={({ section }) => (
         <View style={estilos.dia} testID={`agenda-dia-${section.dia}`}>
           <Texto variante="forte" accessibilityRole="header">
@@ -84,8 +86,7 @@ export function AgendaDoMes() {
 }
 
 const estilos = StyleSheet.create({
-  lista: { padding: 24, gap: 12 },
-  cabecalho: { gap: 12, marginBottom: 4 },
-  navegacao: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  dia: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 8 },
+  lista: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 24, gap: 14 },
+  cabecalho: { gap: 14 },
+  dia: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
 })

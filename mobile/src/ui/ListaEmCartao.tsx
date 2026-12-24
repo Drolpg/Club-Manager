@@ -33,7 +33,8 @@ interface Props<Item> {
   desenhar: (item: Item, posicao: Posicao) => React.JSX.Element
   /** Um cartão por item, separados; sem isto, cada item é uma faixa do mesmo cartão. */
   separados?: boolean
-  vazio: string
+  /** Sem ele, uma lista vazia não diz nada: o que veio antes já basta. */
+  vazio?: string
   textoDoErro?: (erro: unknown) => string
   /** O que mais se atualiza ao puxar a lista. */
   aoAtualizar?: () => void
@@ -80,7 +81,9 @@ export function ListaEmCartao<Item>(props: Props<Item>) {
       }
       ListEmptyComponent={
         itens ? (
-          <ListaVazia texto={vazio} />
+          vazio === undefined ? undefined : (
+            <ListaVazia texto={vazio} />
+          )
         ) : consulta.isError ? (
           <FalhaDaLista mensagem={textoDoErro(consulta.error)} aoTentar={() => void consulta.refetch()} />
         ) : (

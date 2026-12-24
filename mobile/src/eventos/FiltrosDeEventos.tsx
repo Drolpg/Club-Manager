@@ -1,9 +1,8 @@
-import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { EstadoDaLista } from '@/financeiro/EstadoDaLista'
 import { TEXTOS } from '@/textos'
-import { Botao, Campo, ItemDeEscolha, Texto } from '@/ui'
+import { Campo, ItemDeEscolha, PainelDeFiltros, Texto } from '@/ui'
 
 import {
   SEM_FILTROS_EVENTOS,
@@ -29,19 +28,15 @@ export function FiltrosDeEventos({
   filtros: FiltrosEventos
   aoMudar: (novos: FiltrosEventos) => void
 }) {
-  const [aberto, definirAberto] = useState(false)
   const categorias = useCategoriasDeEvento(true)
   const ativos = quantosAtivos(filtros)
 
   return (
-    <View style={estilos.filtros}>
-      <Botao
-        rotulo={ativos > 0 ? TEXTOS.filtrosAtivos(ativos) : TEXTOS.filtros}
-        variante="secundario"
-        aoTocar={() => definirAberto((atual) => !atual)}
-        testID="eventos-filtros"
-      />
-      {aberto && (
+    <PainelDeFiltros
+      ativos={ativos}
+      aoLimpar={() => aoMudar(SEM_FILTROS_EVENTOS)}
+      prefixo="eventos"
+    >
         <View style={estilos.painel}>
           <Texto variante="subtitulo" accessibilityRole="header">
             {TEXTOS.filtroSituacao}
@@ -96,20 +91,11 @@ export function FiltrosDeEventos({
             placeholder={TEXTOS.dicaData}
             testID="eventos-filtro-ate"
           />
-          <Botao
-            rotulo={TEXTOS.limparFiltros}
-            variante="secundario"
-            aoTocar={() => aoMudar(SEM_FILTROS_EVENTOS)}
-            desabilitado={ativos === 0}
-            testID="eventos-limpar-filtros"
-          />
         </View>
-      )}
-    </View>
+    </PainelDeFiltros>
   )
 }
 
 const estilos = StyleSheet.create({
-  filtros: { gap: 8 },
   painel: { gap: 6 },
 })

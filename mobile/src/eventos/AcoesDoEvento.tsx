@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native'
 import { dataOpcionalParaApi } from '@/formatos/data'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Campo, Secao, Texto } from '@/ui'
+import { acoesEmLinhas, Botao, Campo, Secao, Texto } from '@/ui'
 
 import { useComandoDoEvento, type PedidoDoEvento } from './comandos'
 import type { DetalheDoEvento } from './consultas'
@@ -186,10 +186,15 @@ const FORMULARIOS: Partial<Record<AcaoDoEvento, (props: PropsDoFormulario) => Re
   cancelar: Cancelar,
 }
 
+const VARIANTES: Partial<Record<AcaoDoEvento, 'principal' | 'perigo'>> = {
+  confirmar_realizacao: 'principal',
+  cancelar: 'perigo',
+}
+
 // Os botões são exatamente os do campo `acoes` da API, na ordem dela (RNF-16); código desconhecido não ganha
 // botão. Editar abre a tela própria; as outras ações abrem dentro do detalhe, um formulário por vez. A
 // exigência do motivo, a data futura e a situação são conferidas pela API.
-export function AcoesDoEvento({
+export function acoesDoEvento({
   evento,
   aberta,
   aoAbrir,
@@ -200,40 +205,39 @@ export function AcoesDoEvento({
   aberta: string | null
   aoAbrir: (acao: string | null) => void
   aoConcluir: (texto: string) => void
-  formularioExtra?: (acao: string) => ReactNode
+  formularioExtra: (acao: string) => ReactNode
 }) {
   const acoes = evento.acoes.filter(eAcaoDoEvento)
-  if (acoes.length === 0) return null
-  const Formulario = aberta ? FORMULARIOS[aberta as AcaoDoEvento] : undefined
-  return (
-    <View style={estilos.acoes} testID="evento-acoes">
-      {acoes.map((acao) => (
-        <Botao
-          key={acao}
-          rotulo={TEXTOS.acoesDoEvento[acao] ?? acao}
-          variante={aberta === acao ? 'principal' : 'secundario'}
-          aoTocar={() =>
-            acao === 'editar'
-              ? router.push({ pathname: '/evento/[id]/editar', params: { id: evento.id } })
-              : aoAbrir(acao)
-          }
-          testID={`evento-acao-${acao}`}
-        />
-      ))}
-      {aberta && acoes.includes(aberta as AcaoDoEvento) && Formulario && (
-        <Formulario
-          key={aberta}
-          eventoId={evento.id}
-          aoFechar={() => aoAbrir(null)}
-          aoConcluir={(texto) => {
-            aoAbrir(null)
-            aoConcluir(texto)
-          }}
-        />
-      )}
-      {aberta && acoes.includes(aberta as AcaoDoEvento) && !Formulario && formularioExtra?.(aberta)}
-    </View>
-  )
+  const atual = acoes.find((acao) => acao === aberta) ?? null
+  const Formulario = atual && FORMULARIOS[atual]
+  return {
+    chaveDoFormulario: atual,
+    formulario: Formulario ? (
+      <Formulario
+        key={atual}
+        eventoId={evento.id}
+        aoFechar={() => aoAbrir(null)}
+        aoConcluir={(texto) => {
+          aoAbrir(null)
+          aoConcluir(texto)
+        }}
+      />
+    ) : (
+      atual && formularioExtra(atual)
+    ),
+    linhas: acoesEmLinhas(
+      acoes.map((acao) => ({
+        acao,
+        rotulo: TEXTOS.acoesDoEvento[acao] ?? acao,
+        variante: VARIANTES[acao],
+        aoTocar: () =>
+          acao === 'editar'
+            ? router.push({ pathname: '/evento/[id]/editar', params: { id: evento.id } })
+            : aoAbrir(acao),
+        testID: `evento-acao-${acao}`,
+      })),
+    ),
+  }
 }
 
-const estilos = StyleSheet.create({ acoes: { gap: 8 }, rodape: { gap: 8 } })
+const estilos = StyleSheet.create({ rodape: { gap: 8 } })

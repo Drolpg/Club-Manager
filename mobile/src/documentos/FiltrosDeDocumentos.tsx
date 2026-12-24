@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { EstadoDaLista } from '@/financeiro/EstadoDaLista'
 import { TEXTOS } from '@/textos'
-import { Botao, Campo, ItemDeEscolha, Texto } from '@/ui'
+import { Campo, ItemDeEscolha, PainelDeFiltros, Texto } from '@/ui'
 
 import {
   SEM_FILTROS_DE_DOCUMENTOS,
@@ -32,7 +32,6 @@ export function FiltrosDeDocumentos({
   filtros: Filtros
   aoMudar: (novos: Filtros) => void
 }) {
-  const [aberto, definirAberto] = useState(false)
   const [titulo, definirTitulo] = useState(filtros.titulo)
   const categorias = useReferenciasDaComunicacao(true)
   const ativos = quantosAtivos(filtros)
@@ -47,14 +46,15 @@ export function FiltrosDeDocumentos({
   }, [titulo, aoMudar])
 
   return (
-    <View style={estilos.filtros}>
-      <Botao
-        rotulo={ativos > 0 ? TEXTOS.filtrosAtivos(ativos) : TEXTOS.filtros}
-        variante="secundario"
-        aoTocar={() => definirAberto((atual) => !atual)}
-        testID="documentos-filtros"
-      />
-      {aberto && (
+    <PainelDeFiltros
+      ativos={ativos}
+      aoLimpar={() => {
+        definirTitulo('')
+        aoMudar(SEM_FILTROS_DE_DOCUMENTOS)
+      }}
+      podeLimpar={ativos > 0 || titulo !== ''}
+      prefixo="documentos"
+    >
         <View style={estilos.painel}>
           <Texto variante="subtitulo" accessibilityRole="header">
             {TEXTOS.filtroCategoria}
@@ -105,23 +105,11 @@ export function FiltrosDeDocumentos({
             aoEscolher={() => aoMudar({ ...filtros, arquivados: !filtros.arquivados })}
             testID="documentos-filtro-arquivados"
           />
-          <Botao
-            rotulo={TEXTOS.limparFiltros}
-            variante="secundario"
-            aoTocar={() => {
-              definirTitulo('')
-              aoMudar(SEM_FILTROS_DE_DOCUMENTOS)
-            }}
-            desabilitado={ativos === 0 && titulo === ''}
-            testID="documentos-limpar-filtros"
-          />
         </View>
-      )}
-    </View>
+    </PainelDeFiltros>
   )
 }
 
 const estilos = StyleSheet.create({
-  filtros: { gap: 8 },
   painel: { gap: 6 },
 })

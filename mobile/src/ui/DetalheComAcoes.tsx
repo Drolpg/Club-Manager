@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, type ComponentRef, type ReactNode } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
+import { Keyboard, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
 
@@ -69,9 +69,11 @@ export function DetalheComAcoes(props: Props) {
     falta.current = chaveDoFormulario !== null
   }, [chaveDoFormulario])
 
+  // Um campo fora do formulário de ação, como o de um comentário, também precisa do espaço da barra.
+  const digitando = useTecladoAberto()
   const emColuna = fontScale > FONTE_GRANDE
   const livre = chaveDoFormulario === null || soAviso
-  const fixa = livre && !emColuna && linhas.length <= LINHAS_DA_BARRA_FIXA
+  const fixa = livre && !digitando && !emColuna && linhas.length <= LINHAS_DA_BARRA_FIXA
   const barra = (linhas.length > 0 || Boolean(notaDaBarra)) && (
     <View
       testID={testIDDaBarra}
@@ -130,6 +132,18 @@ export function DetalheComAcoes(props: Props) {
       {fixa && barra}
     </>
   )
+}
+
+function useTecladoAberto() {
+  const [aberto, definirAberto] = useState(false)
+  useEffect(() => {
+    const avisos = [
+      Keyboard.addListener('keyboardDidShow', () => definirAberto(true)),
+      Keyboard.addListener('keyboardDidHide', () => definirAberto(false)),
+    ]
+    return () => avisos.forEach((aviso) => aviso.remove())
+  }, [])
+  return aberto
 }
 
 const estilos = StyleSheet.create({

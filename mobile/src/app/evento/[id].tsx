@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
-import { AcoesDoEvento } from '@/eventos/AcoesDoEvento'
-import { CabecalhoDoEvento } from '@/eventos/CabecalhoDoEvento'
+import { acoesDoEvento } from '@/eventos/AcoesDoEvento'
+import { CabecalhoDoEvento, DestaqueDoEvento } from '@/eventos/CabecalhoDoEvento'
 import { useDetalheDoEvento, useHistoricoDoEvento } from '@/eventos/consultas'
 import { FormularioDoOrcamento } from '@/eventos/FormularioDoOrcamento'
 import { Presencas } from '@/eventos/Presencas'
@@ -14,7 +14,7 @@ import { useFotoRecuperada } from '@/financeiro/fotoRecuperada'
 import { ListaDeHistorico } from '@/financeiro/ListaDeHistorico'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { Tela, Texto } from '@/ui'
+import { DetalheComAcoes, FalhaDaLista, ListaCarregando, Tela, Texto } from '@/ui'
 
 // O detalhe do evento sobre as abas (RF-166): tudo vem da API; as ações, só pelo `acoes` (RNF-16).
 export default function DetalheDoEventoTela() {
@@ -41,28 +41,59 @@ export default function DetalheDoEventoTela() {
 
   return (
     <Tela>
-      <TopoComVoltar titulo={evento?.titulo ?? ''} testID="evento-voltar" semHistorico="/" />
+      <TopoComVoltar testID="evento-voltar" semHistorico="/" />
       {!evento ? (
         <View style={estilos.conteudo}>
           {detalhe.isError ? (
-            <Texto variante="erro">{mensagemDoErro(detalhe.error)}</Texto>
+            <FalhaDaLista
+              mensagem={mensagemDoErro(detalhe.error)}
+              aoTentar={() => void detalhe.refetch()}
+            />
           ) : (
-            <Texto variante="suave">{TEXTOS.carregando}</Texto>
+            <ListaCarregando />
           )}
         </View>
       ) : (
-        <ScrollView
+        <DetalheComAcoes
           testID="detalhe-do-evento"
-          contentContainerStyle={estilos.conteudo}
-          refreshControl={
-            <RefreshControl
-              refreshing={detalhe.isRefetching}
-              onRefresh={() => {
-                void detalhe.refetch()
-                void historico.refetch()
-              }}
-            />
+          testIDDaBarra="evento-acoes"
+          atualizando={detalhe.isRefetching}
+          aoAtualizar={() => {
+            void detalhe.refetch()
+            void historico.refetch()
+          }}
+          destaque={
+            <>
+              <DestaqueDoEvento evento={evento} />
+              {aviso && (
+                <Texto variante="forte" testID="evento-aviso">
+                  {aviso}
+                </Texto>
+              )}
+              {foto?.erro && <Texto variante="erro">{foto.erro}</Texto>}
+            </>
           }
+          {...acoesDoEvento({
+            evento,
+            aberta,
+            aoAbrir: (acao) => {
+              definirAviso(null)
+              definirAberta(acao)
+            },
+            aoConcluir: definirAviso,
+            formularioExtra: (acao) =>
+              acao === 'vincular_orcamento' ? (
+                <FormularioDoOrcamento
+                  evento={evento}
+                  fotoRecuperada={foto?.comprovante ?? null}
+                  aoFechar={() => definirAberta(null)}
+                  aoConcluir={(texto) => {
+                    definirAberta(null)
+                    definirAviso(texto)
+                  }}
+                />
+              ) : null,
+          })}
         >
           <CabecalhoDoEvento evento={evento} />
           <SolicitacaoLigada
@@ -83,34 +114,6 @@ export default function DetalheDoEventoTela() {
             </>
           )}
           <Presencas evento={evento} />
-          {aviso && (
-            <Texto variante="forte" testID="evento-aviso">
-              {aviso}
-            </Texto>
-          )}
-          <AcoesDoEvento
-            evento={evento}
-            aberta={aberta}
-            aoAbrir={(acao) => {
-              definirAviso(null)
-              definirAberta(acao)
-            }}
-            aoConcluir={definirAviso}
-            formularioExtra={(acao) =>
-              acao === 'vincular_orcamento' ? (
-                <FormularioDoOrcamento
-                  evento={evento}
-                  fotoRecuperada={foto?.comprovante ?? null}
-                  aoFechar={() => definirAberta(null)}
-                  aoConcluir={(texto) => {
-                    definirAberta(null)
-                    definirAviso(texto)
-                  }}
-                />
-              ) : null
-            }
-          />
-          {foto?.erro && <Texto variante="erro">{foto.erro}</Texto>}
           {historico.data && (
             <ListaDeHistorico
               registros={historico.data}
@@ -118,10 +121,12 @@ export default function DetalheDoEventoTela() {
               testID="evento-historico"
             />
           )}
-        </ScrollView>
+        </DetalheComAcoes>
       )}
     </Tela>
   )
 }
 
-const estilos = StyleSheet.create({ conteudo: { padding: 24, gap: 16 } })
+const estilos = StyleSheet.create({
+  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
+})

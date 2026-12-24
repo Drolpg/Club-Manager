@@ -10,13 +10,16 @@ interface Props {
   /** Quantos filtros estão ligados: vai no nome do botão. */
   ativos: number
   aoLimpar: () => void
+  /** Quando há o que limpar além dos filtros ligados. */
+  podeLimpar?: boolean
   children: ReactNode
   /** Começo dos testIDs: "x-filtros", "x-painel-de-filtros" e "x-limpar-filtros". */
   prefixo: string
 }
 
 // O botão discreto à direita que abre as escolhas de uma lista num cartão.
-export function PainelDeFiltros({ ativos, aoLimpar, children, prefixo }: Props) {
+export function PainelDeFiltros(props: Props) {
+  const { ativos, aoLimpar, podeLimpar = ativos > 0, children, prefixo } = props
   const [aberto, definirAberto] = useState(false)
   return (
     <View style={estilos.filtros}>
@@ -35,7 +38,7 @@ export function PainelDeFiltros({ ativos, aoLimpar, children, prefixo }: Props) 
             rotulo={TEXTOS.limparFiltros}
             variante="secundario"
             aoTocar={aoLimpar}
-            desabilitado={ativos === 0}
+            desabilitado={!podeLimpar}
             testID={`${prefixo}-limpar-filtros`}
           />
         </Cartao>

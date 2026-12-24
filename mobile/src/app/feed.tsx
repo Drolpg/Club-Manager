@@ -7,7 +7,7 @@ import { ListaDoFeed } from '@/comunicados/ListaDoFeed'
 import { useAcoesGeraisComunicacao } from '@/documentos/acoesGerais'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { TEXTOS } from '@/textos'
-import { Botao, Tela } from '@/ui'
+import { Botao, GrupoDeBotoes, Tela } from '@/ui'
 
 // A área do feed de comunicados e pautas (RF-167), sobre as abas. Os botões de publicar e de despublicados
 // seguem só as ações gerais da API (ADR-026); se `ver_feed` deixa de vir, a área fecha para o "Início".
@@ -27,6 +27,7 @@ export default function AreaDoFeed() {
       <TopoComVoltar titulo={TEXTOS.feedTitulo} testID="feed-voltar" semHistorico="/" />
       {(podePublicar || veDespublicados) && (
         <View style={estilos.topo}>
+          <GrupoDeBotoes>
           {podePublicar && (
             <Botao
               rotulo={TEXTOS.publicarComunicado}
@@ -42,6 +43,7 @@ export default function AreaDoFeed() {
               testID="feed-despublicados"
             />
           )}
+          </GrupoDeBotoes>
         </View>
       )}
       <ListaDoFeed />
@@ -49,4 +51,4 @@ export default function AreaDoFeed() {
   )
 }
 
-const estilos = StyleSheet.create({ topo: { paddingHorizontal: 24, paddingTop: 8, gap: 12 } })
+const estilos = StyleSheet.create({ topo: { paddingHorizontal: 16 } })
