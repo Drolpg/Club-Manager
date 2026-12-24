@@ -1,12 +1,10 @@
-import { StyleSheet, View } from 'react-native'
-
 import { TEXTOS } from '@/textos'
-import { Texto } from '@/ui'
+import { Cartao, Texto } from '@/ui'
 
 // O aviso de privacidade do cadastro, inteiro e com o mesmo texto do site (RN-003).
 export function AvisoDePrivacidade() {
   return (
-    <View style={estilos.aviso} testID="aviso-de-privacidade">
+    <Cartao testID="aviso-de-privacidade">
       <Texto variante="subtitulo" accessibilityRole="header">
         {TEXTOS.avisoPrivacidadeTitulo}
       </Texto>
@@ -15,8 +13,6 @@ export function AvisoDePrivacidade() {
           {paragrafo}
         </Texto>
       ))}
-    </View>
+    </Cartao>
   )
 }
-
-const estilos = StyleSheet.create({ aviso: { gap: 8 } })

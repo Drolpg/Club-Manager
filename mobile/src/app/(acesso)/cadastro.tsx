@@ -6,7 +6,7 @@ import { cadastrar, consultarConvite, tokenRecusado } from '@/acesso/chamadas'
 import { useFluxo, useTokenDo } from '@/acesso/fluxo'
 import { useGoogleDisponivel } from '@/acesso/googleDisponivel'
 import { levarAEntrada, voltar } from '@/acesso/navegacao'
-import { TelaDoFluxo } from '@/acesso/TelaDoFluxo'
+import { LinkDoFluxo, TelaDoFluxo } from '@/acesso/TelaDoFluxo'
 import { ErroDaApi } from '@/api/erros'
 import { useApi } from '@/api/ProvedorDaApi'
 import { useConectado } from '@/rede/conexao'
@@ -75,13 +75,13 @@ function CadastroPorConvite() {
 
   return (
     <TelaDoFluxo titulo={TEXTOS.cadastroTitulo}>
-      {situacao === 'conferindo' && <Texto>{TEXTOS.conferindoConvite}</Texto>}
+      {situacao === 'conferindo' && <Texto variante="suave">{TEXTOS.conferindoConvite}</Texto>}
       {situacao === 'invalido' && (
         <>
           <Texto variante="erro" accessibilityRole="alert">
             {TEXTOS.conviteInvalido}
           </Texto>
-          <Texto>{TEXTOS.conviteInvalidoAjuda}</Texto>
+          <Texto variante="suave">{TEXTOS.conviteInvalidoAjuda}</Texto>
         </>
       )}
       {situacao === 'erro' && (
@@ -98,7 +98,7 @@ function CadastroPorConvite() {
         </>
       )}
       {situacao === 'formulario' && <Formulario aoConviteInvalido={conviteInvalido} />}
-      <Botao rotulo={TEXTOS.voltar} variante="secundario" aoTocar={voltar} testID="cadastro-voltar" />
+      <LinkDoFluxo rotulo={TEXTOS.voltar} aoTocar={voltar} testID="cadastro-voltar" />
     </TelaDoFluxo>
   )
 }

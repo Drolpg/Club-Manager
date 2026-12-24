@@ -3,7 +3,7 @@ import { Redirect, router } from 'expo-router'
 import { useFluxo } from '@/acesso/fluxo'
 import { levarAEntrada } from '@/acesso/navegacao'
 import { Reenvio } from '@/acesso/Reenvio'
-import { TelaDoFluxo } from '@/acesso/TelaDoFluxo'
+import { LinkDoFluxo, TelaDoFluxo } from '@/acesso/TelaDoFluxo'
 import { TEXTOS } from '@/textos'
 import { Botao, Texto } from '@/ui'
 
@@ -13,7 +13,7 @@ export default function VerifiqueOEmail() {
   if (!emailInformado) return <Redirect href="/abrir-link" />
   return (
     <TelaDoFluxo titulo={TEXTOS.verifiqueTitulo}>
-      <Texto>{TEXTOS.enviamosUmLink(emailInformado)}</Texto>
+      <Texto variante="suave">{TEXTOS.enviamosUmLink(emailInformado)}</Texto>
       {/* Não fala com a API: fica ativo sem rede. */}
       <Botao
         rotulo={TEXTOS.colarLinkDeVerificacao}
@@ -21,9 +21,8 @@ export default function VerifiqueOEmail() {
         testID="verifique-colar-link"
       />
       <Reenvio identificador={emailInformado} rotulo={TEXTOS.reenviarLink} testID="verifique-reenviar" />
-      <Botao
+      <LinkDoFluxo
         rotulo={TEXTOS.voltarAEntrada}
-        variante="secundario"
         aoTocar={levarAEntrada}
         testID="verifique-voltar-a-entrada"
       />

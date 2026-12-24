@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native'
 import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
 import { nomeLegivelDoAnexo } from '@/arquivos/nomeLegivel'
 import { errosPorCampo, TEXTOS } from '@/textos'
-import { Campo, ItemDeEscolha, Texto } from '@/ui'
+import { Campo, Cartao, GrupoDoFormulario, ItemDeEscolha, Texto } from '@/ui'
 
 import { AprovadorIndicado } from './AprovadorIndicado'
 import type { useReferenciasDeGastos } from './consultasDeSaidas'
@@ -91,6 +91,7 @@ function Escolha({
   aoEscolher,
   erros,
   prefixo,
+  emCartao,
 }: {
   titulo: string
   opcoes: { id: string; nome: string }[]
@@ -98,10 +99,10 @@ function Escolha({
   aoEscolher: (id: string) => void
   erros: string[] | undefined
   prefixo: string
+  emCartao: boolean
 }) {
   return (
-    <View style={estilos.grupo}>
-      <Texto variante="forte">{titulo}</Texto>
+    <GrupoDoFormulario titulo={titulo} emCartao={emCartao}>
       {opcoes.map((opcao) => (
         <ItemDeEscolha
           key={opcao.id}
@@ -116,7 +117,7 @@ function Escolha({
           {erro}
         </Texto>
       ))}
-    </View>
+    </GrupoDoFormulario>
   )
 }
 
@@ -130,6 +131,7 @@ export function CamposDoGasto({
   prefixo,
   cotacaoMantida,
   comJustificativa = false,
+  emCartoes = false,
 }: {
   uso: UsoDoGasto
   estado: EstadoDoGasto
@@ -138,6 +140,8 @@ export function CamposDoGasto({
   prefixo: string
   cotacaoMantida?: string | null
   comJustificativa?: boolean
+  /** Cada parte num cartão, quando o formulário é a tela inteira. */
+  emCartoes?: boolean
 }) {
   const campos = errosPorCampo(erro)
   const comCategoriaESetor = uso === 'gasto' || uso === 'versao' || uso === 'orcamento'
@@ -151,16 +155,20 @@ export function CamposDoGasto({
   const ativos = (lista: { id: string; nome: string }[], id: string | null) =>
     id && lista.some((item) => item.id === id) ? id : null
 
+  const descricao = (
+    <Campo
+      rotulo={rotuloDaDescricao}
+      valor={estado.descricao}
+      aoMudar={estado.definirDescricao}
+      maxLength={LIMITE_DESCRICAO}
+      erros={campos.descricao}
+      testID={`${prefixo}-descricao`}
+    />
+  )
+
   return (
-    <View style={estilos.grupo}>
-      <Campo
-        rotulo={rotuloDaDescricao}
-        valor={estado.descricao}
-        aoMudar={estado.definirDescricao}
-        maxLength={LIMITE_DESCRICAO}
-        erros={campos.descricao}
-        testID={`${prefixo}-descricao`}
-      />
+    <View style={emCartoes ? estilos.cartoes : estilos.grupo}>
+      {emCartoes ? <Cartao>{descricao}</Cartao> : descricao}
       {comCategoriaESetor && (
         <>
           <Escolha
@@ -170,6 +178,7 @@ export function CamposDoGasto({
             aoEscolher={estado.definirCategoriaId}
             erros={campos.categoria_id}
             prefixo={`${prefixo}-categoria`}
+            emCartao={emCartoes}
           />
           <Escolha
             titulo={TEXTOS.campoSetor}
@@ -178,6 +187,7 @@ export function CamposDoGasto({
             aoEscolher={estado.definirSetorId}
             erros={campos.setor_id}
             prefixo={`${prefixo}-setor`}
+            emCartao={emCartoes}
           />
         </>
       )}
@@ -187,6 +197,7 @@ export function CamposDoGasto({
         aoAdicionar={estado.adicionarItem}
         erros={errosDosItens(erro)}
         prefixo={prefixo}
+        emCartao={emCartoes}
       />
       {comCotacao && (
         <EscolhaDeComprovante
@@ -195,6 +206,7 @@ export function CamposDoGasto({
           erros={[...(campos.arquivo ?? []), ...(campos.cotacao_id ?? [])]}
           prefixo={prefixo}
           textoEscolhido={TEXTOS.cotacaoEscolhida}
+          emCartao={emCartoes}
         />
       )}
       {/* Nulo é "sem cotação"; vazio é cotação sem nome, e a linha continua. */}
@@ -207,6 +219,7 @@ export function CamposDoGasto({
           escolhido={estado.aprovadorId}
           aoEscolher={estado.definirAprovadorId}
           prefixo={prefixo}
+          emCartao={emCartoes}
         />
       )}
       {comJustificativa && (
@@ -224,4 +237,4 @@ export function CamposDoGasto({
   )
 }
 
-const estilos = StyleSheet.create({ grupo: { gap: 8 } })
+const estilos = StyleSheet.create({ grupo: { gap: 8 }, cartoes: { gap: 14 } })

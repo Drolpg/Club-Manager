@@ -10,13 +10,12 @@ import { usePedirGasto } from '@/financeiro/comandosDoGasto'
 import { aoRecusarAcessoFinanceiro } from '@/financeiro/consultas'
 import { useReferenciasDeGastos } from '@/financeiro/consultasDeSaidas'
 import { useCotacaoDoGasto } from '@/financeiro/cotacaoDoGasto'
-import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { useFotoRecuperada } from '@/financeiro/fotoRecuperada'
 import { itensParaApi } from '@/financeiro/ItensDoGasto'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Tela, Texto } from '@/ui'
+import { Botao, FalhaDaLista, ListaCarregando, Tela, Texto } from '@/ui'
 
 // Pedir gasto, sobre as abas (RF-073, RF-165): a tela aparece pelo botão que a API libera; o total é o da
 // solicitação criada, que substitui esta tela (RNF-16).
@@ -70,9 +69,12 @@ export default function PedirGastoTela() {
       {!referencias.data ? (
         <View style={estilos.conteudo}>
           {referencias.isError ? (
-            <FalhaDaArea erro={referencias.error} aoTentar={() => void referencias.refetch()} />
+            <FalhaDaLista
+              mensagem={mensagemDoErro(referencias.error)}
+              aoTentar={() => void referencias.refetch()}
+            />
           ) : (
-            <Texto variante="suave">{TEXTOS.carregando}</Texto>
+            <ListaCarregando />
           )}
         </View>
       ) : (
@@ -83,6 +85,7 @@ export default function PedirGastoTela() {
             referencias={referencias.data}
             erro={erro}
             prefixo="gasto"
+            emCartoes
           />
           {foto?.erro && <Texto variante="erro">{foto.erro}</Texto>}
           {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
@@ -98,4 +101,6 @@ export default function PedirGastoTela() {
   )
 }
 
-const estilos = StyleSheet.create({ conteudo: { padding: 24, gap: 16 } })
+const estilos = StyleSheet.create({
+  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
+})

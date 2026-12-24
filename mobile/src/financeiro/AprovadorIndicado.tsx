@@ -1,7 +1,5 @@
-import { StyleSheet, View } from 'react-native'
-
 import { TEXTOS } from '@/textos'
-import { ItemDeEscolha, Texto } from '@/ui'
+import { GrupoDoFormulario, ItemDeEscolha, Texto } from '@/ui'
 
 interface Pessoa {
   id: string
@@ -15,15 +13,20 @@ export function AprovadorIndicado({
   escolhido,
   aoEscolher,
   prefixo,
+  emCartao,
 }: {
   elegiveis: Pessoa[]
   escolhido: string | null
   aoEscolher: (id: string) => void
   prefixo: string
+  emCartao?: boolean
 }) {
   return (
-    <View style={estilos.grupo} testID={`${prefixo}-aprovador`}>
-      <Texto variante="forte">{TEXTOS.campoAprovadorIndicado}</Texto>
+    <GrupoDoFormulario
+      titulo={TEXTOS.campoAprovadorIndicado}
+      emCartao={emCartao}
+      testID={`${prefixo}-aprovador`}
+    >
       {elegiveis.length === 0 ? (
         <Texto variante="suave">{TEXTOS.ninguemParaIndicar}</Texto>
       ) : (
@@ -40,8 +43,6 @@ export function AprovadorIndicado({
           ))}
         </>
       )}
-    </View>
+    </GrupoDoFormulario>
   )
 }
-
-const estilos = StyleSheet.create({ grupo: { gap: 8 } })

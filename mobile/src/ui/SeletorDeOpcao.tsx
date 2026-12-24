@@ -1,11 +1,12 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { TEXTOS } from '@/textos'
 
-import { ALVO_MINIMO, RAIO_DO_CONTROLE } from './Botao'
-import { Campo } from './Campo'
+import { RAIO_DO_CONTROLE } from './Botao'
+import { ALTURA_DO_CAMPO, Campo } from './Campo'
 import { ItemDeEscolha } from './ItemDeEscolha'
 import { correspondeBusca } from './normalizarBusca'
 import { Texto } from './Texto'
@@ -55,9 +56,10 @@ export function SeletorDeOpcao({
         accessibilityLabel={`${rotulo}, ${escolhida}`}
         accessibilityState={{ expanded: aberto }}
         onPress={alternar}
-        style={[estilos.botao, { borderColor: tema.bordaCampo }]}
+        style={[estilos.botao, { borderColor: tema.bordaCampo, backgroundColor: tema.superficie }]}
       >
-        <Texto>{escolhida}</Texto>
+        <Texto style={estilos.escolhida}>{escolhida}</Texto>
+        <Ionicons name={aberto ? 'chevron-up' : 'chevron-down'} size={18} color={tema.textoSuave} />
       </Pressable>
       {aberto && (
         <>
@@ -91,13 +93,17 @@ export function SeletorDeOpcao({
 }
 
 const estilos = StyleSheet.create({
-  seletor: { gap: 8 },
+  seletor: { gap: 6 },
   botao: {
-    minHeight: ALVO_MINIMO,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    minHeight: ALTURA_DO_CAMPO,
     borderWidth: 1,
     borderRadius: RAIO_DO_CONTROLE,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 10,
-    justifyContent: 'center',
   },
+  escolhida: { flexShrink: 1 },
 })

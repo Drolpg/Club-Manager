@@ -10,7 +10,7 @@ import { ALVO_MINIMO, RAIO_DO_CONTROLE } from './Botao'
 import { Texto } from './Texto'
 
 // O mínimo de um campo no modelo; o alvo do olho continua o comum.
-const ALTURA = 50
+export const ALTURA_DO_CAMPO = 50
 
 interface Props
   extends Pick<
@@ -98,8 +98,8 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderRadius: RAIO_DO_CONTROLE,
-    minHeight: ALTURA,
+    minHeight: ALTURA_DO_CAMPO,
   },
-  entrada: { flex: 1, minHeight: ALTURA, paddingHorizontal: 14, fontFamily: FONTES.texto, fontSize: 16 },
+  entrada: { flex: 1, minHeight: ALTURA_DO_CAMPO, paddingHorizontal: 14, fontFamily: FONTES.texto, fontSize: 16 },
   alternar: { minHeight: ALVO_MINIMO, minWidth: ALVO_MINIMO, alignItems: 'center', justifyContent: 'center' },
 })

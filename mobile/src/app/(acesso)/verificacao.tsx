@@ -63,7 +63,7 @@ function VerificacaoDoEmail() {
 
   return (
     <TelaDoFluxo titulo={TEXTOS.verificacaoTitulo}>
-      {situacao === 'verificando' && <Texto>{TEXTOS.verificando}</Texto>}
+      {situacao === 'verificando' && <Texto variante="suave">{TEXTOS.verificando}</Texto>}
       {situacao === 'verificado' && (
         <>
           <Texto accessibilityRole="alert">{TEXTOS.emailVerificado}</Texto>
@@ -75,7 +75,7 @@ function VerificacaoDoEmail() {
           <Texto variante="erro" accessibilityRole="alert">
             {TEXTOS.linkInvalido}
           </Texto>
-          <Texto>{TEXTOS.tenteEntrar}</Texto>
+          <Texto variante="suave">{TEXTOS.tenteEntrar}</Texto>
           {entrar}
         </>
       )}

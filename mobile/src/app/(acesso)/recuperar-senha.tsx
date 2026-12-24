@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 import { recuperarSenha } from '@/acesso/chamadas'
 import { voltar } from '@/acesso/navegacao'
-import { TelaDoFluxo } from '@/acesso/TelaDoFluxo'
+import { LinkDoFluxo, TelaDoFluxo } from '@/acesso/TelaDoFluxo'
 import { useApi } from '@/api/ProvedorDaApi'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
@@ -70,7 +70,7 @@ export default function RecuperarSenha() {
           />
         </>
       )}
-      <Botao rotulo={TEXTOS.voltar} variante="secundario" aoTocar={voltar} testID="recuperar-voltar" />
+      <LinkDoFluxo rotulo={TEXTOS.voltar} aoTocar={voltar} testID="recuperar-voltar" />
     </TelaDoFluxo>
   )
 }
