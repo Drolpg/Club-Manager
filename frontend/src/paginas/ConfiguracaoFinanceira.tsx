@@ -14,6 +14,7 @@ import { TIPO_DE_CHAVE_PIX, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useConfirmacao } from '../useConfirmacao'
+import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
 
 function LinhaCategoria({
   categoria,
@@ -245,14 +246,17 @@ export function ConfiguracaoFinanceira() {
   const chave = useChaveDeEnvio()
   const { pedirConfirmacao, dialogo } = useConfirmacao()
 
+  const pedir = useOrdemDasRespostas()
   const recarregar = useCallback(() => {
+    const ehAtual = pedir()
     Promise.all([financeiro.categorias({ todas: true }), financeiro.chavesPix({ todas: true })])
       .then(([cats, pix]) => {
+        if (!ehAtual()) return
         definirCategorias(cats)
         definirChaves(pix)
       })
-      .catch(definirErro)
-  }, [])
+      .catch((falha: unknown) => ehAtual() && definirErro(falha))
+  }, [pedir])
 
   useEffect(recarregar, [recarregar])
 

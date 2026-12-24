@@ -22,7 +22,9 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { useCarregarMais } from '../useCarregarMais'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
+import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 
 function tomDoPedido(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
@@ -94,7 +96,10 @@ export function Relatorios() {
   const [erro, definirErro] = useState<unknown>(null)
   const [aviso, definirAviso] = useState('')
   const [pedidos, definirPedidos] = useState<PedidoDeRelatorio[]>([])
-  const [temMais, definirTemMais] = useState(false)
+  // `null` até a primeira resposta. Depois, só o "Carregar mais" sabe se há outra página.
+  const [temMais, definirTemMais] = useState<boolean | null>(null)
+  const pedirLista = useOrdemDasRespostas()
+  const maisPedidos = useCarregarMais('')
   const chave = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
 
@@ -112,14 +117,17 @@ export function Relatorios() {
   }, [])
 
   const atualizar = useCallback(() => {
+    const ehAtual = pedirLista()
     pedidosDeRelatorio
       .listar()
       .then((pagina) => {
-        definirPedidos(pagina.itens)
-        definirTemMais(pagina.tem_mais)
+        if (!ehAtual()) return
+        const daPagina = new Set(pagina.itens.map((p) => p.id))
+        definirPedidos((atuais) => [...pagina.itens, ...atuais.filter((p) => !daPagina.has(p.id))])
+        definirTemMais((atual) => atual ?? pagina.tem_mais)
       })
-      .catch(definirErro)
-  }, [])
+      .catch((falha: unknown) => ehAtual() && definirErro(falha))
+  }, [pedirLista])
 
   useEffect(atualizar, [atualizar])
 
@@ -158,13 +166,14 @@ export function Relatorios() {
 
   function carregarMais() {
     const ultimo = pedidos[pedidos.length - 1]
-    pedidosDeRelatorio
-      .listar(ultimo.id)
-      .then((pagina) => {
+    maisPedidos.carregarMais(
+      () => pedidosDeRelatorio.listar(ultimo.id),
+      (pagina) => {
         definirPedidos((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
-      })
-      .catch(definirErro)
+      },
+      definirErro,
+    )
   }
 
   const campos = errosPorCampo(erro)
@@ -331,7 +340,9 @@ export function Relatorios() {
       )}
       {temMais && (
         <div className="grupo-botoes">
-          <Botao onClick={carregarMais}>Carregar mais</Botao>
+          <Botao disabled={maisPedidos.carregando} onClick={carregarMais}>
+            Carregar mais
+          </Botao>
         </div>
       )}
     </Pagina>

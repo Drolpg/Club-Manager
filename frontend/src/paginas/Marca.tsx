@@ -33,6 +33,7 @@ import {
 } from '../ui'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useConfirmacao } from '../useConfirmacao'
+import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
 
 interface DefinicaoDeSlot {
   chave: 'escudo' | 'simbolo_secundario' | SlotDeIcone
@@ -300,26 +301,30 @@ export function Marca() {
   const atualizarRascunho = (parcial: RascunhoDaMarca) =>
     definirRascunho((atual) => ({ ...atual, ...parcial }))
 
+  const pedirHistorico = useOrdemDasRespostas()
   const carregarHistorico = useCallback(async () => {
+    const ehAtual = pedirHistorico()
     try {
-      definirHistorico(await marcaApi.historico())
+      const itens = await marcaApi.historico()
+      if (ehAtual()) definirHistorico(itens)
     } catch {
       // Histórico opcional se ainda não carregou ou em erro transitório.
     }
-  }, [])
+  }, [pedirHistorico])
 
   useEffect(() => {
     let ativo = true
+    const ehAtual = pedirHistorico()
     marcaApi
       .historico()
       .then((itens) => {
-        if (ativo) definirHistorico(itens)
+        if (ativo && ehAtual()) definirHistorico(itens)
       })
       .catch(() => undefined)
     return () => {
       ativo = false
     }
-  }, [])
+  }, [pedirHistorico])
 
   async function enviarArquivo(slot: DefinicaoDeSlot, arquivo: File | undefined) {
     if (!arquivo) return

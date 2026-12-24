@@ -18,6 +18,8 @@ import {
   mensagemDoErro,
 } from '../mensagens'
 import { Botao, Cartao, EstadoVazio } from '../ui'
+import { useCarregarMais } from '../useCarregarMais'
+import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
 import { AparelhosDoApp } from './AparelhosDoApp'
 
 const FORMA_DO_PAGAMENTO: Record<string, string> = { COMPROVANTE: 'Comprovante', EM_MAO: 'Em mãos' }
@@ -38,20 +40,23 @@ function FormularioDoTelefone({
   const [valor, definirValor] = useState(telefone)
   const [erro, definirErro] = useState<unknown>(null)
   const [salvo, definirSalvo] = useState(false)
+  const pedir = useOrdemDasRespostas()
   const campos = errosPorCampo(erro)
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
     definirErro(null)
     definirSalvo(false)
+    const ehAtual = pedir()
     try {
       // Só o telefone vai na chamada: nome, nome de usuário e e-mail não mudam por aqui.
       const resposta = await acesso.alterarTelefone(valor)
+      if (!ehAtual()) return
       definirValor(resposta.telefone)
       aoSalvar(resposta.telefone)
       definirSalvo(true)
     } catch (e) {
-      definirErro(e)
+      if (ehAtual()) definirErro(e)
     }
   }
 
@@ -142,6 +147,8 @@ export function Perfil() {
   const proprio = id === undefined
   const [perfil, definirPerfil] = useState<PerfilCompleto | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
+  const maisCobrancas = useCarregarMais(id ?? '')
+  const maisEventos = useCarregarMais(id ?? '')
 
   useEffect(() => {
     let vivo = true
@@ -154,28 +161,34 @@ export function Perfil() {
     }
   }, [id])
 
-  async function maisCobrancas() {
+  function carregarCobrancas() {
     const ultima = perfil?.cobrancas.itens.at(-1)
-    if (!perfil || !ultima) return
-    try {
-      const pagina = await relatorios.cobrancas(id, ultima.id)
-      const itens = [...perfil.cobrancas.itens, ...pagina.itens]
-      definirPerfil({ ...perfil, cobrancas: { itens, tem_mais: pagina.tem_mais } })
-    } catch (e) {
-      definirErro(e)
-    }
+    if (!ultima) return
+    maisCobrancas.carregarMais(
+      () => relatorios.cobrancas(id, ultima.id),
+      (pagina) =>
+        definirPerfil((atual) => {
+          if (!atual) return atual
+          const itens = [...atual.cobrancas.itens, ...pagina.itens]
+          return { ...atual, cobrancas: { itens, tem_mais: pagina.tem_mais } }
+        }),
+      definirErro,
+    )
   }
 
-  async function maisEventos() {
+  function carregarEventos() {
     const ultimo = perfil?.eventos.itens.at(-1)
-    if (!perfil || !ultimo) return
-    try {
-      const pagina = await relatorios.eventos(id, ultimo.id)
-      const itens = [...perfil.eventos.itens, ...pagina.itens]
-      definirPerfil({ ...perfil, eventos: { itens, tem_mais: pagina.tem_mais } })
-    } catch (e) {
-      definirErro(e)
-    }
+    if (!ultimo) return
+    maisEventos.carregarMais(
+      () => relatorios.eventos(id, ultimo.id),
+      (pagina) =>
+        definirPerfil((atual) => {
+          if (!atual) return atual
+          const itens = [...atual.eventos.itens, ...pagina.itens]
+          return { ...atual, eventos: { itens, tem_mais: pagina.tem_mais } }
+        }),
+      definirErro,
+    )
   }
 
   if (!perfil) {
@@ -197,7 +210,7 @@ export function Perfil() {
         dados={perfil.dados}
         proprio={mostrarNotificacoes}
         aoSalvarTelefone={(telefone) =>
-          definirPerfil({ ...perfil, dados: { ...perfil.dados, telefone } })
+          definirPerfil((atual) => atual && { ...atual, dados: { ...atual.dados, telefone } })
         }
       />
 
@@ -213,7 +226,7 @@ export function Perfil() {
         )}
         {perfil.cobrancas.tem_mais && (
           <div>
-            <Botao type="button" onClick={() => void maisCobrancas()}>
+            <Botao type="button" disabled={maisCobrancas.carregando} onClick={carregarCobrancas}>
               Carregar mais cobranças
             </Botao>
           </div>
@@ -232,7 +245,7 @@ export function Perfil() {
         )}
         {perfil.eventos.tem_mais && (
           <div>
-            <Botao type="button" onClick={() => void maisEventos()}>
+            <Botao type="button" disabled={maisEventos.carregando} onClick={carregarEventos}>
               Carregar mais eventos
             </Botao>
           </div>

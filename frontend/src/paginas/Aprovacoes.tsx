@@ -34,6 +34,7 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { useCarregarMais } from '../useCarregarMais'
 
 type TomDeSituacao = 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca'
 
@@ -98,19 +99,24 @@ export function ListaDeSolicitacoes() {
       .catch((falha) => vivo && definirErro(falha))
     return () => {
       vivo = false
+      // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
+      definirTemMais(false)
     }
   }, [filtros])
 
-  async function carregarMais() {
+  const { carregando, carregarMais } = useCarregarMais(JSON.stringify(filtros))
+
+  function carregarSeguinte() {
     const ultima = itens.at(-1)
     if (!ultima) return
-    try {
-      const pagina = await aprovacoes.lista({ ...filtros, antes: ultima.id })
-      definirItens((atuais) => [...atuais, ...pagina.itens])
-      definirTemMais(pagina.tem_mais)
-    } catch (falha) {
-      definirErro(falha)
-    }
+    carregarMais(
+      () => aprovacoes.lista({ ...filtros, antes: ultima.id }),
+      (pagina) => {
+        definirItens((atuais) => [...atuais, ...pagina.itens])
+        definirTemMais(pagina.tem_mais)
+      },
+      definirErro,
+    )
   }
 
   const ativos = (filtros.tipo ? 1 : 0) + (filtros.situacao ? 1 : 0) + (filtros.minhas ? 1 : 0)
@@ -189,7 +195,7 @@ export function ListaDeSolicitacoes() {
       )}
       {temMais && (
         <div>
-          <Botao type="button" onClick={() => void carregarMais()}>
+          <Botao type="button" disabled={carregando} onClick={carregarSeguinte}>
             Carregar mais
           </Botao>
         </div>

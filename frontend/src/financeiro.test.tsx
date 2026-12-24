@@ -666,13 +666,13 @@ describe('entradas sem devedor', () => {
     abrir('/entradas')
 
     expect(await screen.findByText(/Total validado: R\$ 1\.500,00 \(2\)/)).toBeInTheDocument()
-    expect(screen.getByText('Patrocínio Padaria Central')).toBeInTheDocument()
+    expect(await screen.findByText('Patrocínio Padaria Central')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Abrir comprovante' })).toHaveAttribute(
       'href',
       '/api/v1/financeiro/entradas/ent-1/comprovante/',
     )
 
-    const formEnt = screen.getByRole('form', { name: 'Registrar entrada' })
+    const formEnt = await screen.findByRole('form', { name: 'Registrar entrada' })
     await user.selectOptions(within(formEnt).getByLabelText('Categoria'), 'cat-1')
     await user.type(within(formEnt).getByLabelText('Valor (R$)'), '300.00')
     await user.type(within(formEnt).getByLabelText('Data'), '2026-11-14')
@@ -837,7 +837,7 @@ describe('Variantes de ação e rótulos financeiros', () => {
     expect(await screen.findByRole('button', { name: 'Validar' })).toHaveClass('ds-botao--primario')
     expect(screen.getByRole('button', { name: 'Rejeitar' })).toHaveClass('ds-botao--perigo')
     expect(screen.getByRole('button', { name: 'Estornar' })).toHaveClass('ds-botao--perigo')
-    expect(screen.getByRole('button', { name: 'Registrar entrada' })).toHaveClass('ds-botao--primario')
+    expect(await screen.findByRole('button', { name: 'Registrar entrada' })).toHaveClass('ds-botao--primario')
 
     await user.click(screen.getByRole('button', { name: 'Rejeitar' }))
     const form = screen.getByRole('form', { name: 'Rejeitar entrada' })

@@ -17,6 +17,7 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { useCarregarMais } from '../useCarregarMais'
 
 type TomDeSituacao = 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca'
 
@@ -61,22 +62,24 @@ export function MinhasCobrancas() {
       .catch((falha) => vivo && definirErro(falha))
     return () => {
       vivo = false
+      // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
+      definirTemMais(false)
     }
   }, [situacao])
 
-  async function carregarMais() {
+  const { carregando, carregarMais } = useCarregarMais(situacao)
+
+  function carregarSeguinte() {
     const ultimo = itens[itens.length - 1]
     if (!ultimo) return
-    try {
-      const pagina = await financeiro.minhasCobrancas({
-        ...(situacao ? { situacao } : {}),
-        antes: ultimo.id,
-      })
-      definirItens((atuais) => [...atuais, ...pagina.itens])
-      definirTemMais(pagina.tem_mais)
-    } catch (falha) {
-      definirErro(falha)
-    }
+    carregarMais(
+      () => financeiro.minhasCobrancas({ ...(situacao ? { situacao } : {}), antes: ultimo.id }),
+      (pagina) => {
+        definirItens((atuais) => [...atuais, ...pagina.itens])
+        definirTemMais(pagina.tem_mais)
+      },
+      definirErro,
+    )
   }
 
   return (
@@ -131,7 +134,7 @@ export function MinhasCobrancas() {
       )}
       {temMais && (
         <div>
-          <Botao type="button" onClick={() => void carregarMais()}>
+          <Botao type="button" disabled={carregando} onClick={carregarSeguinte}>
             Carregar mais
           </Botao>
         </div>

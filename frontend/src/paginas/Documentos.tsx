@@ -21,6 +21,7 @@ import {
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { BarraDeFiltros, Botao, Cartao, EstadoVazio } from '../ui'
 import { TextoLivre } from './apoioFeed'
+import { useCarregarMais } from '../useCarregarMais'
 
 const TIPOS_DE_ARQUIVO = '.pdf,.png,.jpg,.jpeg,.webp'
 
@@ -244,19 +245,24 @@ export function Documentos() {
       .catch((e: unknown) => vivo && definirErro(e))
     return () => {
       vivo = false
+      // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
+      definirTemMais(false)
     }
   }, [filtros])
 
-  async function carregarMais() {
+  const { carregando, carregarMais } = useCarregarMais(JSON.stringify(filtros))
+
+  function carregarSeguinte() {
     const ultimo = itens.at(-1)
     if (!ultimo) return
-    try {
-      const pagina = await comunicacao.documentos({ ...filtros, antes: ultimo.id })
-      definirItens([...itens, ...pagina.itens])
-      definirTemMais(pagina.tem_mais)
-    } catch (e) {
-      definirErro(e)
-    }
+    carregarMais(
+      () => comunicacao.documentos({ ...filtros, antes: ultimo.id }),
+      (pagina) => {
+        definirItens((atuais) => [...atuais, ...pagina.itens])
+        definirTemMais(pagina.tem_mais)
+      },
+      definirErro,
+    )
   }
 
   const ativos = [
@@ -314,7 +320,7 @@ export function Documentos() {
       ))}
       {temMais && (
         <div>
-          <Botao type="button" onClick={() => void carregarMais()}>
+          <Botao type="button" disabled={carregando} onClick={carregarSeguinte}>
             Carregar mais
           </Botao>
         </div>

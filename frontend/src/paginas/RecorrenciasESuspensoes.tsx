@@ -21,6 +21,7 @@ import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { usePessoasParaEscolher, usePodeFinanceiro } from '../useFinanceiro'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { FalhaDasPessoas, SeletorDePessoa } from './apoioFinanceiro'
+import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
 
 function LinhaRecorrencia({
   recorrencia,
@@ -180,20 +181,23 @@ export function RecorrenciasESuspensoes() {
   const envioDaSuspensao = useTravaDeEnvio()
   const chaveDaSuspensao = useChaveDeEnvio()
 
+  const pedir = useOrdemDasRespostas()
   const recarregar = useCallback(() => {
+    const ehAtual = pedir()
     Promise.all([
       financeiro.categorias({ natureza: 'ENTRADA' }),
       financeiro.recorrencias({ todas: todasRec }),
       financeiro.suspensoes({ todas: todasSus }),
     ])
       .then(([cats, recs, suss]) => {
+        if (!ehAtual()) return
         definirCategorias(cats)
         definirRecorrencias(recs)
         definirSuspensoes(suss)
         definirErro(null)
       })
-      .catch(definirErro)
-  }, [todasRec, todasSus])
+      .catch((falha: unknown) => ehAtual() && definirErro(falha))
+  }, [todasRec, todasSus, pedir])
 
   useEffect(recarregar, [recarregar])
 
