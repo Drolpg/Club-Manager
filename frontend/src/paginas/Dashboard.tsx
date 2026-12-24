@@ -102,6 +102,8 @@ function MinhasCobrancas({ minhas }: { minhas: MinhasCobrancasDoPainel }) {
 function DestaqueDoSaldo({ painel }: { painel: DashboardCompleto }) {
   const { hoje, mes, meses, do_mes: doMes } = painel
   const { proporcao } = hoje
+  // Sem o acumulado de hoje na API, vale o do mês corrente; em outro mês não há nenhum.
+  const acumulado = hoje.saldo_acumulado ?? (mes === meses.ate ? doMes.saldo_acumulado : undefined)
   const partes = proporcao && {
     livre: porcentagem(proporcao.saldo_livre),
     comprometido: porcentagem(proporcao.comprometido),
@@ -127,8 +129,7 @@ function DestaqueDoSaldo({ painel }: { painel: DashboardCompleto }) {
           valor={reais(hoje.comprometido)}
           tom={Number(hoje.comprometido) > 0 ? 'aviso' : 'padrao'}
         />
-        {/* O acumulado vem com o mês escolhido: só o do mês corrente é o de hoje. */}
-        {mes === meses.ate && <Medida rotulo="Saldo acumulado" valor={reais(doMes.saldo_acumulado)} />}
+        {acumulado !== undefined && <Medida rotulo="Saldo acumulado" valor={reais(acumulado)} />}
       </dl>
     </Destaque>
   )

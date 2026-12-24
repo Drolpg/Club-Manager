@@ -103,6 +103,27 @@ describe('Início completo', () => {
     expect(within(hoje).getByText('R$ 43.771,50')).toBeInTheDocument()
   })
 
+  it('com o acumulado de hoje na API, o destaque o mostra em qualquer mês', async () => {
+    const hoje = { saldo_acumulado: '44800.00' }
+    simularApi({
+      ...COMO_DIRETOR,
+      'GET /relatorios/dashboard/': completo({ hoje }),
+      'GET /relatorios/dashboard/?mes=2026-10': completo({
+        mes: '2026-10',
+        doMes: { saldo_acumulado: '900.00' },
+        hoje,
+      }),
+    })
+    abrir()
+    const destaque = () => within(screen.getByRole('region', { name: 'Hoje' }))
+    const escolhaDoMes = await screen.findByRole('combobox', { name: 'Mês' })
+    expect(await destaque().findByText('R$ 44.800,00')).toBeInTheDocument()
+    await userEvent.selectOptions(escolhaDoMes, '2026-10')
+    const mes = screen.getByRole('region', { name: 'Números do mês' })
+    expect(await within(mes).findByText('R$ 900,00')).toBeInTheDocument()
+    expect(destaque().getByText('R$ 44.800,00')).toBeInTheDocument()
+  })
+
   it('sem proporção, o anel e a barra somem e os valores ficam', async () => {
     abrirPainel(completo({ doMes: { proporcao: null }, hoje: { proporcao: null, saldo_livre: '-10.00' } }))
     const hoje = await screen.findByRole('region', { name: 'Hoje' })

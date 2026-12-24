@@ -106,6 +106,8 @@ export interface DashboardCompleto {
     data: string
     comprometido: string
     saldo_livre: string
+    /** O de hoje, seja qual for o mês pedido. A API anterior não manda. */
+    saldo_acumulado?: string
     pendencias_de_validacao: { pagamentos: QuantidadeETotal; entradas: QuantidadeETotal }
     pendencias_de_aprovacao: {
       minha_fila: number
