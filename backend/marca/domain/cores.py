@@ -288,8 +288,9 @@ def _calibrar_texto_destaque(cor_primaria: str, superficies: tuple[str, ...], te
     return texto_fallback
 
 
-# O redesign: as cores de base, que não dependem do clube. A luz é um gradiente que o cliente desenha do centro
-# até o fundo. O peso de cada luz tem um teto, e só enfraquece quando algum texto sobre ela perderia o AA.
+# O redesign: as cores de base, que não dependem do clube. A luz é um gradiente que o cliente desenha do
+# centro até o fundo. O peso de cada luz tem um teto, e só enfraquece quando algum texto sobre ela perderia o
+# AA.
 _TELA_E_CARTAO: dict[str, dict[str, str]] = {
     "claro": {
         "--tela-fundo": "#F3F4FA",
