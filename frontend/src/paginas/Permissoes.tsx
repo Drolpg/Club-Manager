@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { acesso, type RegistroDoHistorico, type Usuario } from '../api/acesso'
 import {
   ACESSO_TOTAL,
@@ -23,6 +23,7 @@ import {
   CorpoDaTabela,
   EstadoVazio,
   LinhaDaTabela,
+  LinkBotao,
   SeloDeSituacao,
   Tabela,
   TabelaDados,
@@ -70,7 +71,7 @@ export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
   }
 
   return (
-    <Pagina titulo={texto.titulo} acoes={<Link to="/">Voltar</Link>}>
+    <Pagina titulo={texto.titulo} voltar={{ para: '/', texto: 'Voltar' }}>
       <Cartao titulo={texto.novo}>
         <form onSubmit={criar} className="grupo-campos">
           <Campo rotulo={texto.novo} value={nome} aoMudar={definirNome} maxLength={60} />
@@ -272,7 +273,7 @@ export function Permissoes() {
   }
 
   return (
-    <Pagina titulo="Permissões" acoes={<Link to="/">Voltar</Link>}>
+    <Pagina titulo="Permissões" voltar={{ para: '/', texto: 'Voltar' }}>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       <Alerta variante="ok">{aviso || null}</Alerta>
 
@@ -510,12 +511,8 @@ export function UsuarioDetalhe() {
   return (
     <Pagina
       titulo={nome}
-      acoes={
-        <div className="grupo-botoes">
-          <Link to="/admin/usuarios">Voltar</Link>
-          <Link to={`/admin/usuarios/${id}/perfil`}>Ver perfil</Link>
-        </div>
-      }
+      voltar={{ para: '/admin/usuarios', texto: 'Voltar' }}
+      acoes={<LinkBotao to={`/admin/usuarios/${id}/perfil`}>Ver perfil</LinkBotao>}
     >
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {dados && (

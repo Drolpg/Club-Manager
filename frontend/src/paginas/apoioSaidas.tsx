@@ -26,7 +26,7 @@ export interface ItemEditavel {
 /** Cartões consolidados do caixa: entradas validadas, saídas liquidadas e comprometido. */
 export function CartoesDoCaixa({ caixa }: { caixa: VisaoDoCaixa }) {
   return (
-    <Cartao aria-label="Visão do caixa" titulo="Visão do caixa">
+    <Cartao aria-label="Visão do caixa" titulo="Visão do caixa" className="ds-destaque">
       <div className="hoje-metricas">
         <CartaoMetrica
           rotulo="Entradas validadas"

@@ -83,7 +83,7 @@ function FormularioAvulso({
 
   return (
     <form aria-label="Nova cobrança avulsa" onSubmit={enviar}>
-      <h3>Nova cobrança avulsa</h3>
+      <h2 className="ds-cartao-titulo">Nova cobrança avulsa</h2>
       <SeletorDePessoa
         rotulo="Devedor"
         pessoas={pessoas}
@@ -181,7 +181,7 @@ function FormularioLote({
 
   return (
     <form aria-label="Cobrança em lote" onSubmit={enviar}>
-      <h3>Cobrança em lote</h3>
+      <h2 className="ds-cartao-titulo">Cobrança em lote</h2>
       <label className="opcao">
         <input type="checkbox" checked={todos} onChange={(e) => definirTodos(e.target.checked)} />
         Todos os diretores ativos com cargo

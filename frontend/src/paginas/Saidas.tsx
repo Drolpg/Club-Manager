@@ -22,6 +22,8 @@ import {
   CorpoDaTabela,
   EstadoVazio,
   LinhaDaTabela,
+  LinkBotao,
+  Opcoes,
   SeloDeSituacao,
   Tabela,
   TabelaDados,
@@ -31,10 +33,15 @@ import { CartoesDoCaixa } from './apoioSaidas'
 
 type FilaRapida = 'todas' | 'envio' | 'prestacao' | 'atrasadas'
 
-const FILAS: FilaRapida[] = ['todas', 'envio', 'prestacao', 'atrasadas']
+const FILAS: { valor: FilaRapida; rotulo: string }[] = [
+  { valor: 'todas', rotulo: 'Todas' },
+  { valor: 'envio', rotulo: 'Aguardando envio' },
+  { valor: 'prestacao', rotulo: 'Prestações pendentes' },
+  { valor: 'atrasadas', rotulo: 'Em atraso' },
+]
 
 function filaDaUrl(valor: string | null): FilaRapida {
-  return FILAS.find((f) => f === valor) ?? 'todas'
+  return FILAS.find((f) => f.valor === valor)?.valor ?? 'todas'
 }
 
 /** Painel operacional de saídas financeiras, visão do caixa, filas e consulta de estornos (CA-30, CA-31). */
@@ -148,44 +155,14 @@ export function Saidas() {
   ].filter(Boolean).length
 
   return (
-    <Pagina titulo="Saídas e gastos" acoes={<Link to="/gastos/novo">Pedir gasto</Link>}>
+    <Pagina
+      titulo="Saídas e gastos"
+      acoes={<LinkBotao to="/gastos/novo" variante="primario">Pedir gasto</LinkBotao>}
+    >
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {caixa && <CartoesDoCaixa caixa={caixa} />}
 
-      <div role="group" aria-label="Filas operacionais" className="grupo-opcoes">
-        <Botao
-          type="button"
-          tamanho="pequeno"
-          variante={fila === 'todas' ? 'primario' : 'secundario'}
-          onClick={() => definirFila('todas')}
-        >
-          Todas
-        </Botao>
-        <Botao
-          type="button"
-          tamanho="pequeno"
-          variante={fila === 'envio' ? 'primario' : 'secundario'}
-          onClick={() => definirFila('envio')}
-        >
-          Aguardando envio
-        </Botao>
-        <Botao
-          type="button"
-          tamanho="pequeno"
-          variante={fila === 'prestacao' ? 'primario' : 'secundario'}
-          onClick={() => definirFila('prestacao')}
-        >
-          Prestações pendentes
-        </Botao>
-        <Botao
-          type="button"
-          tamanho="pequeno"
-          variante={fila === 'atrasadas' ? 'primario' : 'secundario'}
-          onClick={() => definirFila('atrasadas')}
-        >
-          Em atraso
-        </Botao>
-      </div>
+      <Opcoes rotulo="Filas operacionais" opcoes={FILAS} valor={fila} aoEscolher={definirFila} />
 
       <BarraDeFiltros rotulo="Filtrar saídas" ativos={ativos}>
         <Selecao

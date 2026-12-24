@@ -7,16 +7,20 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react'
+import { Link } from 'react-router'
 import { Botao } from './ui'
 
 export function Pagina({
   titulo,
   subtitulo,
+  voltar,
   acoes,
   children,
 }: {
   titulo: string
   subtitulo?: string
+  /** O caminho de volta, acima do título. */
+  voltar?: { para: string; texto: string }
   acoes?: ReactNode
   children: ReactNode
 }) {
@@ -24,6 +28,11 @@ export function Pagina({
     <main className="pagina">
       <div className="pagina-cabecalho">
         <div>
+          {voltar && (
+            <Link to={voltar.para} className="pagina-voltar">
+              {voltar.texto}
+            </Link>
+          )}
           <h1>{titulo}</h1>
           {subtitulo && <p className="pagina-subtitulo">{subtitulo}</p>}
         </div>

@@ -15,7 +15,7 @@ import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais, valorParaApi } from '../formatos'
 import { SITUACAO_DA_ENTRADA, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { situacaoDaUrl, tomDaSituacao } from '../situacoes'
-import { BarraDeFiltros, Botao, Cartao, SeloDeSituacao } from '../ui'
+import { BarraDeFiltros, Botao, Cartao, LinhaDeItem, SeloDeSituacao } from '../ui'
 import { falhaDaAcao, ficouSemResposta } from '../useAcaoAberta'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useMotivosPorTipo, usePodeFinanceiro } from '../useFinanceiro'
@@ -242,7 +242,7 @@ export function Entradas() {
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {resumo && (
         <Cartao>
-          <p>
+          <p className="total-da-lista">
             Total validado: {reais(resumo.total)} ({resumo.quantidade})
           </p>
         </Cartao>
@@ -280,15 +280,18 @@ export function Entradas() {
       <ul className="lista-limpa">
         {itens.map((item) => (
           <li key={item.id} className="ds-cartao">
-            <div className="lista-item-linha">
-              <div>
-                <strong>{item.origem}</strong> — {item.categoria_nome} — {reais(item.valor)} em{' '}
-                {dataCurta(item.data)}
-              </div>
-              <SeloDeSituacao tom={tomDaSituacao(item.situacao)}>
-                {SITUACAO_DA_ENTRADA[item.situacao] ?? item.situacao}
-              </SeloDeSituacao>
-            </div>
+            <LinhaDeItem
+              tag="div"
+              icone="baixo"
+              titulo={<strong>{item.origem}</strong>}
+              detalhe={`${item.categoria_nome} · ${dataCurta(item.data)}`}
+              valor={reais(item.valor)}
+              acao={
+                <SeloDeSituacao tom={tomDaSituacao(item.situacao)}>
+                  {SITUACAO_DA_ENTRADA[item.situacao] ?? item.situacao}
+                </SeloDeSituacao>
+              }
+            />
             {item.evidencia_texto && <p>{item.evidencia_texto}</p>}
             {item.comprovante_disponivel && (
               <p>
@@ -369,7 +372,7 @@ export function Entradas() {
       {podeRegistrar && (
         <Cartao>
           <form aria-label="Registrar entrada" onSubmit={enviar}>
-            <h3>Registrar entrada</h3>
+            <h2 className="ds-cartao-titulo">Registrar entrada</h2>
             <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId}>
               <option value="">Escolha a categoria</option>
               {categorias.map((c) => (

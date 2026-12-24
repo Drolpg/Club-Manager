@@ -51,18 +51,16 @@ export function Convites() {
   return (
     <Pagina
       titulo="Convites"
+      voltar={{ para: '/', texto: 'Voltar' }}
       acoes={
-        <>
-          <Link to="/">Voltar</Link>
-          <Botao
-            type="button"
-            variante="primario"
-            disabled={enviando}
-            onClick={() => void executar(() => acesso.gerarConvite(chave))}
-          >
-            Gerar convite
-          </Botao>
-        </>
+        <Botao
+          type="button"
+          variante="primario"
+          disabled={enviando}
+          onClick={() => void executar(() => acesso.gerarConvite(chave))}
+        >
+          Gerar convite
+        </Botao>
       }
     >
       {link && (
@@ -185,7 +183,7 @@ export function Usuarios() {
   }
 
   return (
-    <Pagina titulo="Usuários" acoes={<Link to="/">Voltar</Link>}>
+    <Pagina titulo="Usuários" voltar={{ para: '/', texto: 'Voltar' }}>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       <Tabela>
         <TabelaDados aria-label="Usuários">
