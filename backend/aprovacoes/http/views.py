@@ -155,7 +155,7 @@ class SolicitacoesView(APIView):
         operation_id="aprovacoes_solicitacoes_listar",
         summary="Lista de solicitações",
         description="Da mais recente para a mais antiga. `antes` é o ID da última recebida; `limite` vai "
-        "de 1 a 50 (padrão 20). `minhas=1` traz só as que quem pergunta enviou.",
+        "de 1 a 50 (padrão 20). `minhas=1` traz só as que quem pergunta enviou. `busca` procura no resumo.",
         parameters=[ConsultaDaListaSerializer],
         responses=PaginaSerializer,
     )
@@ -166,6 +166,7 @@ class SolicitacoesView(APIView):
             tipo=filtros.get("tipo"),
             situacao=filtros.get("situacao"),
             minhas=filtros["minhas"],
+            busca=filtros.get("busca"),
             antes=filtros.get("antes"),
             limite=filtros["limite"],
         )

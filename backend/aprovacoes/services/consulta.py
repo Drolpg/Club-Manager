@@ -19,6 +19,7 @@ from aprovacoes.domain.decisores import acoes_gerais as calcular_acoes_gerais
 from aprovacoes.domain.transicoes import Situacao
 from aprovacoes.models import Decisao, Solicitacao, TipoDaDecisao, Versao
 from aprovacoes.services.autorizacao import e_admin, exigir_leitura_de_gestao, fatos_de
+from kernel.busca import contem
 from kernel.errors import BusinessError
 from permissoes import public as permissoes
 
@@ -177,24 +178,28 @@ def listar(
     tipo: str | None = None,
     situacao: str | None = None,
     minhas: bool = False,
+    busca: str | None = None,
     antes: uuid.UUID | None = None,
     limite: int = LIMITE_PADRAO,
 ) -> Pagina:
-    """Todas as solicitações, da mais recente para a mais antiga (A9), com os filtros da RF-122."""
+    """Todas as solicitações, da mais recente para a mais antiga (A9), com os filtros da RF-122 e a busca no
+    resumo da versão atual (RF-172)."""
     exigir_leitura_de_gestao(ator_id)
-    consulta = Solicitacao.objects.all()
+    consulta = _com_a_versao_atual(Solicitacao.objects.all())
     if tipo:
         consulta = consulta.filter(tipo=tipo)
     if situacao:
         consulta = consulta.filter(situacao=situacao)
     if minhas:
         consulta = consulta.filter(solicitante_id=ator_id)
+    if busca:
+        consulta = consulta.filter(contem(busca, "resumo"))
     if antes is not None:
         if not Solicitacao.objects.filter(pk=antes).exists():
             raise _invalido("antes", "Solicitação não encontrada.")
         # O ID é UUID 7: a ordem dele é a ordem de criação.
         consulta = consulta.filter(id__lt=antes)
-    achadas = list(_com_a_versao_atual(consulta).order_by("-id")[: limite + 1])
+    achadas = list(consulta.order_by("-id")[: limite + 1])
     nomes = _Nomes()
     return Pagina(itens=tuple(_item(s, nomes) for s in achadas[:limite]), tem_mais=len(achadas) > limite)
 

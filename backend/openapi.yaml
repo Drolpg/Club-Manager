@@ -2431,7 +2431,7 @@ paths:
       operationId: aprovacoes_solicitacoes_listar
       description: Da mais recente para a mais antiga. `antes` é o ID da última recebida;
         `limite` vai de 1 a 50 (padrão 20). `minhas=1` traz só as que quem pergunta
-        enviou.
+        enviou. `busca` procura no resumo.
       summary: Lista de solicitações
       parameters:
       - in: query
@@ -2439,6 +2439,14 @@ paths:
         schema:
           type: string
           format: uuid
+      - in: query
+        name: busca
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+        description: Trecho do texto, sem diferenciar maiúscula nem acento. `%` e
+          `_` valem como texto.
       - in: query
         name: limite
         schema:
