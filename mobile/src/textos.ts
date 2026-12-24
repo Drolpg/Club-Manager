@@ -1441,12 +1441,19 @@ export function mensagemDoErro(erro: unknown, sobrepor?: Record<string, string>)
   )
 }
 
-/** Os motivos por campo de um VALIDATION_ERROR, já como lista de textos. */
+// Com código próprio, `details` nem sempre fala de campos (CARGO_EM_USO traz uma contagem): só uma lista de
+// textos é o motivo de um campo.
+function listaDeTextos(valor: unknown): boolean {
+  return Array.isArray(valor) && valor.length > 0 && valor.every((item) => typeof item === 'string')
+}
+
+/** Os motivos por campo, já como lista de textos, de um VALIDATION_ERROR ou de um código que diz o campo. */
 export function errosPorCampo(erro: unknown): Record<string, string[]> {
-  if (!(erro instanceof ErroDaApi) || erro.codigo !== 'VALIDATION_ERROR') return {}
+  if (!(erro instanceof ErroDaApi)) return {}
   if (typeof erro.detalhes !== 'object' || erro.detalhes === null) return {}
   const campos: Record<string, string[]> = {}
   for (const [campo, valor] of Object.entries(erro.detalhes as Record<string, unknown>)) {
+    if (erro.codigo !== 'VALIDATION_ERROR' && !listaDeTextos(valor)) continue
     const itens = Array.isArray(valor) ? valor : [valor]
     campos[campo] = itens.map((item) =>
       typeof item === 'object' && item !== null && 'message' in item
