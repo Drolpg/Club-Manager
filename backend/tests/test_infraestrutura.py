@@ -7,6 +7,8 @@ from typing import Any
 import pytest
 import yaml
 
+from kernel.anexos import TAMANHO_MAXIMO_ANEXO
+
 RAIZ = Path(__file__).resolve().parents[2]
 
 
@@ -91,15 +93,27 @@ def test_ci_so_pede_a_publicacao_e_le_o_resultado(recursos: dict[str, Any]) -> N
     assert set(condicao) == {"StringEquals"}
     assert set(condicao["StringEquals"]) == {
         "token.actions.githubusercontent.com:aud",
+        "token.actions.githubusercontent.com:ref",
         "token.actions.githubusercontent.com:sub",
     }
 
 
-def test_documento_de_publicacao_so_aceita_um_sha(recursos: dict[str, Any]) -> None:
+def test_documento_de_publicacao_so_aceita_o_sha_e_os_resumos(recursos: dict[str, Any]) -> None:
     parametros = recursos["DocumentoDePublicacao"]["Properties"]["Content"]["parameters"]
 
-    assert set(parametros) == {"Sha"}
-    assert parametros["Sha"]["allowedPattern"] == "^[0-9a-f]{40}$"
+    assert {nome: parametro["allowedPattern"] for nome, parametro in parametros.items()} == {
+        "Sha": "^[0-9a-f]{40}$",
+        "ResumoDaApi": "^(sha256:[0-9a-f]{64}|guardado)$",
+        "ResumoDoSite": "^(sha256:[0-9a-f]{64}|guardado)$",
+    }
+
+
+def test_copia_que_falha_avisa_por_email(recursos: dict[str, Any]) -> None:
+    preparo = recursos["Servidor"]["Properties"]["UserData"]["Fn::Base64"]["Sub"]
+
+    assert "OnFailure=club-manager-aviso.service" in preparo
+    assert "/etc/systemd/system/club-manager-aviso.service" in preparo
+    assert (RAIZ / "infra/servidor/avisar.sh").is_file()
 
 
 def test_so_as_portas_do_site_ficam_abertas(recursos: dict[str, Any]) -> None:
@@ -133,7 +147,7 @@ def test_todo_alerta_avisa_por_email() -> None:
         limites[nome] = [aviso["Notification"]["Threshold"] for aviso in avisos]
 
     assert limites == {
-        "ConsumoDoMes": [5, 8, 10],
+        "ConsumoDoMes": [8, 12, 20, 40],
         "DinheiroDoBolso": [0.1],
         "ConsumoDoAno": [50, 80, 100],
         "Teste": [1000],
@@ -150,6 +164,28 @@ def test_compose_de_producao_cabe_em_2_gb_e_volta_sozinho() -> None:
     assert sum(int(servico["mem_limit"].removesuffix("m")) for servico in servicos.values()) <= 1536
     assert servicos["web"]["ports"] == ["80:8080", "443:8443"]
     assert [nome for nome, servico in servicos.items() if "ports" in servico] == ["web"]
+
+
+def test_toda_imagem_de_producao_e_fixada_pelo_resumo() -> None:
+    servicos = _ler("compose.prod.yaml")["services"]
+    base = _ler("compose.yaml")["services"]
+    proprias = {"api": "RESUMO_DA_API", "worker": "RESUMO_DA_API", "web": "RESUMO_DO_SITE"}
+
+    assert set(servicos) == {"db", "redis", *proprias}
+    for nome in ("db", "redis"):
+        assert re.fullmatch(re.escape(base[nome]["image"]) + r"@sha256:[0-9a-f]{64}", servicos[nome]["image"])
+    for nome, variavel in proprias.items():
+        assert "@${" + variavel + ":?" in servicos[nome]["image"]
+
+
+def test_proxy_limita_o_envio_sem_barrar_o_maior_anexo() -> None:
+    proxy = (RAIZ / "frontend/Caddyfile").read_text(encoding="utf-8")
+    da_api = proxy.split("handle /api/* {")[1].split("reverse_proxy")[0]
+    limite = re.search(r"max_size (\d+)MB", da_api)
+
+    assert limite
+    # A sobra é a dos campos do formulário que vão junto do arquivo.
+    assert TAMANHO_MAXIMO_ANEXO + 512 * 1024 <= int(limite[1]) * 10**6 <= 8 * 10**6
 
 
 def test_postgres_de_producao_nao_grava_o_dado_do_erro() -> None:
@@ -173,6 +209,20 @@ def test_deploy_so_comeca_a_mao_e_so_publica_pelo_ambiente() -> None:
     assert trabalhos["publicar"]["environment"] == "producao"
     assert trabalhos["publicar"]["permissions"] == {"id-token": "write"}
     assert [nome for nome, t in trabalhos.items() if "id-token" in t.get("permissions", {})] == ["publicar"]
+
+
+def test_deploy_confere_o_ambiente_antes_de_guardar_imagem() -> None:
+    trabalhos = _ler(".github/workflows/deploy.yml")["jobs"]
+    conferencia = trabalhos["preparar"]["steps"][0]["run"]
+
+    # Citar o ambiente neste job faria o GitHub criá-lo sem trava nenhuma.
+    assert "environment" not in trabalhos["preparar"]
+    assert "required_reviewers" in conferencia
+    assert "deployment-branch-policies" in conferencia
+    assert "preparar" in trabalhos["imagens"]["needs"]
+    assert trabalhos["imagens"]["environment"] == "producao"
+    assert "secrets.AWS_PAPEL" in trabalhos["imagens"]["steps"][0]["env"]["PRONTO"]
+    assert [nome for nome, t in trabalhos.items() if "packages" in t.get("permissions", {})] == ["imagens"]
 
 
 def test_acao_de_fora_no_deploy_e_fixada_por_sha() -> None:

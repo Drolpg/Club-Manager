@@ -1,8 +1,10 @@
 name: deploy
 
 # Publica em produção, só por disparo manual. O ambiente `producao` pede a aprovação do dono e só aceita a
-# branch de publicação. Não há chave da AWS guardada: o job troca o token do próprio GitHub (OIDC) por uma
-# credencial temporária, que só consegue pedir ao servidor que publique um SHA.
+# branch de publicação; o primeiro job confere essas travas antes de qualquer coisa. São duas aprovações: a de
+# compilar e guardar as imagens, e a de publicar. Assim, quem escreve no registro não fala com a AWS, e
+# vice-versa. Não há chave da AWS guardada: o job troca o token do próprio GitHub (OIDC) por uma credencial
+# temporária, que só consegue pedir ao servidor que publique um SHA, com o resumo (sha256) das duas imagens.
 #
 # Sem ação de terceiros: usa só git, docker, curl, jq e aws, que já vêm no executor.
 on:
@@ -24,10 +26,33 @@ jobs:
   preparar:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: read
     outputs:
       sha: ${{ steps.versao.outputs.sha }}
       compilar: ${{ steps.versao.outputs.compilar }}
     steps:
+      # Um job que cita um ambiente inexistente faz o GitHub criá-lo, sem aprovação nem limite de branch. Por
+      # isso a conferência é pela API, neste job, que não cita o ambiente.
+      - name: Conferir a branch e as travas do ambiente
+        env:
+          TOKEN: ${{ github.token }}
+          BRANCH: ${{ vars.BRANCH_DE_PUBLICACAO || 'dev' }}
+        run: |
+          recusar() { echo "::error::$1 Veja infra/README.md, 'Travar o GitHub'."; exit 1; }
+          ler() {
+            curl -fsS -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/environments/producao$1"
+          }
+          [ "$GITHUB_REF" = "refs/heads/$BRANCH" ] || recusar "Só se publica a partir da branch $BRANCH."
+          ambiente=$(ler "") || recusar "O ambiente producao não existe."
+          jq -e 'any(.protection_rules[]?; .type == "required_reviewers" and (.reviewers | length) > 0)' \
+            <<< "$ambiente" >/dev/null || recusar "O ambiente producao está sem aprovador."
+          jq -e '.deployment_branch_policy.custom_branch_policies == true' \
+            <<< "$ambiente" >/dev/null || recusar "O ambiente producao aceita qualquer branch."
+          branches=$(ler "/deployment-branch-policies") || recusar "Não consegui ler as branches do ambiente."
+          jq -e --arg branch "$BRANCH" '[.branch_policies[].name] == [$branch]' \
+            <<< "$branches" >/dev/null || recusar "O ambiente producao precisa aceitar só a branch $BRANCH."
       - name: Escolher a versão
         id: versao
         env:
@@ -61,6 +86,10 @@ jobs:
     # Máquina arm64, como o servidor: compila sem emulação.
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
+    environment: producao
+    outputs:
+      api: ${{ steps.enviar.outputs.api }}
+      web: ${{ steps.enviar.outputs.web }}
     permissions:
       contents: read
       packages: write
@@ -74,6 +103,15 @@ jobs:
       NOME: ${{ matrix.nome }}
       PASTA: ${{ matrix.pasta }}
     steps:
+      # Estes valores só existem no ambiente. Sem eles não há onde publicar, e nada vai para o registro.
+      - name: Conferir os segredos do ambiente
+        env:
+          PRONTO: ${{ secrets.AWS_PAPEL != '' && secrets.AWS_INSTANCIA != '' && secrets.ENDERECO != '' }}
+        run: |
+          if [ "$PRONTO" != true ]; then
+            echo "::error::Faltam segredos no ambiente producao. Veja infra/README.md, 'Ligar o GitHub'."
+            exit 1
+          fi
       - name: Baixar o código
         run: |
           git init --quiet .
@@ -89,12 +127,17 @@ jobs:
             "$PASTA"
       # O token só entra depois de compilar: nenhum script de dependência roda com ele por perto.
       - name: Enviar ao registro
+        id: enviar
         env:
           TOKEN: ${{ github.token }}
         run: |
           trap 'docker logout ghcr.io >/dev/null' EXIT
           printf '%s' "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker push --quiet "$IMAGEM"
+          resumo=$(docker image inspect --format '{{join .RepoDigests "\n"}}' "$IMAGEM" \
+            | sed -n "s#^${IMAGEM%:*}@##p" | head -n 1)
+          [[ "$resumo" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::Sem o resumo da imagem."; exit 1; }
+          echo "$NOME=$resumo" >> "$GITHUB_OUTPUT"
 
   publicar:
     needs: [preparar, imagens]
@@ -112,6 +155,9 @@ jobs:
       - name: Pedir a publicação ao servidor
         env:
           SHA: ${{ needs.preparar.outputs.sha }}
+          # Na volta, o servidor usa os resumos que guardou quando publicou aquela versão.
+          RESUMO_DA_API: ${{ needs.imagens.outputs.api || 'guardado' }}
+          RESUMO_DO_SITE: ${{ needs.imagens.outputs.web || 'guardado' }}
           PAPEL: ${{ secrets.AWS_PAPEL }}
           INSTANCIA: ${{ secrets.AWS_INSTANCIA }}
           DOCUMENTO: ${{ vars.AWS_DOCUMENTO || 'club-manager-publicar' }}
@@ -136,7 +182,8 @@ jobs:
           export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
 
           comando=$(aws ssm send-command --document-name "$DOCUMENTO" --instance-ids "$INSTANCIA" \
-            --parameters "Sha=$SHA" --query Command.CommandId --output text)
+            --parameters "Sha=$SHA,ResumoDaApi=$RESUMO_DA_API,ResumoDoSite=$RESUMO_DO_SITE" \
+            --query Command.CommandId --output text)
           situacao=Pending
           for _ in $(seq 180); do
             sleep 10
