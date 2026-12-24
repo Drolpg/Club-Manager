@@ -718,3 +718,154 @@ describe('a página do filtro anterior não entra na lista do filtro novo', () =
     expect(screen.queryAllByText(/Item x9/)).not.toHaveLength(0)
   })
 })
+
+describe('entradas: o detalhe pedido depois de uma queda', () => {
+  const LISTA = 'GET /financeiro/entradas/?limite=20'
+  const SEGUINTE = 'GET /financeiro/entradas/?antes=e1&limite=20'
+  const detalhe = (id: string) => `GET /financeiro/entradas/${id}/`
+  const cair = () => {
+    throw new TypeError('Failed to fetch')
+  }
+  const entrada = (id: string) => ({
+    id,
+    tipo: 'SEM_DEVEDOR',
+    categoria_id: 'cat-1',
+    categoria_nome: 'Patrocínio',
+    valor: '100.00',
+    data: '2026-11-14',
+    origem: `Item ${id}`,
+    evidencia_texto: '',
+    comprovante_disponivel: false,
+    comprovante_nome: '',
+    registrada_por: BIA,
+    registrada_em: AGORA,
+    situacao: 'EM_VALIDACAO',
+    decisao: null,
+    saida_id: null,
+    estorno: null,
+    acoes: ['validar'],
+  })
+
+  /** Duas entradas em validação. `validar` diz o que a API faz em cada envio: grava ou não, responde ou cai. */
+  function preparar(validar: (envio: number) => { grava: boolean; cai: boolean }, porPagina = 2) {
+    const banco = { e1: entrada('e1'), e2: entrada('e2') }
+    let envios = 0
+    const rotasDe = (id: 'e1' | 'e2') => ({
+      [detalhe(id)]: () => banco[id],
+      [`POST /financeiro/entradas/${id}/validar/`]: () => {
+        envios += 1
+        const { grava, cai } = validar(envios)
+        if (grava) banco[id] = { ...banco[id], situacao: 'VALIDADA', acoes: ['estornar'] }
+        return cai ? cair() : banco[id]
+      },
+    })
+    simularApi({
+      ...COMO_ADMIN,
+      'GET /financeiro/categorias/?natureza=ENTRADA': [],
+      'GET /financeiro/entradas/resumo/': { quantidade: 0, total: '0.00' },
+      'GET /aprovacoes/motivos/?tipo_de_decisao=financeiro.entrada_validar': [],
+      [LISTA]: () => ({ itens: [banco.e1, banco.e2].slice(0, porPagina), tem_mais: porPagina < 2 }),
+      [SEGUINTE]: () => pagina(banco.e2),
+      ...rotasDe('e1'),
+      ...rotasDe('e2'),
+    })
+  }
+
+  const linha = (id: string) =>
+    within(screen.getByText(`Item ${id}`).closest<HTMLElement>('li.ds-cartao')!)
+  const confirmar = (id: string) => linha(id).getByRole('button', { name: 'Confirmar' })
+
+  async function validar(user: UserEvent, id: string) {
+    await screen.findByText(`Item ${id}`)
+    await user.click(linha(id).getByRole('button', { name: 'Validar' }))
+    await user.click(confirmar(id))
+  }
+  /** O botão só volta depois da queda, com o detalhe já pedido. */
+  async function validarECair(user: UserEvent, id: string) {
+    await validar(user, id)
+    await waitFor(() => expect(confirmar(id)).toBeEnabled())
+  }
+  const esperarValidada = async (id: string) =>
+    expect(await linha(id).findByRole('button', { name: 'Estornar' })).toBeInTheDocument()
+  function conferirValidada(id: string) {
+    expect(linha(id).getByRole('button', { name: 'Estornar' })).toBeInTheDocument()
+    expect(linha(id).queryByRole('button', { name: 'Validar' })).not.toBeInTheDocument()
+  }
+
+  it('atrasado, não desfaz a validação aceita depois', async () => {
+    preparar((envio) => (envio === 1 ? { grava: false, cai: true } : { grava: true, cai: false }))
+    const presa = segurar(detalhe('e1'), 1)
+    const user = userEvent.setup()
+    abrir('/entradas')
+
+    await validarECair(user, 'e1')
+    await user.click(confirmar('e1'))
+    await esperarValidada('e1')
+    await chegar(presa)
+
+    conferirValidada('e1')
+  })
+
+  it('atrasado, não desfaz o detalhe pedido na queda seguinte', async () => {
+    preparar((envio) => ({ grava: envio === 2, cai: true }))
+    const presa = segurar(detalhe('e1'), 1)
+    const user = userEvent.setup()
+    abrir('/entradas')
+
+    await validarECair(user, 'e1')
+    await user.click(confirmar('e1'))
+    await esperarValidada('e1')
+    await chegar(presa)
+
+    conferirValidada('e1')
+  })
+
+  it('não é desfeito pela lista pedida antes dele, que ainda atualiza a outra entrada', async () => {
+    preparar((envio) => ({ grava: true, cai: envio === 2 }))
+    const user = userEvent.setup()
+    abrir('/entradas')
+    await screen.findByText('Item e1')
+    const presa = segurar(LISTA, 1)
+
+    await validar(user, 'e1')
+    await waitFor(() => expect(screen.queryByRole('form', { name: 'Validar entrada' })).not.toBeInTheDocument())
+    await validarECair(user, 'e2')
+    await esperarValidada('e2')
+    await chegar(presa)
+
+    conferirValidada('e1')
+    conferirValidada('e2')
+  })
+
+  it('atrasado, não desfaz a entrada que voltou por "Carregar mais"', async () => {
+    preparar((envio) => ({ grava: envio > 1, cai: envio === 1 }), 1)
+    const presa = segurar(detalhe('e2'), 1)
+    const user = userEvent.setup()
+    abrir('/entradas')
+
+    await user.click(await screen.findByRole('button', { name: 'Carregar mais' }))
+    await validarECair(user, 'e2')
+    await user.click(confirmar('e2'))
+    await waitFor(() => expect(screen.queryByText('Item e2')).not.toBeInTheDocument())
+    await user.click(await screen.findByRole('button', { name: 'Carregar mais' }))
+    await screen.findByText('Item e2')
+    await chegar(presa)
+
+    conferirValidada('e2')
+  })
+
+  it('atrasado, ainda vale quando só o de outra entrada chegou antes', async () => {
+    preparar(() => ({ grava: true, cai: true }))
+    const presa = segurar(detalhe('e1'), 1)
+    const user = userEvent.setup()
+    abrir('/entradas')
+
+    await validarECair(user, 'e1')
+    await validarECair(user, 'e2')
+    await esperarValidada('e2')
+    await chegar(presa)
+
+    conferirValidada('e1')
+    conferirValidada('e2')
+  })
+})

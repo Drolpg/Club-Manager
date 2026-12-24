@@ -22,6 +22,7 @@ import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { AreaDeTexto, SeletorDeMotivo } from './apoioFinanceiro'
 import { BlocoEstorno } from './apoioSaidas'
 import { useCarregarMais } from '../useCarregarMais'
+import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
 
 const TIPO_DECISAO_ENTRADA: Record<AcaoEntrada, string> = {
   validar: TIPO_DECISAO_FINANCEIRO.entrada_validar,
@@ -134,6 +135,7 @@ export function Entradas() {
   const [decidindo, definirDecidindo] = useState<{ id: string; acao: AcaoEntrada } | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
   const [recarga, definirRecarga] = useState(0)
+  const pedir = useOrdemDasRespostas()
   const chave = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
 
@@ -161,11 +163,18 @@ export function Entradas() {
   useEffect(() => {
     let vivo = true
     carregarResumo()
+    const ehAtual = pedir()
     financeiro
       .entradas(filtros)
       .then((pagina) => {
         if (!vivo) return
-        definirItens(pagina.itens)
+        // O detalhe pedido depois da lista é mais novo que ela: esse item fica como está na tela.
+        const velhos = new Set(pagina.itens.filter((item) => !ehAtual(item.id)).map((item) => item.id))
+        definirItens((atuais) =>
+          pagina.itens.map((item) =>
+            velhos.has(item.id) ? (atuais.find((atual) => atual.id === item.id) ?? item) : item,
+          ),
+        )
         definirTemMais(pagina.tem_mais)
       })
       .catch((falha) => vivo && definirErro(falha))
@@ -174,12 +183,14 @@ export function Entradas() {
       // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
       definirTemMais(false)
     }
-  }, [filtros, recarga, carregarResumo])
+  }, [filtros, recarga, carregarResumo, pedir])
 
   /** Troca só o item: a lista recarregada poderia vir sem ele, e o formulário aberto nele se perderia. */
   async function atualizarItem(id: string) {
+    const ehAtual = pedir()
     try {
       const atual = await financeiro.entrada(id)
+      if (!ehAtual(id)) return
       definirItens((atuais) => atuais.map((item) => (item.id === id ? atual : item)))
       carregarResumo()
     } catch (falha) {
@@ -219,9 +230,12 @@ export function Entradas() {
   function carregarSeguinte() {
     const ultimo = itens[itens.length - 1]
     if (!ultimo) return
+    const ehAtual = pedir()
     carregarMais(
       () => financeiro.entradas({ ...filtros, antes: ultimo.id }),
       (pagina) => {
+        // Registra a vez de cada item: um detalhe pedido antes desta página não vale mais.
+        pagina.itens.forEach((item) => ehAtual(item.id))
         definirItens((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
       },
