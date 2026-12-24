@@ -1,8 +1,7 @@
-import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { TEXTOS } from '@/textos'
-import { Botao, Campo } from '@/ui'
+import { Campo, PainelDeFiltros } from '@/ui'
 
 import {
   ESTADOS_DO_LANCAMENTO,
@@ -21,6 +20,30 @@ function quantosAtivos(filtros: FiltrosLancamentos): number {
   ).length
 }
 
+// Só pede as categorias quando o painel abre.
+function Categorias({
+  escolhida,
+  aoEscolher,
+}: {
+  escolhida: string | null
+  aoEscolher: (id: string | null) => void
+}) {
+  const categorias = useCategoriasDosLancamentos(true)
+  return (
+    <>
+      <Grupo
+        titulo={TEXTOS.filtroCategoria}
+        todas={TEXTOS.filtroTodasAsCategorias}
+        escolhido={escolhida}
+        opcoes={(categorias.data ?? []).map((c) => ({ valor: c.id, rotulo: c.nome }))}
+        aoEscolher={aoEscolher}
+        prefixo="lancamentos-categoria"
+      />
+      <EstadoDaLista consulta={categorias} />
+    </>
+  )
+}
+
 // O período invertido volta como erro da API no campo "Até" (RNF-16): o app não compara datas.
 export function FiltrosDeLancamentos({
   filtros,
@@ -31,19 +54,14 @@ export function FiltrosDeLancamentos({
   aoMudar: (novos: FiltrosLancamentos) => void
   errosDoPeriodo: { de?: string[]; ate?: string[] }
 }) {
-  const [aberto, definirAberto] = useState(false)
-  const categorias = useCategoriasDosLancamentos(aberto)
   const ativos = quantosAtivos(filtros)
 
   return (
-    <View style={estilos.filtros}>
-      <Botao
-        rotulo={ativos > 0 ? TEXTOS.filtrosAtivos(ativos) : TEXTOS.filtros}
-        variante="secundario"
-        aoTocar={() => definirAberto((atual) => !atual)}
-        testID="lancamentos-filtros"
-      />
-      {aberto && (
+      <PainelDeFiltros
+        ativos={ativos}
+        aoLimpar={() => aoMudar(SEM_FILTROS_LANCAMENTOS)}
+        prefixo="lancamentos"
+      >
         <View style={estilos.painel}>
           <Campo
             rotulo={TEXTOS.filtroDe}
@@ -85,29 +103,15 @@ export function FiltrosDeLancamentos({
             aoEscolher={(estado) => aoMudar({ ...filtros, estado })}
             prefixo="lancamentos-estado"
           />
-          <Grupo
-            titulo={TEXTOS.filtroCategoria}
-            todas={TEXTOS.filtroTodasAsCategorias}
-            escolhido={filtros.categoriaId}
-            opcoes={(categorias.data ?? []).map((c) => ({ valor: c.id, rotulo: c.nome }))}
+          <Categorias
+            escolhida={filtros.categoriaId}
             aoEscolher={(categoriaId) => aoMudar({ ...filtros, categoriaId })}
-            prefixo="lancamentos-categoria"
-          />
-          <EstadoDaLista consulta={categorias} />
-          <Botao
-            rotulo={TEXTOS.limparFiltros}
-            variante="secundario"
-            aoTocar={() => aoMudar(SEM_FILTROS_LANCAMENTOS)}
-            desabilitado={ativos === 0}
-            testID="lancamentos-limpar-filtros"
           />
         </View>
-      )}
-    </View>
+      </PainelDeFiltros>
   )
 }
 
 const estilos = StyleSheet.create({
-  filtros: { gap: 8 },
   painel: { gap: 6 },
 })

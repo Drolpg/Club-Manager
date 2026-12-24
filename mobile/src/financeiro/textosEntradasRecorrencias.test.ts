@@ -38,7 +38,7 @@ describe('textos de entradas, recorrências e suspensões', () => {
   })
 
   it('expõe os textos das telas de entradas', () => {
-    expect(TEXTOS.totalValidado('R$ 1.500,00', 3)).toBe('Total validado: R$ 1.500,00 (3)')
+    expect(TEXTOS.totalValidado(3)).toBe('Total validado (3)')
     expect(TEXTOS.novaEntrada).toBe('Nova entrada')
     expect(TEXTOS.nenhumaEntrada).toBe('Nenhuma entrada encontrada.')
     expect(TEXTOS.devolucaoVinculada).toBe('Devolução vinculada a uma saída')

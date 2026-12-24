@@ -1,12 +1,10 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { StyleSheet, View } from 'react-native'
 
 import { reais } from '@/formatos/dinheiro'
-import { useMarca } from '@/marca/ProvedorDeMarca'
 import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Selo, Texto } from '@/ui'
+import { Botao, Cartao, CorpoDoRegistro, GrupoDeBotoes, Texto } from '@/ui'
 
 import { useDesativarRecorrencia } from './comandos'
 import { ConfirmacaoNoCartao } from './ConfirmacaoNoCartao'
@@ -21,7 +19,6 @@ export function CartaoDeRecorrencia({
   item: ItemDeRecorrencia
   aoAtualizar: () => void
 }) {
-  const { tema } = useMarca()
   const conectado = useConectado()
   const desativar = useDesativarRecorrencia(item.id)
   const [confirmando, definirConfirmando] = useState(false)
@@ -40,22 +37,21 @@ export function CartaoDeRecorrencia({
   }
 
   return (
-    <View
-      testID={`recorrencia-${item.id}`}
-      style={[estilos.cartao, { backgroundColor: tema.superficie, borderColor: tema.borda }]}
-    >
-      <Texto variante="forte">{item.descricao}</Texto>
-      <Texto>{item.devedor.nome}</Texto>
-      <Texto variante="suave">{item.categoria_nome}</Texto>
-      <Texto>{reais(item.valor)}</Texto>
-      <Texto variante="suave">{textoDaPeriodicidade(item.periodicidade)}</Texto>
-      <Texto variante="suave">{TEXTOS.diaDoVencimento(item.dia_vencimento)}</Texto>
-      {item.mes_vencimento !== null && (
-        <Texto variante="suave">{TEXTOS.mesDoVencimento(item.mes_vencimento)}</Texto>
-      )}
-      <Selo texto={situacao} tom={item.ativa ? 'ok' : 'neutro'} rotulo={TEXTOS.seloDeSituacao(situacao)} />
-
-      <View style={estilos.botoes}>
+    <Cartao testID={`recorrencia-${item.id}`}>
+      <CorpoDoRegistro
+        titulo={item.descricao}
+        detalhes={[
+          [item.devedor.nome],
+          [item.categoria_nome, ' · ', textoDaPeriodicidade(item.periodicidade)],
+          [
+            TEXTOS.diaDoVencimento(item.dia_vencimento),
+            ...(item.mes_vencimento === null ? [] : [' · ', TEXTOS.mesDoVencimento(item.mes_vencimento)]),
+          ],
+        ]}
+        valor={reais(item.valor)}
+        selos={[{ texto: situacao, tom: item.ativa ? 'ok' : 'neutro' }]}
+      />
+      <GrupoDeBotoes>
         {item.acoes.includes('editar') && (
           <Botao
             rotulo={TEXTOS.editar}
@@ -84,7 +80,7 @@ export function CartaoDeRecorrencia({
           }
           testID={`recorrencia-historico-${item.id}`}
         />
-      </View>
+      </GrupoDeBotoes>
 
       {confirmando && (
         <ConfirmacaoNoCartao
@@ -96,11 +92,6 @@ export function CartaoDeRecorrencia({
         />
       )}
       {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
-    </View>
+    </Cartao>
   )
 }
-
-const estilos = StyleSheet.create({
-  cartao: { borderWidth: 1, borderRadius: 8, padding: 12, gap: 4 },
-  botoes: { gap: 8, marginTop: 8 },
-})

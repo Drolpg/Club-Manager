@@ -1,0 +1,117 @@
+import type { ReactNode } from 'react'
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native'
+
+import { useConectado } from '@/rede/conexao'
+import { mensagemDoErro, TEXTOS } from '@/textos'
+
+import { Botao } from './Botao'
+import { FalhaDaLista, ListaCarregando, ListaVazia } from './EstadosDaLista'
+import { Texto } from './Texto'
+
+/** Uma consulta do TanStack Query, paginada ou não. */
+interface Consulta {
+  isError: boolean
+  error: unknown
+  isRefetching: boolean
+  refetch: () => unknown
+  hasNextPage?: boolean
+  isFetchingNextPage?: boolean
+  isFetchNextPageError?: boolean
+  fetchNextPage?: () => unknown
+}
+
+interface Posicao {
+  primeira: boolean
+  ultima: boolean
+}
+
+interface Props<Item> {
+  consulta: Consulta
+  /** O que já chegou; sem nada ainda, undefined. */
+  itens: readonly Item[] | undefined
+  chave: (item: Item) => string
+  desenhar: (item: Item, posicao: Posicao) => React.JSX.Element
+  /** Um cartão por item, separados; sem isto, cada item é uma faixa do mesmo cartão. */
+  separados?: boolean
+  vazio: string
+  textoDoErro?: (erro: unknown) => string
+  /** O que mais se atualiza ao puxar a lista. */
+  aoAtualizar?: () => void
+  /** O que vem antes da lista e rola com ela. */
+  children?: ReactNode
+  testID: string
+  testIDDeMais?: string
+}
+
+/** Os itens de todas as páginas recebidas. */
+export function itensDasPaginas<Item>(
+  dados: { pages: readonly { itens: Item[] }[] } | undefined,
+): Item[] | undefined {
+  return dados?.pages.flatMap((pagina) => pagina.itens)
+}
+
+// Uma lista que rola com o que vem antes dela, com o carregamento, o vazio, a falha e "Carregar mais".
+export function ListaEmCartao<Item>(props: Props<Item>) {
+  const { consulta, itens, chave, desenhar, separados = false, vazio, aoAtualizar, children } = props
+  const { textoDoErro = mensagemDoErro, testID, testIDDeMais } = props
+  const conectado = useConectado()
+  return (
+    <FlatList
+      testID={testID}
+      data={itens ?? []}
+      keyExtractor={chave}
+      contentContainerStyle={[estilos.lista, separados && estilos.separados]}
+      refreshControl={
+        <RefreshControl
+          refreshing={consulta.isRefetching}
+          onRefresh={() => {
+            void consulta.refetch()
+            aoAtualizar?.()
+          }}
+        />
+      }
+      ListHeaderComponent={
+        children || consulta.isFetchNextPageError ? (
+          <View style={[estilos.cabecalho, !separados && estilos.antesDoCartao]}>
+            {children}
+            {consulta.isFetchNextPageError && <Texto variante="erro">{textoDoErro(consulta.error)}</Texto>}
+          </View>
+        ) : undefined
+      }
+      ListEmptyComponent={
+        itens ? (
+          <ListaVazia texto={vazio} />
+        ) : consulta.isError ? (
+          <FalhaDaLista mensagem={textoDoErro(consulta.error)} aoTentar={() => void consulta.refetch()} />
+        ) : (
+          <ListaCarregando />
+        )
+      }
+      ListFooterComponent={
+        consulta.hasNextPage ? (
+          <View style={!separados && estilos.depoisDoCartao}>
+            <Botao
+              rotulo={TEXTOS.carregarMais}
+              variante="secundario"
+              aoTocar={() => void consulta.fetchNextPage?.()}
+              desabilitado={!conectado || consulta.isFetchingNextPage}
+              testID={testIDDeMais}
+            />
+          </View>
+        ) : undefined
+      }
+      renderItem={({ item, index }) =>
+        desenhar(item, { primeira: index === 0, ultima: index === (itens?.length ?? 0) - 1 })
+      }
+    />
+  )
+}
+
+const estilos = StyleSheet.create({
+  // Sem espaço entre os itens: eles são faixas do mesmo cartão.
+  lista: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 24 },
+  separados: { gap: 14 },
+  cabecalho: { gap: 14 },
+  antesDoCartao: { marginBottom: 14 },
+  depoisDoCartao: { marginTop: 14 },
+})

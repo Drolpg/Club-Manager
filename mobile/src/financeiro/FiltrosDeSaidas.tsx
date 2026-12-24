@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { TEXTOS } from '@/textos'
-import { Botao, Campo, ItemDeEscolha, Texto } from '@/ui'
+import { Campo, Cartao, ItemDeEscolha, PainelDeFiltros, Texto } from '@/ui'
 import { correspondeBusca } from '@/ui/normalizarBusca'
 
 import {
@@ -80,6 +80,55 @@ export function Grupo<T extends string>({
   )
 }
 
+// Categoria, setor e solicitante vêm da mesma consulta, pedida só quando o painel abre.
+function Referencias({
+  filtros,
+  aoMudar,
+  busca,
+  aoBuscar,
+}: {
+  filtros: FiltrosSaidas
+  aoMudar: (novos: FiltrosSaidas) => void
+  busca: string
+  aoBuscar: (texto: string) => void
+}) {
+  const referencias = useReferenciasDeGastos(true)
+  return (
+    <>
+      <EstadoDaLista consulta={referencias} />
+      <Grupo
+        titulo={TEXTOS.filtroCategoria}
+        todas={TEXTOS.filtroTodasAsCategorias}
+        escolhido={filtros.categoriaId}
+        opcoes={(referencias.data?.categorias_saida ?? []).map((c) => ({ valor: c.id, rotulo: c.nome }))}
+        aoEscolher={(categoriaId) => aoMudar({ ...filtros, categoriaId })}
+        prefixo="saidas-categoria"
+      />
+      <Grupo
+        titulo={TEXTOS.filtroSetor}
+        todas={TEXTOS.filtroTodos}
+        escolhido={filtros.setorId}
+        opcoes={(referencias.data?.setores ?? []).map((s) => ({ valor: s.id, rotulo: s.nome }))}
+        aoEscolher={(setorId) => aoMudar({ ...filtros, setorId })}
+        prefixo="saidas-setor"
+      />
+      <Grupo
+        titulo={TEXTOS.filtroSolicitante}
+        todas={TEXTOS.filtroTodos}
+        escolhido={filtros.solicitanteId}
+        opcoes={(referencias.data?.diretores_ativos ?? []).map((p) => ({ valor: p.id, rotulo: p.nome }))}
+        aoEscolher={(solicitanteId) => aoMudar({ ...filtros, solicitanteId })}
+        prefixo="saidas-solicitante"
+        busca={{
+          valor: busca,
+          aoMudar: aoBuscar,
+          testID: 'saidas-solicitante-busca',
+        }}
+      />
+    </>
+  )
+}
+
 export function FiltrosDeSaidas({
   filtros,
   aoMudar,
@@ -87,32 +136,35 @@ export function FiltrosDeSaidas({
   filtros: FiltrosSaidas
   aoMudar: (novos: FiltrosSaidas) => void
 }) {
-  const [aberto, definirAberto] = useState(false)
   const [buscaSolicitante, definirBuscaSolicitante] = useState('')
-  const referencias = useReferenciasDeGastos(aberto)
   const ativos = quantosAtivos(filtros)
 
   return (
     <View style={estilos.filtros}>
-      <Texto variante="subtitulo" accessibilityRole="header">
-        {TEXTOS.filas}
-      </Texto>
-      {FILAS_DA_SAIDA.map((fila) => (
-        <ItemDeEscolha
-          key={fila}
-          rotulo={TEXTOS.filasDaSaida[fila] ?? fila}
-          escolhido={filtros.fila === fila}
-          aoEscolher={() => aoMudar({ ...filtros, fila })}
-          testID={`saidas-fila-${fila}`}
-        />
-      ))}
-      <Botao
-        rotulo={ativos > 0 ? TEXTOS.filtrosAtivos(ativos) : TEXTOS.filtros}
-        variante="secundario"
-        aoTocar={() => definirAberto((atual) => !atual)}
-        testID="saidas-filtros"
-      />
-      {aberto && (
+      <Cartao>
+        <View style={estilos.painel}>
+          <Texto variante="subtitulo" accessibilityRole="header">
+            {TEXTOS.filas}
+          </Texto>
+          {FILAS_DA_SAIDA.map((fila) => (
+            <ItemDeEscolha
+              key={fila}
+              rotulo={TEXTOS.filasDaSaida[fila] ?? fila}
+              escolhido={filtros.fila === fila}
+              aoEscolher={() => aoMudar({ ...filtros, fila })}
+              testID={`saidas-fila-${fila}`}
+            />
+          ))}
+        </View>
+      </Cartao>
+      <PainelDeFiltros
+        ativos={ativos}
+        aoLimpar={() => {
+          definirBuscaSolicitante('')
+          aoMudar({ ...SEM_FILTROS_SAIDAS, fila: filtros.fila })
+        }}
+        prefixo="saidas"
+      >
         <View style={estilos.painel}>
           <Grupo
             titulo={TEXTOS.filtroSituacao}
@@ -122,36 +174,11 @@ export function FiltrosDeSaidas({
             aoEscolher={(situacao) => aoMudar({ ...filtros, situacao })}
             prefixo="saidas-situacao"
           />
-          {/* Uma vez só: categoria, setor e solicitante vêm da mesma consulta. */}
-          <EstadoDaLista consulta={referencias} />
-          <Grupo
-            titulo={TEXTOS.filtroCategoria}
-            todas={TEXTOS.filtroTodasAsCategorias}
-            escolhido={filtros.categoriaId}
-            opcoes={(referencias.data?.categorias_saida ?? []).map((c) => ({ valor: c.id, rotulo: c.nome }))}
-            aoEscolher={(categoriaId) => aoMudar({ ...filtros, categoriaId })}
-            prefixo="saidas-categoria"
-          />
-          <Grupo
-            titulo={TEXTOS.filtroSetor}
-            todas={TEXTOS.filtroTodos}
-            escolhido={filtros.setorId}
-            opcoes={(referencias.data?.setores ?? []).map((s) => ({ valor: s.id, rotulo: s.nome }))}
-            aoEscolher={(setorId) => aoMudar({ ...filtros, setorId })}
-            prefixo="saidas-setor"
-          />
-          <Grupo
-            titulo={TEXTOS.filtroSolicitante}
-            todas={TEXTOS.filtroTodos}
-            escolhido={filtros.solicitanteId}
-            opcoes={(referencias.data?.diretores_ativos ?? []).map((p) => ({ valor: p.id, rotulo: p.nome }))}
-            aoEscolher={(solicitanteId) => aoMudar({ ...filtros, solicitanteId })}
-            prefixo="saidas-solicitante"
-            busca={{
-              valor: buscaSolicitante,
-              aoMudar: definirBuscaSolicitante,
-              testID: 'saidas-solicitante-busca',
-            }}
+          <Referencias
+            filtros={filtros}
+            aoMudar={aoMudar}
+            busca={buscaSolicitante}
+            aoBuscar={definirBuscaSolicitante}
           />
           <Campo
             rotulo={TEXTOS.filtroDe}
@@ -169,23 +196,13 @@ export function FiltrosDeSaidas({
             placeholder={TEXTOS.dicaData}
             testID="saidas-filtro-ate"
           />
-          <Botao
-            rotulo={TEXTOS.limparFiltros}
-            variante="secundario"
-            aoTocar={() => {
-              definirBuscaSolicitante('')
-              aoMudar({ ...SEM_FILTROS_SAIDAS, fila: filtros.fila })
-            }}
-            desabilitado={ativos === 0}
-            testID="saidas-limpar-filtros"
-          />
         </View>
-      )}
+      </PainelDeFiltros>
     </View>
   )
 }
 
 const estilos = StyleSheet.create({
-  filtros: { gap: 8 },
+  filtros: { gap: 14 },
   painel: { gap: 6 },
 })

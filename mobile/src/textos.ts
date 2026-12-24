@@ -509,7 +509,7 @@ export const TEXTOS = {
   opcaoEntradas: 'Entradas',
   opcaoRecorrencias: 'Recorrências',
   opcaoSuspensoes: 'Suspensões',
-  totalValidado: (valor: string, quantidade: number) => `Total validado: ${valor} (${quantidade})`,
+  totalValidado: (quantidade: number) => `Total validado (${quantidade})`,
   novaEntrada: 'Nova entrada',
   nenhumaEntrada: 'Nenhuma entrada encontrada.',
   devolucaoVinculada: 'Devolução vinculada a uma saída',

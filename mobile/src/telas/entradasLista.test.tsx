@@ -66,7 +66,9 @@ describe('lista de entradas (RF-071, RF-164)', () => {
     const falsa = criarApi(rotasDeEntradas([normal, devolucao], { [RESUMO]: resumoDeEntradas('1580.50', 2) }))
     await abrirEntradas(falsa)
 
-    expect(await screen.findByText('Total validado: R$ 1.580,50 (2)')).toBeOnTheScreen()
+    const resumo = within(await screen.findByTestId('entradas-resumo'))
+    expect(resumo.getByText('Total validado (2)')).toBeOnTheScreen()
+    expect(resumo.getByText('R$ 1.580,50')).toBeOnTheScreen()
     const item = await screen.findByTestId(`entrada-${normal.id}`)
     expect(within(item).getByText('Rifa de Natal')).toBeOnTheScreen()
     expect(within(item).getByText('Mensalidade')).toBeOnTheScreen()
@@ -135,7 +137,8 @@ describe('lista de entradas (RF-071, RF-164)', () => {
       screen.getByTestId('entradas-lista').props.refreshControl.props.onRefresh()
     })
 
-    expect(await screen.findByText('Total validado: R$ 10,00 (1)')).toBeOnTheScreen()
+    expect(await screen.findByText('Total validado (1)')).toBeOnTheScreen()
+    expect(within(screen.getByTestId('entradas-resumo')).getByText('R$ 10,00')).toBeOnTheScreen()
     expect(contar(ENTRADAS)).toBeGreaterThan(lista)
     expect(contar(RESUMO)).toBeGreaterThan(resumo)
   })

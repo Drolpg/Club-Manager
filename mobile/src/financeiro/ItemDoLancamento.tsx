@@ -1,19 +1,24 @@
 import { router } from 'expo-router'
-import { Pressable, StyleSheet } from 'react-native'
 
 import { dataDaApi } from '@/formatos/data'
 import { reais } from '@/formatos/dinheiro'
-import { useMarca } from '@/marca/ProvedorDeMarca'
 import { TEXTOS } from '@/textos'
-import { ALVO_MINIMO, Selo, Texto } from '@/ui'
+import { LinhaDeRegistro } from '@/ui'
 
 import type { ItemDeLancamento } from './consultasDeSaidas'
 import { destinoDoLancamento } from './destinoDoRegistro'
 import { textoDoEstadoDoLancamento, textoDoTipoDoLancamento, tomDoEstadoDoLancamento } from './rotulos'
 
 // O valor vem com o sinal da API ("-R$ 100,00" no estorno); o app não soma nem troca o sinal (RNF-16).
-export function ItemDoLancamento({ item }: { item: ItemDeLancamento }) {
-  const { tema } = useMarca()
+export function ItemDoLancamento({
+  item,
+  primeira,
+  ultima,
+}: {
+  item: ItemDeLancamento
+  primeira: boolean
+  ultima: boolean
+}) {
   const destino = destinoDoLancamento(item)
   const tipo = textoDoTipoDoLancamento(item.tipo, item.subtipo)
   const estado = textoDoEstadoDoLancamento(item.estado)
@@ -34,40 +39,22 @@ export function ItemDoLancamento({ item }: { item: ItemDeLancamento }) {
   ].join(', ')
 
   return (
-    <Pressable
+    <LinhaDeRegistro
+      id={item.id}
       testID={`lancamento-${item.tipo}-${item.id}`}
-      accessibilityRole="button"
-      accessibilityLabel={rotulo}
-      disabled={!destino}
-      onPress={() => {
-        if (destino) router.push(destino)
-      }}
-      style={[estilos.item, { backgroundColor: tema.superficie, borderColor: tema.borda }]}
-    >
-      <Texto variante="suave">{dataDaApi(item.data_referencia)}</Texto>
-      <Texto variante="forte">{tipo}</Texto>
-      <Texto>{item.descricao}</Texto>
-      <Texto variante="suave">{item.categoria.nome}</Texto>
-      <Texto variante="suave">{item.contraparte}</Texto>
-      <Texto variante="forte">{valor}</Texto>
-      {realizado && <Texto>{realizado}</Texto>}
-      <Selo
-        texto={estado}
-        tom={tomDoEstadoDoLancamento(item.estado)}
-        rotulo={TEXTOS.seloDeSituacao(estado)}
-      />
-      {realizadoEm && <Texto variante="suave">{realizadoEm}</Texto>}
-    </Pressable>
+      primeira={primeira}
+      ultima={ultima}
+      rotulo={rotulo}
+      aoTocar={destino ? () => router.push(destino) : undefined}
+      titulo={item.descricao}
+      detalhes={[
+        [tipo, ' · ', dataDaApi(item.data_referencia)],
+        [item.categoria.nome, ' · ', item.contraparte],
+        ...(realizado ? [[realizado]] : []),
+        ...(realizadoEm ? [[realizadoEm]] : []),
+      ]}
+      valor={valor}
+      selos={[{ texto: estado, tom: tomDoEstadoDoLancamento(item.estado) }]}
+    />
   )
 }
-
-const estilos = StyleSheet.create({
-  item: {
-    minHeight: ALVO_MINIMO,
-    minWidth: ALVO_MINIMO,
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 12,
-    gap: 4,
-  },
-})

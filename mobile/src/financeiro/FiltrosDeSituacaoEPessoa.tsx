@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { TEXTOS } from '@/textos'
-import { Botao, Campo, ItemDeEscolha, Texto } from '@/ui'
+import { Campo, ItemDeEscolha, PainelDeFiltros, Texto } from '@/ui'
 import { correspondeBusca } from '@/ui/normalizarBusca'
 
 import {
@@ -29,20 +29,19 @@ export function FiltrosDeSituacaoEPessoa({
   prefixo: string
   aoMudar: (novos: FiltrosPorSituacaoEPessoa) => void
 }) {
-  const [aberto, definirAberto] = useState(false)
   const [buscaPessoa, definirBuscaPessoa] = useState('')
   const ativos = (filtros.todas ? 1 : 0) + (filtros.pessoaId ? 1 : 0)
   const pessoasFiltradas = pessoas.filter((pessoa) => correspondeBusca(pessoa.nome, buscaPessoa))
 
   return (
-    <View style={estilos.filtros}>
-      <Botao
-        rotulo={ativos > 0 ? TEXTOS.filtrosAtivos(ativos) : TEXTOS.filtros}
-        variante="secundario"
-        aoTocar={() => definirAberto((atual) => !atual)}
-        testID={`${prefixo}-filtros`}
-      />
-      {aberto && (
+      <PainelDeFiltros
+        ativos={ativos}
+        aoLimpar={() => {
+          definirBuscaPessoa('')
+          aoMudar(SEM_FILTROS_POR_SITUACAO_E_PESSOA)
+        }}
+        prefixo={prefixo}
+      >
         <View style={estilos.painel} testID={`${prefixo}-painel-filtros`}>
           <Texto variante="subtitulo" accessibilityRole="header">
             {TEXTOS.filtroSituacao}
@@ -88,23 +87,11 @@ export function FiltrosDeSituacaoEPessoa({
           {pessoasFiltradas.length === 0 && buscaPessoa.trim().length > 0 && (
             <Texto variante="suave">{TEXTOS.nenhumaPessoaEncontrada}</Texto>
           )}
-          <Botao
-            rotulo={TEXTOS.limparFiltros}
-            variante="secundario"
-            aoTocar={() => {
-              definirBuscaPessoa('')
-              aoMudar(SEM_FILTROS_POR_SITUACAO_E_PESSOA)
-            }}
-            desabilitado={ativos === 0}
-            testID={`${prefixo}-limpar-filtros`}
-          />
         </View>
-      )}
-    </View>
+      </PainelDeFiltros>
   )
 }
 
 const estilos = StyleSheet.create({
-  filtros: { gap: 8 },
   painel: { gap: 6 },
 })

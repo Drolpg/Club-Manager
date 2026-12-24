@@ -1,8 +1,7 @@
-import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { TEXTOS } from '@/textos'
-import { Botao, Campo, ItemDeEscolha, Texto } from '@/ui'
+import { Campo, ItemDeEscolha, PainelDeFiltros, Texto } from '@/ui'
 
 import {
   SEM_FILTROS_ENTRADAS,
@@ -29,19 +28,15 @@ export function FiltrosDeEntradas({
   filtros: FiltrosEntradas
   aoMudar: (novos: FiltrosEntradas) => void
 }) {
-  const [aberto, definirAberto] = useState(false)
   const categorias = useCategoriasEntrada(true)
   const ativos = quantosAtivos(filtros)
 
   return (
-    <View style={estilos.filtros}>
-      <Botao
-        rotulo={ativos > 0 ? TEXTOS.filtrosAtivos(ativos) : TEXTOS.filtros}
-        variante="secundario"
-        aoTocar={() => definirAberto((atual) => !atual)}
-        testID="entradas-filtros"
-      />
-      {aberto && (
+      <PainelDeFiltros
+        ativos={ativos}
+        aoLimpar={() => aoMudar(SEM_FILTROS_ENTRADAS)}
+        prefixo="entradas"
+      >
         <View style={estilos.painel}>
           <Texto variante="subtitulo" accessibilityRole="header">
             {TEXTOS.filtroSituacao}
@@ -92,20 +87,11 @@ export function FiltrosDeEntradas({
             placeholder={TEXTOS.dicaData}
             testID="entradas-filtro-ate"
           />
-          <Botao
-            rotulo={TEXTOS.limparFiltros}
-            variante="secundario"
-            aoTocar={() => aoMudar(SEM_FILTROS_ENTRADAS)}
-            desabilitado={ativos === 0}
-            testID="entradas-limpar-filtros"
-          />
         </View>
-      )}
-    </View>
+      </PainelDeFiltros>
   )
 }
 
 const estilos = StyleSheet.create({
-  filtros: { gap: 8 },
   painel: { gap: 6 },
 })
