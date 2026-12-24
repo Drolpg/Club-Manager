@@ -15,6 +15,15 @@ const COR_DO_TOM: Record<Tom, keyof Tema> = {
   marca: 'textoDestaque',
 }
 
+// Sobre a luz do destaque, as cores comuns perdem o contraste: a API manda as próprias.
+const COR_NO_DESTAQUE: Record<Tom, keyof Tema> = {
+  neutro: 'destaqueTextoSuave',
+  ok: 'destaqueOk',
+  aviso: 'destaqueAviso',
+  erro: 'destaqueErro',
+  marca: 'destaqueTexto',
+}
+
 // O contorno leva a cor do tom a 45%, em hexadecimal.
 const OPACIDADE_DO_CONTORNO = '73'
 
@@ -22,13 +31,14 @@ interface Props {
   texto: string
   tom: Tom
   rotulo?: string
+  noDestaque?: boolean
   testID?: string
 }
 
 // A situação está sempre escrita, nunca só na cor; a API garante o contraste de cada tom (RNF-21).
-export function Selo({ texto, tom, rotulo, testID }: Props) {
+export function Selo({ texto, tom, rotulo, noDestaque = false, testID }: Props) {
   const { tema } = useMarca()
-  const cor = tema[COR_DO_TOM[tom]]
+  const cor = tema[(noDestaque ? COR_NO_DESTAQUE : COR_DO_TOM)[tom]]
   return (
     <View
       style={[estilos.selo, { borderColor: `${cor}${OPACIDADE_DO_CONTORNO}` }]}

@@ -155,6 +155,16 @@ export function dataCurta(iso: string): string {
   return dataEHora.format(new Date(iso))
 }
 
+/** "24/11/2026, 10:02" vira "24/11, 10:02", para as linhas curtas; a leitura fica com a data inteira. */
+export function semAno(data: string): string {
+  return data.replace(/\/\d{4}/, '')
+}
+
+/** Só o dia e o mês de um instante da API. */
+export function diaCurto(iso: string): string {
+  return semAno(dataCurta(iso)).slice(0, 5)
+}
+
 /** O número da aba: nada com zero, "99+" acima de 99. */
 export function numeroDaAba(naoLidas: number): string | undefined {
   if (naoLidas <= 0) return undefined

@@ -14,6 +14,8 @@ interface Props {
   rotulo: string
   aoTocar: () => void
   variante?: Variante
+  /** O texto à vista, quando ele é mais curto que o rótulo lido. */
+  visivel?: string
   desabilitado?: boolean
   testID?: string
 }
@@ -32,7 +34,8 @@ function useCores(variante: Variante) {
   return { fundo, pressionada, texto, sombra: comSombra && { boxShadow: `0px 10px 26px -10px ${fundo}` } }
 }
 
-export function Botao({ rotulo, aoTocar, variante = 'principal', desabilitado = false, testID }: Props) {
+export function Botao(props: Props) {
+  const { rotulo, visivel, aoTocar, variante = 'principal', desabilitado = false, testID } = props
   const cores = useCores(variante)
   return (
     <Pressable
@@ -54,14 +57,14 @@ export function Botao({ rotulo, aoTocar, variante = 'principal', desabilitado = 
         !desabilitado && cores.sombra,
       ]}
     >
-      <Text style={[estilos.rotulo, { color: cores.texto }]}>{rotulo}</Text>
+      <Text style={[estilos.rotulo, { color: cores.texto }]}>{visivel ?? rotulo}</Text>
     </Pressable>
   )
 }
 
 // Só o desenho de um botão, dentro de um cartão que já é um botão inteiro: dois alvos com o mesmo destino
 // confundiriam o leitor de tela (RNF-21).
-export function DesenhoDeBotao({ rotulo, variante, testID }: Omit<Props, 'aoTocar' | 'desabilitado'>) {
+export function DesenhoDeBotao({ rotulo, variante, testID }: Omit<Props, 'aoTocar' | 'desabilitado' | 'visivel'>) {
   const cores = useCores(variante ?? 'principal')
   return (
     <View

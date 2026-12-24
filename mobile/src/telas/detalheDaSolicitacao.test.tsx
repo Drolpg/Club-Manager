@@ -87,17 +87,17 @@ describe('detalhe da solicitação', () => {
     await abrirDetalhe(api)
     expect(await screen.findByRole('header', { name: 'Segunda versão' })).toBeOnTheScreen()
     const cabecalho = within(screen.getByTestId('cabecalho-da-solicitacao'))
-    expect(cabecalho.getByText('Pedido de teste')).toBeOnTheScreen()
+    expect(cabecalho.getByText('Pedido de teste · pedido por Bruno Solicitante, 01/12')).toBeOnTheScreen()
     expect(cabecalho.getByLabelText('Situação: Contestada')).toBeOnTheScreen()
-    expect(cabecalho.getByText('Solicitante: Bruno Solicitante')).toBeOnTheScreen()
+    expect(cabecalho.getByText(`${R}150,00`)).toBeOnTheScreen()
     expect(cabecalho.getByText('Aprovador indicado: Dora Aprovadora')).toBeOnTheScreen()
 
     const versoes = screen.getAllByTestId(/^versao-/)
     expect(versoes.map((item) => item.props.testID)).toEqual(['versao-2', 'versao-1'])
     const v2 = within(versoes[0]!)
-    expect(v2.getByText('Versão 2: Segunda versão')).toBeOnTheScreen()
-    expect(v2.getByText(`${R}150,00`)).toBeOnTheScreen()
-    expect(v2.getByText('Bruno Solicitante')).toBeOnTheScreen()
+    expect(v2.getByText(/^Versão 2 · Bruno Solicitante · /)).toHaveTextContent(DATA)
+    // O valor da versão que se decide está no destaque, e só lá.
+    expect(v2.queryByText(`${R}150,00`)).toBeNull()
     expect(v2.getByText('Ajustei o valor')).toBeOnTheScreen()
     expect(v2.getByText('Sem decisão ainda.')).toBeOnTheScreen()
     const v1 = within(versoes[1]!)
@@ -114,9 +114,12 @@ describe('detalhe da solicitação', () => {
     expect(v1.getByText('2')).toBeOnTheScreen()
 
     const historico = within(screen.getByTestId('historico'))
-    expect(historico.getByText('Contestada — Dora Aprovadora')).toBeOnTheScreen()
-    expect(historico.getByText('Enviada — Sistema: Pelo sistema')).toBeOnTheScreen()
-    expect(historico.getByText('ACAO_NOVA — Sistema')).toBeOnTheScreen()
+    expect(historico.getByText('Contestada')).toBeOnTheScreen()
+    expect(historico.getByText(/^Dora Aprovadora · 02\/12, /)).toBeOnTheScreen()
+    expect(historico.getByText('Enviada')).toBeOnTheScreen()
+    expect(historico.getByText('Pelo sistema')).toBeOnTheScreen()
+    expect(historico.getAllByText(/^Sistema · 01\/12, /)).toHaveLength(2)
+    expect(historico.getByText('ACAO_NOVA')).toBeOnTheScreen()
   })
 
   it('num tipo sem valor, a versão não mostra valor', async () => {
