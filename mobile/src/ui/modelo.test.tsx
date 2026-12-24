@@ -215,3 +215,34 @@ describe('atalhos dentro das margens', () => {
     expect(estilo(await screen.findByTestId('atalhos'))).toMatchObject({ paddingHorizontal: 4, columnGap: 4 })
   })
 })
+
+describe('botão principal', () => {
+  it.each([
+    ['claro', '#0D0D0D', '#0E0E0E'],
+    ['escuro', '#CC0099', '#0F0F0F'],
+    ['neutro', '#0D0D0D', '#0E0E0E'],
+  ])('no tema %s, usa as cores de botão que a API manda para ele', async (tema, fundo, letra) => {
+    const botao = {
+      '--marca-primaria': '#0D0D0D',
+      '--texto-sobre-primaria': '#0E0E0E',
+      '--destaque-acao': '#CC0099',
+      '--destaque-texto-sobre-acao': '#0F0F0F',
+    }
+    const { claro, escuro, neutro } = MARCA_DO_CLUBE.temas
+    const temas = {
+      claro: { ...claro, ...botao },
+      escuro: { ...escuro, ...botao },
+      neutro: { ...neutro, ...botao },
+    }
+    const marca = marcaDoClube({ temas, tema_padrao: tema })
+    const { Provedores } = criarProvedores(apiFalsa({ 'GET /api/v1/marca/': marca }))
+    await render(
+      <Provedores>
+        <Botao rotulo="Aprovar" aoTocar={() => {}} />
+      </Provedores>,
+    )
+
+    await waitFor(() => expect(estilo(screen.getByRole('button')).backgroundColor).toBe(fundo))
+    expect(estilo(screen.getByText('Aprovar')).color).toBe(letra)
+  })
+})

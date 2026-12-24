@@ -93,14 +93,11 @@ def test_os_textos_do_destaque_tem_contraste_aa_no_fundo_e_no_pior_ponto_da_luz(
 
 
 @pytest.mark.parametrize("nome_tema", TEMAS_VALIDOS)
-def test_o_botao_do_destaque_se_distingue_do_fundo_e_tem_texto_legivel(nome_tema: str) -> None:
+def test_a_letra_do_botao_e_legivel(nome_tema: str) -> None:
     for primaria in _CORES:
         tokens = _temas(primaria)[nome_tema]
-        fundo = tokens["--destaque-fundo"]
-        for superficie in (fundo, _misturar(fundo, tokens["--destaque-luz"], _NA_ACAO_DO_CARTAO)):
-            assert razao_de_contraste(tokens["--destaque-acao"], superficie) >= 3, (primaria, superficie)
-        texto = razao_de_contraste(tokens["--destaque-acao"], tokens["--destaque-texto-sobre-acao"])
-        assert texto >= 4.5, (primaria, texto)
+        letra = razao_de_contraste(tokens["--destaque-acao"], tokens["--destaque-texto-sobre-acao"])
+        assert letra >= 4.5, (primaria, letra)
 
 
 @pytest.mark.parametrize("nome_tema", TEMAS_VALIDOS)
@@ -171,7 +168,7 @@ def test_claro_e_escuro_tem_o_mesmo_destaque_tirado_do_tema_escuro() -> None:
     assert len(chaves) == 11
     assert {c: temas["claro"][c] for c in chaves} == {c: temas["escuro"][c] for c in chaves}
     assert temas["claro"]["--destaque-fundo"] == temas["escuro"]["--cartao-fundo"] == "#11131C"
-    assert temas["claro"]["--destaque-acao"] == temas["escuro"]["--marca-primaria"]
+    assert temas["claro"]["--destaque-acao"] == "#C8102E"
     assert temas["claro"]["--destaque-luz"] != temas["claro"]["--destaque-fundo"]
 
 
@@ -186,50 +183,48 @@ def test_no_tema_neutro_nem_a_luz_nem_o_destaque_levam_cor_do_clube() -> None:
     assert vermelho["--tela-luz"] == vermelho["--tela-luz-suave"] == vermelho["--tela-fundo"]
 
 
-# A API confere o botão com metade da luz do cartão, um pouco mais do que chega ao ponto mais alto dele.
-_LUZ_DA_API_NA_ACAO = 0.50
-
-
-def _cor_cheia_serve(primaria: str, tokens: dict[str, str]) -> bool:
-    fundo = tokens["--destaque-fundo"]
-    superficies = (
-        fundo,
-        tokens["--tela-fundo"],
-        _misturar(fundo, tokens["--destaque-luz"], _LUZ_DA_API_NA_ACAO),
-    )
-    letra = max(razao_de_contraste(primaria, "#FFFFFF"), razao_de_contraste(primaria, "#0F172A"))
-    return letra >= 4.5 and all(razao_de_contraste(primaria, s) >= 3 for s in superficies)
-
-
-def test_o_botao_leva_a_cor_cheia_do_clube_sempre_que_ela_passa_e_so_entao() -> None:
+def test_o_botao_leva_a_cor_cheia_do_clube_sempre_que_a_letra_passa_e_so_entao() -> None:
     cheias = 0
     for primaria in _CORES:
         tokens = _temas(primaria)["escuro"]
-        cheia = _cor_cheia_serve(primaria, tokens)
+        letra = max(razao_de_contraste(primaria, "#FFFFFF"), razao_de_contraste(primaria, "#0F172A"))
+        cheia = letra >= 4.5
         cheias += cheia
-        assert (tokens["--marca-primaria"] == primaria) == cheia, primaria
-        if not cheia:
-            assert razao_de_contraste(tokens["--marca-primaria"], tokens["--superficie"]) >= 4.5, primaria
+        assert tokens["--destaque-acao"] == (primaria if cheia else tokens["--marca-primaria"]), primaria
 
     assert 0 < cheias < len(_CORES)
 
 
-def test_o_botao_e_o_mesmo_no_tema_escuro_e_no_destaque_com_letra_legivel_ate_pressionado() -> None:
+# Quanto o botão se distingue do fundo, só para registro: quem identifica o botão é o rótulo dentro dele, e
+# por isso não há mínimo aqui. As colunas são o cartão, a tela e o pior ponto da luz do destaque.
+@pytest.mark.parametrize(
+    ("cor", "letra", "fundos"),
+    [
+        (_AZUL, 6.70, (2.76, 2.99, 2.37)),
+        (_VERDE, 6.17, (3.00, 3.24, 2.52)),
+        (_VINHO, 9.08, (2.04, 2.20, 1.89)),
+    ],
+)
+def test_registra_o_contraste_do_botao_com_o_fundo(
+    cor: str, letra: float, fundos: tuple[float, float, float]
+) -> None:
+    tokens = _temas(cor)["escuro"]
+    fundo = tokens["--destaque-fundo"]
+    luz = _misturar(fundo, tokens["--destaque-luz"], _NA_ACAO_DO_CARTAO)
+
+    assert tokens["--destaque-acao"] == cor
+    assert tokens["--destaque-texto-sobre-acao"] == "#FFFFFF"
+    assert razao_de_contraste(cor, "#FFFFFF") == pytest.approx(letra, abs=0.01)
+    medidos = [razao_de_contraste(cor, superficie) for superficie in (fundo, tokens["--tela-fundo"], luz)]
+    assert medidos == pytest.approx(fundos, abs=0.01)
+
+
+def test_a_primaria_do_escuro_segue_calibrada_para_bordas_e_icones() -> None:
     for primaria in _CORES:
         tokens = _temas(primaria)["escuro"]
-        assert tokens["--marca-primaria"] == tokens["--destaque-acao"], primaria
-        assert tokens["--texto-sobre-primaria"] == tokens["--destaque-texto-sobre-acao"], primaria
-        pressionado = razao_de_contraste(tokens["--marca-primaria-hover"], tokens["--texto-sobre-primaria"])
-        assert pressionado >= 4.5, (primaria, pressionado)
-
-
-def test_uma_cor_viva_que_o_tema_escuro_clareava_fica_cheia_no_botao() -> None:
-    tokens = _temas("#CC0099")["escuro"]
-
-    assert tokens["--marca-primaria"] == tokens["--destaque-acao"] == "#CC0099"
-    assert tokens["--texto-sobre-primaria"] == "#FFFFFF"
-    # O texto na cor do clube continua clareado: a cor cheia não teria contraste para ser lida.
-    assert tokens["--marca-texto-destaque"] != "#CC0099"
+        for superficie in ("--superficie", "--fundo", "--tela-fundo", "--cartao-fundo", "--cartao-sutil"):
+            razao = razao_de_contraste(tokens["--marca-primaria"], tokens[superficie])
+            assert razao >= 3, (primaria, superficie, razao)
 
 
 def test_a_cor_de_texto_do_clube_no_escuro_se_distingue_na_barra_do_saldo() -> None:

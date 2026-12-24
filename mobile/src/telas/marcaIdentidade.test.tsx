@@ -41,7 +41,7 @@ const SALVA = marcaVigente({
   tema_padrao: 'escuro',
   temas: {
     ...MARCA_DO_CLUBE.temas,
-    escuro: { ...MARCA_DO_CLUBE.temas.escuro, '--marca-primaria': '#FACC15' },
+    escuro: { ...MARCA_DO_CLUBE.temas.escuro, '--marca-primaria': '#FACC15', '--destaque-acao': '#FACC15' },
   },
   avisos_contraste: [AVISO],
 })

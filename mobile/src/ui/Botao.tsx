@@ -21,7 +21,7 @@ interface Props {
 }
 
 function useCores(variante: Variante) {
-  const { tema } = useMarca()
+  const { tema, nomeDoTema } = useMarca()
   const cores = {
     principal: [tema.marcaPrimaria, tema.marcaPrimariaPressionada, tema.textoSobrePrimaria],
     secundario: [tema.cartaoSutil, tema.cartaoSutil, tema.texto],
@@ -29,7 +29,9 @@ function useCores(variante: Variante) {
     link: ['transparent', 'transparent', tema.textoDestaque],
     perigo: ['transparent', 'transparent', tema.erro],
   } as const
-  const [fundo, pressionada, texto] = cores[variante]
+  // A API manda a cor do botão sobre fundo escuro num token só, que vale para o destaque e para o tema escuro.
+  const noEscuro = variante === 'principal' && nomeDoTema === 'escuro'
+  const [fundo, pressionada, texto] = cores[noEscuro ? 'destaque' : variante]
   const comSombra = variante === 'principal' || variante === 'destaque'
   return { fundo, pressionada, texto, sombra: comSombra && { boxShadow: `0px 10px 26px -10px ${fundo}` } }
 }
@@ -51,8 +53,8 @@ export function Botao(props: Props) {
         variante === 'perigo' && [estilos.perigo, { borderColor: cores.texto }],
         {
           backgroundColor: pressed ? cores.pressionada : cores.fundo,
-          // Só o principal tem cor de pressionado: nos outros, o toque aparece na opacidade.
-          opacity: desabilitado ? 0.5 : pressed && variante !== 'principal' ? 0.85 : 1,
+          // Sem cor própria de pressionado, o toque aparece na opacidade.
+          opacity: desabilitado ? 0.5 : pressed && cores.pressionada === cores.fundo ? 0.85 : 1,
         },
         !desabilitado && cores.sombra,
       ]}
