@@ -18,10 +18,24 @@ interface Aviso {
 }
 
 /**
+ * A falha de uma ação, com a queda dita como ela é: sem chave de envio, a ação pode ter sido feita. Nas rotas
+ * com chave, a queda já chega como `ENVIO_SEM_RESPOSTA`, e repetir é seguro: nada muda.
+ */
+export function falhaDaAcao(falha: unknown): unknown {
+  if (!(falha instanceof ApiError) || falha.code !== 'NETWORK_ERROR') return falha
+  return new ApiError(falha.status, 'ACAO_SEM_RESPOSTA', falha.message)
+}
+
+export function ficouSemResposta(falha: unknown): boolean {
+  return falha instanceof ApiError && falha.code === 'ACAO_SEM_RESPOSTA'
+}
+
+/**
  * O navegador pode reenviar sozinho um pedido que caiu: o primeiro grava, e o segundo é recusado pela situação
- * que o primeiro deixou. Por isso 409 e 422 não provam que a ação falhou.
+ * que o primeiro deixou. Por isso 409 e 422 não provam que a ação falhou, e a queda sem chave também não.
  */
 export function podeJaTerSidoFeita(falha: unknown): boolean {
+  if (ficouSemResposta(falha)) return true
   return recusouOPedido(falha) && falha instanceof ApiError && (falha.status === 409 || falha.status === 422)
 }
 

@@ -10,7 +10,7 @@ import {
 import { Alerta, Campo, Selecao } from '../componentes'
 import { valorParaApi } from '../formatos'
 import { errosPorCampo, errosPorItem, mensagemDoErro } from '../mensagens'
-import { podeJaTerSidoFeita, useAcaoAberta, useNaTela } from '../useAcaoAberta'
+import { falhaDaAcao, podeJaTerSidoFeita, useAcaoAberta, useNaTela } from '../useAcaoAberta'
 import { useMotivosPorTipo, usePessoasParaEscolher } from '../useFinanceiro'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { AreaDeTexto, FalhaDasPessoas, SeletorDeMotivo, SeletorDePessoa } from './apoioFinanceiro'
@@ -148,7 +148,8 @@ function FormularioAcao({
     try {
       const atualizada = await executarAcao()
       aoConcluir(atualizada, naTela.current)
-    } catch (falha) {
+    } catch (motivo) {
+      const falha = falhaDaAcao(motivo)
       if (!naTela.current) {
         aoFalharForaDaTela(falha)
         return

@@ -31,6 +31,8 @@ const TEXTO: Record<string, string> = {
   NETWORK_ERROR: 'Não foi possível falar com o servidor. Confira a sua conexão.',
   ENVIO_SEM_RESPOSTA:
     'O servidor não respondeu. Pode tentar de novo: se o envio já tiver sido gravado, ele não se repete.',
+  ACAO_SEM_RESPOSTA:
+    'O servidor não respondeu, e a ação pode ter sido feita. Veja a situação atual antes de repetir.',
   IMAGEM_SEM_RESPOSTA: 'O servidor não respondeu. Escolha a imagem de novo para enviá-la.',
   CATEGORIA_JA_EXISTE: 'Já existe uma categoria com este nome e natureza.',
   // Serve à ativa e à desativada: a API usa o mesmo código para as duas.

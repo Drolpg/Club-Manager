@@ -26,7 +26,7 @@ import {
 } from '../mensagens'
 import { useSessao } from '../sessao'
 import { Botao, Cartao, EstadoVazio, ListaDeDetalhes, SeloDeSituacao, type VarianteDeBotao } from '../ui'
-import { podeJaTerSidoFeita, useAcaoAberta, useNaTela } from '../useAcaoAberta'
+import { falhaDaAcao, podeJaTerSidoFeita, useAcaoAberta, useNaTela } from '../useAcaoAberta'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useDetalhe } from '../useDetalhe'
 import { useMotivosPorTipo } from '../useFinanceiro'
@@ -175,7 +175,8 @@ function FormularioAcaoSaida({
           break
       }
       aoConcluir(naTela.current)
-    } catch (falha) {
+    } catch (motivo) {
+      const falha = falhaDaAcao(motivo)
       if (!naTela.current) {
         aoFalharForaDaTela(falha)
         return

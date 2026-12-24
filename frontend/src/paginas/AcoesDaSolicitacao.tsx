@@ -10,7 +10,13 @@ import { financeiro, isConteudoGasto, type ConteudoGasto, type ReferenciasGastos
 import { valorParaApi } from '../formatos'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao, type VarianteDeBotao } from '../ui'
-import { podeJaTerSidoFeita, useAcaoAberta, useNaTela } from '../useAcaoAberta'
+import {
+  falhaDaAcao,
+  ficouSemResposta,
+  podeJaTerSidoFeita,
+  useAcaoAberta,
+  useNaTela,
+} from '../useAcaoAberta'
 import { useMotivosPorTipo } from '../useFinanceiro'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { SeletorDeMotivo } from './apoioFinanceiro'
@@ -96,6 +102,7 @@ function FormularioDaAcao({
   detalhe,
   recarregar,
   aoConcluir,
+  aoFicarSemResposta,
   aoFalharForaDaTela,
   aoFechar,
 }: {
@@ -103,6 +110,8 @@ function FormularioDaAcao({
   detalhe: DetalheDaSolicitacao
   recarregar: () => Promise<unknown>
   aoConcluir: (naTela: boolean) => void
+  /** A falha do último envio que caiu, ou `null` quando um novo envio começa. */
+  aoFicarSemResposta: (falha: unknown) => void
   aoFalharForaDaTela: (falha: unknown) => void
   aoFechar: () => void
 }) {
@@ -198,10 +207,19 @@ function FormularioDaAcao({
 
   async function executar() {
     definirErro(null)
+    aoFicarSemResposta(null)
     try {
       await aprovacoes.executar(detalhe.id, acao, corpo())
       aoConcluir(naTela.current)
-    } catch (falha) {
+    } catch (motivoDaFalha) {
+      const falha = falhaDaAcao(motivoDaFalha)
+      if (naTela.current && ficouSemResposta(falha)) {
+        // Antes da recarga: se a ação foi feita, ela tira o formulário da tela, e quem diz é o quadro.
+        definirErro(falha)
+        aoFicarSemResposta(falha)
+        await recarregar()
+        return
+      }
       // O pedido mudou com a tela aberta: ela só é liberada com o estado atual, ou se ele não vier.
       // Sem o formulário, quem busca o estado atual é o quadro das ações, junto com o aviso.
       if (naTela.current && podeJaTerSidoFeita(falha)) await recarregar()
@@ -381,9 +399,12 @@ export function AcoesDaSolicitacao({
 
   // O pedido mudou de situação com o formulário aberto: ele não serve mais, e a pessoa precisa saber por quê.
   const naoValeMais = aberta !== null && !detalhe.acoes.includes(aberta.acao)
+  // Se foi depois de um envio sem resposta, quem mudou o pedido pode ter sido a própria pessoa.
+  const [semResposta, definirSemResposta] = useState<{ vez: number; falha: unknown } | null>(null)
+  const falhaDoEnvio = semResposta?.vez === aberta?.vez ? semResposta?.falha : null
   const alertas = (
     <>
-      {naoValeMais && <Alerta>{ACAO_NAO_VALE_MAIS}</Alerta>}
+      {naoValeMais && <Alerta>{falhaDoEnvio ? mensagemDoErro(falhaDoEnvio) : ACAO_NAO_VALE_MAIS}</Alerta>}
       {avisos}
     </>
   )
@@ -415,6 +436,7 @@ export function AcoesDaSolicitacao({
             concluir(aberta, naTela)
             void recarregar()
           }}
+          aoFicarSemResposta={(falha) => definirSemResposta({ vez: aberta.vez, falha })}
           aoFalharForaDaTela={(falha) => falharForaDaTela(aberta, falha)}
         />
       )}
