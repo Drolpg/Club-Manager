@@ -163,4 +163,72 @@ describe('classificação do usuário', () => {
 
     expect(permissoes()).toHaveValue('ca-2')
   })
+
+  describe('escolha feita durante a recarga', () => {
+    const FUTEBOL = { id: 's-1', nome: 'Futebol', ativo: true }
+    const DETALHE = '/permissoes/usuarios/u-1/'
+    const cargo = () => screen.getByLabelText('Cargo')
+    const futebol = () => screen.getByRole('checkbox', { name: 'Futebol' })
+
+    async function confirmar(user: UserEvent, acao: string) {
+      await user.click(screen.getByRole('button', { name: acao }))
+      await confirmarNoDialogo(user, acao)
+    }
+
+    /** Com `escolhido` no cargo, confirma a ação e para com a recarga dela presa. */
+    async function pararNaRecarga(acao: string, escolhido: string, depois: unknown) {
+      let cargas = 0
+      const chamadas = simularApi({
+        ...rotas,
+        'GET /permissoes/setores/': [FUTEBOL],
+        [`GET ${DETALHE}`]: () => (++cargas === 1 ? comCargo(CARGOS[0]) : depois),
+        [`PUT ${DETALHE}classificacao/`]: depois,
+        'POST /permissoes/concessoes/': [201, { id: 'co-1' }],
+      })
+      const user = userEvent.setup()
+      abrir('/admin/usuarios/u-1')
+      await user.selectOptions(await screen.findByLabelText('Cargo'), escolhido)
+      const { soltar } = segurar(`GET ${DETALHE}`, 1)
+      await confirmar(user, acao)
+      await waitFor(() => expect(cargas).toBe(2))
+      const terminar = async () => {
+        await act(async () => soltar())
+        await act(async () => undefined)
+      }
+      return { chamadas, user, terminar }
+    }
+
+    it('depois de salvar, o cargo e o setor escolhidos ficam e vão no envio seguinte', async () => {
+      const { chamadas, user, terminar } = await pararNaRecarga('Salvar classificação', '', comCargo(null))
+      await user.selectOptions(cargo(), 'ca-2')
+      await user.click(futebol())
+
+      await terminar()
+
+      expect(cargo()).toHaveValue('ca-2')
+      expect(futebol()).toBeChecked()
+      await confirmar(user, 'Salvar classificação')
+      const envios = () => chamadas.filter((c) => c.metodo === 'PUT')
+      await waitFor(() => expect(envios()).toHaveLength(2))
+      expect(envios()[1].corpo).toEqual({ cargo_id: 'ca-2', setor_ids: ['s-1'] })
+    })
+
+    it('sem escolha no meio, vale o que veio da API', async () => {
+      const gravado = { ...comCargo(CARGOS[1]), setores: [FUTEBOL] }
+      const { terminar } = await pararNaRecarga('Salvar classificação', '', gravado)
+
+      await terminar()
+
+      await waitFor(() => expect(cargo()).toHaveValue('ca-2'))
+      expect(futebol()).toBeChecked()
+    })
+
+    it('a recarga de outra ação não desfaz a escolha que ainda não foi salva', async () => {
+      const { terminar } = await pararNaRecarga('Conceder acesso total', 'ca-2', comCargo(CARGOS[0]))
+
+      await terminar()
+
+      expect(cargo()).toHaveValue('ca-2')
+    })
+  })
 })
