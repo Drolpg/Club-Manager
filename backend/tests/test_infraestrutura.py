@@ -90,12 +90,28 @@ def test_ci_so_pede_a_publicacao_e_le_o_resultado(recursos: dict[str, Any]) -> N
     condicao = papel["AssumeRolePolicyDocument"]["Statement"][0]["Condition"]
 
     assert acoes == ["ssm:SendCommand", "ssm:GetCommandInvocation"]
-    assert set(condicao) == {"StringEquals"}
+    assert set(condicao) == {"StringEquals", "StringLike"}
     assert set(condicao["StringEquals"]) == {
         "token.actions.githubusercontent.com:aud",
-        "token.actions.githubusercontent.com:ref",
         "token.actions.githubusercontent.com:sub",
     }
+    # O único curinga é o do número da versão.
+    assert condicao["StringLike"] == {
+        "token.actions.githubusercontent.com:ref": [
+            {"Sub": "refs/heads/${BranchDePublicacao}"},
+            "refs/tags/v*",
+        ]
+    }
+
+
+def test_publica_da_main_e_mudar_a_branch_nao_toca_no_servidor(recursos: dict[str, Any]) -> None:
+    parametro = _ler("infra/servidor.yaml")["Parameters"]["BranchDePublicacao"]
+    usam = {nome for nome, recurso in recursos.items() if "BranchDePublicacao" in str(recurso)}
+
+    assert parametro["Default"] == "main"
+    # Sem "*" nem "?" no nome, que abririam a confiança do papel.
+    assert parametro["AllowedPattern"] == "^[A-Za-z0-9_-]+$"
+    assert usam == {"DocumentoDePublicacao", "PapelDoCi"}
 
 
 def test_documento_de_publicacao_so_aceita_o_sha_e_os_resumos(recursos: dict[str, Any]) -> None:
@@ -198,13 +214,16 @@ def test_postgres_de_producao_nao_grava_o_dado_do_erro() -> None:
     assert "log_statement=none" in producao
 
 
-def test_deploy_so_comeca_a_mao_e_so_publica_pelo_ambiente() -> None:
+def test_deploy_so_comeca_por_tag_ou_a_mao_e_so_publica_pelo_ambiente() -> None:
     fluxo = _ler(".github/workflows/deploy.yml")
     # O YAML 1.1 lê a chave `on` como verdadeiro.
     gatilhos = fluxo[True]
     trabalhos = fluxo["jobs"]
 
-    assert set(gatilhos) == {"workflow_dispatch"}
+    assert set(gatilhos) == {"push", "workflow_dispatch"}
+    # Só tag: com `branches`, um merge publicaria.
+    assert gatilhos["push"] == {"tags": ["v[0-9]+.[0-9]+.[0-9]+"]}
+    assert gatilhos["workflow_dispatch"]["inputs"]["sha"]["required"] is True
     assert fluxo["permissions"] == {}
     assert trabalhos["publicar"]["environment"] == "producao"
     assert trabalhos["publicar"]["permissions"] == {"id-token": "write"}

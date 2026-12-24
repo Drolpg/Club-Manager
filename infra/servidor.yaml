@@ -37,7 +37,7 @@ Parameters:
     Description: Onde ficam as imagens.
   BranchDePublicacao:
     Type: String
-    Default: dev
+    Default: main
     AllowedPattern: "^[A-Za-z0-9_-]+$"
     Description: O servidor so publica commits que estejam nesta branch.
   AmbienteDoGithub:
@@ -375,12 +375,16 @@ Resources:
             Condition:
               StringEquals:
                 "token.actions.githubusercontent.com:aud": sts.amazonaws.com
-                # O "sub" não traz a branch. Sem esta linha, só a trava do ambiente no GitHub a limitaria.
-                "token.actions.githubusercontent.com:ref": !Sub "refs/heads/${BranchDePublicacao}"
                 "token.actions.githubusercontent.com:sub": !If
                   - AssuntoPadrao
                   - !Sub "repo:${Repositorio}:environment:${AmbienteDoGithub}"
                   - !Ref AssuntoDoOidc
+              # O "sub" não traz a branch nem a tag. Sem isto, só a trava do ambiente no GitHub as limitaria. A
+              # tag publica; a branch, só para voltar atrás. O documento exige que o commit esteja na branch.
+              StringLike:
+                "token.actions.githubusercontent.com:ref":
+                  - !Sub "refs/heads/${BranchDePublicacao}"
+                  - "refs/tags/v*"
       Policies:
         - PolicyName: publicar
           PolicyDocument:

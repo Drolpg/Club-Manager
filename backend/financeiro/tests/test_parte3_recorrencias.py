@@ -322,7 +322,19 @@ def test_ca26_ca27_suspensao_valida_nao_gera_no_periodo_e_validacao_de_entrada()
     # Junho gera normalmente
     assert rotina_diaria.executar(date(2026, 6, 5))["recorrencias_geradas"] == 1
 
-    # Encerrar suspensão
+    # Encerrar à mão uma suspensão sem fim: a de maio, a rotina já encerrou quando o período acabou
+    r_sem_fim = ctx["c_suspensor"].post(
+        f"{BASE_FIN}suspensoes/",
+        {
+            "diretor_id": str(ctx["devedor"].id),
+            "recorrencia_id": rec["id"],
+            "inicio": "2026-07-01",
+            "justificativa": "Licença médica",
+        },
+        format="json",
+    )
+    assert r_sem_fim.status_code == 201, r_sem_fim.content
+    susp_id = r_sem_fim.json()["id"]
     r_enc = ctx["c_suspensor"].post(f"{BASE_FIN}suspensoes/{susp_id}/encerrar/")
     assert r_enc.status_code == 200
     assert r_enc.json()["situacao"] == "ENCERRADA"
