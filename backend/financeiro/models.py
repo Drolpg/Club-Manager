@@ -419,6 +419,13 @@ class Suspensao(models.Model):
         self.encerrada_em = agora
         self.save(update_fields=["situacao", "encerrada_por_id", "encerrada_em"])
 
+    def encerrar_vencida(self, hoje: date, *, agora: datetime) -> bool:
+        """O sistema encerra quando o período acabou. O último dia ainda suspende, e a sem fim não vence."""
+        if self.situacao != SituacaoSuspensao.VIGENTE or self.fim is None or self.fim >= hoje:
+            return False
+        self.encerrar(por_id=None, agora=agora)
+        return True
+
 
 class Cobranca(models.Model):
     """Aggregate root de cobrança devida por um diretor ao clube (INV-COB-01..17)."""
