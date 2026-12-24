@@ -82,7 +82,7 @@ export function SecaoPermissoesDoUsuario({ usuarioId, usuarioNome, detalhe }: Pr
       {detalhe.acoes.includes(REVOGAR_ACESSO_TOTAL) && concessaoId && (
         <Botao
           rotulo={textos.revogarAcessoTotal}
-          variante="secundario"
+          variante="perigo"
           aoTocar={() => tirar(concessaoId)}
           desabilitado={bloqueado}
           testID="usuario-revogar-acesso-total"

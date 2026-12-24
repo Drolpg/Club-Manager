@@ -1,4 +1,4 @@
-import { Children, type ReactNode } from 'react'
+import { Children, isValidElement, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
@@ -38,7 +38,8 @@ export function Cartao({ children, testID, tipo = 'normal', borda = 'cartaoBorda
     >
       {tipo === 'linhas'
         ? Children.toArray(children).map((filho, indice) => (
-            <View key={indice} style={indice > 0 && divisoria}>
+            // A chave é a do filho: com um item novo no alto, o estado dos outros continua com eles.
+            <View key={isValidElement(filho) ? filho.key : indice} style={indice > 0 && divisoria}>
               {filho}
             </View>
           ))

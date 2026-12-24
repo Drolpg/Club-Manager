@@ -10,7 +10,12 @@ export function FalhaDaArea({ erro, aoTentar }: { erro: unknown; aoTentar: () =>
   return (
     <View style={estilos.conteudo}>
       <Texto variante="erro">{mensagemDoErro(erro)}</Texto>
-      <Botao rotulo={TEXTOS.tentarDeNovo} aoTocar={aoTentar} desabilitado={!conectado} />
+      <Botao
+        rotulo={TEXTOS.tentarDeNovo}
+        variante="secundario"
+        aoTocar={aoTentar}
+        desabilitado={!conectado}
+      />
     </View>
   )
 }

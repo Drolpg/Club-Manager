@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { ScrollView, Share, StyleSheet, View } from 'react-native'
+import { Share } from 'react-native'
 
 import { useAoRecusar } from '@/administracao/acoesGerais'
 import {
@@ -10,16 +10,14 @@ import {
 } from '@/administracao/convites'
 import { dataEHora } from '@/administracao/datas'
 import { confirmar, useEnvio } from '@/administracao/envio'
+import { EsperaDaConsulta, TelaDeGestao } from '@/administracao/gestao'
 import { chaveDoHistorico, Historico } from '@/administracao/Historico'
 import { resultado } from '@/api/cliente'
 import { useApi } from '@/api/ProvedorDaApi'
 import { copiarSensivel } from '@/arquivos/areaDeTransferencia'
-import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
-import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
-import { useMarca } from '@/marca/ProvedorDeMarca'
 import { useBloqueioDeCaptura } from '@/seguranca/captura'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Selo, Tela, Texto } from '@/ui'
+import { Botao, Cartao, CorpoDoRegistro, GrupoDeBotoes, ListaVazia, Texto } from '@/ui'
 
 const TOM_DA_SITUACAO = { ATIVO: 'ok', USADO: 'neutro', EXPIRADO: 'aviso', REVOGADO: 'erro' } as const
 
@@ -78,26 +76,23 @@ export default function Convites() {
     )
 
   return (
-    <Tela>
-      <TopoComVoltar titulo={TEXTOS.administracao.convites} testID="convites-voltar" semHistorico="/mais" />
-      <ScrollView contentContainerStyle={estilos.conteudo}>
-        <Botao
-          rotulo={TEXTOS.administracao.gerarConvite}
-          aoTocar={gerar}
-          desabilitado={bloqueado}
-          testID="convites-gerar"
-        />
-        {erro !== null && (
-          <Texto variante="erro" accessibilityRole="alert">
-            {mensagemDoErro(erro)}
-          </Texto>
-        )}
-        {gerado && <LinkDoConvite key={gerado.link} link={gerado.link} />}
-        {lista.isLoading && <Texto variante="suave">{TEXTOS.carregando}</Texto>}
-        {lista.isError && <FalhaDaArea erro={lista.error} aoTentar={() => void lista.refetch()} />}
-        {lista.data?.length === 0 && <Texto>{TEXTOS.administracao.nenhumConvite}</Texto>}
-        {lista.data?.map((convite) => (
-          <ItemDoConvite key={convite.id} convite={convite}>
+    <TelaDeGestao
+      titulo={TEXTOS.administracao.convites}
+      testIDDeVoltar="convites-voltar"
+      erro={erro === null ? null : mensagemDoErro(erro)}
+    >
+      <Botao
+        rotulo={TEXTOS.administracao.gerarConvite}
+        aoTocar={gerar}
+        desabilitado={bloqueado}
+        testID="convites-gerar"
+      />
+      {gerado && <LinkDoConvite key={gerado.link} link={gerado.link} />}
+      <EsperaDaConsulta consulta={lista} />
+      {lista.data?.length === 0 && <ListaVazia texto={TEXTOS.administracao.nenhumConvite} />}
+      {lista.data?.map((convite) => (
+        <ItemDoConvite key={convite.id} convite={convite}>
+          <GrupoDeBotoes>
             {convite.acoes.includes('regenerar') && (
               <Botao
                 rotulo={TEXTOS.administracao.regenerar}
@@ -110,48 +105,50 @@ export default function Convites() {
             {convite.acoes.includes('revogar') && (
               <Botao
                 rotulo={TEXTOS.administracao.revogar}
-                variante="secundario"
+                variante="perigo"
                 aoTocar={() => revogar(convite)}
                 desabilitado={bloqueado}
                 testID={`convite-revogar-${convite.id}`}
               />
             )}
-            <Historico
-              id={convite.id}
-              consultar={historico(convite.id)}
-              testID={`convite-historico-${convite.id}`}
-            />
-          </ItemDoConvite>
-        ))}
-      </ScrollView>
-    </Tela>
+          </GrupoDeBotoes>
+          <Historico
+            id={convite.id}
+            consultar={historico(convite.id)}
+            testID={`convite-historico-${convite.id}`}
+            emCartao
+          />
+        </ItemDoConvite>
+      ))}
+    </TelaDeGestao>
   )
 }
 
 function ItemDoConvite({ convite, children }: { convite: Convite; children: ReactNode }) {
-  const { tema } = useMarca()
   const textos = TEXTOS.administracao
   return (
-    <View
-      testID={`convite-${convite.id}`}
-      style={[estilos.cartao, { backgroundColor: tema.superficie, borderColor: tema.borda }]}
-    >
-      <Selo
-        texto={textos.situacoesDoConvite[convite.situacao] ?? convite.situacao}
-        tom={TOM_DA_SITUACAO[convite.situacao as keyof typeof TOM_DA_SITUACAO] ?? 'neutro'}
+    <Cartao testID={`convite-${convite.id}`}>
+      <CorpoDoRegistro
+        titulo={textos.geradoPor(convite.gerado_por.nome)}
+        detalhes={[
+          [textos.geradoEm(dataEHora(convite.gerado_em))],
+          [textos.expiraEm(dataEHora(convite.expira_em))],
+        ]}
+        selos={[
+          {
+            texto: textos.situacoesDoConvite[convite.situacao] ?? convite.situacao,
+            tom: TOM_DA_SITUACAO[convite.situacao as keyof typeof TOM_DA_SITUACAO] ?? 'neutro',
+          },
+        ]}
       />
-      <Texto>{textos.geradoPor(convite.gerado_por.nome)}</Texto>
-      <Texto variante="suave">{textos.geradoEm(dataEHora(convite.gerado_em))}</Texto>
-      <Texto variante="suave">{textos.expiraEm(dataEHora(convite.expira_em))}</Texto>
       {children}
-    </View>
+    </Cartao>
   )
 }
 
 // Copiar e compartilhar não falam com a API: valem também sem rede.
 function LinkDoConvite({ link }: { link: string }) {
   useBloqueioDeCaptura('convite-gerado')
-  const { tema } = useMarca()
   const [copiado, definirCopiado] = useState(false)
   const [falhou, definirFalhou] = useState(false)
 
@@ -174,7 +171,7 @@ function LinkDoConvite({ link }: { link: string }) {
   }
 
   return (
-    <View style={[estilos.cartao, { backgroundColor: tema.superficie, borderColor: tema.marcaPrimaria }]}>
+    <Cartao borda="marcaPrimaria">
       <Texto>{TEXTOS.administracao.explicacaoDoLink}</Texto>
       <Texto variante="forte">{link}</Texto>
       <Botao rotulo={TEXTOS.administracao.copiarLink} aoTocar={() => void copiar()} testID="convite-copiar" />
@@ -186,11 +183,6 @@ function LinkDoConvite({ link }: { link: string }) {
         testID="convite-compartilhar"
       />
       {falhou && <Texto variante="erro">{TEXTOS.algoDeuErrado}</Texto>}
-    </View>
+    </Cartao>
   )
 }
-
-const estilos = StyleSheet.create({
-  conteudo: { padding: 24, gap: 16 },
-  cartao: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 8 },
-})

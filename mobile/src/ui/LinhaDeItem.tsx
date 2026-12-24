@@ -80,7 +80,7 @@ export function LinhaDeItem(props: Props) {
   )
   if (!aoTocar) {
     return (
-      <View testID={testID} style={estilos.linha}>
+      <View testID={testID} style={[estilos.linha, Boolean(children) && estilos.noAlto]}>
         {conteudo}
       </View>
     )
@@ -109,6 +109,8 @@ const estilos = StyleSheet.create({
     minHeight: ALVO_MINIMO,
     paddingVertical: 12,
   },
+  // Com botões ou campos embaixo, o ícone acompanha o título.
+  noAlto: { alignItems: 'flex-start' },
   icone: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   meio: { flex: 1 },
   titulo: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 4 },

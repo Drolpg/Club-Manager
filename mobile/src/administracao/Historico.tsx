@@ -5,9 +5,10 @@ import { StyleSheet, View } from 'react-native'
 
 import type { components } from '@/api/esquema'
 import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
+import { useMarca } from '@/marca/ProvedorDeMarca'
 import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
-import { Botao, Texto } from '@/ui'
+import { Botao, Cartao, Texto } from '@/ui'
 
 import { useAoRecusar } from './acoesGerais'
 import { dataEHora } from './datas'
@@ -20,6 +21,8 @@ interface Props {
   id: string
   consultar: () => Promise<RegistroDoAcesso[]>
   testID: string
+  /** Já está dentro de um cartão: não abre outro. */
+  emCartao?: boolean
 }
 
 export function Historico(props: Props) {
@@ -29,7 +32,7 @@ export function Historico(props: Props) {
   return (
     <Botao
       rotulo={TEXTOS.administracao.verHistorico}
-      variante="secundario"
+      variante={props.emCartao ? 'link' : 'secundario'}
       aoTocar={() => definirAberto(true)}
       desabilitado={!conectado}
       testID={props.testID}
@@ -37,31 +40,59 @@ export function Historico(props: Props) {
   )
 }
 
-function Registros({ id, consultar }: Props) {
+function Registros({ id, consultar, testID, emCartao = false }: Props) {
   const chave = chaveDoHistorico(id)
   const consulta = useQuery({ queryKey: chave, queryFn: consultar, retry: false, staleTime: 0 })
   const aoRecusar = useAoRecusar()
+  const { tema } = useMarca()
   useEffect(() => aoRecusar(consulta.error), [aoRecusar, consulta.error])
   const rotulos = TEXTOS.administracao.acoesDoHistorico
 
-  return (
-    <View style={estilos.lista}>
-      <Texto variante="forte" accessibilityRole="header">
+  const conteudo = (
+    <>
+      <Texto variante="subtitulo" accessibilityRole="header">
         {TEXTOS.historicoTitulo}
       </Texto>
       {consulta.isLoading && <Texto variante="suave">{TEXTOS.carregando}</Texto>}
       {consulta.isError && <FalhaDaArea erro={consulta.error} aoTentar={() => void consulta.refetch()} />}
-      {consulta.data?.map((registro) => {
-        const quem = `${rotulos[registro.acao] ?? registro.acao} — ${registro.ator?.nome ?? TEXTOS.sistema}`
-        return (
-          <View key={`${registro.acao}-${registro.criado_em}`} style={estilos.registro}>
-            <Texto>{registro.justificativa ? `${quem}: ${registro.justificativa}` : quem}</Texto>
-            <Texto variante="suave">{dataEHora(registro.criado_em)}</Texto>
-          </View>
-        )
-      })}
+      {consulta.data && (
+        <View>
+          {consulta.data.map((registro, indice) => {
+            const acao = rotulos[registro.acao] ?? registro.acao
+            const quem = registro.ator?.nome ?? TEXTOS.sistema
+            const quando = dataEHora(registro.criado_em)
+            return (
+              <View
+                key={`${registro.acao}-${registro.criado_em}`}
+                testID="registro-do-historico"
+                accessible
+                accessibilityLabel={[acao, quem, quando, registro.justificativa].filter(Boolean).join(', ')}
+                style={[
+                  estilos.registro,
+                  indice > 0 && [estilos.divisoria, { borderTopColor: tema.cartaoBorda }],
+                ]}
+              >
+                <Texto>{acao}</Texto>
+                <Texto variante="suave">{quem}</Texto>
+                <Texto variante="suave">{quando}</Texto>
+                {registro.justificativa ? <Texto variante="suave">{registro.justificativa}</Texto> : null}
+              </View>
+            )
+          })}
+        </View>
+      )}
+    </>
+  )
+  if (!emCartao) return <Cartao testID={testID}>{conteudo}</Cartao>
+  return (
+    <View testID={testID} style={estilos.dentro}>
+      {conteudo}
     </View>
   )
 }
 
-const estilos = StyleSheet.create({ lista: { gap: 8 }, registro: { gap: 2 } })
+const estilos = StyleSheet.create({
+  dentro: { gap: 12 },
+  registro: { paddingVertical: 12, gap: 2 },
+  divisoria: { borderTopWidth: 1 },
+})

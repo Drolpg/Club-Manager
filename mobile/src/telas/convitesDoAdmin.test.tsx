@@ -3,6 +3,7 @@ import { Alert } from 'react-native'
 
 import { erroDaApi, json } from '@/test/apiFalsa'
 import { guardado, limparArmazenamento } from '@/test/armazenamentoFalso'
+import { historicoNaTela } from '@/test/historicoNaTela'
 import { limparNotificacoes } from '@/test/notificacoesFalsas'
 import { definirRede } from '@/test/redeFalsa'
 import {
@@ -221,8 +222,11 @@ describe('histórico do convite', () => {
     expect(quantos(api, rota)).toBe(0)
 
     await fireEvent.press(screen.getByRole('button', { name: 'Ver histórico' }))
-    expect(await screen.findByText('Convite revogado — Sistema')).toBeOnTheScreen()
-    expect(screen.getByText('Convite gerado — Carla Admin')).toBeOnTheScreen()
+    expect(await screen.findByText('Convite revogado')).toBeOnTheScreen()
+    expect(historicoNaTela(`convite-historico-${ID}`)).toEqual([
+      'Convite revogado, Sistema',
+      'Convite gerado, Carla Admin',
+    ])
     expect(screen.getByText('11/12/2026 09:00')).toBeOnTheScreen()
     expect(screen.getByText('10/12/2026 14:05')).toBeOnTheScreen()
   })

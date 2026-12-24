@@ -43,4 +43,6 @@ export default function Relatorios() {
   )
 }
 
-const estilos = StyleSheet.create({ conteudo: { padding: 24, gap: 24 } })
+const estilos = StyleSheet.create({
+  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
+})

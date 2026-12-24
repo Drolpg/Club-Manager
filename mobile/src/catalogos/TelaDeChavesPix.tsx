@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
-import { ScrollView, StyleSheet, View } from 'react-native'
 
 import { confirmar, useEnvio } from '@/administracao/envio'
+import {
+  EdicaoDaLinha,
+  ItensDaGestao,
+  LinhaDaGestao,
+  TelaDeGestao,
+} from '@/administracao/gestao'
 import type { components } from '@/api/esquema'
-import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { CHAVE_DAS_ACOES_DO_FINANCEIRO } from '@/financeiro/acoesGerais'
-import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
-import { useMarca } from '@/marca/ProvedorDeMarca'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, ItemDeEscolha, Selo, Tela, Texto } from '@/ui'
+import { Botao, ItemDeEscolha, Secao } from '@/ui'
 
 import { CamposDeChavePix } from './CamposDeChavePix'
 import {
@@ -30,14 +32,12 @@ export function TelaDeChavesPix() {
   const comandos = useComandosDeChavePix()
   const aoRecusar = useAoRecusarDoModulo(CHAVE_DAS_ACOES_DO_FINANCEIRO)
   const { enviar, erro, bloqueado } = useEnvio(aoRecusar)
-  const { tema } = useMarca()
   const [nova, definirNova] = useState<DadosDaChavePix>(EM_BRANCO)
   const [padrao, definirPadrao] = useState(false)
   const [editando, definirEditando] = useState<{ id: string; dados: DadosDaChavePix } | null>(null)
   // De qual formulário saiu o último pedido: é nele que o erro do campo aparece.
   const [origem, definirOrigem] = useState<string | null>(null)
   const textos = TEXTOS.catalogos.pix
-  const cartao = [estilos.cartao, { backgroundColor: tema.superficie, borderColor: tema.borda }]
   const errosDe = (formulario: string) => (origem === formulario ? errosPorCampo(erro) : {})
 
   useEffect(() => aoRecusar(lista.error), [aoRecusar, lista.error])
@@ -84,123 +84,106 @@ export function TelaDeChavesPix() {
       }),
     )
 
+  const selosDe = ({ padrao: ehPadrao, ativa }: ChavePix) => [
+    ...(ehPadrao ? [{ texto: textos.padrao, tom: 'ok' } as const] : []),
+    ...(ativa ? [] : [{ texto: textos.inativa, tom: 'neutro' } as const]),
+  ]
+
   return (
-    <Tela>
-      <TopoComVoltar titulo={textos.titulo} testID="chaves-pix-voltar" semHistorico="/mais" />
-      {/* Fora da rolagem: a recusa de uma ação no fim da lista continua à vista. */}
-      {erro !== null && (
-        <Texto variante="erro" style={estilos.erro} accessibilityRole="alert">
-          {mensagemDoErro(erro)}
-        </Texto>
-      )}
-      <ScrollView contentContainerStyle={estilos.conteudo} keyboardShouldPersistTaps="handled">
-        <View style={cartao}>
-          <Texto variante="titulo" accessibilityRole="header">
-            {textos.nova}
-          </Texto>
-          <CamposDeChavePix dados={nova} aoMudar={definirNova} erros={errosDe(NOVA)} />
-          <ItemDeEscolha
-            papel="checkbox"
-            rotulo={textos.definirPadrao}
-            escolhido={padrao}
-            aoEscolher={() => definirPadrao(!padrao)}
-          />
-          <Botao
-            rotulo={textos.cadastrar}
-            aoTocar={cadastrar}
-            desabilitado={bloqueado}
-            testID="chaves-pix-cadastrar"
-          />
-        </View>
-        {lista.isLoading && <Texto variante="suave">{TEXTOS.carregando}</Texto>}
-        {lista.isError && <FalhaDaArea erro={lista.error} aoTentar={() => void lista.refetch()} />}
-        {lista.data?.length === 0 && <Texto>{textos.nenhuma}</Texto>}
-        {lista.data?.map((chave) => (
-          <View key={chave.id} testID={`chave-pix-${chave.id}`} style={cartao}>
-            <Texto variante="forte">
-              {textos.linha(
-                textos.tipos[chave.tipo] ?? chave.tipo,
-                chave.chave,
-                chave.nome_recebedor,
-                chave.cidade,
-              )}
-            </Texto>
-            {chave.padrao && <Selo texto={textos.padrao} tom="ok" />}
-            {!chave.ativa && <Selo texto={textos.inativa} tom="neutro" />}
-            {editando?.id === chave.id ? (
-              <>
-                <CamposDeChavePix
-                  dados={editando.dados}
-                  aoMudar={(dados) => definirEditando({ id: chave.id, dados })}
-                  erros={errosDe(chave.id)}
-                />
-                <Botao rotulo={textos.salvar} aoTocar={() => salvar(editando)} desabilitado={bloqueado} />
-                <Botao
-                  rotulo={TEXTOS.cancelar}
-                  variante="secundario"
-                  aoTocar={() => definirEditando(null)}
-                />
-              </>
-            ) : (
-              chave.acoes.includes('editar') && (
-                <Botao
-                  rotulo={textos.editar}
-                  variante="secundario"
-                  aoTocar={() => editar(chave)}
-                  testID={`chave-pix-editar-${chave.id}`}
-                />
-              )
-            )}
-            {chave.acoes.includes('marcar_padrao') && (
-              <Botao
-                rotulo={textos.marcarPadrao}
-                variante="secundario"
-                aoTocar={() =>
-                  confirmarEExecutar(textos.marcarPadrao, textos.confirmarMarcarPadrao, () =>
-                    comandos.marcarPadrao(chave.id),
-                  )
-                }
-                desabilitado={bloqueado}
-                testID={`chave-pix-marcar-padrao-${chave.id}`}
-              />
-            )}
-            {chave.acoes.includes('desativar') && (
-              <Botao
-                rotulo={textos.desativar}
-                variante="secundario"
-                aoTocar={() =>
-                  confirmarEExecutar(
-                    textos.desativar,
-                    chave.padrao ? textos.confirmarDesativarPadrao : textos.confirmarDesativar,
-                    () => comandos.desativar(chave.id),
-                  )
-                }
-                desabilitado={bloqueado}
-                testID={`chave-pix-desativar-${chave.id}`}
-              />
-            )}
-            {chave.acoes.includes('reativar') && (
-              <Botao
-                rotulo={textos.reativar}
-                variante="secundario"
-                aoTocar={() =>
-                  confirmarEExecutar(textos.reativar, textos.confirmarReativar, () =>
-                    comandos.reativar(chave.id),
-                  )
-                }
-                desabilitado={bloqueado}
-                testID={`chave-pix-reativar-${chave.id}`}
-              />
-            )}
-          </View>
-        ))}
-      </ScrollView>
-    </Tela>
+    <TelaDeGestao
+      titulo={textos.titulo}
+      testIDDeVoltar="chaves-pix-voltar"
+      erro={erro === null ? null : mensagemDoErro(erro)}
+    >
+      <Secao titulo={textos.nova}>
+        <CamposDeChavePix dados={nova} aoMudar={definirNova} erros={errosDe(NOVA)} />
+        <ItemDeEscolha
+          papel="checkbox"
+          rotulo={textos.definirPadrao}
+          escolhido={padrao}
+          aoEscolher={() => definirPadrao(!padrao)}
+        />
+        <Botao
+          rotulo={textos.cadastrar}
+          aoTocar={cadastrar}
+          desabilitado={bloqueado}
+          testID="chaves-pix-cadastrar"
+        />
+      </Secao>
+      <ItensDaGestao
+        consulta={lista}
+        vazio={textos.nenhuma}
+        desenhar={(chave) => {
+          const aberta = editando?.id === chave.id ? editando : null
+          const { tipo, nome_recebedor: recebedor, cidade } = chave
+          return (
+            <LinhaDaGestao
+              key={chave.id}
+              testID={`chave-pix-${chave.id}`}
+              icone="key-outline"
+              titulo={textos.linha(textos.tipos[tipo] ?? tipo, chave.chave, recebedor, cidade)}
+              selos={selosDe(chave)}
+              edicao={
+                aberta && (
+                  <EdicaoDaLinha
+                    rotulo={textos.salvar}
+                    aoSalvar={() => salvar(aberta)}
+                    aoCancelar={() => definirEditando(null)}
+                    desabilitado={bloqueado}
+                  >
+                    <CamposDeChavePix
+                      dados={aberta.dados}
+                      aoMudar={(dados) => definirEditando({ id: chave.id, dados })}
+                      erros={errosDe(chave.id)}
+                    />
+                  </EdicaoDaLinha>
+                )
+              }
+              acoes={[
+                {
+                  rotulo: textos.editar,
+                  visivel: !aberta && chave.acoes.includes('editar'),
+                  aoTocar: () => editar(chave),
+                  testID: `chave-pix-editar-${chave.id}`,
+                },
+                {
+                  rotulo: textos.marcarPadrao,
+                  visivel: chave.acoes.includes('marcar_padrao'),
+                  aoTocar: () =>
+                    confirmarEExecutar(textos.marcarPadrao, textos.confirmarMarcarPadrao, () =>
+                      comandos.marcarPadrao(chave.id),
+                    ),
+                  desabilitado: bloqueado,
+                  testID: `chave-pix-marcar-padrao-${chave.id}`,
+                },
+                {
+                  rotulo: textos.desativar,
+                  visivel: chave.acoes.includes('desativar'),
+                  aoTocar: () =>
+                    confirmarEExecutar(
+                      textos.desativar,
+                      chave.padrao ? textos.confirmarDesativarPadrao : textos.confirmarDesativar,
+                      () => comandos.desativar(chave.id),
+                    ),
+                  perigo: true,
+                  desabilitado: bloqueado,
+                  testID: `chave-pix-desativar-${chave.id}`,
+                },
+                {
+                  rotulo: textos.reativar,
+                  visivel: chave.acoes.includes('reativar'),
+                  aoTocar: () =>
+                    confirmarEExecutar(textos.reativar, textos.confirmarReativar, () =>
+                      comandos.reativar(chave.id),
+                    ),
+                  desabilitado: bloqueado,
+                  testID: `chave-pix-reativar-${chave.id}`,
+                },
+              ]}
+            />
+          )
+        }}
+      />
+    </TelaDeGestao>
   )
 }
-
-const estilos = StyleSheet.create({
-  erro: { paddingHorizontal: 24, paddingTop: 12 },
-  conteudo: { padding: 24, gap: 16 },
-  cartao: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 8 },
-})

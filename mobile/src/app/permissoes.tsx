@@ -3,10 +3,9 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 
 import { dataEHora } from '@/administracao/datas'
 import { confirmar, useEnvio } from '@/administracao/envio'
+import { GrupoDaGestao, LinhaDaGestao } from '@/administracao/gestao'
 import { chaveDoHistorico } from '@/administracao/Historico'
-import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
-import { useMarca } from '@/marca/ProvedorDeMarca'
 import { useAoRecusarDePermissoes } from '@/permissoes/acoesGerais'
 import {
   CHAVE_DAS_CONCESSOES,
@@ -18,9 +17,23 @@ import {
 } from '@/permissoes/concessoes'
 import { useReferenciasDePermissoes } from '@/permissoes/referencias'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Linha, Secao, SeletorDeOpcao, Tela, Texto } from '@/ui'
+import {
+  Botao,
+  FalhaDaLista,
+  LinhaDeItem,
+  ListaCarregando,
+  Secao,
+  SeletorDeOpcao,
+  Tela,
+  Texto,
+} from '@/ui'
 
 const TIPOS: readonly TipoDeAlvo[] = ['CARGO', 'SETOR', 'USUARIO']
+const ICONES = {
+  CARGO: 'briefcase-outline',
+  SETOR: 'business-outline',
+  USUARIO: 'person-outline',
+} as const
 const DO_DETALHE = ['permissoes', 'usuario'] as const
 
 /** Catálogo, concessão e concessões ativas (RF-169), sobre as abas, aberta de "Mais". */
@@ -31,7 +44,6 @@ export default function Permissoes() {
   const comandos = useComandosDeConcessao()
   const aoRecusar = useAoRecusarDePermissoes()
   const { enviar, erro, bloqueado } = useEnvio(aoRecusar)
-  const { tema } = useMarca()
   const [permissao, definirPermissao] = useState('')
   const [tipo, definirTipo] = useState<TipoDeAlvo>('CARGO')
   const [alvoId, definirAlvoId] = useState('')
@@ -39,7 +51,6 @@ export default function Permissoes() {
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
   const posicaoConceder = useRef(0)
   const textos = TEXTOS.permissoes
-  const cartao = [estilos.cartao, { backgroundColor: tema.superficie, borderColor: tema.borda }]
 
   useEffect(() => {
     for (const falha of [catalogo.error, concessoes.error, referencias.error]) aoRecusar(falha)
@@ -108,8 +119,8 @@ export default function Permissoes() {
         keyboardShouldPersistTaps="handled"
       >
         {falha && (
-          <FalhaDaArea
-            erro={falha.error}
+          <FalhaDaLista
+            mensagem={mensagemDoErro(falha.error)}
             aoTentar={() => {
               for (const consulta of [catalogo, concessoes, referencias]) {
                 if (consulta.isError) void consulta.refetch()
@@ -117,16 +128,16 @@ export default function Permissoes() {
             }}
           />
         )}
-        {(catalogo.isLoading || concessoes.isLoading) && (
-          <Texto variante="suave">{TEXTOS.carregando}</Texto>
-        )}
+        {!falha && !(catalogo.data && concessoes.data) && <ListaCarregando />}
         {catalogo.data && (
-          <Secao titulo={textos.catalogo}>
+          <Secao titulo={textos.catalogo} tipo="linhas">
             {catalogo.data.map((item) => (
-              <View key={item.codigo}>
-                <Texto variante="forte">{item.nome}</Texto>
-                <Texto variante="suave">{item.descricao}</Texto>
-              </View>
+              <LinhaDeItem
+                key={item.codigo}
+                icone="key-outline"
+                titulo={item.nome}
+                detalhe={item.descricao}
+              />
             ))}
           </Secao>
         )}
@@ -185,29 +196,33 @@ export default function Permissoes() {
           </View>
         )}
         {concessoes.data && (
-          <View style={estilos.lista}>
-            <Texto variante="subtitulo" accessibilityRole="header">
-              {textos.concessoesAtivas}
-            </Texto>
-            {concessoes.data.length === 0 && <Texto>{textos.nenhumaConcessao}</Texto>}
-            {concessoes.data.map((concessao) => (
-              <View key={concessao.id} testID={`concessao-${concessao.id}`} style={cartao}>
-                <Texto variante="forte">{nomeDaPermissao(concessao.permissao)}</Texto>
-                <Texto>
-                  {`${textos.rotuloDoAlvo[concessao.alvo_tipo]}: ${concessao.alvo.nome}`}
-                </Texto>
-                <Linha rotulo={textos.desde} valor={dataEHora(concessao.concedida_em)} />
-                {concessao.acoes.includes('revogar') && (
-                  <Botao
-                    rotulo={textos.revogar}
-                    variante="secundario"
-                    aoTocar={() => revogar(concessao)}
-                    desabilitado={bloqueado}
-                  />
-                )}
-              </View>
-            ))}
-          </View>
+          <GrupoDaGestao
+            titulo={textos.concessoesAtivas}
+            itens={concessoes.data}
+            vazio={textos.nenhumaConcessao}
+            desenhar={(concessao) => (
+              <LinhaDaGestao
+                key={concessao.id}
+                testID={`concessao-${concessao.id}`}
+                icone={ICONES[concessao.alvo_tipo as TipoDeAlvo] ?? 'key-outline'}
+                titulo={nomeDaPermissao(concessao.permissao)}
+                detalhes={[
+                  `${textos.rotuloDoAlvo[concessao.alvo_tipo]}: ${concessao.alvo.nome}`,
+                  textos.desde,
+                  dataEHora(concessao.concedida_em),
+                ]}
+                acoes={[
+                  {
+                    rotulo: textos.revogar,
+                    visivel: concessao.acoes.includes('revogar'),
+                    aoTocar: () => revogar(concessao),
+                    perigo: true,
+                    desabilitado: bloqueado,
+                  },
+                ]}
+              />
+            )}
+          />
         )}
       </ScrollView>
     </Tela>
@@ -215,8 +230,6 @@ export default function Permissoes() {
 }
 
 const estilos = StyleSheet.create({
-  erro: { paddingHorizontal: 24, paddingTop: 12 },
-  conteudo: { padding: 24, gap: 24 },
-  lista: { gap: 16 },
-  cartao: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 8 },
+  erro: { paddingHorizontal: 16, paddingBottom: 10 },
+  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
 })

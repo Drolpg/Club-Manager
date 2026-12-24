@@ -1,8 +1,7 @@
 import { StyleSheet, View } from 'react-native'
 
-import { useMarca } from '@/marca/ProvedorDeMarca'
 import { TEXTOS } from '@/textos'
-import { Texto } from '@/ui'
+import { LinhaDeItem, Selo } from '@/ui'
 
 import { BotaoDeAbrir } from './BotaoDeAbrir'
 import { BotaoDePedirDeNovo } from './BotaoDePedirDeNovo'
@@ -14,28 +13,37 @@ import {
   textoDoPeriodo,
 } from './rotulos'
 
+const TOM_DA_SITUACAO = { PRONTO: 'ok', FALHOU: 'erro', EXPIRADO: 'neutro' } as const
+
 // Os botões são os que a API informa em `acoes`; o app não decide quem baixa (ADR-026).
 export function ItemDoPedido({ pedido }: { pedido: PedidoDeRelatorio }) {
-  const { tema } = useMarca()
-  const periodo = textoDoPeriodo(pedido.parametros)
+  const situacao = textoDaSituacaoDoPedido(pedido.situacao)
+  const detalhes = [
+    textoDoPeriodo(pedido.parametros),
+    textoDoPedidoEm(pedido.pedido_em),
+    pedido.disponivel && pedido.expira_em && textoDoDisponivelAte(pedido.expira_em),
+    pedido.situacao === 'PRONTO' && !pedido.disponivel && TEXTOS.relatorios.indisponivel,
+  ].filter((texto): texto is string => Boolean(texto))
   return (
-    <View testID={`pedido-${pedido.id}`} style={[estilos.pedido, { borderColor: tema.borda }]}>
-      <Texto variante="forte">
-        {pedido.tipo_nome} · {pedido.formato}
-      </Texto>
-      <Texto>{textoDaSituacaoDoPedido(pedido.situacao)}</Texto>
-      {periodo && <Texto>{periodo}</Texto>}
-      <Texto variante="suave">{textoDoPedidoEm(pedido.pedido_em)}</Texto>
-      {pedido.disponivel && pedido.expira_em && (
-        <Texto variante="suave">{textoDoDisponivelAte(pedido.expira_em)}</Texto>
-      )}
-      {pedido.situacao === 'PRONTO' && !pedido.disponivel && (
-        <Texto>{TEXTOS.relatorios.indisponivel}</Texto>
-      )}
-      <BotaoDeAbrir pedido={pedido} />
-      <BotaoDePedirDeNovo pedido={pedido} />
-    </View>
+    <LinhaDeItem
+      testID={`pedido-${pedido.id}`}
+      icone="document-text-outline"
+      titulo={`${pedido.tipo_nome} · ${pedido.formato}`}
+      detalhe={detalhes}
+      aoLado={
+        <Selo
+          texto={situacao}
+          tom={TOM_DA_SITUACAO[pedido.situacao as keyof typeof TOM_DA_SITUACAO] ?? 'aviso'}
+          rotulo={TEXTOS.seloDeSituacao(situacao)}
+        />
+      }
+    >
+      <View style={pedido.acoes.length > 0 && estilos.acoes}>
+        <BotaoDeAbrir pedido={pedido} />
+        <BotaoDePedirDeNovo pedido={pedido} />
+      </View>
+    </LinhaDeItem>
   )
 }
 
-const estilos = StyleSheet.create({ pedido: { gap: 4, borderBottomWidth: 1, paddingBottom: 12 } })
+const estilos = StyleSheet.create({ acoes: { paddingTop: 10, gap: 8 } })

@@ -1,24 +1,34 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect } from 'react'
-import { ScrollView, StyleSheet } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { useAoRecusar } from '@/administracao/acoesGerais'
 import { confirmar, useEnvio } from '@/administracao/envio'
+import { EsperaDaConsulta } from '@/administracao/gestao'
 import { chaveDoHistorico, Historico } from '@/administracao/Historico'
-import { ResumoDoUsuario } from '@/administracao/ResumoDoUsuario'
+import { rotulosDoUsuario } from '@/administracao/ResumoDoUsuario'
 import { CHAVE_DOS_USUARIOS, useComandosDeUsuario, useUsuarios, type Usuario } from '@/administracao/usuarios'
 import { resultado } from '@/api/cliente'
 import { useApi } from '@/api/ProvedorDaApi'
 import { chaveDosAparelhos } from '@/aparelhos/consultas'
 import { ListaDeAparelhos } from '@/aparelhos/ListaDeAparelhos'
-import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { chaveDoDetalhe } from '@/permissoes/detalheDoUsuario'
 import { CHAVE_DAS_REFERENCIAS } from '@/permissoes/referencias'
 import { SecoesDePermissoesDoUsuario } from '@/permissoes/SecoesDePermissoesDoUsuario'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Linha, Secao, Tela, Texto } from '@/ui'
+import {
+  acoesEmLinhas,
+  Botao,
+  Cartao,
+  DestaqueDoDetalhe,
+  DetalheComAcoes,
+  Linha,
+  Secao,
+  Tela,
+  Texto,
+} from '@/ui'
 
 // Um usuário, aberto da lista ou de um aviso. Não há rota de um só: a tela carrega a lista e procura o ID.
 // O parâmetro é entrada externa: só serve para achar o item.
@@ -32,29 +42,52 @@ export default function TelaDoUsuario() {
   return (
     <Tela>
       <TopoComVoltar
-        titulo={usuario?.nome ?? TEXTOS.administracao.usuarios}
+        titulo={usuario ? undefined : TEXTOS.administracao.usuarios}
         testID="usuario-voltar"
         semHistorico="/mais"
       />
-      <ScrollView contentContainerStyle={estilos.conteudo}>
-        {lista.isLoading && <Texto variante="suave">{TEXTOS.carregando}</Texto>}
-        {lista.isError && <FalhaDaArea erro={lista.error} aoTentar={() => void lista.refetch()} />}
-        {lista.data && !usuario && <Texto variante="erro">{TEXTOS.algoDeuErrado}</Texto>}
-        {usuario && <DadosDoUsuario usuario={usuario} />}
-      </ScrollView>
+      {usuario ? (
+        <DadosDoUsuario
+          usuario={usuario}
+          atualizando={lista.isRefetching}
+          aoAtualizar={() => void lista.refetch()}
+        />
+      ) : (
+        <View style={estilos.conteudo}>
+          <EsperaDaConsulta consulta={lista} />
+          {lista.data && (
+            <Cartao>
+              <Texto variante="erro">{TEXTOS.algoDeuErrado}</Texto>
+            </Cartao>
+          )}
+        </View>
+      )}
     </Tela>
   )
 }
 
 const ACOES = ['desativar', 'reativar', 'tornar_admin', 'remover_admin'] as const
+const VARIANTES = {
+  desativar: 'perigo',
+  reativar: 'principal',
+  tornar_admin: 'secundario',
+  remover_admin: 'perigo',
+} as const
 
-function DadosDoUsuario({ usuario }: { usuario: Usuario }) {
+interface Props {
+  usuario: Usuario
+  atualizando: boolean
+  aoAtualizar: () => void
+}
+
+function DadosDoUsuario({ usuario, atualizando, aoAtualizar }: Props) {
   const cliente = useQueryClient()
   const comandos = useComandosDeUsuario(usuario.id)
   const api = useApi()
   const doUsuario = { params: { path: { usuario_id: usuario.id } } }
   const { enviar, erro, bloqueado } = useEnvio()
   const textos = TEXTOS.administracao
+  const { situacao, tom, papelECargo } = rotulosDoUsuario(usuario)
 
   // A resposta já traz o usuário como ficou: a tela reflete antes de a lista ser recarregada.
   async function executar(acao: (typeof ACOES)[number]) {
@@ -76,42 +109,58 @@ function DadosDoUsuario({ usuario }: { usuario: Usuario }) {
     return acao === 'desativar' ? [...chaves, chaveDosAparelhos({ usuarioId: usuario.id })] : chaves
   }
 
+  const botoes = ACOES.filter((acao) => usuario.acoes.includes(acao)).map((acao) => {
+    const { rotulo, confirmacao } = textos.acoesDoUsuario[acao]
+    return {
+      acao,
+      rotulo,
+      variante: VARIANTES[acao],
+      aoTocar: () =>
+        confirmar(
+          rotulo,
+          confirmacao(usuario.nome),
+          () =>
+            void enviar(() => executar(acao), aRecarregar(acao)),
+        ),
+      desabilitado: bloqueado,
+      testID: `usuario-${acao}`,
+    }
+  })
+
   return (
-    <>
+    <DetalheComAcoes
+      testID="usuario-rolagem"
+      atualizando={atualizando}
+      aoAtualizar={aoAtualizar}
+      destaque={
+        <DestaqueDoDetalhe
+          testID="destaque-do-usuario"
+          selos={[{ texto: situacao, tom }]}
+          titulo={usuario.nome}
+          detalhes={[papelECargo]}
+        />
+      }
+      linhas={acoesEmLinhas(botoes)}
+      testIDDaBarra="acoes-do-usuario"
+      // Junto dos botões: a recusa fica à vista de quem acabou de tocar.
+      notaDaBarra={
+        erro !== null && (
+          <Texto variante="erro" accessibilityRole="alert">
+            {mensagemDoErro(erro)}
+          </Texto>
+        )
+      }
+    >
       <Secao titulo={textos.cadastro}>
         <Linha rotulo={TEXTOS.rotuloNomeDeUsuario} valor={usuario.nome_de_usuario} />
         <Linha rotulo={TEXTOS.rotuloEmail} valor={usuario.email} />
-        <ResumoDoUsuario usuario={usuario} />
       </Secao>
-      {erro !== null && (
-        <Texto variante="erro" accessibilityRole="alert">
-          {mensagemDoErro(erro)}
-        </Texto>
-      )}
-      {ACOES.filter((acao) => usuario.acoes.includes(acao)).map((acao) => {
-        const { rotulo, confirmacao } = textos.acoesDoUsuario[acao]
-        return (
-          <Botao
-            key={acao}
-            rotulo={rotulo}
-            variante="secundario"
-            aoTocar={() =>
-              confirmar(
-                rotulo,
-                confirmacao(usuario.nome),
-                () =>
-                  void enviar(() => executar(acao), aRecarregar(acao)),
-              )
-            }
-            desabilitado={bloqueado}
-            testID={`usuario-${acao}`}
-          />
-        )
-      })}
       <SecoesDePermissoesDoUsuario usuarioId={usuario.id} usuarioNome={usuario.nome} />
-      <Secao titulo={TEXTOS.aparelhos.titulo}>
-        <ListaDeAparelhos dono={{ usuarioId: usuario.id }} nomeDoDono={usuario.nome} />
-      </Secao>
+      <ListaDeAparelhos
+        titulo={TEXTOS.aparelhos.titulo}
+        dono={{ usuarioId: usuario.id }}
+        nomeDoDono={usuario.nome}
+      />
       <Botao
         rotulo={TEXTOS.perfil.verPerfil}
         variante="secundario"
@@ -125,8 +174,8 @@ function DadosDoUsuario({ usuario }: { usuario: Usuario }) {
         }
         testID="usuario-historico"
       />
-    </>
+    </DetalheComAcoes>
   )
 }
 
-const estilos = StyleSheet.create({ conteudo: { padding: 24, gap: 16 } })
+const estilos = StyleSheet.create({ conteudo: { paddingHorizontal: 16, paddingTop: 4, gap: 14 } })
