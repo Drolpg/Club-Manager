@@ -74,9 +74,11 @@ export default function configuracaoDoApp(): ExpoConfig {
       '@react-native-google-signin/google-signin',
       './plugins/cmake-do-sdk',
       './plugins/escrita-sem-repeticao',
+      // O canal padrão recebe o aviso que pede ação: o servidor manda `pedem_acao`, que o app troca por este
+      // (src/notificacoes/sistema.ts).
       [
         'expo-notifications',
-        { icon: './assets/icone-do-aviso.png', color: '#1D4ED8', defaultChannel: 'informativos' },
+        { icon: './assets/icone-do-aviso.png', color: '#1D4ED8', defaultChannel: 'pedem_acao_com_vibracao' },
       ],
       [
         'expo-image-picker',
