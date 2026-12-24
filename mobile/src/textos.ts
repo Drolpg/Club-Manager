@@ -361,6 +361,8 @@ export const TEXTOS = {
   acaoNaoValeMais:
     'Este pedido mudou depois que você o abriu, e esta ação não vale mais. Veja a situação atual.',
   solicitacaoAtualizada: 'Pronto: a solicitação foi atualizada.',
+  proximaPendencia: 'Próxima pendência',
+  voltarAsPendencias: 'Voltar às pendências',
   reenviarOuEditarNoSite: 'Para reenviar ou editar esta solicitação, use o site.',
   abrindoArquivo: 'Abrindo o arquivo…',
   semVisualizador: 'Nenhum app deste aparelho abre este arquivo.',

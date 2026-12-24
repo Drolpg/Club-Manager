@@ -2,11 +2,12 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { FormularioAberto, useAcoesDaSolicitacao } from '@/aprovacoes/AcoesDaSolicitacao'
+import { DECISOES, FormularioAberto, useAcoesDaSolicitacao } from '@/aprovacoes/AcoesDaSolicitacao'
 import { conteudoDoGasto } from '@/aprovacoes/conteudo'
 import { useDetalhe, useHistorico, useVisaoDoCaixa, type Detalhe } from '@/aprovacoes/consultas'
 import { DestaqueDaSolicitacao } from '@/aprovacoes/DestaqueDaSolicitacao'
 import { Historico } from '@/aprovacoes/Historico'
+import { ProximaPendencia } from '@/aprovacoes/ProximaPendencia'
 import { Versao } from '@/aprovacoes/Versao'
 import { VisaoDoCaixa } from '@/aprovacoes/VisaoDoCaixa'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
@@ -33,7 +34,7 @@ export default function DetalheDaSolicitacao() {
         testID="solicitacao-voltar"
       />
       {detalhe.data ? (
-        <Aberta dados={detalhe.data} detalhe={detalhe} historico={historico} />
+        <Aberta key={detalhe.data.id} dados={detalhe.data} detalhe={detalhe} historico={historico} />
       ) : (
         <View style={estilos.conteudo}>
           {detalhe.isError ? (
@@ -63,7 +64,7 @@ function Aberta({ dados, detalhe, historico }: PropsDaAberta) {
   const anteriores = dados.versoes.filter((versao) => versao !== atual).reverse()
   const gastoEmAnalise = dados.situacao === 'EM_ANALISE' && conteudoDoGasto(atual?.conteudo) !== null
   const caixa = useVisaoDoCaixa(gastoEmAnalise)
-  const [atualizada, definirAtualizada] = useState(false)
+  const [concluida, definirConcluida] = useState<string | null>(null)
   const acoes = useAcoesDaSolicitacao(dados)
 
   return (
@@ -77,10 +78,11 @@ function Aberta({ dados, detalhe, historico }: PropsDaAberta) {
       destaque={
         <>
           <DestaqueDaSolicitacao dados={dados} versao={atual} />
-          {atualizada && <Texto variante="forte">{TEXTOS.solicitacaoAtualizada}</Texto>}
+          {concluida && <Texto variante="forte">{TEXTOS.solicitacaoAtualizada}</Texto>}
+          {concluida && DECISOES.includes(concluida) && <ProximaPendencia decidida={dados.id} />}
         </>
       }
-      formulario={<FormularioAberto acoes={acoes} aoConcluir={() => definirAtualizada(true)} />}
+      formulario={<FormularioAberto acoes={acoes} aoConcluir={definirConcluida} />}
       chaveDoFormulario={acoes.naoValeMais ? 'nao-vale-mais' : acoes.aberta}
       soAviso={acoes.naoValeMais}
       linhas={acoes.linhas}
