@@ -14,6 +14,7 @@ import {
 } from 'react'
 import { AppState, Platform } from 'react-native'
 
+import { abriuPorLinkMaisNovo } from '@/links/abertura'
 import { criarFila } from '@/sessao/fila'
 import { useSessao } from '@/sessao/ProvedorDeSessao'
 
@@ -168,8 +169,12 @@ export function ProvedorDeNotificacoes({ children }: { children: ReactNode }) {
     lerPermissao()
       .then(prepararCanais)
       .catch(() => undefined)
+    // Na tarefa recriada, o push que a criou volta como último toque; o link que chegou depois é mais novo.
     ultimoToque()
-      .then((id) => guardarToque(id))
+      .then(async (id) => {
+        if (id && (await abriuPorLinkMaisNovo())) await esquecerUltimoToque()
+        else guardarToque(id)
+      })
       .catch(() => undefined)
     const pararTroca = aoTrocarToken((token) => void registrar(token))
     const pararToque = aoTocar((id) => guardarToque(id))
