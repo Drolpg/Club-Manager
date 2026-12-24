@@ -1,30 +1,42 @@
 import { router } from 'expo-router'
-import { Pressable, StyleSheet } from 'react-native'
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
 
-import { useMarca } from '@/marca/ProvedorDeMarca'
-import { dataCurta } from '@/notificacoes/caixa'
+import { diasDesde } from '@/formatos/data'
 import { reais } from '@/formatos/dinheiro'
+import { dataCurta } from '@/notificacoes/caixa'
 import { TEXTOS } from '@/textos'
-import { ALVO_MINIMO, Selo, Texto } from '@/ui'
+import { ALVO_MINIMO, Cartao, DesenhoDeBotao, Selo, Texto } from '@/ui'
 
 import type { ItemDaLista as Item } from './consultas'
 import { textoDaSituacao, tomDaSituacao } from './rotulos'
 
-// Na fila, quanto tempo espera; em "Todas", a situação e a última mudança.
-export function ItemDaLista({ item, emPendencias }: { item: Item; emPendencias: boolean }) {
-  const { tema } = useMarca()
-  const situacao = textoDaSituacao(item.situacao)
-  const quando = emPendencias
-    ? TEXTOS.aguardandoDesde(dataCurta(item.aguardando_desde))
-    : TEXTOS.atualizadaEm(dataCurta(item.atualizada_em))
+// Acima disto, o valor tomaria o lugar do título: desce para baixo dele (RNF-21).
+const FONTE_GRANDE = 1.3
+
+type Destaque = 'cheio' | 'neutro' | 'compacto'
+
+// Os dois primeiros da fila, na ordem da API, pedem a decisão com mais força; a posição é só desenho.
+const DESTAQUE_POR_POSICAO: readonly Destaque[] = ['cheio', 'neutro']
+
+interface Props {
+  item: Item
+  /** O lugar na fila; sem ele, o item é o de "Todas", com a situação e a última mudança. */
+  posicao?: number
+}
+
+export function ItemDaLista({ item, posicao }: Props) {
+  const naFila = posicao !== undefined
+  const destaque = naFila ? (DESTAQUE_POR_POSICAO[posicao] ?? 'compacto') : 'compacto'
   // O rótulo do botão traz tudo, inclusive a situação: no Android, o selo dentro do botão ficaria de fora.
   const rotulo = [
     item.resumo,
     item.tipo_nome,
     item.solicitante.nome,
     ...(item.valor !== null ? [reais(item.valor)] : []),
-    ...(emPendencias ? [] : [TEXTOS.seloDeSituacao(situacao)]),
-    quando,
+    ...(naFila ? [] : [TEXTOS.seloDeSituacao(textoDaSituacao(item.situacao))]),
+    naFila
+      ? TEXTOS.aguardandoDesde(dataCurta(item.aguardando_desde))
+      : TEXTOS.atualizadaEm(dataCurta(item.atualizada_em)),
   ].join(', ')
   return (
     <Pressable
@@ -32,28 +44,98 @@ export function ItemDaLista({ item, emPendencias }: { item: Item; emPendencias: 
       accessibilityRole="button"
       accessibilityLabel={rotulo}
       onPress={() => router.push({ pathname: '/solicitacao/[id]', params: { id: item.id } })}
-      style={[estilos.item, { backgroundColor: tema.superficie, borderColor: tema.borda }]}
+      style={({ pressed }) => [estilos.item, pressed && estilos.pressionado]}
     >
-      <Texto variante="forte">{item.resumo}</Texto>
-      <Texto variante="suave">{item.tipo_nome}</Texto>
-      <Texto>{item.solicitante.nome}</Texto>
-      {item.valor !== null && <Texto>{reais(item.valor)}</Texto>}
-      {emPendencias ? (
-        <Texto variante="suave">{quando}</Texto>
-      ) : (
-        <>
+      <Cartao>
+        {destaque === 'compacto' ? (
+          <Compacto item={item} naFila={naFila} />
+        ) : (
+          <ParaDecidir item={item} cheio={destaque === 'cheio'} />
+        )}
+      </Cartao>
+    </Pressable>
+  )
+}
+
+function ParaDecidir({ item, cheio }: { item: Item; cheio: boolean }) {
+  return (
+    <View>
+      <View style={estilos.selos}>
+        <Selo texto={item.tipo_nome} tom="marca" />
+        {/* Neutro: só a API sabe se a espera passou do prazo, e ela não o manda na fila. */}
+        <Selo texto={TEXTOS.haDias(diasDesde(item.aguardando_desde))} tom="neutro" />
+      </View>
+      <Texto variante="cartao" style={cheio ? estilos.tituloDoCheio : estilos.tituloDoNeutro}>
+        {item.resumo}
+      </Texto>
+      {item.valor !== null && (
+        <Texto
+          variante={cheio ? 'valor' : 'numero'}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={!cheio && estilos.valorDoNeutro}
+        >
+          {reais(item.valor)}
+        </Texto>
+      )}
+      <Texto variante="suave">{item.solicitante.nome}</Texto>
+      <View style={cheio ? estilos.acaoDoCheio : estilos.acaoDoNeutro}>
+        <DesenhoDeBotao
+          rotulo={TEXTOS.analisar}
+          variante={cheio ? 'principal' : 'secundario'}
+          testID="analisar"
+        />
+      </View>
+    </View>
+  )
+}
+
+function Compacto({ item, naFila }: { item: Item; naFila: boolean }) {
+  const { fontScale } = useWindowDimensions()
+  const embaixo = fontScale > FONTE_GRANDE
+  const situacao = textoDaSituacao(item.situacao)
+  return (
+    <View testID={`linha-${item.id}`} style={embaixo ? estilos.empilhado : estilos.linha}>
+      <View style={!embaixo && estilos.meio}>
+        <Texto variante="subtitulo">{item.resumo}</Texto>
+        <View style={estilos.detalhe}>
+          <Texto variante="suave">{item.solicitante.nome}</Texto>
+          <Texto variante="suave">
+            {` · ${naFila ? TEXTOS.haDias(diasDesde(item.aguardando_desde)) : item.tipo_nome}`}
+          </Texto>
+        </View>
+        {!naFila && <Texto variante="suave">{TEXTOS.atualizadaEm(dataCurta(item.atualizada_em))}</Texto>}
+      </View>
+      <View style={embaixo ? estilos.empilhado : estilos.direita}>
+        {item.valor !== null && (
+          <Texto variante="numero" numberOfLines={1} adjustsFontSizeToFit>
+            {reais(item.valor)}
+          </Texto>
+        )}
+        {!naFila && (
           <Selo
             texto={situacao}
             tom={tomDaSituacao(item.situacao)}
             rotulo={TEXTOS.seloDeSituacao(situacao)}
           />
-          <Texto variante="suave">{quando}</Texto>
-        </>
-      )}
-    </Pressable>
+        )}
+      </View>
+    </View>
   )
 }
 
 const estilos = StyleSheet.create({
-  item: { minHeight: ALVO_MINIMO, borderWidth: 1, borderRadius: 8, padding: 12, gap: 4 },
+  item: { alignSelf: 'stretch', minHeight: ALVO_MINIMO },
+  pressionado: { opacity: 0.85 },
+  selos: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 },
+  tituloDoCheio: { marginTop: 16 },
+  tituloDoNeutro: { marginTop: 14, marginBottom: 2 },
+  valorDoNeutro: { fontSize: 22 },
+  acaoDoCheio: { marginTop: 16 },
+  acaoDoNeutro: { marginTop: 14 },
+  linha: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  empilhado: { flexDirection: 'column', alignItems: 'flex-start', gap: 6 },
+  meio: { flex: 1 },
+  detalhe: { flexDirection: 'row', flexWrap: 'wrap' },
+  direita: { flexShrink: 0, maxWidth: '50%', alignItems: 'flex-end', gap: 4 },
 })

@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native'
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native'
 
 import { Filtros } from '@/aprovacoes/Filtros'
 import { ItemDaLista } from '@/aprovacoes/ItemDaLista'
@@ -12,10 +12,9 @@ import {
   useTrocarFiltros,
   type Filtros as Escolhas,
 } from '@/aprovacoes/consultas'
-import { useMarca } from '@/marca/ProvedorDeMarca'
 import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { ALVO_MINIMO, Botao, Tela, Texto } from '@/ui'
+import { Botao, FalhaDaLista, ListaCarregando, ListaVazia, Opcoes, Tela, Texto } from '@/ui'
 
 type Opcao = 'pendencias' | 'todas'
 
@@ -25,9 +24,10 @@ const OPCOES: readonly { valor: Opcao; rotulo: string }[] = [
 ]
 
 export default function Aprovacoes() {
-  const { tema } = useMarca()
   const [opcao, definirOpcao] = useState<Opcao>('pendencias')
   const cliente = useQueryClient()
+  // Fica aqui, e não em `Pendencias`, porque a contagem aparece na opção mesmo com "Todas" aberta.
+  const fila = useFila()
   // O atalho do painel é lido uma vez; um valor fora das opções é ignorado.
   const { opcao: parametro } = useLocalSearchParams()
   const pedida = OPCOES.find((item) => item.valor === parametro)?.valor
@@ -38,54 +38,44 @@ export default function Aprovacoes() {
     definirOpcao(pedida)
     router.setParams({ opcao: undefined })
   }, [pedida, cliente])
+
+  // A fila vem inteira (RF-044): o tamanho dela é o número de pendências.
+  const quantas = fila.data?.length
+  const opcoes = OPCOES.map((item) =>
+    item.valor === 'pendencias' && quantas !== undefined
+      ? {
+          ...item,
+          visivel: TEXTOS.opcaoComContagem(item.rotulo, quantas),
+          leitura: TEXTOS.emAnalise(quantas),
+        }
+      : item,
+  )
   return (
     <Tela>
       <View style={estilos.topo}>
         <Texto variante="titulo" accessibilityRole="header">
           {TEXTOS.aprovacoesTitulo}
         </Texto>
-        <View style={estilos.opcoes} accessibilityRole="tablist">
-          {OPCOES.map((item) => {
-            const escolhida = item.valor === opcao
-            return (
-              <Pressable
-                key={item.valor}
-                accessibilityRole="tab"
-                accessibilityLabel={item.rotulo}
-                accessibilityState={{ selected: escolhida }}
-                onPress={() => definirOpcao(item.valor)}
-                style={[
-                  estilos.opcao,
-                  { borderBottomColor: escolhida ? tema.marcaPrimaria : 'transparent' },
-                ]}
-                testID={`aprovacoes-opcao-${item.valor}`}
-              >
-                <Texto variante={escolhida ? 'forte' : 'suave'}>{item.rotulo}</Texto>
-              </Pressable>
-            )
-          })}
-        </View>
+        <Opcoes opcoes={opcoes} escolhida={opcao} aoEscolher={definirOpcao} prefixo="aprovacoes" />
       </View>
-      {opcao === 'pendencias' ? <Pendencias /> : <Todas />}
+      {opcao === 'pendencias' ? <Pendencias fila={fila} /> : <Todas />}
     </Tela>
   )
 }
 
-function Falha({ erro, aoTentar }: { erro: unknown; aoTentar: () => void }) {
-  const conectado = useConectado()
-  return (
-    <View style={estilos.conteudo}>
-      <Texto variante="erro">{mensagemDoErro(erro)}</Texto>
-      <Botao rotulo={TEXTOS.tentarDeNovo} aoTocar={aoTentar} desabilitado={!conectado} />
-    </View>
-  )
-}
-
 // Só o que o usuário pode decidir agora, da que espera há mais tempo, inteira, como a API devolve (RF-044).
-function Pendencias() {
-  const fila = useFila()
-  if (fila.isError && !fila.data) return <Falha erro={fila.error} aoTentar={() => void fila.refetch()} />
-  if (!fila.data) return null
+function Pendencias({ fila }: { fila: ReturnType<typeof useFila> }) {
+  if (!fila.data) {
+    return (
+      <View style={estilos.lista}>
+        {fila.isError ? (
+          <FalhaDaLista mensagem={mensagemDoErro(fila.error)} aoTentar={() => void fila.refetch()} />
+        ) : (
+          <ListaCarregando />
+        )}
+      </View>
+    )
+  }
   return (
     <FlatList
       testID="aprovacoes-fila"
@@ -93,9 +83,8 @@ function Pendencias() {
       keyExtractor={(item) => item.id}
       contentContainerStyle={estilos.lista}
       refreshControl={<RefreshControl refreshing={fila.isRefetching} onRefresh={() => void fila.refetch()} />}
-      ListHeaderComponent={<Texto variante="forte">{TEXTOS.emAnalise(fila.data.length)}</Texto>}
-      ListEmptyComponent={<Texto>{TEXTOS.nadaParaDecidir}</Texto>}
-      renderItem={({ item }) => <ItemDaLista item={item} emPendencias />}
+      ListEmptyComponent={<ListaVazia texto={TEXTOS.nadaParaDecidir} />}
+      renderItem={({ item, index }) => <ItemDaLista item={item} posicao={index} />}
     />
   )
 }
@@ -117,7 +106,7 @@ function Todas() {
     return (
       <View style={estilos.lista}>
         {cabecalho}
-        <Falha erro={lista.error} aoTentar={() => void lista.refetch()} />
+        <FalhaDaLista mensagem={mensagemDoErro(lista.error)} aoTentar={() => void lista.refetch()} />
       </View>
     )
   }
@@ -131,7 +120,7 @@ function Todas() {
         <RefreshControl refreshing={lista.isRefetching} onRefresh={() => void lista.refetch()} />
       }
       ListHeaderComponent={cabecalho}
-      ListEmptyComponent={lista.data ? <Texto>{TEXTOS.nenhumaSolicitacao}</Texto> : undefined}
+      ListEmptyComponent={lista.data ? <ListaVazia texto={TEXTOS.nenhumaSolicitacao} /> : <ListaCarregando />}
       ListFooterComponent={
         lista.hasNextPage ? (
           <Botao
@@ -143,21 +132,14 @@ function Todas() {
           />
         ) : undefined
       }
-      renderItem={({ item }) => <ItemDaLista item={item} emPendencias={false} />}
+      renderItem={({ item }) => <ItemDaLista item={item} />}
     />
   )
 }
 
 const estilos = StyleSheet.create({
-  topo: { paddingHorizontal: 24, paddingTop: 16, gap: 12 },
-  opcoes: { flexDirection: 'row', gap: 16 },
-  opcao: {
-    minHeight: ALVO_MINIMO,
-    minWidth: ALVO_MINIMO,
-    justifyContent: 'center',
-    borderBottomWidth: 2,
-  },
-  conteudo: { padding: 24, gap: 12 },
-  lista: { padding: 24, gap: 12 },
-  cabecalho: { gap: 8, marginBottom: 4 },
+  // O alvo de 48 das opções já traz 4 de respiro em cima e embaixo: com ele, o espaço é o de 14 do modelo.
+  topo: { paddingHorizontal: 16, paddingTop: 8, gap: 10 },
+  lista: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 24, gap: 14 },
+  cabecalho: { gap: 8 },
 })

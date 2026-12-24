@@ -66,6 +66,17 @@ export function limitesDoMes(mes: string): { de: string; ate: string } {
   return { de: `01/${sufixo}`, ate: `${doisDigitos(ultimo)}/${sufixo}` }
 }
 
+const UM_DIA = 24 * 60 * 60 * 1000
+
+/**
+ * Quantos dias do calendário do aparelho passaram desde um instante da API. É só leitura ("há 4 dias"): não
+ * diz se algo passou do prazo, o que só a API sabe.
+ */
+export function diasDesde(instante: string, agora: Date = new Date()): number {
+  const dia = (data: Date) => Date.UTC(data.getFullYear(), data.getMonth(), data.getDate())
+  return Math.max(0, (dia(agora) - dia(new Date(instante))) / UM_DIA)
+}
+
 const INICIO = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/
 const HORA = /^(\d{1,2}):(\d{2})$/
 

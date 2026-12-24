@@ -6,6 +6,7 @@ import { FONTES, type Tema } from '@/marca/tema'
 type Variante =
   | 'titulo'
   | 'saudacao'
+  | 'cartao'
   | 'subtitulo'
   | 'texto'
   | 'forte'
@@ -18,6 +19,7 @@ type Variante =
 const ESTILOS: Record<Variante, { fonte: string; tamanho: number; cor: keyof Tema }> = {
   titulo: { fonte: FONTES.titulo, tamanho: 30, cor: 'texto' },
   saudacao: { fonte: FONTES.titulo, tamanho: 19, cor: 'texto' },
+  cartao: { fonte: FONTES.titulo, tamanho: 18, cor: 'texto' },
   subtitulo: { fonte: FONTES.titulo, tamanho: 16, cor: 'texto' },
   texto: { fonte: FONTES.texto, tamanho: 14, cor: 'texto' },
   forte: { fonte: FONTES.textoForte, tamanho: 14, cor: 'texto' },
