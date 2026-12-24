@@ -47,7 +47,7 @@ describe('textos e mensagens de erro do financeiro', () => {
 
   it('expõe os rótulos das situações, formas, ações e os 16 códigos reais do histórico', () => {
     expect(TEXTOS.abaFinanceiro).toBe('Financeiro')
-    expect(TEXTOS.opcaoMinhasCobrancas).toBe('Minhas cobranças')
+    expect(TEXTOS.opcaoMinhasCobrancas).toBe('Minhas')
     expect(TEXTOS.opcaoCobrancas).toBe('Cobranças')
     expect(TEXTOS.cobrancaAtualizada).toBe('Pronto: a cobrança foi atualizada.')
     expect(TEXTOS.codigoPixCopiado).toBe('Código Pix copiado.')

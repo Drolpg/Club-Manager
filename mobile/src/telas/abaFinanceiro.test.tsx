@@ -57,7 +57,7 @@ describe('aba Financeiro e ações gerais', () => {
     const falsa = criarApi({ [ACOES]: () => json(200, { acoes: [] }) })
     await abrirFinanceiro(falsa)
 
-    expect(screen.getByRole('tab', { name: 'Minhas cobranças' })).toBeOnTheScreen()
+    expect(screen.getByRole('tab', { name: 'Minhas' })).toBeOnTheScreen()
     expect(screen.queryByRole('tab', { name: 'Cobranças' })).toBeNull()
     expect(await screen.findByText('Nenhuma cobrança encontrada.')).toBeOnTheScreen()
   })
@@ -124,7 +124,7 @@ describe('aba Financeiro e ações gerais', () => {
 
     await act(async () => liberar())
     await waitFor(() => expect(screen.queryByRole('tab', { name: 'Cobranças' })).toBeNull())
-    expect(screen.getByRole('tab', { name: 'Minhas cobranças' }).props.accessibilityState).toEqual({
+    expect(screen.getByRole('tab', { name: 'Minhas' }).props.accessibilityState).toEqual({
       selected: true,
     })
   })

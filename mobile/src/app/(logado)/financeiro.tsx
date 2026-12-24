@@ -1,11 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native'
 
 import {
-  usePodeCriarCobranca,
-  usePodeCriarLote,
   usePodeCriarRecorrencia,
   usePodeCriarSuspensao,
   usePodeRegistrarEntrada,
@@ -18,24 +16,19 @@ import {
 } from '@/financeiro/acoesGerais'
 import { AreaDeLancamentos } from '@/financeiro/AreaDeLancamentos'
 import { AreaDeSaidas } from '@/financeiro/AreaDeSaidas'
+import { CobrancasGestao, MinhasCobrancas } from '@/financeiro/AreasDeCobrancas'
 import {
   SEM_FILTROS_ENTRADAS,
   pessoasDistintas,
   SEM_FILTROS_GESTAO,
-  SEM_FILTROS_MINHAS,
   SEM_FILTROS_POR_SITUACAO_E_PESSOA,
-  useCobrancas,
   useEntradas,
-  useMinhasCobrancas,
   useRecorrencias,
   useResumoEntradas,
   useSuspensoes,
   useTrocarFiltrosEntradas,
-  useTrocarFiltrosGestao,
-  useTrocarFiltrosMinhas,
   type FiltrosCobrancasGestao,
   type FiltrosEntradas,
-  type FiltrosMinhasCobrancas,
   type FiltrosPorSituacaoEPessoa,
 } from '@/financeiro/consultas'
 import {
@@ -48,16 +41,14 @@ import {
 import { CartaoDeRecorrencia } from '@/financeiro/CartaoDeRecorrencia'
 import { CartaoDeSuspensao } from '@/financeiro/CartaoDeSuspensao'
 import { mensagemDoErroDaCobranca } from '@/financeiro/erros'
-import { FiltrosGestao, FiltrosMinhas } from '@/financeiro/FiltrosDeCobrancas'
 import { FiltrosDeEntradas } from '@/financeiro/FiltrosDeEntradas'
 import { FiltrosDeSituacaoEPessoa } from '@/financeiro/FiltrosDeSituacaoEPessoa'
-import { ItemDaCobranca } from '@/financeiro/ItemDaCobranca'
 import { ItemDaEntrada } from '@/financeiro/ItemDaEntrada'
 import { reais } from '@/formatos/dinheiro'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { ALVO_MINIMO, Botao, Tela, Texto } from '@/ui'
+import { Botao, FalhaDaLista, Opcoes, Tela, Texto } from '@/ui'
 
 type Opcao = 'minhas' | 'gestao' | 'entradas' | 'recorrencias' | 'suspensoes' | 'saidas' | 'lancamentos'
 
@@ -72,10 +63,10 @@ function useOpcoesVisiveis(): { valor: Opcao; rotulo: string }[] {
   const veLancamentos = useVeLancamentos()
   const condicionais: { valor: Opcao; rotulo: string; visivel: boolean }[] = [
     { valor: 'gestao', rotulo: TEXTOS.opcaoCobrancas, visivel: veCobrancas },
+    { valor: 'saidas', rotulo: TEXTOS.opcaoSaidas, visivel: veSaidas },
     { valor: 'entradas', rotulo: TEXTOS.opcaoEntradas, visivel: veEntradas },
     { valor: 'recorrencias', rotulo: TEXTOS.opcaoRecorrencias, visivel: veRecorrencias },
     { valor: 'suspensoes', rotulo: TEXTOS.opcaoSuspensoes, visivel: veSuspensoes },
-    { valor: 'saidas', rotulo: TEXTOS.opcaoSaidas, visivel: veSaidas },
     { valor: 'lancamentos', rotulo: TEXTOS.opcaoLancamentos, visivel: veLancamentos },
   ]
   return [
@@ -120,7 +111,6 @@ function filtrosDoAtalho(parametros: Partial<Record<string, string | string[]>>)
 }
 
 export default function Financeiro() {
-  const { tema } = useMarca()
   const opcoes = useOpcoesVisiveis()
   const [opcao, definirOpcao] = useState<Opcao>('minhas')
   const disponivel = opcoes.some((item) => item.valor === opcao)
@@ -162,34 +152,7 @@ export default function Financeiro() {
         <Texto variante="titulo" accessibilityRole="header">
           {TEXTOS.financeiroTitulo}
         </Texto>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          accessibilityRole="tablist"
-          testID="financeiro-opcoes"
-          style={estilos.barraOpcoes}
-          contentContainerStyle={estilos.opcoes}
-        >
-          {opcoes.map((item) => {
-            const escolhida = item.valor === opcaoAtiva
-            return (
-              <Pressable
-                key={item.valor}
-                accessibilityRole="tab"
-                accessibilityLabel={item.rotulo}
-                accessibilityState={{ selected: escolhida }}
-                onPress={() => escolher(item.valor)}
-                style={[
-                  estilos.opcao,
-                  { borderBottomColor: escolhida ? tema.marcaPrimaria : 'transparent' },
-                ]}
-                testID={`financeiro-opcao-${item.valor}`}
-              >
-                <Texto variante={escolhida ? 'forte' : 'suave'}>{item.rotulo}</Texto>
-              </Pressable>
-            )
-          })}
-        </ScrollView>
+        <Opcoes opcoes={opcoes} escolhida={opcaoAtiva} aoEscolher={escolher} prefixo="financeiro" />
       </View>
       <Area key={atalho.vez} opcao={opcaoAtiva} filtros={atalho.filtros} />
     </Tela>
@@ -207,142 +170,7 @@ function Area({ opcao, filtros }: { opcao: Opcao; filtros: FiltrosDoAtalho }) {
 }
 
 function Falha({ erro, aoTentar }: { erro: unknown; aoTentar: () => void }) {
-  const conectado = useConectado()
-  return (
-    <View style={estilos.conteudo}>
-      <Texto variante="erro">{mensagemDoErroDaCobranca(erro)}</Texto>
-      <Botao rotulo={TEXTOS.tentarDeNovo} aoTocar={aoTentar} desabilitado={!conectado} />
-    </View>
-  )
-}
-
-function MinhasCobrancas() {
-  const conectado = useConectado()
-  const [filtros, definirFiltros] = useState<FiltrosMinhasCobrancas>(SEM_FILTROS_MINHAS)
-  const lista = useMinhasCobrancas(filtros)
-  const trocarFiltros = useTrocarFiltrosMinhas(filtros, definirFiltros)
-  const itens = lista.data?.pages.flatMap((pagina) => pagina.itens) ?? []
-  const cabecalho = (
-    <View style={estilos.cabecalho}>
-      <FiltrosMinhas filtros={filtros} aoMudar={trocarFiltros} />
-      {lista.isFetchNextPageError && (
-        <Texto variante="erro">{mensagemDoErroDaCobranca(lista.error)}</Texto>
-      )}
-    </View>
-  )
-
-  if (lista.isError && !lista.data) {
-    return (
-      <View style={estilos.lista}>
-        {cabecalho}
-        <Falha erro={lista.error} aoTentar={() => void lista.refetch()} />
-      </View>
-    )
-  }
-
-  return (
-    <FlatList
-      testID="minhas-cobrancas-lista"
-      data={itens}
-      keyExtractor={(item) => item.id}
-      contentContainerStyle={estilos.lista}
-      refreshControl={
-        <RefreshControl refreshing={lista.isRefetching} onRefresh={() => void lista.refetch()} />
-      }
-      ListHeaderComponent={cabecalho}
-      ListEmptyComponent={lista.data ? <Texto>{TEXTOS.nenhumaCobranca}</Texto> : undefined}
-      ListFooterComponent={
-        lista.hasNextPage ? (
-          <Botao
-            rotulo={TEXTOS.carregarMais}
-            variante="secundario"
-            aoTocar={() => void lista.fetchNextPage()}
-            desabilitado={!conectado || lista.isFetchingNextPage}
-            testID="minhas-cobrancas-carregar-mais"
-          />
-        ) : undefined
-      }
-      renderItem={({ item }) => <ItemDaCobranca item={item} mostrarDevedor={false} />}
-    />
-  )
-}
-
-function CobrancasGestao({
-  filtrosIniciais = SEM_FILTROS_GESTAO,
-}: {
-  filtrosIniciais?: FiltrosCobrancasGestao
-}) {
-  const conectado = useConectado()
-  const podeCriar = usePodeCriarCobranca()
-  const podeCriarLote = usePodeCriarLote()
-  const [filtros, definirFiltros] = useState<FiltrosCobrancasGestao>(filtrosIniciais)
-  const lista = useCobrancas(filtros)
-  const trocarFiltros = useTrocarFiltrosGestao(filtros, definirFiltros)
-  const itens = lista.data?.pages.flatMap((pagina) => pagina.itens) ?? []
-  const cabecalho = (
-    <View style={estilos.cabecalho}>
-      {(podeCriar || podeCriarLote) && (
-        <View style={estilos.acoesCriar}>
-          {podeCriar && (
-            <Botao
-              rotulo={TEXTOS.novaCobranca}
-              aoTocar={() => router.push('/cobranca/nova')}
-              desabilitado={!conectado}
-              testID="cobrancas-nova"
-            />
-          )}
-          {podeCriarLote && (
-            <Botao
-              rotulo={TEXTOS.cobrancaEmLote}
-              variante="secundario"
-              aoTocar={() => router.push('/cobranca/lote')}
-              desabilitado={!conectado}
-              testID="cobrancas-lote"
-            />
-          )}
-        </View>
-      )}
-      <FiltrosGestao filtros={filtros} aoMudar={trocarFiltros} />
-      {lista.isFetchNextPageError && (
-        <Texto variante="erro">{mensagemDoErroDaCobranca(lista.error)}</Texto>
-      )}
-    </View>
-  )
-
-  if (lista.isError && !lista.data) {
-    return (
-      <View style={estilos.lista}>
-        {cabecalho}
-        <Falha erro={lista.error} aoTentar={() => void lista.refetch()} />
-      </View>
-    )
-  }
-
-  return (
-    <FlatList
-      testID="cobrancas-gestao-lista"
-      data={itens}
-      keyExtractor={(item) => item.id}
-      contentContainerStyle={estilos.lista}
-      refreshControl={
-        <RefreshControl refreshing={lista.isRefetching} onRefresh={() => void lista.refetch()} />
-      }
-      ListHeaderComponent={cabecalho}
-      ListEmptyComponent={lista.data ? <Texto>{TEXTOS.nenhumaCobranca}</Texto> : undefined}
-      ListFooterComponent={
-        lista.hasNextPage ? (
-          <Botao
-            rotulo={TEXTOS.carregarMais}
-            variante="secundario"
-            aoTocar={() => void lista.fetchNextPage()}
-            desabilitado={!conectado || lista.isFetchingNextPage}
-            testID="cobrancas-carregar-mais"
-          />
-        ) : undefined
-      }
-      renderItem={({ item }) => <ItemDaCobranca item={item} mostrarDevedor />}
-    />
-  )
+  return <FalhaDaLista mensagem={mensagemDoErroDaCobranca(erro)} aoTentar={aoTentar} />
 }
 
 // O resumo vem pronto da API; o app não soma valores nem conta itens (RNF-16). Uma falha dele não trava a
@@ -558,22 +386,9 @@ function Suspensoes() {
   )
 }
 
-const ALTURA_DA_OPCAO = 48
-
 const estilos = StyleSheet.create({
-  topo: { paddingHorizontal: 24, paddingTop: 16, gap: 12 },
-  // Linha única rolável horizontalmente para não empurrar a lista com fonte ampliada (RF-171, RNF-21).
-  barraOpcoes: { flexGrow: 0 },
-  opcoes: { flexDirection: 'row', alignItems: 'center', columnGap: 16, paddingRight: 8 },
-  opcao: {
-    minHeight: ALTURA_DA_OPCAO,
-    minWidth: ALVO_MINIMO,
-    justifyContent: 'center',
-    borderBottomWidth: 2,
-  },
-  conteudo: { padding: 24, gap: 12 },
-  lista: { padding: 24, gap: 12 },
+  topo: { paddingHorizontal: 16, paddingTop: 8, gap: 10 },
+  lista: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 24, gap: 12 },
   cabecalho: { gap: 8, marginBottom: 4 },
-  acoesCriar: { gap: 8 },
   resumo: { borderWidth: 1, borderRadius: 12, padding: 12, gap: 4 },
 })

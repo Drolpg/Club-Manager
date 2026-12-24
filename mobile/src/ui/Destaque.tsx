@@ -13,11 +13,14 @@ import { Texto } from './Texto'
 export function Destaque({
   rotulo,
   valor,
+  centrado = false,
   children,
   testID,
 }: {
   rotulo: string
   valor?: string
+  /** O número maior e no meio, para a tela em que ele é o assunto. */
+  centrado?: boolean
   children?: ReactNode
   testID?: string
 }) {
@@ -28,6 +31,7 @@ export function Destaque({
       testID={testID}
       style={[
         estilos.caixa,
+        centrado && estilos.caixaCentrada,
         { backgroundColor: tema.destaqueFundo, borderColor: tema.destaqueBorda, boxShadow },
       ]}
     >
@@ -37,12 +41,20 @@ export function Destaque({
         focos={[{ cor: tema.destaqueLuz, cx: 0, cy: 0, rx: 360, ry: 220, alcance: 0.72 }]}
       />
       <Filete cor={tema.destaqueFilete} testID={testID && `${testID}-filete`} />
-      <Texto variante="suave" style={{ color: tema.destaqueTextoSuave }}>
+      <Texto
+        variante="suave"
+        style={[{ color: tema.destaqueTextoSuave }, centrado && estilos.centrado]}
+      >
         {rotulo}
       </Texto>
       {valor !== undefined && (
         // Um número nunca quebra a linha: encolhe.
-        <Texto variante="valor" numberOfLines={1} adjustsFontSizeToFit style={{ color: tema.destaqueTexto }}>
+        <Texto
+          variante="valor"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[{ color: tema.destaqueTexto }, centrado && [estilos.centrado, estilos.valorCentrado]]}
+        >
           {valor}
         </Texto>
       )}
@@ -78,5 +90,8 @@ function Filete({ cor, testID }: { cor: string; testID?: string }) {
 
 const estilos = StyleSheet.create({
   caixa: { alignSelf: 'stretch', overflow: 'hidden', borderWidth: 1, borderRadius: 22, padding: 20 },
+  caixaCentrada: { paddingVertical: 26, paddingHorizontal: 20 },
+  centrado: { textAlign: 'center' },
+  valorCentrado: { fontSize: 54, letterSpacing: -0.81 },
   filete: { position: 'absolute', top: 0, left: 24, right: 24, height: 1 },
 })

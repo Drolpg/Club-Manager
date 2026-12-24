@@ -58,6 +58,7 @@ describe('Aprovações como no modelo aprovado (RF-163, RNF-21)', () => {
     expect(pendencias.props.accessibilityValue).toEqual({ text: '3 em análise' })
     expect(estilo(pendencias).minHeight).toBeGreaterThanOrEqual(48)
     const pilula = screen.getByTestId('aprovacoes-opcao-pendencias-pilula')
+    await waitFor(() => expect(estilo(pilula).backgroundColor).toBe(CLARO['--texto']))
     expect(estilo(pilula)).toMatchObject({
       borderRadius: 12,
       paddingVertical: 11,

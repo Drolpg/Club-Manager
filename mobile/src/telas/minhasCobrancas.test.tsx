@@ -67,7 +67,7 @@ describe('Minhas cobranças', () => {
 
     expect(await screen.findByText('Mensalidade novembro')).toBeOnTheScreen()
     expect(screen.getByText('R$\u00a01.500,00')).toBeOnTheScreen()
-    expect(screen.getByText('Vence em 09/12/2026')).toBeOnTheScreen()
+    expect(screen.getByText('· venceu 09/12')).toBeOnTheScreen()
     expect(screen.getByText('Atrasada')).toBeOnTheScreen()
 
     const primeiroPedido = falsa.pedidos.find((p) => p.rota === MINHAS)

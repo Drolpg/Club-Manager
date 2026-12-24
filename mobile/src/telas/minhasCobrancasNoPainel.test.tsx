@@ -61,7 +61,7 @@ describe('"Minhas cobranças" no painel (RF-168, RF-103)', () => {
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Ver minhas cobranças' }))
 
-    expect(await screen.findByRole('tab', { name: 'Minhas cobranças' })).toBeSelected()
+    expect(await screen.findByRole('tab', { name: 'Minhas' })).toBeSelected()
   })
 
   it('sem próxima, só o resumo', async () => {

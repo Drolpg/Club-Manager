@@ -155,7 +155,7 @@ describe('"Início" por perfil de acesso (RF-103, RNF-16)', () => {
 
     expect(await screen.findByText('Você está em dia')).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Ver cobranças' }))
-    expect(await screen.findByRole('tab', { name: 'Minhas cobranças' })).toBeSelected()
+    expect(await screen.findByRole('tab', { name: 'Minhas' })).toBeSelected()
   })
 
   it('só com atrasadas, não diz que está em dia', async () => {

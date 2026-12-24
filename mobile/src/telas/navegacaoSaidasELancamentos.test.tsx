@@ -59,17 +59,17 @@ function rotulosDasOpcoes(): string[] {
 }
 
 describe('saídas e lançamentos na aba Financeiro (RF-165, RF-168, ADR-026)', () => {
-  it('põe Saídas e Lançamentos depois das opções do A5 quando a API devolve as duas visões', async () => {
+  it('põe Saídas em terceiro e Lançamentos no fim quando a API devolve as duas visões', async () => {
     await abrirFinanceiro(criarApi(TODAS_AS_VISOES))
 
     await screen.findByRole('tab', { name: 'Lançamentos' })
     expect(rotulosDasOpcoes()).toEqual([
-      'Minhas cobranças',
+      'Minhas',
       'Cobranças',
+      'Saídas',
       'Entradas',
       'Recorrências',
       'Suspensões',
-      'Saídas',
       'Lançamentos',
     ])
     expect(screen.getByTestId('financeiro-opcao-saidas').props.accessibilityRole).toBe('tab')
@@ -83,7 +83,7 @@ describe('saídas e lançamentos na aba Financeiro (RF-165, RF-168, ADR-026)', (
     await abrirFinanceiro(criarApi([acao]))
 
     await screen.findByRole('tab', { name: rotulo })
-    expect(rotulosDasOpcoes()).toEqual(['Minhas cobranças', rotulo])
+    expect(rotulosDasOpcoes()).toEqual(['Minhas', rotulo])
   })
 
   it('sem as visões novas, a barra fica com as opções do A5', async () => {

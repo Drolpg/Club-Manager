@@ -1,7 +1,7 @@
 // Comandos do módulo financeiro sobre cobranças e entradas (RNF-16): o app envia apenas o que foi
 // preenchido, incluindo envio multipart de comprovante (RF-170), e a API confere permissão, formato e
 // transições.
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
 
 import { resultado } from '@/api/cliente'
 import { ErroDaApi } from '@/api/erros'
@@ -38,6 +38,12 @@ export type PedidoDaCobranca =
   | { acao: 'renegociar'; corpo: Esquemas['RenegociarDividaRequest'] }
   | { acao: 'manter_divida'; corpo: Esquemas['DecidirDividaRequest'] }
   | { acao: 'estornar'; corpo: Esquemas['RegistrarEstornoRequest'] }
+
+// A próxima cobrança em destaque e os totais do "Início" vêm do painel.
+function atualizarCobrancas(cliente: QueryClient) {
+  void cliente.invalidateQueries({ queryKey: ['financeiro'] })
+  void cliente.invalidateQueries({ queryKey: ['relatorios', 'painel'] })
+}
 
 export function useComandoDaCobranca(id: string) {
   const api = useApi()
@@ -106,7 +112,7 @@ export function useComandoDaCobranca(id: string) {
           return resultado(api.logada.POST(`${raiz}/estornar/`, { params, body: pedido.corpo }))
       }
     },
-    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
+    onSuccess: () => atualizarCobrancas(cliente),
     onError: (erro) => {
       aoRecusarAcessoFinanceiro(cliente, erro)
       if (erro instanceof ErroDaApi && erro.status === 422) {
@@ -128,7 +134,7 @@ export function useCriarCobranca() {
           api.logada.POST('/api/v1/financeiro/cobrancas/', { params: { header }, body: corpo }),
         ),
       ),
-    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
+    onSuccess: () => atualizarCobrancas(cliente),
     onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
   })
 }
@@ -148,7 +154,7 @@ export function useCriarLote() {
           }),
         ),
       ),
-    onSuccess: () => void cliente.invalidateQueries({ queryKey: ['financeiro'] }),
+    onSuccess: () => atualizarCobrancas(cliente),
     onError: (erro) => aoRecusarAcessoFinanceiro(cliente, erro),
   })
 }

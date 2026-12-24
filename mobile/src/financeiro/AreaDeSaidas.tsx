@@ -104,6 +104,6 @@ export function AreaDeSaidas({
 }
 
 const estilos = StyleSheet.create({
-  lista: { padding: 24, gap: 12 },
+  lista: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 24, gap: 12 },
   cabecalho: { gap: 8, marginBottom: 4 },
 })

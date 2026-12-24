@@ -117,7 +117,7 @@ describe('atalhos do painel (RF-168, ADR-026)', () => {
     expect(await escolhida('Cobranças')).toBeOnTheScreen()
     await waitFor(() => expect(consultas.some((c) => /^cobrancas.*inadimplentes=true/.test(c))).toBe(true))
 
-    await fireEvent.press(screen.getByRole('tab', { name: 'Minhas cobranças' }))
+    await fireEvent.press(screen.getByRole('tab', { name: 'Minhas' }))
     const antes = consultas.length
     await fireEvent.press(screen.getByRole('tab', { name: 'Cobranças' }))
 
@@ -141,11 +141,11 @@ describe('atalhos do painel (RF-168, ADR-026)', () => {
 
     await fireEvent.press(await atalho(PRESTACOES))
     await escolhida('Saídas')
-    await fireEvent.press(screen.getByRole('tab', { name: 'Minhas cobranças' }))
+    await fireEvent.press(screen.getByRole('tab', { name: 'Minhas' }))
     await irAoInicio()
     await fireEvent.press(screen.getByRole('tab', { name: 'Financeiro' }))
 
-    expect(await escolhida('Minhas cobranças')).toBeOnTheScreen()
+    expect(await escolhida('Minhas')).toBeOnTheScreen()
   })
 
   it('o mesmo atalho tocado de novo é aplicado de novo', async () => {
@@ -153,7 +153,7 @@ describe('atalhos do painel (RF-168, ADR-026)', () => {
 
     await fireEvent.press(await atalho(PRESTACOES))
     await escolhida('Saídas')
-    await fireEvent.press(screen.getByRole('tab', { name: 'Minhas cobranças' }))
+    await fireEvent.press(screen.getByRole('tab', { name: 'Minhas' }))
     await irAoInicio()
     await fireEvent.press(await atalho(PRESTACOES))
 
@@ -166,7 +166,7 @@ describe('atalhos do painel (RF-168, ADR-026)', () => {
     await screen.findByRole('header', { name: 'Dezembro de 2026' })
 
     await act(async () => router.push({ pathname: '/financeiro', params: { opcao: 'inexistente' } }))
-    expect(await escolhida('Minhas cobranças')).toBeOnTheScreen()
+    expect(await escolhida('Minhas')).toBeOnTheScreen()
 
     await act(async () =>
       router.push({ pathname: '/financeiro', params: { opcao: 'saidas', fila: 'outra' } }),

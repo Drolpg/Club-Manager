@@ -1,6 +1,6 @@
 // A consulta do painel do "Início", só em memória (ADR-025). Quem escolhe o painel completo ou o básico é a
 // API, pelo campo `tipo` (RF-102, RF-103).
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 
@@ -25,12 +25,11 @@ const ACOES_GERAIS = [
   CHAVE_DAS_ACOES_DA_COMUNICACAO,
 ]
 
-export function usePainel() {
+// Sem mês escolhido, vale o corrente, que a API devolve.
+function useOpcoesDoPainel(mes: string | null) {
   const api = useApi()
   const cliente = useQueryClient()
-  // Sem mês escolhido, vale o corrente, que a API devolve.
-  const [mes, definirMes] = useState<string | null>(null)
-  const consulta = useQuery({
+  return queryOptions({
     queryKey: ['relatorios', 'painel', mes ?? 'corrente'],
     queryFn: async () => {
       try {
@@ -46,6 +45,27 @@ export function usePainel() {
       }
     },
     retry: false,
+  })
+}
+
+/**
+ * A próxima cobrança a vencer do próprio usuário, que só o painel diz qual é. Aproveita o painel que o "Início"
+ * já recebeu, sem o pedir de novo; sem ele, não há próxima.
+ */
+export function useProximaCobranca() {
+  const { data, refetch } = useQuery({
+    ...useOpcoesDoPainel(null),
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  })
+  return { dados: data?.minhas_cobrancas.proxima ?? null, atualizar: () => void refetch() }
+}
+
+export function usePainel() {
+  const [mes, definirMes] = useState<string | null>(null)
+  const consulta = useQuery({
+    ...useOpcoesDoPainel(mes),
     staleTime: 0,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,

@@ -67,7 +67,7 @@ describe('navegação da aba Financeiro (RF-164, ADR-026)', () => {
 
     await screen.findByRole('tab', { name: 'Suspensões' })
     expect(rotulosDasOpcoes()).toEqual([
-      'Minhas cobranças',
+      'Minhas',
       'Cobranças',
       'Entradas',
       'Recorrências',
@@ -91,14 +91,14 @@ describe('navegação da aba Financeiro (RF-164, ADR-026)', () => {
     await abrirFinanceiro(criarApi([acao]))
 
     await screen.findByRole('tab', { name: rotulo })
-    expect(rotulosDasOpcoes()).toEqual(['Minhas cobranças', rotulo])
+    expect(rotulosDasOpcoes()).toEqual(['Minhas', rotulo])
   })
 
   it('esconde as áreas de gestão de quem não recebe nenhuma visão', async () => {
     await abrirFinanceiro(criarApi(['registrar_entrada', 'criar_recorrencia', 'criar_suspensao']))
 
     expect(await screen.findByText('Nenhuma cobrança encontrada.')).toBeOnTheScreen()
-    expect(rotulosDasOpcoes()).toEqual(['Minhas cobranças'])
+    expect(rotulosDasOpcoes()).toEqual(['Minhas'])
   })
 
   it('volta para Minhas cobranças quando a área ativa some das ações reconsultadas', async () => {
