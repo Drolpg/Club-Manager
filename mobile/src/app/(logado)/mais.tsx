@@ -1,5 +1,6 @@
 import Constants from 'expo-constants'
-import { router } from 'expo-router'
+import { router, type Href } from 'expo-router'
+import type { ReactNode } from 'react'
 import { Alert, ScrollView, StyleSheet, View } from 'react-native'
 
 import { TelefoneDaConta } from '@/acesso/TelefoneDaConta'
@@ -28,9 +29,48 @@ import {
 import type { NomeDoTema } from '@/sessao/armazenamento'
 import { useSessao } from '@/sessao/ProvedorDeSessao'
 import { TEXTOS } from '@/textos'
-import { Botao, ItemDeEscolha, Linha, Secao, Tela, Texto } from '@/ui'
+import { Botao, ItemDeEscolha, Linha, LinhaDeItem, Secao, Tela, Texto, type Icone } from '@/ui'
 
 const TEMAS: readonly NomeDoTema[] = ['claro', 'escuro', 'neutro']
+
+interface Atalho {
+  chave: string
+  rotulo: string
+  icone: Icone
+  destino: Href
+  visivel: boolean
+}
+
+interface PropsDoGrupo {
+  titulo: string
+  itens: readonly Atalho[]
+  testID?: string
+  testIDDoCartao?: string
+  /** O que vem antes dos atalhos, no mesmo cartão. */
+  children?: ReactNode
+}
+
+// Um grupo de atalhos num cartão só; sem nada a mostrar, o grupo não existe.
+function Grupo({ titulo, itens, testID, testIDDoCartao, children }: PropsDoGrupo) {
+  const visiveis = itens.filter((item) => item.visivel)
+  if (visiveis.length === 0) return null
+  return (
+    <View testID={testID}>
+      <Secao titulo={titulo} tipo="linhas" testID={testIDDoCartao}>
+        {children}
+        {visiveis.map(({ chave, rotulo, icone, destino }) => (
+          <LinhaDeItem
+            key={chave}
+            icone={icone}
+            titulo={rotulo}
+            aoTocar={() => router.push(destino)}
+            testID={`mais-${chave}`}
+          />
+        ))}
+      </Secao>
+    </View>
+  )
+}
 
 export default function Mais() {
   const { nomeDoTema, temaPadrao, escolherTema } = useMarca()
@@ -51,19 +91,131 @@ export default function Mais() {
   const veEventos = useVeEventos()
   const veDocumentos = useVeDocumentos()
   const veFeed = useVeFeed()
-  const administra = [
-    gerenciaUsuarios,
-    gerenciaConvites,
-    gerenciaCargos,
-    gerenciaSetores,
-    gerenciaPermissoes,
-    gerenciaMotivos,
-    gerenciaCategoriasFinanceiras,
-    gerenciaCategoriasDeEvento,
-    gerenciaCategoriasDeDocumento,
-    gerenciaChavesPix,
-    gerenciaMarca,
-  ].some(Boolean)
+  const conta: Atalho[] = [
+    {
+      chave: 'perfil',
+      rotulo: TEXTOS.perfil.titulo,
+      icone: 'person-outline',
+      destino: '/perfil',
+      visivel: true,
+    },
+    {
+      chave: 'relatorios',
+      rotulo: TEXTOS.relatorios.titulo,
+      icone: 'bar-chart-outline',
+      destino: '/relatorios',
+      visivel: true,
+    },
+    {
+      chave: 'aparelhos',
+      rotulo: TEXTOS.aparelhos.meus,
+      icone: 'phone-portrait-outline',
+      destino: '/aparelhos',
+      visivel: true,
+    },
+  ]
+  const clube: Atalho[] = [
+    {
+      chave: 'eventos',
+      rotulo: TEXTOS.inicioEventos,
+      icone: 'calendar-outline',
+      destino: '/eventos',
+      visivel: veEventos,
+    },
+    {
+      chave: 'documentos',
+      rotulo: TEXTOS.inicioDocumentos,
+      icone: 'document-outline',
+      destino: '/documentos',
+      visivel: veDocumentos,
+    },
+    {
+      chave: 'feed',
+      rotulo: TEXTOS.inicioFeed,
+      icone: 'megaphone-outline',
+      destino: '/feed',
+      visivel: veFeed,
+    },
+  ]
+  const administracao: Atalho[] = [
+    {
+      chave: 'usuarios',
+      rotulo: TEXTOS.administracao.usuarios,
+      icone: 'people-outline',
+      destino: '/usuarios',
+      visivel: gerenciaUsuarios,
+    },
+    {
+      chave: 'convites',
+      rotulo: TEXTOS.administracao.convites,
+      icone: 'mail-outline',
+      destino: '/convites',
+      visivel: gerenciaConvites,
+    },
+    {
+      chave: 'cargos',
+      rotulo: TEXTOS.permissoes.itens.cargos.titulo,
+      icone: 'briefcase-outline',
+      destino: '/cargos',
+      visivel: gerenciaCargos,
+    },
+    {
+      chave: 'setores',
+      rotulo: TEXTOS.permissoes.itens.setores.titulo,
+      icone: 'grid-outline',
+      destino: '/setores',
+      visivel: gerenciaSetores,
+    },
+    {
+      chave: 'permissoes',
+      rotulo: TEXTOS.permissoes.titulo,
+      icone: 'key-outline',
+      destino: '/permissoes',
+      visivel: gerenciaPermissoes,
+    },
+    {
+      chave: 'motivos',
+      rotulo: TEXTOS.catalogos.motivos.titulo,
+      icone: 'chatbox-outline',
+      destino: '/motivos',
+      visivel: gerenciaMotivos,
+    },
+    {
+      chave: 'categorias-financeiras',
+      rotulo: TEXTOS.catalogos.financeiras.titulo,
+      icone: 'pricetag-outline',
+      destino: '/categorias-financeiras',
+      visivel: gerenciaCategoriasFinanceiras,
+    },
+    {
+      chave: 'categorias-de-evento',
+      rotulo: TEXTOS.catalogos.simples.tipos.eventos.titulo,
+      icone: 'pricetag-outline',
+      destino: '/categorias-de-evento',
+      visivel: gerenciaCategoriasDeEvento,
+    },
+    {
+      chave: 'categorias-de-documento',
+      rotulo: TEXTOS.catalogos.simples.tipos.documentos.titulo,
+      icone: 'pricetag-outline',
+      destino: '/categorias-de-documento',
+      visivel: gerenciaCategoriasDeDocumento,
+    },
+    {
+      chave: 'chaves-pix',
+      rotulo: TEXTOS.catalogos.pix.titulo,
+      icone: 'qr-code-outline',
+      destino: '/chaves-pix',
+      visivel: gerenciaChavesPix,
+    },
+    {
+      chave: 'marca',
+      rotulo: TEXTOS.marca.botao,
+      icone: 'color-palette-outline',
+      destino: '/marca',
+      visivel: gerenciaMarca,
+    },
+  ]
 
   function confirmarSaida() {
     Alert.alert(TEXTOS.confirmarSaidaTitulo, TEXTOS.confirmarSaidaTexto, [
@@ -75,154 +227,25 @@ export default function Mais() {
   return (
     <Tela>
       <ScrollView contentContainerStyle={estilos.conteudo}>
+        <Texto variante="titulo" accessibilityRole="header">
+          {TEXTOS.abaMais}
+        </Texto>
         {usuario && (
-          <Secao titulo={TEXTOS.secaoConta}>
-            <Linha rotulo={TEXTOS.rotuloNome} valor={usuario.nome} />
-            <Linha rotulo={TEXTOS.rotuloNomeDeUsuario} valor={usuario.nome_de_usuario} />
-            <Linha rotulo={TEXTOS.rotuloEmail} valor={usuario.email} />
-            <TelefoneDaConta />
-            <Botao
-              rotulo={TEXTOS.perfil.titulo}
-              variante="secundario"
-              aoTocar={() => router.push('/perfil')}
-              testID="mais-perfil"
-            />
-            <Botao
-              rotulo={TEXTOS.relatorios.titulo}
-              variante="secundario"
-              aoTocar={() => router.push('/relatorios')}
-              testID="mais-relatorios"
-            />
-            <Botao
-              rotulo={TEXTOS.aparelhos.meus}
-              variante="secundario"
-              aoTocar={() => router.push('/aparelhos')}
-              testID="mais-aparelhos"
-            />
-          </Secao>
+          <Grupo titulo={TEXTOS.secaoConta} itens={conta}>
+            <View style={estilos.dados}>
+              <Linha rotulo={TEXTOS.rotuloNome} valor={usuario.nome} />
+              <Linha rotulo={TEXTOS.rotuloNomeDeUsuario} valor={usuario.nome_de_usuario} />
+              <Linha rotulo={TEXTOS.rotuloEmail} valor={usuario.email} />
+              <TelefoneDaConta />
+            </View>
+          </Grupo>
         )}
-        {(veEventos || veDocumentos || veFeed) && (
-          <View testID="mais-clube">
-            <Secao titulo={TEXTOS.secaoClube}>
-              {veEventos && (
-                <Botao
-                  rotulo={TEXTOS.inicioEventos}
-                  variante="secundario"
-                  aoTocar={() => router.push('/eventos')}
-                  testID="mais-eventos"
-                />
-              )}
-              {veDocumentos && (
-                <Botao
-                  rotulo={TEXTOS.inicioDocumentos}
-                  variante="secundario"
-                  aoTocar={() => router.push('/documentos')}
-                  testID="mais-documentos"
-                />
-              )}
-              {veFeed && (
-                <Botao
-                  rotulo={TEXTOS.inicioFeed}
-                  variante="secundario"
-                  aoTocar={() => router.push('/feed')}
-                  testID="mais-feed"
-                />
-              )}
-            </Secao>
-          </View>
-        )}
-        {administra && (
-          <Secao titulo={TEXTOS.administracao.titulo}>
-            {gerenciaUsuarios && (
-              <Botao
-                rotulo={TEXTOS.administracao.usuarios}
-                variante="secundario"
-                aoTocar={() => router.push('/usuarios')}
-                testID="mais-usuarios"
-              />
-            )}
-            {gerenciaConvites && (
-              <Botao
-                rotulo={TEXTOS.administracao.convites}
-                variante="secundario"
-                aoTocar={() => router.push('/convites')}
-                testID="mais-convites"
-              />
-            )}
-            {gerenciaCargos && (
-              <Botao
-                rotulo={TEXTOS.permissoes.itens.cargos.titulo}
-                variante="secundario"
-                aoTocar={() => router.push('/cargos')}
-                testID="mais-cargos"
-              />
-            )}
-            {gerenciaSetores && (
-              <Botao
-                rotulo={TEXTOS.permissoes.itens.setores.titulo}
-                variante="secundario"
-                aoTocar={() => router.push('/setores')}
-                testID="mais-setores"
-              />
-            )}
-            {gerenciaPermissoes && (
-              <Botao
-                rotulo={TEXTOS.permissoes.titulo}
-                variante="secundario"
-                aoTocar={() => router.push('/permissoes')}
-                testID="mais-permissoes"
-              />
-            )}
-            {gerenciaMotivos && (
-              <Botao
-                rotulo={TEXTOS.catalogos.motivos.titulo}
-                variante="secundario"
-                aoTocar={() => router.push('/motivos')}
-                testID="mais-motivos"
-              />
-            )}
-            {gerenciaCategoriasFinanceiras && (
-              <Botao
-                rotulo={TEXTOS.catalogos.financeiras.titulo}
-                variante="secundario"
-                aoTocar={() => router.push('/categorias-financeiras')}
-                testID="mais-categorias-financeiras"
-              />
-            )}
-            {gerenciaCategoriasDeEvento && (
-              <Botao
-                rotulo={TEXTOS.catalogos.simples.tipos.eventos.titulo}
-                variante="secundario"
-                aoTocar={() => router.push('/categorias-de-evento')}
-                testID="mais-categorias-de-evento"
-              />
-            )}
-            {gerenciaCategoriasDeDocumento && (
-              <Botao
-                rotulo={TEXTOS.catalogos.simples.tipos.documentos.titulo}
-                variante="secundario"
-                aoTocar={() => router.push('/categorias-de-documento')}
-                testID="mais-categorias-de-documento"
-              />
-            )}
-            {gerenciaChavesPix && (
-              <Botao
-                rotulo={TEXTOS.catalogos.pix.titulo}
-                variante="secundario"
-                aoTocar={() => router.push('/chaves-pix')}
-                testID="mais-chaves-pix"
-              />
-            )}
-            {gerenciaMarca && (
-              <Botao
-                rotulo={TEXTOS.marca.botao}
-                variante="secundario"
-                aoTocar={() => router.push('/marca')}
-                testID="mais-marca"
-              />
-            )}
-          </Secao>
-        )}
+        <Grupo titulo={TEXTOS.secaoClube} itens={clube} testID="mais-clube" />
+        <Grupo
+          titulo={TEXTOS.administracao.titulo}
+          itens={administracao}
+          testIDDoCartao="mais-grupo-administracao"
+        />
         <Secao titulo={TEXTOS.secaoTema}>
           {TEMAS.map((nome) => (
             <ItemDeEscolha
@@ -245,4 +268,7 @@ export default function Mais() {
   )
 }
 
-const estilos = StyleSheet.create({ conteudo: { padding: 24, gap: 24 } })
+const estilos = StyleSheet.create({
+  conteudo: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24, gap: 14 },
+  dados: { paddingVertical: 12, gap: 12 },
+})

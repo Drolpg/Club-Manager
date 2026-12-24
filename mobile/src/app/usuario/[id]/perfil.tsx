@@ -3,15 +3,14 @@ import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet } from 'react-native'
 
 import { useAoRecusar } from '@/administracao/acoesGerais'
-import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { Cadastro } from '@/perfil/Cadastro'
 import { usePerfil } from '@/perfil/consultas'
 import { EventosRelacionados } from '@/perfil/EventosRelacionados'
 import { HistoricoDePagamentos } from '@/perfil/HistoricoDePagamentos'
 import { useConectado } from '@/rede/conexao'
-import { TEXTOS } from '@/textos'
-import { Botao, Tela, Texto } from '@/ui'
+import { mensagemDoErro, TEXTOS } from '@/textos'
+import { Botao, Cartao, Esqueleto, FalhaDaLista, ListaVazia, Tela, Texto } from '@/ui'
 
 // O perfil de outro usuário (RF-101, RF-142). A consulta fica registrada na auditoria, então o aviso vem
 // antes de qualquer pedido. O parâmetro é entrada externa: a API confere o ID e a permissão.
@@ -35,7 +34,7 @@ export default function PerfilDeUsuario() {
       />
       <ScrollView testID="perfil-de-outro-rolagem" contentContainerStyle={estilos.conteudo}>
         {!confirmado && (
-          <>
+          <Cartao>
             <Texto>{TEXTOS.perfil.avisoDeAuditoria}</Texto>
             <Botao
               rotulo={TEXTOS.perfil.verPerfil}
@@ -49,12 +48,15 @@ export default function PerfilDeUsuario() {
               aoTocar={() => (router.canGoBack() ? router.back() : router.replace(semHistorico))}
               testID="perfil-de-outro-cancelar"
             />
-          </>
+          </Cartao>
         )}
-        {confirmado && !dados && !conectado && <Texto>{TEXTOS.perfil.semRede}</Texto>}
-        {perfil.isLoading && <Texto variante="suave">{TEXTOS.carregando}</Texto>}
+        {confirmado && !dados && !conectado && <ListaVazia texto={TEXTOS.perfil.semRede} />}
+        {perfil.isLoading && <Esqueleto />}
         {confirmado && !dados && perfil.isError && (
-          <FalhaDaArea erro={perfil.error} aoTentar={() => void perfil.refetch()} />
+          <FalhaDaLista
+            mensagem={mensagemDoErro(perfil.error)}
+            aoTentar={() => void perfil.refetch()}
+          />
         )}
         {dados && (
           <>
@@ -68,4 +70,6 @@ export default function PerfilDeUsuario() {
   )
 }
 
-const estilos = StyleSheet.create({ conteudo: { padding: 24, gap: 24 } })
+const estilos = StyleSheet.create({
+  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
+})

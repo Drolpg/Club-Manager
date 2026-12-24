@@ -1,15 +1,14 @@
 import { ScrollView, StyleSheet } from 'react-native'
 
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
-import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { Cadastro } from '@/perfil/Cadastro'
 import { usePerfil } from '@/perfil/consultas'
 import { EventosRelacionados } from '@/perfil/EventosRelacionados'
 import { HistoricoDePagamentos } from '@/perfil/HistoricoDePagamentos'
 import { MeuAcesso } from '@/perfil/MeuAcesso'
 import { useConectado } from '@/rede/conexao'
-import { TEXTOS } from '@/textos'
-import { Tela, Texto } from '@/ui'
+import { mensagemDoErro, TEXTOS } from '@/textos'
+import { Esqueleto, FalhaDaLista, ListaVazia, Tela } from '@/ui'
 
 // "Meu perfil" (RF-167, RF-100), sobre as abas, para todo usuário ativo. Cada parte falha sozinha: o que vem
 // do perfil mostra o erro no lugar dele, e "Meu acesso" tem o próprio. Sem rede e sem perfil carregado, a
@@ -22,14 +21,17 @@ export default function MeuPerfil() {
       <TopoComVoltar titulo={TEXTOS.perfil.titulo} testID="perfil-voltar" semHistorico="/mais" />
       <ScrollView testID="perfil-rolagem" contentContainerStyle={estilos.conteudo}>
         {!perfil.data && !conectado ? (
-          <Texto>{TEXTOS.perfil.semRede}</Texto>
+          <ListaVazia texto={TEXTOS.perfil.semRede} />
         ) : (
           <>
             {perfil.data && <Cadastro dados={perfil.data.dados} />}
             {!perfil.data && perfil.isError && (
-              <FalhaDaArea erro={perfil.error} aoTentar={() => void perfil.refetch()} />
+              <FalhaDaLista
+                mensagem={mensagemDoErro(perfil.error)}
+                aoTentar={() => void perfil.refetch()}
+              />
             )}
-            {perfil.isLoading && <Texto variante="suave">{TEXTOS.carregando}</Texto>}
+            {perfil.isLoading && <Esqueleto />}
             <MeuAcesso />
             {perfil.data && (
               <>
@@ -44,4 +46,6 @@ export default function MeuPerfil() {
   )
 }
 
-const estilos = StyleSheet.create({ conteudo: { padding: 24, gap: 24 } })
+const estilos = StyleSheet.create({
+  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
+})

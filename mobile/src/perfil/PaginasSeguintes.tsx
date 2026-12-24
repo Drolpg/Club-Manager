@@ -1,3 +1,5 @@
+import { StyleSheet, View } from 'react-native'
+
 import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Texto } from '@/ui'
@@ -19,7 +21,7 @@ export function PaginasSeguintes({
   const conectado = useConectado()
   if (!temMais) return null
   return (
-    <>
+    <View style={estilos.fim}>
       {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
       <Botao
         rotulo={erro !== null ? TEXTOS.tentarDeNovo : rotulo}
@@ -27,6 +29,8 @@ export function PaginasSeguintes({
         aoTocar={aoCarregar}
         desabilitado={!conectado || carregando}
       />
-    </>
+    </View>
   )
 }
+
+const estilos = StyleSheet.create({ fim: { paddingVertical: 12, gap: 12 } })

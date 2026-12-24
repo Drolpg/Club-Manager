@@ -19,12 +19,15 @@ export function TopoComVoltar({
   destino = TEXTOS.voltar,
   testID,
   semHistorico = '/financeiro',
+  aoVoltar,
 }: {
   titulo?: string
   /** O nome à vista no link; a leitura é sempre "Voltar". */
   destino?: string
   testID: string
   semHistorico?: Href
+  /** No lugar do caminho comum de volta. */
+  aoVoltar?: () => void
 }) {
   const { tema } = useMarca()
   return (
@@ -32,7 +35,7 @@ export function TopoComVoltar({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={TEXTOS.voltar}
-        onPress={() => voltarDaTela(semHistorico)}
+        onPress={aoVoltar ?? (() => voltarDaTela(semHistorico))}
         style={estilos.voltar}
         testID={testID}
       >

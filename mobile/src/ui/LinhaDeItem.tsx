@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
@@ -22,12 +22,18 @@ interface Props {
   aoTocar?: () => void
   /** O que o leitor de tela diz do botão, quando não é a soma dos textos. */
   rotulo?: string
+  desabilitado?: boolean
+  /** Ao lado do título, como um selo. */
+  aoLado?: ReactNode
+  /** Abaixo dos detalhes. */
+  children?: ReactNode
   testID?: string
 }
 
 // Uma linha de um cartão: vira botão só quando leva a algum lugar. Os textos podem vir de pessoas: só texto.
 export function LinhaDeItem(props: Props) {
   const { icone, titulo, detalhe = [], valor, corDoValor = 'texto', aoTocar, rotulo, testID } = props
+  const { desabilitado = false, aoLado, children } = props
   const { tema } = useMarca()
   const { fontScale } = useWindowDimensions()
   const detalhes = typeof detalhe === 'string' ? [detalhe] : detalhe
@@ -53,12 +59,20 @@ export function LinhaDeItem(props: Props) {
         <Ionicons name={icone} size={20} color={tema.textoDestaque} />
       </View>
       <View style={estilos.meio}>
-        <Texto>{titulo}</Texto>
-        {detalhes.map((texto) => (
-          <Texto key={texto} variante="suave">
+        {aoLado ? (
+          <View style={estilos.titulo}>
+            <Texto style={estilos.nome}>{titulo}</Texto>
+            {aoLado}
+          </View>
+        ) : (
+          <Texto>{titulo}</Texto>
+        )}
+        {detalhes.map((texto, indice) => (
+          <Texto key={indice} variante="suave">
             {texto}
           </Texto>
         ))}
+        {children}
         {embaixo && numero}
       </View>
       {!embaixo && numero}
@@ -76,6 +90,8 @@ export function LinhaDeItem(props: Props) {
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={rotulo ?? [titulo, ...detalhes, valor].filter(Boolean).join(', ')}
+      accessibilityState={desabilitado ? { disabled: true } : undefined}
+      disabled={desabilitado}
       onPress={aoTocar}
       style={estilos.linha}
     >
@@ -95,5 +111,7 @@ const estilos = StyleSheet.create({
   },
   icone: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   meio: { flex: 1 },
+  titulo: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 4 },
+  nome: { flexShrink: 1 },
   numero: { flexShrink: 0, maxWidth: '50%' },
 })

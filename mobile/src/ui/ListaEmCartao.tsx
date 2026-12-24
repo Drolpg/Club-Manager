@@ -39,7 +39,7 @@ interface Props<Item> {
   aoAtualizar?: () => void
   /** O que vem antes da lista e rola com ela. */
   children?: ReactNode
-  testID: string
+  testID?: string
   testIDDeMais?: string
 }
 

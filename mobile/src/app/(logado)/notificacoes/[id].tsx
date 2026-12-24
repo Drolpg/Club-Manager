@@ -1,15 +1,15 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { useQueryClient } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect } from 'react'
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { ScrollView, StyleSheet } from 'react-native'
 
 import { ErroDaApi } from '@/api/erros'
+import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { atualizarNotificacoes, dataCurta, useNotificacao } from '@/notificacoes/caixa'
 import { destinoDoItem } from '@/notificacoes/destino'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { ALVO_MINIMO, Tela, Texto } from '@/ui'
+import { Cartao, Destaque, Tela, Texto } from '@/ui'
 
 // Voltar sempre leva à caixa, venha a notificação da caixa ou de um toque no push: assim a aba não fica
 // presa na notificação aberta.
@@ -49,30 +49,27 @@ export default function NotificacaoAberta() {
 
   return (
     <Tela>
-      <View style={estilos.topo}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={TEXTOS.voltar}
-          onPress={voltar}
-          style={estilos.voltar}
-          testID="notificacao-voltar"
-        >
-          <Ionicons name="arrow-back" size={24} color={tema.texto} />
-        </Pressable>
-        <Texto variante="titulo" accessibilityRole="header">
-          {TEXTOS.notificacaoTitulo}
-        </Texto>
-      </View>
+      <TopoComVoltar titulo={TEXTOS.notificacaoTitulo} testID="notificacao-voltar" aoVoltar={voltar} />
       <ScrollView contentContainerStyle={estilos.conteudo}>
-        {notificacao.data && (
+        {lida && (
           <>
-            <Texto variante="subtitulo">{notificacao.data.titulo}</Texto>
-            <Texto>{notificacao.data.texto}</Texto>
-            <Texto variante="suave" testID="notificacao-data">
-              {dataCurta(notificacao.data.criada_em)}
-            </Texto>
-            {/* Com destino, a tela segue para ele logo: o aviso piscaria e não seria verdade. */}
-            {!destino && <Texto variante="suave">{TEXTOS.itemAindaNaoAbreNoApp}</Texto>}
+            <Destaque
+              testID="destaque-da-notificacao"
+              topo={
+                <Texto variante="saudacao" accessibilityRole="header" style={{ color: tema.destaqueTexto }}>
+                  {lida.titulo}
+                </Texto>
+              }
+            >
+              <Texto variante="suave" testID="notificacao-data" style={{ color: tema.destaqueTextoSuave }}>
+                {dataCurta(lida.criada_em)}
+              </Texto>
+            </Destaque>
+            <Cartao>
+              <Texto>{lida.texto}</Texto>
+              {/* Com destino, a tela segue para ele logo: o aviso piscaria e não seria verdade. */}
+              {!destino && <Texto variante="suave">{TEXTOS.itemAindaNaoAbreNoApp}</Texto>}
+            </Cartao>
           </>
         )}
         {notificacao.isError && !(naoExisteMais && veioDoPush) && (
@@ -86,7 +83,5 @@ export default function NotificacaoAberta() {
 }
 
 const estilos = StyleSheet.create({
-  topo: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 16 },
-  voltar: { minWidth: ALVO_MINIMO, minHeight: ALVO_MINIMO, alignItems: 'center', justifyContent: 'center' },
-  conteudo: { padding: 24, gap: 12 },
+  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
 })

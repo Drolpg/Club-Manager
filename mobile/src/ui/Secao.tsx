@@ -7,10 +7,13 @@ import { Texto } from './Texto'
 export function Secao({
   titulo,
   tipo,
+  testID,
   children,
 }: {
   titulo: string
   tipo?: 'normal' | 'linhas'
+  /** O do cartão. */
+  testID?: string
   children: ReactNode
 }) {
   return (
@@ -18,7 +21,9 @@ export function Secao({
       <Texto variante="subtitulo" accessibilityRole="header">
         {titulo}
       </Texto>
-      <Cartao tipo={tipo}>{children}</Cartao>
+      <Cartao tipo={tipo} testID={testID}>
+        {children}
+      </Cartao>
     </View>
   )
 }
