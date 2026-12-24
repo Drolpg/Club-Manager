@@ -9,11 +9,12 @@ import {
   useVeDocumentos,
 } from '@/documentos/acoesGerais'
 import { ListaDeDocumentos } from '@/documentos/ListaDeDocumentos'
+import { useNavegarNoFoco } from '@/envio/useNavegarNoFoco'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { TEXTOS } from '@/textos'
 import { Botao, GrupoDeBotoes, Tela } from '@/ui'
 
-// A área de documentos e atas (RF-167), sobre as abas. A área e os botões de envio seguem só as ações gerais
+// A área de documentos e atas (RF-167). A área e os botões de envio seguem só as ações gerais
 // da API (ADR-026): se a API deixa de dar acesso, a área fecha e volta ao "Início".
 export default function AreaDeDocumentos() {
   const acoes = useAcoesGeraisComunicacao()
@@ -21,10 +22,16 @@ export default function AreaDeDocumentos() {
   const podeRegistrarAta = usePodeRegistrarAta()
   const veDocumentos = useVeDocumentos()
   const semAcesso = acoes.data !== undefined && !veDocumentos
+  const navegarNoFoco = useNavegarNoFoco()
 
+  // A tela sai da pilha da aba em que está; sem isso, ficaria nela, vazia, para quem voltasse à aba.
   useEffect(() => {
-    if (semAcesso) router.dismissTo('/')
-  }, [semAcesso])
+    if (!semAcesso) return
+    navegarNoFoco(() => {
+      router.dismissAll()
+      router.dismissTo('/')
+    })
+  }, [semAcesso, navegarNoFoco])
 
   return (
     <Tela>

@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
+import { useNavegarNoFoco } from '@/envio/useNavegarNoFoco'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { usePropor } from '@/eventos/comandos'
 import { aoRecusarAcessoEventos, useReferenciasDoEvento } from '@/eventos/consultas'
@@ -12,7 +13,7 @@ import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, FalhaDaLista, ListaCarregando, Tela, Texto } from '@/ui'
 
-// Propor um evento, sobre as abas (RF-085): a tela aparece pelo botão que a API libera; o evento criado toma
+// Propor um evento (RF-085): a tela aparece pelo botão que a API libera; o evento criado toma
 // o lugar dela. O aprovador indicado só aparece quando a API exige (RF-035, RNF-16).
 export default function ProporEventoTela() {
   const conectado = useConectado()
@@ -22,6 +23,7 @@ export default function ProporEventoTela() {
   const propor = usePropor()
   const [erro, definirErro] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
+  const navegarNoFoco = useNavegarNoFoco()
 
   async function enviar() {
     definirErro(null)
@@ -31,7 +33,7 @@ export default function ProporEventoTela() {
         corpo: corpoDoEvento(estado.dados),
         aprovadorIndicadoId: exigida ? estado.aprovadorId : null,
       })
-      router.replace({ pathname: '/evento/[id]', params: { id: criado.id } })
+      navegarNoFoco(() => router.replace({ pathname: '/evento/[id]', params: { id: criado.id } }))
     } catch (falha) {
       aoRecusarAcessoEventos(cliente, falha)
       definirErro(falha)

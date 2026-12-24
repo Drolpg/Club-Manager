@@ -2,6 +2,7 @@ import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { useNavegarNoFoco } from '@/envio/useNavegarNoFoco'
 import { useAcoesGeraisEventos, usePodeProporEvento, useVeEventos } from '@/eventos/acoesGerais'
 import { AgendaDoMes } from '@/eventos/AgendaDoMes'
 import { TodosOsEventos } from '@/eventos/TodosOsEventos'
@@ -16,7 +17,7 @@ const OPCOES: readonly { valor: Opcao; rotulo: string }[] = [
   { valor: 'todos', rotulo: TEXTOS.opcaoTodosOsEventos },
 ]
 
-// A área de eventos (RF-166), sobre as abas. A área e o botão de propor seguem só as ações gerais da API
+// A área de eventos (RF-166). A área e o botão de propor seguem só as ações gerais da API
 // (ADR-026): se a API deixa de dar acesso, a área fecha e volta ao "Início".
 export default function AreaDeEventos() {
   const acoes = useAcoesGeraisEventos()
@@ -24,10 +25,16 @@ export default function AreaDeEventos() {
   const veEventos = useVeEventos()
   const [opcao, definirOpcao] = useState<Opcao>('calendario')
   const semAcesso = acoes.data !== undefined && !veEventos
+  const navegarNoFoco = useNavegarNoFoco()
 
+  // A tela sai da pilha da aba em que está; sem isso, ficaria nela, vazia, para quem voltasse à aba.
   useEffect(() => {
-    if (semAcesso) router.dismissTo('/')
-  }, [semAcesso])
+    if (!semAcesso) return
+    navegarNoFoco(() => {
+      router.dismissAll()
+      router.dismissTo('/')
+    })
+  }, [semAcesso, navegarNoFoco])
 
   return (
     <Tela>

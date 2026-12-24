@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet } from 'react-native'
 
 import { usePublicar } from '@/comunicados/comandos'
 import { FormularioDoComunicado, type ValoresDoComunicado } from '@/comunicados/FormularioDoComunicado'
+import { useNavegarNoFoco } from '@/envio/useNavegarNoFoco'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { useConectado } from '@/rede/conexao'
@@ -12,7 +13,7 @@ import { Botao, Tela, Texto } from '@/ui'
 
 const VALORES_INICIAIS: ValoresDoComunicado = { tipo: 'COMUNICADO', titulo: '', texto: '', documentosIds: [] }
 
-// Publicar comunicado ou pauta, sobre as abas (RF-132, RF-133): a tela aparece pelo botão que a API libera;
+// Publicar comunicado ou pauta (RF-132, RF-133): a tela aparece pelo botão que a API libera;
 // o comunicado criado toma o lugar dela, e "Voltar" leva ao feed.
 export default function PublicarComunicadoTela() {
   const conectado = useConectado()
@@ -20,6 +21,7 @@ export default function PublicarComunicadoTela() {
   const [valores, definirValores] = useState(VALORES_INICIAIS)
   const [erro, definirErro] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
+  const navegarNoFoco = useNavegarNoFoco()
   const campos = errosPorCampo(erro)
   const temErroDeCampo = Object.keys(campos).length > 0
 
@@ -27,7 +29,7 @@ export default function PublicarComunicadoTela() {
     definirErro(null)
     try {
       const criado = await publicar.mutateAsync(valores)
-      router.replace({ pathname: '/comunicado/[id]', params: { id: criado.id } })
+      navegarNoFoco(() => router.replace({ pathname: '/comunicado/[id]', params: { id: criado.id } }))
     } catch (falha) {
       definirErro(falha)
     }

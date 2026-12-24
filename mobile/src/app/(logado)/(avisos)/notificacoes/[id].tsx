@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { ScrollView, StyleSheet } from 'react-native'
 
 import { ErroDaApi } from '@/api/erros'
+import { useNavegarNoFoco } from '@/envio/useNavegarNoFoco'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { atualizarNotificacoes, dataCurta, useNotificacao } from '@/notificacoes/caixa'
@@ -28,24 +29,27 @@ export default function NotificacaoAberta() {
   const naoExisteMais = notificacao.error instanceof ErroDaApi && notificacao.error.status === 404
   const lida = notificacao.data
   const destino = lida ? destinoDoItem(lida.item_tipo, lida.item_id) : null
+  const navegarNoFoco = useNavegarNoFoco()
 
   // Lida ou sumida, o número e a caixa mudam.
   useEffect(() => {
     if (notificacao.isSuccess || naoExisteMais) atualizarNotificacoes(cliente)
   }, [notificacao.isSuccess, naoExisteMais, cliente])
 
-  // O destino fica sobre as abas: a pilha das notificações volta à caixa antes, para o "Voltar" do destino
-  // encontrar a caixa, e não esta tela, que levaria ao destino de novo.
+  // O destino abre nesta aba: a pilha dela volta à caixa antes, para o "Voltar" do destino encontrar a caixa,
+  // e não esta tela, que levaria ao destino de novo.
   useEffect(() => {
     if (!destino) return
-    router.dismissTo('/notificacoes')
-    router.push(destino)
-  }, [destino])
+    navegarNoFoco(() => {
+      router.dismissTo('/notificacoes')
+      router.push(destino)
+    })
+  }, [destino, navegarNoFoco])
 
   // A notificação de um toque que a API não conhece (de outra pessoa ou ID inválido): a caixa, sem texto.
   useEffect(() => {
-    if (naoExisteMais && veioDoPush) router.replace('/notificacoes')
-  }, [naoExisteMais, veioDoPush])
+    if (naoExisteMais && veioDoPush) navegarNoFoco(() => router.replace('/notificacoes'))
+  }, [naoExisteMais, veioDoPush, navegarNoFoco])
 
   return (
     <Tela>

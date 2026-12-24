@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 import { CamposDoArquivo } from '@/documentos/CamposDoArquivo'
 import { useEnviarDocumento } from '@/documentos/comandos'
 import { useReferenciasDaComunicacao } from '@/documentos/consultas'
+import { useNavegarNoFoco } from '@/envio/useNavegarNoFoco'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useEscolhaDoComprovante } from '@/financeiro/EscolhaDeComprovante'
 import { useFotoRecuperada } from '@/financeiro/fotoRecuperada'
@@ -26,7 +27,7 @@ import {
 const LIMITE_DO_TITULO = 120
 const LIMITE_DA_DESCRICAO = 1000
 
-// Enviar um documento, sobre as abas (RF-139, RF-170): a tela aparece pelo botão que a API libera; o
+// Enviar um documento (RF-139, RF-170): a tela aparece pelo botão que a API libera; o
 // documento criado toma o lugar dela. Tipo e tamanho do arquivo são conferidos pela API.
 export default function EnviarDocumentoTela() {
   const conectado = useConectado()
@@ -39,6 +40,7 @@ export default function EnviarDocumentoTela() {
   const [categoriaId, definirCategoriaId] = useState<string | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
+  const navegarNoFoco = useNavegarNoFoco()
   const campos = errosPorCampo(erro)
   const { aplicar } = arquivo
 
@@ -57,7 +59,7 @@ export default function EnviarDocumentoTela() {
         arquivo: arquivo.comprovante,
       })
       arquivo.descartarEnviado()
-      router.replace({ pathname: '/documento/[id]', params: { id: criado.id } })
+      navegarNoFoco(() => router.replace({ pathname: '/documento/[id]', params: { id: criado.id } }))
     } catch (falha) {
       definirErro(falha)
     }

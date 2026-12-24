@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 import { useEditarComunicado } from '@/comunicados/comandos'
 import { useDetalheDoComunicado, type Comunicado } from '@/comunicados/consultas'
 import { FormularioDoComunicado, type ValoresDoComunicado } from '@/comunicados/FormularioDoComunicado'
+import { useNavegarNoFoco } from '@/envio/useNavegarNoFoco'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { useConectado } from '@/rede/conexao'
@@ -24,6 +25,7 @@ function Formulario({ comunicado }: { comunicado: Comunicado }) {
   const [jaLigados] = useState(comunicado.documentos)
   const [erro, definirErro] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
+  const navegarNoFoco = useNavegarNoFoco()
   const campos = errosPorCampo(erro)
   const temErroDeCampo = Object.keys(campos).length > 0
 
@@ -35,7 +37,12 @@ function Formulario({ comunicado }: { comunicado: Comunicado }) {
         texto: valores.texto,
         documentosIds: valores.documentosIds,
       })
-      router.dismissTo({ pathname: '/comunicado/[id]', params: { id: comunicado.id, aviso: 'atualizado' } })
+      navegarNoFoco(() =>
+        router.dismissTo({
+          pathname: '/comunicado/[id]',
+          params: { id: comunicado.id, aviso: 'atualizado' },
+        }),
+      )
     } catch (falha) {
       definirErro(falha)
     }
@@ -61,7 +68,7 @@ function Formulario({ comunicado }: { comunicado: Comunicado }) {
   )
 }
 
-// Editar o comunicado, sobre as abas (RF-135): título, texto e documentos; o tipo não muda.
+// Editar o comunicado (RF-135): título, texto e documentos; o tipo não muda.
 export default function EditarComunicadoTela() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const detalhe = useDetalheDoComunicado(id)

@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
+import { useNavegarNoFoco } from '@/envio/useNavegarNoFoco'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useEditar } from '@/eventos/comandos'
 import {
@@ -38,13 +39,16 @@ function Formulario({ evento, referencias }: { evento: DetalheDoEvento; referenc
   })
   const [erro, definirErro] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
+  const navegarNoFoco = useNavegarNoFoco()
   const semErroDeCampo = Object.keys(errosPorCampo(erro)).length === 0
 
   async function salvar() {
     definirErro(null)
     try {
       await editar.mutateAsync({ corpo: corpoDoEvento(estado.dados), justificativa: estado.justificativa })
-      router.dismissTo({ pathname: '/evento/[id]', params: { id: evento.id, aviso: 'atualizado' } })
+      navegarNoFoco(() =>
+        router.dismissTo({ pathname: '/evento/[id]', params: { id: evento.id, aviso: 'atualizado' } }),
+      )
     } catch (falha) {
       aoRecusarAcessoEventos(cliente, falha)
       definirErro(falha)
@@ -71,7 +75,7 @@ function Formulario({ evento, referencias }: { evento: DetalheDoEvento; referenc
   )
 }
 
-// Editar o evento, sobre as abas (RF-089): os dados atuais recortados do texto da API, sem aprovador
+// Editar o evento (RF-089): os dados atuais recortados do texto da API, sem aprovador
 // indicado (a indicação vale para as versões seguintes) e com a justificativa, exigida pela API no recusado.
 export default function EditarEventoTela() {
   const { id } = useLocalSearchParams<{ id: string }>()

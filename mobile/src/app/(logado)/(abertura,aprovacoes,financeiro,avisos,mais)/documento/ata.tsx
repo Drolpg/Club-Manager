@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet } from 'react-native'
 
 import { CamposDoArquivo } from '@/documentos/CamposDoArquivo'
 import { useRegistrarAta } from '@/documentos/comandos'
+import { useNavegarNoFoco } from '@/envio/useNavegarNoFoco'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useEscolhaDoComprovante } from '@/financeiro/EscolhaDeComprovante'
 import { useFotoRecuperada } from '@/financeiro/fotoRecuperada'
@@ -17,7 +18,7 @@ import { Botao, Campo, Secao, Tela, Texto } from '@/ui'
 const LIMITE_DO_TITULO = 120
 const LIMITE_DA_DESCRICAO = 1000
 
-// Registrar uma ata, sobre as abas (RF-099, RF-170): a data vai em texto para a API, que confere se está
+// Registrar uma ata (RF-099, RF-170): a data vai em texto para a API, que confere se está
 // presente e se não é futura; a ata criada toma o lugar desta tela.
 export default function RegistrarAtaTela() {
   const conectado = useConectado()
@@ -29,6 +30,7 @@ export default function RegistrarAtaTela() {
   const [data, definirData] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
+  const navegarNoFoco = useNavegarNoFoco()
   const campos = errosPorCampo(erro)
   const { aplicar } = arquivo
 
@@ -47,7 +49,7 @@ export default function RegistrarAtaTela() {
         arquivo: arquivo.comprovante,
       })
       arquivo.descartarEnviado()
-      router.replace({ pathname: '/documento/[id]', params: { id: criada.id } })
+      navegarNoFoco(() => router.replace({ pathname: '/documento/[id]', params: { id: criada.id } }))
     } catch (falha) {
       definirErro(falha)
     }

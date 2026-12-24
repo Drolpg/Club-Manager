@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
 import { useMontado } from '@/arquivos/montado'
+import { useNavegarNoFoco } from '@/envio/useNavegarNoFoco'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { CamposDoGasto, useEstadoDoGasto } from '@/financeiro/CamposDoGasto'
 import { usePedirGasto } from '@/financeiro/comandosDoGasto'
@@ -17,7 +18,7 @@ import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, FalhaDaLista, ListaCarregando, Tela, Texto } from '@/ui'
 
-// Pedir gasto, sobre as abas (RF-073, RF-165): a tela aparece pelo botão que a API libera; o total é o da
+// Pedir gasto (RF-073, RF-165): a tela aparece pelo botão que a API libera; o total é o da
 // solicitação criada, que substitui esta tela (RNF-16).
 export default function PedirGastoTela() {
   const conectado = useConectado()
@@ -31,6 +32,7 @@ export default function PedirGastoTela() {
   const [enviando, definirEnviando] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
+  const navegarNoFoco = useNavegarNoFoco()
   const { aplicar } = estado.cotacao
 
   useEffect(() => {
@@ -54,7 +56,7 @@ export default function PedirGastoTela() {
         aprovadorIndicadoId: estado.aprovadorId,
       })
       estado.cotacao.descartarEnviado()
-      router.replace({ pathname: '/solicitacao/[id]', params: { id: criada.id } })
+      navegarNoFoco(() => router.replace({ pathname: '/solicitacao/[id]', params: { id: criada.id } }))
     } catch (falha) {
       aoRecusarAcessoFinanceiro(cliente, falha)
       definirErro(falha)
