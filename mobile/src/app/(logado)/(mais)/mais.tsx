@@ -16,6 +16,7 @@ import { useGerenciaCategoriasDeEvento, useVeEventos } from '@/eventos/acoesGera
 import {
   useGerenciaCategoriasFinanceiras,
   useGerenciaChavesPix,
+  usePedeGasto,
 } from '@/financeiro/acoesGerais'
 import { useGerenciaMarca } from '@/marca/acoesGerais'
 import { useMarca } from '@/marca/ProvedorDeMarca'
@@ -88,6 +89,7 @@ export default function Mais() {
   const gerenciaCategoriasDeDocumento = useGerenciaCategoriasDeDocumento()
   const gerenciaChavesPix = useGerenciaChavesPix()
   const gerenciaMarca = useGerenciaMarca()
+  const pedeGasto = usePedeGasto()
   const veEventos = useVeEventos()
   const veDocumentos = useVeDocumentos()
   const veFeed = useVeFeed()
@@ -115,6 +117,13 @@ export default function Mais() {
     },
   ]
   const clube: Atalho[] = [
+    {
+      chave: 'pedir-gasto',
+      rotulo: TEXTOS.pedirGasto,
+      icone: 'receipt-outline',
+      destino: '/gasto/novo',
+      visivel: pedeGasto,
+    },
     {
       chave: 'eventos',
       rotulo: TEXTOS.inicioEventos,

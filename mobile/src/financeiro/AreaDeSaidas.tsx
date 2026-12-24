@@ -44,7 +44,6 @@ export function AreaDeSaidas({ filtros, aoFiltrar }: PropsDaArea<FiltrosSaidas>)
         {pedeGasto && (
           <Botao
             rotulo={TEXTOS.pedirGasto}
-            variante="secundario"
             aoTocar={() => router.push('/gasto/novo')}
             testID="saidas-pedir-gasto"
           />

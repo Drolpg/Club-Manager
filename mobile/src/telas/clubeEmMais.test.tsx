@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native'
+import { fireEvent, screen, within } from '@testing-library/react-native'
 
 import { abrirApp } from '@/test/app'
 import { guardado, limparArmazenamento } from '@/test/armazenamentoFalso'
@@ -53,5 +53,21 @@ describe('grupo "Clube" em "Mais" (RF-166, RF-167, ADR-026)', () => {
 
     await screen.findByTestId('mais-sair')
     expect(screen.queryByTestId('mais-clube')).toBeNull()
+  })
+
+  it('"Pedir gasto" vem primeiro, só quando a API permite, e abre o formulário', async () => {
+    await abrirApp(
+      apiDeDocumentos(['ver_documentos'], {
+        'GET /api/v1/financeiro/acoes/': () => json(200, { acoes: ['pedir_gasto'] }),
+      }),
+    )
+    await irAoMais()
+
+    await screen.findByTestId('mais-pedir-gasto')
+    const itens = within(screen.getByTestId('mais-clube')).getAllByRole('button')
+    expect(itens.map((b) => b.props.testID)).toEqual(['mais-pedir-gasto', 'mais-documentos'])
+    await fireEvent.press(screen.getByTestId('mais-pedir-gasto'))
+
+    expect(await screen.findByRole('header', { name: 'Pedir gasto' })).toBeOnTheScreen()
   })
 })
