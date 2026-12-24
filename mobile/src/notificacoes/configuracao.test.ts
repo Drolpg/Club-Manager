@@ -27,10 +27,10 @@ describe('configuração do push no build', () => {
     expect(config.extra?.pushDisponivel).toBe(false)
   })
 
-  it('usa o plugin das notificações com o ícone neutro do aviso e o canal informativo como padrão', () => {
+  it('usa o plugin das notificações com o ícone neutro do aviso e o canal que vibra como padrão', () => {
     expect(pluginDasNotificacoes(configuracaoDoApp())).toEqual([
       'expo-notifications',
-      { icon: './assets/icone-do-aviso.png', color: '#1D4ED8', defaultChannel: 'informativos' },
+      { icon: './assets/icone-do-aviso.png', color: '#1D4ED8', defaultChannel: 'pedem_acao_com_vibracao' },
     ])
   })
 })

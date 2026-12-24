@@ -13,6 +13,10 @@ export type EstadoDaPermissao = 'concedida' | 'pode_pedir' | 'bloqueada'
 // Os mesmos IDs de canal do servidor.
 export const CANAL_PEDEM_ACAO = 'pedem_acao'
 export const CANAL_INFORMATIVOS = 'informativos'
+// O Android não muda a vibração de um canal já criado, nem apagado e recriado com o mesmo ID. O servidor
+// continua a mandar `pedem_acao`; sem esse canal no aparelho, o FCM usa o canal padrão do manifesto, que é
+// este (`defaultChannel` no app.config.ts).
+export const CANAL_PEDEM_ACAO_COM_VIBRACAO = 'pedem_acao_com_vibracao'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const NADA = () => undefined
@@ -26,15 +30,26 @@ function biblioteca(): Biblioteca {
   return require('expo-notifications') as Biblioteca
 }
 
+// O canal antigo que a pessoa desligou, ou em que ela mesma ligou a vibração, fica como está e continua a
+// receber. Nos outros casos, o que vibra nasce com o destaque do antigo, que só é apagado depois.
+async function criarCanalQueVibra(notificacoes: Biblioteca): Promise<void> {
+  const { HIGH, NONE } = notificacoes.AndroidImportance
+  const antigo = await notificacoes.getNotificationChannelAsync(CANAL_PEDEM_ACAO)
+  if (antigo && (antigo.importance === NONE || antigo.enableVibrate)) return
+  await notificacoes.setNotificationChannelAsync(CANAL_PEDEM_ACAO_COM_VIBRACAO, {
+    name: TEXTOS.canalPedemAcao,
+    importance: antigo?.importance ?? HIGH,
+    enableVibrate: true,
+  })
+  if (antigo) await notificacoes.deleteNotificationChannelAsync(CANAL_PEDEM_ACAO)
+}
+
 // Criar de novo um canal que já existe não desfaz o que a pessoa ajustou nele: o Android só deixa mudar o
 // nome.
 export async function criarCanais(): Promise<void> {
   if (!pushDisponivel()) return
   const notificacoes = biblioteca()
-  await notificacoes.setNotificationChannelAsync(CANAL_PEDEM_ACAO, {
-    name: TEXTOS.canalPedemAcao,
-    importance: notificacoes.AndroidImportance.HIGH,
-  })
+  await criarCanalQueVibra(notificacoes)
   await notificacoes.setNotificationChannelAsync(CANAL_INFORMATIVOS, {
     name: TEXTOS.canalInformativos,
     importance: notificacoes.AndroidImportance.DEFAULT,
