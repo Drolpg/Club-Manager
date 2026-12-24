@@ -55,16 +55,17 @@ interface Consulta<Item> {
   refetch: () => unknown
 }
 
-/** O que falta enquanto a consulta não trouxe nada: o carregamento ou a falha. */
+/** O carregamento, ou a falha, que aparece também acima do que já veio: aquilo pode estar velho. */
 export function EsperaDaConsulta({ consulta }: { consulta: Consulta<unknown> }) {
-  if (consulta.data) return null
-  if (!consulta.isError) return <ListaCarregando />
-  return (
-    <FalhaDaLista
-      mensagem={mensagemDoErro(consulta.error)}
-      aoTentar={() => void consulta.refetch()}
-    />
-  )
+  if (consulta.isError) {
+    return (
+      <FalhaDaLista
+        mensagem={mensagemDoErro(consulta.error)}
+        aoTentar={() => void consulta.refetch()}
+      />
+    )
+  }
+  return consulta.data ? null : <ListaCarregando />
 }
 
 export function ItensDaGestao<Item>({
@@ -78,13 +79,17 @@ export function ItensDaGestao<Item>({
   desenhar: (item: Item) => ReactNode
   testID?: string
 }) {
-  const itens = consulta.data
-  if (!itens) return <EsperaDaConsulta consulta={consulta} />
-  if (itens.length === 0) return vazio === undefined ? null : <ListaVazia texto={vazio} />
+  const itens = consulta.data ?? []
   return (
-    <Cartao tipo="linhas" testID={testID}>
-      {itens.map(desenhar)}
-    </Cartao>
+    <>
+      <EsperaDaConsulta consulta={consulta} />
+      {consulta.data?.length === 0 && vazio !== undefined && <ListaVazia texto={vazio} />}
+      {itens.length > 0 && (
+        <Cartao tipo="linhas" testID={testID}>
+          {itens.map(desenhar)}
+        </Cartao>
+      )}
+    </>
   )
 }
 

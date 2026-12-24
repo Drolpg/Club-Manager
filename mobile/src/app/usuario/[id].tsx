@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { useAoRecusar } from '@/administracao/acoesGerais'
@@ -49,13 +49,14 @@ export default function TelaDoUsuario() {
       {usuario ? (
         <DadosDoUsuario
           usuario={usuario}
+          falha={lista.isError && <EsperaDaConsulta consulta={lista} />}
           atualizando={lista.isRefetching}
           aoAtualizar={() => void lista.refetch()}
         />
       ) : (
         <View style={estilos.conteudo}>
           <EsperaDaConsulta consulta={lista} />
-          {lista.data && (
+          {lista.data && !lista.isError && (
             <Cartao>
               <Texto variante="erro">{TEXTOS.algoDeuErrado}</Texto>
             </Cartao>
@@ -76,11 +77,13 @@ const VARIANTES = {
 
 interface Props {
   usuario: Usuario
+  /** A recarga que não deu certo: os dados na tela podem estar velhos. */
+  falha: ReactNode
   atualizando: boolean
   aoAtualizar: () => void
 }
 
-function DadosDoUsuario({ usuario, atualizando, aoAtualizar }: Props) {
+function DadosDoUsuario({ usuario, falha, atualizando, aoAtualizar }: Props) {
   const cliente = useQueryClient()
   const comandos = useComandosDeUsuario(usuario.id)
   const api = useApi()
@@ -151,6 +154,7 @@ function DadosDoUsuario({ usuario, atualizando, aoAtualizar }: Props) {
         )
       }
     >
+      {falha}
       <Secao titulo={textos.cadastro}>
         <Linha rotulo={TEXTOS.rotuloNomeDeUsuario} valor={usuario.nome_de_usuario} />
         <Linha rotulo={TEXTOS.rotuloEmail} valor={usuario.email} />

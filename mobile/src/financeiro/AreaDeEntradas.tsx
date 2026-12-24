@@ -21,19 +21,23 @@ import { ItemDaEntrada } from './ItemDaEntrada'
 // O resumo vem pronto da API; o app não soma valores nem conta itens (RNF-16). Uma falha dele não trava a
 // lista.
 function ResumoDeEntradas({ resumo }: { resumo: ReturnType<typeof useResumoEntradas> }) {
+  const erro = resumo.isError && <Texto variante="erro">{mensagemDoErro(resumo.error)}</Texto>
   if (resumo.data) {
     return (
-      <Destaque
-        testID="entradas-resumo"
-        rotulo={TEXTOS.totalValidado(resumo.data.quantidade)}
-        valor={reais(resumo.data.total)}
-      />
+      <>
+        <Destaque
+          testID="entradas-resumo"
+          rotulo={TEXTOS.totalValidado(resumo.data.quantidade)}
+          valor={reais(resumo.data.total)}
+        />
+        {erro}
+      </>
     )
   }
-  if (!resumo.isError) return null
+  if (!erro) return null
   return (
     <Cartao testID="entradas-resumo">
-      <Texto variante="erro">{mensagemDoErro(resumo.error)}</Texto>
+      {erro}
     </Cartao>
   )
 }

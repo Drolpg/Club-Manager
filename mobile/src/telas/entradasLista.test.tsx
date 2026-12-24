@@ -98,6 +98,17 @@ describe('lista de entradas (RF-071, RF-164)', () => {
     expect(within(cartao).getByText('Falha interna.')).toBeOnTheScreen()
   })
 
+  it('com o resumo já na tela, a recarga que falha mostra o erro junto do total', async () => {
+    const falsa = criarApi(rotasDeEntradas([entradaFalsa()], { [RESUMO]: resumoDeEntradas('10.00', 1) }))
+    await abrirEntradas(falsa)
+    await screen.findByText('R$ 10,00')
+    falsa.rotas[RESUMO] = erroDaApi(500, 'CODIGO_SEM_TEXTO', 'Falha ao recarregar.')
+    await act(async () => screen.getByTestId('entradas-lista').props.refreshControl.props.onRefresh())
+
+    expect(await screen.findByText('Falha ao recarregar.')).toBeOnTheScreen()
+    expect(screen.getByText('R$ 10,00')).toBeOnTheScreen()
+  })
+
   it('mostra a lista vazia', async () => {
     await abrirEntradas(criarApi(rotasDeEntradas([])))
     expect(await screen.findByText('Nenhuma entrada encontrada.')).toBeOnTheScreen()
