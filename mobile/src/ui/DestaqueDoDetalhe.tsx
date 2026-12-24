@@ -26,7 +26,8 @@ interface Props {
 }
 
 // O alto de uma tela de detalhe, num olhar: a situação, o título e, quando há, o valor.
-export function DestaqueDoDetalhe({ selos = [], titulo, rotuloDoValor, valor, detalhes = [], testID }: Props) {
+export function DestaqueDoDetalhe(props: Props) {
+  const { selos = [], titulo, rotuloDoValor, valor, detalhes = [], testID } = props
   const { tema } = useMarca()
   return (
     <Destaque

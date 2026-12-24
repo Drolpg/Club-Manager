@@ -60,7 +60,8 @@ describe('Avisos como no modelo (RF-120, RNF-21)', () => {
     })
     expect(within(linha).getByLabelText('Nova')).toBeOnTheScreen()
     expect(String(linha.props.accessibilityLabel)).toMatch(/^Nova, Convite aceito, Carla entrou\., \d{2}\//)
-    expect(String(screen.getByTestId(`caixa-item-${lida.id}`).props.accessibilityLabel)).toMatch(/^Papel novo,/)
+    const daLida = screen.getByTestId(`caixa-item-${lida.id}`)
+    expect(String(daLida.props.accessibilityLabel)).toMatch(/^Papel novo,/)
   })
 
   it('enquanto carrega, anuncia', async () => {
@@ -84,12 +85,15 @@ describe('Mais como no modelo (RF-167, RNF-21)', () => {
   const ACOES = 'GET /api/v1/acesso/acoes/'
 
   it('tem o título da tela e cada grupo num cartão de linhas com ícone', async () => {
-    await abrirAba('Mais', { [ACOES]: () => json(200, { acoes: ['gerenciar_usuarios', 'gerenciar_convites'] }) })
+    await abrirAba('Mais', {
+      [ACOES]: () => json(200, { acoes: ['gerenciar_usuarios', 'gerenciar_convites'] }),
+    })
 
     expect(estilo(screen.getByRole('header', { name: 'Mais' })).fontSize).toBe(30)
     for (const chave of ['perfil', 'relatorios', 'aparelhos', 'usuarios', 'convites']) {
       await screen.findByTestId(`mais-${chave}`)
-      expect(estilo(screen.getByTestId(`mais-${chave}-icone`, oculto))).toMatchObject({ width: 42, height: 42 })
+      const icone = screen.getByTestId(`mais-${chave}-icone`, oculto)
+      expect(estilo(icone)).toMatchObject({ width: 42, height: 42 })
     }
     expect(estilo(screen.getByTestId('mais-grupo-administracao'))).toMatchObject({
       borderRadius: 22,
@@ -104,7 +108,10 @@ describe('Meu perfil como no modelo (RF-167, RF-100, RNF-21)', () => {
   const eventos = { itens: [eventoDoPerfil(1)], tem_mais: false }
 
   async function abrirPerfil(extras: Record<string, Responder> = {}) {
-    const api = await abrirAba('Mais', { [PERFIL]: () => json(200, perfil({ cobrancas, eventos })), ...extras })
+    const api = await abrirAba('Mais', {
+      [PERFIL]: () => json(200, perfil({ cobrancas, eventos })),
+      ...extras,
+    })
     await fireEvent.press(await screen.findByRole('button', { name: 'Meu perfil' }))
     return api
   }

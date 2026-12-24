@@ -63,7 +63,7 @@ export function DetalheComAcoes(props: Props) {
   const { tema } = useMarca()
   const { fontScale } = useWindowDimensions()
   const rolagem = useRef<ComponentRef<typeof ScrollView>>(null)
-  // Só a chegada do formulário rola a tela: depois, a altura muda enquanto a pessoa digita ou gira o aparelho.
+  // Só a chegada do formulário rola a tela: depois, a altura muda quando a pessoa digita ou gira o aparelho.
   const falta = useRef(false)
   useLayoutEffect(() => {
     falta.current = chaveDoFormulario !== null

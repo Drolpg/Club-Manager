@@ -4,8 +4,8 @@ import { Cartao } from '@/ui'
 import type { Comunicado } from './consultas'
 import { TextoLivre } from './TextoLivre'
 
-// Os dados do comunicado como a API devolve (o título e a data ficam no destaque): o aviso de despublicado com
-// o motivo e o texto inteiro, só como texto (RNF-07).
+// Os dados do comunicado como a API devolve (o título e a data ficam no destaque): o aviso de despublicado
+// com o motivo e o texto inteiro, só como texto (RNF-07).
 export function CabecalhoDoComunicado({ comunicado }: { comunicado: Comunicado }) {
   return (
     <Cartao testID="comunicado-cabecalho">

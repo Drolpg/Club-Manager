@@ -54,6 +54,11 @@ export function TopoComVoltar({
 
 const estilos = StyleSheet.create({
   topo: { paddingHorizontal: 16, paddingTop: 4 },
-  voltar: { minWidth: ALVO_MINIMO, minHeight: ALVO_MINIMO, alignSelf: 'flex-start', justifyContent: 'center' },
+  voltar: {
+    minWidth: ALVO_MINIMO,
+    minHeight: ALVO_MINIMO,
+    alignSelf: 'flex-start',
+    justifyContent: 'center',
+  },
   titulo: { paddingBottom: 10 },
 })

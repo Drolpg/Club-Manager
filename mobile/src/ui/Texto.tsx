@@ -32,7 +32,7 @@ const ESTILOS: Record<Variante, { fonte: string; tamanho: number; cor: keyof Tem
 
 const FONTE_GRANDE = 1.3
 const TITULO_COM_FONTE_GRANDE = 24
-// O modelo aperta as letras da Outfit em 1,5% do tamanho.
+// Em tamanho de título, a Outfit parece espaçada demais: as letras ficam 1,5% mais juntas.
 const APERTO = -0.015
 
 type Props = TextProps & { variante?: Variante }

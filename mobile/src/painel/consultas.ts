@@ -49,8 +49,8 @@ function useOpcoesDoPainel(mes: string | null) {
 }
 
 /**
- * A próxima cobrança a vencer do próprio usuário, que só o painel diz qual é. Aproveita o painel que o "Início"
- * já recebeu, sem o pedir de novo; sem ele, não há próxima.
+ * A próxima cobrança a vencer do próprio usuário, que só o painel diz qual é. Aproveita o painel que o
+ * "Início" já recebeu, sem o pedir de novo; sem ele, não há próxima.
  */
 export function useProximaCobranca() {
   const { data, refetch } = useQuery({

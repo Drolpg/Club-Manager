@@ -28,21 +28,21 @@ export default function AreaDoFeed() {
       {(podePublicar || veDespublicados) && (
         <View style={estilos.topo}>
           <GrupoDeBotoes>
-          {podePublicar && (
-            <Botao
-              rotulo={TEXTOS.publicarComunicado}
-              aoTocar={() => router.push('/comunicado/novo')}
-              testID="feed-publicar"
-            />
-          )}
-          {veDespublicados && (
-            <Botao
-              rotulo={TEXTOS.despublicados}
-              variante="secundario"
-              aoTocar={() => router.push('/despublicados')}
-              testID="feed-despublicados"
-            />
-          )}
+            {podePublicar && (
+              <Botao
+                rotulo={TEXTOS.publicarComunicado}
+                aoTocar={() => router.push('/comunicado/novo')}
+                testID="feed-publicar"
+              />
+            )}
+            {veDespublicados && (
+              <Botao
+                rotulo={TEXTOS.despublicados}
+                variante="secundario"
+                aoTocar={() => router.push('/despublicados')}
+                testID="feed-despublicados"
+              />
+            )}
           </GrupoDeBotoes>
         </View>
       )}

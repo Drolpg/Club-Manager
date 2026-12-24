@@ -34,61 +34,61 @@ export function FiltrosDeSituacaoEPessoa({
   const pessoasFiltradas = pessoas.filter((pessoa) => correspondeBusca(pessoa.nome, buscaPessoa))
 
   return (
-      <PainelDeFiltros
-        ativos={ativos}
-        aoLimpar={() => {
-          definirBuscaPessoa('')
-          aoMudar(SEM_FILTROS_POR_SITUACAO_E_PESSOA)
-        }}
-        prefixo={prefixo}
-      >
-        <View style={estilos.painel} testID={`${prefixo}-painel-filtros`}>
-          <Texto variante="subtitulo" accessibilityRole="header">
-            {TEXTOS.filtroSituacao}
-          </Texto>
+    <PainelDeFiltros
+      ativos={ativos}
+      aoLimpar={() => {
+        definirBuscaPessoa('')
+        aoMudar(SEM_FILTROS_POR_SITUACAO_E_PESSOA)
+      }}
+      prefixo={prefixo}
+    >
+      <View style={estilos.painel} testID={`${prefixo}-painel-filtros`}>
+        <Texto variante="subtitulo" accessibilityRole="header">
+          {TEXTOS.filtroSituacao}
+        </Texto>
+        <ItemDeEscolha
+          rotulo={rotuloEmVigor}
+          escolhido={!filtros.todas}
+          aoEscolher={() => aoMudar({ ...filtros, todas: false })}
+          testID={`${prefixo}-situacao-ativas`}
+        />
+        <ItemDeEscolha
+          rotulo={TEXTOS.opcaoTodas}
+          escolhido={filtros.todas}
+          aoEscolher={() => aoMudar({ ...filtros, todas: true })}
+          testID={`${prefixo}-situacao-todas`}
+        />
+        <Texto variante="subtitulo" accessibilityRole="header">
+          {TEXTOS.filtroPessoa}
+        </Texto>
+        <Campo
+          rotulo={TEXTOS.buscarPessoa}
+          valor={buscaPessoa}
+          aoMudar={definirBuscaPessoa}
+          testID={`${prefixo}-pessoa-busca`}
+        />
+        <ItemDeEscolha
+          rotulo={TEXTOS.filtroTodasAsPessoas}
+          escolhido={filtros.pessoaId === null}
+          aoEscolher={() => aoMudar({ ...filtros, pessoaId: null })}
+          testID={`${prefixo}-pessoa-todas`}
+        />
+        {/* Sem pessoa escolhida, essa consulta é a da própria lista, que já mostra a falha. */}
+        {filtros.pessoaId !== null && <EstadoDaLista consulta={consultaDasPessoas} />}
+        {pessoasFiltradas.map((pessoa) => (
           <ItemDeEscolha
-            rotulo={rotuloEmVigor}
-            escolhido={!filtros.todas}
-            aoEscolher={() => aoMudar({ ...filtros, todas: false })}
-            testID={`${prefixo}-situacao-ativas`}
+            key={pessoa.id}
+            rotulo={pessoa.nome}
+            escolhido={filtros.pessoaId === pessoa.id}
+            aoEscolher={() => aoMudar({ ...filtros, pessoaId: pessoa.id })}
+            testID={`${prefixo}-pessoa-${pessoa.id}`}
           />
-          <ItemDeEscolha
-            rotulo={TEXTOS.opcaoTodas}
-            escolhido={filtros.todas}
-            aoEscolher={() => aoMudar({ ...filtros, todas: true })}
-            testID={`${prefixo}-situacao-todas`}
-          />
-          <Texto variante="subtitulo" accessibilityRole="header">
-            {TEXTOS.filtroPessoa}
-          </Texto>
-          <Campo
-            rotulo={TEXTOS.buscarPessoa}
-            valor={buscaPessoa}
-            aoMudar={definirBuscaPessoa}
-            testID={`${prefixo}-pessoa-busca`}
-          />
-          <ItemDeEscolha
-            rotulo={TEXTOS.filtroTodasAsPessoas}
-            escolhido={filtros.pessoaId === null}
-            aoEscolher={() => aoMudar({ ...filtros, pessoaId: null })}
-            testID={`${prefixo}-pessoa-todas`}
-          />
-          {/* Sem pessoa escolhida, essa consulta é a da própria lista, que já mostra a falha. */}
-          {filtros.pessoaId !== null && <EstadoDaLista consulta={consultaDasPessoas} />}
-          {pessoasFiltradas.map((pessoa) => (
-            <ItemDeEscolha
-              key={pessoa.id}
-              rotulo={pessoa.nome}
-              escolhido={filtros.pessoaId === pessoa.id}
-              aoEscolher={() => aoMudar({ ...filtros, pessoaId: pessoa.id })}
-              testID={`${prefixo}-pessoa-${pessoa.id}`}
-            />
-          ))}
-          {pessoasFiltradas.length === 0 && buscaPessoa.trim().length > 0 && (
-            <Texto variante="suave">{TEXTOS.nenhumaPessoaEncontrada}</Texto>
-          )}
-        </View>
-      </PainelDeFiltros>
+        ))}
+        {pessoasFiltradas.length === 0 && buscaPessoa.trim().length > 0 && (
+          <Texto variante="suave">{TEXTOS.nenhumaPessoaEncontrada}</Texto>
+        )}
+      </View>
+    </PainelDeFiltros>
   )
 }
 

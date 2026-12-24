@@ -149,16 +149,16 @@ export function ItemDoComentario({
         forma === null && (
           <View style={estilos.acoes}>
             <GrupoDeBotoes>
-            {acoes.map((acao) => (
-              <Botao
-                key={acao}
-                rotulo={ROTULO[acao] ?? acao}
-                variante="secundario"
-                aoTocar={() => tocar(acao)}
-                desabilitado={acao === 'editar_comentario' ? pendente : !conectado || pendente}
-                testID={`comentario-${comentario.id}-${SUFIXO[acao]}`}
-              />
-            ))}
+              {acoes.map((acao) => (
+                <Botao
+                  key={acao}
+                  rotulo={ROTULO[acao] ?? acao}
+                  variante="secundario"
+                  aoTocar={() => tocar(acao)}
+                  desabilitado={acao === 'editar_comentario' ? pendente : !conectado || pendente}
+                  testID={`comentario-${comentario.id}-${SUFIXO[acao]}`}
+                />
+              ))}
             </GrupoDeBotoes>
             {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
           </View>

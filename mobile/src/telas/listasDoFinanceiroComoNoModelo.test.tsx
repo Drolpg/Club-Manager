@@ -171,7 +171,8 @@ describe('destaques e filtros das listas do financeiro (RF-164, RNF-21)', () => 
     const caixa = within(await screen.findByTestId('visao-do-caixa'))
 
     expect(screen.getByTestId('visao-do-caixa-filete', { includeHiddenElements: true })).toBeOnTheScreen()
-    expect(caixa.getAllByText(/^R\$/).map((valor) => String(valor.props.children).replace(/\s/g, ' '))).toEqual([
+    const valores = caixa.getAllByText(/^R\$/).map((valor) => String(valor.props.children))
+    expect(valores.map((valor) => valor.replace(/\s/g, ' '))).toEqual([
       'R$ 5.000,00',
       'R$ 1.200,00',
       'R$ 300,00',

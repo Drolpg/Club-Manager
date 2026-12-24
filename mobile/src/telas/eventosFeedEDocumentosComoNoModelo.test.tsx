@@ -207,7 +207,9 @@ const LISTAS = [
     nome: 'documentos',
     destino: '/documentos' as Href,
     api: () =>
-      apiDeDocumentos(['ver_documentos'], { [LISTA_DE_DOCUMENTOS]: paginaDeDocumentos([documentoDaLista()]) }),
+      apiDeDocumentos(['ver_documentos'], {
+        [LISTA_DE_DOCUMENTOS]: paginaDeDocumentos([documentoDaLista()]),
+      }),
     item: `documento-${ID_DO_DOCUMENTO}`,
     titulo: 'Estatuto do clube',
   },

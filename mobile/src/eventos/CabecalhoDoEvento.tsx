@@ -19,7 +19,9 @@ export function DestaqueDoEvento({ evento }: { evento: DetalheDoEvento }) {
   return (
     <DestaqueDoDetalhe
       testID="destaque-do-evento"
-      selos={[{ texto: textoDaSituacaoDoEvento(evento.situacao), tom: tomDaSituacaoDoEvento(evento.situacao) }]}
+      selos={[
+        { texto: textoDaSituacaoDoEvento(evento.situacao), tom: tomDaSituacaoDoEvento(evento.situacao) },
+      ]}
       titulo={evento.titulo}
       detalhes={[
         evento.envolve_custo ? `${linha}${TEXTOS.envolveCustoSufixo}` : linha,

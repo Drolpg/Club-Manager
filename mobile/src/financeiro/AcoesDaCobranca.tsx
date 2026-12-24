@@ -92,8 +92,8 @@ function FormularioDeTextoDoDevedor({
 const PRINCIPAIS: readonly string[] = ['registrar_pagamento', 'validar_pagamento']
 const PERIGO: readonly string[] = ['rejeitar_pagamento', 'cancelar', 'estornar']
 
-// Os botões seguem exatamente `detalhe.acoes`, na ordem da API (RNF-16); um formulário aberto por vez. A barra
-// e o formulário ficam em lugares diferentes da tela e dividem este estado.
+// Os botões seguem exatamente `detalhe.acoes`, na ordem da API (RNF-16); um formulário aberto por vez. A
+// barra e o formulário ficam em lugares diferentes da tela e dividem este estado.
 export function useAcoesDaCobranca({
   detalhe,
   fotoPendente,

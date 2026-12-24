@@ -15,7 +15,7 @@ export function textoDaAcaoNoHistorico(acao: string): string {
   return TEXTOS.acoesDoHistorico[acao] ?? acao
 }
 
-// A cor do selo de cada situação, a do modelo aprovado. Só apresentação: a situação vem da API.
+// A cor do selo de cada situação. Só apresentação: a situação vem da API.
 const TOM_DA_SITUACAO: Record<string, Tom> = {
   APROVADA: 'ok',
   EM_ANALISE: 'aviso',

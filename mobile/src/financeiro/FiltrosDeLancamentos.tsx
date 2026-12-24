@@ -57,58 +57,58 @@ export function FiltrosDeLancamentos({
   const ativos = quantosAtivos(filtros)
 
   return (
-      <PainelDeFiltros
-        ativos={ativos}
-        aoLimpar={() => aoMudar(SEM_FILTROS_LANCAMENTOS)}
-        prefixo="lancamentos"
-      >
-        <View style={estilos.painel}>
-          <Campo
-            rotulo={TEXTOS.filtroDe}
-            valor={filtros.de}
-            aoMudar={(de) => aoMudar({ ...filtros, de })}
-            keyboardType="numbers-and-punctuation"
-            placeholder={TEXTOS.dicaData}
-            erros={errosDoPeriodo.de}
-            testID="lancamentos-filtro-de"
-          />
-          <Campo
-            rotulo={TEXTOS.filtroAte}
-            valor={filtros.ate}
-            aoMudar={(ate) => aoMudar({ ...filtros, ate })}
-            keyboardType="numbers-and-punctuation"
-            placeholder={TEXTOS.dicaData}
-            erros={errosDoPeriodo.ate}
-            testID="lancamentos-filtro-ate"
-          />
-          <Grupo
-            titulo={TEXTOS.filtroTipo}
-            todas={TEXTOS.filtroTodos}
-            escolhido={filtros.tipo}
-            opcoes={TIPOS_DO_LANCAMENTO.map((valor) => ({
-              valor,
-              rotulo: textoDoTipoDoLancamento(valor, null),
-            }))}
-            aoEscolher={(tipo) => aoMudar({ ...filtros, tipo })}
-            prefixo="lancamentos-tipo"
-          />
-          <Grupo
-            titulo={TEXTOS.filtroEstado}
-            todas={TEXTOS.filtroTodos}
-            escolhido={filtros.estado}
-            opcoes={ESTADOS_DO_LANCAMENTO.map((valor) => ({
-              valor,
-              rotulo: textoDoEstadoDoLancamento(valor),
-            }))}
-            aoEscolher={(estado) => aoMudar({ ...filtros, estado })}
-            prefixo="lancamentos-estado"
-          />
-          <Categorias
-            escolhida={filtros.categoriaId}
-            aoEscolher={(categoriaId) => aoMudar({ ...filtros, categoriaId })}
-          />
-        </View>
-      </PainelDeFiltros>
+    <PainelDeFiltros
+      ativos={ativos}
+      aoLimpar={() => aoMudar(SEM_FILTROS_LANCAMENTOS)}
+      prefixo="lancamentos"
+    >
+      <View style={estilos.painel}>
+        <Campo
+          rotulo={TEXTOS.filtroDe}
+          valor={filtros.de}
+          aoMudar={(de) => aoMudar({ ...filtros, de })}
+          keyboardType="numbers-and-punctuation"
+          placeholder={TEXTOS.dicaData}
+          erros={errosDoPeriodo.de}
+          testID="lancamentos-filtro-de"
+        />
+        <Campo
+          rotulo={TEXTOS.filtroAte}
+          valor={filtros.ate}
+          aoMudar={(ate) => aoMudar({ ...filtros, ate })}
+          keyboardType="numbers-and-punctuation"
+          placeholder={TEXTOS.dicaData}
+          erros={errosDoPeriodo.ate}
+          testID="lancamentos-filtro-ate"
+        />
+        <Grupo
+          titulo={TEXTOS.filtroTipo}
+          todas={TEXTOS.filtroTodos}
+          escolhido={filtros.tipo}
+          opcoes={TIPOS_DO_LANCAMENTO.map((valor) => ({
+            valor,
+            rotulo: textoDoTipoDoLancamento(valor, null),
+          }))}
+          aoEscolher={(tipo) => aoMudar({ ...filtros, tipo })}
+          prefixo="lancamentos-tipo"
+        />
+        <Grupo
+          titulo={TEXTOS.filtroEstado}
+          todas={TEXTOS.filtroTodos}
+          escolhido={filtros.estado}
+          opcoes={ESTADOS_DO_LANCAMENTO.map((valor) => ({
+            valor,
+            rotulo: textoDoEstadoDoLancamento(valor),
+          }))}
+          aoEscolher={(estado) => aoMudar({ ...filtros, estado })}
+          prefixo="lancamentos-estado"
+        />
+        <Categorias
+          escolhida={filtros.categoriaId}
+          aoEscolher={(categoriaId) => aoMudar({ ...filtros, categoriaId })}
+        />
+      </View>
+    </PainelDeFiltros>
   )
 }
 

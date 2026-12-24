@@ -32,63 +32,63 @@ export function FiltrosDeEntradas({
   const ativos = quantosAtivos(filtros)
 
   return (
-      <PainelDeFiltros
-        ativos={ativos}
-        aoLimpar={() => aoMudar(SEM_FILTROS_ENTRADAS)}
-        prefixo="entradas"
-      >
-        <View style={estilos.painel}>
-          <Texto variante="subtitulo" accessibilityRole="header">
-            {TEXTOS.filtroSituacao}
-          </Texto>
+    <PainelDeFiltros
+      ativos={ativos}
+      aoLimpar={() => aoMudar(SEM_FILTROS_ENTRADAS)}
+      prefixo="entradas"
+    >
+      <View style={estilos.painel}>
+        <Texto variante="subtitulo" accessibilityRole="header">
+          {TEXTOS.filtroSituacao}
+        </Texto>
+        <ItemDeEscolha
+          rotulo={TEXTOS.filtroTodasAsSituacoes}
+          escolhido={filtros.situacao === null}
+          aoEscolher={() => aoMudar({ ...filtros, situacao: null })}
+        />
+        {SITUACOES_DA_ENTRADA.map((situacao) => (
           <ItemDeEscolha
-            rotulo={TEXTOS.filtroTodasAsSituacoes}
-            escolhido={filtros.situacao === null}
-            aoEscolher={() => aoMudar({ ...filtros, situacao: null })}
+            key={situacao}
+            rotulo={textoDaSituacaoDaEntrada(situacao)}
+            escolhido={filtros.situacao === situacao}
+            aoEscolher={() => aoMudar({ ...filtros, situacao })}
           />
-          {SITUACOES_DA_ENTRADA.map((situacao) => (
-            <ItemDeEscolha
-              key={situacao}
-              rotulo={textoDaSituacaoDaEntrada(situacao)}
-              escolhido={filtros.situacao === situacao}
-              aoEscolher={() => aoMudar({ ...filtros, situacao })}
-            />
-          ))}
-          <Texto variante="subtitulo" accessibilityRole="header">
-            {TEXTOS.filtroCategoria}
-          </Texto>
+        ))}
+        <Texto variante="subtitulo" accessibilityRole="header">
+          {TEXTOS.filtroCategoria}
+        </Texto>
+        <ItemDeEscolha
+          rotulo={TEXTOS.filtroTodasAsCategorias}
+          escolhido={filtros.categoriaId === null}
+          aoEscolher={() => aoMudar({ ...filtros, categoriaId: null })}
+        />
+        <EstadoDaLista consulta={categorias} />
+        {(categorias.data ?? []).map((categoria) => (
           <ItemDeEscolha
-            rotulo={TEXTOS.filtroTodasAsCategorias}
-            escolhido={filtros.categoriaId === null}
-            aoEscolher={() => aoMudar({ ...filtros, categoriaId: null })}
+            key={categoria.id}
+            rotulo={categoria.nome}
+            escolhido={filtros.categoriaId === categoria.id}
+            aoEscolher={() => aoMudar({ ...filtros, categoriaId: categoria.id })}
           />
-          <EstadoDaLista consulta={categorias} />
-          {(categorias.data ?? []).map((categoria) => (
-            <ItemDeEscolha
-              key={categoria.id}
-              rotulo={categoria.nome}
-              escolhido={filtros.categoriaId === categoria.id}
-              aoEscolher={() => aoMudar({ ...filtros, categoriaId: categoria.id })}
-            />
-          ))}
-          <Campo
-            rotulo={TEXTOS.filtroDe}
-            valor={filtros.de}
-            aoMudar={(de) => aoMudar({ ...filtros, de })}
-            keyboardType="numbers-and-punctuation"
-            placeholder={TEXTOS.dicaData}
-            testID="entradas-filtro-de"
-          />
-          <Campo
-            rotulo={TEXTOS.filtroAte}
-            valor={filtros.ate}
-            aoMudar={(ate) => aoMudar({ ...filtros, ate })}
-            keyboardType="numbers-and-punctuation"
-            placeholder={TEXTOS.dicaData}
-            testID="entradas-filtro-ate"
-          />
-        </View>
-      </PainelDeFiltros>
+        ))}
+        <Campo
+          rotulo={TEXTOS.filtroDe}
+          valor={filtros.de}
+          aoMudar={(de) => aoMudar({ ...filtros, de })}
+          keyboardType="numbers-and-punctuation"
+          placeholder={TEXTOS.dicaData}
+          testID="entradas-filtro-de"
+        />
+        <Campo
+          rotulo={TEXTOS.filtroAte}
+          valor={filtros.ate}
+          aoMudar={(ate) => aoMudar({ ...filtros, ate })}
+          keyboardType="numbers-and-punctuation"
+          placeholder={TEXTOS.dicaData}
+          testID="entradas-filtro-ate"
+        />
+      </View>
+    </PainelDeFiltros>
   )
 }
 

@@ -10,8 +10,8 @@ interface Props {
   testID?: string
 }
 
-// Um pedaço de um cartão que vem de uma lista paginada: cada item desenha a sua faixa, e a primeira e a última
-// fecham o contorno. Sem sombra: cada faixa faria a sua sobre a vizinha.
+// Um pedaço de um cartão que vem de uma lista paginada: cada item desenha a sua faixa, e a primeira e a
+// última fecham o contorno. Sem sombra: cada faixa faria a sua sobre a vizinha.
 export function LinhaDoCartao({ primeira, ultima, children, testID }: Props) {
   const { tema } = useMarca()
   return (

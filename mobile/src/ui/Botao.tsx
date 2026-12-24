@@ -29,7 +29,7 @@ function useCores(variante: Variante) {
     link: ['transparent', 'transparent', tema.textoDestaque],
     perigo: ['transparent', 'transparent', tema.erro],
   } as const
-  // A API manda a cor do botão sobre fundo escuro num token só, que vale para o destaque e para o tema escuro.
+  // A API manda a cor do botão sobre fundo escuro num token só: vale para o destaque e para o tema escuro.
   const noEscuro = variante === 'principal' && nomeDoTema === 'escuro'
   const [fundo, pressionada, texto] = cores[noEscuro ? 'destaque' : variante]
   const comSombra = variante === 'principal' || variante === 'destaque'
@@ -66,7 +66,11 @@ export function Botao(props: Props) {
 
 // Só o desenho de um botão, dentro de um cartão que já é um botão inteiro: dois alvos com o mesmo destino
 // confundiriam o leitor de tela (RNF-21).
-export function DesenhoDeBotao({ rotulo, variante, testID }: Omit<Props, 'aoTocar' | 'desabilitado' | 'visivel'>) {
+export function DesenhoDeBotao({
+  rotulo,
+  variante,
+  testID,
+}: Omit<Props, 'aoTocar' | 'desabilitado' | 'visivel'>) {
   const cores = useCores(variante ?? 'principal')
   return (
     <View

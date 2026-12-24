@@ -10,8 +10,8 @@ import { ordenarHistoricoMaisRecente } from './historico'
 
 type Registro = Pick<RegistroDoHistorico, 'acao' | 'ator' | 'justificativa' | 'criado_em'>
 
-// Uma linha por registro: a ação, quem e quando, e a justificativa quando há. "Sistema" quando a ação não teve
-// ator. A leitura traz a data com o ano.
+// Uma linha por registro: a ação, quem e quando, e a justificativa quando há. "Sistema" quando a ação não
+// teve ator. A leitura traz a data com o ano.
 export function LinhasDoHistorico({
   registros,
   textoDaAcao,

@@ -65,9 +65,12 @@ describe('as outras telas de acesso como "Entrar" (RF-001, RNF-21)', () => {
   it.each([1, 1.3, 2])('têm as medidas da entrada e a volta em link, com a letra a %s', async (escala) => {
     mockEscala = escala
     await abrirLink()
-    expect(estilo({ props: { style: screen.getByTestId('fluxo-rolagem').props.contentContainerStyle } })).toMatchObject(
-      { paddingVertical: 30, paddingHorizontal: 24, gap: 16 },
-    )
+    const conteudo = screen.getByTestId('fluxo-rolagem').props.contentContainerStyle
+    expect(estilo({ props: { style: conteudo } })).toMatchObject({
+      paddingVertical: 30,
+      paddingHorizontal: 24,
+      gap: 16,
+    })
     expect(estilo(screen.getByTestId('abrir-link-voltar'))).toMatchObject({ backgroundColor: 'transparent' })
     expect(estilo(screen.getByTestId('abrir-link-continuar')).backgroundColor).not.toBe('transparent')
   })

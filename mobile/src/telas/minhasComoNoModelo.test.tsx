@@ -73,7 +73,10 @@ function estilo(elemento: Elemento) {
   return StyleSheet.flatten(elemento.props.style as never) as Record<string, unknown>
 }
 
-async function abrirMinhas(extras: Record<string, Responder> = {}, painel: Parameters<typeof apiDoPainel>[0] = painelBasico()) {
+async function abrirMinhas(
+  extras: Record<string, Responder> = {},
+  painel: Parameters<typeof apiDoPainel>[0] = painelBasico(),
+) {
   const api = apiDoPainel(painel, { [MINHAS]: paginaDeCobrancas(TRES), ...extras })
   await abrirApp(api)
   await screen.findByText(/^Olá/)
@@ -166,7 +169,7 @@ describe('"Minhas" como no modelo aprovado (RF-164, RNF-21)', () => {
     )
   })
 
-  it('a lista é um cartão só: a primeira e a última linha levam o raio, com divisória entre elas', async () => {
+  it('a lista é um cartão só: a primeira e a última linha têm o raio, com divisória entre elas', async () => {
     await abrirMinhas()
     await linha(0)
     const [primeira, meio, ultima] = TRES.map((item) => estilo(screen.getByTestId(`linha-${item.id}`)))

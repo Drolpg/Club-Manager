@@ -127,7 +127,10 @@ function Aberta({ dados, detalhe, historico }: PropsDaAberta) {
           <DestaqueDoDetalhe
             testID="cabecalho-da-entrada"
             selos={[
-              { texto: textoDaSituacaoDaEntrada(dados.situacao), tom: tomDaSituacaoDaEntrada(dados.situacao) },
+              {
+                texto: textoDaSituacaoDaEntrada(dados.situacao),
+                tom: tomDaSituacaoDaEntrada(dados.situacao),
+              },
             ]}
             titulo={devolucao ? TEXTOS.entradaDevolucaoTitulo : TEXTOS.entradaTitulo}
             valor={reais(dados.valor)}

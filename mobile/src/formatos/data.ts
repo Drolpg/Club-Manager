@@ -51,7 +51,7 @@ export function dataDaApi(iso: string): string {
   return `${dia}/${mes}/${ano}`
 }
 
-/** Só o dia e o mês de "AAAA-MM-DD", em "DD/MM", para as linhas curtas; a data inteira fica no rótulo lido. */
+/** Só o dia e o mês de "AAAA-MM-DD", em "DD/MM", para as linhas curtas; a data inteira vai no rótulo lido. */
 export function diaEMesDaApi(iso: string): string {
   const partes = DATA_ISO.exec(iso.trim())
   return partes ? `${partes[3]}/${partes[2]}` : iso

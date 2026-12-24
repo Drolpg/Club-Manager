@@ -32,21 +32,21 @@ export default function AreaDeDocumentos() {
       {(podeEnviar || podeRegistrarAta) && (
         <View style={estilos.topo}>
           <GrupoDeBotoes>
-          {podeEnviar && (
-            <Botao
-              rotulo={TEXTOS.enviarDocumento}
-              aoTocar={() => router.push('/documento/novo')}
-              testID="documentos-enviar"
-            />
-          )}
-          {podeRegistrarAta && (
-            <Botao
-              rotulo={TEXTOS.registrarAta}
-              variante="secundario"
-              aoTocar={() => router.push('/documento/ata')}
-              testID="documentos-ata"
-            />
-          )}
+            {podeEnviar && (
+              <Botao
+                rotulo={TEXTOS.enviarDocumento}
+                aoTocar={() => router.push('/documento/novo')}
+                testID="documentos-enviar"
+              />
+            )}
+            {podeRegistrarAta && (
+              <Botao
+                rotulo={TEXTOS.registrarAta}
+                variante="secundario"
+                aoTocar={() => router.push('/documento/ata')}
+                testID="documentos-ata"
+              />
+            )}
           </GrupoDeBotoes>
         </View>
       )}

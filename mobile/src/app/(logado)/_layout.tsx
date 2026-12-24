@@ -14,7 +14,7 @@ import { BarraDeAbas } from '@/ui'
 // (RNF-12, RNF-16): a de aprovações aparece só pelo que a API informa nas ações gerais (ADR-026).
 type Icone = ComponentProps<typeof Ionicons>['name']
 
-// O ícone é de contorno em todas, como no modelo: a aba ativa se vê pelo traço, pelo peso do nome e pela cor.
+// O ícone é de contorno em todas: a aba ativa se vê pelo traço, pelo peso do nome e pela cor.
 const ABAS: readonly { nome: string; rotulo: string; icone: Icone; testID: string }[] = [
   { nome: 'index', rotulo: TEXTOS.abaInicio, icone: 'home-outline', testID: 'aba-inicio' },
   {

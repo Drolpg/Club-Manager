@@ -16,9 +16,9 @@ export function SaidaDoOrcamento({ eventoId }: { eventoId: string }) {
   return (
     <Cartao testID="evento-saida">
       <View style={estilos.saida}>
-      <Texto variante="forte">{TEXTOS.saidaComSituacao(textoDaSituacaoDaSaida(saida.situacao))}</Texto>
-      <Texto>{TEXTOS.aprovadoValor(reais(saida.valor_aprovado))}</Texto>
-      <Texto>{TEXTOS.enviadoValor(reais(saida.total_enviado))}</Texto>
+        <Texto variante="forte">{TEXTOS.saidaComSituacao(textoDaSituacaoDaSaida(saida.situacao))}</Texto>
+        <Texto>{TEXTOS.aprovadoValor(reais(saida.valor_aprovado))}</Texto>
+        <Texto>{TEXTOS.enviadoValor(reais(saida.total_enviado))}</Texto>
       </View>
       <Botao
         rotulo={TEXTOS.abrirASaida}

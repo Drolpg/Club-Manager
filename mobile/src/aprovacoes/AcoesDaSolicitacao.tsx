@@ -50,8 +50,8 @@ export function useAcoesDaSolicitacao(detalhe: Detalhe) {
   )
   // O pedido mudou de situação com o formulário aberto: ele não serve mais, e a pessoa precisa saber por quê.
   const naoValeMais = aberta !== null && !detalhe.acoes.includes(aberta)
-  // O anúncio não depende de o texto estar à vista, como dependeria a região viva, desligada no aviso para ele
-  // não ser dito duas vezes.
+  // O anúncio não depende de o texto estar à vista, como dependeria a região viva, desligada no aviso para
+  // ele não ser dito duas vezes.
   useLayoutEffect(() => {
     if (naoValeMais) AccessibilityInfo.announceForAccessibility(TEXTOS.acaoNaoValeMais)
   }, [naoValeMais])
