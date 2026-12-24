@@ -5363,6 +5363,7 @@ paths:
   /api/v1/eventos/:
     get:
       operationId: eventos_listar
+      description: '`busca` procura no título e no local.'
       summary: Histórico de eventos, com filtros
       parameters:
       - in: query
@@ -5375,6 +5376,14 @@ paths:
         schema:
           type: string
           format: date
+      - in: query
+        name: busca
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+        description: Trecho do texto, sem diferenciar maiúscula nem acento. `%` e
+          `_` valem como texto.
       - in: query
         name: categoria_id
         schema:

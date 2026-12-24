@@ -9,6 +9,7 @@ from rest_framework import serializers
 from eventos.domain.autorizacao import acoes_da_categoria
 from eventos.domain.situacao import SituacaoDoEvento
 from eventos.models import RespostaDePresenca
+from kernel.busca import campo_de_busca
 
 _SITUACOES = [s.value for s in SituacaoDoEvento]
 _MES = re.compile(r"(\d{4})-(0[1-9]|1[0-2])")
@@ -83,6 +84,7 @@ class ConsultaHistoricoSerializer(serializers.Serializer[Any]):
     categoria_id = serializers.UUIDField(required=False)
     de = serializers.DateField(required=False)
     ate = serializers.DateField(required=False)
+    busca = campo_de_busca()
     antes = serializers.UUIDField(required=False)
     limite = serializers.IntegerField(min_value=1, max_value=50, default=20)
 
