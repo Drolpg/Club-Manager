@@ -134,9 +134,9 @@ def notificar(
 def _agendar_push(envio_id: uuid.UUID) -> None:
     # Só o ID vai para a fila; o pedido ao provedor é montado na hora de enviar. O que a fila não aceitar, a
     # varredura repõe.
-    fila.agendar(tasks.enviar_push, str(envio_id))
+    fila.agendar(tasks.enviar_push, str(envio_id), reposta=True)
 
 
 def _agendar_email(notificacao_id: uuid.UUID) -> None:
     # Só o ID vai para a fila; o e-mail é montado na hora de enviar. A varredura o repõe, como no push.
-    fila.agendar(tasks.enviar_email, str(notificacao_id))
+    fila.agendar(tasks.enviar_email, str(notificacao_id), reposta=True)
