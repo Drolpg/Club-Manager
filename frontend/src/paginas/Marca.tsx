@@ -493,7 +493,7 @@ export function Marca() {
                 {urlAtual ? (
                   <img src={urlAtual} alt="" className="marca-slot-previa" />
                 ) : slot.slotIcone ? (
-                  <IconeModulo slot={slot.slotIcone} url={null} />
+                  <IconeModulo slot={slot.slotIcone} soPadrao />
                 ) : (
                   <IconeEscudoPadrao className="marca-escudo-svg" />
                 )}

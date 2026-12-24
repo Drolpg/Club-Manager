@@ -8,13 +8,11 @@ export { Destaque } from './Destaque'
 export { EstadoVazio } from './EstadoVazio'
 export { Icone, type NomeDeIcone } from './Icone'
 export {
-  IconeAdministracao,
   IconeEscudoPadrao,
   IconeFechar,
   IconeFiltro,
   IconeMenu,
   IconeModulo,
-  IconePersonalizacao,
   IconeSetaBaixo,
   IconeSetaDireita,
   IconeSetaEsquerda,

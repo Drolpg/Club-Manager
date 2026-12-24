@@ -1,7 +1,7 @@
 import type { SlotDeIcone } from '../api/marca'
 import { useMarcaOpcional } from '../marca'
 
-// Traços do modelo aprovado, em caixa de 24 por 24.
+// Só o traço de cada desenho, em caixa de 24 por 24.
 const TRACOS = {
   alerta: 'M12 4 2.5 20h19zM12 10v4M12 17h.01',
   baixo: 'M7 7l10 10M17 9v8H9',

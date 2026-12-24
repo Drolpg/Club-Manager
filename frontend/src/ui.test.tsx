@@ -9,7 +9,6 @@ import {
   CelulaDaTabela,
   ColunaDaTabela,
   CorpoDaTabela,
-  IconeAdministracao,
   IconeFiltro,
   IconeSetaBaixo,
   IconeSetaDireita,
@@ -73,7 +72,6 @@ describe('Componentes do Design System', () => {
   it('BarraProporcional expõe papel img e segmentos com largura proporcional', () => {
     render(
       <BarraProporcional
-        rotulo="Proporção do mês: Entradas 60% e Saídas 40%"
         ariaLabel="Entradas representam 60% e saídas 40% no mês"
         segmentos={[
           { tom: 'ok', percentual: 60 },
@@ -129,7 +127,6 @@ describe('Componentes do Design System', () => {
         <IconeSetaEsquerda />
         <IconeSetaDireita />
         <IconeSetaBaixo />
-        <IconeAdministracao />
       </Pagina>,
     )
 

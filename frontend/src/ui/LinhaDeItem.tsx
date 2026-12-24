@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Icone, type NomeDeIcone } from './Icone'
 
-/** A linha do modelo: ícone no círculo, título com detalhe embaixo, valor e ação no fim. */
+/** Uma linha de lista: ícone no círculo, título com detalhe embaixo, valor e ação no fim. */
 export function LinhaDeItem({
   icone,
   titulo,

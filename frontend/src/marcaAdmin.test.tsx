@@ -35,6 +35,31 @@ afterEach(() => {
 })
 
 describe('Tela /admin/marca (CA-26)', () => {
+  it('sem ícone enviado, cada módulo mostra o mesmo desenho do menu', async () => {
+    simularApi({
+      'GET /acesso/sessao/': { usuario: ADMIN },
+      'GET /marca/': MARCA_PADRAO_NEUTRA,
+      'GET /marca/historico/': [],
+      ...SEM_GOOGLE,
+      ...RESUMO,
+    })
+    abrir('/admin/marca')
+    const desenho = (elemento: Element | null | undefined) => elemento?.querySelector('path')?.getAttribute('d')
+    for (const [modulo, item] of [
+      ['Início', 'Início'],
+      ['Aprovações', 'Fila de pendências'],
+      ['Financeiro', 'Lançamentos'],
+      ['Eventos', 'Calendário'],
+      ['Comunicação', 'Feed'],
+      ['Relatórios', 'Relatórios'],
+    ]) {
+      const quadro = (await screen.findByText(`Ícone ${modulo}`)).parentElement
+      const noMenu = desenho(screen.getByRole('link', { name: item }))
+      expect(noMenu).toBeTruthy()
+      expect(desenho(quadro)).toBe(noMenu)
+    }
+  })
+
   it('diretor sem marca.gerenciar é redirecionado para /', async () => {
     simularApi({
       'GET /acesso/sessao/': { usuario: { ...DIRETOR, tem_cargo: true } },
