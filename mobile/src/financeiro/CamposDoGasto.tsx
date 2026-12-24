@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native'
 import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
 import { nomeLegivelDoAnexo } from '@/arquivos/nomeLegivel'
 import { errosPorCampo, TEXTOS } from '@/textos'
-import { Campo, Cartao, GrupoDoFormulario, ItemDeEscolha, Texto } from '@/ui'
+import { Campo, CampoDeEscolha, Cartao, Texto } from '@/ui'
 
 import { AprovadorIndicado } from './AprovadorIndicado'
 import type { useReferenciasDeGastos } from './consultasDeSaidas'
@@ -84,43 +84,6 @@ export function useEstadoDoGasto(
   }
 }
 
-function Escolha({
-  titulo,
-  opcoes,
-  escolhido,
-  aoEscolher,
-  erros,
-  prefixo,
-  emCartao,
-}: {
-  titulo: string
-  opcoes: { id: string; nome: string }[]
-  escolhido: string | null
-  aoEscolher: (id: string) => void
-  erros: string[] | undefined
-  prefixo: string
-  emCartao: boolean
-}) {
-  return (
-    <GrupoDoFormulario titulo={titulo} emCartao={emCartao}>
-      {opcoes.map((opcao) => (
-        <ItemDeEscolha
-          key={opcao.id}
-          rotulo={opcao.nome}
-          escolhido={escolhido === opcao.id}
-          aoEscolher={() => aoEscolher(opcao.id)}
-          testID={`${prefixo}-${opcao.id}`}
-        />
-      ))}
-      {(erros ?? []).map((erro) => (
-        <Texto key={erro} variante="erro">
-          {erro}
-        </Texto>
-      ))}
-    </GrupoDoFormulario>
-  )
-}
-
 // Os campos do gasto nos seus usos (RF-073, RF-079, RF-086, RF-163). O formulário não soma itens nem total,
 // e as listas vêm da API (RNF-16).
 export function CamposDoGasto({
@@ -171,7 +134,7 @@ export function CamposDoGasto({
       {emCartoes ? <Cartao>{descricao}</Cartao> : descricao}
       {comCategoriaESetor && (
         <>
-          <Escolha
+          <CampoDeEscolha
             titulo={TEXTOS.campoCategoriaDeSaida}
             opcoes={referencias.categorias_saida}
             escolhido={ativos(referencias.categorias_saida, estado.categoriaId)}
@@ -180,7 +143,7 @@ export function CamposDoGasto({
             prefixo={`${prefixo}-categoria`}
             emCartao={emCartoes}
           />
-          <Escolha
+          <CampoDeEscolha
             titulo={TEXTOS.campoSetor}
             opcoes={referencias.setores}
             escolhido={ativos(referencias.setores, estado.setorId)}

@@ -2,8 +2,10 @@ import { Pressable, StyleSheet, View } from 'react-native'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
 
-import { ALVO_MINIMO } from './Botao'
 import { Texto } from './Texto'
+
+// Maior que o alvo mínimo: as opções vêm em lista, e o toque não pode cair na vizinha.
+const ALTURA_DA_OPCAO = 48
 
 interface Props {
   rotulo: string
@@ -65,7 +67,7 @@ export function ItemDeEscolha({
 }
 
 const estilos = StyleSheet.create({
-  item: { minHeight: ALVO_MINIMO, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  item: { minHeight: ALTURA_DA_OPCAO, flexDirection: 'row', alignItems: 'center', gap: 12 },
   // A mesma atenuação do botão desabilitado: vale para o marcador e o rótulo, não só a cor.
   desabilitado: { opacity: 0.5 },
   marcador: {
