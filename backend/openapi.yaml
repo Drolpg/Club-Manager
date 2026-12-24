@@ -16787,6 +16787,10 @@ components:
         aguardando_desde:
           type: string
           format: date-time
+        parada:
+          type: boolean
+          description: Em análise há 3 dias ou mais, o prazo do lembrete a quem decide;
+            falso fora de análise
         criada_em:
           type: string
           format: date-time
@@ -16799,6 +16803,7 @@ components:
       - criada_em
       - id
       - numero_da_versao_atual
+      - parada
       - resumo
       - setor_nome
       - situacao

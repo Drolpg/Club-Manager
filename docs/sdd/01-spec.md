@@ -519,12 +519,12 @@ convite) ou não.
 | Aparelho de push | `POST notificacoes/aparelhos/` (`token_de_push`, `plataforma` `ANDROID`; 204, sem corpo): registra o aparelho da sessão do aplicativo atual para receber push | Só com o token de acesso de uma sessão do aplicativo; a sessão do site recebe 403 `PERMISSION_DENIED` |
 | Ações gerais em aprovações | `GET aprovacoes/acoes/` (`acoes`: o que quem pergunta pode ver ou iniciar em aprovações; `ver_solicitacoes` e, só ao admin, `gerenciar_motivos`). Quem não vê a gestão recebe a lista vazia, e não `403`; cada comando continua conferido na própria rota (ADR-026) | Usuário ativo, pela sessão do site ou pelo token do app |
 | Tipos de solicitação | `GET aprovacoes/tipos/` (`codigo`, `nome`, `tem_valor`) | Admin ou diretor ativo com cargo |
-| Solicitações | `GET aprovacoes/solicitacoes/` (`?tipo=`, `?situacao=`, `?minhas=1`, `?antes=<id>`, `?limite=` de 1 a 50); `GET aprovacoes/solicitacoes/{id}/` (versões, decisões, indicação e `acoes`); `GET …/{id}/historico/`. Cada item da lista traz `setor_nome`, o setor do pedido na versão atual, ou `null` no tipo que não tem setor | Admin ou diretor ativo com cargo |
+| Solicitações | `GET aprovacoes/solicitacoes/` (`?tipo=`, `?situacao=`, `?minhas=1`, `?antes=<id>`, `?limite=` de 1 a 50); `GET aprovacoes/solicitacoes/{id}/` (versões, decisões, indicação e `acoes`); `GET …/{id}/historico/`. Cada item da lista traz `setor_nome`, o setor do pedido na versão atual, ou `null` no tipo que não tem setor, e `parada`, verdadeiro só em análise há 3 dias ou mais, o prazo do lembrete (RF-121) | Admin ou diretor ativo com cargo |
 | Enviar | `POST aprovacoes/solicitacoes/` (`tipo`, `conteudo`, `aprovador_indicado_id`) | Quem lê gestão e, se o tipo pede, tem a permissão de enviar |
 | Comandos do solicitante | `POST aprovacoes/solicitacoes/{id}/retirar/`, `…/reenviar/` (`conteudo`), `…/editar/` (`conteudo`, `justificativa`) | O solicitante |
 | Reabrir e cancelar | `POST …/{id}/reabrir/` (`justificativa`, `conteudo` opcional), `…/cancelar/` (`motivo`) | O solicitante, o admin ou quem tem `solicitacoes.reabrir` ou `solicitacoes.cancelar` |
 | Decisões | `POST …/{id}/aprovar/`, `…/recusar/` (`versao`, `motivo_id`, `texto`); `…/contestar/` (`versao`, `motivo_id`, `mensagem`, `texto`, `teto_sugerido`). `versao` é a que a pessoa leu; se não for a atual, `VERSAO_DESATUALIZADA` | Quem lê gestão e tem a permissão de aprovar o tipo, ou o indicado; o solicitante só com `solicitacoes.auto_aprovar` |
-| Fila de pendências | `GET aprovacoes/fila/` (os mesmos campos da lista, com `setor_nome`) | Admin ou diretor ativo com cargo: só o que ele pode decidir |
+| Fila de pendências | `GET aprovacoes/fila/` (os mesmos campos da lista, com `setor_nome` e `parada`) | Admin ou diretor ativo com cargo: só o que ele pode decidir |
 | Motivos de decisão | `GET aprovacoes/motivos/` (`?tipo_de_decisao=`; `?todos=1` traz os inativos, só para o admin; cada motivo traz as próprias `acoes`) | Admin ou diretor ativo com cargo |
 | | `POST aprovacoes/motivos/`; `POST …/{id}/editar/`, `…/desativar/`, `…/reativar/`; `GET aprovacoes/tipos-de-decisao/` | Admin |
 | Categorias e chaves Pix | `GET financeiro/categorias/`, `GET financeiro/chaves-pix/` (`?todas=1` admin); `POST`, `renomear/`/`editar/`, `marcar-padrao/`, `desativar/`, `reativar/`, `historico/`. Cada item traz as próprias `acoes` | Leitura: diretor ativo com cargo; escrita e histórico: admin |
@@ -845,11 +845,11 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-041` | Implementado | `backend/aprovacoes/tests/test_ciclo_do_solicitante.py` (CA-14) |
 | `RF-042` | Implementado | `backend/aprovacoes/tests/test_ciclo_do_solicitante.py` (CA-16 e CA-17) |
 | `RF-043` | Implementado | `backend/aprovacoes/tests/test_consultas.py` (CA-28) |
-| `RF-044` | Implementado | `backend/aprovacoes/tests/test_consultas.py` (CA-26), `backend/aprovacoes/tests/test_setor_na_lista.py`, `backend/financeiro/tests/test_setor_do_gasto_na_lista.py` |
+| `RF-044` | Implementado | `backend/aprovacoes/tests/test_consultas.py` (CA-26), `backend/aprovacoes/tests/test_setor_na_lista.py`, `backend/aprovacoes/tests/test_parada_na_lista.py`, `backend/financeiro/tests/test_setor_do_gasto_na_lista.py` |
 | `RF-045` | Implementado | `backend/aprovacoes/tests/test_notificacoes.py` (CA-01, CA-03, CA-07 e a versão nova) |
 | `RF-120` | Implementado | `backend/aprovacoes/tests/test_ciclo_do_solicitante.py` (CA-12 e CA-13) |
-| `RF-121` | Implementado | `backend/aprovacoes/tests/test_lembretes.py` (CA-32) |
-| `RF-122` | Implementado | `backend/aprovacoes/tests/test_consultas.py` (CA-27), `backend/aprovacoes/tests/test_setor_na_lista.py`, `backend/financeiro/tests/test_setor_do_gasto_na_lista.py` |
+| `RF-121` | Implementado | `backend/aprovacoes/tests/test_lembretes.py` (CA-32), `backend/aprovacoes/tests/test_parada_na_lista.py` (o mesmo prazo na lista) |
+| `RF-122` | Implementado | `backend/aprovacoes/tests/test_consultas.py` (CA-27), `backend/aprovacoes/tests/test_setor_na_lista.py`, `backend/aprovacoes/tests/test_parada_na_lista.py`, `backend/financeiro/tests/test_setor_do_gasto_na_lista.py` |
 | `RN-010` | Implementado | `backend/aprovacoes/tests/test_modelos.py` (uma decisão por versão, também no banco), `backend/eventos/tests/test_parte1_proposta_e_publicacao.py` (CA-07: duas solicitações ligadas) |
 | `RF-084` | Implementado | `backend/eventos/tests/test_parte6_http.py` (CA-01) |
 | `RF-085` | Implementado | `backend/eventos/tests/test_parte1_proposta_e_publicacao.py` (CA-02 e CA-03) |

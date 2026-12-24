@@ -150,6 +150,9 @@ class ItemDaListaSerializer(serializers.Serializer[Any]):
     valor = _dinheiro(allow_null=True)
     numero_da_versao_atual = serializers.IntegerField()
     aguardando_desde = serializers.DateTimeField()
+    parada = serializers.BooleanField(
+        help_text="Em análise há 3 dias ou mais, o prazo do lembrete a quem decide; falso fora de análise"
+    )
     criada_em = serializers.DateTimeField()
     atualizada_em = serializers.DateTimeField()
 

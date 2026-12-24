@@ -12,6 +12,7 @@ from typing import Any
 
 from django.db.models import Case, Count, F, OuterRef, Q, QuerySet, Subquery, TextField, When
 from django.db.models.fields.json import KT
+from django.utils import timezone
 
 from acesso import public as acesso
 from aprovacoes import demonstracao, tipos
@@ -20,6 +21,7 @@ from aprovacoes.domain.decisores import acoes_gerais as calcular_acoes_gerais
 from aprovacoes.domain.transicoes import Situacao
 from aprovacoes.models import Decisao, Solicitacao, TipoDaDecisao, Versao
 from aprovacoes.services.autorizacao import e_admin, exigir_leitura_de_gestao, fatos_de
+from aprovacoes.services.lembretes import LEMBRETE
 from kernel.errors import BusinessError
 from permissoes import public as permissoes
 
@@ -53,6 +55,8 @@ class ItemDaLista:
     valor: Decimal | None
     numero_da_versao_atual: int
     aguardando_desde: datetime
+    # Em análise há tanto tempo que o lembrete a quem decide já é devido (RF-121).
+    parada: bool
     criada_em: datetime
     atualizada_em: datetime
 
@@ -174,6 +178,10 @@ def _item(solicitacao: Any, nomes: _Nomes) -> ItemDaLista:
         valor=solicitacao.valor,
         numero_da_versao_atual=solicitacao.numero_da_versao_atual,
         aguardando_desde=solicitacao.aguardando_desde,
+        parada=(
+            solicitacao.situacao == Situacao.EM_ANALISE
+            and solicitacao.aguardando_desde <= timezone.now() - LEMBRETE
+        ),
         criada_em=solicitacao.criada_em,
         atualizada_em=solicitacao.atualizada_em,
     )
