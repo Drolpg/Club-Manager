@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { financeiro, type CobrancaItem, type FiltrosMinhasCobrancas } from '../api/financeiro'
+import { financeiro, type FiltrosMinhasCobrancas, type MinhaCobrancaItem } from '../api/financeiro'
 import { Alerta, Pagina, Selecao } from '../componentes'
-import { dataCurta, reais } from '../formatos'
+import { dataCurta, diaDoInstante, reais } from '../formatos'
 import { SITUACAO_DA_COBRANCA, mensagemDoErro } from '../mensagens'
 import { tomDaSituacao } from '../situacoes'
 import {
@@ -20,10 +20,18 @@ import {
 } from '../ui'
 import { useCarregarMais } from '../useCarregarMais'
 
+/** A data que interessa na situação. A estornada também tem as duas, mas ali elas confundiriam. */
+function dataDoPagamento(item: MinhaCobrancaItem): string | null {
+  const { situacao, pagamento_registrado_em: enviado, data_pagamento: pago } = item
+  if (situacao === 'EM_VALIDACAO' && enviado) return `Enviado em ${diaDoInstante(enviado)}`
+  if (situacao === 'PAGA' && pago) return `Pago em ${dataCurta(pago)}`
+  return null
+}
+
 /** Lista as cobranças do usuário autenticado, inclusive diretores sem cargo. */
 export function MinhasCobrancas() {
   const [situacao, definirSituacao] = useState('')
-  const [itens, definirItens] = useState<CobrancaItem[]>([])
+  const [itens, definirItens] = useState<MinhaCobrancaItem[]>([])
   const [temMais, definirTemMais] = useState(false)
   const [carregada, definirCarregada] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
@@ -103,9 +111,12 @@ export function MinhasCobrancas() {
                     {dataCurta(item.vencimento)}
                   </CelulaDaTabela>
                   <CelulaDaTabela rotulo="Situação">
-                    <SeloDeSituacao tom={tomDaSituacao(item.situacao)}>
-                      {SITUACAO_DA_COBRANCA[item.situacao] ?? item.situacao}
-                    </SeloDeSituacao>
+                    <div className="situacao-com-data">
+                      <SeloDeSituacao tom={tomDaSituacao(item.situacao)}>
+                        {SITUACAO_DA_COBRANCA[item.situacao] ?? item.situacao}
+                      </SeloDeSituacao>
+                      {dataDoPagamento(item) && <small>{dataDoPagamento(item)}</small>}
+                    </div>
                   </CelulaDaTabela>
                 </LinhaDaTabela>
               ))}

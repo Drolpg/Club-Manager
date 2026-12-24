@@ -7,6 +7,13 @@ export function dataCurta(valor: string | null): string {
   return partes.length === 3 ? `${partes[2]}/${partes[1]}/${partes[0]}` : valor
 }
 
+const soODia = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' })
+
+/** O dia de um instante da API em "27/11/2026", na hora de quem lê. */
+export function diaDoInstante(instante: string): string {
+  return soODia.format(new Date(instante))
+}
+
 const diaEMes = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' })
 const soAHora = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' })
 const diaDaSemana = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'UTC' })

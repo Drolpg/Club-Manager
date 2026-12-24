@@ -121,6 +121,14 @@ export interface CobrancaItem {
   criada_em: string
 }
 
+/** Na lista do próprio devedor vêm também as datas do pagamento. A API anterior não as manda. */
+export interface MinhaCobrancaItem extends CobrancaItem {
+  /** O instante do envio. */
+  pagamento_registrado_em?: string | null
+  /** O dia que quem pagou informou. */
+  data_pagamento?: string | null
+}
+
 export interface Pagamento {
   id: string
   forma: FormaPagamento
@@ -196,6 +204,11 @@ export interface CobrancaDetalhe extends CobrancaItem {
 
 export interface PaginaCobrancas {
   itens: CobrancaItem[]
+  tem_mais: boolean
+}
+
+export interface PaginaMinhasCobrancas {
+  itens: MinhaCobrancaItem[]
   tem_mais: boolean
 }
 
@@ -622,7 +635,7 @@ export const financeiro = {
   reativarChavePix: (id: string) => apiPost<ChavePix>(`${base}/chaves-pix/${id}/reativar/`),
 
   minhasCobrancas: (filtros: FiltrosMinhasCobrancas = {}) =>
-    apiGet<PaginaCobrancas>(
+    apiGet<PaginaMinhasCobrancas>(
       `${base}/minhas-cobrancas/${query({ ...filtros, limite: POR_PAGINA })}`,
     ),
   cobrancas: (filtros: FiltrosCobrancas = {}) =>

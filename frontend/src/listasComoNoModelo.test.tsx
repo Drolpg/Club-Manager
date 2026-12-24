@@ -76,6 +76,47 @@ describe('Saídas e gastos', () => {
   })
 })
 
+describe('Minhas cobranças', () => {
+  const DATAS = { pagamento_registrado_em: '2026-11-27T15:00:00Z', data_pagamento: '2026-11-25' }
+  const SEM_DATAS = { pagamento_registrado_em: null, data_pagamento: null }
+
+  it.each([
+    ['EM_VALIDACAO', DATAS, 'Enviado em 27/11/2026'],
+    ['PAGA', DATAS, 'Pago em 25/11/2026'],
+    ['PAGA', SEM_DATAS, null],
+    ['ESTORNADA', DATAS, null],
+    ['ABERTA', SEM_DATAS, null],
+    // A API de antes não manda as datas.
+    ['PAGA', {}, null],
+    ['EM_VALIDACAO', {}, null],
+  ])('%s com %j diz "%s", e o vencimento continua', async (situacao, datas, texto) => {
+    const cobranca = {
+      id: 'c-1',
+      devedor: { id: ADMIN.id, nome: ADMIN.nome },
+      categoria_id: 'cat-1',
+      categoria_nome: 'Mensalidade',
+      descricao: 'Mensalidade novembro',
+      valor: '95.00',
+      vencimento: '2026-12-10',
+      situacao,
+      tem_questionamento_aberto: false,
+      tem_convocacao_aberta: false,
+      recorrencia_id: null,
+      competencia: '',
+      cobranca_origem_id: null,
+      criada_em: '2026-11-14T10:00:00-03:00',
+      ...datas,
+    }
+    simularApi({ ...BASE, 'GET /financeiro/minhas-cobrancas/?limite=20': { itens: [cobranca], tem_mais: false } })
+    abrir('/minhas-cobrancas')
+    const link = await screen.findByRole('link', { name: 'Mensalidade novembro' })
+    const linha = within(link.closest('tr') as HTMLElement)
+    expect(linha.getByText('10/12/2026')).toBeInTheDocument()
+    if (texto) expect(linha.getByText(texto)).toBeInTheDocument()
+    else expect(linha.queryByText(/^(Enviado|Pago) em/)).not.toBeInTheDocument()
+  })
+})
+
 describe('Entradas sem devedor', () => {
   it('cada entrada separa a origem, o contexto e o valor', async () => {
     const entrada = {
