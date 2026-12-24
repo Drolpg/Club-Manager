@@ -87,7 +87,7 @@ describe('configuração do app', () => {
     expect(config.plugins).toContainEqual(['expo-router', { sitemap: false }])
   })
 
-  it('embute as cinco fontes no build pelo plugin do expo-font', () => {
+  it('embute as seis fontes no build pelo plugin do expo-font', () => {
     const plugin = config.plugins?.find((item) => Array.isArray(item) && item[0] === 'expo-font')
     expect(plugin).toBeDefined()
     const { fonts } = (plugin as [string, { fonts: string[] }])[1]
@@ -96,6 +96,7 @@ describe('configuração do app', () => {
       'Inter_400Regular.ttf',
       'Inter_600SemiBold.ttf',
       'Inter_700Bold.ttf',
+      'Outfit_500Medium.ttf',
       'PlusJakartaSans_500Medium.ttf',
       'PlusJakartaSans_700Bold.ttf',
     ])

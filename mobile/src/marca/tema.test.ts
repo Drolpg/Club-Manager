@@ -4,7 +4,7 @@ import { estiloDaBarra, temaDoApp } from './tema'
 const NEUTRO_CLARO = MARCA_NEUTRA.temas.claro
 
 describe('tema do app a partir dos tokens da API', () => {
-  it('mapeia os 20 tokens da API para o tema do app', () => {
+  it('mapeia os 27 tokens da API para o tema do app', () => {
     const cor = (i: number) => `#0000${String(i).padStart(2, '0')}`
     const tokens = Object.fromEntries(Object.keys(NEUTRO_CLARO).map((chave, i) => [chave, cor(i)]))
     const tema = temaDoApp(tokens, NEUTRO_CLARO)
@@ -29,6 +29,13 @@ describe('tema do app a partir dos tokens da API', () => {
       textoSobreAcento: '#000017',
       superficieDestaque: '#000018',
       textoDestaque: '#000019',
+      destaqueFundo: '#000020',
+      destaqueLuz: '#000021',
+      destaqueTexto: '#000022',
+      destaqueTextoSuave: '#000023',
+      destaqueAviso: '#000024',
+      destaqueAcao: '#000025',
+      destaqueTextoSobreAcao: '#000026',
     })
   })
 

@@ -9,15 +9,19 @@ export const RAIO_DO_CONTROLE = 14
 interface Props {
   rotulo: string
   aoTocar: () => void
-  variante?: 'principal' | 'secundario'
+  variante?: 'principal' | 'secundario' | 'destaque'
   desabilitado?: boolean
   testID?: string
 }
 
 export function Botao({ rotulo, aoTocar, variante = 'principal', desabilitado = false, testID }: Props) {
   const { tema } = useMarca()
-  const principal = variante === 'principal'
-  const corDoTexto = principal ? tema.textoSobrePrimaria : tema.textoSobreSecundaria
+  const cores = {
+    principal: [tema.marcaPrimaria, tema.marcaPrimariaPressionada, tema.textoSobrePrimaria],
+    secundario: [tema.marcaSecundaria, tema.marcaSecundaria, tema.textoSobreSecundaria],
+    destaque: [tema.destaqueAcao, tema.destaqueAcao, tema.destaqueTextoSobreAcao],
+  } as const
+  const [corDoFundo, corPressionada, corDoTexto] = cores[variante]
   return (
     <Pressable
       testID={testID}
@@ -29,12 +33,9 @@ export function Botao({ rotulo, aoTocar, variante = 'principal', desabilitado = 
       style={({ pressed }) => [
         estilos.botao,
         {
-          backgroundColor: principal
-            ? pressed
-              ? tema.marcaPrimariaPressionada
-              : tema.marcaPrimaria
-            : tema.marcaSecundaria,
-          opacity: desabilitado ? 0.5 : 1,
+          backgroundColor: pressed ? corPressionada : corDoFundo,
+          // A ação do destaque não tem cor de pressionado: o toque aparece na opacidade.
+          opacity: desabilitado ? 0.5 : pressed && variante === 'destaque' ? 0.85 : 1,
         },
       ]}
     >

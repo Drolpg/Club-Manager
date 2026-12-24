@@ -3,7 +3,7 @@ import { Text, type TextProps } from 'react-native'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { FONTES, type Tema } from '@/marca/tema'
 
-type Variante = 'titulo' | 'subtitulo' | 'texto' | 'forte' | 'suave' | 'erro' | 'destaque'
+type Variante = 'titulo' | 'subtitulo' | 'texto' | 'forte' | 'suave' | 'erro' | 'destaque' | 'valor'
 
 const ESTILOS: Record<Variante, { fonte: string; tamanho: number; cor: keyof Tema }> = {
   titulo: { fonte: FONTES.titulo, tamanho: 24, cor: 'texto' },
@@ -13,6 +13,7 @@ const ESTILOS: Record<Variante, { fonte: string; tamanho: number; cor: keyof Tem
   suave: { fonte: FONTES.texto, tamanho: 14, cor: 'textoSuave' },
   erro: { fonte: FONTES.textoForte, tamanho: 14, cor: 'erro' },
   destaque: { fonte: FONTES.titulo, tamanho: 20, cor: 'textoDestaque' },
+  valor: { fonte: FONTES.valor, tamanho: 36, cor: 'texto' },
 }
 
 // O texto acompanha o tamanho de fonte escolhido no sistema (RNF-21): nada de allowFontScaling desligado. O
