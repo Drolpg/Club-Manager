@@ -21,10 +21,10 @@ describe('textos do painel (RF-168, RNF-21)', () => {
     expect(painel.acumulado('R$ 1,00')).toBe('Acumulado R$ 1,00')
     expect(painel.emValidacao).toBe('Em validação')
     expect(painel.pagamentosEEntradas(1, 'R$ 1,00', 1, 'R$ 2,00')).toBe(
-      '1 pagamento (R$ 1,00) e 1 entrada (R$ 2,00)',
+      '1 pagamento R$ 1,00 · 1 entrada R$ 2,00',
     )
     expect(painel.pagamentosEEntradas(2, 'R$ 1,00', 0, 'R$ 0,00')).toBe(
-      '2 pagamentos (R$ 1,00) e 0 entradas (R$ 0,00)',
+      '2 pagamentos R$ 1,00 · 0 entradas R$ 0,00',
     )
     expect([painel.fila, painel.toqueParaDecidir]).toEqual(['Na sua fila', 'toque para decidir'])
     expect(painel.naSuaFila(4)).toBe('4 na sua fila')

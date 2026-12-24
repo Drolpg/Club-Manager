@@ -1005,8 +1005,8 @@ export const TEXTOS = {
     acumulado: (valor: string) => `Acumulado ${valor}`,
     emValidacao: 'Em validação',
     pagamentosEEntradas: (pagamentos: number, valorDeles: string, entradas: number, valor: string) =>
-      `${pagamentos === 1 ? '1 pagamento' : `${pagamentos} pagamentos`} (${valorDeles}) e ` +
-      `${entradas === 1 ? '1 entrada' : `${entradas} entradas`} (${valor})`,
+      `${pagamentos === 1 ? '1 pagamento' : `${pagamentos} pagamentos`} ${valorDeles} · ` +
+      `${entradas === 1 ? '1 entrada' : `${entradas} entradas`} ${valor}`,
     fila: 'Na sua fila',
     toqueParaDecidir: 'toque para decidir',
     naSuaFila: (n: number) => `${n} na sua fila`,

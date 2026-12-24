@@ -31,7 +31,7 @@ describe('bloco "Hoje" do painel (RF-168, RF-102)', () => {
       'Saldo livre hoje',
       'Comprometido R$ 70,00',
       'Em validação',
-      '1 pagamento (R$ 10,00) e 2 entradas (R$ 20,00)',
+      '1 pagamento R$ 10,00 · 2 entradas R$ 20,00',
       'Na sua fila',
       '4',
       'Gasto 5 · Evento 1 em análise',
@@ -56,7 +56,7 @@ describe('bloco "Hoje" do painel (RF-168, RF-102)', () => {
     })
     await abrirApp(apiDoPainel(painelCompleto({ hoje })))
 
-    expect(await screen.findByText('2 pagamentos (R$ 10,00) e 1 entrada (R$ 20,00)')).toBeOnTheScreen()
+    expect(await screen.findByText('2 pagamentos R$ 10,00 · 1 entrada R$ 20,00')).toBeOnTheScreen()
     expect(screen.getByText('1 cobrança de 1 devedor')).toBeOnTheScreen()
     expect(screen.getByText('R$ 5,00')).toBeOnTheScreen()
   })
