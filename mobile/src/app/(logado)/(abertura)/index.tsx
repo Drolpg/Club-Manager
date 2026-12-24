@@ -11,7 +11,7 @@ export default function Inicio() {
   const painel = usePainel()
   const atalhos = useAtalhos()
   return (
-    <Tela naAba>
+    <Tela>
       <ScrollView
         testID="inicio-rolagem"
         contentContainerStyle={estilos.conteudo}

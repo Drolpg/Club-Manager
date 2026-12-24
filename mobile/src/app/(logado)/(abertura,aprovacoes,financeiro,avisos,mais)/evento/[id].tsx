@@ -16,7 +16,7 @@ import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { DetalheComAcoes, FalhaDaLista, ListaCarregando, Tela, Texto } from '@/ui'
 
-// O detalhe do evento sobre as abas (RF-166): tudo vem da API; as ações, só pelo `acoes` (RNF-16).
+// O detalhe do evento (RF-166): tudo vem da API; as ações, só pelo `acoes` (RNF-16).
 export default function DetalheDoEventoTela() {
   const { id, aviso: avisoDaRota } = useLocalSearchParams<{ id: string; aviso?: string }>()
   const detalhe = useDetalheDoEvento(id)

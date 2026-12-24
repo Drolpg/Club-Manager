@@ -3,7 +3,7 @@ import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { TEXTOS } from '@/textos'
 import { Tela } from '@/ui'
 
-// Os comunicados despublicados (RF-137), sobre as abas, abertos pelo botão do feed que a API libera.
+// Os comunicados despublicados (RF-137), abertos pelo botão do feed que a API libera.
 export default function AreaDeDespublicados() {
   return (
     <Tela>

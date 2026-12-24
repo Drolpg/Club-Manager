@@ -35,7 +35,7 @@ export function MinhasCobrancas({ cobrancas }: { cobrancas: CobrancasDoPainel })
       <Botao
         rotulo={TEXTOS.painel.verMinhasCobrancas}
         variante="link"
-        aoTocar={() => router.push({ pathname: '/financeiro', params: { opcao: 'minhas' } })}
+        aoTocar={() => router.dismissTo({ pathname: '/financeiro', params: { opcao: 'minhas' } })}
       />
     </Secao>
   )

@@ -14,7 +14,7 @@ import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { mensagemDoErro } from '@/textos'
 import { Cartao, DetalheComAcoes, FalhaDaLista, ListaCarregando, Tela, Texto } from '@/ui'
 
-// O detalhe do documento sobre as abas (RF-098): tudo vem da API; as ações, só pelo `acoes` (RNF-16).
+// O detalhe do documento (RF-098): tudo vem da API; as ações, só pelo `acoes` (RNF-16).
 export default function DetalheDoDocumentoTela() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const detalhe = useDetalheDoDocumento(id)

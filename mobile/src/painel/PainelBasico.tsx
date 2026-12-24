@@ -31,14 +31,14 @@ export function PainelBasico({ painel, atalhos }: { painel: DadosDoPainelBasico;
             reais(atrasadas.total),
             emValidacao.quantidade,
           )}
-          aoTocar={() => router.push({ pathname: '/financeiro', params: { opcao: 'minhas' } })}
+          aoTocar={() => router.dismissTo({ pathname: '/financeiro', params: { opcao: 'minhas' } })}
           testID="linha-minhas-cobrancas"
         />
         <LinhaDeItem
           icone="notifications-outline"
           titulo={TEXTOS.caixaTitulo}
           detalhe={TEXTOS.painel.naoLidas(painel.notificacoes_nao_lidas)}
-          aoTocar={() => router.push('/notificacoes')}
+          aoTocar={() => router.dismissTo('/notificacoes')}
           testID="linha-notificacoes"
         />
       </Cartao>

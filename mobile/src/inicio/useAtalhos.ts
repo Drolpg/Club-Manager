@@ -25,7 +25,7 @@ export function useAtalhos(): Atalho[] {
       chave: 'decidir',
       rotulo: TEXTOS.atalhos.decidir,
       icone: 'checkbox-outline',
-      aoTocar: () => router.push({ pathname: '/aprovacoes', params: { opcao: 'pendencias' } }),
+      aoTocar: () => router.dismissTo({ pathname: '/aprovacoes', params: { opcao: 'pendencias' } }),
     },
     pedeGasto && {
       chave: 'pedir-gasto',
@@ -64,7 +64,7 @@ export function useAtalhos(): Atalho[] {
     chave: 'cobrancas',
     rotulo: TEXTOS.atalhos.cobrancas,
     icone: 'wallet-outline',
-    aoTocar: () => router.push({ pathname: '/financeiro', params: { opcao: 'minhas' } }),
+    aoTocar: () => router.dismissTo({ pathname: '/financeiro', params: { opcao: 'minhas' } }),
   }
   return [cobrancas, ...permitidos]
 }

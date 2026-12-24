@@ -124,7 +124,7 @@ export default function Financeiro() {
   const opcaoAtiva: Opcao = disponivel ? opcao : 'minhas'
 
   return (
-    <Tela naAba>
+    <Tela>
       <View style={estilos.topo}>
         <Texto variante="titulo" accessibilityRole="header">
           {TEXTOS.financeiroTitulo}

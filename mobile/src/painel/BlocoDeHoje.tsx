@@ -64,7 +64,7 @@ export function BlocoDeHoje({ painel }: { painel: DadosDoPainelCompleto }) {
           rotulo={textos.naSuaFila(minhaFila)}
           aoTocar={
             veSolicitacoes
-              ? () => router.push({ pathname: '/aprovacoes', params: { opcao: 'pendencias' } })
+              ? () => router.dismissTo({ pathname: '/aprovacoes', params: { opcao: 'pendencias' } })
               : undefined
           }
         />
@@ -90,7 +90,8 @@ export function BlocoDeHoje({ painel }: { painel: DadosDoPainelCompleto }) {
         detalhe={`${aguardando}, ${demais}`}
         aoTocar={
           veSaidas
-            ? () => router.push({ pathname: '/financeiro', params: { opcao: 'saidas', fila: 'prestacao' } })
+            ? () =>
+                router.dismissTo({ pathname: '/financeiro', params: { opcao: 'saidas', fila: 'prestacao' } })
             : undefined
         }
       />
@@ -103,7 +104,7 @@ export function BlocoDeHoje({ painel }: { painel: DadosDoPainelCompleto }) {
         aoTocar={
           veCobrancas
             ? () =>
-                router.push({ pathname: '/financeiro', params: { opcao: 'gestao', inadimplentes: '1' } })
+                router.dismissTo({ pathname: '/financeiro', params: { opcao: 'gestao', inadimplentes: '1' } })
             : undefined
         }
       />

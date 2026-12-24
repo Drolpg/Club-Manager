@@ -43,7 +43,7 @@ export default function Caixa() {
   )
 
   return (
-    <Tela naAba>
+    <Tela>
       <View style={estilos.topo}>
         <Texto variante="titulo" accessibilityRole="header">
           {TEXTOS.caixaTitulo}

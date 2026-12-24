@@ -8,7 +8,7 @@ import { Botao, Tela, Texto } from '@/ui'
 // mantém o fim da tela ao alcance da rolagem (RNF-21).
 export function TelaDoFluxo({ titulo, children }: { titulo: string; children?: ReactNode }) {
   return (
-    <Tela>
+    <Tela semBarra>
       <KeyboardAvoidingView
         testID="fluxo-teclado"
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}

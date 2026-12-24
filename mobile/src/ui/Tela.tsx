@@ -10,25 +10,25 @@ import { Faixa } from './Faixa'
 import { Luz } from './Luz'
 
 // Embaixo, quem desconta a margem do sistema é a barra de abas: as duas juntas deixariam uma faixa vazia.
-const BORDAS_NA_ABA: readonly Edge[] = ['top', 'left', 'right']
+const BORDAS_COM_BARRA: readonly Edge[] = ['top', 'left', 'right']
 
 interface Props {
   children: ReactNode
-  /** A tela fica acima da barra de abas. */
-  naAba?: boolean
+  /** Fora da sessão não há barra de abas: a tela desconta também a margem de baixo. */
+  semBarra?: boolean
   testID?: string
 }
 
 // Toda tela tem as duas luzes no topo, paradas atrás do conteúdo, e avisa quando não há rede; o que já foi
 // carregado continua (RF-171).
-export function Tela({ children, naAba = false, testID }: Props) {
+export function Tela({ children, semBarra = false, testID }: Props) {
   const { tema } = useMarca()
   const { width, height } = useWindowDimensions()
   const conectado = useConectado()
   return (
     <SafeAreaView
       testID={testID}
-      edges={naAba ? BORDAS_NA_ABA : undefined}
+      edges={semBarra ? undefined : BORDAS_COM_BARRA}
       style={[estilos.tela, { backgroundColor: tema.fundo }]}
     >
       <Luz

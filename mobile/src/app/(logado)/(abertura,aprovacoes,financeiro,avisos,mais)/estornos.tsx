@@ -14,7 +14,7 @@ import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { TEXTOS } from '@/textos'
 import { Cartao, itensDasPaginas, ListaEmCartao, Tela } from '@/ui'
 
-// Estornos registrados, sobre as abas (RF-083, RF-165): de 20 em 20, filtrados pelo alvo, só em memória.
+// Estornos registrados (RF-083, RF-165): de 20 em 20, filtrados pelo alvo, só em memória.
 export default function EstornosRegistradosTela() {
   const [alvo, definirAlvo] = useState<AlvoDoEstorno | null>(null)
   const lista = useEstornos(alvo)

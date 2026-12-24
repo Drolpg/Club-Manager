@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
-import { Keyboard, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { useLayoutEffect, useRef, type ComponentRef, type ReactNode } from 'react'
+import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
 
 import { Botao } from './Botao'
+import { useTecladoAberto } from './useTecladoAberto'
 
 // Acima disto, dois botões não cabem lado a lado, e a barra tomaria a tela (RNF-21).
 const FONTE_GRANDE = 1.3
@@ -132,18 +133,6 @@ export function DetalheComAcoes(props: Props) {
       {fixa && barra}
     </>
   )
-}
-
-function useTecladoAberto() {
-  const [aberto, definirAberto] = useState(false)
-  useEffect(() => {
-    const avisos = [
-      Keyboard.addListener('keyboardDidShow', () => definirAberto(true)),
-      Keyboard.addListener('keyboardDidHide', () => definirAberto(false)),
-    ]
-    return () => avisos.forEach((aviso) => aviso.remove())
-  }, [])
-  return aberto
 }
 
 const estilos = StyleSheet.create({

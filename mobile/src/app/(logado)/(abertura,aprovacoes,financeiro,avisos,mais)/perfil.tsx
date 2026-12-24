@@ -10,7 +10,7 @@ import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { Esqueleto, FalhaDaLista, ListaVazia, Tela } from '@/ui'
 
-// "Meu perfil" (RF-167, RF-100), sobre as abas, para todo usuário ativo. Cada parte falha sozinha: o que vem
+// "Meu perfil" (RF-167, RF-100), para todo usuário ativo. Cada parte falha sozinha: o que vem
 // do perfil mostra o erro no lugar dele, e "Meu acesso" tem o próprio. Sem rede e sem perfil carregado, a
 // tela só avisa que ele aparece depois (RF-171).
 export default function MeuPerfil() {

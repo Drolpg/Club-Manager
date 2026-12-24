@@ -7,6 +7,7 @@ import { useMarca } from '@/marca/ProvedorDeMarca'
 import { FONTES } from '@/marca/tema'
 
 import { Texto } from './Texto'
+import { useTecladoAberto } from './useTecladoAberto'
 
 type PropsDoTabs = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0]
 
@@ -31,6 +32,7 @@ export function BarraDeAbas({
 }: PropsBarraDeAbas) {
   const { tema } = useMarca()
   const margemSegura = useSafeAreaInsets()
+  const digitando = useTecladoAberto()
   const baseInferior = insets?.bottom ?? margemSegura.bottom
   const rotaAtivaKey = state.routes[state.index]?.key
 
@@ -39,6 +41,9 @@ export function BarraDeAbas({
     const estiloItem = StyleSheet.flatten(descriptors[rota.key]?.options.tabBarItemStyle)
     return estiloItem?.display !== 'none'
   })
+
+  // Com o teclado aberto, ela subiria com a tela e tomaria o lugar do campo.
+  if (digitando) return null
 
   return (
     <View

@@ -16,7 +16,7 @@ import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { mensagemDoErro } from '@/textos'
 import { DetalheComAcoes, FalhaDaLista, ListaCarregando, Tela, Texto } from '@/ui'
 
-// Detalhe da saída sobre as abas (RF-165): tudo vem da API; ações só pelo `acoes` (RNF-16).
+// Detalhe da saída (RF-165): tudo vem da API; ações só pelo `acoes` (RNF-16).
 export default function DetalheDaSaidaTela() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const detalhe = useDetalheDaSaida(id)

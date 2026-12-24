@@ -54,7 +54,7 @@ function mensagemDaRecusa(erro: unknown): string {
   return mensagemDoErro(erro)
 }
 
-/** "Personalização da marca" (RF-169), sobre as abas, aberta de "Mais". */
+/** "Personalização da marca" (RF-169), aberta de "Mais". */
 export default function Marca() {
   const consulta = useConfiguracaoDaMarca()
 

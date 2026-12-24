@@ -178,7 +178,7 @@ export function NumerosDoMes({ painel }: { painel: DadosDoPainelCompleto }) {
             rotulo={TEXTOS.painel.verLancamentos}
             variante="link"
             aoTocar={() =>
-              router.push({
+              router.dismissTo({
                 pathname: '/financeiro',
                 params: { opcao: 'lancamentos', ...limitesDoMes(mes) },
               })

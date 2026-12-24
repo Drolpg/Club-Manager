@@ -36,7 +36,7 @@ const ICONES = {
 } as const
 const DO_DETALHE = ['permissoes', 'usuario'] as const
 
-/** Catálogo, concessão e concessões ativas (RF-169), sobre as abas, aberta de "Mais". */
+/** Catálogo, concessão e concessões ativas (RF-169), aberta de "Mais". */
 export default function Permissoes() {
   const catalogo = useCatalogo()
   const concessoes = useConcessoes()

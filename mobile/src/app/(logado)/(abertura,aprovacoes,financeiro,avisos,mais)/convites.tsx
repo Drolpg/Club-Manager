@@ -26,7 +26,7 @@ interface LinkGerado {
   link: string
 }
 
-// Convites (RF-012, RF-116), sobre as abas, aberta de "Mais". O link vive só no estado desta tela: some
+// Convites (RF-012, RF-116), aberta de "Mais". O link vive só no estado desta tela: some
 // quando ela sai da pilha e nunca vai para cache, rota, log ou armazenamento.
 export default function Convites() {
   const api = useApi()

@@ -48,7 +48,7 @@ export default function Entrar() {
   const faltaVerificar = erro instanceof ErroDaApi && erro.codigo === 'EMAIL_NAO_VERIFICADO'
 
   return (
-    <Tela>
+    <Tela semBarra>
       <KeyboardAvoidingView behavior="height" style={estilos.flex}>
         <ScrollView contentContainerStyle={estilos.conteudo} keyboardShouldPersistTaps="handled">
           <View style={estilos.marca}>

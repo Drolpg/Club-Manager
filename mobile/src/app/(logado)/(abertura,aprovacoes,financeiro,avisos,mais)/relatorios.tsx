@@ -11,7 +11,7 @@ import { PedidoDoAviso } from '@/relatorios/PedidoDoAviso'
 import { TEXTOS } from '@/textos'
 import { Tela } from '@/ui'
 
-// "Relatórios" (RF-168, RF-105), sobre as abas, para todo usuário ativo. Aberta por um aviso, mostra primeiro
+// "Relatórios" (RF-168, RF-105), para todo usuário ativo. Aberta por um aviso, mostra primeiro
 // o pedido dele. O parâmetro é entrada externa: só serve para consultar o pedido.
 export default function Relatorios() {
   const { pedido } = useLocalSearchParams<{ pedido?: string }>()

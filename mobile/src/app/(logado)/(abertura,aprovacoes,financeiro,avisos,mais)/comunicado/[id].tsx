@@ -26,7 +26,7 @@ import {
   Texto,
 } from '@/ui'
 
-// O detalhe do comunicado sobre as abas (RF-167): tudo vem da API; as ações, só pelo `acoes` (RNF-16).
+// O detalhe do comunicado (RF-167): tudo vem da API; as ações, só pelo `acoes` (RNF-16).
 export default function DetalheDoComunicadoTela() {
   const { id, aviso: avisoDaRota } = useLocalSearchParams<{ id: string; aviso?: string }>()
   const detalhe = useDetalheDoComunicado(id)

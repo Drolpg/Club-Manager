@@ -8,7 +8,7 @@ import { useUsuarios } from '@/administracao/usuarios'
 import { TEXTOS } from '@/textos'
 import { LinhaDeItem, Selo } from '@/ui'
 
-// Usuários (RF-001 a RF-003), sobre as abas, aberta de "Mais". Sem busca nem filtro, como no site.
+// Usuários (RF-001 a RF-003), aberta de "Mais". Sem busca nem filtro, como no site.
 export default function Usuarios() {
   const lista = useUsuarios()
   const aoRecusar = useAoRecusar()

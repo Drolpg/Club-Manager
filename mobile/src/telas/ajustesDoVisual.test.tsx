@@ -87,12 +87,20 @@ describe('medidas do modelo nas telas', () => {
     expect(new Set(margens)).toEqual(new Set(['off']))
   })
 
-  it('fora das abas, a tela desconta a margem de baixo', async () => {
+  it('nas telas abertas de uma aba, também: a barra continua embaixo', async () => {
     await abrir()
     await ir('/evento/novo')
     await screen.findByTestId('propor-evento')
 
-    expect(margensDeBaixo()).toContain('additive')
+    expect(new Set(margensDeBaixo())).toEqual(new Set(['off']))
+  })
+
+  it('sem sessão, não há barra, e a tela desconta a margem de baixo', async () => {
+    guardado.delete('cm.token')
+    await abrirApp(apiDeEventos([]))
+    await screen.findByLabelText('Senha')
+
+    expect(new Set(margensDeBaixo())).toEqual(new Set(['additive']))
   })
 
   it.each([
