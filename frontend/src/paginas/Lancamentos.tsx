@@ -21,6 +21,7 @@ import {
   CorpoDaTabela,
   EstadoVazio,
   LinhaDaTabela,
+  Opcoes,
   SeloDeSituacao,
   Tabela,
   TabelaDados,
@@ -38,6 +39,14 @@ const DETALHE: Record<TipoDeLancamento, string> = {
   SAIDA: '/saidas',
   ESTORNO: '',
 }
+
+const OPCOES_DE_TIPO: { valor: TipoDeLancamento | ''; rotulo: string }[] = [
+  { valor: '', rotulo: 'Todos' },
+  { valor: 'COBRANCA', rotulo: 'Cobranças' },
+  { valor: 'ENTRADA', rotulo: 'Entradas' },
+  { valor: 'SAIDA', rotulo: 'Saídas' },
+  { valor: 'ESTORNO', rotulo: 'Estornos' },
+]
 
 /** Para onde o item leva: o detalhe que já existe; a devolução vai à saída, e o estorno ao original. */
 function destino(item: Lancamento): string {
@@ -112,27 +121,29 @@ export function Lancamentos() {
   const mudar = (campo: keyof FiltrosLancamentos) => (valor: string) =>
     definirRascunho((atual) => ({ ...atual, [campo]: valor || undefined }))
 
-  const ativos = [
-    filtros.de,
-    filtros.ate,
-    filtros.tipo,
-    filtros.estado,
-    filtros.categoria_id,
-  ].filter(Boolean).length
+  // O tipo vale na hora; o que está digitado nos outros filtros continua esperando o "Filtrar".
+  function escolherTipo(tipo: TipoDeLancamento | '') {
+    mudar('tipo')(tipo)
+    definirFiltros((atuais) => ({ ...atuais, tipo: tipo || undefined }))
+  }
+
+  const ativos = [filtros.de, filtros.ate, filtros.estado, filtros.categoria_id].filter(Boolean).length
 
   return (
-    <Pagina titulo="Lançamentos">
+    <Pagina
+      titulo="Lançamentos"
+      acoes={
+        <Opcoes
+          rotulo="Tipo de lançamento"
+          opcoes={OPCOES_DE_TIPO}
+          valor={filtros.tipo ?? ''}
+          aoEscolher={escolherTipo}
+        />
+      }
+    >
       <BarraDeFiltros ativos={ativos} aoEnviar={filtrar}>
         <Campo rotulo="De" type="date" value={rascunho.de ?? ''} aoMudar={mudar('de')} />
         <Campo rotulo="Até" type="date" value={rascunho.ate ?? ''} aoMudar={mudar('ate')} />
-        <Selecao rotulo="Tipo" value={rascunho.tipo ?? ''} aoMudar={mudar('tipo')}>
-          <option value="">Todos</option>
-          {(Object.keys(TIPO_DE_LANCAMENTO) as TipoDeLancamento[]).map((tipo) => (
-            <option key={tipo} value={tipo}>
-              {TIPO_DE_LANCAMENTO[tipo]}
-            </option>
-          ))}
-        </Selecao>
         <Selecao rotulo="Estado" value={rascunho.estado ?? ''} aoMudar={mudar('estado')}>
           <option value="">Todos</option>
           {(Object.keys(ESTADO_DO_LANCAMENTO) as EstadoDoLancamento[]).map((estado) => (

@@ -24,6 +24,7 @@ export { LinkBotao } from './LinkBotao'
 export { ListaDeDetalhes, type ItemDeDetalhe } from './ListaDeDetalhes'
 export { Medida, type TomDaMedida } from './Medida'
 export { Modal } from './Modal'
+export { Opcoes, type Opcao } from './Opcoes'
 export { SecaoRecolhivel } from './SecaoRecolhivel'
 export { SeloDeSituacao, type TomDeSelo } from './SeloDeSituacao'
 export {

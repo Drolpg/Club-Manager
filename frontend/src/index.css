@@ -1201,6 +1201,30 @@ html[data-tema='escuro'] .menu-link.ativo {
   color: var(--marca-texto-destaque);
 }
 
+/* As opções do alto da lista: a escolhida inverte texto e fundo, como no modelo. */
+.ds-opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.ds-opcoes button {
+  padding: 0.6875rem 1rem;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--texto-suave);
+}
+
+.ds-opcoes button:hover:not(:disabled) {
+  background: var(--cartao-sutil);
+  color: var(--texto);
+}
+
+.ds-opcoes button[aria-pressed='true'] {
+  background: var(--texto);
+  color: var(--cartao-fundo);
+}
+
 .barra-prop-bloco {
   display: grid;
   gap: 0.4rem;

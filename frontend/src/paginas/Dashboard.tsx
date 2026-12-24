@@ -36,10 +36,10 @@ import { useMinhasDaMoldura } from '../useMinhas'
 /** O cargo, os setores e as permissões de quem está logado (CA-26 do M3). A API só devolve os dele. */
 function MinhasPermissoes({ detalhe }: { detalhe: DetalheDoUsuario }) {
   return (
-    <Cartao aria-label="Meu acesso">
+    <Cartao aria-label="Meu acesso" titulo="Meu acesso">
       <p>Cargo: {detalhe.cargo?.nome}</p>
       <p>Setores: {detalhe.setores.length ? detalhe.setores.map((s) => s.nome).join(', ') : 'nenhum'}</p>
-      <h2>Minhas permissões</h2>
+      <h3>Minhas permissões</h3>
       {detalhe.permissoes.length ? (
         <ul className="lista">
           {detalhe.permissoes.map((p) => (

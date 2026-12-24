@@ -152,13 +152,14 @@ describe('lista de lançamentos', () => {
       ...COMO_DIRETOR,
       ...CATEGORIAS,
       'GET /financeiro/lancamentos/?de=2026-11-01&ate=2026-11-30': PAGINA,
+      'GET /financeiro/lancamentos/?de=2026-11-01&ate=2026-11-30&tipo=SAIDA': PAGINA,
       [`GET /financeiro/lancamentos/?de=2026-11-01&ate=2026-11-30&tipo=SAIDA&estado=REALIZADO` +
       `&categoria_id=cat-a`]: { itens: [], tem_mais: false },
     })
     abrir('/lancamentos?de=2026-11-01&ate=2026-11-30')
 
     await screen.findByRole('table', { name: 'Lançamentos' })
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Tipo' }), 'SAIDA')
+    await userEvent.click(screen.getByRole('button', { name: 'Saídas' }))
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Estado' }), 'REALIZADO')
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Categoria' }), 'cat-a')
     await userEvent.click(screen.getByRole('button', { name: 'Filtrar' }))
