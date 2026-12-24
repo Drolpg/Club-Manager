@@ -7,6 +7,7 @@ import { DO_CONVITE, DO_USUARIO } from '../confirmacoes'
 import { dataEHora } from '../formatos'
 import { SITUACAO_DO_CONVITE, SITUACAO_DO_USUARIO, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
+import { tomDaSituacao } from '../situacoes'
 import {
   Botao,
   CabecalhoDaTabela,
@@ -23,21 +24,6 @@ import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useConfirmacao } from '../useConfirmacao'
 import { useLista } from '../useLista'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
-
-function tomDoConvite(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
-  switch (situacao) {
-    case 'ATIVO':
-      return 'ok'
-    case 'USADO':
-      return 'marca'
-    case 'EXPIRADO':
-      return 'aviso'
-    case 'REVOGADO':
-      return 'erro'
-    default:
-      return 'neutro'
-  }
-}
 
 export function Convites() {
   const { itens, erro, definirErro, recarregar } = useLista<Convite>(acesso.convites)
@@ -109,7 +95,7 @@ export function Convites() {
             {itens.map((convite) => (
               <LinhaDaTabela key={convite.id}>
                 <CelulaDaTabela rotulo="Situação" principal>
-                  <SeloDeSituacao tom={tomDoConvite(convite.situacao)}>
+                  <SeloDeSituacao tom={tomDaSituacao(convite.situacao)}>
                     {SITUACAO_DO_CONVITE[convite.situacao]}
                   </SeloDeSituacao>
                 </CelulaDaTabela>

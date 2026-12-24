@@ -4,6 +4,7 @@ import { financeiro, type CobrancaItem, type FiltrosMinhasCobrancas } from '../a
 import { Alerta, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais } from '../formatos'
 import { SITUACAO_DA_COBRANCA, mensagemDoErro } from '../mensagens'
+import { tomDaSituacao } from '../situacoes'
 import {
   BarraDeFiltros,
   Botao,
@@ -18,26 +19,6 @@ import {
   TabelaDados,
 } from '../ui'
 import { useCarregarMais } from '../useCarregarMais'
-
-type TomDeSituacao = 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca'
-
-function tomDaCobranca(situacao: string): TomDeSituacao {
-  switch (situacao) {
-    case 'PAGA':
-      return 'ok'
-    case 'EM_VALIDACAO':
-    case 'EM_ABERTO':
-      return 'marca'
-    case 'ATRASADA':
-    case 'QUESTIONADA':
-      return 'aviso'
-    case 'CANCELADA':
-    case 'ESTORNADA':
-      return 'erro'
-    default:
-      return 'neutro'
-  }
-}
 
 /** Lista as cobranças do usuário autenticado, inclusive diretores sem cargo. */
 export function MinhasCobrancas() {
@@ -122,7 +103,7 @@ export function MinhasCobrancas() {
                     {dataCurta(item.vencimento)}
                   </CelulaDaTabela>
                   <CelulaDaTabela rotulo="Situação">
-                    <SeloDeSituacao tom={tomDaCobranca(item.situacao)}>
+                    <SeloDeSituacao tom={tomDaSituacao(item.situacao)}>
                       {SITUACAO_DA_COBRANCA[item.situacao] ?? item.situacao}
                     </SeloDeSituacao>
                   </CelulaDaTabela>

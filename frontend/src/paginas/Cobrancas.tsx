@@ -12,6 +12,7 @@ import {
 import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais, valorParaApi } from '../formatos'
 import { SITUACAO_DA_COBRANCA, errosPorCampo, mensagemDoErro } from '../mensagens'
+import { tomDaSituacao } from '../situacoes'
 import {
   BarraDeFiltros,
   Botao,
@@ -31,24 +32,6 @@ import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { usePessoasParaEscolher, usePodeFinanceiro } from '../useFinanceiro'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { SeletorDePessoa, SeletorDePessoas } from './apoioFinanceiro'
-
-function tomDaCobranca(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
-  switch (situacao) {
-    case 'PAGA':
-      return 'ok'
-    case 'EM_VALIDACAO':
-    case 'EM_ABERTO':
-      return 'marca'
-    case 'ATRASADA':
-    case 'QUESTIONADA':
-      return 'aviso'
-    case 'CANCELADA':
-    case 'ESTORNADA':
-      return 'erro'
-    default:
-      return 'neutro'
-  }
-}
 
 function FormularioAvulso({
   categorias,
@@ -418,7 +401,7 @@ export function Cobrancas() {
                     {dataCurta(item.vencimento)}
                   </CelulaDaTabela>
                   <CelulaDaTabela rotulo="Situação">
-                    <SeloDeSituacao tom={tomDaCobranca(item.situacao)}>
+                    <SeloDeSituacao tom={tomDaSituacao(item.situacao)}>
                       {SITUACAO_DA_COBRANCA[item.situacao] ?? item.situacao}
                     </SeloDeSituacao>
                   </CelulaDaTabela>

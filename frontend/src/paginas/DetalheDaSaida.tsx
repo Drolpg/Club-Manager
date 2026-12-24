@@ -25,6 +25,7 @@ import {
   rotuloDaAcaoFinanceira,
 } from '../mensagens'
 import { useSessao } from '../sessao'
+import { tomDaSituacao } from '../situacoes'
 import { Botao, Cartao, EstadoVazio, ListaDeDetalhes, SeloDeSituacao, type VarianteDeBotao } from '../ui'
 import { falhaDaAcao, podeJaTerSidoFeita, useAcaoAberta, useNaTela } from '../useAcaoAberta'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
@@ -57,22 +58,6 @@ const VARIANTE_ACAO_SAIDA: Record<AcaoDoQuadro, VarianteDeBotao> = {
   enviar_recurso: 'secundario',
   devolver_sobra: 'secundario',
   pedir_complemento: 'secundario',
-}
-
-function tomDaSaida(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
-  switch (situacao) {
-    case 'LIQUIDADA':
-      return 'ok'
-    case 'AGUARDANDO_ENVIO':
-    case 'AGUARDANDO_PRESTACAO':
-    case 'EM_CONFERENCIA':
-      return 'marca'
-    case 'CANCELADA':
-    case 'ESTORNADA':
-      return 'erro'
-    default:
-      return 'neutro'
-  }
 }
 
 function FormularioAcaoSaida({
@@ -417,10 +402,10 @@ export function DetalheDaSaida() {
               rotulo: 'Situação',
               valor: (
                 <div className="grupo-opcoes">
-                  <SeloDeSituacao tom={tomDaSaida(detalhe.situacao)}>
+                  <SeloDeSituacao tom={tomDaSituacao(detalhe.situacao)}>
                     {SITUACAO_DA_SAIDA[detalhe.situacao] ?? detalhe.situacao}
                   </SeloDeSituacao>
-                  {detalhe.em_atraso && <SeloDeSituacao tom="aviso">(Em atraso)</SeloDeSituacao>}
+                  {detalhe.em_atraso && <SeloDeSituacao tom="erro">(Em atraso)</SeloDeSituacao>}
                 </div>
               ),
             },

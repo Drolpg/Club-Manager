@@ -11,6 +11,7 @@ import {
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais } from '../formatos'
 import { ESTADO_DO_LANCAMENTO, TIPO_DE_LANCAMENTO, mensagemDoErro } from '../mensagens'
+import { tomDaSituacao } from '../situacoes'
 import {
   BarraDeFiltros,
   Botao,
@@ -25,32 +26,6 @@ import {
   TabelaDados,
 } from '../ui'
 import { useCarregarMais } from '../useCarregarMais'
-
-type TomDeSituacao = 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca'
-
-function tomDoEstado(estado: string): TomDeSituacao {
-  switch (estado) {
-    case 'PAGA':
-    case 'VALIDADA':
-    case 'LIQUIDADA':
-      return 'ok'
-    case 'EM_VALIDACAO':
-    case 'EM_CONFERENCIA':
-    case 'AGUARDANDO_ENVIO':
-    case 'AGUARDANDO_PRESTACAO':
-      return 'marca'
-    case 'ATRASADA':
-    case 'QUESTIONADA':
-      return 'aviso'
-    case 'CANCELADA':
-    case 'REJEITADA':
-    case 'ESTORNADO':
-    case 'ESTORNADA':
-      return 'erro'
-    default:
-      return 'neutro'
-  }
-}
 
 /** O valor com o sinal na frente do "R$": o estorno chega como "-100.00". */
 function valorComSinal(valor: string): string {
@@ -223,7 +198,7 @@ export function Lancamentos() {
                     </span>
                   </CelulaDaTabela>
                   <CelulaDaTabela rotulo="Estado">
-                    <SeloDeSituacao tom={tomDoEstado(item.estado)}>
+                    <SeloDeSituacao tom={tomDaSituacao(item.estado)}>
                       {ESTADO_DO_LANCAMENTO[item.estado]}
                     </SeloDeSituacao>
                   </CelulaDaTabela>

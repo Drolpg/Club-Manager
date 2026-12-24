@@ -11,6 +11,7 @@ import {
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataEHora, reais } from '../formatos'
 import { ALVO_DO_ESTORNO, SITUACAO_DA_SAIDA, mensagemDoErro } from '../mensagens'
+import { tomDaSituacao } from '../situacoes'
 import {
   BarraDeFiltros,
   Botao,
@@ -34,22 +35,6 @@ const FILAS: FilaRapida[] = ['todas', 'envio', 'prestacao', 'atrasadas']
 
 function filaDaUrl(valor: string | null): FilaRapida {
   return FILAS.find((f) => f === valor) ?? 'todas'
-}
-
-function tomDaSaida(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
-  switch (situacao) {
-    case 'LIQUIDADA':
-      return 'ok'
-    case 'AGUARDANDO_ENVIO':
-    case 'AGUARDANDO_PRESTACAO':
-    case 'EM_CONFERENCIA':
-      return 'marca'
-    case 'CANCELADA':
-    case 'ESTORNADA':
-      return 'erro'
-    default:
-      return 'neutro'
-  }
 }
 
 /** Painel operacional de saídas financeiras, visão do caixa, filas e consulta de estornos (CA-30, CA-31). */
@@ -290,10 +275,10 @@ export function Saidas() {
                   </CelulaDaTabela>
                   <CelulaDaTabela rotulo="Situação">
                     <div className="grupo-opcoes">
-                      <SeloDeSituacao tom={tomDaSaida(item.situacao)}>
+                      <SeloDeSituacao tom={tomDaSituacao(item.situacao)}>
                         {SITUACAO_DA_SAIDA[item.situacao] ?? item.situacao}
                       </SeloDeSituacao>
-                      {item.em_atraso && <SeloDeSituacao tom="aviso">(Em atraso)</SeloDeSituacao>}
+                      {item.em_atraso && <SeloDeSituacao tom="erro">(Em atraso)</SeloDeSituacao>}
                     </div>
                   </CelulaDaTabela>
                   <CelulaDaTabela rotulo="Solicitante">{item.solicitante.nome}</CelulaDaTabela>

@@ -19,6 +19,7 @@ import {
   mensagemDoErro,
   rotuloDaAcaoNaSolicitacao,
 } from '../mensagens'
+import { tomDaSituacao } from '../situacoes'
 import {
   BarraDeFiltros,
   Botao,
@@ -36,27 +37,8 @@ import {
 } from '../ui'
 import { useCarregarMais } from '../useCarregarMais'
 
-type TomDeSituacao = 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca'
-
 function quando(texto: string): string {
   return dataEHora.format(new Date(texto))
-}
-
-function tomDaSituacao(situacao: string): TomDeSituacao {
-  switch (situacao) {
-    case 'APROVADA':
-      return 'ok'
-    case 'EM_ANALISE':
-      return 'marca'
-    case 'CONTESTADA':
-      return 'aviso'
-    case 'RECUSADA':
-    case 'CANCELADA':
-    case 'RETIRADA':
-      return 'erro'
-    default:
-      return 'neutro'
-  }
 }
 
 function LinkDaSolicitacao({ item }: { item: ItemDaLista }) {

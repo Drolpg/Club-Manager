@@ -14,6 +14,7 @@ import {
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais, valorParaApi } from '../formatos'
 import { SITUACAO_DA_ENTRADA, errosPorCampo, mensagemDoErro } from '../mensagens'
+import { tomDaSituacao } from '../situacoes'
 import { BarraDeFiltros, Botao, Cartao, SeloDeSituacao } from '../ui'
 import { falhaDaAcao, ficouSemResposta } from '../useAcaoAberta'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
@@ -34,20 +35,6 @@ const ROTULO_DECISAO_ENTRADA: Record<AcaoEntrada, string> = {
   validar: 'Validar entrada',
   rejeitar: 'Rejeitar entrada',
   estornar: 'Estornar entrada',
-}
-
-function tomDaEntrada(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
-  switch (situacao) {
-    case 'VALIDADA':
-      return 'ok'
-    case 'EM_VALIDACAO':
-      return 'marca'
-    case 'REJEITADA':
-    case 'ESTORNADA':
-      return 'erro'
-    default:
-      return 'neutro'
-  }
 }
 
 function FormularioDecisaoEntrada({
@@ -294,7 +281,7 @@ export function Entradas() {
                 <strong>{item.origem}</strong> — {item.categoria_nome} — {reais(item.valor)} em{' '}
                 {dataCurta(item.data)}
               </div>
-              <SeloDeSituacao tom={tomDaEntrada(item.situacao)}>
+              <SeloDeSituacao tom={tomDaSituacao(item.situacao)}>
                 {SITUACAO_DA_ENTRADA[item.situacao] ?? item.situacao}
               </SeloDeSituacao>
             </div>

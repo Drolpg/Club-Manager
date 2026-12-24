@@ -13,29 +13,12 @@ import {
   mensagemDoErro,
   rotuloDaAcaoFinanceira,
 } from '../mensagens'
+import { tomDaSituacao } from '../situacoes'
 import { useDetalhe } from '../useDetalhe'
 import { AcoesDaCobranca } from './AcoesDaCobranca'
 import { QrCodePix } from './QrCodePix'
 import { BlocoEstorno } from './apoioSaidas'
 import { Botao, Cartao, ListaDeDetalhes, SeloDeSituacao } from '../ui'
-
-function tomDaCobranca(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
-  switch (situacao) {
-    case 'PAGA':
-      return 'ok'
-    case 'EM_VALIDACAO':
-    case 'EM_ABERTO':
-      return 'marca'
-    case 'ATRASADA':
-    case 'QUESTIONADA':
-      return 'aviso'
-    case 'CANCELADA':
-    case 'ESTORNADA':
-      return 'erro'
-    default:
-      return 'neutro'
-  }
-}
 
 const buscarCobranca = async (id: string) => {
   const [detalhe, historico] = await Promise.all([
@@ -79,7 +62,7 @@ export function DetalheDaCobranca() {
             {
               rotulo: 'Situação',
               valor: (
-                <SeloDeSituacao tom={tomDaCobranca(detalhe.situacao)}>
+                <SeloDeSituacao tom={tomDaSituacao(detalhe.situacao)}>
                   {SITUACAO_DA_COBRANCA[detalhe.situacao] ?? detalhe.situacao}
                 </SeloDeSituacao>
               ),

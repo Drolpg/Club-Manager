@@ -9,6 +9,7 @@ import {
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta, dataEHora } from '../formatos'
 import { SITUACAO_DO_PEDIDO_DE_RELATORIO, errosPorCampo, mensagemDoErro } from '../mensagens'
+import { tomDaSituacao } from '../situacoes'
 import {
   Botao,
   CabecalhoDaTabela,
@@ -26,20 +27,6 @@ import { useCarregarMais } from '../useCarregarMais'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
-
-function tomDoPedido(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
-  switch (situacao) {
-    case 'PRONTO':
-      return 'ok'
-    case 'NA_FILA':
-    case 'GERANDO':
-      return 'marca'
-    case 'FALHOU':
-      return 'erro'
-    default:
-      return 'neutro'
-  }
-}
 
 /** Enquanto há pedido na fila ou gerando, a lista é consultada de novo neste intervalo. */
 export const INTERVALO_DOS_PEDIDOS_MS = 3000
@@ -301,7 +288,7 @@ export function Relatorios() {
                     {dataEHora.format(new Date(p.pedido_em))}
                   </CelulaDaTabela>
                   <CelulaDaTabela rotulo="Situação">
-                    <SeloDeSituacao tom={tomDoPedido(p.situacao)}>
+                    <SeloDeSituacao tom={tomDaSituacao(p.situacao)}>
                       {SITUACAO_DO_PEDIDO_DE_RELATORIO[p.situacao] ?? p.situacao}
                     </SeloDeSituacao>
                   </CelulaDaTabela>

@@ -4,22 +4,9 @@ import { financeiro, urlComprovanteEntrada, type Entrada, type HistoricoFinancei
 import { Alerta, Pagina } from '../componentes'
 import { dataCurta, dataEHora, reais } from '../formatos'
 import { SITUACAO_DA_ENTRADA, mensagemDoErro, rotuloDaAcaoFinanceira } from '../mensagens'
+import { tomDaSituacao } from '../situacoes'
 import { Cartao, ListaDeDetalhes, SeloDeSituacao } from '../ui'
 import { BlocoEstorno } from './apoioSaidas'
-
-function tomDaEntrada(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
-  switch (situacao) {
-    case 'VALIDADA':
-      return 'ok'
-    case 'EM_VALIDACAO':
-      return 'marca'
-    case 'REJEITADA':
-    case 'ESTORNADA':
-      return 'erro'
-    default:
-      return 'neutro'
-  }
-}
 
 /**
  * O detalhe de uma entrada, só de leitura (D9): os dados, o comprovante para quem pode vê-lo e o histórico. É
@@ -73,7 +60,7 @@ export function DetalheDaEntrada() {
             {
               rotulo: 'Situação',
               valor: (
-                <SeloDeSituacao tom={tomDaEntrada(entrada.situacao)}>
+                <SeloDeSituacao tom={tomDaSituacao(entrada.situacao)}>
                   {SITUACAO_DA_ENTRADA[entrada.situacao] ?? entrada.situacao}
                 </SeloDeSituacao>
               ),

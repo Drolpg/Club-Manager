@@ -4,6 +4,7 @@ import { eventos, type CategoriaDeEvento, type EventoDaLista, type FiltrosDoHist
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta } from '../formatos'
 import { SITUACAO_DO_EVENTO, mensagemDoErro } from '../mensagens'
+import { tomDaSituacao } from '../situacoes'
 import {
   BarraDeFiltros,
   Botao,
@@ -18,24 +19,6 @@ import {
   TabelaDados,
 } from '../ui'
 import { useCarregarMais } from '../useCarregarMais'
-
-function tomDoEvento(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
-  switch (situacao) {
-    case 'PUBLICADO':
-    case 'REALIZADO':
-      return 'ok'
-    case 'EM_ANALISE':
-      return 'marca'
-    case 'RASCUNHO':
-    case 'CONTESTADO':
-      return 'aviso'
-    case 'CANCELADO':
-    case 'RECUSADO':
-      return 'erro'
-    default:
-      return 'neutro'
-  }
-}
 
 /** CA-26: todos os eventos, em qualquer situação, com filtros por situação, categoria e período. */
 export function HistoricoDeEventos() {
@@ -153,7 +136,7 @@ export function HistoricoDeEventos() {
                   <CelulaDaTabela rotulo="Local">{item.local}</CelulaDaTabela>
                   <CelulaDaTabela rotulo="Categoria">{item.categoria_nome}</CelulaDaTabela>
                   <CelulaDaTabela rotulo="Situação">
-                    <SeloDeSituacao tom={tomDoEvento(item.situacao)}>
+                    <SeloDeSituacao tom={tomDaSituacao(item.situacao)}>
                       {SITUACAO_DO_EVENTO[item.situacao] ?? item.situacao}
                     </SeloDeSituacao>
                   </CelulaDaTabela>

@@ -20,6 +20,7 @@ import {
   mensagemDoErro,
   rotuloDaAcaoNoEvento,
 } from '../mensagens'
+import { tomDaSituacao } from '../situacoes'
 import { Botao, Cartao, SeloDeSituacao, type VarianteDeBotao } from '../ui'
 import { falhaDaAcao, ficouSemResposta } from '../useAcaoAberta'
 import { OrcamentoDoEvento } from './OrcamentoDoEvento'
@@ -204,7 +205,7 @@ export function DetalheDoEvento() {
     >
       <Cartao>
         <div className="grupo-opcoes">
-          <SeloDeSituacao tom={evento.situacao === 'CANCELADO' ? 'erro' : 'marca'}>
+          <SeloDeSituacao tom={tomDaSituacao(evento.situacao)}>
             {SITUACAO_DO_EVENTO[evento.situacao] ?? evento.situacao}
           </SeloDeSituacao>
           <span className="ajuda">
