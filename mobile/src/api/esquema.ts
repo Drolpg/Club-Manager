@@ -531,7 +531,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Listar usuários */
+        /**
+         * Listar usuários
+         * @description Por nome. `busca` procura no nome, no nome de usuário e no e-mail.
+         */
         get: operations["acesso_usuarios_list"];
         put?: never;
         post?: never;
@@ -841,7 +844,7 @@ export interface paths {
         };
         /**
          * Lista de solicitações
-         * @description Da mais recente para a mais antiga. `antes` é o ID da última recebida; `limite` vai de 1 a 50 (padrão 20). `minhas=1` traz só as que quem pergunta enviou.
+         * @description Da mais recente para a mais antiga. `antes` é o ID da última recebida; `limite` vai de 1 a 50 (padrão 20). `minhas=1` traz só as que quem pergunta enviou. `busca` procura no resumo.
          */
         get: operations["aprovacoes_solicitacoes_listar"];
         put?: never;
@@ -1207,7 +1210,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** O feed: fixados (só na primeira página) e os demais */
+        /**
+         * O feed: fixados (só na primeira página) e os demais
+         * @description `busca` procura no título e no texto. `tipo` e `busca` valem também para os fixados.
+         */
         get: operations["comunicacao_comunicados_listar"];
         put?: never;
         /** Publicar comunicado ou pauta */
@@ -1550,7 +1556,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Histórico de eventos, com filtros */
+        /**
+         * Histórico de eventos, com filtros
+         * @description `busca` procura no título e no local.
+         */
         get: operations["eventos_listar"];
         put?: never;
         /** Propor um evento */
@@ -2053,7 +2062,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Listar todas as cobranças (gestão) */
+        /**
+         * Listar todas as cobranças (gestão)
+         * @description `busca` procura na descrição.
+         */
         get: operations["financeiro_cobrancas_listar"];
         put?: never;
         /** Criar cobrança avulsa */
@@ -2394,7 +2406,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Listar entradas sem devedor e devoluções */
+        /**
+         * Listar entradas sem devedor e devoluções
+         * @description `busca` procura na origem.
+         */
         get: operations["financeiro_entradas_listar"];
         put?: never;
         /** Registrar entrada sem devedor */
@@ -2567,7 +2582,7 @@ export interface paths {
         };
         /**
          * Lançamentos (cobranças, entradas, saídas e estornos) com filtros
-         * @description A lista de lançamentos da aba Financeiro, para quem lê os dados de gestão (RF-104).
+         * @description A lista de lançamentos da aba Financeiro, para quem lê os dados de gestão (RF-104). `busca` procura na descrição e na contraparte.
          */
         get: operations["financeiro_lancamentos_retrieve"];
         put?: never;
@@ -2708,7 +2723,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Listar saídas e filas operacionais */
+        /**
+         * Listar saídas e filas operacionais
+         * @description `busca` procura na descrição.
+         */
         get: operations["financeiro_saidas_listar"];
         put?: never;
         post?: never;
@@ -3110,7 +3128,7 @@ export interface paths {
         };
         /**
          * Caixa de entrada
-         * @description As notificações do usuário, da mais recente para a mais antiga. `antes` é o ID da última recebida; `limite` vai de 1 a 50 (padrão 20).
+         * @description As notificações do usuário, da mais recente para a mais antiga. `antes` é o ID da última recebida; `limite` vai de 1 a 50 (padrão 20). `nao_lidas=1` traz só as não lidas.
          */
         get: operations["notificacoes_retrieve"];
         put?: never;
@@ -7837,7 +7855,16 @@ export interface operations {
     };
     acesso_usuarios_list: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Trecho do texto, sem diferenciar maiúscula nem acento. `%` e `_` valem como texto. */
+                busca?: string;
+                /**
+                 * @description * `AGUARDANDO_VERIFICACAO` - Aguardando verificação
+                 *     * `ATIVO` - Ativo
+                 *     * `INATIVO` - Inativo
+                 */
+                situacao?: "AGUARDANDO_VERIFICACAO" | "ATIVO" | "INATIVO";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -7850,6 +7877,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UsuarioDoAdmin"][];
+                };
+            };
+            /** @description Entrada inválida (`VALIDATION_ERROR`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
                 };
             };
             /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
@@ -9030,6 +9066,8 @@ export interface operations {
         parameters: {
             query?: {
                 antes?: string;
+                /** @description Trecho do texto, sem diferenciar maiúscula nem acento. `%` e `_` valem como texto. */
+                busca?: string;
                 limite?: number;
                 minhas?: boolean;
                 /**
@@ -10750,7 +10788,14 @@ export interface operations {
         parameters: {
             query?: {
                 antes?: string;
+                /** @description Trecho do texto, sem diferenciar maiúscula nem acento. `%` e `_` valem como texto. */
+                busca?: string;
                 limite?: number;
+                /**
+                 * @description * `COMUNICADO` - COMUNICADO
+                 *     * `PAUTA` - PAUTA
+                 */
+                tipo?: "COMUNICADO" | "PAUTA";
             };
             header?: never;
             path?: never;
@@ -12457,6 +12502,8 @@ export interface operations {
             query?: {
                 antes?: string;
                 ate?: string;
+                /** @description Trecho do texto, sem diferenciar maiúscula nem acento. `%` e `_` valem como texto. */
+                busca?: string;
                 categoria_id?: string;
                 de?: string;
                 limite?: number;
@@ -14806,6 +14853,8 @@ export interface operations {
             query?: {
                 antes?: string;
                 ate?: string;
+                /** @description Trecho do texto, sem diferenciar maiúscula nem acento. `%` e `_` valem como texto. */
+                busca?: string;
                 categoria_id?: string;
                 de?: string;
                 devedor_id?: string;
@@ -16499,6 +16548,8 @@ export interface operations {
             query?: {
                 antes?: string;
                 ate?: string;
+                /** @description Trecho do texto, sem diferenciar maiúscula nem acento. `%` e `_` valem como texto. */
+                busca?: string;
                 categoria_id?: string;
                 de?: string;
                 limite?: number;
@@ -17290,6 +17341,8 @@ export interface operations {
             query?: {
                 antes?: string;
                 ate?: string;
+                /** @description Trecho do texto, sem diferenciar maiúscula nem acento. `%` e `_` valem como texto. */
+                busca?: string;
                 categoria_id?: string;
                 de?: string;
                 /**
@@ -17921,6 +17974,8 @@ export interface operations {
                 antes?: string;
                 ate?: string;
                 atrasadas?: boolean;
+                /** @description Trecho do texto, sem diferenciar maiúscula nem acento. `%` e `_` valem como texto. */
+                busca?: string;
                 categoria_id?: string;
                 de?: string;
                 evento_id?: string;
@@ -19570,6 +19625,7 @@ export interface operations {
             query?: {
                 antes?: string;
                 limite?: number;
+                nao_lidas?: boolean;
             };
             header?: never;
             path?: never;
