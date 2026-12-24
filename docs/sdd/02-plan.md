@@ -108,8 +108,9 @@ referência entre módulos por ID, sem chave estrangeira.
 - **Depois do commit.** E-mail e trabalho pesado são agendados por `kernel/fila.py`, o único lugar que usa
   `transaction.on_commit`; a tarefa recebe só IDs, nunca um token. Com a fila fora do ar, a operação já
   gravada não vira erro: o agendamento tem prazo curto, a falha vai para o log só com o nome da tarefa e, na
-  mesma transação, as seguintes da mesma tarefa não são tentadas. Quem repõe é cada módulo: uma varredura, uma
-  rotina ou a própria pessoa, pedindo de novo.
+  mesma transação, as seguintes que uma varredura repõe (`reposta=True`) são puladas, com aviso no log; as
+  outras continuam sendo tentadas. Quem repõe é cada módulo: uma varredura, uma rotina ou a própria pessoa,
+  pedindo de novo.
 
 ## 2. Estrutura de pastas
 
