@@ -321,9 +321,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "aprovacoes.lembrar_solicitacoes_paradas",
         "schedule": crontab(minute=0, hour=8),
     },
+    # Três vezes de manhã: a passada que a fila perdeu não volta, e o aviso "vence hoje" só vale no dia.
+    # Nenhum passo se repete.
     "financeiro.processar_rotina_diaria": {
         "task": "financeiro.processar_rotina_diaria",
-        "schedule": crontab(minute=15, hour=6),
+        "schedule": crontab(minute=15, hour="6,9,12"),
     },
     # Depois da rotina do financeiro: cancelar pela data e os avisos de realização (spec técnica do M8).
     "eventos.processar_rotina_diaria": {
