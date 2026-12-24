@@ -193,6 +193,35 @@ describe('"Minhas" como no modelo aprovado (RF-164, RNF-21)', () => {
     expect(estilo((await linha(0)).getByText('R$ 95,00'))).toMatchObject({ fontSize: 16 })
   })
 
+  describe('com as datas do pagamento', () => {
+    const DATAS = { pagamento_registrado_em: '2026-11-27T15:00:00Z', data_pagamento: '2026-11-25' }
+    const SEM_DATAS = { pagamento_registrado_em: null, data_pagamento: null }
+    const numerada = (numero: number, situacao: string, datas: typeof DATAS | typeof SEM_DATAS) => ({
+      ...itemDeCobranca({
+        id: `0190e000-0000-7000-8000-00000000020${numero}`,
+        vencimento: '2026-12-10',
+        situacao,
+      }),
+      ...datas,
+    })
+
+    it.each([
+      ['EM_VALIDACAO', DATAS, '· enviado 27/11', 'Vence em 10/12/2026, Enviado em 27/11/2026'],
+      ['PAGA', DATAS, '· 25/11', 'Vence em 10/12/2026, Pago em 25/11/2026'],
+      ['PAGA', SEM_DATAS, '· 10/12', 'Vence em 10/12/2026, Situação'],
+      ['ESTORNADA', DATAS, '· 10/12', 'Vence em 10/12/2026, Situação'],
+      ['ABERTA', SEM_DATAS, '· vence 10/12', 'Vence em 10/12/2026, Situação'],
+      ['ATRASADA', SEM_DATAS, '· venceu 10/12', 'Venceu em 10/12/2026, Situação'],
+    ] as const)('%s com %j mostra "%s"', async (situacao, datas, visivel, lido) => {
+      const item = numerada(1, situacao, datas)
+      await abrirMinhas({ [MINHAS]: paginaDeCobrancas([item]) })
+      const linhaDoItem = await screen.findByTestId(`cobranca-${item.id}`)
+
+      expect(within(linhaDoItem).getByText(visivel)).toBeOnTheScreen()
+      expect(linhaDoItem.props.accessibilityLabel).toContain(lido)
+    })
+  })
+
   it('o leitor de tela ouve tudo num botão só, com a data completa', async () => {
     await abrirMinhas()
     const atrasada = await screen.findByTestId(`cobranca-${TRES[0]!.id}`)

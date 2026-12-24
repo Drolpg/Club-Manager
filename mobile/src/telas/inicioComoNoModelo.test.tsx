@@ -9,6 +9,7 @@ import {
   ACOES_DE_APROVACOES,
   apiDoPainel,
   comAcoes,
+  doDia,
   doMes,
   painelBasico,
   painelCompleto,
@@ -89,9 +90,37 @@ describe('"Início" como no modelo aprovado (RF-168, RNF-21)', () => {
     })
   })
 
-  it('em outro mês, o acumulado dele não aparece ao lado do saldo de hoje', async () => {
+  it('em outro mês, o destaque segue com o acumulado de hoje, e o do mês fica nos números dele', async () => {
     const novembro = painelCompleto({ mes: '2026-11', do_mes: doMes({ saldo_acumulado: '99.00' }) })
     const meses = painelPorMes(painelCompleto(), { '2026-11': novembro })
+    await abrirApp(apiDoPainel(meses.responder))
+    await screen.findByText('Acumulado R$ 430,50')
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Mês anterior' }))
+
+    expect(await screen.findByText('Entradas em nov.')).toBeOnTheScreen()
+    const destaque = within(screen.getByTestId('destaque'))
+    expect(destaque.getByText('Acumulado R$ 430,50')).toBeOnTheScreen()
+    expect(within(screen.getByTestId('numeros-do-mes')).getByText('R$ 99,00')).toBeOnTheScreen()
+  })
+
+  it('o acumulado do destaque é o de hoje, e não o do mês', async () => {
+    await abrirApp(apiDoPainel(painelCompleto({ do_mes: doMes({ saldo_acumulado: '99.00' }) })))
+    const destaque = within(await screen.findByTestId('destaque'))
+
+    expect(destaque.getByText('Acumulado R$ 430,50')).toBeOnTheScreen()
+    expect(destaque.queryByText('Acumulado R$ 99,00')).toBeNull()
+  })
+
+  it('numa API sem o acumulado de hoje, vale o do mês corrente, e em outro mês ele some', async () => {
+    // Como a API de antes respondia: sem o campo.
+    const deAntes = { ...doDia(), saldo_acumulado: undefined as unknown as string }
+    const novembro = painelCompleto({
+      mes: '2026-11',
+      hoje: deAntes,
+      do_mes: doMes({ saldo_acumulado: '99.00' }),
+    })
+    const meses = painelPorMes(painelCompleto({ hoje: deAntes }), { '2026-11': novembro })
     await abrirApp(apiDoPainel(meses.responder))
     await screen.findByText('Acumulado R$ 430,50')
 

@@ -17,8 +17,10 @@ export function DestaqueDoSaldo({ painel }: { painel: DadosDoPainelCompleto }) {
   const { fontScale } = useWindowDimensions()
   const { hoje, mes, meses, do_mes: doMes } = painel
   const valores = [TEXTOS.painel.comprometido(reais(hoje.comprometido))]
-  // O acumulado vem com o mês: só o do mês corrente é o de hoje, e o app não o calcula.
-  if (mes === meses.ate) valores.push(TEXTOS.painel.acumulado(reais(doMes.saldo_acumulado)))
+  // A API de antes não manda o acumulado de hoje: ali vale o do mês corrente, e em outro mês não há nenhum.
+  const acumulado: string | undefined =
+    hoje.saldo_acumulado ?? (mes === meses.ate ? doMes.saldo_acumulado : undefined)
+  if (acumulado !== undefined) valores.push(TEXTOS.painel.acumulado(reais(acumulado)))
   return (
     <Destaque rotulo={TEXTOS.painel.saldoLivre} valor={reais(hoje.saldo_livre)} testID="destaque">
       {hoje.proporcao && (

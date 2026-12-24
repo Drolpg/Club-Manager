@@ -10,7 +10,9 @@ import { dataOpcionalParaApi } from '@/formatos/data'
 
 import { CHAVE_DAS_ACOES_DO_FINANCEIRO } from './acoesGerais'
 
-export type ItemDeCobranca = components['schemas']['CobrancaItem']
+/** As datas do pagamento vêm só nas do próprio devedor, e a API de antes não as manda. */
+export type ItemDeCobranca = components['schemas']['CobrancaItem'] &
+  Partial<Pick<components['schemas']['MinhaCobrancaItem'], 'pagamento_registrado_em' | 'data_pagamento'>>
 export type DetalheDaCobranca = components['schemas']['CobrancaDetalhe']
 export type CategoriaEntrada = components['schemas']['FinanceiroCategoria']
 export type ChavePix = components['schemas']['ChavePix']
