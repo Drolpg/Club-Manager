@@ -83,6 +83,10 @@ describe('configuração do app', () => {
     expect(JSON.stringify(config)).not.toMatch(/cmake[\\/]\d/i)
   })
 
+  it('desliga o mapa de rotas que o Expo Router cria sozinho', () => {
+    expect(config.plugins).toContainEqual(['expo-router', { sitemap: false }])
+  })
+
   it('embute as cinco fontes no build pelo plugin do expo-font', () => {
     const plugin = config.plugins?.find((item) => Array.isArray(item) && item[0] === 'expo-font')
     expect(plugin).toBeDefined()

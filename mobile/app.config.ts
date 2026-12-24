@@ -66,7 +66,8 @@ export default function configuracaoDoApp(): ExpoConfig {
       ],
     },
     plugins: [
-      'expo-router',
+      // Sem o mapa de rotas (`/_sitemap`) que o roteador cria sozinho: o app não usa, e a tela dele quebra.
+      ['expo-router', { sitemap: false }],
       'expo-secure-store',
       ['expo-font', { fonts: FONTES }],
       ['expo-splash-screen', { image: './assets/abertura.png', imageWidth: 160, backgroundColor: '#F8FAFC' }],
