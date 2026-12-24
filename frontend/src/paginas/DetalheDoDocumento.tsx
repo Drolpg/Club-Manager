@@ -10,7 +10,7 @@ import {
   errosPorCampo,
   mensagemDoErro,
 } from '../mensagens'
-import { Botao, Cartao } from '../ui'
+import { Botao, Cartao, Destaque, Medida, SeloDeSituacao } from '../ui'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { TextoLivre } from './apoioFeed'
@@ -43,7 +43,7 @@ function NovaVersao({ id, aoConcluir }: { id: string; aoConcluir: (novo: Detalhe
   return (
     <Cartao>
       <form aria-label="Nova versão" onSubmit={enviar}>
-        <h2>Nova versão</h2>
+        <h2 className="ds-cartao-titulo">Nova versão</h2>
         <Campo rotulo="Motivo" value={motivo} erros={campos.motivo} aoMudar={definirMotivo} />
         <div className="campo">
           <label htmlFor={arquivoId}>Arquivo</label>
@@ -110,13 +110,24 @@ export function DetalheDoDocumento() {
   return (
     <Pagina
       titulo={documento.titulo}
-      acoes={<a href={enderecoDoArquivo(documento.id)}>Baixar a versão vigente</a>}
+      acoes={
+        <a className="ds-botao ds-botao--primario" href={enderecoDoArquivo(documento.id)}>
+          Baixar a versão vigente
+        </a>
+      }
     >
-      <Cartao>
-        <p className="ajuda">
-          {TIPO_DE_DOCUMENTO[documento.tipo] ?? documento.tipo} · {origem} · enviado por{' '}
-          {documento.enviado_por.nome} · {SITUACAO_DO_DOCUMENTO[documento.situacao]}
-        </p>
+      <Destaque
+        rotulo={TIPO_DE_DOCUMENTO[documento.tipo] ?? documento.tipo}
+        selos={
+          <SeloDeSituacao tom={documento.situacao === 'VIGENTE' ? 'ok' : 'neutro'}>
+            {SITUACAO_DO_DOCUMENTO[documento.situacao]}
+          </SeloDeSituacao>
+        }
+      >
+        <div className="ds-destaque-medidas">
+          <Medida rotulo={documento.categoria ? 'Categoria' : 'Origem'} valor={origem} />
+          <Medida rotulo="Enviado por" valor={documento.enviado_por.nome} />
+        </div>
         {documento.descricao && <TextoLivre texto={documento.descricao} />}
         {(pode('arquivar') || pode('desarquivar')) && (
           <div className="grupo-opcoes">
@@ -140,7 +151,7 @@ export function DetalheDoDocumento() {
             )}
           </div>
         )}
-      </Cartao>
+      </Destaque>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
 
       <Cartao aria-label="Versões" titulo="Versões">

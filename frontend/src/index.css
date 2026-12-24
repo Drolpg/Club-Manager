@@ -1169,12 +1169,27 @@ html[data-tema='escuro'] .menu-link.ativo {
 }
 
 li.ds-cartao > p,
-.ds-cartao h3 {
+.ds-cartao h3,
+.ds-cartao h4,
+.ds-cartao [role='group'] > p,
+.lista-item-linha p {
   margin: 0;
 }
 
-.ds-cartao h3 {
+.ds-cartao h3,
+.ds-cartao h4 {
+  font-family: var(--fonte-titulo);
   font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* A decisão de uma versão: um bloco só, separado do conteúdo que ela julgou. */
+.decisao {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--raio-interno);
+  background: var(--cartao-sutil);
 }
 
 li.ds-cartao > .ds-linha {
@@ -1666,6 +1681,23 @@ td .grupo-botoes {
   .ds-tabela-envoltoria:has(td[data-label]) tbody td[data-principal='true']::before {
     display: none;
   }
+
+  .ds-tabela-envoltoria:has(td[data-label]) tfoot {
+    display: block;
+  }
+
+  .ds-tabela-envoltoria:has(td[data-label]) tfoot tr {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 0.75rem 1rem 0;
+  }
+
+  .ds-tabela-envoltoria:has(td[data-label]) tfoot :is(th, td) {
+    width: auto;
+    padding: 0;
+    border: none;
+  }
 }
 
 .ds-modal-fundo {
@@ -1768,6 +1800,14 @@ td .grupo-botoes {
   color: var(--texto-suave);
 }
 
+.ds-destaque-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem 0.75rem;
+}
+
 /* Um algarismo da Outfit ocupa perto de 0,6 da altura: a divisão dá o maior corpo que cabe na linha. */
 .ds-destaque-valor {
   display: block;
@@ -1804,13 +1844,26 @@ td .grupo-botoes {
   box-shadow: 0 0 16px -2px var(--marca-no-destaque);
 }
 
+.ds-destaque a:not(.ds-botao) {
+  color: var(--texto);
+}
+
 .ds-destaque p {
   margin: 0 0 0.875rem;
   color: var(--texto-suave);
   overflow-wrap: anywhere;
 }
 
-.ds-destaque .ds-botao {
+.ds-destaque .texto-livre {
+  margin: 0.75rem 0 0;
+}
+
+.ds-destaque .texto-livre + .grupo-opcoes,
+.ds-destaque .ds-destaque-medidas + .grupo-opcoes {
+  margin-top: 0.875rem;
+}
+
+.ds-destaque > .ds-botao {
   width: min(100%, 22rem);
 }
 
@@ -1821,8 +1874,13 @@ td .grupo-botoes {
   margin-top: 0.625rem;
 }
 
+.ds-medida {
+  min-width: 0;
+}
+
 .ds-medida strong {
   display: block;
+  overflow-wrap: anywhere;
   font-family: var(--fonte-valor);
   font-size: 1rem;
   font-weight: 600;
@@ -1964,6 +2022,22 @@ td .grupo-botoes {
 .ds-linha--erro .ds-linha-icone,
 .ds-linha--erro .ds-linha-valor {
   color: var(--erro);
+}
+
+.ds-destaque-link {
+  justify-self: start;
+  margin-top: 0.875rem;
+  font-weight: 600;
+}
+
+/* O código precisa do fundo branco e da margem clara em volta, também no tema escuro. */
+.quadro-do-pix {
+  justify-self: start;
+  display: grid;
+  padding: 0.625rem;
+  border: 1px solid var(--cartao-borda);
+  border-radius: var(--raio-interno);
+  background: #ffffff;
 }
 
 /* Início */

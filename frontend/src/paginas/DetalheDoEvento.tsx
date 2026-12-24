@@ -21,7 +21,7 @@ import {
   rotuloDaAcaoNoEvento,
 } from '../mensagens'
 import { tomDaSituacao } from '../situacoes'
-import { Botao, Cartao, SeloDeSituacao, type VarianteDeBotao } from '../ui'
+import { Botao, Cartao, Destaque, LinkBotao, Medida, SeloDeSituacao, type VarianteDeBotao } from '../ui'
 import { falhaDaAcao, ficouSemResposta } from '../useAcaoAberta'
 import { OrcamentoDoEvento } from './OrcamentoDoEvento'
 
@@ -78,7 +78,7 @@ function Saida({ eventoId, versao }: { eventoId: string; versao: number }) {
   if (saidas.length === 0) return null
 
   return (
-    <Cartao>
+    <Cartao titulo="Saídas do orçamento">
       <ul className="lista">
         {saidas.map((saida) => (
           <li key={saida.id}>
@@ -129,7 +129,7 @@ function FormularioComTexto({
   return (
     <Cartao>
       <form aria-label={titulo} onSubmit={(formulario) => void enviar(formulario)}>
-        <h3>{titulo}</h3>
+        <h2 className="ds-cartao-titulo">{titulo}</h2>
         {extra && <Campo rotulo={extra.rotulo} type="date" value={data} aoMudar={definirData} />}
         <Campo rotulo={rotulo} value={texto} erros={campos[campo]} aoMudar={definirTexto} />
         <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
@@ -201,19 +201,26 @@ export function DetalheDoEvento() {
   return (
     <Pagina
       titulo={evento.titulo}
-      acoes={pode('editar') ? <Link to={`/eventos/${evento.id}/editar`}>Editar evento</Link> : undefined}
+      acoes={
+        pode('editar') ? <LinkBotao to={`/eventos/${evento.id}/editar`}>Editar evento</LinkBotao> : undefined
+      }
     >
-      <Cartao>
-        <div className="grupo-opcoes">
+      <Destaque
+        rotulo="Data e hora"
+        valor={`${dataCurta(evento.inicio.slice(0, 10))} às ${evento.inicio.slice(11, 16)}`}
+        selos={
           <SeloDeSituacao tom={tomDaSituacao(evento.situacao)}>
             {SITUACAO_DO_EVENTO[evento.situacao] ?? evento.situacao}
           </SeloDeSituacao>
-          <span className="ajuda">
-            {dataCurta(evento.inicio.slice(0, 10))} às {evento.inicio.slice(11, 16)} · {evento.local} ·{' '}
-            {evento.categoria_nome}
-            {evento.envolve_custo ? ' · envolve custo' : ''}
-          </span>
+        }
+      >
+        <div className="ds-destaque-medidas">
+          <Medida rotulo="Local" valor={evento.local} />
+          <Medida rotulo="Categoria" valor={evento.categoria_nome} />
+          <Medida rotulo="Envolve custo" valor={evento.envolve_custo ? 'Sim' : 'Não'} />
         </div>
+      </Destaque>
+      <Cartao titulo="Sobre o evento">
         {evento.descricao && <p>{evento.descricao}</p>}
         <p>Proposto por {evento.proponente.nome}</p>
         {evento.realizacao && (

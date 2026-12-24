@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import {
   financeiro,
   urlComprovanteCobranca,
@@ -18,7 +18,7 @@ import { useDetalhe } from '../useDetalhe'
 import { AcoesDaCobranca } from './AcoesDaCobranca'
 import { QrCodePix } from './QrCodePix'
 import { BlocoEstorno } from './apoioSaidas'
-import { Botao, Cartao, ListaDeDetalhes, SeloDeSituacao } from '../ui'
+import { Botao, Cartao, Destaque, Medida, SeloDeSituacao } from '../ui'
 
 const buscarCobranca = async (id: string) => {
   const [detalhe, historico] = await Promise.all([
@@ -52,41 +52,43 @@ export function DetalheDaCobranca() {
   return (
     <Pagina
       titulo={detalhe.descricao}
-      acoes={<Link to="/minhas-cobrancas">Voltar às minhas cobranças</Link>}
+      voltar={{ para: '/minhas-cobrancas', texto: 'Voltar às minhas cobranças' }}
     >
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
 
-      <Cartao>
-        <ListaDeDetalhes
-          itens={[
-            {
-              rotulo: 'Situação',
-              valor: (
-                <SeloDeSituacao tom={tomDaSituacao(detalhe.situacao)}>
-                  {SITUACAO_DA_COBRANCA[detalhe.situacao] ?? detalhe.situacao}
-                </SeloDeSituacao>
-              ),
-            },
-            { rotulo: 'Devedor', valor: detalhe.devedor.nome },
-            { rotulo: 'Categoria', valor: detalhe.categoria_nome },
-            { rotulo: 'Valor', valor: reais(detalhe.valor) },
-            { rotulo: 'Vencimento', valor: dataCurta(detalhe.vencimento) },
-          ]}
-        />
+      <Destaque
+        rotulo="Valor"
+        valor={reais(detalhe.valor)}
+        selos={
+          <SeloDeSituacao tom={tomDaSituacao(detalhe.situacao)}>
+            {SITUACAO_DA_COBRANCA[detalhe.situacao] ?? detalhe.situacao}
+          </SeloDeSituacao>
+        }
+      >
+        <div className="ds-destaque-medidas">
+          <Medida rotulo="Devedor" valor={detalhe.devedor.nome} />
+          <Medida rotulo="Categoria" valor={detalhe.categoria_nome} />
+          <Medida rotulo="Vencimento" valor={dataCurta(detalhe.vencimento)} />
+        </div>
         {detalhe.situacao === 'PAGA' && (
-          <p>
-            <a href={urlReciboCobranca(detalhe.id)} target="_blank" rel="noopener noreferrer">
-              Baixar recibo (PDF)
-            </a>
-          </p>
+          <a
+            className="ds-destaque-link"
+            href={urlReciboCobranca(detalhe.id)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Baixar recibo (PDF)
+          </a>
         )}
-      </Cartao>
+      </Destaque>
 
       <Cartao aria-label="Pagamento via Pix" titulo="Pix">
         <p>
           Chave {detalhe.pix_chave} — {detalhe.pix_nome_recebedor} ({detalhe.pix_cidade})
         </p>
-        <QrCodePix svg={detalhe.qrcode_svg} />
+        <div className="quadro-do-pix">
+          <QrCodePix svg={detalhe.qrcode_svg} />
+        </div>
         <div className="grupo-opcoes">
           <input
             readOnly

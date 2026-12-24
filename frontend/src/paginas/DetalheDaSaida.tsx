@@ -26,7 +26,16 @@ import {
 } from '../mensagens'
 import { useSessao } from '../sessao'
 import { tomDaSituacao } from '../situacoes'
-import { Botao, Cartao, EstadoVazio, ListaDeDetalhes, SeloDeSituacao, type VarianteDeBotao } from '../ui'
+import {
+  Botao,
+  Cartao,
+  Destaque,
+  EstadoVazio,
+  ListaDeDetalhes,
+  Medida,
+  SeloDeSituacao,
+  type VarianteDeBotao,
+} from '../ui'
 import { falhaDaAcao, podeJaTerSidoFeita, useAcaoAberta, useNaTela } from '../useAcaoAberta'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useDetalhe } from '../useDetalhe'
@@ -392,29 +401,33 @@ export function DetalheDaSaida() {
     usuario?.id === detalhe.solicitante.id
 
   return (
-    <Pagina titulo={detalhe.descricao} acoes={<Link to="/saidas">Voltar às saídas</Link>}>
+    <Pagina titulo={detalhe.descricao} voltar={{ para: '/saidas', texto: 'Voltar às saídas' }}>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
 
-      <Cartao>
+      <Destaque
+        rotulo="Valor aprovado total"
+        valor={reais(detalhe.valor_aprovado_total)}
+        selos={
+          <div className="grupo-opcoes">
+            <SeloDeSituacao tom={tomDaSituacao(detalhe.situacao)}>
+              {SITUACAO_DA_SAIDA[detalhe.situacao] ?? detalhe.situacao}
+            </SeloDeSituacao>
+            {detalhe.em_atraso && <SeloDeSituacao tom="erro">(Em atraso)</SeloDeSituacao>}
+          </div>
+        }
+      >
+        <div className="ds-destaque-medidas">
+          <Medida rotulo="Total enviado" valor={reais(detalhe.total_enviado)} />
+          <Medida rotulo="Total gasto informado" valor={reais(detalhe.total_gasto)} />
+          <Medida rotulo="Solicitante" valor={detalhe.solicitante.nome} />
+        </div>
+      </Destaque>
+
+      <Cartao titulo="Dados da saída">
         <ListaDeDetalhes
           itens={[
-            {
-              rotulo: 'Situação',
-              valor: (
-                <div className="grupo-opcoes">
-                  <SeloDeSituacao tom={tomDaSituacao(detalhe.situacao)}>
-                    {SITUACAO_DA_SAIDA[detalhe.situacao] ?? detalhe.situacao}
-                  </SeloDeSituacao>
-                  {detalhe.em_atraso && <SeloDeSituacao tom="erro">(Em atraso)</SeloDeSituacao>}
-                </div>
-              ),
-            },
-            { rotulo: 'Solicitante', valor: detalhe.solicitante.nome },
             { rotulo: 'Categoria', valor: detalhe.categoria_nome },
             { rotulo: 'Setor', valor: detalhe.setor_nome },
-            { rotulo: 'Valor aprovado total', valor: reais(detalhe.valor_aprovado_total) },
-            { rotulo: 'Total enviado', valor: reais(detalhe.total_enviado) },
-            { rotulo: 'Total gasto informado', valor: reais(detalhe.total_gasto) },
             { rotulo: 'Devoluções validadas', valor: reais(detalhe.total_devolvido_validado) },
             { rotulo: 'Valor não reembolsado', valor: reais(detalhe.valor_nao_reembolsado) },
             {

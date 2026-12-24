@@ -266,8 +266,10 @@ describe('detalhe da solicitação (CA-28)', () => {
 
     expect(await screen.findByRole('heading', { name: 'Bolas oficiais' })).toBeInTheDocument()
     expect(screen.getByText('Em análise')).toBeInTheDocument()
-    expect(screen.getByText('Solicitante: Bia Diretora')).toBeInTheDocument()
-    expect(screen.getByText('Aprovador indicado: Dora Aprovadora')).toBeInTheDocument()
+    expect(screen.getByText('Solicitante').parentElement).toHaveTextContent('SolicitanteBia Diretora')
+    expect(screen.getByText('Aprovador indicado').parentElement).toHaveTextContent(
+      'Aprovador indicadoDora Aprovadora',
+    )
     const versoes = screen.getAllByRole('region', { name: /^Versão / })
     expect(versoes.map((v) => v.getAttribute('aria-label'))).toEqual(['Versão 2', 'Versão 1'])
     expect(within(versoes[0]).getByText('R$ 90,00')).toBeInTheDocument()

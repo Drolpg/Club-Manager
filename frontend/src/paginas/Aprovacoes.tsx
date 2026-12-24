@@ -28,9 +28,11 @@ import {
   CelulaDaTabela,
   ColunaDaTabela,
   CorpoDaTabela,
+  Destaque,
   EstadoVazio,
   LinhaDaTabela,
   ListaDeDetalhes,
+  Medida,
   SeloDeSituacao,
   Tabela,
   TabelaDados,
@@ -286,7 +288,7 @@ function DecisaoDaVersao({ versao }: { versao: Versao }) {
   if (!decisao) return <p>Sem decisão ainda.</p>
   const tipo = DECISAO_DA_SOLICITACAO[decisao.tipo] ?? decisao.tipo
   return (
-    <div role="group" aria-label="Decisão">
+    <div role="group" aria-label="Decisão" className="decisao">
       <p>
         {tipo} por {decisao.aprovador.nome} em {quando(decisao.criada_em)}
         {decisao.aprovacao_propria && ' (aprovação própria)'}
@@ -389,21 +391,24 @@ export function DetalheDeSolicitacao() {
   return (
     <Pagina
       titulo={atual?.resumo ?? 'Solicitação'}
-      acoes={<Link to="/solicitacoes">Voltar às solicitações</Link>}
+      voltar={{ para: '/solicitacoes', texto: 'Voltar às solicitações' }}
     >
-      <Cartao>
-        <p>{detalhe.tipo_nome}</p>
-        <p>
-          Situação:{' '}
+      <Destaque
+        rotulo={detalhe.tipo_nome}
+        valor={detalhe.tem_valor && atual ? reais(atual.valor) : undefined}
+        selos={
           <SeloDeSituacao tom={tomDaSituacao(detalhe.situacao)}>
             {SITUACAO_DA_SOLICITACAO[detalhe.situacao] ?? detalhe.situacao}
           </SeloDeSituacao>
-        </p>
-        <p>Solicitante: {detalhe.solicitante.nome}</p>
-        {detalhe.aprovador_indicado && (
-          <p>Aprovador indicado: {detalhe.aprovador_indicado.nome}</p>
-        )}
-      </Cartao>
+        }
+      >
+        <div className="ds-destaque-medidas">
+          <Medida rotulo="Solicitante" valor={detalhe.solicitante.nome} />
+          {detalhe.aprovador_indicado && (
+            <Medida rotulo="Aprovador indicado" valor={detalhe.aprovador_indicado.nome} />
+          )}
+        </div>
+      </Destaque>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {caixa && detalhe.tipo === 'financeiro.gasto' && detalhe.situacao === 'EM_ANALISE' && (
         <CartoesDoCaixa caixa={caixa} />

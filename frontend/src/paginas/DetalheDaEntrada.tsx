@@ -5,7 +5,7 @@ import { Alerta, Pagina } from '../componentes'
 import { dataCurta, dataEHora, reais } from '../formatos'
 import { SITUACAO_DA_ENTRADA, mensagemDoErro, rotuloDaAcaoFinanceira } from '../mensagens'
 import { tomDaSituacao } from '../situacoes'
-import { Cartao, ListaDeDetalhes, SeloDeSituacao } from '../ui'
+import { Cartao, Destaque, ListaDeDetalhes, Medida, SeloDeSituacao } from '../ui'
 import { BlocoEstorno } from './apoioSaidas'
 
 /**
@@ -50,21 +50,25 @@ export function DetalheDaEntrada() {
 
   return (
     <Pagina titulo={entrada.tipo === 'DEVOLUCAO' ? 'Entrada: devolução' : 'Entrada'}>
-      <Cartao>
+      <Destaque
+        rotulo="Valor"
+        valor={reais(entrada.valor)}
+        selos={
+          <SeloDeSituacao tom={tomDaSituacao(entrada.situacao)}>
+            {SITUACAO_DA_ENTRADA[entrada.situacao] ?? entrada.situacao}
+          </SeloDeSituacao>
+        }
+      >
+        <div className="ds-destaque-medidas">
+          <Medida rotulo="Origem" valor={entrada.origem} />
+          <Medida rotulo="Categoria" valor={entrada.categoria_nome} />
+          <Medida rotulo="Data" valor={dataCurta(entrada.data)} />
+        </div>
+      </Destaque>
+
+      <Cartao titulo="Registro">
         <ListaDeDetalhes
           itens={[
-            { rotulo: 'Origem', valor: entrada.origem },
-            { rotulo: 'Categoria', valor: entrada.categoria_nome },
-            { rotulo: 'Valor', valor: reais(entrada.valor) },
-            { rotulo: 'Data', valor: dataCurta(entrada.data) },
-            {
-              rotulo: 'Situação',
-              valor: (
-                <SeloDeSituacao tom={tomDaSituacao(entrada.situacao)}>
-                  {SITUACAO_DA_ENTRADA[entrada.situacao] ?? entrada.situacao}
-                </SeloDeSituacao>
-              ),
-            },
             { rotulo: 'Evidência', valor: entrada.evidencia_texto || '—' },
             {
               rotulo: 'Registrada por',

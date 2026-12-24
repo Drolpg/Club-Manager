@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import {
   comunicacao,
   TIPOS_DE_REACAO,
@@ -12,7 +12,7 @@ import { Alerta, AreaDeTexto, Campo, Pagina } from '../componentes'
 import { dataEHora } from '../formatos'
 import { ROTULO_DA_REACAO, TIPO_DE_COMUNICADO, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
-import { Botao, Cartao, SeloDeSituacao } from '../ui'
+import { Botao, Cartao, LinkBotao, SeloDeSituacao } from '../ui'
 import { useCarregarMais } from '../useCarregarMais'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
@@ -23,7 +23,7 @@ function QuemReagiu({ comunicado }: { comunicado: Comunicado }) {
   const tipos = TIPOS_DE_REACAO.filter((tipo: TipoDeReacao) => (quem?.[tipo] ?? []).length > 0)
   if (tipos.length === 0) return null
   return (
-    <Cartao aria-label="Quem reagiu">
+    <Cartao aria-label="Quem reagiu" titulo="Quem reagiu">
       {tipos.map((tipo) => (
         <p key={tipo}>
           {ROTULO_DA_REACAO[tipo]}: {(quem?.[tipo] ?? []).map((pessoa: Pessoa) => pessoa.nome).join(', ')}
@@ -238,7 +238,7 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
   return (
     <Cartao aria-label="Comentários" titulo="Comentários">
       {itens.length === 0 && <p className="ajuda">Nenhum comentário ainda.</p>}
-      <ul className="lista">
+      <ul className="lista-limpa">
         {itens.map((item) => (
           <ItemDoComentario key={item.id} comentario={item} aoMudar={substituir} />
         ))}
@@ -311,7 +311,7 @@ export function DetalheDoComunicado() {
       titulo={comunicado.titulo}
       acoes={
         pode('editar_comunicado') ? (
-          <Link to={`/feed/${comunicado.id}/editar`}>Editar comunicado</Link>
+          <LinkBotao to={`/feed/${comunicado.id}/editar`}>Editar comunicado</LinkBotao>
         ) : undefined
       }
     >
@@ -335,7 +335,7 @@ export function DetalheDoComunicado() {
       <QuemReagiu comunicado={comunicado} />
       <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
       {(pode('fixar') || pode('desafixar') || pode('republicar') || pode('despublicar')) && (
-        <Cartao>
+        <Cartao titulo="Ações">
           <div className="grupo-opcoes">
             {pode('fixar') && (
               <Botao

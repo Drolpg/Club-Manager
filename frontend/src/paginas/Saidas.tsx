@@ -160,7 +160,7 @@ export function Saidas() {
       acoes={<LinkBotao to="/gastos/novo" variante="primario">Pedir gasto</LinkBotao>}
     >
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {caixa && <CartoesDoCaixa caixa={caixa} />}
+      {caixa && <CartoesDoCaixa caixa={caixa} emDestaque />}
 
       <Opcoes rotulo="Filas operacionais" opcoes={FILAS} valor={fila} aoEscolher={definirFila} />
 

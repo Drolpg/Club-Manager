@@ -24,9 +24,13 @@ export interface ItemEditavel {
 }
 
 /** Cartões consolidados do caixa: entradas validadas, saídas liquidadas e comprometido. */
-export function CartoesDoCaixa({ caixa }: { caixa: VisaoDoCaixa }) {
+export function CartoesDoCaixa({ caixa, emDestaque = false }: { caixa: VisaoDoCaixa; emDestaque?: boolean }) {
   return (
-    <Cartao aria-label="Visão do caixa" titulo="Visão do caixa" className="ds-destaque">
+    <Cartao
+      aria-label="Visão do caixa"
+      titulo="Visão do caixa"
+      className={emDestaque ? 'ds-destaque' : undefined}
+    >
       <div className="hoje-metricas">
         <CartaoMetrica
           rotulo="Entradas validadas"
@@ -71,7 +75,7 @@ export function BlocoEstorno({ estorno }: { estorno: EstornoResumo }) {
 export function DetalhesConteudoGasto({ conteudo }: { conteudo: ConteudoGasto }) {
   const total = somarCentavos(conteudo.itens.map((i) => i.valor))
   return (
-    <div>
+    <div className="pilha">
       <ListaDeDetalhes
         itens={[
           { rotulo: 'Descrição', valor: conteudo.descricao },
