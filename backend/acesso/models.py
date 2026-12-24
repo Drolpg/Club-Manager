@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import ClassVar
+from typing import Any, ClassVar, NoReturn
 
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.db import models
@@ -8,6 +8,10 @@ from django.db.models.functions import Lower
 
 from acesso.domain import sessao_do_aplicativo
 from acesso.domain.convite import SituacaoDoConvite, situacao_do_convite
+
+
+class Imutavel(Exception):
+    """O usuário não é apagado."""
 
 
 class Situacao(models.TextChoices):
@@ -59,6 +63,9 @@ class Usuario(AbstractBaseUser):
 
     def __str__(self) -> str:
         return self.nome_de_usuario
+
+    def delete(self, *args: Any, **kwargs: Any) -> NoReturn:
+        raise Imutavel("Usuário não pode ser apagado; desative.")
 
     @property
     def is_active(self) -> bool:  # type: ignore[override]

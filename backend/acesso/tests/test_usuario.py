@@ -1,6 +1,6 @@
 import pytest
 
-from acesso.models import Situacao, Usuario
+from acesso.models import Imutavel, Situacao, Usuario
 from acesso.services import usuarios
 from acesso.tests.conftest import SENHA
 from kernel.errors import BusinessError
@@ -87,3 +87,10 @@ def test_usuario_nao_ativo_nao_e_reconhecido_como_ativo(admin: Usuario) -> None:
     admin.situacao = Situacao.INATIVO
 
     assert admin.is_active is False
+
+
+def test_o_modelo_recusa_apagar_um_usuario(diretor: Usuario) -> None:
+    with pytest.raises(Imutavel, match="apagad"):
+        diretor.delete()
+
+    assert Usuario.objects.filter(nome_de_usuario="bia").exists()
