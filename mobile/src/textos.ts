@@ -274,6 +274,7 @@ export const TEXTOS = {
   filtroTodasAsSituacoes: 'Todas',
   soAsMinhas: 'Só as minhas',
   limparFiltros: 'Limpar filtros',
+  verResultados: 'Ver resultados',
   atualizadaEm: (data: string) => `Atualizada em ${data}`,
   nenhumaSolicitacao: 'Nenhuma solicitação encontrada.',
   situacoesDaSolicitacao: {

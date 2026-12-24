@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native'
 
 import { Filtros } from '@/aprovacoes/Filtros'
@@ -14,7 +14,16 @@ import {
 } from '@/aprovacoes/consultas'
 import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, FalhaDaLista, ListaCarregando, ListaVazia, Opcoes, Tela, Texto } from '@/ui'
+import {
+  Botao,
+  FalhaDaLista,
+  ListaCarregando,
+  ListaVazia,
+  Opcoes,
+  RolarAteOsFiltros,
+  Tela,
+  Texto,
+} from '@/ui'
 
 type Opcao = 'pendencias' | 'todas'
 
@@ -101,6 +110,11 @@ function Todas({ filtros, aoFiltrar }: { filtros: Escolhas; aoFiltrar: (novos: E
   const lista = useSolicitacoes(filtros)
   const trocarFiltros = useTrocarFiltros(filtros, aoFiltrar)
   const itens = lista.data?.pages.flatMap((pagina) => pagina.itens) ?? []
+  const rolagem = useRef<FlatList<(typeof itens)[number]>>(null)
+  const rolar = useCallback(
+    (alto: number) => rolagem.current?.scrollToOffset({ offset: alto, animated: false }),
+    [],
+  )
   const cabecalho = (
     <View style={estilos.cabecalho}>
       <Filtros filtros={filtros} aoMudar={trocarFiltros} />
@@ -116,29 +130,34 @@ function Todas({ filtros, aoFiltrar }: { filtros: Escolhas; aoFiltrar: (novos: E
     )
   }
   return (
-    <FlatList
-      testID="aprovacoes-lista"
-      data={itens}
-      keyExtractor={(item) => item.id}
-      contentContainerStyle={estilos.lista}
-      refreshControl={
-        <RefreshControl refreshing={lista.isRefetching} onRefresh={() => void lista.refetch()} />
-      }
-      ListHeaderComponent={cabecalho}
-      ListEmptyComponent={lista.data ? <ListaVazia texto={TEXTOS.nenhumaSolicitacao} /> : <ListaCarregando />}
-      ListFooterComponent={
-        lista.hasNextPage ? (
-          <Botao
-            rotulo={TEXTOS.carregarMais}
-            variante="secundario"
-            aoTocar={() => void lista.fetchNextPage()}
-            desabilitado={!conectado || lista.isFetchingNextPage}
-            testID="aprovacoes-carregar-mais"
-          />
-        ) : undefined
-      }
-      renderItem={({ item }) => <ItemDaLista item={item} />}
-    />
+    <RolarAteOsFiltros value={rolar}>
+      <FlatList
+        ref={rolagem}
+        testID="aprovacoes-lista"
+        data={itens}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={estilos.lista}
+        refreshControl={
+          <RefreshControl refreshing={lista.isRefetching} onRefresh={() => void lista.refetch()} />
+        }
+        ListHeaderComponent={cabecalho}
+        ListEmptyComponent={
+          lista.data ? <ListaVazia texto={TEXTOS.nenhumaSolicitacao} /> : <ListaCarregando />
+        }
+        ListFooterComponent={
+          lista.hasNextPage ? (
+            <Botao
+              rotulo={TEXTOS.carregarMais}
+              variante="secundario"
+              aoTocar={() => void lista.fetchNextPage()}
+              desabilitado={!conectado || lista.isFetchingNextPage}
+              testID="aprovacoes-carregar-mais"
+            />
+          ) : undefined
+        }
+        renderItem={({ item }) => <ItemDaLista item={item} />}
+      />
+    </RolarAteOsFiltros>
   )
 }
 

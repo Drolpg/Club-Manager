@@ -1,10 +1,13 @@
-import { useState, type ReactNode } from 'react'
+import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { TEXTOS } from '@/textos'
 
 import { Botao } from './Botao'
 import { Cartao } from './Cartao'
+
+/** A lista diz como rolar até os filtros: com o painel fechado, o resultado fica logo abaixo deles. */
+export const RolarAteOsFiltros = createContext<(alto: number) => void>(() => undefined)
 
 interface Props {
   /** Quantos filtros estão ligados: vai no nome do botão. */
@@ -13,7 +16,7 @@ interface Props {
   /** Quando há o que limpar além dos filtros ligados. */
   podeLimpar?: boolean
   children: ReactNode
-  /** Começo dos testIDs: "x-filtros", "x-painel-de-filtros" e "x-limpar-filtros". */
+  /** Começo dos testIDs: "x-filtros", "x-painel-de-filtros", "x-limpar-filtros" e "x-ver-resultados". */
   prefixo: string
 }
 
@@ -21,8 +24,16 @@ interface Props {
 export function PainelDeFiltros(props: Props) {
   const { ativos, aoLimpar, podeLimpar = ativos > 0, children, prefixo } = props
   const [aberto, definirAberto] = useState(false)
+  const rolarAteAqui = useContext(RolarAteOsFiltros)
+  const alto = useRef(0)
   return (
-    <View style={estilos.filtros}>
+    <View
+      style={estilos.filtros}
+      onLayout={({ nativeEvent }) => {
+        alto.current = nativeEvent.layout.y
+      }}
+      testID={`${prefixo}-area-dos-filtros`}
+    >
       <View style={estilos.botao}>
         <Botao
           rotulo={ativos > 0 ? TEXTOS.filtrosAtivos(ativos) : TEXTOS.filtros}
@@ -40,6 +51,14 @@ export function PainelDeFiltros(props: Props) {
             aoTocar={aoLimpar}
             desabilitado={!podeLimpar}
             testID={`${prefixo}-limpar-filtros`}
+          />
+          <Botao
+            rotulo={TEXTOS.verResultados}
+            aoTocar={() => {
+              definirAberto(false)
+              rolarAteAqui(alto.current)
+            }}
+            testID={`${prefixo}-ver-resultados`}
           />
         </Cartao>
       )}
