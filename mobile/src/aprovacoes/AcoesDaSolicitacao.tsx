@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { AccessibilityInfo, StyleSheet, View, type LayoutChangeEvent } from 'react-native'
 
 import { FormularioDaVersaoDoGasto } from '@/financeiro/FormularioDaVersaoDoGasto'
 import { useConectado } from '@/rede/conexao'
@@ -22,7 +22,16 @@ function eAcaoDaVersao(acao: string): acao is AcaoDaVersao {
 // Os botões são exatamente as ações que a API devolve em `acoes`, na ordem dela (RNF-16); um comando que o
 // app não conhece não ganha botão. Reenviar e editar ganham o formulário quando a versão atual tem a forma do
 // gasto (reconhecida pela forma, não pelo tipo); para outro conteúdo, o texto leva ao site.
-export function AcoesDaSolicitacao({ detalhe, aoConcluir }: { detalhe: Detalhe; aoConcluir: () => void }) {
+export function AcoesDaSolicitacao({
+  detalhe,
+  aoConcluir,
+  aoAvisar,
+}: {
+  detalhe: Detalhe
+  aoConcluir: () => void
+  /** O aviso de que a ação aberta não vale mais apareceu, nesta altura da rolagem. */
+  aoAvisar: (altura: number) => void
+}) {
   const conectado = useConectado()
   const [aberta, definirAberta] = useState<Acao | AcaoDaVersao | null>(null)
   const atual = detalhe.versoes.find((versao) => versao.numero === detalhe.numero_da_versao_atual)
@@ -33,12 +42,27 @@ export function AcoesDaSolicitacao({ detalhe, aoConcluir }: { detalhe: Detalhe; 
   const noSite = gasto === null && detalhe.acoes.some(eAcaoDaVersao)
   // O pedido mudou de situação com o formulário aberto: ele não serve mais, e a pessoa precisa saber por quê.
   const naoValeMais = aberta !== null && !detalhe.acoes.includes(aberta)
+  const avisoSemMedida = useRef(false)
+  // A pessoa estava no fim do formulário, e o aviso entra acima do que ela vê. O anúncio não depende de o
+  // texto estar à vista, como dependeria a região viva, desligada aqui para ele não ser dito duas vezes.
+  useLayoutEffect(() => {
+    avisoSemMedida.current = naoValeMais
+    if (naoValeMais) AccessibilityInfo.announceForAccessibility(TEXTOS.acaoNaoValeMais)
+  }, [naoValeMais])
+
+  // A posição só vale depois de a tela se arrumar sem o formulário; as medidas seguintes não rolam de novo.
+  function aoMedir(evento: LayoutChangeEvent) {
+    if (!avisoSemMedida.current) return
+    avisoSemMedida.current = false
+    aoAvisar(evento.nativeEvent.layout.y)
+  }
+
   const aviso = naoValeMais && (
-    <Texto variante="erro" accessibilityRole="alert" accessibilityLiveRegion="assertive">
+    <Texto variante="erro" accessibilityRole="alert" accessibilityLiveRegion="none">
       {TEXTOS.acaoNaoValeMais}
     </Texto>
   )
-  if (botoes.length === 0 && !noSite) return aviso || null
+  if (botoes.length === 0 && !noSite) return aviso ? <View onLayout={aoMedir}>{aviso}</View> : null
 
   function concluir() {
     definirAberta(null)
@@ -46,7 +70,7 @@ export function AcoesDaSolicitacao({ detalhe, aoConcluir }: { detalhe: Detalhe; 
   }
 
   return (
-    <View testID="acoes-da-solicitacao">
+    <View testID="acoes-da-solicitacao" onLayout={aoMedir}>
       {aviso}
       <Secao titulo={TEXTOS.acoesTitulo}>
         {botoes.map((acao) => (

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useState } from 'react'
+import { useRef, useState, type ComponentRef } from 'react'
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
 import { AcoesDaSolicitacao } from '@/aprovacoes/AcoesDaSolicitacao'
@@ -33,6 +33,7 @@ export default function DetalheDaSolicitacao() {
   const caixa = useVisaoDoCaixa(gastoEmAnalise)
   const situacao = dados ? textoDaSituacao(dados.situacao) : ''
   const [atualizada, definirAtualizada] = useState(false)
+  const rolagem = useRef<ComponentRef<typeof ScrollView>>(null)
 
   return (
     <Tela>
@@ -60,6 +61,7 @@ export default function DetalheDaSolicitacao() {
         </View>
       ) : (
         <ScrollView
+          ref={rolagem}
           testID="detalhe-da-solicitacao"
           contentContainerStyle={estilos.conteudo}
           refreshControl={
@@ -90,7 +92,11 @@ export default function DetalheDaSolicitacao() {
           </View>
           {gastoEmAnalise && caixa.data ? <VisaoDoCaixa visao={caixa.data} /> : null}
           {atualizada && <Texto variante="forte">{TEXTOS.solicitacaoAtualizada}</Texto>}
-          <AcoesDaSolicitacao detalhe={dados} aoConcluir={() => definirAtualizada(true)} />
+          <AcoesDaSolicitacao
+            detalhe={dados}
+            aoConcluir={() => definirAtualizada(true)}
+            aoAvisar={(altura) => rolagem.current?.scrollTo({ y: altura, animated: true })}
+          />
           <Texto variante="subtitulo" accessibilityRole="header">
             {TEXTOS.versoesTitulo}
           </Texto>

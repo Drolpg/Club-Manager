@@ -1,13 +1,13 @@
 // Os comandos sobre uma solicitação: o app envia o que o usuário preencheu, e a API confere quem pode e a
 // situação (RNF-16). Depois de cada um, tudo o que mostra solicitações é consultado de novo.
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
 
 import { resultado } from '@/api/cliente'
 import { ErroDaApi } from '@/api/erros'
 import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
 
-import { aoRecusarAcesso, chaveDoDetalhe } from './consultas'
+import { aoRecusarAcesso, chaveDoDetalhe, chaveDoHistorico } from './consultas'
 
 export type Acao = 'aprovar' | 'contestar' | 'recusar' | 'retirar' | 'reabrir' | 'cancelar'
 
@@ -33,6 +33,12 @@ export type Pedido =
   | { acao: 'reabrir'; corpo: Esquemas['ReaberturaRequest'] }
   | { acao: 'cancelar'; corpo: Esquemas['CancelamentoRequest'] }
   | { acao: 'retirar' }
+
+// O que mudou o pedido também está no histórico: os dois são buscados juntos. A espera é só pelo detalhe.
+function buscarDeNovo(cliente: QueryClient, id: string): Promise<void> {
+  void cliente.invalidateQueries({ queryKey: chaveDoHistorico(id) })
+  return cliente.invalidateQueries({ queryKey: chaveDoDetalhe(id) })
+}
 
 export function useComando(id: string) {
   const api = useApi()
@@ -66,11 +72,11 @@ export function useComando(id: string) {
     onError: async (erro) => {
       aoRecusarAcesso(cliente, erro)
       if (!(erro instanceof ErroDaApi)) return
-      if (erro.status === 422) void cliente.invalidateQueries({ queryKey: chaveDoDetalhe(id) })
+      if (erro.status === 422) void buscarDeNovo(cliente, id)
       // A versão lida já não é a atual: o comando só termina, e libera a tela, com a versão nova nela.
       if (erro.codigo === 'VERSAO_DESATUALIZADA') {
         void cliente.invalidateQueries({ queryKey: ['aprovacoes', 'fila'] })
-        await cliente.invalidateQueries({ queryKey: chaveDoDetalhe(id) })
+        await buscarDeNovo(cliente, id)
       }
     },
   })
@@ -113,9 +119,7 @@ export function useNovaVersaoDoGasto(id: string) {
     },
     onError: (erro) => {
       aoRecusarAcesso(cliente, erro)
-      if (erro instanceof ErroDaApi && erro.status === 422) {
-        void cliente.invalidateQueries({ queryKey: chaveDoDetalhe(id) })
-      }
+      if (erro instanceof ErroDaApi && erro.status === 422) void buscarDeNovo(cliente, id)
     },
   })
 }
