@@ -6,6 +6,7 @@ import { DESATIVAR_NO_CATALOGO } from '../confirmacoes'
 import { mensagemDoErro } from '../mensagens'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
 import { useConfirmacao } from '../useConfirmacao'
+import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
 
 // O texto geral do código `CATEGORIA_JA_EXISTE` fala de natureza (financeiro); aqui vale o da API.
 function mensagem(erro: unknown): string {
@@ -23,11 +24,14 @@ function Linha({
 }) {
   const [nome, definirNome] = useState(categoria.nome)
   const { pedirConfirmacao, dialogo } = useConfirmacao()
+  const pedir = useOrdemDasRespostas()
 
   async function executar(acao: () => Promise<CategoriaDeDocumento>) {
     aoErrar(null)
+    const ehAtual = pedir()
     try {
-      aoMudar(await acao())
+      const nova = await acao()
+      if (ehAtual()) aoMudar(nova)
     } catch (e) {
       aoErrar(e)
     }
@@ -87,12 +91,18 @@ export function CategoriasDeDocumento() {
   useEffect(() => {
     comunicacao
       .categorias(true)
-      .then(definirCategorias)
+      .then((lista) =>
+        // O que já está na tela veio de uma ação, depois de a lista ser pedida: é mais novo que ela.
+        definirCategorias((atuais) => [
+          ...lista.filter((c) => !atuais.some((atual) => atual.id === c.id)),
+          ...atuais,
+        ]),
+      )
       .catch((e: unknown) => definirErro(e))
   }, [])
 
   function substituir(atualizada: CategoriaDeDocumento) {
-    definirCategorias(categorias.map((c) => (c.id === atualizada.id ? atualizada : c)))
+    definirCategorias((atuais) => atuais.map((c) => (c.id === atualizada.id ? atualizada : c)))
   }
 
   async function criar(formulario: FormEvent) {
@@ -100,7 +110,7 @@ export function CategoriasDeDocumento() {
     definirErro(null)
     try {
       const criada = await comunicacao.criarCategoria(nova)
-      definirCategorias([...categorias, criada])
+      definirCategorias((atuais) => [...atuais.filter((c) => c.id !== criada.id), criada])
       definirNova('')
     } catch (e) {
       definirErro(e)

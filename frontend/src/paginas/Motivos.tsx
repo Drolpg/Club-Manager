@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { aprovacoes, type Motivo, type TipoDeDecisao } from '../api/aprovacoes'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { DESATIVAR_NO_CATALOGO } from '../confirmacoes'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao, EstadoVazio, SeloDeSituacao } from '../ui'
 import { useConfirmacao } from '../useConfirmacao'
+import { useLista } from '../useLista'
 
 type Executar = (acao: () => Promise<unknown>) => Promise<boolean>
 
@@ -89,19 +90,13 @@ function LinhaDoMotivo({ motivo, executar }: { motivo: Motivo; executar: Executa
  */
 export function MotivosDeDecisao() {
   const [tipos, definirTipos] = useState<TipoDeDecisao[]>([])
-  const [motivos, definirMotivos] = useState<Motivo[]>([])
   const [tipoNovo, definirTipoNovo] = useState('')
   const [textoNovo, definirTextoNovo] = useState('')
-  const [erro, definirErro] = useState<unknown>(null)
-
-  const recarregar = useCallback(() => {
-    aprovacoes.todosOsMotivos().then(definirMotivos).catch(definirErro)
-  }, [])
+  const { itens: motivos, erro, definirErro, recarregar } = useLista<Motivo>(aprovacoes.todosOsMotivos)
 
   useEffect(() => {
     aprovacoes.tiposDeDecisao().then(definirTipos).catch(definirErro)
-    recarregar()
-  }, [recarregar])
+  }, [definirErro])
 
   async function executar(acao: () => Promise<unknown>): Promise<boolean> {
     definirErro(null)

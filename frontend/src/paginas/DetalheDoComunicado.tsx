@@ -13,6 +13,7 @@ import { dataEHora } from '../formatos'
 import { ROTULO_DA_REACAO, TIPO_DE_COMUNICADO, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
+import { useCarregarMais } from '../useCarregarMais'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { DocumentosLigados, Reacoes, TextoLivre } from './apoioFeed'
@@ -169,6 +170,7 @@ function ItemDoComentario({
 }
 
 function Comentarios({ comunicado }: { comunicado: Comunicado }) {
+  const { carregando, carregarMais } = useCarregarMais(comunicado.id)
   const [itens, definirItens] = useState<Comentario[]>([])
   const [temMais, definirTemMais] = useState(false)
   const [texto, definirTexto] = useState('')
@@ -183,7 +185,11 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
       .comentarios(comunicado.id)
       .then((pagina) => {
         if (!vivo) return
-        definirItens(pagina.itens)
+        // O que já está na tela veio de uma ação, depois de a lista ser pedida: é mais novo que ela.
+        definirItens((atuais) => [
+          ...pagina.itens.filter((item) => !atuais.some((atual) => atual.id === item.id)),
+          ...atuais,
+        ])
         definirTemMais(pagina.tem_mais)
       })
       .catch((e: unknown) => vivo && definirErro(e))
@@ -192,23 +198,28 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
     }
   }, [comunicado.id])
 
-  async function carregarMais() {
+  function carregarSeguinte() {
     const ultimo = itens.at(-1)
     if (!ultimo) return
-    try {
-      const pagina = await comunicacao.comentarios(comunicado.id, ultimo.id)
-      definirItens([...itens, ...pagina.itens])
-      definirTemMais(pagina.tem_mais)
-    } catch (e) {
-      definirErro(e)
-    }
+    carregarMais(
+      () => comunicacao.comentarios(comunicado.id, ultimo.id),
+      (pagina) => {
+        // Quem comentou durante a espera pode vir também na página: fica uma vez só, no lugar dela.
+        definirItens((atuais) => [
+          ...atuais.filter((atual) => !pagina.itens.some((item) => item.id === atual.id)),
+          ...pagina.itens,
+        ])
+        definirTemMais(pagina.tem_mais)
+      },
+      definirErro,
+    )
   }
 
   async function comentar() {
     definirErro(null)
     try {
       const novo = await comunicacao.comentar(chave, comunicado.id, texto)
-      definirItens([...itens, novo])
+      definirItens((atuais) => [...atuais.filter((item) => item.id !== novo.id), novo])
       definirTexto('')
     } catch (e) {
       definirErro(e)
@@ -221,7 +232,7 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
   }
 
   function substituir(novo: Comentario) {
-    definirItens(itens.map((item) => (item.id === novo.id ? novo : item)))
+    definirItens((atuais) => atuais.map((item) => (item.id === novo.id ? novo : item)))
   }
 
   return (
@@ -234,7 +245,7 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
       </ul>
       {temMais && (
         <div>
-          <Botao type="button" variante="secundario" onClick={() => void carregarMais()}>
+          <Botao type="button" variante="secundario" disabled={carregando} onClick={carregarSeguinte}>
             Carregar mais comentários
           </Botao>
         </div>
@@ -366,7 +377,7 @@ export function DetalheDoComunicado() {
           )}
         </Cartao>
       )}
-      <Comentarios comunicado={comunicado} />
+      <Comentarios key={comunicado.id} comunicado={comunicado} />
     </Pagina>
   )
 }

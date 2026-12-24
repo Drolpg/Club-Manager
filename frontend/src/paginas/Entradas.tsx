@@ -21,6 +21,7 @@ import { useMotivosPorTipo, usePodeFinanceiro } from '../useFinanceiro'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { AreaDeTexto, SeletorDeMotivo } from './apoioFinanceiro'
 import { BlocoEstorno } from './apoioSaidas'
+import { useCarregarMais } from '../useCarregarMais'
 
 const TIPO_DECISAO_ENTRADA: Record<AcaoEntrada, string> = {
   validar: TIPO_DECISAO_FINANCEIRO.entrada_validar,
@@ -170,6 +171,8 @@ export function Entradas() {
       .catch((falha) => vivo && definirErro(falha))
     return () => {
       vivo = false
+      // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
+      definirTemMais(false)
     }
   }, [filtros, recarga, carregarResumo])
 
@@ -211,16 +214,19 @@ export function Entradas() {
     void travar(registrar)
   }
 
-  async function carregarMais() {
+  const { carregando, carregarMais } = useCarregarMais(JSON.stringify([filtros, recarga]))
+
+  function carregarSeguinte() {
     const ultimo = itens[itens.length - 1]
     if (!ultimo) return
-    try {
-      const pagina = await financeiro.entradas({ ...filtros, antes: ultimo.id })
-      definirItens((atuais) => [...atuais, ...pagina.itens])
-      definirTemMais(pagina.tem_mais)
-    } catch (falha) {
-      definirErro(falha)
-    }
+    carregarMais(
+      () => financeiro.entradas({ ...filtros, antes: ultimo.id }),
+      (pagina) => {
+        definirItens((atuais) => [...atuais, ...pagina.itens])
+        definirTemMais(pagina.tem_mais)
+      },
+      definirErro,
+    )
   }
 
   const campos = errosPorCampo(erro)
@@ -349,7 +355,7 @@ export function Entradas() {
 
       {temMais && (
         <div>
-          <Botao type="button" onClick={() => void carregarMais()}>
+          <Botao type="button" disabled={carregando} onClick={carregarSeguinte}>
             Carregar mais
           </Botao>
         </div>

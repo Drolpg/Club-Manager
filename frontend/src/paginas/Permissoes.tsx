@@ -36,6 +36,7 @@ import {
 } from '../mensagens'
 import { useConfirmacao } from '../useConfirmacao'
 import { useLista } from '../useLista'
+import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
 import { AparelhosDoApp } from './AparelhosDoApp'
 
 const TEXTO_DO_ITEM: Record<TipoDeItem, { titulo: string; novo: string }> = {
@@ -216,9 +217,13 @@ export function Permissoes() {
   const [alvoId, definirAlvoId] = useState('')
   const { pedirConfirmacao, dialogo } = useConfirmacao()
 
+  const pedir = useOrdemDasRespostas()
   const recarregar = useCallback(() => {
-    carregarDadosDePermissoes().then(definirDados).catch(definirErro)
-  }, [])
+    const ehAtual = pedir()
+    carregarDadosDePermissoes()
+      .then((novos) => ehAtual() && definirDados(novos))
+      .catch((falha: unknown) => ehAtual() && definirErro(falha))
+  }, [pedir])
   useEffect(recarregar, [recarregar])
 
   const opcoes: { id: string; nome: string }[] =

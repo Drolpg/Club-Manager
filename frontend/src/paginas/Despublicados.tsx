@@ -5,6 +5,7 @@ import { Alerta, Pagina } from '../componentes'
 import { dataEHora } from '../formatos'
 import { TIPO_DE_COMUNICADO, mensagemDoErro } from '../mensagens'
 import { Botao, EstadoVazio } from '../ui'
+import { useCarregarMais } from '../useCarregarMais'
 import { DocumentosLigados, TextoLivre } from './apoioFeed'
 
 /** Os despublicados que o ator pode ver, com o motivo, e a ação de republicar (só o que `acoes` autoriza). */
@@ -13,6 +14,7 @@ export function Despublicados() {
   const [temMais, definirTemMais] = useState(false)
   const [carregado, definirCarregado] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
+  const { carregando, carregarMais } = useCarregarMais('')
 
   useEffect(() => {
     let vivo = true
@@ -30,23 +32,24 @@ export function Despublicados() {
     }
   }, [])
 
-  async function carregarMais() {
+  function carregarSeguinte() {
     const ultimo = itens.at(-1)
     if (!ultimo) return
-    try {
-      const pagina = await comunicacao.despublicados(ultimo.id)
-      definirItens([...itens, ...pagina.itens])
-      definirTemMais(pagina.tem_mais)
-    } catch (e) {
-      definirErro(e)
-    }
+    carregarMais(
+      () => comunicacao.despublicados(ultimo.id),
+      (pagina) => {
+        definirItens((atuais) => [...atuais, ...pagina.itens])
+        definirTemMais(pagina.tem_mais)
+      },
+      definirErro,
+    )
   }
 
   async function republicar(id: string) {
     definirErro(null)
     try {
       await comunicacao.republicar(id)
-      definirItens(itens.filter((item) => item.id !== id))
+      definirItens((atuais) => atuais.filter((item) => item.id !== id))
     } catch (e) {
       definirErro(e)
     }
@@ -96,7 +99,7 @@ export function Despublicados() {
       ))}
       {temMais && (
         <div>
-          <Botao type="button" variante="secundario" onClick={() => void carregarMais()}>
+          <Botao type="button" variante="secundario" disabled={carregando} onClick={carregarSeguinte}>
             Carregar mais
           </Botao>
         </div>

@@ -17,6 +17,7 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { useCarregarMais } from '../useCarregarMais'
 
 function tomDoEvento(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
   switch (situacao) {
@@ -63,19 +64,24 @@ export function HistoricoDeEventos() {
       .catch((e: unknown) => vivo && definirErro(e))
     return () => {
       vivo = false
+      // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
+      definirTemMais(false)
     }
   }, [filtros])
 
-  async function carregarMais() {
+  const { carregando, carregarMais } = useCarregarMais(JSON.stringify(filtros))
+
+  function carregarSeguinte() {
     const ultimo = itens.at(-1)
     if (!ultimo) return
-    try {
-      const pagina = await eventos.historico({ ...filtros, antes: ultimo.id })
-      definirItens([...itens, ...pagina.itens])
-      definirTemMais(pagina.tem_mais)
-    } catch (e) {
-      definirErro(e)
-    }
+    carregarMais(
+      () => eventos.historico({ ...filtros, antes: ultimo.id }),
+      (pagina) => {
+        definirItens((atuais) => [...atuais, ...pagina.itens])
+        definirTemMais(pagina.tem_mais)
+      },
+      definirErro,
+    )
   }
 
   const ativos = [filtros.situacao, filtros.categoria_id, filtros.de, filtros.ate].filter(Boolean).length
@@ -159,7 +165,7 @@ export function HistoricoDeEventos() {
       )}
       {temMais && (
         <div>
-          <Botao type="button" onClick={() => void carregarMais()}>
+          <Botao type="button" disabled={carregando} onClick={carregarSeguinte}>
             Carregar mais
           </Botao>
         </div>
