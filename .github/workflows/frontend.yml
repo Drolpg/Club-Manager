@@ -31,6 +31,8 @@ on:
       - "backend/openapi.yaml"
       - "backend/permissoes/catalogo.py"
       - "backend/permissoes/domain/resolucao.py"
+  # Chamado antes de publicar (deploy.yml).
+  workflow_call:
 
 concurrency:
   group: frontend-${{ github.ref }}
