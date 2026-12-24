@@ -69,7 +69,7 @@ describe('nova suspensão (RF-064)', () => {
     expect(screen.getByTestId('suspensao-recorrencia-todas').props.accessibilityState).toEqual({
       checked: true,
     })
-    await fireEvent.changeText(screen.getByLabelText('Início'), '10/12/2026')
+    await fireEvent.changeText(screen.getByTestId('suspensao-inicio'), '10/12/2026')
     expect(screen.getByRole('button', { name: 'Suspender' }).props.accessibilityState.disabled).toBe(true)
     await fireEvent.changeText(screen.getByLabelText('Justificativa'), 'Viagem a trabalho.')
     await fireEvent.press(screen.getByRole('button', { name: 'Suspender' }))
@@ -105,7 +105,7 @@ describe('nova suspensão (RF-064)', () => {
     })
 
     await fireEvent.press(screen.getByRole('radio', { name: /^Mensalidade da Carla, R\$/ }))
-    await fireEvent.changeText(screen.getByLabelText('Início'), '01/01/2027')
+    await fireEvent.changeText(screen.getByTestId('suspensao-inicio'), '01/01/2027')
     await fireEvent.changeText(screen.getByLabelText('Fim (opcional)'), '31/01/2027')
     await fireEvent.changeText(screen.getByLabelText('Justificativa'), 'Licença.')
     await fireEvent.press(screen.getByRole('button', { name: 'Suspender' }))
@@ -129,7 +129,7 @@ describe('nova suspensão (RF-064)', () => {
       }),
     )
     await fireEvent.press(await screen.findByRole('radio', { name: PESSOA_BRUNO.nome }))
-    await fireEvent.changeText(screen.getByLabelText('Início'), '10/12/2026')
+    await fireEvent.changeText(screen.getByTestId('suspensao-inicio'), '10/12/2026')
     await fireEvent.changeText(screen.getByLabelText('Justificativa'), 'Teste.')
     await fireEvent.press(screen.getByRole('button', { name: 'Suspender' }))
 
