@@ -579,3 +579,50 @@ def test_estorno_de_cobranca_sem_a_permissao_e_negado_e_nao_grava_nada() -> None
 
     # O mesmo pedido passa com a permissão: a recusa foi por ela, e não pela cobrança ou pelo corpo.
     assert ctx["c_est"].post(f"{rota}estornar/", corpo, format="json").status_code == 201
+
+
+def test_filtro_das_saidas_por_prestacao_pendente() -> None:
+    ctx = _cenario_http()
+
+    def saida(descricao: str) -> str:
+        gasto = ctx["c_sol"].post(
+            f"{BASE_FIN}gastos/",
+            {
+                "descricao": descricao,
+                "categoria_id": ctx["cat_saida_id"],
+                "setor_id": ctx["setor_id"],
+                "itens": [{"descricao": "Item", "valor": "100.00"}],
+            },
+            format="json",
+        )
+        assert gasto.status_code == 201, gasto.content
+        _aprovar(ctx["c_aprov"], gasto.json()["id"], ctx["m_apr"])
+        itens = ctx["c_env"].get(f"{BASE_FIN}saidas/").json()["itens"]
+        return str(next(i["id"] for i in itens if i["descricao"] == descricao))
+
+    sem_envio, pendente, prestada = saida("Sem envio"), saida("Pendente"), saida("Prestada")
+    for saida_id in (pendente, prestada):
+        envio = ctx["c_env"].post(
+            f"{BASE_FIN}saidas/{saida_id}/envios/",
+            {"valor": "100.00", "comprovante": _pdf()},
+            format="multipart",
+        )
+        assert envio.status_code == 201, envio.content
+    prestacao = ctx["c_sol"].post(
+        f"{BASE_FIN}saidas/{prestada}/prestacoes/",
+        {"valor": "100.00", "descricao": "Nota fiscal"},
+        format="json",
+    )
+    assert prestacao.status_code == 201, prestacao.content
+
+    def lista(filtro: str) -> set[str]:
+        # Quem consulta é quem liquida a saída, o financeiro do requisito.
+        resposta = ctx["c_liq"].get(f"{BASE_FIN}saidas/{filtro}")
+        assert resposta.status_code == 200, resposta.content
+        return {item["id"] for item in resposta.json()["itens"]}
+
+    # Só entra a que recebeu o recurso e ainda não tem a prestação de contas.
+    assert lista("?pendentes_prestacao=true") == {pendente}
+    assert lista("?pendentes_prestacao=1") == {pendente}
+    assert lista("?pendentes_prestacao=false") == {sem_envio, pendente, prestada}
+    assert lista("") == {sem_envio, pendente, prestada}
