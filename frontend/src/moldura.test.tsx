@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { MARCA_PADRAO_NEUTRA } from './api/marca'
 import { ADMIN, DIRETOR, SEM_GOOGLE, simularApi } from './test/api'
 import { Botao, Cartao, CartaoMetrica, EstadoVazio, Modal, SeloDeSituacao, Tabela } from './ui'
 
@@ -107,6 +108,64 @@ describe('Moldura responsiva e navegação de marca', () => {
     expect(escuro).toHaveAttribute('aria-pressed', 'true')
     expect(document.documentElement.dataset.tema).toBe('escuro')
     expect(localStorage.getItem('cm_tema')).toBe('escuro')
+  })
+})
+
+describe('Menu no desenho do modelo', () => {
+  it('cada item tem o seu ícone fora da leitura, e o grupo Geral perde só o título', async () => {
+    simularApi({ 'GET /acesso/sessao/': { usuario: ADMIN }, ...SEM_GOOGLE, ...RESUMO })
+    abrir('/perfil')
+
+    const geral = await screen.findByRole('navigation', { name: 'Início' })
+    expect(within(geral).getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Início',
+      'Relatórios',
+      'Meu perfil',
+      'Preferências',
+    ])
+    expect(screen.queryByText('Geral')).not.toBeInTheDocument()
+    expect(geral).toHaveTextContent(/^InícioRelatóriosMeu perfilPreferências$/)
+    const menu = document.getElementById('menu-lateral')!
+    const itens = within(menu)
+      .getAllByRole('navigation')
+      .flatMap((nav) => within(nav).getAllByRole('link'))
+    for (const link of itens) {
+      expect(link.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1)
+    }
+    expect(within(geral).getByRole('link', { name: 'Meu perfil' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('o ícone que o clube enviou para o módulo vale para os itens dele', async () => {
+    const icones = { ...MARCA_PADRAO_NEUTRA.icones, financeiro: 'https://clube.example/financeiro.png' }
+    simularApi({
+      'GET /acesso/sessao/': { usuario: ADMIN },
+      ...SEM_GOOGLE,
+      ...RESUMO,
+      'GET /marca/': { ...MARCA_PADRAO_NEUTRA, icones },
+    })
+    abrir('/perfil')
+
+    const financeiro = await screen.findByRole('navigation', { name: 'Financeiro' })
+    await waitFor(() =>
+      expect(within(financeiro).getByRole('link', { name: 'Cobranças' }).querySelector('img')).toHaveAttribute(
+        'src',
+        'https://clube.example/financeiro.png',
+      ),
+    )
+    const eventos = screen.getByRole('navigation', { name: 'Eventos' })
+    expect(eventos.querySelector('img')).toBeNull()
+  })
+
+  it('a faixa do alto só ganha fundo depois de rolar', async () => {
+    simularApi({ 'GET /acesso/sessao/': { usuario: ADMIN }, ...SEM_GOOGLE, ...RESUMO })
+    abrir('/perfil')
+    const faixa = await screen.findByRole('banner')
+    expect(faixa).not.toHaveClass('rolado')
+    act(() => {
+      vi.stubGlobal('scrollY', 40)
+      window.dispatchEvent(new Event('scroll'))
+    })
+    expect(faixa).toHaveClass('rolado')
   })
 })
 

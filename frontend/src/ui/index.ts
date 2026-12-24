@@ -4,6 +4,7 @@ export { Botao, type TamanhoDeBotao, type VarianteDeBotao } from './Botao'
 export { Cartao } from './Cartao'
 export { CartaoMetrica, type DestaqueMetrica } from './CartaoMetrica'
 export { EstadoVazio } from './EstadoVazio'
+export { Icone, type NomeDeIcone } from './Icone'
 export {
   IconeAdministracao,
   IconeEscudoPadrao,
