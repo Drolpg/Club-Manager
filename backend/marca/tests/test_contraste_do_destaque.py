@@ -235,3 +235,17 @@ def test_a_cor_de_texto_do_clube_no_escuro_se_distingue_na_barra_do_saldo() -> N
         for superficie in (fundo, _misturar(fundo, tokens["--destaque-luz"], _NA_ACAO_DO_CARTAO)):
             razao = razao_de_contraste(tokens["--marca-texto-destaque"], superficie)
             assert razao >= 3, (primaria, superficie, razao)
+
+
+# O trilho da chave do app, desligada e ligada, com a cor do botão que corre nele.
+@pytest.mark.parametrize(
+    ("trilho", "botao"),
+    [("--borda-campo", "--cartao-fundo"), ("--marca-primaria", "--texto-sobre-primaria")],
+)
+@pytest.mark.parametrize("nome_tema", TEMAS_VALIDOS)
+def test_a_chave_se_distingue_no_cartao_desligada_e_ligada(nome_tema: str, trilho: str, botao: str) -> None:
+    for primaria in _CORES:
+        tokens = _temas(primaria)[nome_tema]
+        for vizinha in ("--cartao-fundo", botao):
+            razao = razao_de_contraste(tokens[trilho], tokens[vizinha])
+            assert razao >= 3, (primaria, trilho, vizinha, razao)

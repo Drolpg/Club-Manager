@@ -1,7 +1,7 @@
-import { StyleSheet, Switch, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { TEXTOS } from '@/textos'
-import { Campo, ItemDeEscolha, PainelDeFiltros, Texto } from '@/ui'
+import { Campo, Interruptor, ItemDeEscolha, PainelDeFiltros, Texto } from '@/ui'
 
 import {
   SEM_FILTROS_GESTAO,
@@ -120,10 +120,10 @@ export function FiltrosGestao({
         />
         <View style={estilos.linha}>
           <Texto>{TEXTOS.soInadimplentes}</Texto>
-          <Switch
-            accessibilityLabel={TEXTOS.soInadimplentes}
-            value={filtros.inadimplentes}
-            onValueChange={(inadimplentes) => aoMudar({ ...filtros, inadimplentes })}
+          <Interruptor
+            rotulo={TEXTOS.soInadimplentes}
+            ligado={filtros.inadimplentes}
+            aoMudar={(inadimplentes) => aoMudar({ ...filtros, inadimplentes })}
             testID="cobrancas-so-inadimplentes"
           />
         </View>

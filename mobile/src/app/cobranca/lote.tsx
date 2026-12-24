@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ScrollView, StyleSheet, Switch, View } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useCriarLote } from '@/financeiro/comandos'
@@ -12,7 +12,7 @@ import { dataParaApi } from '@/formatos/data'
 import { valorParaApi } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, TEXTOS } from '@/textos'
-import { ALVO_MINIMO, Botao, Campo, CampoDeEscolha, Cartao, Secao, Tela, Texto } from '@/ui'
+import { ALVO_MINIMO, Botao, Campo, CampoDeEscolha, Cartao, Interruptor, Secao, Tela, Texto } from '@/ui'
 
 export default function CobrancaEmLoteTela() {
   const conectado = useConectado()
@@ -74,11 +74,10 @@ export default function CobrancaEmLoteTela() {
         <Cartao>
           <View style={estilos.interruptor}>
             <Texto style={estilos.rotuloInterruptor}>{TEXTOS.todasAsPessoasComCargo}</Texto>
-            <Switch
-              value={todosComCargo}
-              onValueChange={definirTodosComCargo}
-              accessibilityRole="switch"
-              accessibilityLabel={TEXTOS.todasAsPessoasComCargo}
+            <Interruptor
+              rotulo={TEXTOS.todasAsPessoasComCargo}
+              ligado={todosComCargo}
+              aoMudar={definirTodosComCargo}
               testID="lote-todos-com-cargo"
             />
           </View>
