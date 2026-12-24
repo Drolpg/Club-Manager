@@ -53,7 +53,7 @@ describe('destino de notificação para cobrança', () => {
     const falsa = criarApi()
     await abrirApp(falsa)
     await screen.findByText(/^Olá/)
-    await fireEvent.press(screen.getByRole('tab', { name: /^Notificações/ }))
+    await fireEvent.press(screen.getByRole('tab', { name: /^Avisos/ }))
     await fireEvent.press(await screen.findByText('Nova cobrança emitida'))
 
     expect(await screen.findByRole('header', { name: 'Mensalidade de janeiro' })).toBeOnTheScreen()

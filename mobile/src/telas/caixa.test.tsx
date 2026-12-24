@@ -51,7 +51,7 @@ function apiComCaixa(itens: ItemDaCaixa[], extras: Record<string, Responder> = {
 }
 
 function abaDasNotificacoes() {
-  return screen.getByRole('tab', { name: /^Notificações/ })
+  return screen.getByRole('tab', { name: /^Avisos/ })
 }
 
 async function abrirCaixa(api: ReturnType<typeof apiFalsa>) {
@@ -108,7 +108,7 @@ describe('caixa de notificações', () => {
     const lida = notificacao({ lida_em: '2026-11-20T16:00:00Z' })
     const { api } = apiComCaixa([notificacao(), notificacao(), lida])
     await abrirApp(api)
-    expect(await screen.findByRole('tab', { name: 'Notificações, 2 não lidas' })).toBeOnTheScreen()
+    expect(await screen.findByRole('tab', { name: 'Avisos, 2 não lidos' })).toBeOnTheScreen()
     expect(within(abaDasNotificacoes()).getByText('2')).toBeOnTheScreen()
   })
 
@@ -117,7 +117,7 @@ describe('caixa de notificações', () => {
       'GET /api/v1/notificacoes/resumo/': () => json(200, { nao_lidas: 120, mais_recente_id: null }),
     })
     await abrirApp(api)
-    expect(await screen.findByRole('tab', { name: 'Notificações, 120 não lidas' })).toBeOnTheScreen()
+    expect(await screen.findByRole('tab', { name: 'Avisos, 120 não lidos' })).toBeOnTheScreen()
     expect(within(abaDasNotificacoes()).getByText('99+')).toBeOnTheScreen()
   })
 
@@ -126,7 +126,7 @@ describe('caixa de notificações', () => {
     await abrirApp(api)
     await screen.findByText(/^Olá/)
     await waitFor(() => expect(pedidosDe(api, 'GET /api/v1/notificacoes/resumo/')).toHaveLength(1))
-    expect(abaDasNotificacoes()).toHaveAccessibleName('Notificações')
+    expect(abaDasNotificacoes()).toHaveAccessibleName('Avisos')
     expect(within(abaDasNotificacoes()).queryByText('0')).toBeNull()
   })
 
@@ -135,7 +135,7 @@ describe('caixa de notificações', () => {
     await abrirApp(api)
     await screen.findByText(/^Olá/)
     await waitFor(() => expect(pedidosDe(api, 'GET /api/v1/notificacoes/resumo/')).toHaveLength(1))
-    expect(abaDasNotificacoes()).toHaveAccessibleName('Notificações')
+    expect(abaDasNotificacoes()).toHaveAccessibleName('Avisos')
     expect(screen.queryByText('Algo deu errado. Tente de novo.')).toBeNull()
     await fireEvent.press(screen.getByRole('tab', { name: 'Mais' }))
     await screen.findByText('Conta')
@@ -157,7 +157,7 @@ describe('caixa de notificações', () => {
     await waitFor(() =>
       expect(within(screen.getByTestId(`caixa-item-${item.id}`)).queryByText('Nova')).toBeNull(),
     )
-    expect(await screen.findByRole('tab', { name: 'Notificações, 1 não lidas' })).toBeOnTheScreen()
+    expect(await screen.findByRole('tab', { name: 'Avisos, 1 não lidos' })).toBeOnTheScreen()
   })
 
   it('"Marcar todas como lidas" chama a API, tira os selos e o número e limpa a bandeja', async () => {
@@ -168,7 +168,7 @@ describe('caixa de notificações', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Marcar todas como lidas' }))
     await waitFor(() => expect(screen.queryByText('Nova')).toBeNull())
     expect(pedidosDe(api, 'POST /api/v1/notificacoes/ler-todas/')).toHaveLength(1)
-    await waitFor(() => expect(abaDasNotificacoes()).toHaveAccessibleName('Notificações'))
+    await waitFor(() => expect(abaDasNotificacoes()).toHaveAccessibleName('Avisos'))
     expect(sistemaFalso.retirarDaBandeja).toHaveBeenCalledTimes(1)
   })
 

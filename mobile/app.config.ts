@@ -8,6 +8,7 @@ const FONTES = [
   '@expo-google-fonts/plus-jakarta-sans/500Medium/PlusJakartaSans_500Medium.ttf',
   '@expo-google-fonts/plus-jakarta-sans/700Bold/PlusJakartaSans_700Bold.ttf',
   '@expo-google-fonts/outfit/500Medium/Outfit_500Medium.ttf',
+  '@expo-google-fonts/outfit/600SemiBold/Outfit_600SemiBold.ttf',
 ].map((arquivo) => `./node_modules/${arquivo}`)
 
 // Nome e identificador neutros: a identidade do clube vem da API, nunca do build (RNF-12).

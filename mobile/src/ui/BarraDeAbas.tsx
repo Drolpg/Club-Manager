@@ -15,8 +15,9 @@ export type PropsBarraDeAbas = PropsDoTabs & {
   ocultas?: readonly string[]
 }
 
-const TAMANHO_ICONE = 22
+const TAMANHO_ICONE = 20
 const ALTURA_MINIMA_ABA = 48
+const LARGURA_MINIMA_ABA = 58
 
 // Barra de abas inferior que preenche a tela em fonte normal e rola horizontalmente quando a fonte
 // ampliada ultrapassa a largura disponível, sem truncar rótulos nem cortar o selo (RF-171, RNF-21).
@@ -44,8 +45,8 @@ export function BarraDeAbas({
       style={[
         estilos.caixa,
         {
-          backgroundColor: tema.superficie,
-          borderTopColor: tema.borda,
+          backgroundColor: tema.cartaoFundo,
+          borderTopColor: tema.cartaoBorda,
           paddingBottom: baseInferior,
         },
       ]}
@@ -60,7 +61,7 @@ export function BarraDeAbas({
         {rotasVisiveis.map((rota) => {
           const ativa = rota.key === rotaAtivaKey
           const opcoes = descriptors[rota.key]?.options
-          const cor = ativa ? tema.marcaPrimaria : tema.textoSuave
+          const cor = ativa ? tema.textoDestaque : tema.textoSuave
           const rotulo = opcoes?.title ?? rota.name
           const rotuloAcessivel = opcoes?.tabBarAccessibilityLabel ?? rotulo
           const testID = opcoes?.tabBarButtonTestID
@@ -106,7 +107,7 @@ export function BarraDeAbas({
                   </View>
                 )}
               </View>
-              <Texto style={[estilos.rotulo, { color: cor }]}>{rotulo}</Texto>
+              <Texto style={[estilos.rotulo, ativa && estilos.rotuloDaAtiva, { color: cor }]}>{rotulo}</Texto>
               {/* A aba ativa não depende só da cor (RNF-21); o espaço fica reservado nas outras. */}
               <View style={estilos.lugarDaMarca}>
                 {ativa && (
@@ -125,16 +126,16 @@ export function BarraDeAbas({
 }
 
 const estilos = StyleSheet.create({
-  caixa: { borderTopWidth: StyleSheet.hairlineWidth },
+  caixa: { borderTopWidth: 1 },
   conteudo: { flexGrow: 1, justifyContent: 'space-around', alignItems: 'center' },
   aba: {
     minHeight: ALTURA_MINIMA_ABA,
-    minWidth: ALTURA_MINIMA_ABA,
+    minWidth: LARGURA_MINIMA_ABA,
     paddingHorizontal: 4,
     paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
+    gap: 3,
   },
   topoAba: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   selo: {
@@ -146,7 +147,8 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
   },
   textoSelo: { fontFamily: FONTES.textoNegrito, fontSize: 12 },
-  rotulo: { fontFamily: FONTES.textoForte, fontSize: 12 },
+  rotulo: { fontFamily: FONTES.texto, fontSize: 12 },
+  rotuloDaAtiva: { fontFamily: FONTES.textoForte },
   lugarDaMarca: { height: 3 },
-  marcaDaAtiva: { width: 20, height: 3, borderRadius: 2 },
+  marcaDaAtiva: { width: 16, height: 3, borderRadius: 3 },
 })

@@ -46,7 +46,7 @@ describe('destino da saída (RF-160)', () => {
     const falsa = criarApi()
     await abrirApp(falsa)
     await screen.findByText(/^Olá/)
-    await fireEvent.press(screen.getByRole('tab', { name: /^Notificações/ }))
+    await fireEvent.press(screen.getByRole('tab', { name: /^Avisos/ }))
     await fireEvent.press(await screen.findByText('Recurso enviado'))
 
     expect(await screen.findByRole('header', { name: 'Fretamento do ônibus' })).toBeOnTheScreen()

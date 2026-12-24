@@ -6,7 +6,7 @@ import { TEXTOS } from '@/textos'
 // O lugar do destaque e de dois cartões enquanto não há dado: sem número falso nem zero.
 export function Esqueleto() {
   const { tema } = useMarca()
-  const bloco = { backgroundColor: tema.superficieSutil }
+  const bloco = { backgroundColor: tema.cartaoSutil }
   return (
     <View
       accessible
@@ -22,7 +22,7 @@ export function Esqueleto() {
 }
 
 const estilos = StyleSheet.create({
-  esqueleto: { alignSelf: 'stretch', gap: 16 },
-  destaque: { height: 140, borderRadius: 22 },
+  esqueleto: { alignSelf: 'stretch', gap: 14 },
+  destaque: { height: 172, borderRadius: 22 },
   cartao: { height: 72, borderRadius: 22 },
 })

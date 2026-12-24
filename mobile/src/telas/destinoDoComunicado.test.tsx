@@ -51,7 +51,7 @@ function criarApi(detalhe: () => Response = () => json(200, detalheDoComunicado(
 async function abrirPelaCaixa(titulo: string, api = criarApi()) {
   await abrirApp(api)
   await screen.findByText(/^Olá/)
-  await fireEvent.press(screen.getByRole('tab', { name: /^Notificações/ }))
+  await fireEvent.press(screen.getByRole('tab', { name: /^Avisos/ }))
   await fireEvent.press(await screen.findByText(titulo))
 }
 

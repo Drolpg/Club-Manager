@@ -39,7 +39,7 @@ describe('destino do evento (RF-160)', () => {
   it('na caixa, tocar na notificação abre o evento e Voltar retorna à caixa', async () => {
     await abrirApp(criarApi())
     await screen.findByText(/^Olá/)
-    await fireEvent.press(screen.getByRole('tab', { name: /^Notificações/ }))
+    await fireEvent.press(screen.getByRole('tab', { name: /^Avisos/ }))
     await fireEvent.press(await screen.findByText('Evento no calendário'))
 
     expect(await screen.findByRole('header', { name: 'Amistoso contra o Vila' })).toBeOnTheScreen()

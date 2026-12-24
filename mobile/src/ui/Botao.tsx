@@ -5,11 +5,13 @@ import { FONTES } from '@/marca/tema'
 
 export const ALVO_MINIMO = 44
 export const RAIO_DO_CONTROLE = 14
+const ALTURA = 46
 
 interface Props {
   rotulo: string
   aoTocar: () => void
-  variante?: 'principal' | 'secundario' | 'destaque'
+  /** "link" é só o texto na cor do clube, com o mesmo alvo de um botão. */
+  variante?: 'principal' | 'secundario' | 'destaque' | 'link'
   desabilitado?: boolean
   testID?: string
 }
@@ -18,10 +20,12 @@ export function Botao({ rotulo, aoTocar, variante = 'principal', desabilitado = 
   const { tema } = useMarca()
   const cores = {
     principal: [tema.marcaPrimaria, tema.marcaPrimariaPressionada, tema.textoSobrePrimaria],
-    secundario: [tema.marcaSecundaria, tema.marcaSecundaria, tema.textoSobreSecundaria],
+    secundario: [tema.cartaoSutil, tema.cartaoSutil, tema.texto],
     destaque: [tema.destaqueAcao, tema.destaqueAcao, tema.destaqueTextoSobreAcao],
+    link: ['transparent', 'transparent', tema.textoDestaque],
   } as const
   const [corDoFundo, corPressionada, corDoTexto] = cores[variante]
+  const comSombra = !desabilitado && (variante === 'principal' || variante === 'destaque')
   return (
     <Pressable
       testID={testID}
@@ -32,11 +36,13 @@ export function Botao({ rotulo, aoTocar, variante = 'principal', desabilitado = 
       onPress={aoTocar}
       style={({ pressed }) => [
         estilos.botao,
+        variante === 'link' && estilos.link,
         {
           backgroundColor: pressed ? corPressionada : corDoFundo,
-          // A ação do destaque não tem cor de pressionado: o toque aparece na opacidade.
-          opacity: desabilitado ? 0.5 : pressed && variante === 'destaque' ? 0.85 : 1,
+          // Só o principal tem cor de pressionado: nos outros, o toque aparece na opacidade.
+          opacity: desabilitado ? 0.5 : pressed && variante !== 'principal' ? 0.85 : 1,
         },
+        comSombra && { boxShadow: `0px 10px 26px -10px ${corDoFundo}` },
       ]}
     >
       <Text style={[estilos.rotulo, { color: corDoTexto }]}>{rotulo}</Text>
@@ -46,13 +52,14 @@ export function Botao({ rotulo, aoTocar, variante = 'principal', desabilitado = 
 
 const estilos = StyleSheet.create({
   botao: {
-    minHeight: ALVO_MINIMO,
+    minHeight: ALTURA,
     minWidth: ALVO_MINIMO,
     borderRadius: RAIO_DO_CONTROLE,
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     paddingVertical: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rotulo: { fontFamily: FONTES.textoForte, fontSize: 16 },
+  link: { alignSelf: 'flex-start', paddingHorizontal: 0 },
+  rotulo: { fontFamily: FONTES.textoForte, fontSize: 14, textAlign: 'center' },
 })

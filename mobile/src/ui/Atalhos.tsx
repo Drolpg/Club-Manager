@@ -14,7 +14,7 @@ export interface Atalho {
   aoTocar: () => void
 }
 
-// Em 360 dp, "Documentos" não cabe em quatro colunas acima de 1,1, nem em duas acima de 1,6 (RNF-21).
+// Em 360 dp, "Documentos" não cabe em quatro colunas acima de 1,1; acima de 1,6, o nome vai ao lado (RNF-21).
 const FONTE_MEDIA = 1.1
 const FONTE_GRANDE = 1.6
 
@@ -23,6 +23,9 @@ export function Atalhos({ itens }: { itens: readonly Atalho[] }) {
   const { tema } = useMarca()
   const { fontScale } = useWindowDimensions()
   if (itens.length === 0) return null
+  const umaColuna = fontScale > FONTE_GRANDE
+  const ladoALado = fontScale > FONTE_MEDIA ? estilos.duasColunas : estilos.emLinha
+  const colunas = umaColuna ? estilos.umaColuna : ladoALado
   return (
     <View testID="atalhos" style={estilos.atalhos}>
       {itens.map((item) => (
@@ -32,22 +35,19 @@ export function Atalhos({ itens }: { itens: readonly Atalho[] }) {
           accessibilityRole="button"
           accessibilityLabel={item.rotulo}
           onPress={item.aoTocar}
-          style={[
-            estilos.atalho,
-            fontScale > FONTE_GRANDE
-              ? estilos.umaColuna
-              : fontScale > FONTE_MEDIA
-                ? estilos.duasColunas
-                : estilos.emLinha,
-            { backgroundColor: tema.superficie, borderColor: tema.borda },
-          ]}
+          style={({ pressed }) => [estilos.atalho, colunas, pressed && estilos.pressionado]}
         >
-          <Ionicons name={item.icone} size={22} color={tema.textoDestaque} />
+          <View
+            testID={`bloco-do-atalho-${item.chave}`}
+            style={[estilos.bloco, { backgroundColor: tema.cartaoFundo, borderColor: tema.cartaoBorda }]}
+          >
+            <Ionicons name={item.icone} size={22} color={tema.textoDestaque} />
+          </View>
           <Texto
-            variante="suave"
+            variante="forte"
             numberOfLines={1}
             adjustsFontSizeToFit
-            style={[estilos.rotulo, { color: tema.texto }]}
+            style={[estilos.nome, umaColuna ? estilos.nomeAoLado : estilos.nomeEmbaixo]}
           >
             {item.rotulo}
           </Texto>
@@ -58,19 +58,21 @@ export function Atalhos({ itens }: { itens: readonly Atalho[] }) {
 }
 
 const estilos = StyleSheet.create({
-  atalhos: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  atalho: {
-    minHeight: ALVO_MINIMO + 24,
-    minWidth: ALVO_MINIMO,
+  atalhos: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  atalho: { minHeight: ALVO_MINIMO, minWidth: ALVO_MINIMO, alignItems: 'center' },
+  pressionado: { opacity: 0.7 },
+  emLinha: { flexGrow: 1, flexBasis: 0, gap: 6 },
+  duasColunas: { flexGrow: 1, flexBasis: '46%', gap: 6 },
+  umaColuna: { flexGrow: 1, flexBasis: '100%', flexDirection: 'row', gap: 12 },
+  bloco: {
+    width: 54,
+    height: 54,
+    borderWidth: 1,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingVertical: 10,
   },
-  emLinha: { flexGrow: 1, flexBasis: 0 },
-  duasColunas: { flexGrow: 1, flexBasis: '46%' },
-  umaColuna: { flexGrow: 1, flexBasis: '100%' },
-  rotulo: { alignSelf: 'stretch', textAlign: 'center', fontSize: 12 },
+  nome: { fontSize: 12 },
+  nomeEmbaixo: { alignSelf: 'stretch', textAlign: 'center' },
+  nomeAoLado: { flex: 1 },
 })

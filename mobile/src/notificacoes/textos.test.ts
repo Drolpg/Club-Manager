@@ -6,7 +6,7 @@ describe('textos das notificações', () => {
   it.each([
     ['canalPedemAcao', 'Pedem sua ação'],
     ['canalInformativos', 'Informativos'],
-    ['abaNotificacoes', 'Notificações'],
+    ['abaNotificacoes', 'Avisos'],
     ['caixaTitulo', 'Notificações'],
     ['marcarTodasComoLidas', 'Marcar todas como lidas'],
     ['seloNova', 'Nova'],
@@ -33,6 +33,6 @@ describe('textos das notificações', () => {
   })
 
   it('o leitor de tela lê o número de não lidas da aba', () => {
-    expect(TEXTOS.naoLidas(3)).toBe('Notificações, 3 não lidas')
+    expect(TEXTOS.naoLidas(3)).toBe('Avisos, 3 não lidos')
   })
 })

@@ -1,20 +1,24 @@
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { useMarca } from '@/marca/ProvedorDeMarca'
-
+import { Cartao } from './Cartao'
 import { Texto } from './Texto'
 
-export function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
-  const { tema } = useMarca()
+export function Secao({
+  titulo,
+  tipo,
+  children,
+}: {
+  titulo: string
+  tipo?: 'normal' | 'linhas'
+  children: ReactNode
+}) {
   return (
     <View style={estilos.secao}>
       <Texto variante="subtitulo" accessibilityRole="header">
         {titulo}
       </Texto>
-      <View style={[estilos.cartao, { backgroundColor: tema.superficie, borderColor: tema.borda }]}>
-        {children}
-      </View>
+      <Cartao tipo={tipo}>{children}</Cartao>
     </View>
   )
 }
@@ -29,7 +33,6 @@ export function Linha({ rotulo, valor }: { rotulo: string; valor: string }) {
 }
 
 const estilos = StyleSheet.create({
-  secao: { gap: 8 },
-  cartao: { borderWidth: 1, borderRadius: 22, padding: 16, gap: 12 },
+  secao: { alignSelf: 'stretch', gap: 10 },
   linha: { gap: 2 },
 })

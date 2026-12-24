@@ -32,7 +32,7 @@ export function PainelBasico({ painel, atalhos }: { painel: DadosDoPainelBasico;
         />
         <LinhaDeItem
           icone="notifications-outline"
-          titulo={TEXTOS.abaNotificacoes}
+          titulo={TEXTOS.caixaTitulo}
           detalhe={TEXTOS.painel.naoLidas(painel.notificacoes_nao_lidas)}
           aoTocar={() => router.push('/notificacoes')}
           testID="linha-notificacoes"

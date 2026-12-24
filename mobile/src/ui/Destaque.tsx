@@ -1,13 +1,15 @@
 import { useId, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
 
+import { useSombraDoCartao } from './Cartao'
+import { Luz } from './Luz'
 import { Texto } from './Texto'
 
-// O cartão do número principal da tela. As cores vêm prontas da API, com o contraste garantido nos dois
-// extremos do brilho (RNF-21): aqui nada é calculado.
+// O cartão do número principal da tela. As cores vêm prontas da API, com o contraste garantido no pior ponto
+// da luz (RNF-21): aqui nada é calculado.
 export function Destaque({
   rotulo,
   valor,
@@ -20,31 +22,27 @@ export function Destaque({
   testID?: string
 }) {
   const { tema } = useMarca()
-  const brilho = useId()
+  const boxShadow = useSombraDoCartao()
   return (
-    <View testID={testID} style={[estilos.caixa, { backgroundColor: tema.destaqueFundo }]}>
-      <View
+    <View
+      testID={testID}
+      style={[
+        estilos.caixa,
+        { backgroundColor: tema.destaqueFundo, borderColor: tema.destaqueBorda, boxShadow },
+      ]}
+    >
+      <Luz
         testID={testID && `${testID}-luz`}
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        <Svg width="100%" height="100%">
-          <Defs>
-            <RadialGradient id={brilho} cx="90%" cy="0%" r="90%">
-              <Stop offset="0" stopColor={tema.destaqueLuz} />
-              <Stop offset="1" stopColor={tema.destaqueFundo} />
-            </RadialGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill={`url(#${brilho})`} />
-        </Svg>
-      </View>
+        fundo={tema.destaqueFundo}
+        focos={[{ cor: tema.destaqueLuz, cx: 0, cy: 0, rx: 360, ry: 220, alcance: 0.72 }]}
+      />
+      <Filete cor={tema.destaqueFilete} testID={testID && `${testID}-filete`} />
       <Texto variante="suave" style={{ color: tema.destaqueTextoSuave }}>
         {rotulo}
       </Texto>
       {valor !== undefined && (
-        <Texto variante="valor" style={{ color: tema.destaqueTexto }}>
+        // Um número nunca quebra a linha: encolhe.
+        <Texto variante="valor" numberOfLines={1} adjustsFontSizeToFit style={{ color: tema.destaqueTexto }}>
           {valor}
         </Texto>
       )}
@@ -53,6 +51,32 @@ export function Destaque({
   )
 }
 
+// O risco de luz no topo do cartão, que some nas pontas. Decorativo, como a luz.
+function Filete({ cor, testID }: { cor: string; testID?: string }) {
+  const id = useId()
+  return (
+    <View
+      testID={testID}
+      style={estilos.filete}
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor={cor} stopOpacity={0} />
+            <Stop offset="0.5" stopColor={cor} stopOpacity={1} />
+            <Stop offset="1" stopColor={cor} stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  )
+}
+
 const estilos = StyleSheet.create({
-  caixa: { alignSelf: 'stretch', overflow: 'hidden', borderRadius: 22, padding: 20, gap: 8 },
+  caixa: { alignSelf: 'stretch', overflow: 'hidden', borderWidth: 1, borderRadius: 22, padding: 20 },
+  filete: { position: 'absolute', top: 0, left: 24, right: 24, height: 1 },
 })
