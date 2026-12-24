@@ -69,86 +69,70 @@ export function Entrar() {
   const faltaVerificar = erro instanceof ApiError && erro.code === 'EMAIL_NAO_VERIFICADO'
 
   return (
-    <main className="entrar-wrap">
-      <div className="entrar-grade">
-        <section
-          className="entrar-painel-marca"
-          aria-label={marca?.nome_do_clube ?? 'Club Manager'}
-        >
-          <div className="entrar-marca-cabeca">
-            <div className="entrar-escudo-moldura">
-              {marca?.escudo_url ? (
-                <img src={marca.escudo_url} alt="" />
-              ) : (
-                <IconeEscudoPadrao />
-              )}
-            </div>
-            <div>
-              <p className="entrar-clube-nome">{marca?.nome_do_clube ?? 'Club Manager'}</p>
-              <p className="entrar-clube-desc">
-                Governança financeira, aprovações e calendário da diretoria.
-              </p>
-            </div>
-          </div>
-          <div className="entrar-simbolo-rodape">
-            {marca?.simbolo_secundario_url && (
-              <img src={marca.simbolo_secundario_url} alt="" />
-            )}
-            <span>Acesso restrito a diretores convidados</span>
-          </div>
-        </section>
+    <main className="entrar">
+      <section className="entrar-clube" aria-label={marca?.nome_do_clube ?? 'Club Manager'}>
+        <span className="ds-destaque entrar-escudo">
+          {marca?.escudo_url ? <img src={marca.escudo_url} alt="" /> : <IconeEscudoPadrao />}
+        </span>
+        <p className="entrar-nome">{marca?.nome_do_clube ?? 'Club Manager'}</p>
+        <p className="ajuda">Acesso restrito a diretores convidados</p>
+      </section>
 
-        <section className="entrar-painel-form">
-          <div>
-            <h1>Entrar</h1>
-            <p className="entrar-sub">Use seu nome de usuário ou e-mail cadastrado.</p>
-          </div>
-          <form className="entrar-form" onSubmit={enviar}>
-            <Campo
-              rotulo="Nome de usuário ou e-mail"
-              value={identificador}
-              aoMudar={definirIdentificador}
-              autoComplete="username"
-              required
-            />
-            <Campo
-              rotulo="Senha"
-              type="password"
-              value={senha}
-              aoMudar={definirSenha}
-              autoComplete="current-password"
-              required
-            />
-            <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-            {faltaVerificar && (
-              <Botao type="button" onClick={() => void reenviar()}>
-                Reenviar o link de verificação
-              </Botao>
-            )}
-            {reenvioFalhou && (
-              <FalhaComNovaTentativa aoTentar={() => void reenviar()}>{PEDIDO_NAO_ENVIADO}</FalhaComNovaTentativa>
-            )}
-            {reenviado && (
-              <p>Se a conta aguarda verificação, enviamos outro link para o e-mail dela.</p>
-            )}
-            <Botao type="submit" variante="primario" bloco>
-              Entrar
+      <section className="entrar-corpo">
+        <div>
+          <h1>Entrar</h1>
+          <p className="entrar-sub">Use seu nome de usuário ou e-mail cadastrado.</p>
+        </div>
+        <form className="entrar-form" onSubmit={enviar}>
+          <Campo
+            rotulo="Nome de usuário ou e-mail"
+            value={identificador}
+            aoMudar={definirIdentificador}
+            autoComplete="username"
+            required
+          />
+          <Campo
+            rotulo="Senha"
+            type="password"
+            value={senha}
+            aoMudar={definirSenha}
+            autoComplete="current-password"
+            required
+          />
+          <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+          {faltaVerificar && (
+            <Botao type="button" onClick={() => void reenviar()}>
+              Reenviar o link de verificação
             </Botao>
-          </form>
-          {googleClientId && (
-            <>
-              <div className="entrar-divisor">ou</div>
-              <BotaoGoogle
-                clientId={googleClientId}
-                aoReceber={(credencial) => void concluir(acesso.entrarComGoogle(credencial))}
-              />
-            </>
           )}
-          <p className="entrar-rodape">
-            <Link to="/recuperar-senha">Esqueci a senha</Link>
-          </p>
-        </section>
-      </div>
+          {reenvioFalhou && (
+            <FalhaComNovaTentativa aoTentar={() => void reenviar()}>{PEDIDO_NAO_ENVIADO}</FalhaComNovaTentativa>
+          )}
+          {reenviado && (
+            <p>Se a conta aguarda verificação, enviamos outro link para o e-mail dela.</p>
+          )}
+          <Botao type="submit" variante="primario" bloco>
+            Entrar
+          </Botao>
+        </form>
+        {googleClientId && (
+          <>
+            <div className="entrar-divisor">ou</div>
+            <BotaoGoogle
+              clientId={googleClientId}
+              aoReceber={(credencial) => void concluir(acesso.entrarComGoogle(credencial))}
+            />
+          </>
+        )}
+        <p className="entrar-rodape">
+          <Link to="/recuperar-senha">Esqueci a senha</Link>
+        </p>
+      </section>
+
+      <footer className="entrar-pe">
+        {marca?.simbolo_secundario_url && <img src={marca.simbolo_secundario_url} alt="" />}
+        <p className="ajuda">Governança financeira, aprovações e calendário da diretoria.</p>
+      </footer>
     </main>
   )
 }
@@ -365,7 +349,7 @@ export function RecuperarSenha() {
   }
 
   return (
-    <Pagina titulo="Recuperar a senha">
+    <Pagina titulo="Recuperar a senha" voltar={{ para: '/entrar', texto: 'Voltar' }}>
       <Cartao className="cartao-acesso">
         {enviado ? (
           <p>Se houver uma conta com esse e-mail, enviamos as instruções para redefinir a senha.</p>
@@ -378,9 +362,6 @@ export function RecuperarSenha() {
             </Botao>
           </form>
         )}
-        <p className="acesso-rodape">
-          <Link to="/entrar">Voltar</Link>
-        </p>
       </Cartao>
     </Pagina>
   )

@@ -204,14 +204,14 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-/* Telas públicas (Acesso, Convite, Verificação, Recuperação). */
+/* Telas públicas (Convite, Verificação, Recuperação): uma coluna estreita, como no aplicativo. */
 .pagina {
   min-height: 100vh;
   display: grid;
+  grid-template-columns: min(100%, 26rem);
   place-content: center;
   gap: var(--gap-pagina);
   padding: 1.25rem;
-  text-align: center;
 }
 
 .pagina h1 {
@@ -283,120 +283,81 @@ button {
   color: var(--erro);
 }
 
-.cartao-acesso {
-  width: min(100%, 26rem);
-  margin-inline: auto;
-  padding: 1.5rem;
-  border: 1px solid var(--cartao-borda);
-  border-radius: var(--raio);
-  background: var(--cartao-fundo);
-  box-shadow: var(--sombra-elevada);
-  display: grid;
-  gap: 1rem;
+.cartao-acesso .aviso {
+  padding: 1rem;
+  border: none;
+  border-radius: var(--raio-interno);
+  background: var(--cartao-sutil);
 }
 
-.entrar-wrap {
+.entrar {
   min-height: 100vh;
   display: grid;
-  place-items: center;
-  padding: 1.25rem;
+  grid-template-columns: min(100%, 24rem);
+  place-content: center;
+  gap: 1.75rem;
+  padding: 1.5rem 1.25rem;
 }
 
-.entrar-grade {
-  width: min(100%, 54rem);
+.entrar p {
+  margin: 0;
+}
+
+.entrar-clube,
+.entrar-pe {
   display: grid;
-  grid-template-columns: 1fr;
-  border: 1px solid var(--cartao-borda);
-  border-radius: var(--raio);
-  overflow: hidden;
-  background: var(--cartao-fundo);
-  box-shadow: var(--sombra-elevada);
-  text-align: left;
+  justify-items: center;
+  gap: 0.625rem;
+  text-align: center;
 }
 
-.entrar-painel-marca {
-  background: var(--marca-primaria);
-  color: var(--texto-sobre-primaria);
-  padding: 1.75rem 1.5rem;
-  display: grid;
-  align-content: space-between;
-  gap: 1.25rem;
+.ds-destaque.entrar-escudo {
+  container-type: normal;
+  padding: 1.375rem;
+  border-radius: 1.75rem;
 }
 
-.entrar-marca-cabeca {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.entrar-escudo-moldura {
-  width: 4.25rem;
-  height: 4.25rem;
-  border-radius: 0.65rem;
-  background: rgba(255, 255, 255, 0.14);
-  display: grid;
-  place-items: center;
-  padding: 0.45rem;
-  flex-shrink: 0;
-}
-
-.entrar-escudo-moldura img,
-.entrar-escudo-moldura svg {
-  width: 100%;
-  height: 100%;
+.entrar-escudo img,
+.entrar-escudo svg {
+  width: 3.25rem;
+  height: 3.25rem;
   object-fit: contain;
-  color: var(--texto-sobre-primaria);
+  color: var(--marca-no-destaque);
 }
 
-.entrar-clube-nome {
+.entrar-nome {
   font-family: var(--fonte-titulo);
-  font-size: 1.3rem;
-  font-weight: 700;
+  font-size: 1.625rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   line-height: 1.2;
-  margin: 0;
+  overflow-wrap: anywhere;
 }
 
-.entrar-clube-desc {
-  margin: 0.35rem 0 0;
-  font-size: 0.9rem;
-  opacity: 0.92;
-  max-width: 34ch;
-}
-
-.entrar-simbolo-rodape {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding-top: 1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.22);
-  font-size: 0.82rem;
-  opacity: 0.92;
-}
-
-.entrar-simbolo-rodape img {
-  height: 2.2rem;
-  width: auto;
-  object-fit: contain;
-  border-radius: 0.25rem;
-}
-
-.entrar-painel-form {
-  padding: 1.75rem 1.5rem;
+.entrar-corpo {
   display: grid;
-  gap: 1.1rem;
-  align-content: center;
+  gap: 1.125rem;
 }
 
-.entrar-painel-form h1 {
+.entrar-corpo h1 {
   margin: 0;
-  font-family: var(--fonte-titulo);
-  font-size: 1.5rem;
+  font-size: 1.875rem;
+  line-height: 1.2;
 }
 
 .entrar-sub {
-  margin: 0.2rem 0 0;
-  font-size: 0.9rem;
+  font-size: 0.8125rem;
   color: var(--texto-suave);
+}
+
+.entrar-pe img {
+  max-width: 6rem;
+  height: 2.25rem;
+  object-fit: contain;
+}
+
+.entrar-pe .ajuda {
+  font-size: 0.8125rem;
 }
 
 .entrar-form {
@@ -421,52 +382,8 @@ button {
 }
 
 .entrar-rodape {
-  margin: 0;
   text-align: center;
   font-size: 0.88rem;
-}
-
-@media (min-width: 768px) {
-  .entrar-grade {
-    grid-template-columns: 1.05fr 1fr;
-  }
-
-  .entrar-painel-marca,
-  .entrar-painel-form {
-    padding: 2.5rem 2.25rem;
-  }
-}
-
-.acesso-marca {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.acesso-escudo,
-.acesso-escudo-svg {
-  width: 3.25rem;
-  height: 3.25rem;
-  object-fit: contain;
-  color: var(--marca-texto-destaque);
-}
-
-.acesso-simbolo {
-  max-height: 1.75rem;
-  max-width: 6rem;
-  object-fit: contain;
-}
-
-.acesso-clube-nome {
-  font-family: var(--fonte-titulo);
-  font-weight: 700;
-  font-size: 1.1rem;
-  color: var(--texto);
-}
-
-.acesso-rodape {
-  margin: 0;
 }
 
 /* Formulários e campos */
@@ -474,8 +391,6 @@ button {
   display: grid;
   gap: 0.85rem;
   width: min(100%, 34rem);
-  margin-inline: auto;
-  text-align: left;
 }
 
 .campo {
@@ -957,6 +872,7 @@ html[data-tema='escuro'] .menu-link.ativo {
   align-content: start;
   justify-content: stretch;
   place-content: start stretch;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--gap-pagina);
   padding: 1rem;
   width: 100%;
