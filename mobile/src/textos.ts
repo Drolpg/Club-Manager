@@ -923,6 +923,7 @@ export const TEXTOS = {
   comunicadosQueIndexam: 'Comunicados que indexam',
   nenhumDocumento: 'Nenhum documento encontrado.',
   campoTituloDoDocumento: 'Título',
+  buscarPorTitulo: 'Buscar por título',
   campoCategoriaDoDocumento: 'Categoria',
   campoDataDaReuniao: 'Data da reunião (dd/mm/aaaa)',
   campoArquivo: 'Arquivo',
