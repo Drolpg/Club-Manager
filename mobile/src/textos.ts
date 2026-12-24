@@ -362,7 +362,7 @@ export const TEXTOS = {
   abaFinanceiro: 'Financeiro',
   financeiroTitulo: 'Financeiro',
   opcaoMinhasCobrancas: 'Minhas',
-  opcaoCobrancas: 'Cobranças',
+  opcaoCobrancas: 'Gestão',
   filtroCategoria: 'Categoria',
   filtroTodasAsCategorias: 'Todas',
   filtroDe: 'De',

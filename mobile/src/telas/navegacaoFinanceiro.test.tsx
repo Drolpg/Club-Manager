@@ -68,7 +68,7 @@ describe('navegação da aba Financeiro (RF-164, ADR-026)', () => {
     await screen.findByRole('tab', { name: 'Suspensões' })
     expect(rotulosDasOpcoes()).toEqual([
       'Minhas',
-      'Cobranças',
+      'Gestão',
       'Entradas',
       'Recorrências',
       'Suspensões',

@@ -58,7 +58,7 @@ describe('aba Financeiro e ações gerais', () => {
     await abrirFinanceiro(falsa)
 
     expect(screen.getByRole('tab', { name: 'Minhas' })).toBeOnTheScreen()
-    expect(screen.queryByRole('tab', { name: 'Cobranças' })).toBeNull()
+    expect(screen.queryByRole('tab', { name: 'Gestão' })).toBeNull()
     expect(await screen.findByText('Nenhuma cobrança encontrada.')).toBeOnTheScreen()
   })
 
@@ -68,7 +68,7 @@ describe('aba Financeiro e ações gerais', () => {
     const falsa = criarApi({ [ACOES]: () => json(200, { acoes: ['ver_cobrancas'] }) })
     await abrirFinanceiro(falsa)
 
-    const abaGestao = await screen.findByRole('tab', { name: 'Cobranças' })
+    const abaGestao = await screen.findByRole('tab', { name: 'Gestão' })
     await fireEvent.press(abaGestao)
     expect(await screen.findByText('Nenhuma cobrança encontrada.')).toBeOnTheScreen()
     expect(screen.queryByRole('button', { name: 'Nova cobrança' })).toBeNull()
@@ -81,7 +81,7 @@ describe('aba Financeiro e ações gerais', () => {
     })
     await abrirFinanceiro(falsa)
 
-    await fireEvent.press(await screen.findByRole('tab', { name: 'Cobranças' }))
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Gestão' }))
     expect(await screen.findByRole('button', { name: 'Nova cobrança' })).toBeOnTheScreen()
     expect(screen.getByRole('button', { name: 'Cobrança em lote' })).toBeOnTheScreen()
   })
@@ -89,19 +89,19 @@ describe('aba Financeiro e ações gerais', () => {
   it('reconsulta as ações gerais na volta da rede e na volta ao primeiro plano', async () => {
     const falsa = criarApi({ [ACOES]: () => json(200, { acoes: [] }) })
     await abrirFinanceiro(falsa)
-    expect(screen.queryByRole('tab', { name: 'Cobranças' })).toBeNull()
+    expect(screen.queryByRole('tab', { name: 'Gestão' })).toBeNull()
 
     falsa.rotas[ACOES] = () => json(200, { acoes: ['ver_cobrancas'] })
     await act(async () => definirRede(false))
     await act(async () => definirRede(true))
-    expect(await screen.findByRole('tab', { name: 'Cobranças' })).toBeOnTheScreen()
+    expect(await screen.findByRole('tab', { name: 'Gestão' })).toBeOnTheScreen()
 
     falsa.rotas[ACOES] = () => json(200, { acoes: [] })
     await act(async () => {
       focusManager.setFocused(false)
       focusManager.setFocused(true)
     })
-    await waitFor(() => expect(screen.queryByRole('tab', { name: 'Cobranças' })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('tab', { name: 'Gestão' })).toBeNull())
   })
 
   it(
@@ -118,12 +118,12 @@ describe('aba Financeiro e ações gerais', () => {
     let liberar: () => void = () => undefined
     falsa.rotas[ACOES] = () => new Promise((resolver) => (liberar = () => resolver(json(200, { acoes: [] }))))
 
-    await fireEvent.press(await screen.findByRole('tab', { name: 'Cobranças' }))
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Gestão' }))
     expect(await screen.findByText('Você não tem permissão para fazer isso.')).toBeOnTheScreen()
     await waitFor(() => expect(consultasAcoes()).toBeGreaterThan(antes))
 
     await act(async () => liberar())
-    await waitFor(() => expect(screen.queryByRole('tab', { name: 'Cobranças' })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole('tab', { name: 'Gestão' })).toBeNull())
     expect(screen.getByRole('tab', { name: 'Minhas' }).props.accessibilityState).toEqual({
       selected: true,
     })

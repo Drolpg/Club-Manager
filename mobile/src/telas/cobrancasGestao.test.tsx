@@ -46,7 +46,7 @@ async function abrirGestao(extras: Record<string, Responder> = {}) {
   await abrirApp(falsa)
   await screen.findByText(/^Olá/)
   await fireEvent.press(await screen.findByRole('tab', { name: 'Financeiro' }))
-  await fireEvent.press(await screen.findByRole('tab', { name: 'Cobranças' }))
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Gestão' }))
   return falsa
 }
 

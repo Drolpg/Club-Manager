@@ -114,12 +114,12 @@ describe('atalhos do painel (RF-168, ADR-026)', () => {
 
     await fireEvent.press(await atalho(INADIMPLENCIA))
 
-    expect(await escolhida('Cobranças')).toBeOnTheScreen()
+    expect(await escolhida('Gestão')).toBeOnTheScreen()
     await waitFor(() => expect(consultas.some((c) => /^cobrancas.*inadimplentes=true/.test(c))).toBe(true))
 
     await fireEvent.press(screen.getByRole('tab', { name: 'Minhas' }))
     const antes = consultas.length
-    await fireEvent.press(screen.getByRole('tab', { name: 'Cobranças' }))
+    await fireEvent.press(screen.getByRole('tab', { name: 'Gestão' }))
 
     await waitFor(() => expect(consultas.length).toBeGreaterThan(antes))
     expect(consultas.slice(antes).filter((c) => c.includes('inadimplentes'))).toEqual([])

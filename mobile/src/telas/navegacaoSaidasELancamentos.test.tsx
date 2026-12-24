@@ -65,7 +65,7 @@ describe('saídas e lançamentos na aba Financeiro (RF-165, RF-168, ADR-026)', (
     await screen.findByRole('tab', { name: 'Lançamentos' })
     expect(rotulosDasOpcoes()).toEqual([
       'Minhas',
-      'Cobranças',
+      'Gestão',
       'Saídas',
       'Entradas',
       'Recorrências',

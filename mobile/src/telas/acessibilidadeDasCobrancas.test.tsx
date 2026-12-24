@@ -119,7 +119,7 @@ describe('acessibilidade das cobranças no app', () => {
     await abrirApp(criarApiCompleta())
     await screen.findByText(/^Olá/)
     await fireEvent.press(await screen.findByRole('tab', { name: 'Financeiro' }))
-    await fireEvent.press(await screen.findByRole('tab', { name: 'Cobranças' }))
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Gestão' }))
 
     conferirAlvo(await screen.findByRole('button', { name: 'Nova cobrança' }))
     conferirAlvo(screen.getByRole('button', { name: 'Cobrança em lote' }))
