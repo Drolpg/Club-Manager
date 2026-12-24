@@ -59,6 +59,7 @@ export function doDia(parcial: Partial<Completo['hoje']> = {}): Completo['hoje']
     data: '2026-12-19',
     comprometido: '70.00',
     saldo_livre: '360.50',
+    saldo_acumulado: '430.50',
     proporcao: { saldo_livre: 837, comprometido: 163 },
     pendencias_de_validacao: {
       pagamentos: { quantidade: 1, total: '10.00' },

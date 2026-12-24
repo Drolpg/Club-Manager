@@ -146,6 +146,7 @@ class InadimplenciaSerializer(serializers.Serializer[Any]):
 class HojeSerializer(serializers.Serializer[Any]):
     comprometido = _dinheiro()
     saldo_livre = _dinheiro()
+    saldo_acumulado = _dinheiro()
     proporcao = ProporcaoDeHojeSerializer(allow_null=True)
     pendencias_de_validacao = PendenciasDeValidacaoSerializer()
     pendencias_de_aprovacao = PendenciasDeAprovacaoSerializer()

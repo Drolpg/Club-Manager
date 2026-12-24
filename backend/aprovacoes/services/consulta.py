@@ -10,7 +10,9 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from django.db.models import Count, F, OuterRef, Q, QuerySet, Subquery
+from django.db.models import Case, Count, F, OuterRef, Q, QuerySet, Subquery, TextField, When
+from django.db.models.fields.json import KT
+from django.utils import timezone
 
 from acesso import public as acesso
 from aprovacoes import demonstracao, tipos
@@ -19,6 +21,7 @@ from aprovacoes.domain.decisores import acoes_gerais as calcular_acoes_gerais
 from aprovacoes.domain.transicoes import Situacao
 from aprovacoes.models import Decisao, Solicitacao, TipoDaDecisao, Versao
 from aprovacoes.services.autorizacao import e_admin, exigir_leitura_de_gestao, fatos_de
+from aprovacoes.services.lembretes import LEMBRETE
 from kernel.errors import BusinessError
 from permissoes import public as permissoes
 
@@ -46,10 +49,14 @@ class ItemDaLista:
     tipo_nome: str
     situacao: str
     solicitante: Pessoa
+    # O setor do pedido na versão atual, e não o de quem pediu; nulo no tipo que não tem setor.
+    setor_nome: str | None
     resumo: str
     valor: Decimal | None
     numero_da_versao_atual: int
     aguardando_desde: datetime
+    # Em análise há tanto tempo que o lembrete a quem decide já é devido (RF-121).
+    parada: bool
     criada_em: datetime
     atualizada_em: datetime
 
@@ -133,9 +140,26 @@ def _nome_do_tipo(codigo: str) -> str:
     return demonstracao.NOME if codigo == demonstracao.TIPO else codigo
 
 
+def _setor(atual: QuerySet[Versao]) -> Case:
+    """O nome do setor, do campo do conteúdo que cada tipo declara. O resto do conteúdo não é lido."""
+    return Case(
+        *(
+            When(
+                tipo=tipo.codigo,
+                then=Subquery(atual.values(setor=KT(f"conteudo__{tipo.campo_do_setor}"))[:1]),
+            )
+            for tipo in tipos.listar_tipos()
+            if tipo.campo_do_setor
+        ),
+        default=None,
+        output_field=TextField(),
+    )
+
+
 def _com_a_versao_atual(consulta: QuerySet[Solicitacao]) -> QuerySet[Solicitacao]:
     atual = Versao.objects.filter(solicitacao=OuterRef("pk"), numero=OuterRef("numero_da_versao_atual"))
     return consulta.annotate(
+        setor_nome=_setor(atual),
         resumo=Subquery(atual.values("resumo")[:1]),
         valor=Subquery(atual.values("valor")[:1]),
         aguardando_desde=Subquery(atual.values("criada_em")[:1]),
@@ -149,10 +173,15 @@ def _item(solicitacao: Any, nomes: _Nomes) -> ItemDaLista:
         tipo_nome=_nome_do_tipo(solicitacao.tipo),
         situacao=solicitacao.situacao,
         solicitante=nomes.pessoa(solicitacao.solicitante_id),
+        setor_nome=solicitacao.setor_nome or None,
         resumo=solicitacao.resumo,
         valor=solicitacao.valor,
         numero_da_versao_atual=solicitacao.numero_da_versao_atual,
         aguardando_desde=solicitacao.aguardando_desde,
+        parada=(
+            solicitacao.situacao == Situacao.EM_ANALISE
+            and solicitacao.aguardando_desde <= timezone.now() - LEMBRETE
+        ),
         criada_em=solicitacao.criada_em,
         atualizada_em=solicitacao.atualizada_em,
     )

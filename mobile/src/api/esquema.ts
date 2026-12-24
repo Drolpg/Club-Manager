@@ -4841,6 +4841,8 @@ export interface components {
             comprometido: string;
             /** Format: decimal */
             saldo_livre: string;
+            /** Format: decimal */
+            saldo_acumulado: string;
             proporcao: components["schemas"]["ProporcaoDeHoje"] | null;
             pendencias_de_validacao: components["schemas"]["PendenciasDeValidacao"];
             pendencias_de_aprovacao: components["schemas"]["PendenciasDeAprovacao"];
@@ -4886,12 +4888,16 @@ export interface components {
             tipo_nome: string;
             situacao: string;
             solicitante: components["schemas"]["AprovacoesPessoa"];
+            /** @description O setor do pedido na versão atual; nulo no tipo que não tem setor */
+            setor_nome: string | null;
             resumo: string;
             /** Format: decimal */
             valor: string | null;
             numero_da_versao_atual: number;
             /** Format: date-time */
             aguardando_desde: string;
+            /** @description Em análise há 3 dias ou mais, o prazo do lembrete a quem decide; falso fora de análise */
+            parada: boolean;
             /** Format: date-time */
             criada_em: string;
             /** Format: date-time */
@@ -4994,6 +5000,40 @@ export interface components {
             de: string;
             /** @description O mês corrente, AAAA-MM */
             ate: string;
+        };
+        /** @description O item da lista do próprio devedor: as datas são do pagamento em validação ou validado. */
+        MinhaCobrancaItem: {
+            /** Format: uuid */
+            id: string;
+            devedor: components["schemas"]["FinanceiroPessoa"];
+            /** Format: uuid */
+            categoria_id: string;
+            categoria_nome: string;
+            descricao: string;
+            /** Format: decimal */
+            valor: string;
+            /** Format: date */
+            vencimento: string;
+            situacao: string;
+            tem_questionamento_aberto: boolean;
+            tem_convocacao_aberta: boolean;
+            /** Format: uuid */
+            recorrencia_id: string | null;
+            competencia: string;
+            /** Format: uuid */
+            cobranca_origem_id: string | null;
+            /** Format: date-time */
+            criada_em: string;
+            /**
+             * Format: date-time
+             * @description Quando o pagamento foi enviado; nulo sem pagamento ou com ele rejeitado
+             */
+            pagamento_registrado_em: string | null;
+            /**
+             * Format: date
+             * @description O dia em que foi pago, informado por quem pagou; nulo como o anterior
+             */
+            data_pagamento: string | null;
         };
         MinhasCobrancas: {
             em_aberto: components["schemas"]["QuantidadeETotal"];
@@ -5215,6 +5255,10 @@ export interface components {
         };
         PaginaEventos: {
             itens: components["schemas"]["EventoItem"][];
+            tem_mais: boolean;
+        };
+        PaginaMinhasCobrancas: {
+            itens: components["schemas"]["MinhaCobrancaItem"][];
             tem_mais: boolean;
         };
         PaginaSaidas: {
@@ -17399,7 +17443,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaginaCobrancas"];
+                    "application/json": components["schemas"]["PaginaMinhasCobrancas"];
                 };
             };
             /** @description Entrada inválida (`VALIDATION_ERROR`). */

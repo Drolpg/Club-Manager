@@ -74,6 +74,7 @@ def test_ca09_e_ca21_completo_com_os_campos_declarados_e_valores_em_texto(clube:
         "data",
         "comprometido",
         "saldo_livre",
+        "saldo_acumulado",
         "proporcao",
         "pendencias_de_validacao",
         "pendencias_de_aprovacao",
