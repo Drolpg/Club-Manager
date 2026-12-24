@@ -24,7 +24,8 @@ Conditions:
   ComAvisoDeTeste: !Equals [!Ref AvisoDeTeste, "sim"]
 
 Resources:
-  # Sem descontar os créditos: mostra o consumo mesmo quando a fatura é zero.
+  # Sem descontar os créditos: mostra o consumo mesmo quando a fatura é zero. O mês normal fica perto de US$ 7,
+  # abaixo do primeiro aviso; sem a gratuidade do servidor, perto de US$ 26. Rever depois da primeira fatura.
   ConsumoDoMes:
     Type: AWS::Budgets::Budget
     Properties:
@@ -32,16 +33,9 @@ Resources:
         BudgetName: !Sub "${Projeto}-consumo-do-mes"
         BudgetType: COST
         TimeUnit: MONTHLY
-        BudgetLimit: {Amount: 10, Unit: USD}
+        BudgetLimit: {Amount: 40, Unit: USD}
         CostTypes: {IncludeCredit: false, IncludeRefund: false}
       NotificationsWithSubscribers:
-        - Notification:
-            NotificationType: ACTUAL
-            ComparisonOperator: GREATER_THAN
-            ThresholdType: ABSOLUTE_VALUE
-            Threshold: 5
-          Subscribers:
-            - {SubscriptionType: EMAIL, Address: !Ref EmailDosAlertas}
         - Notification:
             NotificationType: ACTUAL
             ComparisonOperator: GREATER_THAN
@@ -53,7 +47,21 @@ Resources:
             NotificationType: ACTUAL
             ComparisonOperator: GREATER_THAN
             ThresholdType: ABSOLUTE_VALUE
-            Threshold: 10
+            Threshold: 12
+          Subscribers:
+            - {SubscriptionType: EMAIL, Address: !Ref EmailDosAlertas}
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: ABSOLUTE_VALUE
+            Threshold: 20
+          Subscribers:
+            - {SubscriptionType: EMAIL, Address: !Ref EmailDosAlertas}
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: ABSOLUTE_VALUE
+            Threshold: 40
           Subscribers:
             - {SubscriptionType: EMAIL, Address: !Ref EmailDosAlertas}
 
