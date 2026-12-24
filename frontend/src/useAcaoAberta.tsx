@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { recusouOPedido } from './api/client'
+import { ApiError, recusouOPedido } from './api/client'
 import { Alerta } from './componentes'
 import { mensagemDoErro } from './mensagens'
 
@@ -13,7 +13,32 @@ interface Aviso {
   numero: number
   texto: string
   variante: 'ok' | 'erro'
-  podeTerSidoGravada: boolean
+  /** Manda conferir a situação: não sai ao abrir outra ação, só com uma recarga pedida depois dele. */
+  pedeConferencia: boolean
+}
+
+/**
+ * O navegador pode reenviar sozinho um pedido que caiu: o primeiro grava, e o segundo é recusado pela situação
+ * que o primeiro deixou. Por isso 409 e 422 não provam que a ação falhou.
+ */
+export function podeJaTerSidoFeita(falha: unknown): boolean {
+  return recusouOPedido(falha) && falha instanceof ApiError && (falha.status === 409 || falha.status === 422)
+}
+
+function textoDaFalha(acao: string, falha: unknown): string {
+  if (!recusouOPedido(falha)) {
+    return (
+      `A ação "${acao}" ficou sem resposta e pode ter sido gravada. ` +
+      'Confira a situação antes de repetir.'
+    )
+  }
+  if (podeJaTerSidoFeita(falha)) {
+    return (
+      `A API não aceitou a ação "${acao}" agora: ${mensagemDoErro(falha)} ` +
+      'Veja a situação atual antes de repetir.'
+    )
+  }
+  return `A ação "${acao}" não foi concluída. ${mensagemDoErro(falha)}`
 }
 
 /**
@@ -34,7 +59,7 @@ export function useAcaoAberta<A extends string>(
     if (aberta?.acao === acao) return
     ultimaVez.current += 1
     definirAberta({ acao, vez: ultimaVez.current })
-    definirAvisos((atuais) => atuais.filter((aviso) => aviso.podeTerSidoGravada))
+    definirAvisos((atuais) => atuais.filter((aviso) => aviso.pedeConferencia))
   }
 
   function avisar(aviso: Omit<Aviso, 'numero'>) {
@@ -43,33 +68,26 @@ export function useAcaoAberta<A extends string>(
     definirAvisos((atuais) => [...atuais, { ...aviso, numero }])
   }
 
-  /** O aviso de que a ação pode ter sido gravada só sai com uma recarga pedida depois dele que deu certo. */
+  /** O aviso que manda conferir a situação só sai com uma recarga pedida depois dele que deu certo. */
   async function recarregar() {
     const anteriores = ultimoAviso.current
     if (!(await buscarDetalhe())) return
     definirAvisos((atuais) =>
-      atuais.filter((aviso) => !aviso.podeTerSidoGravada || aviso.numero > anteriores),
+      atuais.filter((aviso) => !aviso.pedeConferencia || aviso.numero > anteriores),
     )
   }
 
   function concluir({ acao, vez }: AcaoAberta<A>, naTela: boolean) {
     definirAberta((atual) => (atual?.vez === vez ? null : atual))
     if (naTela) return
-    avisar({ texto: `A ação "${rotulos[acao]}" foi concluída.`, variante: 'ok', podeTerSidoGravada: false })
+    avisar({ texto: `A ação "${rotulos[acao]}" foi concluída.`, variante: 'ok', pedeConferencia: false })
   }
 
   function falharForaDaTela({ acao }: AcaoAberta<A>, falha: unknown) {
-    const recusada = recusouOPedido(falha)
+    const pedeConferencia = !recusouOPedido(falha) || podeJaTerSidoFeita(falha)
     // Pedida antes do aviso: a recarga que nasce com ele não o tira, ou ele sumiria sem ser lido.
-    if (!recusada) void recarregar()
-    avisar({
-      texto: recusada
-        ? `A ação "${rotulos[acao]}" não foi concluída. ${mensagemDoErro(falha)}`
-        : `A ação "${rotulos[acao]}" ficou sem resposta e pode ter sido gravada. ` +
-          'Confira a situação antes de repetir.',
-      variante: 'erro',
-      podeTerSidoGravada: !recusada,
-    })
+    if (pedeConferencia) void recarregar()
+    avisar({ texto: textoDaFalha(rotulos[acao], falha), variante: 'erro', pedeConferencia })
   }
 
   return {

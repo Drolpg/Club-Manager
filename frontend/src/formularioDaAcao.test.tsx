@@ -443,7 +443,6 @@ describe('só a recusa da API prova que a ação não foi gravada', () => {
     [401, 'NOT_AUTHENTICATED'],
     [403, 'PERMISSION_DENIED'],
     [429, 'MUITAS_TENTATIVAS'],
-    [422, 'VALOR_INVALIDO'],
   ])('%i %s, no envelope da API: não foi concluída', async (status, code) => {
     const { novasConsultas } = await fecharAntesDaResposta(TELAS[2], erro(status, code))
 
@@ -635,5 +634,73 @@ describe('o aviso de que a ação pode ter sido gravada', () => {
 
     expect(await screen.findByText(/Não foi possível falar com o servidor/)).toBeInTheDocument()
     expect(screen.getByText(semResposta('Devolver sobra'))).toBeInTheDocument()
+  })
+})
+
+describe('recusa que pode ser da repetição de um envio já gravado', () => {
+  // O navegador pode reenviar sozinho: a primeira grava, e a segunda recebe a recusa pela situação.
+  const MOTIVO = 'O registro já mudou.'
+  const naoAceita = (acao: string) =>
+    `A API não aceitou a ação "${acao}" agora: ${MOTIVO} Veja a situação atual antes de repetir.`
+  const casos = TELAS.flatMap((tela) =>
+    [409, 422].map((status) => ({ nome: tela.nome, tela, status, falha: erro(status, 'OUTRO_CODIGO', MOTIVO) })),
+  )
+
+  it.each(casos)('$nome, $status: não afirma que falhou, e busca o detalhe', async ({ tela, falha }) => {
+    const { novasConsultas } = await fecharAntesDaResposta(tela, falha)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(naoAceita(tela.primeira))
+    expect(screen.queryByText(/não foi concluída/)).not.toBeInTheDocument()
+    await waitFor(() => expect(novasConsultas()).toBe(1))
+  })
+
+  it.each(TELAS)('$nome: o aviso continua ao abrir outra ação', async (tela) => {
+    const { user, novasConsultas } = await fecharAntesDaResposta(tela, erro(422, 'OUTRO_CODIGO', MOTIVO))
+    await waitFor(() => expect(novasConsultas()).toBe(1))
+
+    await user.click(botao(tela.segunda))
+
+    expect(screen.getByText(naoAceita(tela.primeira))).toBeInTheDocument()
+  })
+
+  it('o aviso sai com uma recarga pedida depois dele', async () => {
+    const [, , tela] = TELAS
+    const rotas = { ...tela.rotas, [`POST ${SAIDA}liquidar/`]: saida() }
+    const { user, novasConsultas } = await fecharAntesDaResposta(
+      { ...tela, rotas },
+      erro(422, 'OUTRO_CODIGO', MOTIVO),
+    )
+    await waitFor(() => expect(novasConsultas()).toBe(1))
+    expect(screen.getByText(naoAceita(tela.primeira))).toBeInTheDocument()
+
+    await user.click(botao('Liquidar'))
+    await user.click(within(formulario('Liquidar')).getByRole('button', { name: 'Confirmar' }))
+
+    await waitFor(() => expect(screen.queryByText(naoAceita(tela.primeira))).not.toBeInTheDocument())
+  })
+
+  it.each(casos)('$nome, $status, com o formulário aberto: a mensagem de sempre', async ({ tela, falha }) => {
+    const { chamadas, user, responder } = await confirmarSemResposta(tela, falha)
+    const [campo] = within(formulario(tela.primeira)).getAllByRole('textbox')
+    await user.type(campo, '123')
+    const antes = consultas(chamadas, tela.detalhe)
+
+    await responder()
+
+    expect(await within(formulario(tela.primeira)).findByRole('alert')).toHaveTextContent(MOTIVO)
+    await waitFor(() => expect(consultas(chamadas, tela.detalhe)).toBe(antes + 1))
+    expect(within(formulario(tela.primeira)).getAllByRole('textbox')[0]).toHaveValue('123')
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(screen.queryByText(/não aceitou/)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    [400, 'VALIDATION_ERROR'],
+    [404, 'NOT_FOUND'],
+  ])('%i continua dizendo que não foi concluída, sem buscar o detalhe', async (status, code) => {
+    const { novasConsultas } = await fecharAntesDaResposta(TELAS[2], erro(status, code))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('"Devolver sobra" não foi concluída.')
+    expect(novasConsultas()).toBe(0)
   })
 })

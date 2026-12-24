@@ -26,7 +26,7 @@ import {
 } from '../mensagens'
 import { useSessao } from '../sessao'
 import { Botao, Cartao, EstadoVazio, ListaDeDetalhes, SeloDeSituacao, type VarianteDeBotao } from '../ui'
-import { useAcaoAberta, useNaTela } from '../useAcaoAberta'
+import { podeJaTerSidoFeita, useAcaoAberta, useNaTela } from '../useAcaoAberta'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useDetalhe } from '../useDetalhe'
 import { useMotivosPorTipo } from '../useFinanceiro'
@@ -79,6 +79,7 @@ function FormularioAcaoSaida({
   acao,
   detalhe,
   chave,
+  recarregar,
   aoConcluir,
   aoFalharForaDaTela,
   aoFechar,
@@ -87,6 +88,7 @@ function FormularioAcaoSaida({
   detalhe: SaidaDetalhe
   chave: GuardadorDeChave
   aoConcluir: (naTela: boolean) => void
+  recarregar: () => Promise<unknown>
   aoFalharForaDaTela: (falha: unknown) => void
   aoFechar: () => void
 }) {
@@ -174,8 +176,12 @@ function FormularioAcaoSaida({
       }
       aoConcluir(naTela.current)
     } catch (falha) {
-      if (naTela.current) definirErro(falha)
-      else aoFalharForaDaTela(falha)
+      if (!naTela.current) {
+        aoFalharForaDaTela(falha)
+        return
+      }
+      definirErro(falha)
+      if (podeJaTerSidoFeita(falha)) void recarregar()
     }
   }
 
@@ -473,6 +479,7 @@ export function DetalheDaSaida() {
               detalhe={detalhe}
               chave={aberta.acao === 'pedir_complemento' ? chaveDoComplemento : chaveDaDevolucao}
               aoFechar={fechar}
+              recarregar={recarregar}
               aoConcluir={(naTela) => {
                 concluir(aberta, naTela)
                 void recarregar()

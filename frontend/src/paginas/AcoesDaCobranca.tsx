@@ -10,7 +10,7 @@ import {
 import { Alerta, Campo, Selecao } from '../componentes'
 import { valorParaApi } from '../formatos'
 import { errosPorCampo, errosPorItem, mensagemDoErro } from '../mensagens'
-import { useAcaoAberta, useNaTela } from '../useAcaoAberta'
+import { podeJaTerSidoFeita, useAcaoAberta, useNaTela } from '../useAcaoAberta'
 import { useMotivosPorTipo, usePessoasParaEscolher } from '../useFinanceiro'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { AreaDeTexto, FalhaDasPessoas, SeletorDeMotivo, SeletorDePessoa } from './apoioFinanceiro'
@@ -55,6 +55,7 @@ interface ParcelaForm {
 function FormularioAcao({
   acao,
   cobrancaId,
+  recarregar,
   aoConcluir,
   aoFalharForaDaTela,
   aoFechar,
@@ -62,6 +63,7 @@ function FormularioAcao({
   acao: AcaoCobranca
   cobrancaId: string
   aoConcluir: (atualizada: CobrancaDetalhe, naTela: boolean) => void
+  recarregar: () => Promise<unknown>
   aoFalharForaDaTela: (falha: unknown) => void
   aoFechar: () => void
 }) {
@@ -147,8 +149,12 @@ function FormularioAcao({
       const atualizada = await executarAcao()
       aoConcluir(atualizada, naTela.current)
     } catch (falha) {
-      if (naTela.current) definirErro(falha)
-      else aoFalharForaDaTela(falha)
+      if (!naTela.current) {
+        aoFalharForaDaTela(falha)
+        return
+      }
+      definirErro(falha)
+      if (podeJaTerSidoFeita(falha)) void recarregar()
     }
   }
 
@@ -340,6 +346,7 @@ export function AcoesDaCobranca({
           acao={aberta.acao}
           cobrancaId={detalhe.id}
           aoFechar={fechar}
+          recarregar={recarregar}
           aoConcluir={(atualizada, naTela) => {
             concluir(aberta, naTela)
             aoAtualizar(atualizada)

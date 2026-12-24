@@ -25,8 +25,8 @@ export class ApiError extends Error {
 }
 
 /**
- * Só a recusa da própria API, no envelope dela, prova que o pedido não foi gravado. Queda, 5xx e resposta sem
- * envelope não provam: ele pode ter sido gravado antes.
+ * Só a recusa da própria API, no envelope dela, prova que este pedido não foi gravado. Queda, 5xx e resposta
+ * sem envelope não provam. Um pedido igual, enviado antes pelo próprio navegador, pode ter sido gravado.
  */
 export function recusouOPedido(erro: unknown): boolean {
   return (
