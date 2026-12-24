@@ -64,7 +64,7 @@ export function criarGuardador(): GuardadorDeChave {
         else if (soOUltimo) semResposta = [envio]
         // Só aqui é verdade que tentar de novo não repete o envio: as outras escritas não têm chave.
         if (erro instanceof ApiError && erro.code === 'NETWORK_ERROR') {
-          throw new ApiError(0, 'ENVIO_SEM_RESPOSTA', 'A API não respondeu ao envio.')
+          throw new ApiError(0, 'ENVIO_SEM_RESPOSTA', 'A API não respondeu ao envio.', null, true)
         }
         throw erro
       } finally {

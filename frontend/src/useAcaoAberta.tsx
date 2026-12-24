@@ -18,12 +18,13 @@ interface Aviso {
 }
 
 /**
- * A falha de uma ação, com a queda dita como ela é: sem chave de envio, a ação pode ter sido feita. Nas rotas
- * com chave, a queda já chega como `ENVIO_SEM_RESPOSTA`, e repetir é seguro: nada muda.
+ * A falha de uma ação. Sem chave de envio, o que não é recusa da API (queda, 5xx, resposta do proxy) não prova
+ * nada: a ação pode ter sido feita. Nas rotas com chave, repetir é seguro, e a falha segue como veio.
  */
 export function falhaDaAcao(falha: unknown): unknown {
-  if (!(falha instanceof ApiError) || falha.code !== 'NETWORK_ERROR') return falha
-  return new ApiError(falha.status, 'ACAO_SEM_RESPOSTA', falha.message)
+  if (!(falha instanceof ApiError) || falha.comChave || recusouOPedido(falha)) return falha
+  // Sem o status: o 403 de um proxy, por exemplo, passaria por recusa da API.
+  return new ApiError(0, 'ACAO_SEM_RESPOSTA', falha.message)
 }
 
 export function ficouSemResposta(falha: unknown): boolean {

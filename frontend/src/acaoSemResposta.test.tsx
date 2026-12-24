@@ -13,9 +13,11 @@ import {
   detalheDaSaida,
   evento,
 } from './test/dados'
+import { segurar } from './test/segurar'
 
 // RF-036, RF-063, RF-072, RF-081, RF-086, RF-093: a ação sem chave de envio que caiu pode ter sido feita.
-// A tela diz isso, busca a situação atual e guarda o que a pessoa digitou.
+// A tela diz isso, busca a situação atual e guarda o que a pessoa digitou. O 5xx e a resposta do proxy contam
+// como queda: nenhum dos dois prova que a ação não foi feita.
 
 const SEM_RESPOSTA =
   'O servidor não respondeu, e a ação pode ter sido feita. Veja a situação atual antes de repetir.'
@@ -204,7 +206,12 @@ const formulario = (caso: Caso) => screen.getByRole('form', { name: caso.formula
 const confirmar = (caso: Caso) => within(formulario(caso)).getByRole('button', { name: caso.confirmar })
 
 /** Preenche e confirma. A partir do envio, o detalhe passa a ser o `depois`. */
-async function enviar(caso: Caso, resposta: () => unknown = cair, detalheDepois = () => caso.depois) {
+async function enviar(
+  caso: Caso,
+  resposta: () => unknown = cair,
+  detalheDepois = () => caso.depois,
+  presa = false,
+) {
   let enviado = false
   const chamadas = simularApi({
     ...COMO_ADMIN,
@@ -215,6 +222,7 @@ async function enviar(caso: Caso, resposta: () => unknown = cair, detalheDepois 
       return resposta()
     },
   })
+  const { soltar } = segurar(`POST ${caso.envio}`, presa ? 1 : 0)
   const user = userEvent.setup()
   abrir(caso.caminho)
   if (caso.acao) await user.click(await screen.findByRole('button', { name: caso.acao }))
@@ -224,7 +232,7 @@ async function enviar(caso: Caso, resposta: () => unknown = cair, detalheDepois 
   const antes = consultas()
   await user.click(confirmar(caso))
   await waitFor(() => expect(chamadas.some((c) => c.caminho === caso.envio)).toBe(true))
-  return { user, novasConsultas: () => consultas() - antes }
+  return { user, soltar, novasConsultas: () => consultas() - antes }
 }
 
 afterEach(() => {
@@ -256,6 +264,57 @@ describe('ação sem chave que ficou sem resposta, com o formulário aberto', ()
     await enviar(caso, () => erro(403, 'PERMISSION_DENIED'))
 
     expect(await screen.findByText('Você não tem permissão para fazer isso.')).toBeInTheDocument()
+    expect(screen.queryByText(SEM_RESPOSTA)).not.toBeInTheDocument()
+  })
+})
+
+const SEM_PROVA: [string, unknown][] = [
+  ['500 com envelope', erro(500, 'INTERNAL_ERROR')],
+  ['502 sem envelope', [502, '<html>Bad Gateway</html>']],
+  ['504 sem envelope', [504, {}]],
+  ['403 sem envelope', [403, {}]],
+]
+const RECUSAS: [number, string][] = [
+  [400, 'RECUSA_DE_TESTE'],
+  [403, 'RECUSA_DE_TESTE'],
+  [409, 'RECUSA_DE_TESTE'],
+  [422, 'RECUSA_DE_TESTE'],
+]
+
+describe('resposta que não prova que a ação falhou', () => {
+  const casos = CASOS.flatMap((caso) => SEM_PROVA.map(([falha, resposta]) => ({ ...caso, falha, resposta })))
+
+  it.each(casos)('$nome, $falha: vale como queda', async ({ resposta, ...caso }) => {
+    const { novasConsultas } = await enviar(caso, () => resposta)
+
+    expect(await within(formulario(caso)).findByText(SEM_RESPOSTA)).toHaveAttribute('role', 'alert')
+    expect(await screen.findByText(caso.situacao, { ignore: 'option' })).toBeInTheDocument()
+    expect(novasConsultas()).toBe(1)
+    expect(within(formulario(caso)).getByLabelText(caso.campo)).toHaveValue(DIGITADO)
+    expect(confirmar(caso)).toBeEnabled()
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+  })
+
+  // Os formulários do evento não se fecham.
+  const comFechar = casos.filter((caso) => caso.acao)
+
+  it.each(comFechar)('$nome, $falha, formulário fechado: busca a situação', async ({ resposta, ...caso }) => {
+    const { user, novasConsultas, soltar } = await enviar(caso, () => resposta, undefined, true)
+    await user.click(within(formulario(caso)).getByRole('button', { name: 'Fechar' }))
+    soltar()
+
+    expect(await screen.findByText(caso.situacao, { ignore: 'option' })).toBeInTheDocument()
+    expect(novasConsultas()).toBe(1)
+  })
+})
+
+describe('recusa da API', () => {
+  const casos = CASOS.flatMap((caso) => RECUSAS.map(([status, codigo]) => ({ ...caso, status, codigo })))
+
+  it.each(casos)('$nome, $status: o texto da API, como antes', async ({ status, codigo, ...caso }) => {
+    await enviar(caso, () => erro(status, codigo))
+
+    expect(await within(formulario(caso)).findByText('mensagem da API')).toBeInTheDocument()
     expect(screen.queryByText(SEM_RESPOSTA)).not.toBeInTheDocument()
   })
 })
@@ -292,23 +351,35 @@ describe('a ação foi feita, e a situação nova não a oferece mais', () => {
 })
 
 describe('ação com chave que ficou sem resposta', () => {
+  const DEVOLUCAO: Caso = {
+    nome: 'devolver a sobra',
+    caminho: '/saidas/s-1',
+    detalhe: '/financeiro/saidas/s-1/',
+    envio: '/financeiro/saidas/s-1/devolucoes/',
+    antes: detalheDaSaida('s-1', { acoes: ['devolver_sobra'] }),
+    depois: detalheDaSaida('s-1', { situacao: 'EM_CONFERENCIA' }),
+    rotas: { 'GET /financeiro/saidas/s-1/historico/': [] },
+    acao: 'Devolver sobra',
+    formulario: 'Devolver sobra',
+    confirmar: 'Confirmar',
+    campo: 'Evidência em texto',
+    situacao: 'Em conferência',
+  }
+
   it('devolver a sobra: a mensagem de sempre, sem buscar o detalhe', async () => {
-    const { novasConsultas } = await enviar({
-      nome: 'devolver a sobra',
-      caminho: '/saidas/s-1',
-      detalhe: '/financeiro/saidas/s-1/',
-      envio: '/financeiro/saidas/s-1/devolucoes/',
-      antes: detalheDaSaida('s-1', { acoes: ['devolver_sobra'] }),
-      depois: detalheDaSaida('s-1', { situacao: 'EM_CONFERENCIA' }),
-      rotas: { 'GET /financeiro/saidas/s-1/historico/': [] },
-      acao: 'Devolver sobra',
-      formulario: 'Devolver sobra',
-      confirmar: 'Confirmar',
-      campo: 'Evidência em texto',
-      situacao: 'Em conferência',
-    })
+    const { novasConsultas } = await enviar(DEVOLUCAO)
 
     expect(await screen.findByRole('alert')).toHaveTextContent(COM_CHAVE)
+    expect(novasConsultas()).toBe(0)
+  })
+
+  it.each([
+    ['500 com envelope', erro(500, 'INTERNAL_ERROR'), 'mensagem da API'],
+    ['504 sem envelope', [504, {}], 'A API devolveu uma resposta inesperada.'],
+  ])('devolver a sobra, %s: como antes, porque repetir é seguro', async (_falha, resposta, texto) => {
+    const { novasConsultas } = await enviar(DEVOLUCAO, () => resposta)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(texto)
     expect(novasConsultas()).toBe(0)
   })
 })

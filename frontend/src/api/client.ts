@@ -14,13 +14,16 @@ export class ApiError extends Error {
   readonly status: number
   readonly code: string
   readonly details: unknown
+  /** O envio levava chave: repetir é seguro, mesmo sem saber se ele foi gravado (ADR-030). */
+  readonly comChave: boolean
 
-  constructor(status: number, code: string, message: string, details: unknown = null) {
+  constructor(status: number, code: string, message: string, details: unknown = null, comChave = false) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.details = details
+    this.comChave = comChave
   }
 }
 
@@ -64,6 +67,7 @@ async function executeFetch<T>(
   bodyInit: BodyInit | undefined,
   headers: Record<string, string>,
 ): Promise<T> {
+  const comChave = CABECALHO_DA_CHAVE in headers
   let response: Response
   try {
     response = await fetch(`${BASE_URL}${path}`, {
@@ -73,20 +77,27 @@ async function executeFetch<T>(
       body: bodyInit,
     })
   } catch {
-    throw new ApiError(0, 'NETWORK_ERROR', 'Não foi possível falar com a API.')
+    throw new ApiError(0, 'NETWORK_ERROR', 'Não foi possível falar com a API.', null, comChave)
   }
 
   const data = response.status === 204 ? null : await readJson(response)
   // Num envio com chave, o sucesso que chega cortado conta como queda: a nova tentativa recebe o registro.
-  if (response.ok && data === undefined && CABECALHO_DA_CHAVE in headers) {
-    throw new ApiError(0, 'NETWORK_ERROR', 'A resposta da API chegou incompleta.')
+  if (response.ok && data === undefined && comChave) {
+    throw new ApiError(0, 'NETWORK_ERROR', 'A resposta da API chegou incompleta.', null, comChave)
   }
   if (response.ok) return (data ?? null) as T
 
   if (isErrorEnvelope(data)) {
-    throw new ApiError(response.status, data.error.code, data.error.message, data.error.details)
+    const { code, message, details } = data.error
+    throw new ApiError(response.status, code, message, details, comChave)
   }
-  throw new ApiError(response.status, 'UNEXPECTED_RESPONSE', 'A API devolveu uma resposta inesperada.')
+  throw new ApiError(
+    response.status,
+    'UNEXPECTED_RESPONSE',
+    'A API devolveu uma resposta inesperada.',
+    null,
+    comChave,
+  )
 }
 
 const cabecalhoDaChave = (chave?: string): Record<string, string> =>
