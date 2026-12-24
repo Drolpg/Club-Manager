@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Stack } from 'expo-router'
+import { router, Stack } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
@@ -7,7 +7,7 @@ import { ProvedorDaApi } from '@/api/ProvedorDaApi'
 import { lerAmbiente } from '@/config/ambiente'
 import { validarConfiguracao } from '@/config/configuracao'
 import { ProvedorDeMarca, useMarca } from '@/marca/ProvedorDeMarca'
-import { ProvedorDeNotificacoes } from '@/notificacoes/ProvedorDeNotificacoes'
+import { ProvedorDeNotificacoes, useNotificacoes } from '@/notificacoes/ProvedorDeNotificacoes'
 import { ligarConexaoAoCache } from '@/rede/conexao'
 import { ProvedorDeSessao, useSessao } from '@/sessao/ProvedorDeSessao'
 import { TEXTOS } from '@/textos'
@@ -49,6 +49,7 @@ function App({ endereco }: { endereco: string }) {
 // seguem só o que a API informa (ADR-026).
 function Navegacao() {
   const { estado } = useSessao()
+  useAbrirToque(estado === 'DENTRO')
   if (estado === 'SEM_CONEXAO') return <SemConexao />
   if (estado !== 'DENTRO' && estado !== 'FORA') return <Abertura />
   const dentro = estado === 'DENTRO'
@@ -124,6 +125,18 @@ function Navegacao() {
       </Stack.Protected>
     </Stack>
   )
+}
+
+// Um toque no push só é aberto com a sessão confirmada, e o fluxo é o mesmo da caixa (RF-160). Fica na raiz,
+// e não nas abas, porque o app aberto por um link começa no detalhe do item, sem elas. No Android, a tarefa
+// recriada depois de o sistema encerrar o app volta com esse link; o toque que chega junto é mais novo.
+function useAbrirToque(dentro: boolean) {
+  const { toqueEmEspera, atenderToque } = useNotificacoes()
+  useEffect(() => {
+    if (!dentro || !toqueEmEspera) return
+    atenderToque()
+    router.push({ pathname: '/notificacoes/[id]', params: { id: toqueEmEspera, origem: 'push' } })
+  }, [dentro, toqueEmEspera, atenderToque])
 }
 
 // Enquanto a sessão é conferida, só o fundo do tema, como a tela de abertura.

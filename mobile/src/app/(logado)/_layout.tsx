@@ -1,13 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { router, Tabs } from 'expo-router'
-import { useEffect, type ComponentProps } from 'react'
+import { Tabs } from 'expo-router'
+import type { ComponentProps } from 'react'
 
 import { useAcoesGerais, VER_SOLICITACOES } from '@/aprovacoes/acoesGerais'
 import { useAcoesGeraisComunicacao } from '@/documentos/acoesGerais'
 import { useAcoesGeraisEventos } from '@/eventos/acoesGerais'
 import { useAcoesGeraisFinanceiro } from '@/financeiro/acoesGerais'
 import { numeroDaAba, useResumo } from '@/notificacoes/caixa'
-import { useNotificacoes } from '@/notificacoes/ProvedorDeNotificacoes'
 import { TEXTOS } from '@/textos'
 import { BarraDeAbas } from '@/ui'
 
@@ -57,13 +56,6 @@ export default function AreaLogada() {
   useAcoesGeraisFinanceiro()
   useAcoesGeraisEventos()
   useAcoesGeraisComunicacao()
-  // Um toque no push só é aberto aqui, com a sessão confirmada: o fluxo é o mesmo da caixa (RF-160).
-  const { toqueEmEspera, atenderToque } = useNotificacoes()
-  useEffect(() => {
-    if (!toqueEmEspera) return
-    atenderToque()
-    router.push({ pathname: '/notificacoes/[id]', params: { id: toqueEmEspera, origem: 'push' } })
-  }, [toqueEmEspera, atenderToque])
   return (
     <Tabs
       tabBar={(props) => <BarraDeAbas {...props} ocultas={veSolicitacoes ? [] : ['aprovacoes']} />}
