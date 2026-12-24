@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { TEXTOS } from '@/textos'
@@ -8,10 +9,12 @@ import {
   SEM_FILTROS_MINHAS,
   SITUACOES_DA_COBRANCA,
   useCategoriasEntrada,
+  usePessoasEscolha,
   type FiltrosCobrancasGestao,
   type FiltrosMinhasCobrancas,
 } from './consultas'
 import { EstadoDaLista } from './EstadoDaLista'
+import { Grupo } from './FiltrosDeSaidas'
 import { textoDaSituacaoDaCobranca } from './rotulos'
 
 export function FiltrosMinhas({
@@ -49,6 +52,7 @@ export function FiltrosMinhas({
 function quantosAtivosGestao(filtros: FiltrosCobrancasGestao): number {
   return (
     (filtros.situacao ? 1 : 0) +
+    (filtros.pessoaId ? 1 : 0) +
     (filtros.categoriaId ? 1 : 0) +
     (filtros.de.trim() ? 1 : 0) +
     (filtros.ate.trim() ? 1 : 0) +
@@ -64,10 +68,20 @@ export function FiltrosGestao({
   aoMudar: (novos: FiltrosCobrancasGestao) => void
 }) {
   const categorias = useCategoriasEntrada(true)
+  // A API só devolve pessoas a quem pode ver a lista; vazia, o filtro não aparece.
+  const pessoas = usePessoasEscolha('devedor')
+  const [buscaDaPessoa, definirBuscaDaPessoa] = useState('')
   const ativos = quantosAtivosGestao(filtros)
 
   return (
-    <PainelDeFiltros ativos={ativos} aoLimpar={() => aoMudar(SEM_FILTROS_GESTAO)} prefixo="cobrancas">
+    <PainelDeFiltros
+      ativos={ativos}
+      aoLimpar={() => {
+        definirBuscaDaPessoa('')
+        aoMudar(SEM_FILTROS_GESTAO)
+      }}
+      prefixo="cobrancas"
+    >
       <View style={estilos.painel}>
         <Texto variante="subtitulo" accessibilityRole="header">
           {TEXTOS.filtroSituacao}
@@ -85,6 +99,22 @@ export function FiltrosGestao({
             aoEscolher={() => aoMudar({ ...filtros, situacao })}
           />
         ))}
+        <EstadoDaLista consulta={pessoas} />
+        {Boolean(pessoas.data?.length) && (
+          <Grupo
+            titulo={TEXTOS.filtroPessoa}
+            todas={TEXTOS.filtroTodasAsPessoas}
+            escolhido={filtros.pessoaId}
+            opcoes={(pessoas.data ?? []).map((pessoa) => ({ valor: pessoa.id, rotulo: pessoa.nome }))}
+            aoEscolher={(pessoaId) => aoMudar({ ...filtros, pessoaId })}
+            prefixo="cobrancas-pessoa"
+            busca={{
+              valor: buscaDaPessoa,
+              aoMudar: definirBuscaDaPessoa,
+              testID: 'cobrancas-pessoa-busca',
+            }}
+          />
+        )}
         <Texto variante="subtitulo" accessibilityRole="header">
           {TEXTOS.filtroCategoria}
         </Texto>

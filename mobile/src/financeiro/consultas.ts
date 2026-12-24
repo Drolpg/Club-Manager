@@ -42,6 +42,7 @@ export interface FiltrosMinhasCobrancas {
 
 export interface FiltrosCobrancasGestao {
   situacao: SituacaoDaCobranca | null
+  pessoaId: string | null
   categoriaId: string | null
   de: string
   ate: string
@@ -58,6 +59,7 @@ export const SEM_FILTROS_MINHAS: FiltrosMinhasCobrancas = { situacao: null }
 
 export const SEM_FILTROS_GESTAO: FiltrosCobrancasGestao = {
   situacao: null,
+  pessoaId: null,
   categoriaId: null,
   de: '',
   ate: '',
@@ -132,6 +134,7 @@ export function useCobrancas(filtros: FiltrosCobrancasGestao) {
                 limite: POR_PAGINA,
                 ...(pageParam ? { antes: pageParam } : {}),
                 ...(filtros.situacao ? { situacao: filtros.situacao } : {}),
+                ...(filtros.pessoaId ? { devedor_id: filtros.pessoaId } : {}),
                 ...(filtros.categoriaId ? { categoria_id: filtros.categoriaId } : {}),
                 ...(de ? { de } : {}),
                 ...(ate ? { ate } : {}),
