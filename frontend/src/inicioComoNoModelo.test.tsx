@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { ADMIN, DIRETOR, SEM_GOOGLE, simularApi } from './test/api'
 
@@ -11,6 +11,8 @@ const COMO_DIRETOR = {
   'GET /notificacoes/resumo/': { nao_lidas: 0, mais_recente_id: null },
   ...SEM_GOOGLE,
 }
+
+afterEach(() => vi.unstubAllGlobals())
 
 const vazio = { quantidade: 0, total: '0.00' }
 
@@ -143,6 +145,109 @@ describe('Início completo', () => {
     const link = within(screen.getByRole('main')).queryByRole('link', { name: 'Pedir gasto' })
     if (aparece) expect(link).toHaveAttribute('href', '/gastos/novo')
     else expect(link).toBeNull()
+  })
+})
+
+const SEM_CARGO = { ...COMO_DIRETOR, 'GET /acesso/sessao/': { usuario: { ...DIRETOR, tem_cargo: false } } }
+
+function basico(minhas: object = {}, naoLidas = 3) {
+  return {
+    tipo: 'BASICO',
+    classificacao_pendente: true,
+    minhas_cobrancas: { em_aberto: vazio, atrasadas: vazio, em_validacao: vazio, proxima: null, ...minhas },
+    notificacoes_nao_lidas: naoLidas,
+  }
+}
+
+describe('Início básico', () => {
+  it('o destaque é a próxima cobrança, com o valor e o caminho para ela', async () => {
+    const proxima = { id: 'c-9', descricao: 'Mensalidade de dezembro', valor: '95.00', vencimento: '2026-12-10' }
+    const em_aberto = { quantidade: 1, total: '95.00' }
+    simularApi({ ...SEM_CARGO, 'GET /relatorios/dashboard/': basico({ proxima, em_aberto }) })
+    abrir()
+    expect(await screen.findByText('Sua próxima cobrança · vence 10/12')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Olá, Bia Diretora.' })).toBeInTheDocument()
+    expect(screen.getByText('R$ 95,00')).toHaveClass('ds-destaque-valor')
+    expect(screen.getByText('Mensalidade de dezembro')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Abrir cobrança' })).toHaveAttribute('href', '/cobrancas/c-9')
+  })
+
+  it.each([
+    [
+      'atrasadas',
+      { atrasadas: { quantidade: 2, total: '190.00' }, em_aberto: { quantidade: 1, total: '95.00' } },
+      'Cobranças atrasadas',
+      'R$ 190,00',
+    ],
+    ['em aberto', { em_aberto: { quantidade: 1, total: '95.00' } }, 'Cobranças em aberto', 'R$ 95,00'],
+    ['nada devido', {}, 'Suas cobranças', 'Você está em dia'],
+  ])('sem próxima cobrança, com %s', async (_, minhas, rotulo, valor) => {
+    simularApi({ ...SEM_CARGO, 'GET /relatorios/dashboard/': basico(minhas) })
+    abrir()
+    expect(await screen.findByText(rotulo)).toBeInTheDocument()
+    expect(screen.getByText(valor)).toHaveClass('ds-destaque-valor')
+    expect(screen.queryByRole('link', { name: 'Abrir cobrança' })).not.toBeInTheDocument()
+  })
+
+  it('sem nada por ler, a linha das notificações diz isso', async () => {
+    simularApi({ ...SEM_CARGO, 'GET /relatorios/dashboard/': basico({}, 0) })
+    abrir()
+    expect(await screen.findByText('Nenhuma notificação não lida')).toBeInTheDocument()
+  })
+})
+
+describe('carregando, vazio e erro do Início', () => {
+  it('enquanto o painel não chega, há um esqueleto dito a quem ouve a tela', async () => {
+    let entregar: (resposta: Response) => void = () => undefined
+    simularApi({ ...COMO_DIRETOR })
+    const simulado = globalThis.fetch
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+      url.includes('/relatorios/dashboard/')
+        ? new Promise<Response>((resolver) => {
+            entregar = resolver
+          })
+        : simulado(url, init),
+    )
+    abrir()
+    expect(await screen.findByText('Carregando o painel…')).toBeInTheDocument()
+    entregar(new Response(JSON.stringify(completo())))
+    expect(await screen.findByRole('region', { name: 'Hoje' })).toBeInTheDocument()
+    expect(screen.queryByText('Carregando o painel…')).not.toBeInTheDocument()
+  })
+
+  it('cada lista vazia diz o que falta', async () => {
+    abrirPainel(completo({ proximos_eventos: [] as unknown as object }))
+    expect(await screen.findByText('Nenhum evento publicado pela frente.')).toBeInTheDocument()
+    expect(screen.getByText('Nenhum comunicado publicado.')).toBeInTheDocument()
+  })
+
+  it('a falha oferece tentar de novo, e o painel aparece', async () => {
+    let falhar = true
+    simularApi({
+      ...COMO_DIRETOR,
+      'GET /relatorios/dashboard/': () =>
+        falhar ? [500, { error: { code: 'INTERNAL_ERROR', message: 'x', details: null } }] : completo(),
+    })
+    abrir()
+    expect(await screen.findByText(/não foi possível carregar o painel/i)).toBeInTheDocument()
+    expect(screen.queryByText('Carregando o painel…')).not.toBeInTheDocument()
+    falhar = false
+    await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+    expect(await screen.findByRole('region', { name: 'Hoje' })).toBeInTheDocument()
+    expect(screen.queryByText(/não foi possível carregar o painel/i)).not.toBeInTheDocument()
+  })
+
+  it('se só a troca de mês falha, o painel anterior fica na tela', async () => {
+    simularApi({
+      ...COMO_DIRETOR,
+      'GET /relatorios/dashboard/': completo(),
+      'GET /relatorios/dashboard/?mes=2026-10': [500, { error: { code: 'INTERNAL_ERROR', message: 'x' } }],
+    })
+    abrir()
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Mês' }), '2026-10')
+    expect(await screen.findByText(/não foi possível carregar o painel/i)).toBeInTheDocument()
+    expect(screen.getByText('R$ 43.771,50')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Mês' })).toHaveValue('2026-11')
   })
 })
 

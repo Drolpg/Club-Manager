@@ -18,7 +18,7 @@ export function LinhaDeItem({
   valor?: ReactNode
   acao?: ReactNode
   tom?: 'padrao' | 'erro'
-  tag?: 'li' | 'section'
+  tag?: 'li' | 'section' | 'div'
   'aria-label'?: string
 }) {
   const Tag = tag

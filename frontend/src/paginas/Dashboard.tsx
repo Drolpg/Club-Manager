@@ -4,16 +4,26 @@ import { type DetalheDoUsuario } from '../api/permissoes'
 import {
   dashboard,
   type Dashboard as DadosDoDashboard,
+  type DashboardBasico,
   type DashboardCompleto,
   type MinhasCobrancasDoPainel,
 } from '../api/relatorios'
 import { Alerta, Pagina } from '../componentes'
-import { dataCurta, dataPorExtenso, diaEHora, mesPorExtenso, porcentagem, reais } from '../formatos'
+import {
+  dataCurta,
+  dataPorExtenso,
+  diaCurto,
+  diaEHora,
+  mesPorExtenso,
+  porcentagem,
+  reais,
+} from '../formatos'
 import { mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
 import {
   Anel,
   BarraProporcional,
+  Botao,
   Cartao,
   Destaque,
   EstadoVazio,
@@ -311,12 +321,92 @@ function PainelCompleto({ painel }: { painel: DashboardCompleto }) {
   )
 }
 
-function usePainel(mes: string | undefined) {
+/** O valor do destaque de quem só vê as próprias cobranças: a próxima, o que deve ou nada. */
+function DestaqueDasMinhas({ minhas }: { minhas: MinhasCobrancasDoPainel }) {
+  const { proxima, atrasadas, em_aberto: emAberto } = minhas
+  if (proxima) {
+    return (
+      <Destaque
+        rotulo={`Sua próxima cobrança · vence ${diaCurto(proxima.vencimento)}`}
+        valor={reais(proxima.valor)}
+      >
+        <p>{proxima.descricao}</p>
+        <LinkBotao to={`/cobrancas/${proxima.id}`} variante="primario">
+          Abrir cobrança
+        </LinkBotao>
+      </Destaque>
+    )
+  }
+  if (atrasadas.quantidade > 0) {
+    return <Destaque rotulo="Cobranças atrasadas" valor={reais(atrasadas.total)} tom="erro" />
+  }
+  if (emAberto.quantidade > 0) return <Destaque rotulo="Cobranças em aberto" valor={reais(emAberto.total)} />
+  return <Destaque rotulo="Suas cobranças" valor="Você está em dia" />
+}
+
+function PainelBasico({ painel }: { painel: DashboardBasico }) {
+  const { em_aberto: emAberto, atrasadas, em_validacao: emValidacao } = painel.minhas_cobrancas
+  const naoLidas = painel.notificacoes_nao_lidas
+  const situacoes = [
+    `${emAberto.quantidade} em aberto`,
+    contagem(atrasadas.quantidade, 'atrasada', 'atrasadas'),
+    ...(emValidacao.quantidade > 0 ? [`${emValidacao.quantidade} em validação`] : []),
+  ]
+  return (
+    <>
+      <DestaqueDasMinhas minhas={painel.minhas_cobrancas} />
+      <Cartao tag="div">
+        <div>
+          <LinhaDeItem
+            tag="section"
+            aria-label="Minhas cobranças"
+            icone="carteira"
+            titulo="Minhas cobranças"
+            detalhe={situacoes.join(', ')}
+            acao={
+              <LinkBotao to="/minhas-cobrancas" tamanho="pequeno" aria-label="Ver minhas cobranças">
+                Ver
+              </LinkBotao>
+            }
+          />
+          <LinhaDeItem
+            tag="div"
+            icone="sino"
+            titulo="Notificações"
+            detalhe={
+              naoLidas > 0
+                ? `${contagem(naoLidas, 'notificação não lida', 'notificações não lidas')}, no sino do alto`
+                : 'Nenhuma notificação não lida'
+            }
+          />
+        </div>
+      </Cartao>
+    </>
+  )
+}
+
+/** O lugar dos cartões enquanto o painel não chega. Quem ouve a tela recebe a frase, e não os blocos. */
+function Esqueleto({ completo }: { completo: boolean }) {
+  return (
+    <>
+      <span className="so-leitor">Carregando o painel…</span>
+      <div aria-hidden="true" className={completo ? 'esqueleto esqueleto--completo' : 'esqueleto'}>
+        {Array.from({ length: completo ? 4 : 2 }, (_, indice) => (
+          <div key={indice} className="esqueleto-bloco" />
+        ))}
+      </div>
+    </>
+  )
+}
+
+function usePainel() {
+  // Um objeto novo a cada pedido: escolher de novo o mês que falhou também pede de novo.
+  const [pedido, definirPedido] = useState<{ mes?: string }>({})
   const [painel, definirPainel] = useState<DadosDoDashboard | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
   useEffect(() => {
     let vivo = true
-    dashboard(mes)
+    dashboard(pedido.mes)
       .then((resposta) => {
         if (!vivo) return
         definirPainel(resposta)
@@ -326,27 +416,37 @@ function usePainel(mes: string | undefined) {
     return () => {
       vivo = false
     }
-  }, [mes])
-  return { painel, erro }
+  }, [pedido])
+
+  function pedirMes(mes: string) {
+    definirPedido({ mes })
+  }
+
+  function tentarDeNovo() {
+    definirErro(null)
+    definirPedido({ ...pedido })
+  }
+
+  return { painel, erro, pedirMes, tentarDeNovo }
 }
 
 /**
  * A página inicial: o dashboard (RF-102, RF-103). Os números chegam prontos da API, que escolhe o completo
  * ou o básico; o site só formata. O aviso de classificação e o bloco "Meu acesso" continuam como estavam
- * (D10), e um erro do painel aparece só no bloco dele.
+ * (D10), e um erro do painel aparece só no bloco dele: o que já estava na tela fica.
  */
 export function Dashboard() {
   const { usuario } = useSessao()
   const { detalhe, erro: erroMinhas } = useMinhasDaMoldura()
-  const [mes, definirMes] = useState<string | undefined>(undefined)
-  const { painel, erro } = usePainel(mes)
+  const { painel, erro, pedirMes, tentarDeNovo } = usePainel()
   if (!usuario) return null
 
+  const daGestao = usuario.admin || usuario.tem_cargo
   const completo = painel?.tipo === 'COMPLETO' ? painel : null
-  const acoes = (completo || usuario.admin || usuario.tem_cargo) && (
+  const acoes = (completo || daGestao) && (
     <>
       {completo && (
-        <select aria-label="Mês" value={completo.mes} onChange={(e) => definirMes(e.target.value)}>
+        <select aria-label="Mês" value={completo.mes} onChange={(e) => pedirMes(e.target.value)}>
           {mesesEntre(completo.meses.de, completo.meses.ate).map((m) => (
             <option key={m} value={m}>
               {mesPorExtenso(m)}
@@ -354,7 +454,7 @@ export function Dashboard() {
           ))}
         </select>
       )}
-      {(usuario.admin || usuario.tem_cargo) && (
+      {daGestao && (
         <LinkBotao to="/gastos/novo" variante="primario">
           Pedir gasto
         </LinkBotao>
@@ -368,31 +468,24 @@ export function Dashboard() {
       subtitulo={completo ? dataPorExtenso(completo.hoje.data) : undefined}
       acoes={acoes}
     >
-      {!usuario.tem_cargo && !usuario.admin && (
-        <Cartao>
+      {!daGestao && (
+        <Cartao className="aviso-do-cadastro">
           <p>Seu cadastro está concluído e aguarda a classificação pelo administrador do clube.</p>
         </Cartao>
       )}
-      {erro ? (
-        <p className="erro-do-painel">Não foi possível carregar o painel: {mensagemDoErro(erro)}</p>
-      ) : null}
+      <div aria-live="polite" className="estado-do-painel">
+        {erro ? (
+          <div className="ds-cartao erro-do-painel">
+            <p>Não foi possível carregar o painel: {mensagemDoErro(erro)}</p>
+            <Botao tamanho="pequeno" onClick={tentarDeNovo}>
+              Tentar de novo
+            </Botao>
+          </div>
+        ) : null}
+        {!painel && !erro && <Esqueleto completo={daGestao} />}
+      </div>
       {completo && <PainelCompleto painel={completo} />}
-      {painel?.tipo === 'BASICO' && (
-        <>
-          <MinhasCobrancas minhas={painel.minhas_cobrancas} />
-          <Cartao>
-            <p>
-              Você tem{' '}
-              {contagem(
-                painel.notificacoes_nao_lidas,
-                'notificação não lida',
-                'notificações não lidas',
-              )}
-              , no sino do cabeçalho.
-            </p>
-          </Cartao>
-        </>
-      )}
+      {painel?.tipo === 'BASICO' && <PainelBasico painel={painel} />}
       {usuario.tem_cargo && erroMinhas ? <Alerta>{mensagemDoErro(erroMinhas)}</Alerta> : null}
       {usuario.tem_cargo && detalhe && <MinhasPermissoes detalhe={detalhe} />}
     </Pagina>

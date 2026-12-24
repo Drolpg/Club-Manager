@@ -1620,6 +1620,9 @@ td button {
   --aviso: var(--destaque-aviso);
   --erro: var(--destaque-erro);
   --marca-texto-destaque: var(--destaque-texto);
+  --marca-primaria: var(--destaque-acao);
+  --marca-primaria-hover: var(--destaque-acao);
+  --texto-sobre-primaria: var(--destaque-texto-sobre-acao);
   container-type: inline-size;
   position: relative;
   min-width: 0;
@@ -1680,6 +1683,16 @@ td button {
 .ds-destaque .barra-prop-seg--marca {
   background: var(--marca-no-destaque);
   box-shadow: 0 0 16px -2px var(--marca-no-destaque);
+}
+
+.ds-destaque p {
+  margin: 0 0 0.875rem;
+  color: var(--texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.ds-destaque .ds-botao {
+  width: 100%;
 }
 
 .ds-destaque-medidas {
@@ -1890,6 +1903,50 @@ td button {
   color: var(--erro);
 }
 
+.aviso-do-cadastro {
+  border-color: var(--aviso);
+}
+
+.aviso-do-cadastro p {
+  margin: 0;
+}
+
+/* Vazio, continua na página para o leitor de tela notar a mudança, mas sem abrir um vão entre os cartões. */
+.estado-do-painel:empty {
+  position: absolute;
+}
+
+.esqueleto {
+  display: grid;
+  gap: var(--gap-pagina);
+}
+
+.esqueleto-bloco {
+  min-height: 11rem;
+  border: 1px solid var(--cartao-borda);
+  border-radius: var(--raio);
+  background: var(--cartao-sutil);
+  animation: pulsar 1.4s ease-in-out infinite alternate;
+}
+
+@container conteudo (min-width: 840px) {
+  .esqueleto--completo {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}
+
+@keyframes pulsar {
+  to {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto-bloco {
+    animation: none;
+  }
+}
+
 /* Colunas comuns a outras telas */
 .dash-duas-colunas,
 .permissoes-duas-colunas {
@@ -2008,9 +2065,25 @@ td button {
 }
 
 .erro-do-painel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  border-color: var(--erro);
+}
+
+.erro-do-painel p {
   margin: 0;
   color: var(--erro);
-  font-size: 0.9rem;
+}
+
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .ajuda {
