@@ -1,8 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react'
 
 /**
- * O bloco escuro com a luz do clube e o número principal da tela. O valor encolhe com a largura do bloco e com
- * o seu tamanho em letras, para nunca quebrar nem ser cortado.
+ * O bloco escuro com a luz do clube e o número principal da tela. O valor encolhe com a largura do bloco e
+ * com o seu tamanho em letras, para nunca quebrar nem ser cortado.
  */
 export function Destaque({
   rotulo,

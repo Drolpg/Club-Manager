@@ -102,15 +102,19 @@ function MinhasCobrancas({ minhas }: { minhas: MinhasCobrancasDoPainel }) {
 function DestaqueDoSaldo({ painel }: { painel: DashboardCompleto }) {
   const { hoje, mes, meses, do_mes: doMes } = painel
   const { proporcao } = hoje
+  const partes = proporcao && {
+    livre: porcentagem(proporcao.saldo_livre),
+    comprometido: porcentagem(proporcao.comprometido),
+  }
   return (
     <Destaque
       rotulo="Saldo livre hoje"
       valor={reais(hoje.saldo_livre)}
       tom={Number(hoje.saldo_livre) < 0 ? 'erro' : 'padrao'}
     >
-      {proporcao && (
+      {proporcao && partes && (
         <BarraProporcional
-          ariaLabel={`${porcentagem(proporcao.saldo_livre)} livre e ${porcentagem(proporcao.comprometido)} comprometido`}
+          ariaLabel={`${partes.livre} livre e ${partes.comprometido} comprometido`}
           segmentos={[
             { tom: 'marca', percentual: proporcao.saldo_livre / 10 },
             { tom: 'aviso', percentual: proporcao.comprometido / 10 },
@@ -155,7 +159,7 @@ function PrecisaDeAtencao({ hoje }: { hoje: DashboardCompleto['hoje'] }) {
           detalhe={
             porTipo.length > 0
               ? porTipo.map((t) => (
-                  <span key={t.tipo}>
+                  <span key={t.tipo} className="ds-linha-parte">
                     {t.nome}: {t.quantidade} em análise no clube
                   </span>
                 ))
@@ -214,15 +218,19 @@ function PrecisaDeAtencao({ hoje }: { hoje: DashboardCompleto['hoje'] }) {
 function NumerosDoMes({ painel }: { painel: DashboardCompleto }) {
   const { do_mes: doMes } = painel
   const { proporcao } = doMes
+  const partes = proporcao && {
+    entradas: porcentagem(proporcao.entradas),
+    saidas: porcentagem(proporcao.saidas),
+  }
   const limites = limitesDoMes(painel.mes)
   return (
     <Cartao aria-label="Números do mês" className="numeros-do-mes">
       <div className="mes-com-anel">
-        {proporcao && (
+        {proporcao && partes && (
           <Anel
             milesimos={proporcao.entradas}
             rotulo="entradas"
-            ariaLabel={`Entradas ${porcentagem(proporcao.entradas)} e saídas ${porcentagem(proporcao.saidas)} do movimento do mês`}
+            ariaLabel={`Entradas ${partes.entradas} e saídas ${partes.saidas} do movimento do mês`}
           />
         )}
         <div className="mes-valores">

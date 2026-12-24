@@ -205,7 +205,9 @@ describe('links do dashboard já filtrados', () => {
 })
 
 describe('Composição visual do dashboard', () => {
-  function painelDashboard(overrides?: { saldoAcumulado?: string; saldoLivre?: string; semProporcao?: boolean }) {
+  function painelDashboard(
+    overrides?: { saldoAcumulado?: string; saldoLivre?: string; semProporcao?: boolean },
+  ) {
     return {
       tipo: 'COMPLETO',
       mes: '2026-11',

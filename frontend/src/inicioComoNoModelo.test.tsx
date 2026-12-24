@@ -7,7 +7,11 @@ import { ADMIN, DIRETOR, SEM_GOOGLE, simularApi } from './test/api'
 
 const COMO_DIRETOR = {
   'GET /acesso/sessao/': { usuario: { ...DIRETOR, tem_cargo: true } },
-  'GET /permissoes/minhas/': { cargo: { id: 'ca-1', nome: 'Diretor', ativo: true }, setores: [], permissoes: [] },
+  'GET /permissoes/minhas/': {
+    cargo: { id: 'ca-1', nome: 'Diretor', ativo: true },
+    setores: [],
+    permissoes: [],
+  },
   'GET /notificacoes/resumo/': { nao_lidas: 0, mais_recente_id: null },
   ...SEM_GOOGLE,
 }
@@ -85,7 +89,10 @@ describe('Início completo', () => {
     simularApi({
       ...COMO_DIRETOR,
       'GET /relatorios/dashboard/': completo(),
-      'GET /relatorios/dashboard/?mes=2026-10': completo({ mes: '2026-10', doMes: { saldo_acumulado: '900.00' } }),
+      'GET /relatorios/dashboard/?mes=2026-10': completo({
+        mes: '2026-10',
+        doMes: { saldo_acumulado: '900.00' },
+      }),
     })
     abrir()
     await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Mês' }), '2026-10')
@@ -161,7 +168,12 @@ function basico(minhas: object = {}, naoLidas = 3) {
 
 describe('Início básico', () => {
   it('o destaque é a próxima cobrança, com o valor e o caminho para ela', async () => {
-    const proxima = { id: 'c-9', descricao: 'Mensalidade de dezembro', valor: '95.00', vencimento: '2026-12-10' }
+    const proxima = {
+      id: 'c-9',
+      descricao: 'Mensalidade de dezembro',
+      valor: '95.00',
+      vencimento: '2026-12-10',
+    }
     const em_aberto = { quantidade: 1, total: '95.00' }
     simularApi({ ...SEM_CARGO, 'GET /relatorios/dashboard/': basico({ proxima, em_aberto }) })
     abrir()

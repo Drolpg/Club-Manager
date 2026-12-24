@@ -486,8 +486,14 @@ button {
   line-height: 1.35;
 }
 
+/* O mês no alto da tela tem a cara do botão neutro do modelo. */
 .pagina-acoes select {
   width: auto;
+  min-height: 2.875rem;
+  border-color: transparent;
+  background: var(--cartao-sutil);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .grupo-opcoes input[readonly] {
@@ -896,6 +902,7 @@ html[data-tema='escuro'] .menu-link.ativo {
 }
 
 .cabecalho-acoes {
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -1108,7 +1115,12 @@ html[data-tema='escuro'] .menu-link.ativo {
   background: var(--cartao-fundo);
   box-shadow: var(--sombra-cartao);
   display: grid;
+  align-content: start;
   gap: 0.85rem;
+}
+
+.ds-cartao-corpo > p {
+  margin: 0;
 }
 
 .ds-cartao-cabecalho {
@@ -1625,6 +1637,8 @@ td button {
   --texto-sobre-primaria: var(--destaque-texto-sobre-acao);
   container-type: inline-size;
   position: relative;
+  display: grid;
+  align-content: center;
   min-width: 0;
   padding: 1.5rem;
   border: 1px solid var(--destaque-borda);
@@ -1692,7 +1706,7 @@ td button {
 }
 
 .ds-destaque .ds-botao {
-  width: 100%;
+  width: min(100%, 22rem);
 }
 
 .ds-destaque-medidas {
@@ -1783,6 +1797,10 @@ td button {
   padding: 0.75rem 0;
 }
 
+.ds-linha:last-child {
+  padding-bottom: 0;
+}
+
 .ds-linha + .ds-linha {
   border-top: 1px solid var(--cartao-borda);
 }
@@ -1816,6 +1834,10 @@ td button {
 .ds-linha-detalhe {
   font-size: 0.8125rem;
   color: var(--texto-suave);
+}
+
+.ds-linha-parte {
+  display: block;
 }
 
 .ds-linha-fim {
@@ -1858,6 +1880,11 @@ td button {
     grid-row: 1 / -1;
     grid-template-rows: subgrid;
   }
+}
+
+/* Dois assuntos no mesmo cartão: o segundo título precisa de mais ar que as linhas. */
+.ds-cartao-corpo > section + section {
+  margin-top: 0.875rem;
 }
 
 .numeros-do-mes {

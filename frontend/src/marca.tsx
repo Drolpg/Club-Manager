@@ -86,7 +86,8 @@ export function ProvedorDeMarca({ children }: { children: ReactNode }) {
     for (const [chave, valor] of Object.entries(tokens)) {
       raiz.style.setProperty(chave, valor)
     }
-    // O destaque é escuro nos três temas: a cor do clube nele é a calibrada para o escuro. O neutro não tem cor.
+    // O destaque é escuro nos três temas: a cor do clube nele é a calibrada para o escuro. O do neutro não
+    // leva a cor do clube.
     const noDestaque =
       temaAtual === 'neutro'
         ? tokens['--destaque-acao']

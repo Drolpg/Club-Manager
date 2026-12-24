@@ -147,10 +147,9 @@ describe('Menu no desenho do modelo', () => {
 
     const financeiro = await screen.findByRole('navigation', { name: 'Financeiro' })
     await waitFor(() =>
-      expect(within(financeiro).getByRole('link', { name: 'Cobranças' }).querySelector('img')).toHaveAttribute(
-        'src',
-        'https://clube.example/financeiro.png',
-      ),
+      expect(
+        within(financeiro).getByRole('link', { name: 'Cobranças' }).querySelector('img'),
+      ).toHaveAttribute('src', 'https://clube.example/financeiro.png'),
     )
     const eventos = screen.getByRole('navigation', { name: 'Eventos' })
     expect(eventos.querySelector('img')).toBeNull()

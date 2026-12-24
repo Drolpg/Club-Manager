@@ -14,11 +14,15 @@ import {
   SITUACAO_DO_PEDIDO_DE_RELATORIO,
 } from './mensagens'
 import { tomDaSituacao } from './situacoes'
-import { DIRETOR, SEM_GOOGLE, simularApi } from './test/api'
+import { DIRETOR, SEM_GOOGLE, erro, simularApi } from './test/api'
 
 const SESSAO = {
   'GET /acesso/sessao/': { usuario: { ...DIRETOR, tem_cargo: true } },
-  'GET /permissoes/minhas/': { cargo: { id: 'ca-1', nome: 'Diretor', ativo: true }, setores: [], permissoes: [] },
+  'GET /permissoes/minhas/': {
+    cargo: { id: 'ca-1', nome: 'Diretor', ativo: true },
+    setores: [],
+    permissoes: [],
+  },
   'GET /notificacoes/resumo/': { nao_lidas: 0, mais_recente_id: null },
   ...SEM_GOOGLE,
 }
@@ -114,7 +118,7 @@ describe('cor das situações', () => {
         acoes: [],
       },
       'GET /eventos/ev-1/historico/': [],
-      'GET /aprovacoes/solicitacoes/sol-1/': [404, { error: { code: 'NOT_FOUND', message: 'x', details: null } }],
+      'GET /aprovacoes/solicitacoes/sol-1/': erro(404, 'NOT_FOUND'),
     })
     abrir('/eventos/ev-1')
     expect(await screen.findByText('Realizado')).toHaveClass('ds-selo--ok')
