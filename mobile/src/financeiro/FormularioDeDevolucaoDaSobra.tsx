@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { dataParaApi } from '@/formatos/data'
 import { valorParaApi } from '@/formatos/dinheiro'
@@ -28,6 +29,8 @@ export function FormularioDeDevolucaoDaSobra({
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
+  const preenchido = Boolean(valor || data || evidencia || escolha.comprovante)
+  usePerguntarAntesDeDescartar(preenchido && !comando.isPending)
 
   async function confirmar() {
     definirErroEnvio(null)

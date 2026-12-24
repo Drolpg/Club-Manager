@@ -6,6 +6,7 @@ import { ErroDaApi } from '@/api/erros'
 import { escolherImagemDaMarca } from '@/arquivos/ativosDaMarca'
 import { apagarArquivo } from '@/arquivos/comprovantes'
 import { useMontado } from '@/arquivos/montado'
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { useAoRecusarDaMarca } from '@/marca/acoesGerais'
 import { AvisosDeContraste } from '@/marca/AvisosDeContraste'
@@ -82,7 +83,7 @@ export default function Marca() {
 function Identidade({ vigente }: { vigente: ConfiguracaoDaMarca }) {
   const comandos = useComandosDaMarca()
   const aoRecusar = useAoRecusarDaMarca()
-  const { enviar, erro, bloqueado } = useEnvio(aoRecusar)
+  const { enviar, erro, ocupado, bloqueado } = useEnvio(aoRecusar)
   const montado = useMontado()
   // Só o que o usuário mudou: o resto acompanha a marca vigente.
   const [rascunho, definirRascunho] = useState<Rascunho>({})
@@ -93,6 +94,9 @@ function Identidade({ vigente }: { vigente: ConfiguracaoDaMarca }) {
   // Remover um slot não faz pedido: a recusa anterior deixa de ser o último resultado.
   const [superado, definirSuperado] = useState<unknown>(null)
   const erros = errosPorCampo(erro)
+  const mudado = CAMPOS.some((campo) => rascunho[campo] !== undefined && rascunho[campo] !== vigente[campo])
+  const comImagem = Object.keys(pendentes).length > 0
+  usePerguntarAntesDeDescartar((mudado || comImagem || justificativa !== '') && !ocupado)
   const valor = (campo: keyof Rascunho) => rascunho[campo] ?? vigente[campo]
 
   const limpar = () => {

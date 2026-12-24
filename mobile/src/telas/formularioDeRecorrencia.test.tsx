@@ -154,11 +154,12 @@ describe('nova recorrência (RF-050)', () => {
     expect(screen.getByLabelText('Descrição').props.value).toBe('Patrocínio mensal')
   })
 
-  it('Voltar descarta sem caixa de confirmação', async () => {
+  it('Voltar só descarta depois de perguntar, sem alerta do sistema', async () => {
     const alerta = jest.spyOn(Alert, 'alert')
     await abrirEm(criarApi(), '/recorrencia/nova')
     await preencherNova()
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }))
+    await fireEvent.press(await screen.findByTestId('descarte-confirmar'))
     expect(await screen.findByText(/^Olá/)).toBeOnTheScreen()
     expect(alerta).not.toHaveBeenCalled()
   })

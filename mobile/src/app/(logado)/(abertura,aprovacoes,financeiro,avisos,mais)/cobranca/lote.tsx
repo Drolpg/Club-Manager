@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useCriarLote } from '@/financeiro/comandos'
 import { useCategoriasEntrada, usePessoasEscolha } from '@/financeiro/consultas'
@@ -31,6 +32,11 @@ export default function CobrancaEmLoteTela() {
   const travar = useTravaDeEnvio()
 
   const campos = errosPorCampo(erroEnvio)
+  const preenchido =
+    todosComCargo ||
+    devedorIds.length > 0 ||
+    Boolean(categoriaId || descricao || valorTexto || vencimentoTexto)
+  usePerguntarAntesDeDescartar(preenchido && !criarLote.isPending)
 
   async function enviar() {
     if (!categoriaId || (!todosComCargo && devedorIds.length === 0)) return

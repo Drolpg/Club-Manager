@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useNavegarNoFoco } from '@/envio/useNavegarNoFoco'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useEditar } from '@/eventos/comandos'
@@ -40,6 +41,7 @@ function Formulario({ evento, referencias }: { evento: DetalheDoEvento; referenc
   const [erro, definirErro] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
   const navegarNoFoco = useNavegarNoFoco()
+  usePerguntarAntesDeDescartar(estado.preenchido && !editar.isPending && !editar.isSuccess)
   const semErroDeCampo = Object.keys(errosPorCampo(erro)).length === 0
 
   async function salvar() {

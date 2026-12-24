@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 import { CamposDoArquivo } from '@/documentos/CamposDoArquivo'
 import { useEnviarDocumento } from '@/documentos/comandos'
 import { useReferenciasDaComunicacao } from '@/documentos/consultas'
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useNavegarNoFoco } from '@/envio/useNavegarNoFoco'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useEscolhaDoComprovante } from '@/financeiro/EscolhaDeComprovante'
@@ -43,6 +44,8 @@ export default function EnviarDocumentoTela() {
   const navegarNoFoco = useNavegarNoFoco()
   const campos = errosPorCampo(erro)
   const { aplicar } = arquivo
+  const preenchido = Boolean(titulo || descricao || categoriaId || arquivo.comprovante)
+  usePerguntarAntesDeDescartar(preenchido && !enviar.isPending && !enviar.isSuccess)
 
   useEffect(() => {
     if (foto?.comprovante) aplicar({ tipo: 'ok', comprovante: foto.comprovante })

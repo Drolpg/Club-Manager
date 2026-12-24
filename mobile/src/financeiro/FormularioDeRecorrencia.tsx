@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ScrollView, StyleSheet } from 'react-native'
 
+import { mudou, usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { dataOpcionalParaApi } from '@/formatos/data'
 import { valorParaApi, valorParaEdicao } from '@/formatos/dinheiro'
@@ -81,13 +82,18 @@ export function FormularioDeRecorrencia({ recorrencia }: { recorrencia?: ItemDeR
   const [pessoaId, definirPessoaId] = useState<string | null>(null)
   const [periodicidade, definirPeriodicidade] = useState<Periodicidade>('MENSAL')
   const [aPartirDe, definirAPartirDe] = useState('')
-  const [valores, definirValores] = useState<Valores>(() =>
+  // Na edição, o que foi salvo passa a ser o ponto de partida.
+  const [iniciais, definirIniciais] = useState<Valores>(() =>
     recorrencia ? valoresDa(recorrencia) : VALORES_INICIAIS,
   )
+  const [valores, definirValores] = useState(iniciais)
   const [aviso, definirAviso] = useState<string | null>(null)
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
+  const preenchido =
+    mudou(valores, iniciais) || Boolean(pessoaId || aPartirDe) || periodicidade !== 'MENSAL'
+  usePerguntarAntesDeDescartar(preenchido && !enviando)
   const anual = (recorrencia?.periodicidade ?? periodicidade) === 'ANUAL'
 
   function mudar<Campo extends keyof Valores>(campo: Campo, valor: Valores[Campo]) {
@@ -113,6 +119,7 @@ export function FormularioDeRecorrencia({ recorrencia }: { recorrencia?: ItemDeR
     try {
       if (recorrencia) {
         await editar.mutateAsync(comuns())
+        definirIniciais(valores)
         definirAviso(TEXTOS.recorrenciaAtualizada)
         return
       }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Campo, Secao, Texto } from '@/ui'
@@ -21,6 +22,7 @@ export function ComentariosDoComunicado({ comunicado }: { comunicado: Comunicado
   const [texto, definirTexto] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
   const campos = errosPorCampo(erro)
+  usePerguntarAntesDeDescartar(texto !== '' && !comentar.isPending)
   const temErroDeCampo = Object.keys(campos).length > 0
   const comentarios = lista.data?.pages.flatMap((pagina) => pagina.itens) ?? []
 

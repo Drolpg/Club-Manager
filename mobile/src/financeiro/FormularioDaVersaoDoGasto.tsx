@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { useNovaVersaoDoGasto, type AcaoDaVersao } from '@/aprovacoes/comandos'
 import type { VersaoEditavelDoGasto } from '@/aprovacoes/conteudo'
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { valorParaEdicao } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
@@ -45,6 +46,7 @@ export function FormularioDaVersaoDoGasto({
   })
   const [erro, definirErro] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
+  usePerguntarAntesDeDescartar(estado.preenchido && !comando.isPending)
 
   function conteudo(): Record<string, unknown> {
     const dados = referencias.data

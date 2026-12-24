@@ -104,6 +104,7 @@ describe('segurança e limpeza dos comprovantes da saída (RNF-17, ADR-025)', ()
     await fireEvent.press(screen.getByRole('button', { name: 'Prestar contas' }))
     await escolherFoto()
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }))
+    await fireEvent.press(await screen.findByTestId('descarte-confirmar'))
     await waitFor(() => expect(enviosNoCache()).toEqual([]))
   })
 

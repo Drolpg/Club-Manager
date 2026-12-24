@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react'
 
 import { useAcoesGerais, VER_SOLICITACOES } from '@/aprovacoes/acoesGerais'
 import { useAcoesGeraisComunicacao } from '@/documentos/acoesGerais'
+import { ProvedorDoDescarte } from '@/envio/descarte'
 import { useAcoesGeraisEventos } from '@/eventos/acoesGerais'
 import { useAcoesGeraisFinanceiro } from '@/financeiro/acoesGerais'
 import { numeroDaAba, useResumo } from '@/notificacoes/caixa'
@@ -59,33 +60,35 @@ export default function AreaLogada() {
   useAcoesGeraisEventos()
   useAcoesGeraisComunicacao()
   return (
-    <Tabs
-      tabBar={(props) => <BarraDeAbas {...props} ocultas={veSolicitacoes ? [] : ['(aprovacoes)']} />}
-      screenOptions={{ headerShown: false }}
-      backBehavior="initialRoute"
-    >
-      {ABAS.map((aba) => (
-        <Tabs.Screen
-          key={aba.nome}
-          name={aba.nome}
-          options={{
-            title: aba.rotulo,
-            ...(aba.nome === '(aprovacoes)' && !veSolicitacoes ? { href: null } : {}),
-            tabBarAccessibilityLabel:
-              aba.nome === '(avisos)' && naoLidas > 0 ? TEXTOS.naoLidas(naoLidas) : aba.rotulo,
-            tabBarBadge: aba.nome === '(avisos)' ? numeroDaAba(naoLidas) : undefined,
-            tabBarButtonTestID: aba.testID,
-            tabBarIcon: ({ color, size }) => (
-              <Ionicons
-                name={aba.icone}
-                color={String(color)}
-                size={size}
-                testID={`${aba.testID}-icone`}
-              />
-            ),
-          }}
-        />
-      ))}
-    </Tabs>
+    <ProvedorDoDescarte>
+      <Tabs
+        tabBar={(props) => <BarraDeAbas {...props} ocultas={veSolicitacoes ? [] : ['(aprovacoes)']} />}
+        screenOptions={{ headerShown: false }}
+        backBehavior="initialRoute"
+      >
+        {ABAS.map((aba) => (
+          <Tabs.Screen
+            key={aba.nome}
+            name={aba.nome}
+            options={{
+              title: aba.rotulo,
+              ...(aba.nome === '(aprovacoes)' && !veSolicitacoes ? { href: null } : {}),
+              tabBarAccessibilityLabel:
+                aba.nome === '(avisos)' && naoLidas > 0 ? TEXTOS.naoLidas(naoLidas) : aba.rotulo,
+              tabBarBadge: aba.nome === '(avisos)' ? numeroDaAba(naoLidas) : undefined,
+              tabBarButtonTestID: aba.testID,
+              tabBarIcon: ({ color, size }) => (
+                <Ionicons
+                  name={aba.icone}
+                  color={String(color)}
+                  size={size}
+                  testID={`${aba.testID}-icone`}
+                />
+              ),
+            }}
+          />
+        ))}
+      </Tabs>
+    </ProvedorDoDescarte>
   )
 }

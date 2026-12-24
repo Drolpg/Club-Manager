@@ -12,6 +12,7 @@ import {
   type ResultadoDaEscolha,
 } from '@/arquivos/comprovantes'
 import { useMontado } from '@/arquivos/montado'
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useRegistrarEntrada } from '@/financeiro/comandos'
 import { useCategoriasEntrada } from '@/financeiro/consultas'
@@ -24,7 +25,7 @@ import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Campo, CampoDeEscolha, ErrosDoCampo, Secao, Tela, Texto } from '@/ui'
 
 // Registro de entrada sem devedor (RF-071). O comprovante é opcional e fica só em cache/envios/ até o
-// envio, a troca, a remoção ou a saída da tela; "Voltar" descarta tudo sem confirmação (RF-170, RNF-17).
+// envio, a troca, a remoção ou a saída da tela (RF-170, RNF-17).
 export default function NovaEntradaTela() {
   const conectado = useConectado()
   const categorias = useCategoriasEntrada()
@@ -43,6 +44,9 @@ export default function NovaEntradaTela() {
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
+  const preenchido =
+    Boolean(categoriaId || valorTexto || origem || evidencia || comprovante) || dataTexto !== dataDeHoje()
+  usePerguntarAntesDeDescartar(preenchido && !registrar.isPending)
 
   const comprovanteRef = useRef<ComprovanteEscolhido | null>(null)
   comprovanteRef.current = comprovante

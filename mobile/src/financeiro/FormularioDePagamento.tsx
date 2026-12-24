@@ -10,6 +10,7 @@ import {
   type ResultadoDaEscolha,
 } from '@/arquivos/comprovantes'
 import { useMontado } from '@/arquivos/montado'
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { dataDeHoje, dataParaApi } from '@/formatos/data'
 import { useConectado } from '@/rede/conexao'
@@ -61,6 +62,8 @@ export function FormularioDePagamento({
 
   const pessoas = usePessoasEscolha('recebedor', forma === 'EM_MAO')
   const campos = errosPorCampo(erroEnvio)
+  const preenchido = Boolean(comprovante || recebedorId) || dataTexto !== dataDeHoje()
+  usePerguntarAntesDeDescartar(preenchido && !comando.isPending)
 
   function aplicarEscolha(resultado: ResultadoDaEscolha) {
     if (!montado.current) {

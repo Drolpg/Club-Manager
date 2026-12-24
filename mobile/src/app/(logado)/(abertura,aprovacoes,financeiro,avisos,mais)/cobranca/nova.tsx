@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ScrollView, StyleSheet } from 'react-native'
 
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useCriarCobranca } from '@/financeiro/comandos'
 import { useCategoriasEntrada, useChavesPix, usePessoasEscolha } from '@/financeiro/consultas'
@@ -14,6 +15,8 @@ import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, TEXTOS } from '@/textos'
 import { Botao, Campo, CampoDeEscolha, Secao, Tela, Texto } from '@/ui'
 
+const LIMITE_SUGERIDO = '30'
+
 export default function NovaCobrancaTela() {
   const conectado = useConectado()
   const pessoas = usePessoasEscolha('devedor')
@@ -26,13 +29,17 @@ export default function NovaCobrancaTela() {
   const [descricao, definirDescricao] = useState('')
   const [valorTexto, definirValorTexto] = useState('')
   const [vencimentoTexto, definirVencimentoTexto] = useState('')
-  const [limiteTexto, definirLimiteTexto] = useState('30')
+  const [limiteTexto, definirLimiteTexto] = useState(LIMITE_SUGERIDO)
   const [chavePixId, definirChavePixId] = useState<string | null>(null)
   const [aviso, definirAviso] = useState<string | null>(null)
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
 
   const campos = errosPorCampo(erroEnvio)
+  const preenchido =
+    Boolean(devedorId || categoriaId || descricao || valorTexto || vencimentoTexto || chavePixId) ||
+    limiteTexto !== LIMITE_SUGERIDO
+  usePerguntarAntesDeDescartar(preenchido && !criar.isPending)
 
   async function enviar() {
     if (!devedorId || !categoriaId) return
@@ -57,7 +64,7 @@ export default function NovaCobrancaTela() {
       definirDescricao('')
       definirValorTexto('')
       definirVencimentoTexto('')
-      definirLimiteTexto('30')
+      definirLimiteTexto(LIMITE_SUGERIDO)
       definirChavePixId(null)
     } catch (erro) {
       definirErroEnvio(erro)

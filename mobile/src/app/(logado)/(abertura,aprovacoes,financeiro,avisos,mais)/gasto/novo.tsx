@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
 import { useMontado } from '@/arquivos/montado'
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useNavegarNoFoco } from '@/envio/useNavegarNoFoco'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { CamposDoGasto, useEstadoDoGasto } from '@/financeiro/CamposDoGasto'
@@ -34,6 +35,7 @@ export default function PedirGastoTela() {
   const travar = useTravaDeEnvio()
   const navegarNoFoco = useNavegarNoFoco()
   const { aplicar } = estado.cotacao
+  usePerguntarAntesDeDescartar(estado.preenchido && !enviando && !pedir.isSuccess)
 
   useEffect(() => {
     if (foto?.comprovante) aplicar({ tipo: 'ok', comprovante: foto.comprovante })

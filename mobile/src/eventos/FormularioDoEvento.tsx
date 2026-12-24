@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { mudou } from '@/envio/descarte'
 import { AprovadorIndicado } from '@/financeiro/AprovadorIndicado'
 import { inicioParaApi } from '@/formatos/data'
 import { errosPorCampo, TEXTOS } from '@/textos'
@@ -61,7 +62,18 @@ export function useEstadoDoEvento(inicial: DadosDoEvento = EVENTO_VAZIO) {
   const [justificativa, definirJustificativa] = useState('')
   const mudar = <K extends keyof DadosDoEvento>(campo: K, valor: DadosDoEvento[K]) =>
     definirDados((atuais) => ({ ...atuais, [campo]: valor }))
-  return { dados, mudar, aprovadorId, definirAprovadorId, justificativa, definirJustificativa }
+  // Os dados de partida entram uma vez: uma consulta nova do evento não muda o que conta como mudança.
+  const [iniciais] = useState(inicial)
+  const preenchido = mudou(dados, iniciais) || aprovadorId !== null || justificativa !== ''
+  return {
+    dados,
+    mudar,
+    aprovadorId,
+    definirAprovadorId,
+    justificativa,
+    definirJustificativa,
+    preenchido,
+  }
 }
 
 // Os campos de propor e de editar um evento (RF-085, RF-089). A data e a hora são texto, montadas sem fuso; a

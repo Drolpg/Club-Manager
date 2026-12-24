@@ -2,6 +2,7 @@ import { router } from 'expo-router'
 import { useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { dataOpcionalParaApi } from '@/formatos/data'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
@@ -67,6 +68,7 @@ function FormularioComTexto({
   eventoId,
   aoFechar,
   aoConcluir,
+  preenchido,
   pedido,
   children,
 }: {
@@ -74,10 +76,12 @@ function FormularioComTexto({
   eventoId: string
   aoFechar: () => void
   aoConcluir: (texto: string) => void
+  preenchido: boolean
   pedido: () => PedidoDoEvento
   children: (erros: Record<string, string[]>) => ReactNode
 }) {
   const comando = useComandoDoEvento(eventoId)
+  usePerguntarAntesDeDescartar(preenchido && !comando.isPending)
   const [erro, definirErro] = useState<unknown>(null)
 
   async function confirmar() {
@@ -107,7 +111,12 @@ function FormularioComTexto({
 function Reabrir(props: PropsDoFormulario) {
   const [justificativa, definirJustificativa] = useState('')
   return (
-    <FormularioComTexto acao="reabrir" {...props} pedido={() => ({ acao: 'reabrir', justificativa })}>
+    <FormularioComTexto
+      acao="reabrir"
+      {...props}
+      preenchido={justificativa !== ''}
+      pedido={() => ({ acao: 'reabrir', justificativa })}
+    >
       {(erros) => (
         <Campo
           rotulo={TEXTOS.campoJustificativaDoEvento}
@@ -129,6 +138,7 @@ function ConfirmarRealizacao(props: PropsDoFormulario) {
     <FormularioComTexto
       acao="confirmar_realizacao"
       {...props}
+      preenchido={Boolean(data || motivo)}
       pedido={() => ({ acao: 'confirmar_realizacao', data: dataOpcionalParaApi(data) ?? null, motivo })}
     >
       {(erros) => (
@@ -159,7 +169,12 @@ function ConfirmarRealizacao(props: PropsDoFormulario) {
 function Cancelar(props: PropsDoFormulario) {
   const [motivo, definirMotivo] = useState('')
   return (
-    <FormularioComTexto acao="cancelar" {...props} pedido={() => ({ acao: 'cancelar', motivo })}>
+    <FormularioComTexto
+      acao="cancelar"
+      {...props}
+      preenchido={motivo !== ''}
+      pedido={() => ({ acao: 'cancelar', motivo })}
+    >
       {(erros) => (
         <Campo
           rotulo={TEXTOS.campoMotivoCancelamento}

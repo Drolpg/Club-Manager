@@ -137,11 +137,12 @@ describe('nova suspensão (RF-064)', () => {
     expect(screen.getByLabelText('Justificativa').props.value).toBe('Teste.')
   })
 
-  it('Voltar descarta sem caixa de confirmação', async () => {
+  it('Voltar só descarta depois de perguntar, sem alerta do sistema', async () => {
     const alerta = jest.spyOn(Alert, 'alert')
     await abrirNova(criarApi())
     await fireEvent.changeText(screen.getByLabelText('Justificativa'), 'Rascunho.')
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }))
+    await fireEvent.press(await screen.findByTestId('descarte-confirmar'))
     expect(await screen.findByText(/^Olá/)).toBeOnTheScreen()
     expect(alerta).not.toHaveBeenCalled()
     await waitFor(() => expect(screen.queryByLabelText('Justificativa')).toBeNull())

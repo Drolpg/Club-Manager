@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet } from 'react-native'
 
 import { usePublicar } from '@/comunicados/comandos'
 import { FormularioDoComunicado, type ValoresDoComunicado } from '@/comunicados/FormularioDoComunicado'
+import { mudou, usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useNavegarNoFoco } from '@/envio/useNavegarNoFoco'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
@@ -24,6 +25,9 @@ export default function PublicarComunicadoTela() {
   const navegarNoFoco = useNavegarNoFoco()
   const campos = errosPorCampo(erro)
   const temErroDeCampo = Object.keys(campos).length > 0
+  usePerguntarAntesDeDescartar(
+    mudou(valores, VALORES_INICIAIS) && !publicar.isPending && !publicar.isSuccess,
+  )
 
   async function enviar() {
     definirErro(null)

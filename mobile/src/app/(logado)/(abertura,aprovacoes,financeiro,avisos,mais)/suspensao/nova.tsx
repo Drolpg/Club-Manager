@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ScrollView, StyleSheet } from 'react-native'
 
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useCriarSuspensao } from '@/financeiro/comandos'
 import { usePessoasEscolha, useRecorrencias } from '@/financeiro/consultas'
@@ -14,8 +15,7 @@ import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Campo, CampoDeEscolha, Secao, Tela, Texto } from '@/ui'
 
 // Nova suspensão (RF-064). As pessoas vêm da finalidade de suspensão e as recorrências, da própria API
-// filtrada pela pessoa escolhida, sem regra local. Texto literal da API aparece como veio. "Voltar"
-// descarta sem confirmação.
+// filtrada pela pessoa escolhida, sem regra local. Texto literal da API aparece como veio.
 export default function NovaSuspensaoTela() {
   const conectado = useConectado()
   const pessoas = usePessoasEscolha('suspensao')
@@ -30,6 +30,7 @@ export default function NovaSuspensaoTela() {
   const travar = useTravaDeEnvio()
   const recorrencias = useRecorrencias({ todas: false, pessoaId }, pessoaId !== null)
   const campos = errosPorCampo(erroEnvio)
+  usePerguntarAntesDeDescartar(Boolean(pessoaId || inicio || fim || justificativa) && !criar.isPending)
 
   function escolherPessoa(id: string) {
     definirPessoaId(id)

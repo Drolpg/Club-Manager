@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { EscolhaDeComprovante, useEscolhaDoComprovante } from '@/financeiro/EscolhaDeComprovante'
 import { errosPorCampo, TEXTOS } from '@/textos'
 import { Campo, Secao } from '@/ui'
@@ -29,6 +30,7 @@ export function FormularioDeNovaVersao({
   const [erro, definirErro] = useState<unknown>(null)
   const campos = errosPorCampo(erro)
   const { aplicar } = arquivo
+  usePerguntarAntesDeDescartar(Boolean(motivo || arquivo.comprovante) && !enviar.isPending)
 
   useEffect(() => {
     if (fotoRecuperada) aplicar({ tipo: 'ok', comprovante: fotoRecuperada })

@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 
 import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
 import { nomeLegivelDoAnexo } from '@/arquivos/nomeLegivel'
+import { mudou } from '@/envio/descarte'
 import { errosPorCampo, TEXTOS } from '@/textos'
 import { Campo, CampoDeEscolha, Cartao, Texto } from '@/ui'
 
@@ -44,6 +45,8 @@ export interface EstadoDoGasto {
   justificativa: string
   definirJustificativa: (valor: string) => void
   cotacao: EscolhaDoComprovante
+  /** Tem algo que a pessoa pôs e que ainda não foi enviado. */
+  preenchido: boolean
 }
 
 export function useEstadoDoGasto(
@@ -66,6 +69,16 @@ export function useEstadoDoGasto(
   const [aprovadorId, definirAprovadorId] = useState<string | null>(null)
   const [justificativa, definirJustificativa] = useState('')
   const cotacao = useEscolhaDoComprovante(cotacaoInicial, erroDaCotacao)
+  const digitados = {
+    descricao,
+    categoriaId,
+    setorId,
+    // Uma linha a mais, ainda vazia, não é nada a perder.
+    itens: itens.flatMap((item) => (item.descricao || item.valor ? [[item.descricao, item.valor]] : [])),
+    aprovadorId,
+    justificativa,
+  }
+  const [iniciais] = useState(digitados)
   return {
     descricao,
     definirDescricao,
@@ -81,6 +94,7 @@ export function useEstadoDoGasto(
     justificativa,
     definirJustificativa,
     cotacao,
+    preenchido: mudou(digitados, iniciais) || cotacao.comprovante !== null,
   }
 }
 

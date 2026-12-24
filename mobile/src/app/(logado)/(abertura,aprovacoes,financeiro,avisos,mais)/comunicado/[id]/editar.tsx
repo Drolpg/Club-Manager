@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 import { useEditarComunicado } from '@/comunicados/comandos'
 import { useDetalheDoComunicado, type Comunicado } from '@/comunicados/consultas'
 import { FormularioDoComunicado, type ValoresDoComunicado } from '@/comunicados/FormularioDoComunicado'
+import { mudou, usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useNavegarNoFoco } from '@/envio/useNavegarNoFoco'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
@@ -16,18 +17,20 @@ function Formulario({ comunicado }: { comunicado: Comunicado }) {
   const conectado = useConectado()
   const editar = useEditarComunicado(comunicado.id)
   // Os dados entram uma vez: uma nova consulta do comunicado não apaga o que foi digitado.
-  const [valores, definirValores] = useState<ValoresDoComunicado>({
+  const [iniciais] = useState<ValoresDoComunicado>({
     tipo: comunicado.tipo,
     titulo: comunicado.titulo,
     texto: comunicado.texto,
     documentosIds: comunicado.documentos.map((documento) => documento.id),
   })
+  const [valores, definirValores] = useState(iniciais)
   const [jaLigados] = useState(comunicado.documentos)
   const [erro, definirErro] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
   const navegarNoFoco = useNavegarNoFoco()
   const campos = errosPorCampo(erro)
   const temErroDeCampo = Object.keys(campos).length > 0
+  usePerguntarAntesDeDescartar(mudou(valores, iniciais) && !editar.isPending && !editar.isSuccess)
 
   async function salvar() {
     definirErro(null)

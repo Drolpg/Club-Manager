@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { errosPorCampo, TEXTOS } from '@/textos'
 import { Campo, ItemDeEscolha, Secao, Texto } from '@/ui'
@@ -41,6 +42,7 @@ function FormularioDeDecisaoDaSaida({
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
+  usePerguntarAntesDeDescartar(Boolean(motivoId || texto) && !comando.isPending)
   const estorno = acao === 'estornar'
 
   function montarPedido(): PedidoDaSaida | null {

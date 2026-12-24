@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useConectado } from '@/rede/conexao'
 import { useSessao } from '@/sessao/ProvedorDeSessao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
@@ -52,6 +53,8 @@ export function ItemDoComentario({
   const motivoDaOcultacao = comentario.oculto?.motivo ?? ''
   const acoes = comentario.acoes.filter((acao) => ACOES_DO_COMENTARIO.includes(acao))
   const pendente = editar.isPending || ocultar.isPending || reexibir.isPending
+  const mudado = forma === 'editar' ? texto !== comentario.texto : forma === 'ocultar' && motivo !== ''
+  usePerguntarAntesDeDescartar(mudado && !pendente)
 
   async function executar(comando: () => Promise<unknown>, concluir: () => void = () => undefined) {
     definirErro(null)

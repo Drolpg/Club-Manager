@@ -221,7 +221,7 @@ describe('registrar nova entrada (RF-071, RF-170)', () => {
     expect(await screen.findByText('A foto não chegou. Tente de novo.')).toBeOnTheScreen()
   })
 
-  it('Voltar descarta o digitado e apaga o comprovante temporário, sem confirmação', async () => {
+  it('Voltar pergunta e, confirmado, descarta o digitado e apaga o comprovante temporário', async () => {
     const alerta = jest.spyOn(Alert, 'alert')
     imagePickerEstado.resultadoCamera = { canceled: false, assets: [FOTO] }
     await abrirNovaEntrada(criarApi())
@@ -232,6 +232,7 @@ describe('registrar nova entrada (RF-071, RF-170)', () => {
     expect(enviosNoCache()).toHaveLength(1)
 
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }))
+    await fireEvent.press(await screen.findByTestId('descarte-confirmar'))
     expect(await screen.findByTestId('entradas-lista')).toBeOnTheScreen()
     await waitFor(() => expect(enviosNoCache()).toEqual([]))
     expect(alerta).not.toHaveBeenCalled()

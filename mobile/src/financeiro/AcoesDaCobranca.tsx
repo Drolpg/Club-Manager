@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, TEXTOS } from '@/textos'
 import { acoesEmLinhas, Botao, Campo, Secao, Texto } from '@/ui'
@@ -50,6 +51,7 @@ function FormularioDeTextoDoDevedor({
   const [texto, definirTexto] = useState('')
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
   const campos = errosPorCampo(erroEnvio)
+  usePerguntarAntesDeDescartar(texto !== '' && !comando.isPending)
 
   async function confirmar() {
     definirErroEnvio(null)

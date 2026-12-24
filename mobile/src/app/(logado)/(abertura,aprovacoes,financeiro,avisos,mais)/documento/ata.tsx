@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet } from 'react-native'
 
 import { CamposDoArquivo } from '@/documentos/CamposDoArquivo'
 import { useRegistrarAta } from '@/documentos/comandos'
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useNavegarNoFoco } from '@/envio/useNavegarNoFoco'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useEscolhaDoComprovante } from '@/financeiro/EscolhaDeComprovante'
@@ -33,6 +34,8 @@ export default function RegistrarAtaTela() {
   const navegarNoFoco = useNavegarNoFoco()
   const campos = errosPorCampo(erro)
   const { aplicar } = arquivo
+  const preenchido = Boolean(titulo || descricao || data || arquivo.comprovante)
+  usePerguntarAntesDeDescartar(preenchido && !registrar.isPending && !registrar.isSuccess)
 
   useEffect(() => {
     if (foto?.comprovante) aplicar({ tipo: 'ok', comprovante: foto.comprovante })
