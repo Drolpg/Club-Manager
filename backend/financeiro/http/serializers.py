@@ -239,6 +239,22 @@ class PaginaCobrancasSerializer(serializers.Serializer[Any]):
     tem_mais = serializers.BooleanField()
 
 
+class MinhaCobrancaItemSerializer(CobrancaItemSerializer):
+    """O item da lista do próprio devedor: as datas são do pagamento em validação ou validado."""
+
+    pagamento_registrado_em = serializers.DateTimeField(
+        allow_null=True, help_text="Quando o pagamento foi enviado; nulo sem pagamento ou com ele rejeitado"
+    )
+    data_pagamento = serializers.DateField(
+        allow_null=True, help_text="O dia em que foi pago, informado por quem pagou; nulo como o anterior"
+    )
+
+
+class PaginaMinhasCobrancasSerializer(serializers.Serializer[Any]):
+    itens = MinhaCobrancaItemSerializer(many=True)
+    tem_mais = serializers.BooleanField()
+
+
 class ConsultaMinhasCobrancasSerializer(serializers.Serializer[Any]):
     situacao = serializers.ChoiceField(choices=_SITUACOES_COBRANCA, required=False)
     antes = serializers.UUIDField(required=False)

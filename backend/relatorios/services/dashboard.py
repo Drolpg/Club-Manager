@@ -59,6 +59,7 @@ class Hoje:
     data: date
     comprometido: Decimal
     saldo_livre: Decimal
+    saldo_acumulado: Decimal
     proporcao: ProporcaoDeHoje | None
     pendencias_de_validacao: financeiro.PendenciasDeValidacao
     pendencias_de_aprovacao: PendenciasDeAprovacao
@@ -128,6 +129,7 @@ def _hoje(ator_id: uuid.UUID, hoje: date) -> Hoje:
         data=hoje,
         comprometido=caixa.total_comprometido,
         saldo_livre=saldo_livre,
+        saldo_acumulado=saldo,
         proporcao=(
             ProporcaoDeHoje(saldo_livre=partes[0], comprometido=partes[1]) if partes is not None else None
         ),

@@ -141,6 +141,8 @@ class TipoDeSolicitacao:
     so_pelo_modulo_dono: bool = False
     # O que o `preparar` não vê: de qual pedido é o conteúdo. Não é chamado no envio pelo módulo dono.
     conferir: Conferir | None = None
+    # O campo do conteúdo com o nome do setor, para a lista; nulo no tipo que não tem setor.
+    campo_do_setor: str | None = None
 
 
 _tipos_de_solicitacao: dict[str, TipoDeSolicitacao] = {}
@@ -162,6 +164,7 @@ def registrar_tipo(
     permissao_de_enviar: str | None = None,
     so_pelo_modulo_dono: bool = False,
     conferir: Conferir | None = None,
+    campo_do_setor: str | None = None,
 ) -> None:
     """Declara um tipo de solicitação, no formato `<modulo>.<tipo>`. Falha ao iniciar se algo está errado."""
     if not _FORMATO.fullmatch(codigo):
@@ -178,6 +181,7 @@ def registrar_tipo(
         permissao_de_enviar,
         so_pelo_modulo_dono,
         conferir,
+        campo_do_setor,
     )
     existente = _tipos_de_solicitacao.get(codigo)
     if existente is not None and existente != novo:
