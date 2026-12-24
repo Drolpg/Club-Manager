@@ -46,6 +46,10 @@ export interface ItemDaLista {
   aguardando_desde: string
   criada_em: string
   atualizada_em: string
+  /** O setor do pedido, nulo no tipo que não tem. A API anterior não manda este campo nem o de baixo. */
+  setor_nome?: string | null
+  /** Em análise há mais tempo que o prazo do lembrete. Quem decide é a API. */
+  parada?: boolean
 }
 
 export interface PaginaDaLista {

@@ -47,6 +47,16 @@ function LinkDaSolicitacao({ item }: { item: ItemDaLista }) {
   return <Link to={`/solicitacoes/${item.id}`}>{item.resumo}</Link>
 }
 
+/** Quem pediu e, quando a API manda, o setor do pedido. */
+function solicitanteESetor({ solicitante, setor_nome: setor }: ItemDaLista): string {
+  return setor ? `${solicitante.nome} · ${setor}` : solicitante.nome
+}
+
+/** O selo diz em texto o que a cor mostra. */
+function SeloDeParada() {
+  return <SeloDeSituacao tom="aviso">Parada</SeloDeSituacao>
+}
+
 interface Filtros {
   tipo: string
   situacao: string
@@ -160,14 +170,17 @@ export function ListaDeSolicitacoes() {
                   </CelulaDaTabela>
                   <CelulaDaTabela rotulo="Tipo">{item.tipo_nome}</CelulaDaTabela>
                   <CelulaDaTabela rotulo="Situação">
-                    <SeloDeSituacao tom={tomDaSituacao(item.situacao)}>
-                      {SITUACAO_DA_SOLICITACAO[item.situacao] ?? item.situacao}
-                    </SeloDeSituacao>
+                    <div className="grupo-opcoes">
+                      <SeloDeSituacao tom={tomDaSituacao(item.situacao)}>
+                        {SITUACAO_DA_SOLICITACAO[item.situacao] ?? item.situacao}
+                      </SeloDeSituacao>
+                      {item.parada && <SeloDeParada />}
+                    </div>
                   </CelulaDaTabela>
                   <CelulaDaTabela rotulo="Valor" className="col-valor">
                     {reais(item.valor)}
                   </CelulaDaTabela>
-                  <CelulaDaTabela rotulo="Solicitante">{item.solicitante.nome}</CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Solicitante">{solicitanteESetor(item)}</CelulaDaTabela>
                   <CelulaDaTabela rotulo="Atualizada em" className="col-data">
                     {quando(item.atualizada_em)}
                   </CelulaDaTabela>
@@ -230,12 +243,15 @@ export function FilaDePendencias() {
                     <LinkDaSolicitacao item={item} />
                   </CelulaDaTabela>
                   <CelulaDaTabela rotulo="Tipo">{item.tipo_nome}</CelulaDaTabela>
-                  <CelulaDaTabela rotulo="Solicitante">{item.solicitante.nome}</CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Solicitante">{solicitanteESetor(item)}</CelulaDaTabela>
                   <CelulaDaTabela rotulo="Valor" className="col-valor">
                     {reais(item.valor)}
                   </CelulaDaTabela>
                   <CelulaDaTabela rotulo="Aguardando desde" className="col-data">
-                    {quando(item.aguardando_desde)}
+                    <div className="grupo-opcoes">
+                      {quando(item.aguardando_desde)}
+                      {item.parada && <SeloDeParada />}
+                    </div>
                   </CelulaDaTabela>
                 </LinhaDaTabela>
               ))}
