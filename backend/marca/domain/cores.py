@@ -288,8 +288,8 @@ def _calibrar_texto_destaque(cor_primaria: str, superficies: tuple[str, ...], te
     return texto_fallback
 
 
-# O redesign: as cores de base do modelo. A luz é um gradiente que o cliente desenha do centro até o fundo. O
-# peso de cada luz é o do modelo, e só enfraquece quando algum texto sobre ela perderia o AA.
+# O redesign: as cores de base, que não dependem do clube. A luz é um gradiente que o cliente desenha do centro
+# até o fundo. O peso de cada luz tem um teto, e só enfraquece quando algum texto sobre ela perderia o AA.
 _TELA_E_CARTAO: dict[str, dict[str, str]] = {
     "claro": {
         "--tela-fundo": "#F3F4FA",
@@ -352,7 +352,7 @@ class _Exigencia:
 
 
 def _luz_mais_forte(fundo: str, cor: str, teto: float, exigencias: tuple[_Exigencia, ...]) -> str:
-    """O centro da luz com o maior peso, até o teto do modelo, que mantém todos os contrastes."""
+    """O centro da luz com o maior peso, até o teto, que mantém todos os contrastes."""
     for centesimos in range(round(teto * 100), 0, -1):
         luz = _misturar_hex(fundo, cor, centesimos / 100)
         if all(

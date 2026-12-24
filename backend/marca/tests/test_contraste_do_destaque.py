@@ -1,7 +1,7 @@
 """O redesign: tokens da luz, dos cartões e do destaque, com contraste AA para qualquer cor de clube.
 
 A luz é um gradiente que o cliente desenha do centro (o token da luz) até o fundo. Cada texto é medido no pior
-ponto em que ele pode ficar, com as medidas do modelo, e não no centro da luz, que cai fora da área de texto.
+ponto em que ele pode ficar, com as medidas que o cliente usa, e não no centro da luz, que cai fora da área de texto.
 """
 
 import functools
