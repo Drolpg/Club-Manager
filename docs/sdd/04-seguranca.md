@@ -873,8 +873,8 @@ podem existir.
 
 ### A10: busca nas listas
 
-Elementos novos: o parâmetro `busca` em oito listas, os filtros de situação nos usuários, de tipo no feed e de não
-lidas na caixa, e a extensão `unaccent` do PostgreSQL (RF-172).
+Elementos novos: o parâmetro `busca` em oito listas, os filtros de situação nos usuários, de tipo no feed e de
+não lidas na caixa, e a extensão `unaccent` do PostgreSQL (RF-172).
 
 | Ameaça | Mitigação | Status | Registro |
 | --- | --- | --- | --- |

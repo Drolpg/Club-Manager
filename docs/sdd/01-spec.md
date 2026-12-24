@@ -594,10 +594,11 @@ primeiro envio e a guardam só em memória, em cada formulário. Quando repeti-l
   chave Pix (que pode trocar a padrão) e enviar nova versão de documento (que troca a vigente);
 - mudar o conteúdo, escolher o arquivo de novo ou fechar o formulário é outro envio, com outra chave.
 
-**Busca nas listas (RF-172).** `?busca=` recebe de 2 a 100 caracteres, sem contar os espaços das pontas; fora disso é
-`VALIDATION_ERROR`, e vazio é o mesmo que não mandar. Não diferencia maiúscula nem acento ("agua" acha "água"), e `%`
-e `_` valem como texto. Soma-se aos filtros, não muda a ordem nem o cursor, e só recorta o que a lista já mostraria a
-quem pergunta: a permissão é conferida antes, e a recusa é a mesma com qualquer busca. O texto não vai para o log.
+**Busca nas listas (RF-172).** `?busca=` recebe de 2 a 100 caracteres, sem contar os espaços das pontas; fora
+disso é `VALIDATION_ERROR`, e vazio é o mesmo que não mandar. Não diferencia maiúscula nem acento ("agua" acha
+"água"), e `%` e `_` valem como texto. Soma-se aos filtros, não muda a ordem nem o cursor, e só recorta o que
+a lista já mostraria a quem pergunta: a permissão é conferida antes, e a recusa é a mesma com qualquer busca.
+O texto não vai para o log.
 
 | Lista | Onde procura |
 | --- | --- |
@@ -646,8 +647,8 @@ fuso é lida no fuso do clube (`America/Sao_Paulo`).
 - A chave de envio e a resposta guardada com ela são registro técnico, e não dado do clube: vencem em 48
   horas, e uma tarefa de hora em hora as apaga (ADR-030).
 - Migrações do Django, versionadas e reversíveis, em `<modulo>/migrations/`.
-- A extensão `unaccent` do PostgreSQL entra por migração do `kernel` (RF-172). Ela é confiável: basta o usuário do
-  banco poder criar objetos nele. Reverter a migração a remove, sem tocar em dado.
+- A extensão `unaccent` do PostgreSQL entra por migração do `kernel` (RF-172). Ela é confiável: basta o
+  usuário do banco poder criar objetos nele. Reverter a migração a remove, sem tocar em dado.
 
 ### Aggregates e estados
 
