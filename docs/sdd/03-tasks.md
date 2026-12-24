@@ -389,8 +389,8 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   aceito pelo dono em 2026-12-22 (D-67); a contagem de 2026-12-23, com 19 altas, está no D-29
 - [x] Conferir a notificação aberta pela bandeja do sistema: no celular, com push real de cobrança, o toque
   abriu o item certo com o app em segundo plano e fechado
-- [ ] Fazer o aviso que pede ação vibrar com o celular no silencioso: hoje chega sem sinal, porque os canais
-  do app nascem sem vibração
+- [ ] Fazer o aviso que pede ação vibrar com o celular no silencioso: corrigido no código, com um canal novo
+  que vibra; falta provar no celular
 - [ ] Conferir no celular a letra a 200% e o leitor de tela, que a prova de 2026-12-24 não cobriu
 - [x] Rever o aviso do `redirectTo` com link no `expo-router`: mantido como débito, com o gatilho na feature
   de links do A11 ou na troca do SDK (D-66)

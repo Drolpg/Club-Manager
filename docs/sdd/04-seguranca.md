@@ -2323,7 +2323,7 @@ git grep -nE 'firebase|google-services|BEGIN (RSA |)PRIVATE KEY' -- mobile
 | Saída sem rede | Achado na prova: sem rede, o apagamento não chega ao provedor, e os avisos aceitos nesse período aparecem quando a rede volta (no roteiro, também quando o emulador foi ligado de novo horas depois, dentro da validade de 24 horas). Tratado com a repetição do apagamento e da limpeza da bandeja junto com o encerramento pendente; o resíduo foi aceito pelo dono | `src/sessao/encerramentoPendente.test.tsx`, `src/telas/saidaComPush.test.tsx` |
 | Permissões das bibliotecas novas | Achado: a biblioteca de selos trazida pelas notificações declara 20 permissões de fabricantes, e o `expo-application` declara a de origem da instalação. Tratado com o bloqueio no `app.config.ts`, autorizado pelo dono | `app.config.test.ts`, manifestos mesclados |
 | `RECEIVE_BOOT_COMPLETED` | Aceito: a biblioteca o usa para refazer avisos locais agendados, que o app não usa | Manifesto mesclado da release |
-| Canais sem `VIBRATE` | Os dois canais funcionam sem a permissão de vibração; o aviso chega com a vibração desligada | Prova no emulador |
+| Canais sem `VIBRATE` | Os dois canais funcionam sem a permissão de vibração. O que pede ação passou a nascer com ela ligada, sem permissão nova; falta provar no celular | Prova no emulador |
 | Biblioteca carregada nos testes e no build sem Firebase | A fronteira só carrega a biblioteca depois de confirmar o push no build | `src/notificacoes/semFirebase.test.tsx` |
 | Aparelho físico e release instalada | Não conferidos nesta feature (A10 e A11) | — |
 | Toque fora do pacote de desenvolvimento | Conferido no emulador, em segundo plano e com o app fechado | — |
@@ -3904,7 +3904,7 @@ identificador e a da suspensão foram dadas neste relatório.
 | Digital e PIN reais | Conferidos no celular: cancelar não muda nada, confirmar age, a segunda ação em menos de dois minutos não pede de novo, e depois de sair e entrar pede | Prova no celular, 2026-12-24 |
 | Captura de tela e miniatura | Recusada e coberta, na tela de entrada do celular; as outras telas protegidas, só no emulador | Prova no celular, 2026-12-24 |
 | Push real | Cobrança: chegou em até 5 segundos, com o app em segundo plano e fechado, com texto sem valor nem nome, e o toque abriu o item. Os outros tipos, só no emulador | Prova no celular, 2026-12-24 |
-| Aviso com o celular no silencioso | Chega sem vibrar, porque os canais do app nascem sem vibração: em correção | Prova no celular, 2026-12-24 |
+| Aviso com o celular no silencioso | Chegou sem vibrar, porque os canais do app nasciam sem vibração. Corrigido no código, com teste; falta provar no celular | Prova no celular, 2026-12-24 |
 | Câmera, galeria e visualizador | Cotação por foto, documento em PDF e da galeria, e relatório em PDF e CSV: anexados, enviados e abertos. A cópia que o visualizador pode guardar não foi conferida: o risco segue aceito, a rever pelo dono | Prova no celular, 2026-12-24 |
 | Letra a 200% e leitor de tela no celular | Não conferidos: o sistema do aparelho não permitiu a mudança pelo cabo. A letra a 200% foi conferida no emulador | Item aberto em [03-tasks](03-tasks.md) |
 | Telas "Permissões" e "Usuários" | De 4 a 6 segundos no build de desenvolvimento; a medir no de release | Débito D-61 |
