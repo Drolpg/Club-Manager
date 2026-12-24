@@ -138,7 +138,7 @@ describe('a escolha entre muitas opções em "Pedir gasto" (RF-073, RNF-21)', ()
     expect(estilo(campo('Setor, Escolha…')).borderColor).toBe(antes)
   })
 
-  it.each([1, 2])('o campo e as opções têm alvo de 48, sem cortar o texto, com a letra a %s', async (escala) => {
+  it.each([1, 2])('o campo e as opções têm alvo de 48, sem cortar o texto, na letra a %s', async (escala) => {
     mockEscala = escala
     await abrir()
     const fechado = campo('Setor, Escolha…')

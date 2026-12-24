@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native'
 
-import { ALVO_MINIMO, Campo } from '@/ui'
+import { ALVO_MINIMO, Campo, RAIO_DO_CONTROLE } from '@/ui'
 
 import { useMarca } from './ProvedorDeMarca'
 
@@ -37,5 +37,10 @@ export function CampoDeCor({ rotulo, valor, vigente, aoMudar, erros, testID }: P
 }
 
 const estilos = StyleSheet.create({
-  amostra: { width: ALVO_MINIMO, height: ALVO_MINIMO, borderRadius: 8, borderWidth: 2 },
+  amostra: {
+    width: ALVO_MINIMO,
+    height: ALVO_MINIMO,
+    borderRadius: RAIO_DO_CONTROLE,
+    borderWidth: 2,
+  },
 })

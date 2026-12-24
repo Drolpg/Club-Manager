@@ -1,6 +1,6 @@
 export { Atalhos, type Atalho } from './Atalhos'
 export { BarraDeAbas } from './BarraDeAbas'
-export { ALVO_MINIMO, Botao, DesenhoDeBotao } from './Botao'
+export { ALVO_MINIMO, Botao, DesenhoDeBotao, RAIO_DO_CONTROLE } from './Botao'
 export { Campo } from './Campo'
 export { CampoDeEscolha, MAXIMO_DE_OPCOES_ABERTAS } from './CampoDeEscolha'
 export { Cartao } from './Cartao'

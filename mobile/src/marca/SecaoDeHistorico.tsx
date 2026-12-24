@@ -10,6 +10,7 @@ import { Botao, Secao, Texto } from '@/ui'
 
 import { useAoRecusarDaMarca } from './acoesGerais'
 import { useHistoricoDaMarca } from './gestao'
+import { useMarca } from './ProvedorDeMarca'
 
 export function SecaoDeHistorico() {
   const [aberto, definirAberto] = useState(false)
@@ -35,17 +36,25 @@ function Registros() {
   const consulta = useHistoricoDaMarca()
   const aoRecusar = useAoRecusarDaMarca()
   useEffect(() => aoRecusar(consulta.error), [aoRecusar, consulta.error])
+  const { tema } = useMarca()
   const rotulos = TEXTOS.marca.acoesDoHistorico
 
   return (
-    <View style={estilos.lista}>
+    <View>
       {consulta.isLoading && <Texto variante="suave">{TEXTOS.carregando}</Texto>}
       {consulta.isError && (
         <FalhaDaArea erro={consulta.error} aoTentar={() => void consulta.refetch()} />
       )}
       {consulta.data?.length === 0 && <Texto>{TEXTOS.marca.semHistorico}</Texto>}
-      {consulta.data?.map((registro) => (
-        <View key={`${registro.acao}-${registro.item_id}-${registro.criado_em}`} style={estilos.registro}>
+      {consulta.data?.map((registro, indice) => (
+        <View
+          key={`${registro.acao}-${registro.item_id}-${registro.criado_em}`}
+          testID="registro-da-marca"
+          style={[
+            estilos.registro,
+            indice > 0 && [estilos.divisoria, { borderTopColor: tema.cartaoBorda }],
+          ]}
+        >
           <Texto variante="forte">{rotulos[registro.acao] ?? registro.acao}</Texto>
           {registro.justificativa !== '' && <Texto>{registro.justificativa}</Texto>}
           <Texto variante="suave">{dataEHora(registro.criado_em)}</Texto>
@@ -55,4 +64,7 @@ function Registros() {
   )
 }
 
-const estilos = StyleSheet.create({ lista: { gap: 12 }, registro: { gap: 2 } })
+const estilos = StyleSheet.create({
+  registro: { paddingVertical: 12, gap: 2 },
+  divisoria: { borderTopWidth: 1 },
+})

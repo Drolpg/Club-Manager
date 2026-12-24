@@ -6,7 +6,6 @@ import { ErroDaApi } from '@/api/erros'
 import { escolherImagemDaMarca } from '@/arquivos/ativosDaMarca'
 import { apagarArquivo } from '@/arquivos/comprovantes'
 import { useMontado } from '@/arquivos/montado'
-import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { useAoRecusarDaMarca } from '@/marca/acoesGerais'
 import { AvisosDeContraste } from '@/marca/AvisosDeContraste'
@@ -23,7 +22,17 @@ import {
 import { SecaoDeAtivos } from '@/marca/SecaoDeAtivos'
 import { SecaoDeHistorico } from '@/marca/SecaoDeHistorico'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Campo, ItemDeEscolha, Secao, Tela, Texto } from '@/ui'
+import {
+  Botao,
+  Campo,
+  ErrosDoCampo,
+  FalhaDaLista,
+  ItemDeEscolha,
+  ListaCarregando,
+  Secao,
+  Tela,
+  Texto,
+} from '@/ui'
 
 const CAMPOS = ['nome_do_clube', 'cor_primaria', 'cor_secundaria', 'cor_acento', 'tema_padrao'] as const
 type Rascunho = Partial<Record<(typeof CAMPOS)[number], string>>
@@ -57,9 +66,12 @@ export default function Marca() {
       ) : (
         <View style={estilos.conteudo}>
           {consulta.error !== null ? (
-            <FalhaDaArea erro={consulta.error} aoTentar={() => void consulta.refetch()} />
+            <FalhaDaLista
+              mensagem={mensagemDoErro(consulta.error)}
+              aoTentar={() => void consulta.refetch()}
+            />
           ) : (
-            <Texto variante="suave">{TEXTOS.carregando}</Texto>
+            <ListaCarregando />
           )}
         </View>
       )}
@@ -171,7 +183,11 @@ function Identidade({ vigente }: { vigente: ConfiguracaoDaMarca }) {
           {aviso.texto}
         </Texto>
       )}
-      <ScrollView contentContainerStyle={estilos.conteudo} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        testID="marca-conteudo"
+        contentContainerStyle={estilos.conteudo}
+        keyboardShouldPersistTaps="handled"
+      >
         <Secao titulo={TEXTOS.marca.identidade}>
           <Texto variante="suave">{TEXTOS.marca.identidadeExplicacao}</Texto>
           <Campo
@@ -203,11 +219,7 @@ function Identidade({ vigente }: { vigente: ConfiguracaoDaMarca }) {
                 testID={`marca-tema-${nome}`}
               />
             ))}
-            {erros.tema_padrao?.map((texto) => (
-              <Texto key={texto} variante="erro">
-                {texto}
-              </Texto>
-            ))}
+            <ErrosDoCampo erros={erros.tema_padrao} />
           </View>
           <Botao
             rotulo={TEXTOS.marca.salvar}
@@ -236,7 +248,7 @@ function Identidade({ vigente }: { vigente: ConfiguracaoDaMarca }) {
           />
           <Botao
             rotulo={TEXTOS.marca.botaoRestaurar}
-            variante="secundario"
+            variante="perigo"
             aoTocar={restaurar}
             desabilitado={bloqueado}
             testID="marca-restaurar"
@@ -249,6 +261,6 @@ function Identidade({ vigente }: { vigente: ConfiguracaoDaMarca }) {
 }
 
 const estilos = StyleSheet.create({
-  mensagem: { paddingHorizontal: 24, paddingTop: 12 },
-  conteudo: { padding: 24, gap: 24 },
+  mensagem: { paddingHorizontal: 16, paddingBottom: 10 },
+  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
 })
