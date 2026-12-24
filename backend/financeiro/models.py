@@ -155,8 +155,12 @@ class CategoriaFinanceira(models.Model):
         self.ativa = True
 
 
+RESTRICAO_CHAVE_PIX_PADRAO = "chave_pix_padrao_unica"
+RESTRICAO_CHAVE_PIX_ATIVA = "chave_pix_ativa_unica"
+
+
 class ChavePix(models.Model):
-    """Chave Pix de destino do clube (CA-03). Apenas uma ativa pode estar marcada como padrão."""
+    """Chave Pix de destino do clube (CA-03). Só uma é a padrão, e a mesma não fica ativa duas vezes."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
     tipo = models.CharField(max_length=15, choices=_TIPOS_PIX)
@@ -173,7 +177,12 @@ class ChavePix(models.Model):
             models.UniqueConstraint(
                 fields=("padrao",),
                 condition=models.Q(padrao=True),
-                name="chave_pix_padrao_unica",
+                name=RESTRICAO_CHAVE_PIX_PADRAO,
+            ),
+            models.UniqueConstraint(
+                fields=("chave",),
+                condition=models.Q(ativa=True),
+                name=RESTRICAO_CHAVE_PIX_ATIVA,
             ),
         )
 

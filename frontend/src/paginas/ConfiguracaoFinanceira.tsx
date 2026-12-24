@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
+import { ApiError } from '../api/client'
 import {
   financeiro,
   type Categoria,
@@ -263,6 +264,8 @@ export function ConfiguracaoFinanceira() {
       return true
     } catch (falha) {
       definirErro(falha)
+      // A que já existe pode ter vindo de um envio que ficou sem resposta: a lista na tela ainda não a mostra.
+      if (falha instanceof ApiError && falha.code === 'CHAVE_PIX_JA_CADASTRADA') recarregar()
       return false
     }
   }

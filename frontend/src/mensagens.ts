@@ -33,6 +33,10 @@ const TEXTO: Record<string, string> = {
     'O servidor não respondeu. Pode tentar de novo: se o envio já tiver sido gravado, ele não se repete.',
   IMAGEM_SEM_RESPOSTA: 'O servidor não respondeu. Escolha a imagem de novo para enviá-la.',
   CATEGORIA_JA_EXISTE: 'Já existe uma categoria com este nome e natureza.',
+  // Serve à ativa e à desativada: a API usa o mesmo código para as duas.
+  CHAVE_PIX_JA_CADASTRADA:
+    'Esta chave Pix já está cadastrada. Veja na lista: se estiver ativa, marque-a como padrão para usá-la; ' +
+    'se estiver inativa, reative-a.',
   CHAVE_PIX_PADRAO_NAO_CONFIGURADA: 'Configure uma chave Pix padrão antes de gerar cobranças.',
   SO_O_DEVEDOR: 'Só o devedor da cobrança pode executar esta ação.',
   DEVEDOR_NAO_VALIDA: 'O devedor não pode validar nem rejeitar o próprio pagamento.',

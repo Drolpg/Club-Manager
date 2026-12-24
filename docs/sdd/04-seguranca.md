@@ -219,6 +219,7 @@ inadimplência e renegociação, entradas sem devedor, armazenamento de anexos e
 | Destino da recorrência trocado sem querer por campo ausente na edição | A edição exige a chave, a antecedência e o limite (`400` se faltar); só o nulo explícito usa a chave padrão | Implementada (A10) | `RF-050`; `test_edicao_da_recorrencia_exige_os_campos.py` |
 | Troca do destino do dinheiro sem rastro | A criação de toda cobrança registra a chave de destino pelo identificador, e a chave que deixa de ser a padrão tem registro próprio; nunca a chave nem o recebedor | Implementada (A10) | `RF-026`; `test_auditoria_do_destino_da_cobranca.py` |
 | Duas chaves Pix padrão ao mesmo tempo | Índice único parcial; a segunda recebe `409` (`CHAVE_PIX_PADRAO_ALTERADA`), e nada dela é gravado | Implementada (A10) | `RF-052`; `test_duas_chaves_padrao_ao_mesmo_tempo.py` |
+| Desativar ou corrigir uma chave Pix e outra igual seguir ativa, recebendo o dinheiro das cobranças | A chave repetida é recusada no cadastro, na edição e na reativação (`409`, `CHAVE_PIX_JA_CADASTRADA`), sem gravar nada nem repetir a chave na resposta; índice único parcial entre as ativas para a corrida; a migração para se já houver repetidas | Implementada (A10) | `RN-031`; `test_chave_pix_repetida.py`, `test_migracao_da_chave_pix_repetida.py` |
 | BR Code recusado por algum banco real | Payload EMV + CRC16 conferido nos testes e nos contêineres; resta teste manual com bancos reais | Pendente do dono (risco 3) | [02-plan](02-plan.md) § 6 |
 
 ### M7: financeiro — gastos, saídas, prestação de contas e estornos
