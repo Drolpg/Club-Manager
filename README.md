@@ -174,6 +174,9 @@ flowchart LR
 
 Toda regra de negócio, permissão e auditoria fica na API. O site e o aplicativo só chamam e mostram.
 
+Em produção as mesmas imagens rodam com o `compose.prod.yaml`, numa instância só. O código está pronto; a
+primeira publicação é do marco M12.
+
 ## Como o código é dividido
 
 Um módulo por área de negócio. Um módulo só importa os que estão abaixo dele, e só pela API pública; isso é
@@ -231,3 +234,4 @@ stateDiagram-v2
 | [Plano](docs/sdd/02-plan.md) | Arquitetura, estrutura, decisões, testes e débitos |
 | [Tarefas](docs/sdd/03-tasks.md) | Marcos, checklists e pendências |
 | [Segurança](docs/sdd/04-seguranca.md) | Modelo de ameaças, LGPD e relatórios por marco |
+| [Infraestrutura](infra/README.md) | Como criar o servidor, publicar, voltar atrás e restaurar uma cópia |
