@@ -1,14 +1,23 @@
 #!/usr/bin/env bash
 # Publica uma versão: cópia do banco, imagens, subida e conferência. Chamado pelo documento de publicação.
+# Uso: publicar.sh <sha> <resumo da api> <resumo do site>
+# "guardado" no lugar dos dois resumos volta a uma versão que já esteve neste servidor.
 # Se a versão nova não responder e não tiver trazido migração, volta sozinho à anterior.
 source "$(dirname "${BASH_SOURCE[0]}")/comum.sh"
 
 NOVA="${1:-}"
+RESUMO_DA_API="${2:-}"
+RESUMO_DO_SITE="${3:-}"
 conferir_sha "$NOVA"
 travar
+if [ "$RESUMO_DA_API" = guardado ] && [ "$RESUMO_DO_SITE" = guardado ]; then
+  RESUMO_DA_API="$(resumo_guardado RESUMO_DA_API "$RAIZ/versoes/$NOVA/versao.env")"
+  RESUMO_DO_SITE="$(resumo_guardado RESUMO_DO_SITE "$RAIZ/versoes/$NOVA/versao.env")"
+  [ -n "$RESUMO_DA_API" ] || falhar "Esta versão nunca foi publicada neste servidor."
+fi
 carregar_parametros
 gravar_env
-preparar_versao "$NOVA"
+preparar_versao "$NOVA" "$RESUMO_DA_API" "$RESUMO_DO_SITE"
 ANTERIOR="$(versao_atual)"
 
 echo "Baixando as imagens"
@@ -20,7 +29,11 @@ na_imagem_nova() {
 }
 
 TEM_MIGRACAO=sim
-if [ -n "$ANTERIOR" ]; then
+COPIA_PARADA=nao
+if [ -z "$ANTERIOR" ]; then
+  # A idade da última cópia conta a partir da primeira publicação.
+  touch "$RAIZ/ultima-copia"
+else
   composicao "$ANTERIOR" up -d --wait db
 
   # Migração que o banco já tem e esta versão não conhece: é uma versão antiga demais para estes dados.
@@ -33,6 +46,8 @@ print(len(set(carregador.applied_migrations) - set(carregador.disk_migrations)))
   [ "$desconhecidas" = 0 ] ||
     falhar "Esta versão não serve para o banco atual. Restaure a cópia feita antes da migração (infra/README.md)."
 
+  # A cópia é diária: mais de 48 horas sem nenhuma quer dizer que a rotina parou.
+  if [ -z "$(find "$RAIZ/ultima-copia" -mmin -2880 2>/dev/null)" ]; then COPIA_PARADA=sim; fi
   echo "Copiando o banco e os anexos"
   fazer_copia "$ANTERIOR"
 
@@ -46,6 +61,9 @@ if subir_versao "$NOVA"; then
   # As imagens antigas podem ser baixadas de novo; aqui só ocupam disco.
   docker image prune --all --force --filter until=168h >/dev/null
   echo "Publicada: $NOVA"
+  # Falha de propósito, depois de publicar: é o aviso de que a rotina parou.
+  [ "$COPIA_PARADA" = nao ] ||
+    falhar "A versão subiu, mas a cópia diária estava parada havia mais de 48 horas. Veja infra/README.md."
   exit 0
 fi
 

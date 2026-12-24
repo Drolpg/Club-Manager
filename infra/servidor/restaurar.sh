@@ -37,15 +37,20 @@ largar_novo() {
 }
 trap largar_novo EXIT
 
+# Um erro de carga mostra a linha com o dado, e a saída daqui fica no histórico do Run Command: o erro vai para
+# um arquivo que só o root lê.
+ERRO="$RAIZ/erro-da-restauracao.log"
 # shellcheck disable=SC2016
 composicao "$VERSAO" exec -T db sh -c \
-  'exec pg_restore -U "$POSTGRES_USER" -d "$1" --no-owner --exit-on-error' sh "$NOVO" <"$PASTA/banco.dump"
+  'exec pg_restore -U "$POSTGRES_USER" -d "$1" --no-owner --exit-on-error' sh "$NOVO" \
+  <"$PASTA/banco.dump" 2>"$ERRO" ||
+  falhar "O banco da cópia não carregou. O motivo está no servidor, em $ERRO (pode ter dados)."
+rm -f "$ERRO"
 
 contar "$VERSAO" "$NOVO" >"$TEMPORARIA/contagens.txt"
 if ! diff "$PASTA/contagens.txt" "$TEMPORARIA/contagens.txt"; then
-  # A contagem é feita logo antes da cópia: uso do sistema nesse instante explica uma diferença pequena.
-  [ "$MODO" = ensaio ] || falhar "A contagem das tabelas não bate. Nada foi trocado."
-  falhar "Ensaio: a contagem das tabelas não bate (acima, '<' é a cópia e '>' é o banco restaurado)."
+  # A contagem e a cópia saíram do mesmo retrato do banco: diferença é defeito, não uso do sistema.
+  falhar "A contagem das tabelas não bate ('<' é a cópia, '>' é o banco restaurado). Nada foi trocado."
 fi
 gzip --test "$PASTA/anexos.tar.gz"
 ANEXOS="$(tar -tzf "$PASTA/anexos.tar.gz" | grep -vc '/$' || true)"
@@ -59,7 +64,8 @@ fi
 ATUAL="$(consultar "$VERSAO" "" "select current_database()")"
 [[ "$ATUAL" =~ ^[a-z_][a-z0-9_]*$ ]] || falhar "Nome de banco inesperado."
 GUARDADO="antes_$MARCA"
-preparar_versao "$VERSAO_DA_COPIA"
+preparar_versao "$VERSAO_DA_COPIA" "$(resumo_guardado RESUMO_DA_API "$PASTA/imagens.txt")" \
+  "$(resumo_guardado RESUMO_DO_SITE "$PASTA/imagens.txt")"
 composicao "$VERSAO_DA_COPIA" pull --quiet
 
 echo "Parando a API e o worker"

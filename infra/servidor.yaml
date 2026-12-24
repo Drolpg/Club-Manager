@@ -232,7 +232,9 @@ Resources:
         Fn::Base64: !Sub |
           #!/bin/bash
           set -euo pipefail
-          dnf install -y docker git jq
+          # O IP fixo troca o endereco da maquina durante o preparo: uma conexao pode cair no meio.
+          for _ in 1 2 3 4 5; do dnf install -y docker git jq && break; sleep 15; done
+          command -v docker git jq
 
           dd if=/dev/zero of=/swapfile bs=1M count=1024 status=none
           chmod 600 /swapfile
@@ -242,7 +244,7 @@ Resources:
 
           plugins=/usr/local/lib/docker/cli-plugins
           mkdir -p $plugins
-          curl -fsSL --retry 5 -o $plugins/docker-compose \
+          curl -fsSL --retry 5 --retry-all-errors -o $plugins/docker-compose \
             https://github.com/docker/compose/releases/download/v${VersaoDoCompose}/docker-compose-linux-aarch64
           echo "${Sha256DoCompose}  $plugins/docker-compose" | sha256sum --check
           chmod 755 $plugins/docker-compose
@@ -259,9 +261,17 @@ Resources:
           After=docker.service network-online.target
           Wants=network-online.target
           ConditionPathExists=/opt/club-manager/atual
+          OnFailure=club-manager-aviso.service
           [Service]
           Type=oneshot
           ExecStart=/bin/bash /opt/club-manager/atual/infra/servidor/copiar.sh
+          FIM
+          cat > /etc/systemd/system/club-manager-aviso.service <<'FIM'
+          [Unit]
+          Description=Avisa por e-mail que a copia diaria falhou
+          [Service]
+          Type=oneshot
+          ExecStart=/bin/bash /opt/club-manager/atual/infra/servidor/avisar.sh
           FIM
           # Fora das rotinas do sistema: 02h45, 03h, 06h15, 06h30 e o minuto 20 de cada hora.
           cat > /etc/systemd/system/club-manager-copia.timer <<'FIM'
@@ -289,8 +299,9 @@ Resources:
     Properties: {Type: String, Name: !Sub "/${Projeto}/config/bucket", Value: !Ref Copias}
 
   # --- Publicação -------------------------------------------------------------------------------------------
-  # O único comando que o CI consegue rodar: recebe um SHA e mais nada. O commit precisa estar na branch de
-  # publicação, porque o GitHub também entrega, pelo mesmo repositório, commits que só existem em forks.
+  # O único comando que o CI consegue rodar: recebe um SHA e o resumo das duas imagens, e mais nada. O commit
+  # precisa estar na branch de publicação, porque o GitHub também entrega, pelo mesmo repositório, commits que
+  # só existem em forks. O CI pode pedir uma versão antiga deste documento: o subir.sh apaga as anteriores.
   DocumentoDePublicacao:
     Type: AWS::SSM::Document
     Properties:
@@ -307,6 +318,14 @@ Resources:
             type: String
             description: SHA do commit, com 40 caracteres.
             allowedPattern: "^[0-9a-f]{40}$"
+          ResumoDaApi:
+            type: String
+            description: Resumo da imagem da API, ou "guardado" para voltar a uma versao ja publicada.
+            allowedPattern: "^(sha256:[0-9a-f]{64}|guardado)$"
+          ResumoDoSite:
+            type: String
+            description: Resumo da imagem do site, ou "guardado".
+            allowedPattern: "^(sha256:[0-9a-f]{64}|guardado)$"
         mainSteps:
           - action: aws:runShellScript
             name: publicar
@@ -329,7 +348,8 @@ Resources:
                   git archive $SHA compose.yaml compose.prod.yaml infra/servidor \
                     | tar -x -C $RAIZ/versoes/$SHA
                   unset GIT_DIR
-                  bash $RAIZ/versoes/$SHA/infra/servidor/publicar.sh $SHA
+                  bash $RAIZ/versoes/$SHA/infra/servidor/publicar.sh \
+                    $SHA '{{ ResumoDaApi }}' '{{ ResumoDoSite }}'
       Tags:
         - {Key: Name, Value: !Ref Projeto}
         - {Key: Projeto, Value: !Ref Projeto}
@@ -355,6 +375,8 @@ Resources:
             Condition:
               StringEquals:
                 "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                # O "sub" não traz a branch. Sem esta linha, só a trava do ambiente no GitHub a limitaria.
+                "token.actions.githubusercontent.com:ref": !Sub "refs/heads/${BranchDePublicacao}"
                 "token.actions.githubusercontent.com:sub": !If
                   - AssuntoPadrao
                   - !Sub "repo:${Repositorio}:environment:${AmbienteDoGithub}"
@@ -381,6 +403,9 @@ Resources:
         - {Key: Projeto, Value: !Ref Projeto}
 
 Outputs:
+  Documento:
+    Description: Usado pelo subir.sh para apagar as versoes antigas.
+    Value: !Ref DocumentoDePublicacao
   Ip:
     Description: Aponte o endereco para este IP.
     Value: !Ref IpFixo

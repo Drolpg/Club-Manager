@@ -8,6 +8,7 @@ export HOME=/root
 RAIZ=/opt/club-manager
 # shellcheck source=/dev/null
 source /etc/club-manager.conf # PROJETO e a região
+source "$(dirname "${BASH_SOURCE[0]}")/banco.sh"
 
 TEMPORARIA="$(mktemp -d "$RAIZ/tmp.XXXXXX")"
 trap 'rm -rf "$TEMPORARIA"' EXIT
@@ -39,15 +40,25 @@ composicao() {
     -f "$pasta/compose.yaml" -f "$pasta/compose.prod.yaml" "$@"
 }
 
-# Os arquivos do commit, que o documento de publicação já conferiu estar na branch.
+# Uso: preparar_versao <sha> <resumo da api> <resumo do site>
+# Traz os arquivos do commit, que o documento de publicação já conferiu estar na branch, e grava o resumo
+# (sha256) de cada imagem. As imagens são baixadas só pelo resumo: a etiqueta do registro pode ser regravada.
 preparar_versao() {
-  local pasta="$RAIZ/versoes/$1"
+  local pasta="$RAIZ/versoes/$1" resumo
+  for resumo in "$2" "$3"; do
+    [[ "$resumo" =~ ^sha256:[0-9a-f]{64}$ ]] || falhar "Resumo de imagem inválido."
+  done
   mkdir -p "$pasta"
   if [ ! -f "$pasta/compose.prod.yaml" ]; then
     git --git-dir="$RAIZ/fonte.git" archive "$1" compose.yaml compose.prod.yaml infra/servidor |
       tar -x -C "$pasta"
   fi
-  printf 'IMAGE_TAG=%s\n' "$1" >"$pasta/versao.env"
+  printf 'RESUMO_DA_API=%s\nRESUMO_DO_SITE=%s\n' "$2" "$3" >"$pasta/versao.env"
+}
+
+# Uso: resumo_guardado RESUMO_DA_API|RESUMO_DO_SITE <arquivo>. Vazio se não houver.
+resumo_guardado() {
+  if [ -f "$2" ]; then sed -n "s/^$1=//p" "$2"; fi
 }
 
 # --- Parâmetros ----------------------------------------------------------------------------------------------
@@ -56,7 +67,8 @@ carregar_parametros() {
     "/$PROJETO/config/endereco" "/$PROJETO/config/registro" "/$PROJETO/config/bucket" \
     "/$PROJETO/segredos/postgres-password" "/$PROJETO/segredos/django-secret-key" \
     "/$PROJETO/segredos/email-url" "/$PROJETO/segredos/remetente" \
-    "/$PROJETO/segredos/google-client-id" "/$PROJETO/segredos/fcm-conta-de-servico")"
+    "/$PROJETO/segredos/google-client-id" "/$PROJETO/segredos/fcm-conta-de-servico" \
+    "/$PROJETO/segredos/email-dos-avisos")"
   ENDERECO="$(parametro config/endereco)"
   BUCKET="$(parametro config/bucket)"
 }
@@ -74,7 +86,8 @@ linha_do_env() {
 
 gravar_env() {
   local obrigatorio remetente
-  for obrigatorio in config/registro segredos/postgres-password segredos/django-secret-key segredos/email-url; do
+  for obrigatorio in config/registro segredos/postgres-password segredos/django-secret-key \
+    segredos/email-url segredos/email-dos-avisos; do
     [ -n "$(parametro "$obrigatorio")" ] || falhar "Falta o parâmetro $obrigatorio. Rode infra/segredos.sh"
   done
   remetente="$(parametro segredos/remetente)"
@@ -129,14 +142,8 @@ consultar() {
     sh "$2" "$3" </dev/null
 }
 
-# "tabela|linhas" de cada tabela: só números, nenhum dado.
 contar() {
-  consultar "$1" "$2" "
-    select table_name, (xpath('/row/n/text()', query_to_xml(
-      format('select count(*) as n from %I.%I', table_schema, table_name), false, true, '')))[1]::text
-    from information_schema.tables
-    where table_schema = 'public' and table_type = 'BASE TABLE'
-    order by table_name"
+  consultar "$1" "$2" "$CONTAGEM"
 }
 
 # --- Cópia ---------------------------------------------------------------------------------------------------
@@ -147,16 +154,20 @@ fazer_copia() {
   id="$(date -u +%Y%m%dT%H%M%SZ)"
   pasta="$TEMPORARIA/$id"
   mkdir "$pasta"
-  contar "$versao" "" >"$pasta/contagens.txt"
+  roteiro_da_copia >"$TEMPORARIA/copia.psql"
   # shellcheck disable=SC2016
-  composicao "$versao" exec -T db sh -c 'exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' \
-    </dev/null >"$pasta/banco.dump"
+  composicao "$versao" exec -T db sh -c \
+    'exec psql -XAtq -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+    <"$TEMPORARIA/copia.psql" >"$pasta/banco.dump"
+  composicao "$versao" exec -T db cat /tmp/contagens.txt </dev/null >"$pasta/contagens.txt"
   composicao "$versao" run --rm --no-deps -T api tar -C /app/media -czf - . </dev/null >"$pasta/anexos.tar.gz"
   printf '%s\n' "$versao" >"$pasta/versao.txt"
-  (cd "$pasta" && sha256sum banco.dump anexos.tar.gz versao.txt contagens.txt >somas.txt)
-  for arquivo in banco.dump anexos.tar.gz versao.txt contagens.txt somas.txt; do
+  cp "$RAIZ/versoes/$versao/versao.env" "$pasta/imagens.txt"
+  (cd "$pasta" && sha256sum banco.dump anexos.tar.gz versao.txt imagens.txt contagens.txt >somas.txt)
+  for arquivo in banco.dump anexos.tar.gz versao.txt imagens.txt contagens.txt somas.txt; do
     aws s3 cp --only-show-errors "$pasta/$arquivo" "s3://$BUCKET/backups/$id/$arquivo"
   done
   rm -rf "$pasta"
+  touch "$RAIZ/ultima-copia"
   echo "Cópia guardada: $id"
 }

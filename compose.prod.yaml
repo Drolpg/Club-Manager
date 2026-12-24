@@ -1,6 +1,7 @@
 # Produção, por cima do compose.yaml e sem o compose.override.yaml:
 #   docker compose -f compose.yaml -f compose.prod.yaml up -d
-# As imagens vêm prontas do registro, marcadas pelo SHA do commit; nada é compilado no servidor.
+# As imagens vêm prontas do registro e nada é compilado no servidor. Todas são fixadas pelo resumo (sha256), e
+# não pela etiqueta, que pode ser regravada. Os do PostgreSQL e do Redis são trocados à mão, num pull request.
 #
 # Os limites de memória somam 1,5 GB, para sobrar espaço ao sistema numa máquina de 2 GB (RNF-02).
 x-comum: &comum
@@ -14,6 +15,7 @@ x-comum: &comum
 services:
   db:
     <<: *comum
+    image: postgres:18-alpine@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
     mem_limit: 384m
     # O log de erro do PostgreSQL pode trazer dado pessoal: o detalhe de uma chave repetida mostra o valor, e
     # o comando com erro mostra tudo o que foi enviado. "terse" tira o detalhe; "panic" tira o comando.
@@ -38,19 +40,20 @@ services:
 
   redis:
     <<: *comum
+    image: redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
     mem_limit: 96m
 
   api:
     <<: *comum
     build: !reset null
-    image: ${REGISTRO:?defina REGISTRO}/club-manager-api:${IMAGE_TAG:?defina IMAGE_TAG com o SHA do commit}
+    image: ${REGISTRO:?defina REGISTRO}/club-manager-api@${RESUMO_DA_API:?defina RESUMO_DA_API, sha256:…}
     mem_limit: 512m
     environment:
       DJANGO_DEBUG: "0"
 
   worker:
     <<: *comum
-    image: ${REGISTRO:?defina REGISTRO}/club-manager-api:${IMAGE_TAG:?defina IMAGE_TAG com o SHA do commit}
+    image: ${REGISTRO:?defina REGISTRO}/club-manager-api@${RESUMO_DA_API:?defina RESUMO_DA_API, sha256:…}
     mem_limit: 384m
     environment:
       DJANGO_DEBUG: "0"
@@ -58,7 +61,7 @@ services:
   web:
     <<: *comum
     build: !reset null
-    image: ${REGISTRO:?defina REGISTRO}/club-manager-web:${IMAGE_TAG:?defina IMAGE_TAG com o SHA do commit}
+    image: ${REGISTRO:?defina REGISTRO}/club-manager-web@${RESUMO_DO_SITE:?defina RESUMO_DO_SITE, sha256:…}
     mem_limit: 128m
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?defina SITE_ADDRESS com o nome público, sem https}
