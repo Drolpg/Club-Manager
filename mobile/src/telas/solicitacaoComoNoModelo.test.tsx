@@ -65,9 +65,9 @@ const nomes = () =>
     .map((botao) => botao.props.accessibilityLabel)
 
 describe('solicitação aberta como no modelo aprovado (RF-163, RNF-21)', () => {
-  it('volta por um link com o nome de onde veio, lido como "Voltar"', async () => {
+  it('volta por um link com o nome de onde veio, que a leitura também diz', async () => {
     await abrirDetalhe(gasto())
-    const voltar = await screen.findByRole('button', { name: 'Voltar' })
+    const voltar = await screen.findByRole('button', { name: 'Voltar para Aprovações' })
 
     expect(within(voltar).getByText('‹ Aprovações')).toBeOnTheScreen()
     expect(estilo(voltar).minHeight).toBeGreaterThanOrEqual(44)

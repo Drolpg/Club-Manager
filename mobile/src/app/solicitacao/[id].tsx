@@ -28,7 +28,7 @@ export default function DetalheDaSolicitacao() {
     <Tela>
       <TopoComVoltar
         titulo={detalhe.data ? undefined : TEXTOS.solicitacaoTitulo}
-        destino={paraAprovacoes ? TEXTOS.aprovacoesTitulo : TEXTOS.voltar}
+        destino={paraAprovacoes ? TEXTOS.aprovacoesTitulo : undefined}
         semHistorico="/aprovacoes"
         testID="solicitacao-voltar"
       />

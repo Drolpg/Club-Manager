@@ -252,6 +252,7 @@ export const TEXTOS = {
   listaSemRede: 'A lista aparece quando a conexão voltar.',
   solicitacaoSemRede: 'A solicitação aparece quando a conexão voltar.',
   linkDeVolta: (destino: string) => `‹ ${destino}`,
+  voltarPara: (destino: string) => `Voltar para ${destino}`,
   pedidoPor: (tipo: string, nome: string, dia: string) => `${tipo} · pedido por ${nome}, ${dia}`,
   quemEQuando: (quem: string, quando: string) => `${quem} · ${quando}`,
   versoesAnteriores: 'Versões anteriores',

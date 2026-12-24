@@ -16,13 +16,13 @@ export function voltarDaTela(semHistorico: Href = '/financeiro') {
 // no destaque.
 export function TopoComVoltar({
   titulo,
-  destino = TEXTOS.voltar,
+  destino,
   testID,
   semHistorico = '/financeiro',
   aoVoltar,
 }: {
   titulo?: string
-  /** O nome à vista no link; a leitura é sempre "Voltar". */
+  /** De onde a tela foi aberta, à vista no link e dentro do nome lido; sem ele, o link diz "Voltar". */
   destino?: string
   testID: string
   semHistorico?: Href
@@ -34,13 +34,13 @@ export function TopoComVoltar({
     <View style={estilos.topo}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={TEXTOS.voltar}
+        accessibilityLabel={destino ? TEXTOS.voltarPara(destino) : TEXTOS.voltar}
         onPress={aoVoltar ?? (() => voltarDaTela(semHistorico))}
         style={estilos.voltar}
         testID={testID}
       >
         <Texto variante="forte" style={{ color: tema.textoDestaque }}>
-          {TEXTOS.linkDeVolta(destino)}
+          {TEXTOS.linkDeVolta(destino ?? TEXTOS.voltar)}
         </Texto>
       </Pressable>
       {Boolean(titulo) && (

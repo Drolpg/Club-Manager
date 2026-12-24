@@ -73,7 +73,7 @@ describe('acessibilidade das aprovações no app', () => {
       ),
     )
     expect(await screen.findByRole('button', { name: 'Abrir cotação (cotacao.pdf)' })).toBeOnTheScreen()
-    tamanhoMinimo(screen.getByRole('button', { name: 'Voltar' }))
+    tamanhoMinimo(screen.getByRole('button', { name: 'Voltar para Aprovações' }))
     expect(screen.getByLabelText('Situação: Em análise')).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Aprovar' }))
     const formulario = within(screen.getByTestId('formulario-da-acao'))

@@ -50,7 +50,7 @@ describe('segurança das aprovações no app', () => {
     jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, botoes) => void botoes?.[1]?.onPress?.())
     const falsa = apiDoDetalhe({ versoes: [GASTO] }, { [COTACAO]: comPdf })
     await baixarCotacao(falsa)
-    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar para Aprovações' }))
     await fireEvent.press(await screen.findByRole('tab', { name: 'Mais' }))
     await fireEvent.press(await screen.findByRole('button', { name: 'Sair' }))
     await screen.findByLabelText('Nome de usuário ou e-mail')
