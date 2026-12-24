@@ -166,7 +166,7 @@ describe('ProvedorDeMarca e Icones', () => {
       </ProvedorDeMarca>,
     )
 
-    expect(await screen.findByTestId('tema-atual')).toHaveTextContent('escuro')
+    await waitFor(() => expect(screen.getByTestId('tema-atual')).toHaveTextContent('escuro'))
     await user.click(screen.getByRole('button', { name: 'Tema neutro' }))
 
     expect(screen.getByTestId('tema-atual')).toHaveTextContent('neutro')

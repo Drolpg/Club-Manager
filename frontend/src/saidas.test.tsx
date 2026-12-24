@@ -206,6 +206,7 @@ describe('pedir gasto e acompanhamento do caixa nas aprovações', () => {
     abrir('/gastos/novo')
 
     await user.type(await screen.findByLabelText('Descrição geral'), 'Viagem sub-20')
+    await within(screen.getByLabelText('Categoria de saída')).findByRole('option', { name: 'Transporte' })
     await user.selectOptions(screen.getByLabelText('Categoria de saída'), 'cat-s1')
     await user.selectOptions(screen.getByLabelText('Setor'), 'set-1')
     await user.type(screen.getByLabelText('Descrição do item 1'), 'Ônibus')
@@ -221,6 +222,7 @@ describe('pedir gasto e acompanhamento do caixa nas aprovações', () => {
     await user.click(screen.getByRole('button', { name: 'Enviar solicitação' }))
 
     await waitFor(() => expect(chamou(chamadas, 'POST', '/financeiro/cotacoes/')).toBe(true))
+    await waitFor(() => expect(chamou(chamadas, 'POST', '/financeiro/gastos/')).toBe(true))
     expect(chamadas.find((c) => c.caminho === '/financeiro/gastos/' && c.metodo === 'POST')?.corpo).toEqual({
       descricao: 'Viagem sub-20',
       categoria_id: 'cat-s1',
@@ -358,10 +360,10 @@ describe('painel de saídas, filas e estornos', () => {
     expect(caixa).toHaveTextContent('R$ 300,00')
 
     expect(await screen.findByText('Em atraso')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Fretamento s-1' })).toHaveAttribute('href', '/saidas/s-1')
+    expect(await screen.findByRole('link', { name: 'Fretamento s-1' })).toHaveAttribute('href', '/saidas/s-1')
 
     const estornos = screen.getByRole('region', { name: 'Estornos registrados' })
-    expect(within(estornos).getByText(/Lançado duas vezes/)).toBeInTheDocument()
+    expect(await within(estornos).findByText(/Lançado duas vezes/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Aguardando envio' }))
     expect(await screen.findByRole('link', { name: 'Fretamento s-2' })).toBeInTheDocument()
@@ -732,6 +734,7 @@ describe('estorno de entradas e cobranças', () => {
 
     abrir('/gastos/novo')
     await user.type(await screen.findByLabelText('Descrição geral'), 'Teste')
+    await within(screen.getByLabelText('Categoria de saída')).findByRole('option', { name: 'Transporte' })
     await user.selectOptions(screen.getByLabelText('Categoria de saída'), 'cat-s1')
     await user.selectOptions(screen.getByLabelText('Setor'), 'set-1')
     await user.type(screen.getByLabelText('Descrição do item 1'), 'Item')

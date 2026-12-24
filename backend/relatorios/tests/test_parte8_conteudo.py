@@ -41,6 +41,7 @@ from relatorios.tests.apoio_conteudo import (
     tabela,
     texto_do_pdf,
 )
+from relatorios.tests.apoio_dashboard import cliente, diretor, local
 from tests import apoio
 from tests.apoio import Usuario
 
@@ -238,6 +239,73 @@ def test_ca19_eventos_junta_o_orcamento_e_as_presencas(massa: Massa) -> None:
     pdf = texto_do_pdf(escrever_pdf(documento, CABECALHO, compactar=False))
     assert 'src="/etc/passwd"' in pdf
     assert "/Subtype /Image" not in pdf
+
+
+def test_csv_de_eventos_traz_o_cabecalho_a_linha_do_evento_e_o_texto_sem_formula() -> None:
+    proponente = diretor("prop.csv", "eventos.propor")
+    c_proponente = cliente(proponente)
+    categoria = c_proponente.get("/api/v1/eventos/referencias/").json()["categorias"][0]
+    proposto = c_proponente.post(
+        "/api/v1/eventos/",
+        {
+            "titulo": '=HIPERLINK("http://x")',
+            "descricao": "",
+            "inicio": local(2026, 11, 25, 19).isoformat(),
+            "local": "+Campo; portão 2",
+            "categoria_id": categoria["id"],
+            "envolve_custo": False,
+        },
+        format="json",
+    )
+    assert proposto.status_code == 201, proposto.content
+
+    documentos = _montar("EVENTOS", {"mes": "2026-11"}, proponente)
+    conteudo, extensao = geracao._escrever(documentos, Formato.CSV, CABECALHO)
+
+    assert extensao == "csv"
+    linhas = list(csv.reader(io.StringIO(conteudo.decode("utf-8-sig"), newline=""), delimiter=";"))
+    assert linhas[:7] == [
+        ["Relatório", "Eventos"],
+        ["Parâmetros", "De 01/11/2026 a 30/11/2026"],
+        ["Gerado em", "20/11/2026 10:00"],
+        ["Gerado por", "Quem pediu"],
+        ["Eventos", "1"],
+        ["Orçamento aprovado", "0,00"],
+        ["Realizado", "0,00"],
+    ]
+    assert linhas[7:] == [
+        [],
+        ["Eventos"],
+        [
+            "Título",
+            "Categoria",
+            "Data",
+            "Local",
+            "Situação",
+            "Proponente",
+            "Envolve custo",
+            "Orçamento aprovado",
+            "Realizado",
+            "Vou",
+            "Não vou",
+            "Motivo",
+        ],
+        # O apóstrofo impede que a planilha execute como fórmula o texto que uma pessoa digitou.
+        [
+            '\'=HIPERLINK("http://x")',
+            categoria["nome"],
+            "25/11/2026",
+            "'+Campo; portão 2",
+            "Em aprovação",
+            proponente.nome,
+            "não",
+            "",
+            "",
+            "0",
+            "0",
+            "",
+        ],
+    ]
 
 
 # Prestação de contas (CA-20) -----------------------------------------------------------------------------

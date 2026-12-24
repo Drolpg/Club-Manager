@@ -50,6 +50,19 @@ def test_a_tarefa_apaga_as_vencidas_e_o_log_so_diz_quantas(caplog: pytest.LogCap
     assert "dado-pessoal-de-exemplo" not in caplog.text
 
 
+@pytest.mark.django_db
+def test_a_tarefa_executada_duas_vezes_nao_apaga_nada_a_mais() -> None:
+    _chave(timedelta(hours=49))
+    _chave(timedelta(days=5))
+    mantidas = {_chave(timedelta(0)), _chave(timedelta(hours=47))}
+
+    with mock.patch.object(timezone, "now", return_value=AGORA):
+        assert tasks.apagar_chaves_vencidas() == 2
+        assert tasks.apagar_chaves_vencidas() == 0
+
+    assert set(ChaveDeIdempotencia.objects.values_list("id", flat=True)) == mantidas
+
+
 def test_a_limpeza_roda_de_hora_em_hora() -> None:
     assert settings.CELERY_BEAT_SCHEDULE["kernel.apagar_chaves_vencidas"] == {
         "task": "kernel.apagar_chaves_vencidas",

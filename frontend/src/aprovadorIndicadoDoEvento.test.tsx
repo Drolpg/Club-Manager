@@ -157,7 +157,9 @@ describe('aprovador indicado no orçamento do evento', () => {
 
   async function preencher(user: ReturnType<typeof userEvent.setup>) {
     const form = await screen.findByRole('form', { name: 'Abrir orçamento' })
-    await user.selectOptions(await within(form).findByLabelText('Setor'), 'set-1')
+    const setor = within(form).getByLabelText('Setor')
+    await within(setor).findByRole('option', { name: 'Eventos' })
+    await user.selectOptions(setor, 'set-1')
     await user.type(within(form).getByLabelText('Descrição do item 1'), 'Arbitragem')
     await user.type(within(form).getByLabelText('Valor do item 1 (R$)'), '400.00')
     return form

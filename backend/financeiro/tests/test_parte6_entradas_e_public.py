@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 
+from auditoria import public as auditoria
 from financeiro import tipos
 from financeiro.domain.autorizacao import (
     PERM_COBRANCAS_CRIAR,
@@ -414,3 +415,44 @@ def test_paridade_acoes_cobranca_com_execucao_nas_rotas() -> None:
 
     det_admin = ctx["c_admin"].get(f"{BASE_FIN}cobrancas/{cob['id']}/").json()
     assert {"isentar", "cancelar"} <= set(det_admin["acoes"])
+
+
+@pytest.mark.parametrize("acao", ["validar", "rejeitar"])
+@pytest.mark.parametrize("sem_motivo", [{}, {"motivo_id": None}], ids=["ausente", "nulo"])
+def test_decisao_de_entrada_sem_motivo_e_recusada_e_nao_grava_nada(
+    acao: str, sem_motivo: dict[str, None]
+) -> None:
+    ctx = _cenario()
+    criada = ctx["c_registrador"].post(
+        f"{BASE_FIN}entradas/",
+        {
+            "categoria_id": ctx["cat_entrada"],
+            "valor": "300.00",
+            "data": hoje_local().isoformat(),
+            "origem": "Rifa da camisa",
+            "evidencia_texto": "Depósito identificado",
+        },
+        format="json",
+    )
+    assert criada.status_code == 201, criada.content
+    entrada_id = criada.json()["id"]
+    rota = f"{BASE_FIN}entradas/{entrada_id}/"
+
+    def gravado() -> tuple[Any, ...]:
+        return (
+            ctx["c_registrador"].get(rota).json(),
+            ctx["c_outro"].get(f"{BASE_FIN}entradas/resumo/").json(),
+            auditoria.historico_do_item("entrada", uuid.UUID(entrada_id)),
+            notificacoes_do(ctx["c_registrador"]),
+            notificacoes_do(ctx["c_validador"]),
+        )
+
+    antes = gravado()
+    assert antes[0]["situacao"] == "EM_VALIDACAO"
+
+    resposta = ctx["c_validador"].post(f"{rota}{acao}/", {**sem_motivo, "texto": "Conferi"}, format="json")
+
+    assert resposta.status_code == 400, resposta.content
+    assert erro(resposta) == (400, "VALIDATION_ERROR")
+    assert "motivo_id" in resposta.json()["error"]["details"]
+    assert gravado() == antes

@@ -1,11 +1,13 @@
 """Parte 5: Inadimplência, convocação, justificativa, perdão e renegociação (CA-35 a CA-41)."""
 
+import uuid
 from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
 import pytest
 
+from auditoria import public as auditoria
 from financeiro import tipos
 from financeiro.domain.autorizacao import PERM_COBRANCAS_CRIAR, PERM_DIVIDAS_DECIDIR
 from financeiro.tests.conftest import (
@@ -324,3 +326,103 @@ def test_ca40_ca41_manter_divida_fecha_convocacao_e_mantem_atrasada() -> None:
     hist = ctx["c_emissor"].get(f"{BASE_FIN}cobrancas/{cob['id']}/historico/").json()
     assert any(h["acao"] == "COBRANCA_DIVIDA_MANTIDA" for h in hist)
     assert any(n["tipo"] == tipos.NOTIF_DIVIDA_DECIDIDA for n in notificacoes_do(ctx["c_devedor"]))
+
+
+@pytest.mark.parametrize("acao", ["perdoar", "renegociar", "manter-divida"])
+@pytest.mark.parametrize("sem_motivo", [{}, {"motivo_id": None}], ids=["ausente", "nulo"])
+def test_decisao_de_divida_sem_motivo_e_recusada_e_nao_grava_nada(
+    acao: str, sem_motivo: dict[str, None]
+) -> None:
+    from financeiro.models import Cobranca, Renegociacao
+    from financeiro.services import rotina_diaria
+
+    ctx = _cenario()
+    cob, venc = _criar_atrasada(ctx, limite_dias=5)
+    rotina_diaria.executar(venc + timedelta(days=5))
+    rota = f"{BASE_FIN}cobrancas/{cob['id']}/"
+
+    def gravado() -> tuple[Any, ...]:
+        return (
+            ctx["c_devedor"].get(rota).json(),
+            Cobranca.objects.count(),
+            Renegociacao.objects.count(),
+            auditoria.historico_do_item("cobranca", uuid.UUID(cob["id"])),
+            notificacoes_do(ctx["c_devedor"]),
+            notificacoes_do(ctx["c_decisor"]),
+        )
+
+    antes = gravado()
+    assert (antes[0]["situacao"], antes[0]["tem_convocacao_aberta"]) == ("ATRASADA", True)
+    corpo: dict[str, Any] = {**sem_motivo, "texto": "Decidido em reunião"}
+    if acao == "renegociar":
+        vencimento = (hoje_local() + timedelta(days=30)).isoformat()
+        corpo["parcelas"] = [{"valor": "300.00", "vencimento": vencimento}]
+
+    resposta = ctx["c_decisor"].post(f"{rota}{acao}/", corpo, format="json")
+
+    assert resposta.status_code == 400, resposta.content
+    assert erro(resposta) == (400, "VALIDATION_ERROR")
+    assert "motivo_id" in resposta.json()["error"]["details"]
+    assert gravado() == antes
+
+
+@pytest.mark.parametrize("situacao", ["PERDOADA", "CANCELADA", "RENEGOCIADA"])
+def test_cobranca_encerrada_sem_pagamento_nao_gera_aviso_de_vencimento_nem_de_atraso(situacao: str) -> None:
+    from financeiro.services import rotina_diaria
+
+    ctx = _cenario()
+    corpo: dict[str, Any] = {"motivo_id": ctx["m_divida"]}
+    if situacao == "CANCELADA":
+        venc = hoje_local() + timedelta(days=1)
+        cob = criar_cobranca(
+            ctx["c_emissor"], devedor_id=ctx["devedor"].id, categoria_id=ctx["cat_id"], vencimento=venc
+        )
+        corpo["motivo_id"] = garantir_motivo(ctx["c_admin"], tipos.DECISAO_COBRANCA_CANCELAR)
+        quem, acao = ctx["c_admin"], "cancelar"
+    else:
+        cob, venc = _criar_atrasada(ctx, limite_dias=10)
+        quem, acao = ctx["c_decisor"], "perdoar"
+        if situacao == "RENEGOCIADA":
+            # A parcela vence longe: é uma cobrança nova, com os avisos dela, fora dos dias conferidos.
+            longe = (hoje_local() + timedelta(days=200)).isoformat()
+            acao, corpo["parcelas"] = "renegociar", [{"valor": "300.00", "vencimento": longe}]
+    encerrada = quem.post(f"{BASE_FIN}cobrancas/{cob['id']}/{acao}/", corpo, format="json")
+    assert encerrada.status_code == 200, encerrada.content
+    assert encerrada.json()["situacao"] == situacao
+
+    # Outra cobrança igual, ainda aberta: mostra que a rotina avisaria nestes mesmos dias.
+    aberta = criar_cobranca(
+        ctx["c_emissor"],
+        devedor_id=ctx["devedor"].id,
+        categoria_id=ctx["cat_id"],
+        vencimento=venc,
+        limite_de_inadimplencia=10,
+    )
+
+    def avisos_de(cobranca_id: str) -> list[tuple[str, str]]:
+        return [
+            (quem_recebe, n["tipo"])
+            for quem_recebe in ("c_devedor", "c_emissor", "c_decisor")
+            for n in notificacoes_do(ctx[quem_recebe])
+            if n["item_id"] == cobranca_id
+        ]
+
+    def historico() -> list[auditoria.Registro]:
+        return list(auditoria.historico_do_item("cobranca", uuid.UUID(cob["id"])))
+
+    antes = (avisos_de(cob["id"]), historico())
+    passos = [rotina_diaria.executar(venc + timedelta(days=d)) for d in (-3, 0, 1, 10, 60)]
+
+    # Cada aviso saiu uma vez, e foi o da cobrança aberta.
+    for aviso in ("lembretes_3_dias", "lembretes_vencimento", "atrasadas", "convocadas"):
+        assert sum(p[aviso] for p in passos) == 1, aviso
+    assert {tipo for _, tipo in avisos_de(aberta["id"])} >= {
+        tipos.NOTIF_LEMBRETE_3_DIAS,
+        tipos.NOTIF_VENCIMENTO_HOJE,
+        tipos.NOTIF_ATRASADA_DEVEDOR,
+        tipos.NOTIF_ATRASADA_FINANCEIRO,
+        tipos.NOTIF_DEVEDOR_CONVOCADO,
+        tipos.NOTIF_CONVOCACAO_FINANCEIRO,
+    }
+    assert (avisos_de(cob["id"]), historico()) == antes
+    assert ctx["c_devedor"].get(f"{BASE_FIN}cobrancas/{cob['id']}/").json()["situacao"] == situacao

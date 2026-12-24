@@ -424,7 +424,7 @@ describe('caixa de entrada', () => {
 
     const caixa = await screen.findByRole('region', { name: 'Caixa de notificações' })
 
-    const itens = within(caixa).getAllByRole('listitem')
+    const itens = await within(caixa).findAllByRole('listitem')
     expect(itens).toHaveLength(2)
     expect(itens[0]).toHaveTextContent('Título 3')
     expect(itens[0]).toHaveTextContent('Texto 3')

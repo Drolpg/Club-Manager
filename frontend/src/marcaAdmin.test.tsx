@@ -147,7 +147,9 @@ describe('Tela /admin/marca (CA-26)', () => {
     })
 
     // Restaura padrão neutro em POST /marca/restaurar/
-    await user.click(screen.getByRole('button', { name: 'Restaurar padrão' }))
+    const restaurar = screen.getByRole('button', { name: 'Restaurar padrão' })
+    await waitFor(() => expect(restaurar).toBeEnabled())
+    await user.click(restaurar)
     await confirmarNoDialogo(user, 'Restaurar padrão')
 
     await waitFor(() => {

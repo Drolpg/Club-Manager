@@ -99,7 +99,8 @@ describe('Relatórios', () => {
     await userEvent.click(await screen.findByRole('link', { name: 'Relatórios' }))
 
     const tipo = await screen.findByLabelText('Relatório')
-    expect(within(tipo).getAllByRole('option').map((o) => o.textContent)).toEqual(['Meus dados'])
+    const tipos = await within(tipo).findAllByRole('option')
+    expect(tipos.map((o) => o.textContent)).toEqual(['Meus dados'])
     const formatos = within(screen.getByLabelText('Formato')).getAllByRole('option')
     expect(formatos.map((o) => o.textContent)).toEqual(['CSV'])
     expect(screen.getByText(/disponível por 7 dias/)).toBeInTheDocument()

@@ -610,7 +610,7 @@ describe('motivos de decisão (CA-29 a CA-31)', () => {
     const atalho = within(menu).getByRole('link', { name: 'Motivos de decisão' })
     expect(atalho).toHaveAttribute('href', '/admin/motivos')
     const aprovar = await screen.findByRole('region', { name: 'Aprovar solicitação' })
-    expect(within(aprovar).getByText('Dentro do orçamento')).toBeInTheDocument()
+    expect(await within(aprovar).findByText('Dentro do orçamento')).toBeInTheDocument()
     expect(within(aprovar).getByRole('button', { name: 'Desativar' })).toBeInTheDocument()
     const recusar = screen.getByRole('region', { name: 'Recusar solicitação' })
     expect(within(recusar).getByText('Pedido duplicado')).toBeInTheDocument()
@@ -650,7 +650,7 @@ describe('motivos de decisão (CA-29 a CA-31)', () => {
     abrir('/admin/motivos')
 
     const aprovar = await screen.findByRole('region', { name: 'Aprovar solicitação' })
-    await usuario.click(within(aprovar).getByRole('button', { name: 'Editar' }))
+    await usuario.click(await within(aprovar).findByRole('button', { name: 'Editar' }))
     const campo = within(aprovar).getByLabelText('Texto do motivo')
     await usuario.clear(campo)
     await usuario.type(campo, 'Cabe no orçamento')
