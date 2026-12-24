@@ -554,8 +554,9 @@ export function UsuarioDetalhe() {
                   <fieldset disabled={!cargoId}>
                     <legend>Setores</legend>
                     <div className="grupo-opcoes">
+                      {/* O inativo só aparece para quem ainda o tem: sem isso, não haveria como tirá-lo. */}
                       {dados.setores
-                        .filter((s) => s.ativo)
+                        .filter((s) => s.ativo || dados.detalhe.setores.some((atual) => atual.id === s.id))
                         .map((s) => (
                           <label key={s.id} className="opcao">
                             <input
@@ -563,7 +564,7 @@ export function UsuarioDetalhe() {
                               checked={cargoId !== '' && setorIds.includes(s.id)}
                               onChange={(evento) => alternarSetor(s.id, evento.target.checked)}
                             />
-                            <span>{s.nome}</span>
+                            <span>{s.ativo ? s.nome : `${s.nome} (inativo)`}</span>
                           </label>
                         ))}
                     </div>

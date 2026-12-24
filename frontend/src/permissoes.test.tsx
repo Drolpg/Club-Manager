@@ -430,6 +430,27 @@ describe('usuário', () => {
     )
   })
 
+  it('o setor inativo que a pessoa ainda tem aparece marcado e, desmarcado, sai do envio', async () => {
+    const comInativo = { ...DETALHE, setores: [FINANCEIRO, { id: 's-3', nome: 'Antigo', ativo: false }] }
+    const chamadas = simularApi(rotas(comInativo, { 'PUT /permissoes/usuarios/u-1/classificacao/': DETALHE }))
+    abrir('/admin/usuarios/u-1')
+
+    const inativo = await screen.findByRole('checkbox', { name: 'Antigo (inativo)' })
+    expect(inativo).toBeChecked()
+    await userEvent.click(inativo)
+    // Continua na lista: dá para voltar atrás antes de salvar.
+    expect(inativo).not.toBeChecked()
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar classificação' }))
+    await confirmarNoDialogo(userEvent, 'Salvar classificação')
+
+    await waitFor(() =>
+      expect(chamou(chamadas, 'PUT', '/permissoes/usuarios/u-1/classificacao/')?.corpo).toEqual({
+        cargo_id: 'ca-1',
+        setor_ids: ['s-1'],
+      }),
+    )
+  })
+
   it('CA-09: tirar o cargo envia cargo nulo e nenhum setor', async () => {
     const chamadas = simularApi(rotas(DETALHE, { 'PUT /permissoes/usuarios/u-1/classificacao/': SEM_CLASSIFICACAO }))
     abrir('/admin/usuarios/u-1')
@@ -511,6 +532,13 @@ describe('usuário', () => {
     expect(within(primeira).getByText('Ana Admin')).toBeInTheDocument()
     expect(within(segunda).getByText('Admin criado no servidor')).toBeInTheDocument()
     expect(within(segunda).getByText('Sistema')).toBeInTheDocument()
+  })
+
+  it('a consulta do perfil aparece no histórico com texto, e não com o código', async () => {
+    const consulta = { ...HISTORICO[0], acao: 'PERFIL_CONSULTADO' }
+    simularApi(rotas(DETALHE, { 'GET /acesso/usuarios/u-1/historico/': [consulta] }))
+    abrir('/admin/usuarios/u-1')
+    expect(await screen.findByText('Perfil consultado')).toBeInTheDocument()
   })
 
   it('mostra o erro quando o usuário não existe', async () => {
