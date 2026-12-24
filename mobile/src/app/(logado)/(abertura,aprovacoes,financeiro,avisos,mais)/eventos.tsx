@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native'
 import { useNavegarNoFoco } from '@/envio/useNavegarNoFoco'
 import { useAcoesGeraisEventos, usePodeProporEvento, useVeEventos } from '@/eventos/acoesGerais'
 import { AgendaDoMes } from '@/eventos/AgendaDoMes'
+import { SEM_FILTROS_EVENTOS } from '@/eventos/consultas'
 import { TodosOsEventos } from '@/eventos/TodosOsEventos'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { TEXTOS } from '@/textos'
@@ -24,6 +25,8 @@ export default function AreaDeEventos() {
   const podePropor = usePodeProporEvento()
   const veEventos = useVeEventos()
   const [opcao, definirOpcao] = useState<Opcao>('calendario')
+  // Fica na tela, e não na lista, para continuar valendo depois de passar pelo calendário.
+  const [filtros, definirFiltros] = useState(SEM_FILTROS_EVENTOS)
   const semAcesso = acoes.data !== undefined && !veEventos
   const navegarNoFoco = useNavegarNoFoco()
 
@@ -49,7 +52,11 @@ export default function AreaDeEventos() {
         )}
         <Opcoes opcoes={OPCOES} escolhida={opcao} aoEscolher={definirOpcao} prefixo="eventos" />
       </View>
-      {opcao === 'calendario' ? <AgendaDoMes /> : <TodosOsEventos />}
+      {opcao === 'calendario' ? (
+        <AgendaDoMes />
+      ) : (
+        <TodosOsEventos filtros={filtros} aoFiltrar={definirFiltros} />
+      )}
     </Tela>
   )
 }

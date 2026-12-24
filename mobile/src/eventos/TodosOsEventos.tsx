@@ -1,17 +1,20 @@
-import { useState } from 'react'
-
 import { TEXTOS } from '@/textos'
 import { itensDasPaginas, ListaEmCartao } from '@/ui'
 
-import { SEM_FILTROS_EVENTOS, useEventos, useTrocarFiltrosEventos, type FiltrosEventos } from './consultas'
+import { useEventos, useTrocarFiltrosEventos, type FiltrosEventos } from './consultas'
 import { FiltrosDeEventos } from './FiltrosDeEventos'
 import { ItemDoEvento } from './ItemDoEvento'
 
 // Todos os eventos, em qualquer situação, do mais novo para o mais antigo (RF-090; RN-021).
-export function TodosOsEventos() {
-  const [filtros, definirFiltros] = useState<FiltrosEventos>(SEM_FILTROS_EVENTOS)
+export function TodosOsEventos({
+  filtros,
+  aoFiltrar,
+}: {
+  filtros: FiltrosEventos
+  aoFiltrar: (novos: FiltrosEventos) => void
+}) {
   const lista = useEventos(filtros)
-  const trocarFiltros = useTrocarFiltrosEventos(filtros, definirFiltros)
+  const trocarFiltros = useTrocarFiltrosEventos(filtros, aoFiltrar)
   return (
     <ListaEmCartao
       separados

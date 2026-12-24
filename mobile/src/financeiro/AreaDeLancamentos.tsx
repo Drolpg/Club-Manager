@@ -1,10 +1,9 @@
-import { useState } from 'react'
 
 import { errosPorCampo, TEXTOS } from '@/textos'
 import { itensDasPaginas, ListaEmCartao } from '@/ui'
 
+import type { PropsDaArea } from './consultas'
 import {
-  SEM_FILTROS_LANCAMENTOS,
   useLancamentos,
   useTrocarFiltrosLancamentos,
   type FiltrosLancamentos,
@@ -14,14 +13,9 @@ import { ItemDoLancamento } from './ItemDoLancamento'
 
 // Área "Lançamentos" da aba Financeiro (RF-104, RF-168): cobranças, entradas, saídas e estornos, com o
 // valor e o sinal que a API manda.
-export function AreaDeLancamentos({
-  filtrosIniciais = SEM_FILTROS_LANCAMENTOS,
-}: {
-  filtrosIniciais?: FiltrosLancamentos
-}) {
-  const [filtros, definirFiltros] = useState<FiltrosLancamentos>(filtrosIniciais)
+export function AreaDeLancamentos({ filtros, aoFiltrar }: PropsDaArea<FiltrosLancamentos>) {
   const lista = useLancamentos(filtros)
-  const trocarFiltros = useTrocarFiltrosLancamentos(filtros, definirFiltros)
+  const trocarFiltros = useTrocarFiltrosLancamentos(filtros, aoFiltrar)
   const campos = errosPorCampo(lista.error)
   // A lista fica montada também no erro, para o painel de filtros continuar aberto com o erro do campo.
   return (

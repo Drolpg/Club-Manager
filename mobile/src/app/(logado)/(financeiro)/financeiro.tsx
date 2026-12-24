@@ -16,7 +16,16 @@ import { AreaDeLancamentos } from '@/financeiro/AreaDeLancamentos'
 import { AreaDeSaidas } from '@/financeiro/AreaDeSaidas'
 import { CobrancasGestao, MinhasCobrancas } from '@/financeiro/AreasDeCobrancas'
 import { AreaDeRecorrencias, AreaDeSuspensoes } from '@/financeiro/AreasPorPessoa'
-import { SEM_FILTROS_GESTAO, type FiltrosCobrancasGestao } from '@/financeiro/consultas'
+import {
+  SEM_FILTROS_ENTRADAS,
+  SEM_FILTROS_GESTAO,
+  SEM_FILTROS_MINHAS,
+  SEM_FILTROS_POR_SITUACAO_E_PESSOA,
+  type FiltrosCobrancasGestao,
+  type FiltrosEntradas,
+  type FiltrosMinhasCobrancas,
+  type FiltrosPorSituacaoEPessoa,
+} from '@/financeiro/consultas'
 import {
   FILAS_DA_SAIDA,
   SEM_FILTROS_LANCAMENTOS,
@@ -52,11 +61,25 @@ function useOpcoesVisiveis(): { valor: Opcao; rotulo: string }[] {
   ]
 }
 
-// Os filtros com que um atalho do painel abre uma área.
-interface FiltrosDoAtalho {
-  lancamentos?: FiltrosLancamentos
-  saidas?: FiltrosSaidas
-  gestao?: FiltrosCobrancasGestao
+// Os filtros de cada área.
+interface Filtros {
+  minhas: FiltrosMinhasCobrancas
+  gestao: FiltrosCobrancasGestao
+  entradas: FiltrosEntradas
+  recorrencias: FiltrosPorSituacaoEPessoa
+  suspensoes: FiltrosPorSituacaoEPessoa
+  saidas: FiltrosSaidas
+  lancamentos: FiltrosLancamentos
+}
+
+const SEM_FILTROS: Filtros = {
+  minhas: SEM_FILTROS_MINHAS,
+  gestao: SEM_FILTROS_GESTAO,
+  entradas: SEM_FILTROS_ENTRADAS,
+  recorrencias: SEM_FILTROS_POR_SITUACAO_E_PESSOA,
+  suspensoes: SEM_FILTROS_POR_SITUACAO_E_PESSOA,
+  saidas: SEM_FILTROS_SAIDAS,
+  lancamentos: SEM_FILTROS_LANCAMENTOS,
 }
 
 const CHAVE_DA_OPCAO: Partial<Record<Opcao, readonly string[]>> = {
@@ -76,7 +99,7 @@ const SEM_PARAMETROS = {
 }
 
 // O link é entrada externa: só valores conhecidos viram filtro, e a API confere o acesso de cada lista.
-function filtrosDoAtalho(parametros: Partial<Record<string, string | string[]>>): FiltrosDoAtalho {
+function filtrosDoAtalho(parametros: Partial<Record<string, string | string[]>>): Partial<Filtros> {
   const { de, ate, fila, inadimplentes } = parametros
   const periodo = typeof de === 'string' && typeof ate === 'string' && DATA.test(de) && DATA.test(ate)
   const filaConhecida = FILAS_DA_SAIDA.find((item) => item === fila)
@@ -93,7 +116,9 @@ export default function Financeiro() {
   const disponivel = opcoes.some((item) => item.valor === opcao)
   const cliente = useQueryClient()
   const parametros = useLocalSearchParams()
-  const [atalho, definirAtalho] = useState<{ vez: number; filtros: FiltrosDoAtalho }>({
+  // Ficam aqui, e não em cada lista, para continuarem valendo depois de passar por outra opção.
+  const [filtros, definirFiltros] = useState(SEM_FILTROS)
+  const [atalho, definirAtalho] = useState<{ vez: number; filtros: Partial<Filtros> }>({
     vez: 0,
     filtros: {},
   })
@@ -106,14 +131,19 @@ export default function Financeiro() {
     // A lista não pode ficar atrás do número que o painel mostrou.
     if (chave) void cliente.invalidateQueries({ queryKey: chave })
     definirOpcao(pedida)
-    definirAtalho((atual) => ({ vez: atual.vez + 1, filtros: filtrosDoAtalho(parametros) }))
+    const doAtalho = filtrosDoAtalho(parametros)
+    definirAtalho((atual) => ({ vez: atual.vez + 1, filtros: doAtalho }))
+    definirFiltros((atuais) => ({ ...atuais, [pedida]: doAtalho[pedida] ?? SEM_FILTROS[pedida] }))
     router.setParams(SEM_PARAMETROS)
   }, [pedida, parametros, cliente])
 
-  // Trocar de opção à mão descarta os filtros do atalho, para eles não voltarem depois.
+  // Trocar de opção à mão guarda o que a pessoa filtrou, mas não o que veio pronto de um atalho.
   const escolher = (nova: Opcao) => {
+    const doAtalho = atalho.filtros[opcao]
+    if (doAtalho && filtros[opcao] === doAtalho) {
+      definirFiltros({ ...filtros, [opcao]: SEM_FILTROS[opcao] })
+    }
     definirOpcao(nova)
-    definirAtalho((atual) => ({ ...atual, filtros: {} }))
   }
 
   // Quando a área escolhida some das ações reconsultadas (por exemplo, depois de um 403), volta ao início.
@@ -131,19 +161,36 @@ export default function Financeiro() {
         </Texto>
         <Opcoes opcoes={opcoes} escolhida={opcaoAtiva} aoEscolher={escolher} prefixo="financeiro" />
       </View>
-      <Area key={atalho.vez} opcao={opcaoAtiva} filtros={atalho.filtros} />
+      <Area
+        key={atalho.vez}
+        opcao={opcaoAtiva}
+        filtros={filtros}
+        aoFiltrar={(area, novos) => definirFiltros((atuais) => ({ ...atuais, [area]: novos }))}
+      />
     </Tela>
   )
 }
 
-function Area({ opcao, filtros }: { opcao: Opcao; filtros: FiltrosDoAtalho }) {
-  if (opcao === 'gestao') return <CobrancasGestao filtrosIniciais={filtros.gestao} />
-  if (opcao === 'minhas') return <MinhasCobrancas />
-  if (opcao === 'entradas') return <AreaDeEntradas />
-  if (opcao === 'recorrencias') return <AreaDeRecorrencias />
-  if (opcao === 'saidas') return <AreaDeSaidas filtrosIniciais={filtros.saidas} />
-  if (opcao === 'lancamentos') return <AreaDeLancamentos filtrosIniciais={filtros.lancamentos} />
-  return <AreaDeSuspensoes />
+function Area({
+  opcao,
+  filtros,
+  aoFiltrar,
+}: {
+  opcao: Opcao
+  filtros: Filtros
+  aoFiltrar: <Qual extends Opcao>(area: Qual, novos: Filtros[Qual]) => void
+}) {
+  const props = <Qual extends Opcao>(area: Qual) => ({
+    filtros: filtros[area],
+    aoFiltrar: (novos: Filtros[Qual]) => aoFiltrar(area, novos),
+  })
+  if (opcao === 'gestao') return <CobrancasGestao {...props('gestao')} />
+  if (opcao === 'minhas') return <MinhasCobrancas {...props('minhas')} />
+  if (opcao === 'entradas') return <AreaDeEntradas {...props('entradas')} />
+  if (opcao === 'recorrencias') return <AreaDeRecorrencias {...props('recorrencias')} />
+  if (opcao === 'saidas') return <AreaDeSaidas {...props('saidas')} />
+  if (opcao === 'lancamentos') return <AreaDeLancamentos {...props('lancamentos')} />
+  return <AreaDeSuspensoes {...props('suspensoes')} />
 }
 
 const estilos = StyleSheet.create({ topo: { paddingHorizontal: 16, paddingTop: 8, gap: 10 } })

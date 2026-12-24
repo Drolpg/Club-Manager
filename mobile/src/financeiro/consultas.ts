@@ -48,6 +48,12 @@ export interface FiltrosCobrancasGestao {
   inadimplentes: boolean
 }
 
+/** Uma área da aba Financeiro: a tela guarda os filtros, para eles continuarem ao trocar de opção. */
+export interface PropsDaArea<Filtros> {
+  filtros: Filtros
+  aoFiltrar: (novos: Filtros) => void
+}
+
 export const SEM_FILTROS_MINHAS: FiltrosMinhasCobrancas = { situacao: null }
 
 export const SEM_FILTROS_GESTAO: FiltrosCobrancasGestao = {

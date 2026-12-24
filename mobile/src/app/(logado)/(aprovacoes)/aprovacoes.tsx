@@ -28,6 +28,8 @@ export default function Aprovacoes() {
   const cliente = useQueryClient()
   // Fica aqui, e não em `Pendencias`, porque a contagem aparece na opção mesmo com "Todas" aberta.
   const fila = useFila()
+  // Fica na tela, e não na lista, para continuar valendo depois de passar por "Pendências".
+  const [filtros, definirFiltros] = useState<Escolhas>(SEM_FILTROS)
   // O atalho do painel é lido uma vez; um valor fora das opções é ignorado.
   const { opcao: parametro } = useLocalSearchParams()
   const pedida = OPCOES.find((item) => item.valor === parametro)?.valor
@@ -58,7 +60,11 @@ export default function Aprovacoes() {
         </Texto>
         <Opcoes opcoes={opcoes} escolhida={opcao} aoEscolher={definirOpcao} prefixo="aprovacoes" />
       </View>
-      {opcao === 'pendencias' ? <Pendencias fila={fila} /> : <Todas />}
+      {opcao === 'pendencias' ? (
+        <Pendencias fila={fila} />
+      ) : (
+        <Todas filtros={filtros} aoFiltrar={definirFiltros} />
+      )}
     </Tela>
   )
 }
@@ -90,11 +96,10 @@ function Pendencias({ fila }: { fila: ReturnType<typeof useFila> }) {
 }
 
 // Todas, da mais recente para a mais antiga, 20 por vez, com filtros (RF-122).
-function Todas() {
+function Todas({ filtros, aoFiltrar }: { filtros: Escolhas; aoFiltrar: (novos: Escolhas) => void }) {
   const conectado = useConectado()
-  const [filtros, definirFiltros] = useState<Escolhas>(SEM_FILTROS)
   const lista = useSolicitacoes(filtros)
-  const trocarFiltros = useTrocarFiltros(filtros, definirFiltros)
+  const trocarFiltros = useTrocarFiltros(filtros, aoFiltrar)
   const itens = lista.data?.pages.flatMap((pagina) => pagina.itens) ?? []
   const cabecalho = (
     <View style={estilos.cabecalho}>

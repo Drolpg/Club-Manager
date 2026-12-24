@@ -10,20 +10,19 @@ import { CartaoDeRecorrencia } from './CartaoDeRecorrencia'
 import { CartaoDeSuspensao } from './CartaoDeSuspensao'
 import {
   pessoasDistintas,
-  SEM_FILTROS_POR_SITUACAO_E_PESSOA,
   useRecorrencias,
   useSuspensoes,
   type FiltrosPorSituacaoEPessoa,
+  type PropsDaArea,
 } from './consultas'
 import { mensagemDoErroDaCobranca } from './erros'
 import { FiltrosDeSituacaoEPessoa } from './FiltrosDeSituacaoEPessoa'
 
 // Recorrências (RF-050). A lista sem filtro de pessoa, no mesmo estado de ativas ou todas, dá as pessoas do
 // filtro (RNF-12).
-export function AreaDeRecorrencias() {
+export function AreaDeRecorrencias({ filtros, aoFiltrar }: PropsDaArea<FiltrosPorSituacaoEPessoa>) {
   const conectado = useConectado()
   const podeCriar = usePodeCriarRecorrencia()
-  const [filtros, definirFiltros] = useState<FiltrosPorSituacaoEPessoa>(SEM_FILTROS_POR_SITUACAO_E_PESSOA)
   const [aviso, definirAviso] = useState<string | null>(null)
   const semPessoa = useRecorrencias({ ...filtros, pessoaId: null })
   const lista = useRecorrencias(filtros)
@@ -56,17 +55,16 @@ export function AreaDeRecorrencias() {
         consultaDasPessoas={semPessoa}
         rotuloEmVigor={TEXTOS.opcaoAtivas}
         prefixo="recorrencias"
-        aoMudar={definirFiltros}
+        aoMudar={aoFiltrar}
       />
     </ListaEmCartao>
   )
 }
 
 // Suspensões (RF-064), com as pessoas do filtro tiradas do mesmo jeito (RNF-12).
-export function AreaDeSuspensoes() {
+export function AreaDeSuspensoes({ filtros, aoFiltrar }: PropsDaArea<FiltrosPorSituacaoEPessoa>) {
   const conectado = useConectado()
   const podeCriar = usePodeCriarSuspensao()
-  const [filtros, definirFiltros] = useState<FiltrosPorSituacaoEPessoa>(SEM_FILTROS_POR_SITUACAO_E_PESSOA)
   const [aviso, definirAviso] = useState<string | null>(null)
   const semPessoa = useSuspensoes({ ...filtros, pessoaId: null })
   const lista = useSuspensoes(filtros)
@@ -99,7 +97,7 @@ export function AreaDeSuspensoes() {
         consultaDasPessoas={semPessoa}
         rotuloEmVigor={TEXTOS.opcaoVigentes}
         prefixo="suspensoes"
-        aoMudar={definirFiltros}
+        aoMudar={aoFiltrar}
       />
     </ListaEmCartao>
   )
