@@ -3883,6 +3883,8 @@ paths:
   /api/v1/comunicacao/comunicados/:
     get:
       operationId: comunicacao_comunicados_listar
+      description: '`busca` procura no título e no texto. `tipo` e `busca` valem também
+        para os fixados.'
       summary: 'O feed: fixados (só na primeira página) e os demais'
       parameters:
       - in: query
@@ -3891,11 +3893,30 @@ paths:
           type: string
           format: uuid
       - in: query
+        name: busca
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+        description: Trecho do texto, sem diferenciar maiúscula nem acento. `%` e
+          `_` valem como texto.
+      - in: query
         name: limite
         schema:
           type: integer
           maximum: 50
           minimum: 1
+      - in: query
+        name: tipo
+        schema:
+          enum:
+          - COMUNICADO
+          - PAUTA
+          type: string
+          minLength: 1
+        description: |-
+          * `COMUNICADO` - COMUNICADO
+          * `PAUTA` - PAUTA
       tags:
       - comunicacao
       security:

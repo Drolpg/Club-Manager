@@ -34,6 +34,7 @@ from comunicacao.http.serializers import (
     ComunicadoSerializer,
     ConsultaDeCategoriasSerializer,
     ConsultaDeComentariosSerializer,
+    ConsultaDeDespublicadosSerializer,
     ConsultaDeDocumentosSerializer,
     ConsultaDoFeedSerializer,
     DetalheDoDocumentoSerializer,
@@ -133,6 +134,7 @@ class ComunicadosView(APIView):
     @extend_schema(
         operation_id="comunicacao_comunicados_listar",
         summary="O feed: fixados (só na primeira página) e os demais",
+        description="`busca` procura no título e no texto. `tipo` e `busca` valem também para os fixados.",
         parameters=[ConsultaDoFeedSerializer],
         responses={200: PaginaDoFeedSerializer, **erros_da_rota(404)},
     )
@@ -158,11 +160,11 @@ class DespublicadosView(APIView):
 
     @extend_schema(
         summary="Comunicados despublicados que o ator pode ver",
-        parameters=[ConsultaDoFeedSerializer],
+        parameters=[ConsultaDeDespublicadosSerializer],
         responses=PaginaDeComunicadosSerializer,
     )
     def get(self, request: Request) -> Response:
-        filtros = _validar(ConsultaDoFeedSerializer, request.query_params)
+        filtros = _validar(ConsultaDeDespublicadosSerializer, request.query_params)
         pagina = consulta.despublicados(_ator_id(request), **filtros)
         return Response(PaginaDeComunicadosSerializer(pagina).data)
 
