@@ -5,13 +5,12 @@ import {
   type Acao,
   type DetalheDaSolicitacao,
 } from '../api/aprovacoes'
-import { ApiError } from '../api/client'
 import { Alerta, Campo, FalhaComNovaTentativa, Selecao } from '../componentes'
 import { financeiro, isConteudoGasto, type ConteudoGasto, type ReferenciasGastos } from '../api/financeiro'
 import { valorParaApi } from '../formatos'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao, type VarianteDeBotao } from '../ui'
-import { useAcaoAberta, useNaTela } from '../useAcaoAberta'
+import { podeJaTerSidoFeita, useAcaoAberta, useNaTela } from '../useAcaoAberta'
 import { useMotivosPorTipo } from '../useFinanceiro'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { SeletorDeMotivo } from './apoioFinanceiro'
@@ -204,9 +203,8 @@ function FormularioDaAcao({
       aoConcluir(naTela.current)
     } catch (falha) {
       // O pedido mudou com a tela aberta: ela só é liberada com o estado atual, ou se ele não vier.
-      if (falha instanceof ApiError && (falha.code === 'VERSAO_DESATUALIZADA' || falha.status === 422)) {
-        await recarregar()
-      }
+      // Sem o formulário, quem busca o estado atual é o quadro das ações, junto com o aviso.
+      if (naTela.current && podeJaTerSidoFeita(falha)) await recarregar()
       if (naTela.current) definirErro(falha)
       else aoFalharForaDaTela(falha)
     }
