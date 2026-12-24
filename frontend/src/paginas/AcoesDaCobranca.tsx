@@ -232,10 +232,10 @@ function FormularioAcao({
       )}
 
       {acao === 'renegociar' && (
-        <div>
+        <div className="pilha">
           <h4>Parcelas</h4>
           {parcelas.map((p, idx) => (
-            <div key={p.id}>
+            <div key={p.id} className="item-editavel">
               <Campo
                 rotulo={`Valor da parcela ${idx + 1} (R$)`}
                 inputMode="decimal"

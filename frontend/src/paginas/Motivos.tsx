@@ -118,7 +118,7 @@ export function MotivosDeDecisao() {
   const campos = errosPorCampo(erro)
   return (
     <Pagina titulo="Motivos de decisão">
-      <Cartao>
+      <Cartao titulo="Cadastrar motivo">
         <form aria-label="Cadastrar motivo" onSubmit={(evento) => void criar(evento)}>
           <Selecao rotulo="Tipo de decisão" value={tipoNovo} aoMudar={definirTipoNovo}>
             <option value="">Escolha o tipo</option>

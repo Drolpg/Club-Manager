@@ -102,11 +102,12 @@ export function FormularioDeEvento() {
 
   return (
     <Pagina titulo={editando ? 'Editar evento' : 'Propor evento'}>
-      <Cartao>
-        <form
-          aria-label={editando ? 'Editar evento' : 'Propor evento'}
-          onSubmit={enviar}
-        >
+      <form
+        aria-label={editando ? 'Editar evento' : 'Propor evento'}
+        className="formulario-em-partes"
+        onSubmit={enviar}
+      >
+        <Cartao tag="div" titulo="Sobre o evento">
           <Campo
             rotulo="Título"
             value={dados.titulo}
@@ -119,14 +120,6 @@ export function FormularioDeEvento() {
             erros={campos.descricao}
             aoMudar={(v) => mudar('descricao', v)}
           />
-          <Campo
-            rotulo="Data e hora"
-            type="datetime-local"
-            value={dados.inicio}
-            erros={campos.inicio}
-            aoMudar={(v) => mudar('inicio', v)}
-          />
-          <Campo rotulo="Local" value={dados.local} erros={campos.local} aoMudar={(v) => mudar('local', v)} />
           <Selecao rotulo="Categoria" value={dados.categoria_id} aoMudar={(v) => mudar('categoria_id', v)}>
             <option value="">Escolha</option>
             {referencias?.categorias.map((categoria) => (
@@ -140,6 +133,18 @@ export function FormularioDeEvento() {
               {mensagem}
             </p>
           ))}
+        </Cartao>
+        <Cartao tag="div" titulo="Quando e onde">
+          <Campo
+            rotulo="Data e hora"
+            type="datetime-local"
+            value={dados.inicio}
+            erros={campos.inicio}
+            aoMudar={(v) => mudar('inicio', v)}
+          />
+          <Campo rotulo="Local" value={dados.local} erros={campos.local} aoMudar={(v) => mudar('local', v)} />
+        </Cartao>
+        <Cartao tag="div" titulo="Custo e aprovação">
           <label className="opcao">
             <input
               type="checkbox"
@@ -166,14 +171,14 @@ export function FormularioDeEvento() {
               aoMudar={definirJustificativa}
             />
           )}
-          <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
-          <div>
-            <Botao type="submit" variante="primario" disabled={enviando}>
-              {editando ? 'Salvar edição' : 'Propor evento'}
-            </Botao>
-          </div>
-        </form>
-      </Cartao>
+        </Cartao>
+        <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
+        <div>
+          <Botao type="submit" variante="primario" disabled={enviando}>
+            {editando ? 'Salvar edição' : 'Propor evento'}
+          </Botao>
+        </div>
+      </form>
     </Pagina>
   )
 }

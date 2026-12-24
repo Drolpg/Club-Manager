@@ -1,26 +1,6 @@
 /* Design System tokenizado (ADR-021, D-21, Direção 1 — Institucional Estruturado). */
 
 @font-face {
-  font-family: 'Plus Jakarta Sans';
-  font-style: normal;
-  font-weight: 500 700;
-  font-display: swap;
-  src: url('./assets/fontes/plus-jakarta-sans-500-700-latin-ext.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
-    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-  font-family: 'Plus Jakarta Sans';
-  font-style: normal;
-  font-weight: 500 700;
-  font-display: swap;
-  src: url('./assets/fontes/plus-jakarta-sans-500-700-latin.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
-    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
   font-family: 'Inter';
   font-style: normal;
   font-weight: 400 700;
@@ -346,6 +326,7 @@ button {
 }
 
 .entrar-sub {
+  padding-top: 0.375rem;
   font-size: 0.8125rem;
   color: var(--texto-suave);
 }
@@ -436,6 +417,58 @@ button {
   flex: 1 1 16rem;
   width: auto;
   background: var(--cartao-sutil);
+}
+
+/* Formulário longo: um cartão por assunto e o envio solto no fim, como no aplicativo. */
+.conteudo-principal .pagina form.formulario-em-partes {
+  width: min(100%, 44rem);
+  gap: var(--gap-pagina);
+}
+
+/* O grupo que ocupa um cartão inteiro usa a legenda como título dele. */
+.formulario-em-partes .ds-cartao fieldset {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  border: none;
+}
+
+.formulario-em-partes .ds-cartao legend {
+  margin-bottom: 0.75rem;
+  padding: 0;
+  font-family: var(--fonte-titulo);
+  font-size: var(--texto-h2);
+  letter-spacing: -0.015em;
+  color: var(--texto);
+}
+
+.item-editavel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  align-items: end;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.item-editavel > .ds-botao {
+  justify-self: start;
+}
+
+.formulario-em-partes .ds-cartao fieldset > .ds-botao {
+  justify-self: start;
+}
+
+.formulario-em-partes .ds-cartao fieldset > p,
+.conteudo-principal .pagina form > p {
+  margin: 0;
+}
+
+/* A lista e o formulário que acrescenta a ela, no mesmo cartão. */
+.ds-cartao-corpo > .lista-limpa + form,
+.ds-cartao-corpo > form + .lista-limpa {
+  margin-top: 0.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--cartao-borda);
 }
 
 fieldset {
@@ -1281,7 +1314,6 @@ li.ds-cartao > .ds-linha {
   background: var(--aviso);
 }
 
-.selo,
 .ds-selo {
   display: inline-flex;
   align-items: center;
@@ -1355,13 +1387,6 @@ li.ds-cartao > .ds-linha {
   padding: 0.85rem 1rem;
   width: 100%;
   max-width: 100%;
-}
-
-.ds-filtros-acao {
-  display: flex;
-  align-items: end;
-  justify-content: flex-start;
-  gap: 0.5rem;
 }
 
 @container conteudo (min-width: 720px) {
@@ -2089,11 +2114,6 @@ td .grupo-botoes {
   }
 }
 
-.dash-coluna {
-  display: grid;
-  gap: 1.1rem;
-}
-
 .hoje-metricas {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
@@ -2126,26 +2146,6 @@ td .grupo-botoes {
 .lista-item-meta {
   font-size: 0.82rem;
   color: var(--texto-suave);
-}
-
-.painel-cartoes dl {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-  gap: 0.75rem;
-  margin: 0;
-}
-
-.painel-cartoes dt {
-  font-size: 0.82rem;
-  color: var(--texto-suave);
-  font-weight: 600;
-}
-
-.painel-cartoes dd {
-  margin: 0.15rem 0 0;
-  font-size: 1.05rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Elementos utilitários */
@@ -2326,7 +2326,6 @@ fieldset > .grade-campos + .opcao {
   font-weight: 600;
 }
 
-.cartao-de-evento .selo,
 .cartao-de-evento .ds-selo {
   justify-self: start;
   margin-top: 0.15rem;
@@ -2397,6 +2396,8 @@ fieldset > .grade-campos + .opcao {
   .ds-filtros-resumo,
   .pagina-voltar,
   .opcao,
+  .caixa header .ds-botao,
+  .ds-modal-fechar,
   details.ds-recolhivel summary {
     min-height: 44px;
   }
@@ -2408,9 +2409,14 @@ fieldset > .grade-campos + .opcao {
 }
 
 button.marcado {
-  font-weight: 700;
-  border-color: var(--marca-primaria);
-  outline: 2px solid var(--marca-primaria);
+  border-color: var(--marca-texto-destaque);
+  background: var(--marca-superficie-destaque);
+  box-shadow: inset 0 0 0 1px var(--marca-texto-destaque);
+  color: var(--marca-texto-destaque);
+}
+
+button.marcado:hover:not(:disabled) {
+  background: var(--marca-superficie-destaque);
 }
 
 .texto-livre {
@@ -2433,7 +2439,20 @@ button.marcado {
 
 .item-do-feed h2 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.125rem;
+}
+
+.item-do-feed h2 a {
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.item-do-feed h2 a:hover {
+  text-decoration: underline;
+}
+
+.item-do-feed > p {
+  margin: 0;
 }
 
 .reacoes {
@@ -2542,9 +2561,4 @@ button.marcado {
   flex-wrap: wrap;
   gap: 0.65rem;
   align-items: center;
-}
-
-.seletor-tema-compacto {
-  width: fit-content;
-  max-width: 100%;
 }

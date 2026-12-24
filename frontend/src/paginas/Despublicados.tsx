@@ -58,7 +58,7 @@ export function Despublicados() {
   return (
     <Pagina
       titulo="Comunicados despublicados"
-      acoes={<Link to="/feed">Voltar ao feed</Link>}
+      voltar={{ para: '/feed', texto: 'Voltar ao feed' }}
     >
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {carregado && itens.length === 0 && (

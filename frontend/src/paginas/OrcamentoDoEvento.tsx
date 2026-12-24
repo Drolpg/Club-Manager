@@ -6,6 +6,7 @@ import { valorParaApi } from '../formatos'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { falhaDaAcao, ficouSemResposta } from '../useAcaoAberta'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
+import { Botao, Cartao } from '../ui'
 import { ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
 
 /** RF-086: quem aprova eventos abre o orçamento, uma solicitação de gasto ligada ao evento. Sugere a descrição
@@ -64,44 +65,48 @@ export function OrcamentoDoEvento({
   }
 
   return (
-    <form aria-label="Abrir orçamento" onSubmit={enviar}>
-      <h3>Abrir orçamento</h3>
-      <Campo rotulo="Descrição do orçamento" value={descricao} erros={campos.descricao} aoMudar={definirDescricao} />
-      <Selecao rotulo="Categoria de saída" value={categoria} aoMudar={definirCategoria}>
-        {referencias?.categorias_saida.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.nome}
-          </option>
-        ))}
-      </Selecao>
-      <Selecao rotulo="Setor" value={setor} aoMudar={definirSetor}>
-        <option value="">Escolha</option>
-        {referencias?.setores.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.nome}
-          </option>
-        ))}
-      </Selecao>
-      <ListaDeItensEditavel
-        itens={itens}
-        aoMudar={definirItens}
-        erros={campos.itens}
-        erro={erro}
-      />
-      {referencias?.precisa_indicar_aprovador && (
-        <Selecao rotulo="Aprovador indicado" value={aprovador} aoMudar={definirAprovador} required>
-          <option value="">Escolha quem vai decidir</option>
-          {referencias.aprovadores_elegiveis.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.nome}
+    <Cartao>
+      <form aria-label="Abrir orçamento" onSubmit={enviar}>
+        <h2 className="ds-cartao-titulo">Abrir orçamento</h2>
+        <Campo rotulo="Descrição do orçamento" value={descricao} erros={campos.descricao} aoMudar={definirDescricao} />
+        <Selecao rotulo="Categoria de saída" value={categoria} aoMudar={definirCategoria}>
+          {referencias?.categorias_saida.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nome}
             </option>
           ))}
         </Selecao>
-      )}
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      <button type="submit" disabled={enviando}>
-        Abrir orçamento
-      </button>
-    </form>
+        <Selecao rotulo="Setor" value={setor} aoMudar={definirSetor}>
+          <option value="">Escolha</option>
+          {referencias?.setores.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.nome}
+            </option>
+          ))}
+        </Selecao>
+        <ListaDeItensEditavel
+          itens={itens}
+          aoMudar={definirItens}
+          erros={campos.itens}
+          erro={erro}
+        />
+        {referencias?.precisa_indicar_aprovador && (
+          <Selecao rotulo="Aprovador indicado" value={aprovador} aoMudar={definirAprovador} required>
+            <option value="">Escolha quem vai decidir</option>
+            {referencias.aprovadores_elegiveis.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.nome}
+              </option>
+            ))}
+          </Selecao>
+        )}
+        <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+        <div>
+          <Botao type="submit" variante="primario" disabled={enviando}>
+            Abrir orçamento
+          </Botao>
+        </div>
+      </form>
+    </Cartao>
   )
 }

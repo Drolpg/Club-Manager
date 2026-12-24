@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
 import { ApiError } from '../api/client'
 import {
   financeiro,
@@ -314,11 +313,12 @@ export function ConfiguracaoFinanceira() {
 
   const campos = errosPorCampo(erro)
   return (
-    <Pagina titulo="Configuração financeira" acoes={<Link to="/">Voltar</Link>}>
+    <Pagina titulo="Configuração financeira" voltar={{ para: '/', texto: 'Voltar' }}>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
 
       <Cartao aria-label="Categorias financeiras" titulo="Categorias financeiras">
         <form aria-label="Nova categoria" onSubmit={(e) => void criarCategoria(e)}>
+          <h3>Nova categoria</h3>
           <Campo rotulo="Nome" value={nomeCat} aoMudar={definirNomeCat} erros={campos.nome} maxLength={80} />
           <Selecao
             rotulo="Natureza"
@@ -343,6 +343,7 @@ export function ConfiguracaoFinanceira() {
 
       <Cartao aria-label="Chaves Pix" titulo="Chaves Pix">
         <form aria-label="Nova chave Pix" onSubmit={pedirParaCadastrar}>
+          <h3>Nova chave Pix</h3>
           <Selecao
             rotulo="Tipo da chave"
             value={tipoPix}

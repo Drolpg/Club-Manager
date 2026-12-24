@@ -95,7 +95,7 @@ function FormularioDeEnvio({ categorias }: { categorias: CategoriaDeDocumento[] 
   return (
     <Cartao>
       <form aria-label="Enviar documento" onSubmit={enviar}>
-        <h2>Enviar documento</h2>
+        <h2 className="ds-cartao-titulo">Enviar documento</h2>
         <Campo rotulo="Título" value={titulo} erros={campos.titulo} aoMudar={definirTitulo} />
         <AreaDeTexto
           rotulo="Descrição"
@@ -163,7 +163,7 @@ function FormularioDeAta() {
   return (
     <Cartao>
       <form aria-label="Registrar ata" onSubmit={enviar}>
-        <h2>Registrar ata</h2>
+        <h2 className="ds-cartao-titulo">Registrar ata</h2>
         <Campo rotulo="Título" value={titulo} erros={campos.titulo} aoMudar={definirTitulo} />
         <AreaDeTexto
           rotulo="Descrição"
@@ -206,7 +206,11 @@ function ItemDoDocumento({ documento }: { documento: Documento }) {
         {SITUACAO_DO_DOCUMENTO[documento.situacao]}
       </p>
       {documento.descricao && <TextoLivre texto={documento.descricao} />}
-      <a href={enderecoDoArquivo(documento.id)}>Baixar</a>
+      <div>
+        <a className="ds-botao ds-botao--secundario ds-botao--pequeno" href={enderecoDoArquivo(documento.id)}>
+          Baixar
+        </a>
+      </div>
     </article>
   )
 }
@@ -325,8 +329,12 @@ export function Documentos() {
           </Botao>
         </div>
       )}
-      {podeEnviar && <FormularioDeEnvio categorias={categorias} />}
-      {podeRegistrarAta && <FormularioDeAta />}
+      {(podeEnviar || podeRegistrarAta) && (
+        <div className="dash-duas-colunas">
+          {podeEnviar && <FormularioDeEnvio categorias={categorias} />}
+          {podeRegistrarAta && <FormularioDeAta />}
+        </div>
+      )}
     </Pagina>
   )
 }

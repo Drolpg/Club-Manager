@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
 import { notificacoes, type Preferencias as DadosDePreferencias } from '../api/notificacoes'
 import { Alerta, Pagina } from '../componentes'
 import { mensagemDoErro } from '../mensagens'
@@ -46,11 +45,11 @@ export function Preferencias() {
   }
 
   return (
-    <Pagina titulo="Preferências de alerta" acoes={<Link to="/">Voltar</Link>}>
+    <Pagina titulo="Preferências de alerta" voltar={{ para: '/', texto: 'Voltar' }}>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {!preferencias && !erro && <p>Carregando…</p>}
       {preferencias && (
-        <Cartao>
+        <Cartao titulo="Como avisar você">
           <form onSubmit={(evento) => void salvar(evento)}>
             <label className="opcao">
               <input

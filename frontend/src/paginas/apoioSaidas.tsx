@@ -155,7 +155,7 @@ export function ListaDeItensEditavel({
         </p>
       ))}
       {itens.map((item, idx) => (
-        <div key={item.chave}>
+        <div key={item.chave} className="item-editavel">
           <Campo
             rotulo={`Descrição do item ${idx + 1}`}
             value={item.descricao}
@@ -196,7 +196,7 @@ export function ListaDeItensEditavel({
       >
         Adicionar item
       </Botao>
-      <p>Total calculado: {reais(total)}</p>
+      <p className="total-da-lista">Total calculado: {reais(total)}</p>
     </fieldset>
   )
 }

@@ -112,7 +112,7 @@ export function CategoriasDeEvento() {
 
   return (
     <Pagina titulo="Categorias de evento">
-      <Cartao>
+      <Cartao titulo="Nova categoria de evento">
         <form aria-label="Nova categoria de evento" onSubmit={(formulario) => void criar(formulario)}>
           <Campo rotulo="Nova categoria" value={nova} aoMudar={definirNova} />
           <div>
@@ -123,7 +123,7 @@ export function CategoriasDeEvento() {
         </form>
       </Cartao>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      <Cartao>
+      <Cartao titulo="Categorias cadastradas">
         <ul className="lista-limpa">
           {categorias.map((categoria) => (
             <Linha

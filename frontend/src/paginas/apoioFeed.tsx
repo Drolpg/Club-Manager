@@ -12,6 +12,7 @@ import { Alerta } from '../componentes'
 import { ROTULO_DA_REACAO, mensagemDoErro } from '../mensagens'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
+import { SeloDeSituacao } from '../ui'
 
 /** Texto de comunicado ou comentário: sempre como texto do React, com as quebras de linha (R9, CA-31). */
 export function TextoLivre({ texto }: { texto: string }) {
@@ -25,7 +26,7 @@ export function DocumentosLigados({ documentos }: { documentos: DocumentoDoComun
       {documentos.map((documento) => (
         <li key={documento.id}>
           <a href={enderecoDoArquivo(documento.id)}>{documento.titulo}</a>{' '}
-          {documento.situacao === 'ARQUIVADO' && <span className="selo">Arquivado</span>}
+          {documento.situacao === 'ARQUIVADO' && <SeloDeSituacao>Arquivado</SeloDeSituacao>}
         </li>
       ))}
     </ul>

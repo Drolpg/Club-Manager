@@ -119,7 +119,7 @@ export function CategoriasDeDocumento() {
 
   return (
     <Pagina titulo="Categorias de documento">
-      <Cartao>
+      <Cartao titulo="Nova categoria de documento">
         <form aria-label="Nova categoria de documento" onSubmit={(formulario) => void criar(formulario)}>
           <Campo rotulo="Nova categoria" value={nova} aoMudar={definirNova} />
           <div>
@@ -130,7 +130,7 @@ export function CategoriasDeDocumento() {
         </form>
       </Cartao>
       <Alerta>{erro ? mensagem(erro) : null}</Alerta>
-      <Cartao>
+      <Cartao titulo="Categorias cadastradas">
         <ul className="lista-limpa">
           {categorias.map((categoria) => (
             <Linha

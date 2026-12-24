@@ -76,8 +76,8 @@ export function NovaSolicitacaoDeGasto() {
   return (
     <Pagina titulo="Pedir gasto">
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      <Cartao>
-        <form aria-label="Nova solicitação de gasto" onSubmit={enviar}>
+      <form aria-label="Nova solicitação de gasto" className="formulario-em-partes" onSubmit={enviar}>
+        <Cartao tag="div" titulo="O gasto">
           <Campo
             rotulo="Descrição geral"
             value={descricao}
@@ -111,14 +111,16 @@ export function NovaSolicitacaoDeGasto() {
               {msg}
             </p>
           ))}
-
+        </Cartao>
+        <Cartao tag="div">
           <ListaDeItensEditavel
             itens={itens}
             aoMudar={definirItens}
             erros={campos.itens}
             erro={erro}
           />
-
+        </Cartao>
+        <Cartao tag="div" titulo="Cotação e aprovação">
           <div className="campo">
             <label htmlFor={fileId}>Cotação (PDF ou imagem, opcional)</label>
             <input
@@ -152,14 +154,13 @@ export function NovaSolicitacaoDeGasto() {
               ))}
             </Selecao>
           )}
-
-          <div>
-            <Botao type="submit" variante="primario" disabled={enviando}>
-              Enviar solicitação
-            </Botao>
-          </div>
-        </form>
-      </Cartao>
+        </Cartao>
+        <div>
+          <Botao type="submit" variante="primario" disabled={enviando}>
+            Enviar solicitação
+          </Botao>
+        </div>
+      </form>
     </Pagina>
   )
 }

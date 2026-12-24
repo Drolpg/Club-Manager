@@ -112,8 +112,8 @@ export function FormularioDeComunicado() {
 
   return (
     <Pagina titulo={nome}>
-      <Cartao>
-        <form aria-label={nome} onSubmit={enviar}>
+      <form aria-label={nome} className="formulario-em-partes" onSubmit={enviar}>
+        <Cartao tag="div" titulo="O comunicado">
           {!editando && (
             <Selecao rotulo="Tipo" value={tipo} aoMudar={definirTipo}>
               {Object.entries(TIPO_DE_COMUNICADO).map(([valor, rotulo]) => (
@@ -130,6 +130,8 @@ export function FormularioDeComunicado() {
           ))}
           <Campo rotulo="Título" value={titulo} erros={campos.titulo} aoMudar={definirTitulo} />
           <AreaDeTexto rotulo="Texto" value={texto} erros={campos.texto} aoMudar={definirTexto} />
+        </Cartao>
+        <Cartao tag="div">
           <fieldset>
             <legend>Documentos da aba</legend>
             {opcoes.length === 0 && <p className="ajuda">Nenhum documento vigente na aba.</p>}
@@ -156,14 +158,14 @@ export function FormularioDeComunicado() {
               </p>
             ))}
           </fieldset>
-          <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
-          <div>
-            <Botao type="submit" variante="primario" disabled={enviando}>
-              {editando ? 'Salvar edição' : 'Publicar'}
-            </Botao>
-          </div>
-        </form>
-      </Cartao>
+        </Cartao>
+        <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
+        <div>
+          <Botao type="submit" variante="primario" disabled={enviando}>
+            {editando ? 'Salvar edição' : 'Publicar'}
+          </Botao>
+        </div>
+      </form>
     </Pagina>
   )
 }

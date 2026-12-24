@@ -6,7 +6,7 @@ import { dataEHora } from '../formatos'
 import { TIPO_DE_COMUNICADO, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
 import { COMUNICACAO_GERENCIAR, COMUNICACAO_PUBLICAR, temPermissao, useMinhasDaMoldura } from '../useMinhas'
-import { Botao, EstadoVazio } from '../ui'
+import { Botao, EstadoVazio, LinkBotao } from '../ui'
 import { DocumentosLigados, Reacoes, Rodape, TextoLivre } from './apoioFeed'
 
 export function ItemDoFeed({ inicial }: { inicial: Comunicado }) {
@@ -77,11 +77,11 @@ export function Feed() {
   return (
     <Pagina
       titulo="Feed"
-      acoes={veDespublicados ? <Link to="/feed/despublicados">Despublicados</Link> : undefined}
+      acoes={veDespublicados ? <LinkBotao to="/feed/despublicados">Despublicados</LinkBotao> : undefined}
     >
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {fixados.length > 0 && (
-        <section aria-label="Fixados" className="dash-coluna">
+        <section aria-label="Fixados" className="pilha">
           <h2>Fixados</h2>
           {fixados.map((comunicado) => (
             <ItemDoFeed key={comunicado.id} inicial={comunicado} />
