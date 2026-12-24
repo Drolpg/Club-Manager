@@ -5,7 +5,7 @@ import { MARCA_NEUTRA } from '@/marca/marcaNeutra'
 import { json, type Responder } from '@/test/apiFalsa'
 import { abrirApp } from '@/test/app'
 import { guardado, limparArmazenamento } from '@/test/armazenamentoFalso'
-import { contraste, coresDaChave } from '@/test/contraste'
+import { contraste, desenhoDaChave } from '@/test/contraste'
 import { apiDeEventos, REFERENCIAS_DO_EVENTO, referenciasDoEvento } from '@/test/eventosFalsos'
 import { marcaDoClube } from '@/test/marcaFalsa'
 import { limparNotificacoes } from '@/test/notificacoesFalsas'
@@ -89,7 +89,9 @@ describe('as chaves aparecem no cartão nos três temas (RNF-21)', () => {
     const chave = await screen.findByTestId(id)
     expect(chave.props).toMatchObject({ accessibilityRole: 'switch', on: false })
     const tokens = MARCA_NEUTRA.temas[tema]
-    await waitFor(() => expect(coresDaChave(chave).trilho).toBe(tokens['--borda-campo']))
-    expect(contraste(coresDaChave(chave).trilho, tokens['--cartao-fundo']!)).toBeGreaterThanOrEqual(3)
+    const cor = (parte: 'trilho' | 'bolinha') => String(desenhoDaChave(id)[parte].backgroundColor)
+    await waitFor(() => expect(cor('trilho')).toBe(tokens['--borda-campo']))
+    expect(contraste(cor('trilho'), tokens['--cartao-fundo']!)).toBeGreaterThanOrEqual(3)
+    expect(contraste(cor('bolinha'), cor('trilho'))).toBeGreaterThanOrEqual(3)
   })
 })

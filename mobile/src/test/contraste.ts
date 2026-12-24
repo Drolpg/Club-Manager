@@ -1,3 +1,6 @@
+import { screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
+
 // O contraste WCAG entre duas cores, só para os testes: no app, quem garante a cor é a API (ADR-025).
 function luminancia(cor: string): number {
   const [r, g, b] = [1, 3, 5].map((inicio) => {
@@ -12,8 +15,13 @@ export function contraste(uma: string, outra: string): number {
   return (clara + 0.05) / (escura + 0.05)
 }
 
-/** As cores do estado atual de um interruptor, nos nomes que o Android dá a elas. */
-export function coresDaChave(chave: { props: Record<string, unknown> }): { trilho: string; botao: string } {
-  const { trackTintColor, thumbTintColor } = chave.props
-  return { trilho: String(trackTintColor), botao: String(thumbTintColor) }
+type Estilo = Record<string, unknown>
+
+/** O trilho e a bolinha desenhados de um interruptor, com as medidas e as cores do estado atual. */
+export function desenhoDaChave(testID: string): { trilho: Estilo; bolinha: Estilo } {
+  const estilo = (parte: string) => {
+    const desenho = screen.getByTestId(`${testID}-${parte}`, { includeHiddenElements: true })
+    return StyleSheet.flatten(desenho.props.style as never) as Estilo
+  }
+  return { trilho: estilo('trilho'), bolinha: estilo('bolinha') }
 }
