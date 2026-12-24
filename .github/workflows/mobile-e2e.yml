@@ -105,7 +105,9 @@ jobs:
           target: google_apis_playstore
           arch: x86_64
           profile: medium_phone
+          # No fuso do clube: em UTC, depois das 21h o app sugere a data de amanhã, e a API a recusa.
           emulator-options: >-
+            -timezone America/Sao_Paulo
             -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: bash mobile/e2e/rodar.sh
