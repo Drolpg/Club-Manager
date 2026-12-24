@@ -9,6 +9,11 @@
 	# Sem HTTP/3: ele anunciaria aos navegadores a porta interna, e só TCP é publicado.
 	servers {
 		protocols h1 h2
+		# Envio lento prende um dos dois processos da API, que já desiste em 30 segundos.
+		timeouts {
+			read_header 10s
+			read_body 30s
+		}
 	}
 }
 
@@ -21,6 +26,11 @@
 
 	# A API já envia os próprios cabeçalhos de segurança.
 	handle /api/* {
+		# O maior envio legítimo é um anexo de 5 MiB por pedido, mais os campos do formulário. Sem este teto, um
+		# corpo enorme numa rota aberta esgotaria a memória da API.
+		request_body {
+			max_size 6MB
+		}
 		reverse_proxy api:8000
 	}
 
