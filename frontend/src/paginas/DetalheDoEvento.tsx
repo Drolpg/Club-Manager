@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { aprovacoes, type DetalheDaSolicitacao } from '../api/aprovacoes'
 import {
   eventos,
+  type AcaoDoEvento,
   type DetalheDoEvento,
   type Pessoa,
   type RegistroDoHistorico,
@@ -20,6 +21,7 @@ import {
   rotuloDaAcaoNoEvento,
 } from '../mensagens'
 import { Botao, Cartao, SeloDeSituacao, type VarianteDeBotao } from '../ui'
+import { falhaDaAcao, ficouSemResposta } from '../useAcaoAberta'
 import { OrcamentoDoEvento } from './OrcamentoDoEvento'
 
 function nomes(pessoas: Pessoa[]): string {
@@ -95,6 +97,7 @@ function FormularioComTexto({
   campo,
   variante = 'secundario',
   aoEnviar,
+  aoFicarSemResposta,
   extra,
 }: {
   titulo: string
@@ -102,6 +105,7 @@ function FormularioComTexto({
   campo: string
   variante?: VarianteDeBotao
   aoEnviar: (texto: string, data: string) => Promise<void>
+  aoFicarSemResposta: (falha: unknown) => void
   extra?: { rotulo: string }
 }) {
   const [texto, definirTexto] = useState('')
@@ -115,7 +119,9 @@ function FormularioComTexto({
     try {
       await aoEnviar(texto, data)
     } catch (e) {
-      definirErro(e)
+      const falha = falhaDaAcao(e)
+      definirErro(falha)
+      if (ficouSemResposta(falha)) aoFicarSemResposta(falha)
     }
   }
 
@@ -144,6 +150,7 @@ export function DetalheDoEvento() {
   const [registros, definirRegistros] = useState<RegistroDoHistorico[]>([])
   const [erro, definirErro] = useState<unknown>(null)
   const [versao, definirVersao] = useState(0)
+  const [semResposta, definirSemResposta] = useState<{ acao: AcaoDoEvento; falha: unknown } | null>(null)
 
   useEffect(() => {
     let vivo = true
@@ -174,6 +181,11 @@ export function DetalheDoEvento() {
   const atualizar = (novo: DetalheDoEvento) => {
     definirEvento(novo)
     definirVersao(versao + 1)
+    definirSemResposta(null)
+  }
+  const conferir = (acao: AcaoDoEvento) => (falha: unknown) => {
+    definirSemResposta({ acao, falha })
+    definirVersao((atual) => atual + 1)
   }
 
   async function responder(resposta: Resposta) {
@@ -220,6 +232,8 @@ export function DetalheDoEvento() {
         )}
       </Cartao>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      {/* A ação foi feita e saiu da lista: o formulário dela, que mostrava a mensagem, já não está aqui. */}
+      {semResposta && !pode(semResposta.acao) && <Alerta>{mensagemDoErro(semResposta.falha)}</Alerta>}
 
       {/* `versao` faz as solicitações e a saída serem lidas de novo depois de cada ação. */}
       <Solicitacao titulo="Solicitação do evento" id={evento.solicitacao_do_evento.id} versao={versao} />
@@ -229,7 +243,13 @@ export function DetalheDoEvento() {
           <Saida eventoId={evento.id} versao={versao} />
         </>
       )}
-      {pode('vincular_orcamento') && <OrcamentoDoEvento evento={evento} aoConcluir={atualizar} />}
+      {pode('vincular_orcamento') && (
+        <OrcamentoDoEvento
+          evento={evento}
+          aoConcluir={atualizar}
+          aoFicarSemResposta={conferir('vincular_orcamento')}
+        />
+      )}
 
       {comPresencas && (
         <Cartao aria-label="Presenças" titulo="Presenças">
@@ -268,6 +288,7 @@ export function DetalheDoEvento() {
           campo="justificativa"
           variante="secundario"
           aoEnviar={async (texto) => atualizar(await eventos.reabrir(id, texto))}
+          aoFicarSemResposta={conferir('reabrir')}
         />
       )}
       {pode('confirmar_realizacao') && (
@@ -278,6 +299,7 @@ export function DetalheDoEvento() {
           variante="primario"
           extra={{ rotulo: 'Data em que aconteceu' }}
           aoEnviar={async (texto, data) => atualizar(await eventos.realizar(id, data || null, texto))}
+          aoFicarSemResposta={conferir('confirmar_realizacao')}
         />
       )}
       {pode('cancelar') && (
@@ -287,6 +309,7 @@ export function DetalheDoEvento() {
           campo="motivo"
           variante="perigo"
           aoEnviar={async (texto) => atualizar(await eventos.cancelar(id, texto))}
+          aoFicarSemResposta={conferir('cancelar')}
         />
       )}
 

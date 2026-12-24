@@ -18,10 +18,25 @@ interface Aviso {
 }
 
 /**
+ * A falha de uma ação. Sem chave de envio, o que não é recusa da API (queda, 5xx, resposta do proxy) não prova
+ * nada: a ação pode ter sido feita. Nas rotas com chave, repetir é seguro, e a falha segue como veio.
+ */
+export function falhaDaAcao(falha: unknown): unknown {
+  if (!(falha instanceof ApiError) || falha.comChave || recusouOPedido(falha)) return falha
+  // Sem o status: o 403 de um proxy, por exemplo, passaria por recusa da API.
+  return new ApiError(0, 'ACAO_SEM_RESPOSTA', falha.message)
+}
+
+export function ficouSemResposta(falha: unknown): boolean {
+  return falha instanceof ApiError && falha.code === 'ACAO_SEM_RESPOSTA'
+}
+
+/**
  * O navegador pode reenviar sozinho um pedido que caiu: o primeiro grava, e o segundo é recusado pela situação
- * que o primeiro deixou. Por isso 409 e 422 não provam que a ação falhou.
+ * que o primeiro deixou. Por isso 409 e 422 não provam que a ação falhou, e a queda sem chave também não.
  */
 export function podeJaTerSidoFeita(falha: unknown): boolean {
+  if (ficouSemResposta(falha)) return true
   return recusouOPedido(falha) && falha instanceof ApiError && (falha.status === 409 || falha.status === 422)
 }
 

@@ -432,13 +432,24 @@ function carregarDadosDoUsuario(id: string): Promise<DadosDoUsuario> {
   }))
 }
 
+interface Classificacao {
+  cargoId: string
+  setorIds: string[]
+}
+
 export function UsuarioDetalhe() {
   const { id = '' } = useParams()
   const [dados, definirDados] = useState<DadosDoUsuario | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
-  const [cargoId, definirCargoId] = useState('')
-  const [setorIds, definirSetorIds] = useState<string[]>([])
+  // O que a pessoa escolheu e a recarga não pode desfazer. Sem escolha, vale o que veio da API.
+  const [escolha, definirEscolha] = useState<Classificacao | null>(null)
+  const escolhaSalva = useRef<Classificacao | null>(null)
   const { pedirConfirmacao, dialogo } = useConfirmacao()
+
+  const { cargoId, setorIds }: Classificacao = escolha ?? {
+    cargoId: dados?.detalhe.cargo?.id ?? '',
+    setorIds: dados?.detalhe.setores.map((s) => s.id) ?? [],
+  }
 
   // Só vale a carga mais recente: a que chega atrasada traria de volta a classificação antiga.
   const ultimaCarga = useRef(0)
@@ -450,8 +461,8 @@ export function UsuarioDetalhe() {
       .then((carregados) => {
         if (esta !== ultimaCarga.current) return
         definirDados(carregados)
-        definirCargoId(carregados.detalhe.cargo?.id ?? '')
-        definirSetorIds(carregados.detalhe.setores.map((s) => s.id))
+        // A escolha já salva dá lugar ao que veio da API; a feita depois dela continua.
+        definirEscolha((atual) => (atual === escolhaSalva.current ? null : atual))
       })
       .catch((falha: unknown) => {
         if (esta === ultimaCarga.current) definirErro(falha)
@@ -478,14 +489,18 @@ export function UsuarioDetalhe() {
       rotulo: 'Salvar classificação',
       texto: cargoId ? DA_CLASSIFICACAO.salvar(nome) : DA_CLASSIFICACAO.tirarCargo(nome),
       // Sem cargo não há setores: a API recusa setores sem cargo, então o site nem os envia.
-      acao: () => executar(() => permissoes.classificar(id, cargoId || null, cargoId ? setorIds : [])),
+      acao: () =>
+        executar(async () => {
+          await permissoes.classificar(id, cargoId || null, cargoId ? setorIds : [])
+          escolhaSalva.current = escolha
+        }),
     })
   }
 
   function alternarSetor(setorId: string, marcado: boolean) {
-    definirSetorIds((atuais) => (marcado ? [...atuais, setorId] : atuais.filter((s) => s !== setorId)))
+    const novos = marcado ? [...setorIds, setorId] : setorIds.filter((s) => s !== setorId)
+    definirEscolha({ cargoId, setorIds: novos })
   }
-
 
   return (
     <Pagina
@@ -520,7 +535,11 @@ export function UsuarioDetalhe() {
             <div className="ds-cartao-corpo">
               {ativo ? (
                 <form onSubmit={classificar} className="pilha">
-                  <Selecao rotulo="Cargo" value={cargoId} aoMudar={definirCargoId}>
+                  <Selecao
+                    rotulo="Cargo"
+                    value={cargoId}
+                    aoMudar={(cargo) => definirEscolha({ cargoId: cargo, setorIds })}
+                  >
                     <option value="">Sem cargo</option>
                     {dados.cargos
                       .filter((c) => c.ativo || c.id === dados.detalhe.cargo?.id)

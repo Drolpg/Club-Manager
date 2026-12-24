@@ -31,6 +31,8 @@ const TEXTO: Record<string, string> = {
   NETWORK_ERROR: 'Não foi possível falar com o servidor. Confira a sua conexão.',
   ENVIO_SEM_RESPOSTA:
     'O servidor não respondeu. Pode tentar de novo: se o envio já tiver sido gravado, ele não se repete.',
+  ACAO_SEM_RESPOSTA:
+    'O servidor não respondeu, e a ação pode ter sido feita. Veja a situação atual antes de repetir.',
   IMAGEM_SEM_RESPOSTA: 'O servidor não respondeu. Escolha a imagem de novo para enviá-la.',
   CATEGORIA_JA_EXISTE: 'Já existe uma categoria com este nome e natureza.',
   // Serve à ativa e à desativada: a API usa o mesmo código para as duas.
@@ -139,11 +141,20 @@ export function errosPorCampo(erro: unknown): Record<string, string[]> {
   return textosPorCampo(detalhesDaValidacao(erro))
 }
 
+/** Os itens recusados na posição de cada um. A API manda um objeto só com as posições recusadas, ou a lista. */
+function itensPorPosicao(recusa: unknown): unknown[] {
+  if (Array.isArray(recusa)) return recusa
+  const itens: unknown[] = []
+  for (const [posicao, item] of Object.entries(objeto(recusa) ?? {})) {
+    if (/^\d+$/.test(posicao)) itens[Number(posicao)] = item
+  }
+  // Preenche as posições que não vieram.
+  return Array.from(itens)
+}
+
 /** Os motivos por campo de cada item de uma lista enviada ("parcelas", "itens"), na posição do item. */
 export function errosPorItem(erro: unknown, lista: string): Record<string, string[]>[] {
-  const itens = detalhesDaValidacao(erro)[lista]
-  if (!Array.isArray(itens)) return []
-  const porItem = itens.map((item) => {
+  const porItem = itensPorPosicao(detalhesDaValidacao(erro)[lista]).map((item) => {
     const doItem = objeto(item)
     return doItem && !('message' in doItem) ? textosPorCampo(doItem) : {}
   })

@@ -1,6 +1,7 @@
 """Casos de uso de cotações e solicitações estruturadas de gasto (`financeiro.gasto`)."""
 
 import uuid
+from collections.abc import Mapping
 from typing import Any
 
 from django.db import transaction
@@ -10,7 +11,12 @@ from acesso import public as acesso
 from aprovacoes import public as aprovacoes
 from auditoria import public as auditoria
 from financeiro.domain.autorizacao import PERM_GASTOS_APROVAR, pode_ver_anexos_saida
-from financeiro.domain.saidas import ErroDeRegraSaida, ItemDeGastoNormalizado, validar_itens_de_gasto
+from financeiro.domain.saidas import (
+    ErroDeRegraSaida,
+    ErroNoItemDoGasto,
+    ItemDeGastoNormalizado,
+    validar_itens_de_gasto,
+)
 from financeiro.domain.transicoes import SituacaoSaida
 from financeiro.erros import erro
 from financeiro.models import CategoriaFinanceira, Complemento, Cotacao, NaturezaCategoria, Saida
@@ -24,7 +30,7 @@ TIPO_GASTO = "financeiro.gasto"
 MAX_DESCRICAO_GASTO = 200
 
 
-def _erro_campos(erros: dict[str, list[str]]) -> BusinessError:
+def _erro_campos(erros: Mapping[str, Any]) -> BusinessError:
     return BusinessError("VALIDATION_ERROR", "Os dados enviados são inválidos.", status=400, details=erros)
 
 
@@ -111,6 +117,7 @@ def preparar_solicitacao_de_gasto(
         erros.setdefault("setor_id", []).append("Escolha um setor ativo.")
 
     itens_norm: list[ItemDeGastoNormalizado] = []
+    recusa_por_posicao: dict[str, dict[str, list[str]]] = {}
     total = None
     bruto_itens = conteudo.get("itens")
     if not isinstance(bruto_itens, list):
@@ -119,6 +126,9 @@ def preparar_solicitacao_de_gasto(
         try:
             itens_norm, total_dec = validar_itens_de_gasto(bruto_itens)
             total = Dinheiro(total_dec)
+        except ErroNoItemDoGasto as exc:
+            # A mesma forma do serializer, por posição: é por ela que o site e o app acham o campo do item.
+            recusa_por_posicao = {str(exc.posicao): {exc.campo_do_item: [exc.mensagem]}}
         except ErroDeRegraSaida as exc:
             erros.setdefault(exc.campo or "itens", []).append(exc.mensagem)
 
@@ -154,7 +164,7 @@ def preparar_solicitacao_de_gasto(
                 saida_origem_id = saida_origem.id
 
     if erros or categoria is None or setor is None or total is None:
-        raise _erro_campos(erros)
+        raise _erro_campos({**erros, "itens": recusa_por_posicao} if recusa_por_posicao else erros)
 
     return aprovacoes.ConteudoPreparado(
         conteudo={

@@ -15,6 +15,7 @@ import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais, valorParaApi } from '../formatos'
 import { SITUACAO_DA_ENTRADA, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { BarraDeFiltros, Botao, Cartao, SeloDeSituacao } from '../ui'
+import { falhaDaAcao, ficouSemResposta } from '../useAcaoAberta'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useMotivosPorTipo, usePodeFinanceiro } from '../useFinanceiro'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
@@ -51,11 +52,13 @@ function FormularioDecisaoEntrada({
   entradaId,
   acao,
   aoConcluir,
+  aoFicarSemResposta,
   aoFechar,
 }: {
   entradaId: string
   acao: AcaoEntrada
   aoConcluir: () => void
+  aoFicarSemResposta: () => void
   aoFechar: () => void
 }) {
   const motivos = useMotivosPorTipo(TIPO_DECISAO_ENTRADA[acao])
@@ -76,8 +79,10 @@ function FormularioDecisaoEntrada({
         await financeiro.estornarEntrada(entradaId, { motivo_id: motivoId, justificativa: texto })
       }
       aoConcluir()
-    } catch (falha) {
+    } catch (motivo) {
+      const falha = falhaDaAcao(motivo)
       definirErro(falha)
+      if (ficouSemResposta(falha)) aoFicarSemResposta()
     }
   }
 
@@ -167,6 +172,17 @@ export function Entradas() {
       vivo = false
     }
   }, [filtros, recarga, carregarResumo])
+
+  /** Troca só o item: a lista recarregada poderia vir sem ele, e o formulário aberto nele se perderia. */
+  async function atualizarItem(id: string) {
+    try {
+      const atual = await financeiro.entrada(id)
+      definirItens((atuais) => atuais.map((item) => (item.id === id ? atual : item)))
+      carregarResumo()
+    } catch (falha) {
+      definirErro(falha)
+    }
+  }
 
   async function registrar() {
     definirErro(null)
@@ -320,6 +336,7 @@ export function Entradas() {
                 entradaId={item.id}
                 acao={decidindo.acao}
                 aoFechar={() => definirDecidindo(null)}
+                aoFicarSemResposta={() => void atualizarItem(item.id)}
                 aoConcluir={() => {
                   definirDecidindo(null)
                   definirRecarga((r) => r + 1)

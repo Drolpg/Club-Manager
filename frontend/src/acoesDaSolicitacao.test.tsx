@@ -90,7 +90,7 @@ describe('valor digitado na solicitação', () => {
     async (rotulo) => {
       const { acao, situacao } = ACOES[rotulo]
       const recusa = erro(400, 'VALIDATION_ERROR', 'x', {
-        itens: [{ valor: [{ message: MOTIVO, code: 'invalid' }] }],
+        itens: { 0: { valor: [MOTIVO] } },
       })
       const { chamadas, user, formulario } = await abrirFormulario(rotulo, solicitacao([acao], situacao), {
         [`POST ${DETALHE}${acao}/`]: recusa,

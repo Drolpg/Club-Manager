@@ -4,6 +4,7 @@ import { financeiro, type ReferenciasGastos } from '../api/financeiro'
 import { Alerta, Campo, Selecao } from '../componentes'
 import { valorParaApi } from '../formatos'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
+import { falhaDaAcao, ficouSemResposta } from '../useAcaoAberta'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
 
@@ -12,9 +13,11 @@ import { ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
 export function OrcamentoDoEvento({
   evento,
   aoConcluir,
+  aoFicarSemResposta,
 }: {
   evento: DetalheDoEvento
   aoConcluir: (novo: DetalheDoEvento) => void
+  aoFicarSemResposta: (falha: unknown) => void
 }) {
   const [referencias, definirReferencias] = useState<ReferenciasGastos | null>(null)
   const [descricao, definirDescricao] = useState(`Orçamento: ${evento.titulo}`)
@@ -49,7 +52,9 @@ export function OrcamentoDoEvento({
       })
       aoConcluir(novo)
     } catch (e) {
-      definirErro(e)
+      const falha = falhaDaAcao(e)
+      definirErro(falha)
+      if (ficouSemResposta(falha)) aoFicarSemResposta(falha)
     }
   }
 

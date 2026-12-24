@@ -18,6 +18,22 @@ request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
 
 _HEADER = "X-Request-ID"
 _VALID = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+# Onde o ID fica no próprio pedido. Cabeçalho do cliente entra em `META` como `HTTP_...`: não a alcança.
+_NO_PEDIDO = "club_manager.request_id"
+
+
+def _id_da_linha(record: logging.LogRecord) -> str | None:
+    """O ID da requisição em curso ou, se ela já saiu dos middlewares, o do pedido que veio com o registro.
+
+    O Django escreve a linha da recusa (`django.request`) depois do último middleware, quando a variável de
+    contexto já voltou ao que era. Do pedido só se lê o ID.
+    """
+    em_curso = request_id_var.get()
+    if em_curso is not None:
+        return em_curso
+    # O servidor de desenvolvimento põe um socket em `record.request`, e não um pedido.
+    meta = getattr(getattr(record, "request", None), "META", None)
+    return meta.get(_NO_PEDIDO) if isinstance(meta, dict) else None
 
 
 class RequestIdMiddleware:
@@ -28,6 +44,7 @@ class RequestIdMiddleware:
         received = request.headers.get(_HEADER, "")
         # Só reaproveita o ID recebido se tiver formato seguro; senão gera outro.
         request_id = received if _VALID.fullmatch(received) else uuid.uuid4().hex
+        request.META[_NO_PEDIDO] = request_id
         token = request_id_var.set(request_id)
         try:
             response = self.get_response(request)
@@ -44,7 +61,7 @@ class JsonFormatter(logging.Formatter):
             "level": record.levelname,
             "logger": record.name,
             "message": record.getMessage(),
-            "request_id": request_id_var.get(),
+            "request_id": _id_da_linha(record),
         }
         if record.exc_info:
             line["exception"] = self.formatException(record.exc_info)

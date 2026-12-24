@@ -24,6 +24,15 @@ class ErroDeRegraSaida(ValueError):
         self.campo = campo
 
 
+class ErroNoItemDoGasto(ErroDeRegraSaida):
+    """A recusa de um item: diz a posição e o campo dele, para quem enviou saber qual corrigir."""
+
+    def __init__(self, mensagem: str, *, posicao: int, campo_do_item: str) -> None:
+        super().__init__("VALIDATION_ERROR", mensagem, campo="itens")
+        self.posicao = posicao
+        self.campo_do_item = campo_do_item
+
+
 @dataclass(frozen=True)
 class ItemDeGastoNormalizado:
     descricao: str
@@ -52,7 +61,7 @@ def validar_itens_de_gasto(
     normalizados: list[ItemDeGastoNormalizado] = []
     total = _ZERO
 
-    for item in itens:
+    for posicao, item in enumerate(itens):
         if not isinstance(item, Mapping):
             raise ErroDeRegraSaida(
                 "VALIDATION_ERROR",
@@ -61,34 +70,28 @@ def validar_itens_de_gasto(
             )
         descricao_bruta = item.get("descricao")
         if not isinstance(descricao_bruta, str):
-            raise ErroDeRegraSaida(
-                "VALIDATION_ERROR",
-                "A descrição de cada item precisa ser texto.",
-                campo="itens",
+            raise ErroNoItemDoGasto(
+                "A descrição de cada item precisa ser texto.", posicao=posicao, campo_do_item="descricao"
             )
         descricao = descricao_bruta.strip()
         if not descricao:
-            raise ErroDeRegraSaida(
-                "VALIDATION_ERROR",
-                "A descrição do item não pode ficar vazia.",
-                campo="itens",
+            raise ErroNoItemDoGasto(
+                "A descrição do item não pode ficar vazia.", posicao=posicao, campo_do_item="descricao"
             )
         if len(descricao) > MAX_TAMANHO_DESCRICAO_ITEM:
-            raise ErroDeRegraSaida(
-                "VALIDATION_ERROR",
+            raise ErroNoItemDoGasto(
                 f"A descrição do item deve ter no máximo {MAX_TAMANHO_DESCRICAO_ITEM} caracteres.",
-                campo="itens",
+                posicao=posicao,
+                campo_do_item="descricao",
             )
         valor_bruto = item.get("valor")
         try:
             valor = dinheiro_digitado(valor_bruto).quantia  # type: ignore[arg-type]
         except (TypeError, ValueError) as exc:
-            raise ErroDeRegraSaida("VALIDATION_ERROR", str(exc), campo="itens") from exc
+            raise ErroNoItemDoGasto(str(exc), posicao=posicao, campo_do_item="valor") from exc
         if valor <= _ZERO:
-            raise ErroDeRegraSaida(
-                "VALIDATION_ERROR",
-                "Cada item precisa ter valor maior que zero.",
-                campo="itens",
+            raise ErroNoItemDoGasto(
+                "Cada item precisa ter valor maior que zero.", posicao=posicao, campo_do_item="valor"
             )
         normalizados.append(ItemDeGastoNormalizado(descricao=descricao, valor=valor))
         total += valor

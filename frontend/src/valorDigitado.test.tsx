@@ -76,6 +76,19 @@ describe('erros de cada item de uma lista', () => {
     expect(errosPorCampo(aninhado)).toEqual({})
   })
 
+  it('lê o objeto por posição, com o motivo em objeto ou em texto', () => {
+    const porPosicao = falha({
+      parcelas: { 1: { valor: mensagem('Valor inválido.') }, 3: { vencimento: ['Data inválida.'] } },
+    })
+    expect(errosPorItem(porPosicao, 'parcelas')).toEqual([
+      {},
+      { valor: ['Valor inválido.'] },
+      {},
+      { vencimento: ['Data inválida.'] },
+    ])
+    expect(errosPorCampo(porPosicao)).toEqual({})
+  })
+
   it('o motivo da lista inteira continua no campo', () => {
     const daLista = falha({ itens: mensagem('Informe um item.') })
     expect(errosPorItem(daLista, 'itens')).toEqual([])
@@ -130,6 +143,8 @@ interface Caso {
   botao: string
   envio: string
   lista?: 'itens' | 'parcelas'
+  /** O item desta rota é conferido pela regra do gasto, e o motivo vem só como texto. */
+  motivoEmTexto?: boolean
   comprovante?: string
   /** O campo em que a pessoa é escolhida antes do envio. */
   pessoa?: string
@@ -219,6 +234,7 @@ const CASOS: Caso[] = [
     botao: 'Abrir orçamento',
     envio: '/eventos/ev-1/orcamento/',
     lista: 'itens',
+    motivoEmTexto: true,
   },
   {
     nome: 'item do complemento',
@@ -268,7 +284,7 @@ const MOTIVO = 'Um número válido é necessário.'
 
 describe('valor digitado nos formulários', () => {
   it.each(CASOS)('$nome: vai na forma da API, e o campo mostra a recusa', async (caso) => {
-    const doValor = { valor: [{ message: MOTIVO, code: 'invalid' }] }
+    const doValor = { valor: [caso.motivoEmTexto ? MOTIVO : { message: MOTIVO, code: 'invalid' }] }
     const chamadas = simularApi({
       ...COMO_ADMIN,
       ...caso.rotas,
@@ -276,7 +292,7 @@ describe('valor digitado nos formulários', () => {
         400,
         'VALIDATION_ERROR',
         'x',
-        caso.lista ? { [caso.lista]: [doValor] } : doValor,
+        caso.lista ? { [caso.lista]: { 0: doValor } } : doValor,
       ),
     })
     const user = userEvent.setup()
@@ -332,7 +348,7 @@ describe('lista de itens do gasto', () => {
     simularApi({
       ...ROTAS,
       'POST /financeiro/gastos/': erro(400, 'VALIDATION_ERROR', 'x', {
-        itens: [{}, { valor: [{ message: MOTIVO, code: 'invalid' }] }, {}],
+        itens: { 1: { valor: [{ message: MOTIVO, code: 'invalid' }] } },
       }),
     })
     const user = userEvent.setup()
