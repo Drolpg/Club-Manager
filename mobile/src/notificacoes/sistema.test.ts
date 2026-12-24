@@ -21,8 +21,10 @@ const extra: { pushDisponivel?: boolean } = {}
 
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { extra } } }))
 jest.mock('expo-notifications', () => ({
-  AndroidImportance: { DEFAULT: 5, HIGH: 6 },
+  AndroidImportance: { NONE: 2, LOW: 4, DEFAULT: 5, HIGH: 6 },
   setNotificationChannelAsync: jest.fn(async () => null),
+  getNotificationChannelAsync: jest.fn(async () => null),
+  deleteNotificationChannelAsync: jest.fn(async () => undefined),
   getPermissionsAsync: jest.fn(),
   requestPermissionsAsync: jest.fn(),
   getDevicePushTokenAsync: jest.fn(),
@@ -62,16 +64,45 @@ describe('fronteira das notificações do sistema', () => {
     expect(pushDisponivel()).toBe(false)
   })
 
-  it('cria os dois canais com os IDs do servidor, o nome do catálogo e o destaque de cada um', async () => {
+  it('cria os dois canais com o nome e o destaque de cada um; só o que pede ação vibra', async () => {
     await criarCanais()
-    expect(biblioteca.setNotificationChannelAsync).toHaveBeenCalledWith('pedem_acao', {
-      name: 'Pedem sua ação',
-      importance: 6,
-    })
-    expect(biblioteca.setNotificationChannelAsync).toHaveBeenCalledWith('informativos', {
-      name: 'Informativos',
-      importance: 5,
-    })
+    expect(biblioteca.setNotificationChannelAsync?.mock.calls).toEqual([
+      ['pedem_acao_com_vibracao', { name: 'Pedem sua ação', importance: 6, enableVibrate: true }],
+      ['informativos', { name: 'Informativos', importance: 5 }],
+    ])
+  })
+
+  it('em quem já tinha o app, só apaga o canal sem vibração depois de criar o que vibra', async () => {
+    biblioteca.getNotificationChannelAsync?.mockResolvedValueOnce({ importance: 6, enableVibrate: false })
+    await criarCanais()
+    expect(biblioteca.getNotificationChannelAsync).toHaveBeenCalledWith('pedem_acao')
+    expect(biblioteca.setNotificationChannelAsync).toHaveBeenCalledWith(
+      'pedem_acao_com_vibracao',
+      expect.objectContaining({ importance: 6, enableVibrate: true }),
+    )
+    expect(biblioteca.deleteNotificationChannelAsync?.mock.calls).toEqual([['pedem_acao']])
+    const criado = biblioteca.setNotificationChannelAsync?.mock.invocationCallOrder[0] ?? Infinity
+    const apagado = biblioteca.deleteNotificationChannelAsync?.mock.invocationCallOrder[0] ?? -Infinity
+    expect(criado).toBeLessThan(apagado)
+  })
+
+  it('o canal que vibra nasce com o destaque que a pessoa tinha escolhido no antigo', async () => {
+    biblioteca.getNotificationChannelAsync?.mockResolvedValueOnce({ importance: 4, enableVibrate: false })
+    await criarCanais()
+    expect(biblioteca.setNotificationChannelAsync).toHaveBeenCalledWith(
+      'pedem_acao_com_vibracao',
+      expect.objectContaining({ importance: 4 }),
+    )
+  })
+
+  it.each([
+    ['desligou o canal antigo', { importance: 2, enableVibrate: false }],
+    ['já tinha ligado a vibração nele', { importance: 6, enableVibrate: true }],
+  ])('se a pessoa %s, ele fica como está e nenhum outro o substitui', async (_, antigo) => {
+    biblioteca.getNotificationChannelAsync?.mockResolvedValueOnce(antigo)
+    await criarCanais()
+    expect(biblioteca.setNotificationChannelAsync?.mock.calls.map(([id]) => id)).toEqual(['informativos'])
+    expect(biblioteca.deleteNotificationChannelAsync).not.toHaveBeenCalled()
   })
 
   it('cria os canais antes de abrir o pedido de permissão', async () => {
