@@ -1,12 +1,24 @@
 name: backend
 
-# Roda só quando o backend muda, para caber no plano gratuito (RNF-04).
+# Roda só quando o backend muda, para caber no plano gratuito (RNF-04). Os arquivos da infraestrutura entram
+# porque `backend/tests/test_infraestrutura.py` os confere. Também é chamado antes de publicar (deploy.yml).
 on:
   push:
     branches: [main, dev]
-    paths: ["backend/**", ".github/workflows/backend.yml"]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend.yml"
+      - ".github/workflows/deploy.yml"
+      - "compose*.yaml"
+      - "infra/**"
   pull_request:
-    paths: ["backend/**", ".github/workflows/backend.yml"]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend.yml"
+      - ".github/workflows/deploy.yml"
+      - "compose*.yaml"
+      - "infra/**"
+  workflow_call:
 
 concurrency:
   group: backend-${{ github.ref }}
