@@ -1429,7 +1429,30 @@ paths:
   /api/v1/acesso/usuarios/:
     get:
       operationId: acesso_usuarios_list
+      description: Por nome. `busca` procura no nome, no nome de usuário e no e-mail.
       summary: Listar usuários
+      parameters:
+      - in: query
+        name: busca
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+        description: Trecho do texto, sem diferenciar maiúscula nem acento. `%` e
+          `_` valem como texto.
+      - in: query
+        name: situacao
+        schema:
+          enum:
+          - AGUARDANDO_VERIFICACAO
+          - ATIVO
+          - INATIVO
+          type: string
+          minLength: 1
+        description: |-
+          * `AGUARDANDO_VERIFICACAO` - Aguardando verificação
+          * `ATIVO` - Ativo
+          * `INATIVO` - Inativo
       tags:
       - acesso
       security:
@@ -1444,6 +1467,12 @@ paths:
                 items:
                   $ref: '#/components/schemas/UsuarioDoAdmin'
           description: ''
+        '400':
+          description: Entrada inválida (`VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
         '401':
           description: Sem credencial válida (`NOT_AUTHENTICATED`).
           content:

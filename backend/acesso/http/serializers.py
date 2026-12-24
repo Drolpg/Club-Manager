@@ -7,7 +7,8 @@ from rest_framework import serializers
 
 from acesso import portas
 from acesso.domain import autorizacao as dominio_autorizacao
-from acesso.models import Convite, Plataforma, SessaoDoAplicativo, Usuario
+from acesso.models import Convite, Plataforma, SessaoDoAplicativo, Situacao, Usuario
+from kernel.busca import campo_de_busca
 
 
 @extend_schema_serializer(component_name="AcessoAcoesGerais")
@@ -66,6 +67,11 @@ class UsuarioDoAdminSerializer(UsuarioSerializer):
                 ator_admin=ator.admin,
             )
         )
+
+
+class ConsultaDeUsuariosSerializer(serializers.Serializer[Any]):
+    situacao = serializers.ChoiceField(choices=Situacao.choices, required=False)
+    busca = campo_de_busca()
 
 
 class TelefoneSerializer(serializers.Serializer[Any]):
