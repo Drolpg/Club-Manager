@@ -1,19 +1,22 @@
 name: deploy
 
-# Publica em produção, só por disparo manual. O ambiente `producao` pede a aprovação do dono e só aceita a
-# branch de publicação; o primeiro job confere essas travas antes de qualquer coisa. São duas aprovações: a de
+# Publica em produção. Começa quando uma tag vX.Y.Z é criada num commit da `main`; push, PR e merge não publicam
+# nada. O disparo manual só volta a uma versão que já esteve no servidor. O ambiente `producao` pede a aprovação
+# do dono e só aceita a `main` e as tags `v*`; o primeiro job confere essas travas. São duas aprovações: a de
 # compilar e guardar as imagens, e a de publicar. Assim, quem escreve no registro não fala com a AWS, e
 # vice-versa. Não há chave da AWS guardada: o job troca o token do próprio GitHub (OIDC) por uma credencial
 # temporária, que só consegue pedir ao servidor que publique um SHA, com o resumo (sha256) das duas imagens.
 #
 # Sem ação de terceiros: usa só git, docker, curl, jq e aws, que já vêm no executor.
 on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   workflow_dispatch:
     inputs:
       sha:
-        description: "Para voltar: o SHA de 40 caracteres de uma versão já publicada. Vazio: o commit atual."
+        description: "Só para voltar atrás: o SHA de 40 caracteres de uma versão que já foi publicada."
         type: string
-        default: ""
+        required: true
 
 # Uma publicação de cada vez, e nenhuma é interrompida no meio.
 concurrency:
@@ -34,38 +37,48 @@ jobs:
     steps:
       # Um job que cita um ambiente inexistente faz o GitHub criá-lo, sem aprovação nem limite de branch. Por
       # isso a conferência é pela API, neste job, que não cita o ambiente.
-      - name: Conferir a branch e as travas do ambiente
+      - name: Conferir as travas do ambiente
         env:
           TOKEN: ${{ github.token }}
-          BRANCH: ${{ vars.BRANCH_DE_PUBLICACAO || 'dev' }}
         run: |
           recusar() { echo "::error::$1 Veja infra/README.md, 'Travar o GitHub'."; exit 1; }
           ler() {
             curl -fsS -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
               "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/environments/producao$1"
           }
-          [ "$GITHUB_REF" = "refs/heads/$BRANCH" ] || recusar "Só se publica a partir da branch $BRANCH."
           ambiente=$(ler "") || recusar "O ambiente producao não existe."
           jq -e 'any(.protection_rules[]?; .type == "required_reviewers" and (.reviewers | length) > 0)' \
             <<< "$ambiente" >/dev/null || recusar "O ambiente producao está sem aprovador."
           jq -e '.deployment_branch_policy.custom_branch_policies == true' \
             <<< "$ambiente" >/dev/null || recusar "O ambiente producao aceita qualquer branch."
-          branches=$(ler "/deployment-branch-policies") || recusar "Não consegui ler as branches do ambiente."
-          jq -e --arg branch "$BRANCH" '[.branch_policies[].name] == [$branch]' \
-            <<< "$branches" >/dev/null || recusar "O ambiente producao precisa aceitar só a branch $BRANCH."
+          origens=$(ler "/deployment-branch-policies") || recusar "Não consegui ler o que o ambiente aceita."
+          jq -e '[.branch_policies[] | [.type, .name]] | sort == [["branch", "main"], ["tag", "v*"]]' \
+            <<< "$origens" >/dev/null ||
+            recusar "O ambiente producao precisa aceitar só a branch main e as tags v*."
       - name: Escolher a versão
         id: versao
         env:
           PEDIDO: ${{ inputs.sha }}
         run: |
-          if [ -z "$PEDIDO" ]; then
-            printf 'sha=%s\ncompilar=true\n' "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
-          elif [[ "$PEDIDO" =~ ^[0-9a-f]{40}$ ]]; then
+          recusar() { echo "::error::$1"; exit 1; }
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            # O servidor recusa um SHA que nunca esteve nele.
+            [ "$GITHUB_REF" = refs/heads/main ] || recusar "Para voltar atrás, rode a partir da branch main."
+            [[ "$PEDIDO" =~ ^[0-9a-f]{40}$ ]] || recusar "O SHA precisa ter 40 caracteres, de 0 a 9 e de a até f."
             printf 'sha=%s\ncompilar=false\n' "$PEDIDO" >> "$GITHUB_OUTPUT"
-          else
-            echo "::error::O SHA precisa ter 40 caracteres, de 0 a 9 e de a até f."
-            exit 1
+            exit 0
           fi
+          [[ "$GITHUB_REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ]] || recusar "Só se publica por uma tag vX.Y.Z."
+          repositorio="$RUNNER_TEMP/historico.git"
+          git init --quiet --bare "$repositorio"
+          git -C "$repositorio" fetch --quiet --no-tags "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" \
+            "+refs/heads/main:refs/heads/main" "+$GITHUB_REF:$GITHUB_REF"
+          # Uma tag anotada é um objeto próprio: interessa o commit para o qual ela aponta.
+          sha=$(git -C "$repositorio" rev-parse --verify --quiet "$GITHUB_SHA^{commit}") ||
+            recusar "A tag mudou de lugar depois de criada."
+          git -C "$repositorio" merge-base --is-ancestor "$sha" refs/heads/main ||
+            recusar "A tag não aponta para um commit da main."
+          printf 'sha=%s\ncompilar=true\n' "$sha" >> "$GITHUB_OUTPUT"
 
   backend:
     needs: preparar

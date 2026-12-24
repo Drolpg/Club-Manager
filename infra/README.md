@@ -77,27 +77,16 @@ sozinho, sem trava nenhuma, o ambiente que um fluxo citar. Confira uma a uma:
 
 - **Required reviewers:** quem aprova cada publicação;
 - **Allow administrators to bypass:** desmarcado;
-- **Deployment branches and tags:** "Selected branches and tags", só com a branch de publicação.
+- **Deployment branches and tags:** "Selected branches and tags", com exatamente dois itens: a branch `main` e a tag
+  `v*`.
 
-Se a branch não for a `dev`, crie a variável do repositório `BRANCH_DE_PUBLICACAO` (Settings, Secrets and variables,
-Actions, Variables). Proteja essa branch e confira quem pode escrever no repositório: o servidor aceita qualquer
-commit que esteja nela.
+O `deploy` começa conferindo o aprovador e esses dois itens, e para se faltar ou sobrar algum. A passagem dos
+administradores ele não confere.
 
-O `deploy` começa conferindo o aprovador e a branch, e para se faltar algum. A passagem dos administradores ele não
-confere.
-
-**O botão do `deploy` só aparece quando o `deploy.yml` estiver na branch padrão do repositório.** Se ela não for a de
-publicação, há duas saídas, e a escolha é do dono:
-
-- levar só o arquivo `.github/workflows/deploy.yml` para a branch padrão. Ao publicar, escolha a branch de publicação
-  em "Use workflow from";
-- tornar a branch de publicação a padrão, em Settings, General.
-
-Não troque o disparo manual por um automático para contornar isso.
+Proteja a `main` e confira quem pode escrever no repositório: o servidor aceita qualquer commit que esteja nela. Em
+Settings, Rules, convém uma regra que impeça mudar ou apagar as tags `v*`.
 
 ### 4. Servidor
-
-A branch de publicação precisa já conter esta pasta.
 
 ```text
 bash infra/prever.sh servidor --perfil <perfil>
@@ -127,8 +116,7 @@ lê:
 
 ### 7. Publicar
 
-Em Actions, escolha `deploy`, "Run workflow", com a branch de publicação e o campo vazio. São duas aprovações: a
-primeira, depois das verificações, compila e guarda as imagens; a segunda publica no servidor.
+Faça o primeiro release, como em "Publicar uma versão nova", abaixo.
 
 **Só na primeira vez**, a publicação falha ao baixar as imagens, porque o GitHub as cria privadas. No seu perfil do
 GitHub, em Packages, abra `club-manager-api` e `club-manager-web` e mude a visibilidade para pública. Depois, em
@@ -136,7 +124,7 @@ Actions, use "Re-run failed jobs".
 
 Se o erro for ao entrar na AWS, o GitHub pode estar enviando o nome do repositório em outro formato. Veja o valor
 `sub` recusado no CloudTrail (evento `AssumeRoleWithWebIdentity`), copie-o para `ASSUNTO_DO_OIDC` e rode
-`subir.sh servidor` de novo. A AWS exige também que o pedido venha da branch de publicação.
+`subir.sh servidor` de novo. A AWS exige também que o pedido venha da `main` ou de uma tag `v*`.
 
 ### 8. Criar o primeiro administrador
 
@@ -156,16 +144,37 @@ funciona e se um e-mail chega.
 
 ## Publicar uma versão nova
 
-Actions, `deploy`, "Run workflow", campo vazio, e aprovar duas vezes. Antes de trocar, o servidor copia o banco e os
-anexos.
-Se a versão nova não responder e não tiver mudado a estrutura do banco, ele volta sozinho à anterior.
+Quem publica é a **tag**. Abrir ou aceitar um PR, e fazer merge na `main`, não publica nada.
+
+1. Abra um PR de release da `dev` para a `main`. Espere as verificações e faça o merge, com a aprovação do dono.
+2. Escolha o número, `vX.Y.Z`: o último sobe em correção, o do meio em novidade, o primeiro em mudança que quebra algo.
+3. Crie a tag no commit do merge. No GitHub: Releases, "Draft a new release", "Create new tag", **com `main` em
+   "Target"**, e "Publish release". Ou pelo Git:
+
+   ```text
+   git fetch origin
+   git tag -a vX.Y.Z origin/main -m "vX.Y.Z"
+   git push origin vX.Y.Z
+   ```
+
+4. O `deploy` começa sozinho em Actions. Ele confere as travas e se o commit está na `main`, e repete as verificações.
+5. Aprove duas vezes: a primeira compila e guarda as imagens; a segunda publica no servidor. Sem os cliques, nada
+   vai ao ar.
+
+Não mude uma tag de lugar. Se algo saiu errado, corrija e crie a próxima. Se só a publicação falhou, por rede por
+exemplo, use "Re-run failed jobs" na mesma execução.
+
+Antes de trocar, o servidor copia o banco e os anexos. Se a versão nova não responder e não tiver mudado a estrutura
+do banco, ele volta sozinho à anterior.
 
 Se falhar, o motivo está no console da AWS, em Systems Manager, Run Command, Command history.
 
 ## Voltar atrás
 
-**Sem mudança na estrutura do banco:** Actions, `deploy`, com o SHA da versão boa (os 40 caracteres do commit). Os
-dados não mudam. O servidor usa as mesmas imagens daquela vez, e só aceita uma versão que já esteve nele.
+**Sem mudança na estrutura do banco:** Actions, `deploy`, "Run workflow", com a branch `main` e o SHA da versão boa: os
+40 caracteres do commit, que aparecem ao abrir a tag dela no GitHub. Aqui é uma aprovação só. Os dados não mudam. O
+servidor usa as mesmas imagens daquela vez, e só aceita uma versão que já esteve nele. Este botão serve só para isto,
+e só aparece quando o `deploy.yml` está na branch padrão do repositório.
 
 **Com mudança na estrutura do banco:** o servidor recusa o SHA antigo, porque ele não entende os dados novos. Há
 dois caminhos:
@@ -257,9 +266,8 @@ sudo docker compose version
 
 ## Mudar alguma coisa
 
-- **Endereço, branch ou outro valor:** mude em `infra/local/<perfil>.env`, rode `prever.sh servidor`,
-  `subir.sh servidor` e publique de novo. Se mudar a branch, troque-a também no ambiente `producao` e na variável
-  `BRANCH_DE_PUBLICACAO` do GitHub.
+- **Endereço ou outro valor:** mude em `infra/local/<perfil>.env`, rode `prever.sh servidor`, `subir.sh servidor` e
+  publique de novo. Deixe `BRANCH_DE_PUBLICACAO` em `main`: o `deploy` só aceita ela.
 - **Uma senha:** rode `segredos.sh` e publique de novo. A senha do banco não muda por aqui.
 - **Na prévia, se `Servidor` aparecer com `Replacement` igual a `True`, pare:** significa trocar a máquina e perder o
   disco. O `subir.sh` protege contra isso, e a atualização falharia.
@@ -321,6 +329,6 @@ param de valer.
 | GitHub | Pedir a publicação de um SHA e do resumo das imagens, neste servidor | É o deploy. Nenhum outro comando é aceito |
 | GitHub | Ler o resultado de comandos, só nesta região | A AWS não aceita recurso específico nesta ação |
 
-A AWS só aceita o GitHub quando o pedido vem do ambiente `producao` e da branch de publicação. O servidor só publica
-commits que já estão nela, e baixa as imagens pelo resumo que o próprio deploy calculou. Os contêineres não alcançam
-as permissões do servidor.
+A AWS só aceita o GitHub quando o pedido vem do ambiente `producao` e da `main` ou de uma tag `v*`. O servidor só
+publica commits que já estão na `main`, e baixa as imagens pelo resumo que o próprio deploy calculou. Os contêineres
+não alcançam as permissões do servidor.

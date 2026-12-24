@@ -51,7 +51,7 @@ fi
 preparar_pilha "$ALVO"
 if [ "$ALVO" = servidor ]; then
   confirmar "O e-mail de teste dos alertas chegou na caixa de entrada?" chegou
-  confirmar "O ambiente do GitHub já existe, com aprovador e só com a branch $BRANCH_DE_PUBLICACAO?" travado
+  confirmar "O ambiente do GitHub já existe, com aprovador, e só aceita a branch main e as tags v*?" travado
 fi
 
 criar_previa

@@ -13,9 +13,10 @@ falhar() {
 }
 
 # O Git Bash trocaria "/club-manager/…" por um caminho do Windows; MSYS_NO_PATHCONV impede. O arquivo é lido
-# em UTF-8, e o "\r" que a CLI põe no fim das linhas no Windows é retirado.
+# e a saída é escrita em UTF-8: na codificação do Windows, a CLI quebraria num caractere como "→". O "\r" que ela
+# põe no fim das linhas no Windows é retirado.
 nuvem() {
-  MSYS_NO_PATHCONV=1 AWS_CLI_FILE_ENCODING=UTF-8 AWS_PAGER="" \
+  MSYS_NO_PATHCONV=1 AWS_CLI_FILE_ENCODING=UTF-8 AWS_CLI_OUTPUT_ENCODING=UTF-8 AWS_PAGER="" \
     aws --profile "$PERFIL" --region "$REGIAO" "$@" | tr -d '\r'
 }
 
@@ -44,7 +45,7 @@ carregar_valores() {
   local arquivo="$LOCAL/$PERFIL.env" linha chave valor
   [ -f "$arquivo" ] || falhar "Falta $arquivo. Copie infra/exemplo.env para lá e preencha."
   CONTA="" PROJETO=club-manager REGIAO=sa-east-1 EMAIL_DOS_ALERTAS="" AVISO_DE_TESTE=nao ENDERECO=""
-  REPOSITORIO="" BRANCH_DE_PUBLICACAO=dev VERSAO_DO_COMPOSE="" SHA256_DO_COMPOSE="" ASSUNTO_DO_OIDC=""
+  REPOSITORIO="" BRANCH_DE_PUBLICACAO=main VERSAO_DO_COMPOSE="" SHA256_DO_COMPOSE="" ASSUNTO_DO_OIDC=""
   PROVEDOR_OIDC_EXISTENTE=""
   while IFS= read -r linha || [ -n "$linha" ]; do
     linha="${linha%$'\r'}"
