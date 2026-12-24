@@ -86,6 +86,12 @@ export function ProvedorDeMarca({ children }: { children: ReactNode }) {
     for (const [chave, valor] of Object.entries(tokens)) {
       raiz.style.setProperty(chave, valor)
     }
+    // O destaque é escuro nos três temas: a cor do clube nele é a calibrada para o escuro. O neutro não tem cor.
+    const noDestaque =
+      temaAtual === 'neutro'
+        ? tokens['--destaque-acao']
+        : (marca.temas.escuro?.['--marca-texto-destaque'] ?? tokens['--destaque-acao'])
+    raiz.style.setProperty('--marca-no-destaque', noDestaque)
     raiz.dataset.tema = temaAtual
     document.title = marca.nome_do_clube || MARCA_PADRAO_NEUTRA.nome_do_clube
     atualizarFavicon(marca.escudo_url)

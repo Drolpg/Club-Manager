@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import type { SlotDeIcone, TemaDaMarca } from './api/marca'
 import { Alerta } from './componentes'
 import { useMarca } from './marca'
@@ -61,6 +61,7 @@ function LinkMenu({
 export function Moldura() {
   const { usuario, sair, versao } = useSessao()
   const { marca, temaAtual, alterarTemaLocal } = useMarca()
+  const noInicio = useLocation().pathname === '/'
   // Só quem tem cargo pode ter permissão por cargo ou setor; a mesma resposta serve às telas dentro da moldura.
   const minhas = useMinhas(!!usuario?.tem_cargo, versao)
   const [gavetaAberta, definirGavetaAberta] = useState(false)
@@ -346,7 +347,8 @@ export function Moldura() {
             >
               <IconeMenu />
             </Botao>
-            <span className="cabecalho-nome">Olá, {usuario.nome}</span>
+            {/* No Início, quem saúda é o título da tela. */}
+            {!noInicio && <span className="cabecalho-nome">Olá, {usuario.nome}</span>}
             <div className="cabecalho-acoes">
               <Sino />
               <Botao

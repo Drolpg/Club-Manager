@@ -142,7 +142,7 @@ describe('moldura das telas logadas', () => {
 
     abrir('/')
 
-    expect(await screen.findByText('Olá, Bia Diretora')).toBeInTheDocument()
+    expect(await screen.findByText('Olá, Bia Diretora.')).toBeInTheDocument()
     expect(consultas(chamadas, '/permissoes/minhas/')).toBe(0)
   })
 
@@ -524,7 +524,7 @@ describe('caixa de entrada', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Título 1/ }))
 
     expect(chamadas.some((c) => c.metodo === 'POST' && c.caminho === '/notificacoes/n-1/ler/')).toBe(true)
-    expect(screen.getByText('Olá, Bia Diretora')).toBeInTheDocument()
+    expect(screen.getByText('Olá, Bia Diretora.')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Preferências de alerta' })).not.toBeInTheDocument()
   })
 

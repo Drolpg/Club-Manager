@@ -98,6 +98,7 @@
   --cartao-fundo: #ffffff;
   --cartao-sutil: #edeff7;
   --cartao-borda: #e0e3ef;
+  --marca-no-destaque: #688beb;
   --fonte-titulo: 'Outfit', system-ui, sans-serif;
   --fonte-valor: 'Outfit', system-ui, sans-serif;
   --fonte-corpo: 'Inter', system-ui, sans-serif;
@@ -179,6 +180,10 @@ a {
 
 a:hover {
   opacity: 0.85;
+}
+
+a.ds-botao {
+  text-decoration: none;
 }
 
 :focus-visible {
@@ -1604,13 +1609,288 @@ td button {
   color: var(--texto-suave);
 }
 
-/* Dashboard */
-.kpi-grade-principal {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
-  gap: 0.8rem;
+/*
+ * O destaque é escuro nos três temas. Aqui dentro as cores comuns passam a ser as dele, e as peças que ele
+ * recebe (medida, barra, botão) não precisam saber onde estão.
+ */
+.ds-destaque {
+  --texto: var(--destaque-texto);
+  --texto-suave: var(--destaque-texto-suave);
+  --ok: var(--destaque-ok);
+  --aviso: var(--destaque-aviso);
+  --erro: var(--destaque-erro);
+  --marca-texto-destaque: var(--destaque-texto);
+  container-type: inline-size;
+  position: relative;
+  min-width: 0;
+  padding: 1.5rem;
+  border: 1px solid var(--destaque-borda);
+  border-radius: var(--raio);
+  background: radial-gradient(360px 220px at 0 0, var(--destaque-luz), transparent 72%) var(--destaque-fundo);
+  box-shadow: var(--sombra-cartao);
+  color: var(--texto);
 }
 
+.ds-destaque::before {
+  content: '';
+  position: absolute;
+  inset: 0 1.5rem auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--destaque-filete), transparent);
+}
+
+.ds-destaque small,
+.ds-medida small {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--texto-suave);
+}
+
+/* Um algarismo da Outfit ocupa perto de 0,6 da altura: a divisão dá o maior corpo que cabe na linha. */
+.ds-destaque-valor {
+  display: block;
+  font-family: var(--fonte-valor);
+  font-size: min(3.375rem, calc(100cqi / (var(--letras) * 0.6)));
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+.ds-destaque-valor--erro {
+  color: var(--erro);
+}
+
+.ds-destaque .barra-prop-trilha {
+  gap: 3px;
+  height: 0.625rem;
+  margin: 0.875rem 0 0.625rem;
+  border: none;
+  border-radius: 0;
+  overflow: visible;
+  background: none;
+}
+
+.ds-destaque .barra-prop-seg {
+  min-width: 3px;
+  border-radius: 9px;
+}
+
+.ds-destaque .barra-prop-seg--marca {
+  background: var(--marca-no-destaque);
+  box-shadow: 0 0 16px -2px var(--marca-no-destaque);
+}
+
+.ds-destaque-medidas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin-top: 0.625rem;
+}
+
+.ds-medida strong {
+  display: block;
+  font-family: var(--fonte-valor);
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+}
+
+.ds-medida--grande strong {
+  font-size: 1.375rem;
+  line-height: 1.3;
+}
+
+.ds-medida--ok strong {
+  color: var(--ok);
+}
+
+.ds-medida--aviso strong {
+  color: var(--aviso);
+}
+
+.ds-medida--erro strong {
+  color: var(--erro);
+}
+
+.ds-anel {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 8.25rem;
+  height: 8.25rem;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--ok) 0 calc(var(--parte) * 1% - 0.6%),
+    transparent 0 calc(var(--parte) * 1% + 0.6%),
+    var(--erro) 0 99.4%,
+    transparent 0
+  );
+}
+
+.ds-anel::before {
+  content: '';
+  position: absolute;
+  inset: 11px;
+  border-radius: 50%;
+  background: var(--cartao-fundo);
+}
+
+.ds-anel span {
+  position: relative;
+  font-family: var(--fonte-valor);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.ds-anel small {
+  display: block;
+  font-family: var(--fonte-corpo);
+  font-size: 0.71875rem;
+  font-weight: 500;
+  color: var(--texto-suave);
+}
+
+.lista-de-linhas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.75rem 0;
+}
+
+.ds-linha + .ds-linha {
+  border-top: 1px solid var(--cartao-borda);
+}
+
+.ds-linha-icone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.625rem;
+  height: 2.625rem;
+  border-radius: 50%;
+  background: var(--cartao-sutil);
+  color: var(--marca-texto-destaque);
+}
+
+.ds-linha-meio {
+  flex: 1 1 9rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ds-linha-meio > a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ds-linha-meio > a:hover {
+  text-decoration: underline;
+}
+
+.ds-linha-detalhe {
+  font-size: 0.8125rem;
+  color: var(--texto-suave);
+}
+
+.ds-linha-fim {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+.ds-linha-valor {
+  font-family: var(--fonte-valor);
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+.ds-linha--erro .ds-linha-icone,
+.ds-linha--erro .ds-linha-valor {
+  color: var(--erro);
+}
+
+/* Início */
+.inicio-grade,
+.inicio-coluna {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-pagina);
+}
+
+/* As duas linhas são comuns às duas colunas: os cartões lado a lado ficam da mesma altura. */
+@container conteudo (min-width: 840px) {
+  .inicio-grade {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: auto auto;
+  }
+
+  .inicio-coluna {
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+  }
+}
+
+.numeros-do-mes {
+  align-content: center;
+}
+
+.mes-com-anel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.375rem;
+}
+
+.mes-valores {
+  flex: 1 1 8rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.mes-resumo {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--texto-suave);
+}
+
+.mes-resumo div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+}
+
+.mes-resumo dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto);
+}
+
+.mes-resumo dd.negativo {
+  color: var(--erro);
+}
+
+/* Colunas comuns a outras telas */
 .dash-duas-colunas,
 .permissoes-duas-colunas {
   display: grid;
@@ -1666,40 +1946,6 @@ td button {
 
 .lista-item-meta {
   font-size: 0.82rem;
-  color: var(--texto-suave);
-}
-
-.lista-pendencias {
-  display: grid;
-  gap: 0.6rem;
-  margin: 0;
-}
-
-.pendencia-linha {
-  display: grid;
-  gap: 0.2rem;
-  padding: 0.65rem 0.8rem;
-  border: 1px solid var(--cartao-borda);
-  border-radius: var(--raio-interno);
-  background: var(--cartao-sutil);
-}
-
-.pendencia-linha dt {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--texto-suave);
-}
-
-.pendencia-linha dd {
-  margin: 0;
-  font-size: 0.9rem;
-  color: var(--texto);
-}
-
-.pendencia-sublista {
-  margin: 0.3rem 0 0;
-  padding-left: 1.1rem;
-  font-size: 0.84rem;
   color: var(--texto-suave);
 }
 

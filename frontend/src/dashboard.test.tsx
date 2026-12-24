@@ -45,6 +45,7 @@ function completo(mes = '2026-11', entradas = '1100.00') {
       resultado: '800.00',
       saldo_acumulado: '1250.00',
       a_receber: resumo(3, '450.00'),
+      proporcao: { entradas: 786, saidas: 214 },
     },
     hoje: {
       data: '2026-11-22',
@@ -57,6 +58,7 @@ function completo(mes = '2026-11', entradas = '1100.00') {
       },
       prestacoes_pendentes: { aguardando: 2, em_atraso: 1, em_conferencia: 1 },
       inadimplencia: { cobrancas: 3, devedores: 2, total: '175.00' },
+      proporcao: { saldo_livre: 600, comprometido: 400 },
     },
     proximos_eventos: [
       { id: 'e-1', titulo: 'Amistoso', inicio: '2026-11-29T15:00:00-03:00', categoria_nome: 'Jogo' },
@@ -102,7 +104,7 @@ describe('dashboard completo', () => {
       '/lancamentos?de=2026-11-01&ate=2026-11-30',
     )
     const hoje = screen.getByRole('region', { name: /hoje/i })
-    expect(within(hoje).getByText(/22\/11\/2026/)).toBeInTheDocument()
+    expect(screen.getByText('Domingo, 22 de novembro')).toBeInTheDocument()
     expect(within(hoje).getByText('R$ 750,00')).toBeInTheDocument()
     expect(within(hoje).getByRole('link', { name: /4 na sua fila/i })).toHaveAttribute('href', '/fila')
     expect(within(hoje).getByRole('link', { name: /3 cobranças inadimplentes/i })).toHaveAttribute(
@@ -131,9 +133,9 @@ describe('dashboard completo', () => {
 
     const seletor = await screen.findByRole('combobox', { name: 'Mês' })
     expect(within(seletor).getAllByRole('option').map((o) => o.textContent)).toEqual([
-      '11/2026',
-      '10/2026',
-      '09/2026',
+      'Novembro 2026',
+      'Outubro 2026',
+      'Setembro 2026',
     ])
     await userEvent.selectOptions(seletor, '2026-10')
 
@@ -203,7 +205,7 @@ describe('links do dashboard já filtrados', () => {
 })
 
 describe('Composição visual do dashboard', () => {
-  function painelDashboard(overrides?: { saldoAcumulado?: string; saldoLivre?: string }) {
+  function painelDashboard(overrides?: { saldoAcumulado?: string; saldoLivre?: string; semProporcao?: boolean }) {
     return {
       tipo: 'COMPLETO',
       mes: '2026-11',
@@ -214,6 +216,7 @@ describe('Composição visual do dashboard', () => {
         resultado: '900.00',
         saldo_acumulado: overrides?.saldoAcumulado ?? '1500.00',
         a_receber: { quantidade: 1, total: '100.00' },
+        proporcao: { entradas: 800, saidas: 200 },
       },
       hoje: {
         data: '2026-11-22',
@@ -226,6 +229,7 @@ describe('Composição visual do dashboard', () => {
         pendencias_de_aprovacao: { minha_fila: 2, por_tipo: [] },
         prestacoes_pendentes: { aguardando: 0, em_atraso: 0, em_conferencia: 0 },
         inadimplencia: { cobrancas: 0, devedores: 0, total: '0.00' },
+        proporcao: overrides?.semProporcao ? null : { saldo_livre: 667, comprometido: 333 },
       },
       proximos_eventos: [],
       ultimos_comunicados: [],
@@ -238,7 +242,7 @@ describe('Composição visual do dashboard', () => {
     }
   }
 
-  it('exibe nome do clube no h1, barras proporcionais e omite Total movimentado', async () => {
+  it('saúda no h1, mostra as proporções da API e omite Total movimentado', async () => {
     simularApi({
       ...COMO_DIRETOR,
       'GET /marca/': {
@@ -251,13 +255,13 @@ describe('Composição visual do dashboard', () => {
     abrir('/')
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Atlético Modelo' }),
+      await screen.findByRole('heading', { level: 1, name: 'Olá, Bia Diretora.' }),
     ).toBeInTheDocument()
     expect(
-      await screen.findByText(/Proporção do mês: Entradas 80% e Saídas 20%/),
+      await screen.findByRole('img', { name: 'Entradas 80% e saídas 20% do movimento do mês' }),
     ).toBeInTheDocument()
     expect(screen.queryByText(/Total movimentado/i)).not.toBeInTheDocument()
-    expect(screen.getByText(/Composição do saldo: 67% livre e 33% comprometido/)).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: '66,7% livre e 33,3% comprometido' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ver calendário' })).toHaveAttribute('href', '/eventos')
   })
 
@@ -267,12 +271,13 @@ describe('Composição visual do dashboard', () => {
       'GET /relatorios/dashboard/': painelDashboard({
         saldoAcumulado: '400.00',
         saldoLivre: '-100.00',
+        semProporcao: true,
       }),
     })
 
     const { unmount } = abrir('/')
-    expect(await screen.findByText(/Proporção do mês/)).toBeInTheDocument()
-    expect(screen.queryByText(/Composição do saldo/)).not.toBeInTheDocument()
+    expect(await screen.findByRole('img', { name: /do movimento do mês/ })).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: /comprometido/ })).not.toBeInTheDocument()
     unmount()
 
     simularApi({
@@ -280,11 +285,12 @@ describe('Composição visual do dashboard', () => {
       'GET /relatorios/dashboard/': painelDashboard({
         saldoAcumulado: '0.00',
         saldoLivre: '100.00',
+        semProporcao: true,
       }),
     })
 
     abrir('/')
-    expect(await screen.findByText(/Proporção do mês/)).toBeInTheDocument()
-    expect(screen.queryByText(/Composição do saldo/)).not.toBeInTheDocument()
+    expect(await screen.findByRole('img', { name: /do movimento do mês/ })).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: /comprometido/ })).not.toBeInTheDocument()
   })
 })

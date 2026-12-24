@@ -8,16 +8,18 @@ import {
   type MinhasCobrancasDoPainel,
 } from '../api/relatorios'
 import { Alerta, Pagina } from '../componentes'
-import { dataCurta, dataEHora, reais } from '../formatos'
-import { useMarcaOpcional } from '../marca'
+import { dataCurta, dataPorExtenso, diaEHora, mesPorExtenso, porcentagem, reais } from '../formatos'
 import { mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
 import {
+  Anel,
   BarraProporcional,
   Cartao,
-  CartaoMetrica,
+  Destaque,
   EstadoVazio,
-  SeloDeSituacao,
+  LinhaDeItem,
+  LinkBotao,
+  Medida,
 } from '../ui'
 import { useMinhasDaMoldura } from '../useMinhas'
 
@@ -39,12 +41,6 @@ function MinhasPermissoes({ detalhe }: { detalhe: DetalheDoUsuario }) {
       )}
     </Cartao>
   )
-}
-
-/** "2026-11" em "11/2026". */
-function rotuloDoMes(mes: string): string {
-  const [ano, numero] = mes.split('-')
-  return `${numero}/${ano}`
 }
 
 /** Os meses de `de` até `ate` (AAAA-MM), do mais novo para o mais antigo. Só conta inteiros, sem datas. */
@@ -93,182 +89,224 @@ function MinhasCobrancas({ minhas }: { minhas: MinhasCobrancasDoPainel }) {
   )
 }
 
-function PainelCompleto({ painel }: { painel: DashboardCompleto }) {
-  const { do_mes: doMes, hoje } = painel
-  const limites = limitesDoMes(painel.mes)
-  const validacao = hoje.pendencias_de_validacao
-  const aprovacao = hoje.pendencias_de_aprovacao
-  const prestacoes = hoje.prestacoes_pendentes
-
-  const entradasNum = Number(doMes.entradas)
-  const saidasNum = Number(doMes.saidas)
-  const resultadoNum = Number(doMes.resultado)
-  const saldoAcumNum = Number(doMes.saldo_acumulado)
-  const mov = entradasNum + saidasNum
-  const pctEntradas = mov > 0 ? Math.round((entradasNum / mov) * 100) : 0
-  const pctSaidas = 100 - pctEntradas
-
-  const saldoLivreNum = Number(hoje.saldo_livre)
-  const comprometidoNum = Number(hoje.comprometido)
-  const totalComposicao = saldoLivreNum + comprometidoNum
-  const exibeComposicao = saldoAcumNum > 0 && saldoLivreNum >= 0 && totalComposicao > 0
-  const pctLivre = exibeComposicao ? Math.round((saldoLivreNum / totalComposicao) * 100) : 0
-  const pctComprometido = 100 - pctLivre
-
+function DestaqueDoSaldo({ painel }: { painel: DashboardCompleto }) {
+  const { hoje, mes, meses, do_mes: doMes } = painel
+  const { proporcao } = hoje
   return (
-    <>
-      <Cartao
-        aria-label="Números do mês"
-        titulo={rotuloDoMes(painel.mes)}
-        acoes={<Link to={`/lancamentos?de=${limites.de}&ate=${limites.ate}`}>Ver os lançamentos do mês</Link>}
-      >
-        <div className="kpi-grade-principal">
-          <CartaoMetrica rotulo="Entradas" valor={reais(doMes.entradas)} destaque="ok" />
-          <CartaoMetrica rotulo="Saídas" valor={reais(doMes.saidas)} destaque="erro" />
-          <CartaoMetrica
-            rotulo="Resultado"
-            valor={reais(doMes.resultado)}
-            destaque={resultadoNum < 0 ? 'erro' : 'padrao'}
-          />
-          <CartaoMetrica rotulo="Saldo acumulado" valor={reais(doMes.saldo_acumulado)} destaque="marca" />
-          <CartaoMetrica
-            rotulo="A receber no mês"
-            valor={reais(doMes.a_receber.total)}
-            detalhe={contagem(doMes.a_receber.quantidade, 'cobrança', 'cobranças')}
-          />
-        </div>
-        {mov > 0 && (
-          <BarraProporcional
-            rotulo={`Proporção do mês: Entradas ${pctEntradas}% e Saídas ${pctSaidas}%`}
-            ariaLabel={`Entradas representam ${pctEntradas}% e saídas ${pctSaidas}% no mês`}
-            segmentos={[
-              { tom: 'ok', percentual: pctEntradas },
-              { tom: 'erro', percentual: pctSaidas },
-            ]}
+    <Destaque
+      rotulo="Saldo livre hoje"
+      valor={reais(hoje.saldo_livre)}
+      tom={Number(hoje.saldo_livre) < 0 ? 'erro' : 'padrao'}
+    >
+      {proporcao && (
+        <BarraProporcional
+          ariaLabel={`${porcentagem(proporcao.saldo_livre)} livre e ${porcentagem(proporcao.comprometido)} comprometido`}
+          segmentos={[
+            { tom: 'marca', percentual: proporcao.saldo_livre / 10 },
+            { tom: 'aviso', percentual: proporcao.comprometido / 10 },
+          ]}
+        />
+      )}
+      <div className="ds-destaque-medidas">
+        <Medida
+          rotulo="Comprometido"
+          valor={reais(hoje.comprometido)}
+          tom={Number(hoje.comprometido) > 0 ? 'aviso' : 'padrao'}
+        />
+        {/* O acumulado vem com o mês escolhido: só o do mês corrente é o de hoje. */}
+        {mes === meses.ate && <Medida rotulo="Saldo acumulado" valor={reais(doMes.saldo_acumulado)} />}
+      </div>
+    </Destaque>
+  )
+}
+
+function PrecisaDeAtencao({ hoje }: { hoje: DashboardCompleto['hoje'] }) {
+  const { pagamentos, entradas } = hoje.pendencias_de_validacao
+  const { minha_fila: minhaFila, por_tipo: porTipo } = hoje.pendencias_de_aprovacao
+  const prestacoes = hoje.prestacoes_pendentes
+  const { inadimplencia } = hoje
+  // O nome do link diz o que ele abre: "Ver" repetido em cinco linhas não serve a quem ouve a tela.
+  const ver = (to: string, oQue: string, decidir = false) => (
+    <LinkBotao
+      to={to}
+      tamanho="pequeno"
+      variante={decidir ? 'primario' : 'secundario'}
+      aria-label={`${decidir ? 'Decidir' : 'Ver'}: ${oQue}`}
+    >
+      {decidir ? 'Decidir' : 'Ver'}
+    </LinkBotao>
+  )
+  return (
+    <Cartao tag="div" titulo="Precisa de atenção">
+      <ul className="lista-de-linhas">
+        <LinhaDeItem
+          icone="check"
+          titulo="Na sua fila"
+          detalhe={
+            porTipo.length > 0
+              ? porTipo.map((t) => (
+                  <span key={t.tipo}>
+                    {t.nome}: {t.quantidade} em análise no clube
+                  </span>
+                ))
+              : 'Nada em análise no clube'
+          }
+          valor={minhaFila}
+          acao={ver('/fila', `${minhaFila} na sua fila`, minhaFila > 0)}
+        />
+        <LinhaDeItem
+          icone="carteira"
+          titulo="Pagamentos a validar"
+          detalhe={contagem(pagamentos.quantidade, 'pagamento', 'pagamentos')}
+          valor={reais(pagamentos.total)}
+          acao={ver(
+            '/cobrancas?situacao=EM_VALIDACAO',
+            `${contagem(pagamentos.quantidade, 'pagamento', 'pagamentos')} a validar`,
+          )}
+        />
+        <LinhaDeItem
+          icone="baixo"
+          titulo="Entradas a validar"
+          detalhe={contagem(entradas.quantidade, 'entrada', 'entradas')}
+          valor={reais(entradas.total)}
+          acao={ver(
+            '/entradas?situacao=EM_VALIDACAO',
+            `${contagem(entradas.quantidade, 'entrada', 'entradas')} a validar`,
+          )}
+        />
+        <LinhaDeItem
+          icone="recibo"
+          titulo="Prestação de contas"
+          detalhe={`${prestacoes.em_atraso} em atraso, ${prestacoes.em_conferencia} em conferência`}
+          valor={prestacoes.aguardando}
+          acao={ver('/saidas?fila=prestacao', `${prestacoes.aguardando} aguardando prestação`)}
+        />
+        <LinhaDeItem
+          icone="alerta"
+          tom={inadimplencia.cobrancas > 0 ? 'erro' : 'padrao'}
+          titulo="Inadimplência"
+          detalhe={`${contagem(inadimplencia.cobrancas, 'cobrança', 'cobranças')}, ${contagem(
+            inadimplencia.devedores,
+            'devedor',
+            'devedores',
+          )}`}
+          valor={reais(inadimplencia.total)}
+          acao={ver(
+            '/cobrancas?inadimplentes=1',
+            contagem(inadimplencia.cobrancas, 'cobrança inadimplente', 'cobranças inadimplentes'),
+          )}
+        />
+      </ul>
+    </Cartao>
+  )
+}
+
+function NumerosDoMes({ painel }: { painel: DashboardCompleto }) {
+  const { do_mes: doMes } = painel
+  const { proporcao } = doMes
+  const limites = limitesDoMes(painel.mes)
+  return (
+    <Cartao aria-label="Números do mês" className="numeros-do-mes">
+      <div className="mes-com-anel">
+        {proporcao && (
+          <Anel
+            milesimos={proporcao.entradas}
+            rotulo="entradas"
+            ariaLabel={`Entradas ${porcentagem(proporcao.entradas)} e saídas ${porcentagem(proporcao.saidas)} do movimento do mês`}
           />
         )}
-      </Cartao>
-
-      <div className="dash-duas-colunas">
-        <div className="dash-coluna">
-          <Cartao aria-label={`Hoje, ${dataCurta(hoje.data)}`} titulo={`Hoje, ${dataCurta(hoje.data)}`}>
-            <div className="hoje-metricas">
-              <CartaoMetrica
-                rotulo="Saldo livre"
-                valor={reais(hoje.saldo_livre)}
-                destaque={saldoLivreNum < 0 ? 'erro' : 'marca'}
-              />
-              <CartaoMetrica
-                rotulo="Comprometido"
-                valor={reais(hoje.comprometido)}
-                destaque={comprometidoNum > 0 ? 'aviso' : 'padrao'}
-              />
-            </div>
-            {exibeComposicao && (
-              <BarraProporcional
-                rotulo={`Composição do saldo: ${pctLivre}% livre e ${pctComprometido}% comprometido`}
-                ariaLabel={`${pctLivre}% saldo livre e ${pctComprometido}% comprometido`}
-                segmentos={[
-                  { tom: 'marca', percentual: pctLivre },
-                  { tom: 'aviso', percentual: pctComprometido },
-                ]}
-              />
-            )}
-            <dl className="lista-pendencias">
-              <div className="pendencia-linha">
-                <dt>Pendências de validação</dt>
-                <dd>
-                  {contagem(validacao.pagamentos.quantidade, 'pagamento', 'pagamentos')} (
-                  {reais(validacao.pagamentos.total)}) e{' '}
-                  {contagem(validacao.entradas.quantidade, 'entrada', 'entradas')} (
-                  {reais(validacao.entradas.total)})
-                </dd>
-              </div>
-              <div className="pendencia-linha">
-                <dt>Pendências de aprovação</dt>
-                <dd>
-                  <Link to="/fila">{aprovacao.minha_fila} na sua fila</Link>
-                  {aprovacao.por_tipo.length > 0 && (
-                    <ul className="pendencia-sublista">
-                      {aprovacao.por_tipo.map((t) => (
-                        <li key={t.tipo}>
-                          {t.nome}: {t.quantidade} em análise no clube
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </dd>
-              </div>
-              <div className="pendencia-linha">
-                <dt>Prestações de contas</dt>
-                <dd>
-                  <Link to="/saidas?fila=prestacao">{prestacoes.aguardando} aguardando prestação</Link>,{' '}
-                  {prestacoes.em_atraso} em atraso e {prestacoes.em_conferencia} em conferência
-                </dd>
-              </div>
-              <div className="pendencia-linha">
-                <dt>Inadimplência</dt>
-                <dd>
-                  <Link to="/cobrancas?inadimplentes=1">
-                    {contagem(
-                      hoje.inadimplencia.cobrancas,
-                      'cobrança inadimplente',
-                      'cobranças inadimplentes',
-                    )}
-                  </Link>{' '}
-                  de {contagem(hoje.inadimplencia.devedores, 'devedor', 'devedores')},{' '}
-                  {reais(hoje.inadimplencia.total)}
-                </dd>
-              </div>
-            </dl>
-          </Cartao>
-        </div>
-
-        <div className="dash-coluna">
-          <Cartao
-            aria-label="Próximos eventos"
-            titulo="Próximos eventos"
-            acoes={<Link to="/eventos">Ver calendário</Link>}
-          >
-            {painel.proximos_eventos.length ? (
-              <ul className="lista-limpa">
-                {painel.proximos_eventos.map((e) => (
-                  <li key={e.id} className="lista-item-linha">
-                    <Link to={`/eventos/${e.id}`}>{e.titulo}</Link>
-                    <span className="lista-item-meta">
-                      {dataEHora.format(new Date(e.inicio))}, {e.categoria_nome}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <EstadoVazio>Nenhum evento publicado pela frente.</EstadoVazio>
-            )}
-          </Cartao>
-
-          <Cartao aria-label="Últimos comunicados" titulo="Últimos comunicados">
-            {painel.ultimos_comunicados.length ? (
-              <ul className="lista-limpa">
-                {painel.ultimos_comunicados.map((c) => (
-                  <li key={c.id} className="lista-item-linha">
-                    <div>
-                      <Link to={`/feed/${c.id}`}>{c.titulo}</Link>{' '}
-                      <span className="lista-item-meta">
-                        {dataEHora.format(new Date(c.publicado_em))}
-                      </span>
-                    </div>
-                    {c.fixado && <SeloDeSituacao tom="marca">fixado</SeloDeSituacao>}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <EstadoVazio>Nenhum comunicado publicado.</EstadoVazio>
-            )}
-          </Cartao>
-
-          <MinhasCobrancas minhas={painel.minhas_cobrancas} />
+        <div className="mes-valores">
+          <Medida grande rotulo="Entradas" valor={reais(doMes.entradas)} tom="ok" />
+          <Medida grande rotulo="Saídas" valor={reais(doMes.saidas)} tom="erro" />
         </div>
       </div>
+      <dl className="mes-resumo">
+        <div>
+          <dt>Resultado</dt>
+          <dd className={Number(doMes.resultado) < 0 ? 'negativo' : undefined}>{reais(doMes.resultado)}</dd>
+        </div>
+        <div>
+          <dt>A receber, {contagem(doMes.a_receber.quantidade, 'cobrança', 'cobranças')}</dt>
+          <dd>{reais(doMes.a_receber.total)}</dd>
+        </div>
+        <div>
+          <dt>Saldo acumulado</dt>
+          <dd>{reais(doMes.saldo_acumulado)}</dd>
+        </div>
+      </dl>
+      <Link to={`/lancamentos?de=${limites.de}&ate=${limites.ate}`}>Ver os lançamentos do mês</Link>
+    </Cartao>
+  )
+}
+
+function EventosEComunicados({ painel }: { painel: DashboardCompleto }) {
+  return (
+    <Cartao tag="div">
+      <section aria-label="Próximos eventos">
+        <header className="ds-cartao-cabecalho">
+          <h2 className="ds-cartao-titulo">Próximos eventos</h2>
+          <Link to="/eventos">Ver calendário</Link>
+        </header>
+        {painel.proximos_eventos.length ? (
+          <ul className="lista-de-linhas">
+            {painel.proximos_eventos.map((e) => (
+              <LinhaDeItem
+                key={e.id}
+                icone="calendario"
+                titulo={<Link to={`/eventos/${e.id}`}>{e.titulo}</Link>}
+                detalhe={`${diaEHora(e.inicio)} · ${e.categoria_nome}`}
+              />
+            ))}
+          </ul>
+        ) : (
+          <p className="ajuda">Nenhum evento publicado pela frente.</p>
+        )}
+      </section>
+      <section aria-label="Últimos comunicados">
+        <h2 className="ds-cartao-titulo">Comunicados</h2>
+        {painel.ultimos_comunicados.length ? (
+          <ul className="lista-de-linhas">
+            {painel.ultimos_comunicados.map((c) => (
+              <LinhaDeItem
+                key={c.id}
+                icone="megafone"
+                titulo={<Link to={`/feed/${c.id}`}>{c.titulo}</Link>}
+                detalhe={
+                  <>
+                    <span>{diaEHora(c.publicado_em)}</span>
+                    {c.fixado && (
+                      <>
+                        {' · '}
+                        <span>fixado</span>
+                      </>
+                    )}
+                  </>
+                }
+              />
+            ))}
+          </ul>
+        ) : (
+          <p className="ajuda">Nenhum comunicado publicado.</p>
+        )}
+      </section>
+    </Cartao>
+  )
+}
+
+function PainelCompleto({ painel }: { painel: DashboardCompleto }) {
+  return (
+    <>
+      <div className="inicio-grade">
+        <section aria-label="Hoje" className="inicio-coluna">
+          <DestaqueDoSaldo painel={painel} />
+          <PrecisaDeAtencao hoje={painel.hoje} />
+        </section>
+        <div className="inicio-coluna">
+          <NumerosDoMes painel={painel} />
+          <EventosEComunicados painel={painel} />
+        </div>
+      </div>
+      <MinhasCobrancas minhas={painel.minhas_cobrancas} />
     </>
   )
 }
@@ -299,29 +337,37 @@ function usePainel(mes: string | undefined) {
  */
 export function Dashboard() {
   const { usuario } = useSessao()
-  const contextoMarca = useMarcaOpcional()
   const { detalhe, erro: erroMinhas } = useMinhasDaMoldura()
   const [mes, definirMes] = useState<string | undefined>(undefined)
   const { painel, erro } = usePainel(mes)
   if (!usuario) return null
-  const titulo = contextoMarca?.marca.nome_do_clube || 'Club Manager'
 
-  const seletorMes =
-    painel?.tipo === 'COMPLETO' ? (
-      <label className="opcao">
-        Mês{' '}
-        <select aria-label="Mês" value={painel.mes} onChange={(e) => definirMes(e.target.value)}>
-          {mesesEntre(painel.meses.de, painel.meses.ate).map((m) => (
+  const completo = painel?.tipo === 'COMPLETO' ? painel : null
+  const acoes = (completo || usuario.admin || usuario.tem_cargo) && (
+    <>
+      {completo && (
+        <select aria-label="Mês" value={completo.mes} onChange={(e) => definirMes(e.target.value)}>
+          {mesesEntre(completo.meses.de, completo.meses.ate).map((m) => (
             <option key={m} value={m}>
-              {rotuloDoMes(m)}
+              {mesPorExtenso(m)}
             </option>
           ))}
         </select>
-      </label>
-    ) : undefined
+      )}
+      {(usuario.admin || usuario.tem_cargo) && (
+        <LinkBotao to="/gastos/novo" variante="primario">
+          Pedir gasto
+        </LinkBotao>
+      )}
+    </>
+  )
 
   return (
-    <Pagina titulo={titulo} acoes={seletorMes}>
+    <Pagina
+      titulo={`Olá, ${usuario.nome}.`}
+      subtitulo={completo ? dataPorExtenso(completo.hoje.data) : undefined}
+      acoes={acoes}
+    >
       {!usuario.tem_cargo && !usuario.admin && (
         <Cartao>
           <p>Seu cadastro está concluído e aguarda a classificação pelo administrador do clube.</p>
@@ -330,7 +376,7 @@ export function Dashboard() {
       {erro ? (
         <p className="erro-do-painel">Não foi possível carregar o painel: {mensagemDoErro(erro)}</p>
       ) : null}
-      {painel?.tipo === 'COMPLETO' && <PainelCompleto painel={painel} />}
+      {completo && <PainelCompleto painel={completo} />}
       {painel?.tipo === 'BASICO' && (
         <>
           <MinhasCobrancas minhas={painel.minhas_cobrancas} />

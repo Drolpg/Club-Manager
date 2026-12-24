@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import {
   PERM_ENTRADAS_REGISTRAR,
   TIPO_DECISAO_FINANCEIRO,
@@ -14,7 +14,7 @@ import {
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais, valorParaApi } from '../formatos'
 import { SITUACAO_DA_ENTRADA, errosPorCampo, mensagemDoErro } from '../mensagens'
-import { tomDaSituacao } from '../situacoes'
+import { situacaoDaUrl, tomDaSituacao } from '../situacoes'
 import { BarraDeFiltros, Botao, Cartao, SeloDeSituacao } from '../ui'
 import { falhaDaAcao, ficouSemResposta } from '../useAcaoAberta'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
@@ -114,7 +114,11 @@ export function Entradas() {
   const podeRegistrar = usePodeFinanceiro(PERM_ENTRADAS_REGISTRAR)
   const fileId = useId()
 
-  const [filtros, definirFiltros] = useState<FiltrosEntradas>({})
+  // O Início abre esta tela já filtrada (`?situacao=EM_VALIDACAO`).
+  const [parametros] = useSearchParams()
+  const [filtros, definirFiltros] = useState<FiltrosEntradas>(() =>
+    situacaoDaUrl(parametros, SITUACAO_DA_ENTRADA),
+  )
   const [categorias, definirCategorias] = useState<Categoria[]>([])
   const [itens, definirItens] = useState<Entrada[]>([])
   const [temMais, definirTemMais] = useState(false)

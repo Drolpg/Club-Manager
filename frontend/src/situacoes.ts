@@ -47,3 +47,12 @@ const TOM = new Map(
 export function tomDaSituacao(codigo: string): TomDeSelo {
   return TOM.get(codigo) ?? 'neutro'
 }
+
+/** O filtro de situação pedido na URL, só se for um código que a tela oferece. */
+export function situacaoDaUrl(
+  parametros: URLSearchParams,
+  conhecidas: Record<string, string>,
+): { situacao?: string } {
+  const situacao = parametros.get('situacao')
+  return situacao && Object.hasOwn(conhecidas, situacao) ? { situacao } : {}
+}

@@ -69,7 +69,7 @@ describe('Moldura responsiva e navegação de marca', () => {
     })
 
     const { unmount } = abrir('/')
-    expect(await screen.findByText('Olá, Bia Diretora')).toBeInTheDocument()
+    expect(await screen.findByText('Olá, Bia Diretora.')).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Personalização' })).not.toBeInTheDocument()
     unmount()
 
@@ -217,7 +217,7 @@ describe('Pista de rolagem da navegação', () => {
     })
 
     const { unmount } = abrir('/')
-    expect(await screen.findByText('Olá, Ana Admin')).toBeInTheDocument()
+    expect(await screen.findByText('Olá, Ana Admin.')).toBeInTheDocument()
     expect(screen.queryByText('Mais módulos abaixo')).not.toBeInTheDocument()
     unmount()
 
@@ -245,7 +245,7 @@ describe('Pista de rolagem da navegação', () => {
     })
 
     abrir('/')
-    expect(await screen.findByText('Olá, Ana Admin')).toBeInTheDocument()
+    expect(await screen.findByText('Olá, Ana Admin.')).toBeInTheDocument()
     await waitFor(() => expect(disparar).not.toBeNull())
 
     act(() => {

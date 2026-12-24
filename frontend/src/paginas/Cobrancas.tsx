@@ -12,7 +12,7 @@ import {
 import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais, valorParaApi } from '../formatos'
 import { SITUACAO_DA_COBRANCA, errosPorCampo, mensagemDoErro } from '../mensagens'
-import { tomDaSituacao } from '../situacoes'
+import { situacaoDaUrl, tomDaSituacao } from '../situacoes'
 import {
   BarraDeFiltros,
   Botao,
@@ -236,11 +236,12 @@ function FormularioLote({
 export function Cobrancas() {
   const podeCriar = usePodeFinanceiro(PERM_COBRANCAS_CRIAR)
   const pessoas = usePessoasParaEscolher(podeCriar ? 'devedor' : null)
-  // O dashboard abre esta tela já filtrada pelos inadimplentes (`?inadimplentes=1`).
+  // O Início abre esta tela já filtrada (`?inadimplentes=1` ou `?situacao=EM_VALIDACAO`).
   const [parametros] = useSearchParams()
-  const [filtros, definirFiltros] = useState<FiltrosCobrancas>(() =>
-    parametros.get('inadimplentes') ? { inadimplentes: true } : {},
-  )
+  const [filtros, definirFiltros] = useState<FiltrosCobrancas>(() => ({
+    ...(parametros.get('inadimplentes') ? { inadimplentes: true } : {}),
+    ...situacaoDaUrl(parametros, SITUACAO_DA_COBRANCA),
+  }))
   const [categorias, definirCategorias] = useState<Categoria[]>([])
   const [chaves, definirChaves] = useState<ChavePix[]>([])
   const [listasQueFalharam, definirListasQueFalharam] = useState<string[]>([])

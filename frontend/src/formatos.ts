@@ -7,6 +7,43 @@ export function dataCurta(valor: string | null): string {
   return partes.length === 3 ? `${partes[2]}/${partes[1]}/${partes[0]}` : valor
 }
 
+const diaEMes = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' })
+const soAHora = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' })
+const diaDaSemana = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'UTC' })
+const nomeDoMes = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' })
+
+function comMaiuscula(texto: string): string {
+  return texto.charAt(0).toUpperCase() + texto.slice(1)
+}
+
+/** Um instante da API em "05/12, 19:00", na hora de quem lê. */
+export function diaEHora(instante: string): string {
+  const data = new Date(instante)
+  return `${diaEMes.format(data)}, ${soAHora.format(data)}`
+}
+
+/** "2026-12-10" em "10/12". */
+export function diaCurto(valor: string): string {
+  return dataCurta(valor).slice(0, 5)
+}
+
+/** "2026-11-28" em "Sábado, 28 de novembro", sem deslocamento de fuso. */
+export function dataPorExtenso(valor: string): string {
+  const data = new Date(`${valor}T00:00:00Z`)
+  return comMaiuscula(`${diaDaSemana.format(data)}, ${data.getUTCDate()} de ${nomeDoMes.format(data)}`)
+}
+
+/** "2026-11" em "Novembro 2026". */
+export function mesPorExtenso(mes: string): string {
+  return comMaiuscula(`${nomeDoMes.format(new Date(`${mes}-01T00:00:00Z`))} ${mes.slice(0, 4)}`)
+}
+
+/** A parte que a API manda em milésimos, em porcentagem: 977 vira "97,7%" e 800, "80%". Não arredonda. */
+export function porcentagem(milesimos: number): string {
+  const decimo = milesimos % 10
+  return `${Math.trunc(milesimos / 10)}${decimo ? `,${decimo}` : ''}%`
+}
+
 /**
  * Valor em dinheiro, que a API manda como texto com duas casas ("1234.50"), em reais ("R$ 1.234,50").
  * Só mexe no texto: o valor nunca passa por ponto flutuante.
