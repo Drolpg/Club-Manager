@@ -124,10 +124,10 @@ export function DetalheDoDocumento() {
           </SeloDeSituacao>
         }
       >
-        <div className="ds-destaque-medidas">
+        <dl className="ds-destaque-medidas">
           <Medida rotulo={documento.categoria ? 'Categoria' : 'Origem'} valor={origem} />
           <Medida rotulo="Enviado por" valor={documento.enviado_por.nome} />
-        </div>
+        </dl>
         {documento.descricao && <TextoLivre texto={documento.descricao} />}
         {(pode('arquivar') || pode('desarquivar')) && (
           <div className="grupo-opcoes">

@@ -193,6 +193,10 @@ describe('o alto de cada detalhe: situação, valor e contexto no destaque', () 
     expect(destaque).not.toBeNull()
     for (const texto of textos) expect(destaque).toHaveTextContent(texto)
     expect(within(destaque as HTMLElement).getByText(textos[0])).toHaveClass('ds-selo')
+    expect(within(destaque as HTMLElement).getByText('Situação:')).toHaveClass('so-leitor')
+    // Cada medida é um termo com a sua definição, e não dois textos soltos.
+    expect(destaque?.querySelectorAll('dl dt').length).toBeGreaterThan(0)
+    expect(destaque?.querySelectorAll('dl dd').length).toBe(destaque?.querySelectorAll('dl dt').length)
   })
 
   it('a ação de editar o evento é um botão no alto', async () => {

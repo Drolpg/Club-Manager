@@ -214,11 +214,11 @@ export function DetalheDoEvento() {
           </SeloDeSituacao>
         }
       >
-        <div className="ds-destaque-medidas">
+        <dl className="ds-destaque-medidas">
           <Medida rotulo="Local" valor={evento.local} />
           <Medida rotulo="Categoria" valor={evento.categoria_nome} />
           <Medida rotulo="Envolve custo" valor={evento.envolve_custo ? 'Sim' : 'Não'} />
-        </div>
+        </dl>
       </Destaque>
       <Cartao titulo="Sobre o evento">
         {evento.descricao && <p>{evento.descricao}</p>}

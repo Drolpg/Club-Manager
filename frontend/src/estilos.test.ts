@@ -25,6 +25,28 @@ function contraste(a: string, b: string): number {
   return (clara + 0.05) / (escura + 0.05)
 }
 
+const misturar = (a: string, peso: number, b: string) =>
+  `#${[1, 3, 5]
+    .map((i) => {
+      const canal = parseInt(a.slice(i, i + 2), 16) * peso + parseInt(b.slice(i, i + 2), 16) * (1 - peso)
+      return Math.round(canal).toString(16).padStart(2, '0')
+    })
+    .join('')}`
+
+/** A cor que uma variável tem dentro do `.ds-destaque`, com as trocas que ele faz sobre os tokens do tema. */
+function corNoDestaque(nome: string, tokens: Record<string, string>): string {
+  const bloco = /\n\.ds-destaque \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? ''
+  const trocas = new Map([...bloco.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]]))
+  const cor = (variavel: string): string => {
+    const valor = trocas.get(variavel) ?? tokens[variavel]
+    const direta = /^var\((--[\w-]+)\)$/.exec(valor)
+    if (direta) return tokens[direta[1]]
+    const mistura = /^color-mix\(in srgb, var\((--[\w-]+)\) (\d+)%, var\((--[\w-]+)\)\)$/.exec(valor)
+    return mistura ? misturar(tokens[mistura[1]], Number(mistura[2]) / 100, tokens[mistura[3]]) : valor
+  }
+  return cor(nome)
+}
+
 describe('base visual do site', () => {
   it('a Outfit é local, nos pesos do modelo, e leva a licença', () => {
     expect(fontes).toEqual(
@@ -68,6 +90,18 @@ describe('base visual do site', () => {
           expect(contraste(tokens[texto], tokens[superficie])).toBeGreaterThanOrEqual(4.5)
         }
       }
+    },
+  )
+
+  it.each(['claro', 'escuro', 'neutro'] as const)(
+    'no tema %s, os botões dentro do destaque passam em 4,5, parados e com o mouse em cima',
+    (tema) => {
+      const tokens = MARCA_PADRAO_NEUTRA.temas[tema] as unknown as Record<string, string>
+      const [fundo, texto, erro] = ['--cartao-sutil', '--texto', '--erro'].map((v) => corNoDestaque(v, tokens))
+      // O secundário, ele com o mouse em cima (o fundo ganha 8% do texto) e o de perigo com o mouse em cima.
+      expect(contraste(texto, fundo)).toBeGreaterThanOrEqual(4.5)
+      expect(contraste(texto, misturar(fundo, 0.92, texto))).toBeGreaterThanOrEqual(4.5)
+      expect(contraste(erro, fundo)).toBeGreaterThanOrEqual(4.5)
     },
   )
 })

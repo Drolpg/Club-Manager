@@ -402,12 +402,12 @@ export function DetalheDeSolicitacao() {
           </SeloDeSituacao>
         }
       >
-        <div className="ds-destaque-medidas">
+        <dl className="ds-destaque-medidas">
           <Medida rotulo="Solicitante" valor={detalhe.solicitante.nome} />
           {detalhe.aprovador_indicado && (
             <Medida rotulo="Aprovador indicado" valor={detalhe.aprovador_indicado.nome} />
           )}
-        </div>
+        </dl>
       </Destaque>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {caixa && detalhe.tipo === 'financeiro.gasto' && detalhe.situacao === 'EM_ANALISE' && (

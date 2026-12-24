@@ -59,11 +59,11 @@ export function DetalheDaEntrada() {
           </SeloDeSituacao>
         }
       >
-        <div className="ds-destaque-medidas">
+        <dl className="ds-destaque-medidas">
           <Medida rotulo="Origem" valor={entrada.origem} />
           <Medida rotulo="Categoria" valor={entrada.categoria_nome} />
           <Medida rotulo="Data" valor={dataCurta(entrada.data)} />
-        </div>
+        </dl>
       </Destaque>
 
       <Cartao titulo="Registro">

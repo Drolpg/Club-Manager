@@ -416,11 +416,11 @@ export function DetalheDaSaida() {
           </div>
         }
       >
-        <div className="ds-destaque-medidas">
+        <dl className="ds-destaque-medidas">
           <Medida rotulo="Total enviado" valor={reais(detalhe.total_enviado)} />
           <Medida rotulo="Total gasto informado" valor={reais(detalhe.total_gasto)} />
           <Medida rotulo="Solicitante" valor={detalhe.solicitante.nome} />
-        </div>
+        </dl>
       </Destaque>
 
       <Cartao titulo="Dados da saída">

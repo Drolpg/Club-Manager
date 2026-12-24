@@ -21,7 +21,12 @@ export function Destaque({
     <div className="ds-destaque">
       <div className="ds-destaque-topo">
         <small>{rotulo}</small>
-        {selos}
+        {selos && (
+          <>
+            <span className="so-leitor">Situação:</span>
+            {selos}
+          </>
+        )}
       </div>
       {valor !== undefined && (
         <strong

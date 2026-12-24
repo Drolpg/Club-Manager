@@ -65,11 +65,11 @@ export function DetalheDaCobranca() {
           </SeloDeSituacao>
         }
       >
-        <div className="ds-destaque-medidas">
+        <dl className="ds-destaque-medidas">
           <Medida rotulo="Devedor" valor={detalhe.devedor.nome} />
           <Medida rotulo="Categoria" valor={detalhe.categoria_nome} />
           <Medida rotulo="Vencimento" valor={dataCurta(detalhe.vencimento)} />
-        </div>
+        </dl>
         {detalhe.situacao === 'PAGA' && (
           <a
             className="ds-destaque-link"
