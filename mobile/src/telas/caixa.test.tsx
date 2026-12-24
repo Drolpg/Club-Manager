@@ -71,7 +71,7 @@ describe('caixa de notificações', () => {
     const { api } = apiComCaixa([recente, antiga])
     await abrirCaixa(api)
     expect(await screen.findByText('Papel de administrador')).toBeOnTheScreen()
-    expect(screen.getByRole('header', { name: 'Notificações' })).toBeOnTheScreen()
+    expect(screen.getByRole('header', { name: 'Avisos' })).toBeOnTheScreen()
     expect(screen.getByText('Seu papel mudou.')).toBeOnTheScreen()
     const titulos = screen.getAllByTestId(/^caixa-item-/).map((item) => item.props.testID)
     expect(titulos).toEqual([`caixa-item-${recente.id}`, `caixa-item-${antiga.id}`])

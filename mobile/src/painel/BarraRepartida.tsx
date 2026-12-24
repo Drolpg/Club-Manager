@@ -14,8 +14,8 @@ export interface Serie {
 
 /**
  * Uma barra repartida em duas partes (RF-168). O desenho é decorativo e fica fora da leitura: os valores já
- * estão escritos ao lado (RNF-21). No destaque, a primeira parte brilha e a legenda sai: a linha de baixo já
- * diz os valores.
+ * estão escritos ao lado (RNF-21). No destaque, a primeira parte leva a cor de texto do clube e brilha, e a
+ * legenda sai: a linha de baixo já diz os valores.
  */
 export function BarraRepartida({
   series,
@@ -26,10 +26,11 @@ export function BarraRepartida({
   testID: string
   noDestaque?: boolean
 }) {
-  const { tema } = useMarca()
+  const { tema, marcaNoDestaque } = useMarca()
   const partes = series.map((serie, indice) => {
-    const cor = tema[serie.cor]
-    const brilho = noDestaque && indice === 0 && { boxShadow: `0px 0px 16px -2px ${cor}` }
+    const daMarca = noDestaque && indice === 0
+    const cor = daMarca ? marcaNoDestaque : tema[serie.cor]
+    const brilho = daMarca && { boxShadow: `0px 0px 16px -2px ${cor}` }
     return (
       <View
         key={serie.nome}

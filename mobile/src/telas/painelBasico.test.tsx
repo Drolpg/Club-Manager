@@ -55,7 +55,7 @@ describe('painel básico no "Início" (RF-103)', () => {
     await abrirApp(api)
 
     expect(await screen.findByText('Você tem 1 notificação não lida.')).toBeOnTheScreen()
-    await fireEvent.press(screen.getByRole('button', { name: /^Notificações,/ }))
+    await fireEvent.press(screen.getByRole('button', { name: /^Avisos,/ }))
 
     expect(screen).toHavePathname('/notificacoes')
   })

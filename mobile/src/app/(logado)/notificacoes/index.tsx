@@ -114,7 +114,7 @@ function ItemDaCaixa({ item, desabilitado }: { item: Notificacao; desabilitado: 
           {item.titulo}
         </Texto>
         {nova && (
-          <Texto variante="forte" style={[estilos.selo, { color: tema.marcaPrimaria }]}>
+          <Texto variante="forte" style={[estilos.selo, { color: tema.textoDestaque }]}>
             {TEXTOS.seloNova}
           </Texto>
         )}

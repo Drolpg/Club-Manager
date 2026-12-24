@@ -184,3 +184,58 @@ def test_no_tema_neutro_nem_a_luz_nem_o_destaque_levam_cor_do_clube() -> None:
     assert [vermelho[chave] for chave in chaves] == [verde[chave] for chave in chaves]
     assert vermelho["--destaque-luz"] == vermelho["--destaque-fundo"] == "#27272A"
     assert vermelho["--tela-luz"] == vermelho["--tela-luz-suave"] == vermelho["--tela-fundo"]
+
+
+# A API confere o botão com metade da luz do cartão, um pouco mais do que chega ao ponto mais alto dele.
+_LUZ_DA_API_NA_ACAO = 0.50
+
+
+def _cor_cheia_serve(primaria: str, tokens: dict[str, str]) -> bool:
+    fundo = tokens["--destaque-fundo"]
+    superficies = (
+        fundo,
+        tokens["--tela-fundo"],
+        _misturar(fundo, tokens["--destaque-luz"], _LUZ_DA_API_NA_ACAO),
+    )
+    letra = max(razao_de_contraste(primaria, "#FFFFFF"), razao_de_contraste(primaria, "#0F172A"))
+    return letra >= 4.5 and all(razao_de_contraste(primaria, s) >= 3 for s in superficies)
+
+
+def test_o_botao_leva_a_cor_cheia_do_clube_sempre_que_ela_passa_e_so_entao() -> None:
+    cheias = 0
+    for primaria in _CORES:
+        tokens = _temas(primaria)["escuro"]
+        cheia = _cor_cheia_serve(primaria, tokens)
+        cheias += cheia
+        assert (tokens["--marca-primaria"] == primaria) == cheia, primaria
+        if not cheia:
+            assert razao_de_contraste(tokens["--marca-primaria"], tokens["--superficie"]) >= 4.5, primaria
+
+    assert 0 < cheias < len(_CORES)
+
+
+def test_o_botao_e_o_mesmo_no_tema_escuro_e_no_destaque_com_letra_legivel_ate_pressionado() -> None:
+    for primaria in _CORES:
+        tokens = _temas(primaria)["escuro"]
+        assert tokens["--marca-primaria"] == tokens["--destaque-acao"], primaria
+        assert tokens["--texto-sobre-primaria"] == tokens["--destaque-texto-sobre-acao"], primaria
+        pressionado = razao_de_contraste(tokens["--marca-primaria-hover"], tokens["--texto-sobre-primaria"])
+        assert pressionado >= 4.5, (primaria, pressionado)
+
+
+def test_uma_cor_viva_que_o_tema_escuro_clareava_fica_cheia_no_botao() -> None:
+    tokens = _temas("#CC0099")["escuro"]
+
+    assert tokens["--marca-primaria"] == tokens["--destaque-acao"] == "#CC0099"
+    assert tokens["--texto-sobre-primaria"] == "#FFFFFF"
+    # O texto na cor do clube continua clareado: a cor cheia não teria contraste para ser lida.
+    assert tokens["--marca-texto-destaque"] != "#CC0099"
+
+
+def test_a_cor_de_texto_do_clube_no_escuro_se_distingue_na_barra_do_saldo() -> None:
+    for primaria in _CORES:
+        tokens = _temas(primaria)["escuro"]
+        fundo = tokens["--destaque-fundo"]
+        for superficie in (fundo, _misturar(fundo, tokens["--destaque-luz"], _NA_ACAO_DO_CARTAO)):
+            razao = razao_de_contraste(tokens["--marca-texto-destaque"], superficie)
+            assert razao >= 3, (primaria, superficie, razao)

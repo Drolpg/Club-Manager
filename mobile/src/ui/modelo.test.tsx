@@ -205,3 +205,13 @@ describe('peças do modelo', () => {
     expect(estilo(within(link).getByText('Ver eventos')).color).toBe('#0B0B0B')
   })
 })
+
+describe('atalhos dentro das margens', () => {
+  it('sobra respiro entre o nome mais largo e a borda dos cartões', async () => {
+    const aoTocar = () => {}
+    await mostrar(
+      <Atalhos itens={[{ chave: 'd', rotulo: 'Documentos', icone: 'document-outline', aoTocar }]} />,
+    )
+    expect(estilo(await screen.findByTestId('atalhos'))).toMatchObject({ paddingHorizontal: 4, columnGap: 4 })
+  })
+})

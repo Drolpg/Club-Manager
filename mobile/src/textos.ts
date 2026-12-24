@@ -129,7 +129,7 @@ export const TEXTOS = {
   canalInformativos: 'Informativos',
   abaNotificacoes: 'Avisos',
   naoLidas: (quantidade: number) => `Avisos, ${quantidade} não lidos`,
-  caixaTitulo: 'Notificações',
+  caixaTitulo: 'Avisos',
   marcarTodasComoLidas: 'Marcar todas como lidas',
   seloNova: 'Nova',
   carregarMais: 'Carregar mais',

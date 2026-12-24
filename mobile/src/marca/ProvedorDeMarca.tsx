@@ -18,6 +18,8 @@ const NOMES: readonly NomeDoTema[] = ['claro', 'escuro', 'neutro']
 interface Marca {
   tema: Tema
   nomeDoTema: NomeDoTema
+  /** A cor de texto do clube dentro do destaque, que é escuro em todos os temas. */
+  marcaNoDestaque: string
   temaPadrao: NomeDoTema
   nomeDoClube: string
   escudoUrl: string | null
@@ -59,10 +61,14 @@ export function ProvedorDeMarca({ children }: { children: ReactNode }) {
     const marca = consulta.data
     const temaPadrao = nomeValido(marca?.tema_padrao) ?? MARCA_NEUTRA.tema_padrao
     const nomeDoTema = escolhido ?? temaPadrao
-    const tokens = marca?.temas?.[nomeDoTema] as Record<string, string> | undefined
+    const temaDaApi = (nome: NomeDoTema) =>
+      temaDoApp(marca?.temas?.[nome] as Record<string, string> | undefined, MARCA_NEUTRA.temas[nome])
+    const tema = temaDaApi(nomeDoTema)
     return {
-      tema: temaDoApp(tokens, MARCA_NEUTRA.temas[nomeDoTema]),
+      tema,
       nomeDoTema,
+      // O tema neutro não leva cor do clube no destaque.
+      marcaNoDestaque: nomeDoTema === 'neutro' ? tema.destaqueAcao : temaDaApi('escuro').textoDestaque,
       temaPadrao,
       nomeDoClube: marca?.nome_do_clube || TEXTOS.nomePadraoDoClube,
       escudoUrl: escudoNaApi(api.endereco, marca?.escudo_url),

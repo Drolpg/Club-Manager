@@ -399,17 +399,32 @@ def _superficies_da_tela(tela: dict[str, str]) -> tuple[str, ...]:
     )
 
 
+def _escolher_acao(primaria: str, calibrada: str, superficies: tuple[str, ...]) -> tuple[str, str]:
+    """A cor do botão no escuro e a da letra dele: a do clube, cheia, se a letra e o botão se distinguem."""
+    texto = _escolher_texto_sobre(primaria)
+    cheia_serve = razao_de_contraste(primaria, texto) >= CONTRASTE_MINIMO_AA and all(
+        razao_de_contraste(primaria, superficie) >= _CONTRASTE_MINIMO_NAO_TEXTO for superficie in superficies
+    )
+    return (primaria, texto) if cheia_serve else (calibrada, _escolher_texto_sobre(calibrada))
+
+
 def _derivar_destaque(escuro: dict[str, str], primaria: str) -> dict[str, str]:
     """Os tokens do destaque, tirados do tema escuro já calibrado. A luz leva a cor do clube como ela é."""
-    fundo, acao, suave = _DESTAQUE_FUNDO, escuro["--marca-primaria"], escuro["--texto-suave"]
+    fundo, calibrada, suave = _DESTAQUE_FUNDO, escuro["--marca-primaria"], escuro["--texto-suave"]
     luz = _luz_mais_forte(
         fundo,
-        _cor_da_luz(fundo, primaria, acao, _LUZ_DO_DESTAQUE),
+        _cor_da_luz(fundo, primaria, calibrada, _LUZ_DO_DESTAQUE),
         _LUZ_DO_DESTAQUE,
         (
             _Exigencia(suave, _LUZ_NO_TEXTO_DO_DESTAQUE),
-            _Exigencia(acao, _LUZ_NA_ACAO_DO_DESTAQUE, _CONTRASTE_MINIMO_NAO_TEXTO),
+            _Exigencia(calibrada, _LUZ_NA_ACAO_DO_DESTAQUE, _CONTRASTE_MINIMO_NAO_TEXTO),
         ),
+    )
+    # O mesmo botão aparece no destaque e, no tema escuro, nos cartões e na tela: `derivar_temas` o repete lá.
+    acao, texto_sobre_acao = _escolher_acao(
+        primaria,
+        calibrada,
+        (fundo, escuro["--tela-fundo"], _misturar_hex(fundo, luz, _LUZ_NA_ACAO_DO_DESTAQUE)),
     )
     superficies = (fundo, _misturar_hex(fundo, luz, _LUZ_NO_TEXTO_DO_DESTAQUE))
     brilho = escuro["--marca-texto-destaque"]
@@ -420,7 +435,7 @@ def _derivar_destaque(escuro: dict[str, str], primaria: str) -> dict[str, str]:
         "--destaque-texto-suave": suave,
         "--destaque-aviso": _calibrar_texto_destaque(escuro["--aviso"], superficies, escuro["--texto"]),
         "--destaque-acao": acao,
-        "--destaque-texto-sobre-acao": escuro["--texto-sobre-primaria"],
+        "--destaque-texto-sobre-acao": texto_sobre_acao,
         "--destaque-ok": _calibrar_texto_destaque(_DESTAQUE_OK, superficies, escuro["--texto"]),
         "--destaque-erro": _calibrar_texto_destaque(_DESTAQUE_ERRO, superficies, escuro["--texto"]),
         "--destaque-borda": _misturar_hex(_DESTAQUE_BORDA, brilho, 0.30),
@@ -502,5 +517,10 @@ def derivar_temas(primaria: str, secundaria: str, acento: str) -> TemasDerivados
     temas["claro"].update(destaque)
     temas["escuro"].update(destaque)
     temas["neutro"].update(_DESTAQUE_NEUTRO)
+    # Só depois da luz e dos textos, que partem da calibrada: a cor cheia vale para o botão, não para texto.
+    acao, texto_sobre_acao = destaque["--destaque-acao"], destaque["--destaque-texto-sobre-acao"]
+    temas["escuro"]["--marca-primaria"] = acao
+    temas["escuro"]["--marca-primaria-hover"] = _derivar_hover(acao, texto_sobre_acao, superficie_clara=False)
+    temas["escuro"]["--texto-sobre-primaria"] = texto_sobre_acao
 
     return TemasDerivados(temas=temas, avisos=tuple(avisos))

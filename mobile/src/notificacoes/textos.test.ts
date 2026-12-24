@@ -7,7 +7,7 @@ describe('textos das notificações', () => {
     ['canalPedemAcao', 'Pedem sua ação'],
     ['canalInformativos', 'Informativos'],
     ['abaNotificacoes', 'Avisos'],
-    ['caixaTitulo', 'Notificações'],
+    ['caixaTitulo', 'Avisos'],
     ['marcarTodasComoLidas', 'Marcar todas como lidas'],
     ['seloNova', 'Nova'],
     ['carregarMais', 'Carregar mais'],

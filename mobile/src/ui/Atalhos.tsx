@@ -58,7 +58,15 @@ export function Atalhos({ itens }: { itens: readonly Atalho[] }) {
 }
 
 const estilos = StyleSheet.create({
-  atalhos: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  // O respiro dos lados sai do espaço entre as colunas: o nome mais largo não encosta na margem dos cartões.
+  atalhos: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    rowGap: 8,
+    columnGap: 4,
+    paddingHorizontal: 4,
+  },
   atalho: { minHeight: ALVO_MINIMO, minWidth: ALVO_MINIMO, alignItems: 'center' },
   pressionado: { opacity: 0.7 },
   emLinha: { flexGrow: 1, flexBasis: 0, gap: 6 },
