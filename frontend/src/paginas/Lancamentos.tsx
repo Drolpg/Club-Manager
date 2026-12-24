@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
 import {
   financeiro,
   type Categoria,
@@ -27,6 +27,7 @@ import {
   TabelaDados,
 } from '../ui'
 import { useCarregarMais } from '../useCarregarMais'
+import { useFiltroDaUrl } from '../useFiltroDaUrl'
 
 /** O valor com o sinal na frente do "R$": o estorno chega como "-100.00". */
 function valorComSinal(valor: string): string {
@@ -64,9 +65,8 @@ function filtrosDaUrl(parametros: URLSearchParams): FiltrosLancamentos {
  * API filtra, ordena e pagina; o site só mostra e leva ao detalhe que já existe.
  */
 export function Lancamentos() {
-  const [parametros] = useSearchParams()
-  const [rascunho, definirRascunho] = useState<FiltrosLancamentos>(() => filtrosDaUrl(parametros))
-  const [filtros, definirFiltros] = useState<FiltrosLancamentos>(() => filtrosDaUrl(parametros))
+  const [rascunho, definirRascunho] = useFiltroDaUrl(filtrosDaUrl)
+  const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
   const [categorias, definirCategorias] = useState<Categoria[]>([])
   const [itens, definirItens] = useState<Lancamento[]>([])
   const [temMais, definirTemMais] = useState(false)

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
 import {
   PERM_COBRANCAS_CRIAR,
   financeiro,
@@ -30,6 +30,7 @@ import {
 import { useCarregarMais } from '../useCarregarMais'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { usePessoasParaEscolher, usePodeFinanceiro } from '../useFinanceiro'
+import { useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { SeletorDePessoa, SeletorDePessoas } from './apoioFinanceiro'
 
@@ -232,16 +233,19 @@ function FormularioLote({
   )
 }
 
+function filtrosDaUrl(parametros: URLSearchParams): FiltrosCobrancas {
+  return {
+    ...(parametros.get('inadimplentes') ? { inadimplentes: true } : {}),
+    ...situacaoDaUrl(parametros, SITUACAO_DA_COBRANCA),
+  }
+}
+
 /** Lista geral das cobranças do clube para gestão e criação (avulsa e em lote). */
 export function Cobrancas() {
   const podeCriar = usePodeFinanceiro(PERM_COBRANCAS_CRIAR)
   const pessoas = usePessoasParaEscolher(podeCriar ? 'devedor' : null)
   // O Início abre esta tela já filtrada (`?inadimplentes=1` ou `?situacao=EM_VALIDACAO`).
-  const [parametros] = useSearchParams()
-  const [filtros, definirFiltros] = useState<FiltrosCobrancas>(() => ({
-    ...(parametros.get('inadimplentes') ? { inadimplentes: true } : {}),
-    ...situacaoDaUrl(parametros, SITUACAO_DA_COBRANCA),
-  }))
+  const [filtros, definirFiltros] = useFiltroDaUrl<FiltrosCobrancas>(filtrosDaUrl)
   const [categorias, definirCategorias] = useState<Categoria[]>([])
   const [chaves, definirChaves] = useState<ChavePix[]>([])
   const [listasQueFalharam, definirListasQueFalharam] = useState<string[]>([])

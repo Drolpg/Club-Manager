@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
 import {
   PERM_ENTRADAS_REGISTRAR,
   TIPO_DECISAO_FINANCEIRO,
@@ -19,6 +19,7 @@ import { BarraDeFiltros, Botao, Cartao, LinhaDeItem, SeloDeSituacao } from '../u
 import { falhaDaAcao, ficouSemResposta } from '../useAcaoAberta'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useMotivosPorTipo, usePodeFinanceiro } from '../useFinanceiro'
+import { useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { AreaDeTexto, SeletorDeMotivo } from './apoioFinanceiro'
 import { BlocoEstorno } from './apoioSaidas'
@@ -115,8 +116,7 @@ export function Entradas() {
   const fileId = useId()
 
   // O Início abre esta tela já filtrada (`?situacao=EM_VALIDACAO`).
-  const [parametros] = useSearchParams()
-  const [filtros, definirFiltros] = useState<FiltrosEntradas>(() =>
+  const [filtros, definirFiltros] = useFiltroDaUrl<FiltrosEntradas>((parametros) =>
     situacaoDaUrl(parametros, SITUACAO_DA_ENTRADA),
   )
   const [categorias, definirCategorias] = useState<Categoria[]>([])

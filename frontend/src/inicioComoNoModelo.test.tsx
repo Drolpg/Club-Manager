@@ -201,6 +201,19 @@ describe('Início básico', () => {
     expect(screen.queryByRole('link', { name: 'Abrir cobrança' })).not.toBeInTheDocument()
   })
 
+  it('com próxima cobrança, a linha ainda diz quanto há em aberto e em atraso', async () => {
+    const proxima = { id: 'c-9', descricao: 'Mensalidade', valor: '95.00', vencimento: '2026-12-10' }
+    const minhas = {
+      proxima,
+      em_aberto: { quantidade: 1, total: '95.00' },
+      atrasadas: { quantidade: 2, total: '190.00' },
+    }
+    simularApi({ ...SEM_CARGO, 'GET /relatorios/dashboard/': basico(minhas) })
+    abrir()
+    const linha = await screen.findByRole('region', { name: 'Minhas cobranças' })
+    expect(within(linha).getByText('1 em aberto (R$ 95,00), 2 atrasadas (R$ 190,00)')).toBeInTheDocument()
+  })
+
   it('sem nada por ler, a linha das notificações diz isso', async () => {
     simularApi({ ...SEM_CARGO, 'GET /relatorios/dashboard/': basico({}, 0) })
     abrir()
@@ -275,6 +288,39 @@ describe('telas abertas pelo Início já filtradas pela situação', () => {
       expect(listas.length).toBeGreaterThan(0)
       expect(listas.every((c) => c.caminho.includes(filtro))).toBe(true)
     })
+  })
+
+  it.each([
+    ['/cobrancas?situacao=EM_VALIDACAO', 'Cobranças', '/financeiro/cobrancas/', 'EM_VALIDACAO'],
+    ['/cobrancas?inadimplentes=1', 'Cobranças', '/financeiro/cobrancas/', 'inadimplentes'],
+    ['/entradas?situacao=EM_VALIDACAO', 'Entradas', '/financeiro/entradas/', 'EM_VALIDACAO'],
+    ['/saidas?fila=prestacao', 'Saídas e gastos', '/financeiro/saidas/', 'pendentes_prestacao'],
+    ['/lancamentos?de=2026-11-01', 'Lançamentos', '/financeiro/lancamentos/', 'de=2026'],
+  ])('em %s, o clique no item do menu limpa o filtro', async (caminho, item, rota, filtro) => {
+    const chamadas = simularApi({ ...COMO_DIRETOR })
+    const listas = () =>
+      chamadas.map((c) => c.caminho).filter((c) => c.startsWith(rota) && !c.includes('resumo'))
+    abrir(caminho)
+    await waitFor(() => expect(listas().at(-1)).toContain(filtro))
+    await userEvent.click(await screen.findByRole('link', { name: item }))
+    await waitFor(() => expect(listas().at(-1)).not.toContain(filtro))
+  })
+
+  it('limpar o filtro pelo menu não apaga o que está sendo digitado na tela', async () => {
+    simularApi({
+      ...COMO_DIRETOR,
+      'GET /permissoes/minhas/': {
+        cargo: { id: 'ca-1', nome: 'Diretor', ativo: true },
+        setores: [],
+        permissoes: [{ codigo: 'cobrancas.criar', nome: 'Criar', origens: [] }],
+      },
+    })
+    abrir('/cobrancas?inadimplentes=1')
+    const formulario = await screen.findByRole('form', { name: 'Nova cobrança avulsa' })
+    await userEvent.type(within(formulario).getByLabelText('Descrição'), 'Uniforme')
+    await userEvent.click(screen.getByRole('link', { name: 'Cobranças' }))
+    expect(screen.getByRole('checkbox', { name: /só inadimplentes/i })).not.toBeChecked()
+    expect(within(formulario).getByLabelText('Descrição')).toHaveValue('Uniforme')
   })
 
   it('situação que não existe é ignorada', async () => {

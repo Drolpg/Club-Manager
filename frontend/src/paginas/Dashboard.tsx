@@ -33,7 +33,7 @@ import {
 } from '../ui'
 import { useMinhasDaMoldura } from '../useMinhas'
 
-/** O cargo, os setores e as permissões de quem está logado (CA-26 do M3). A API só devolve os dele. */
+/** O cargo, os setores e as permissões de quem está logado. A API só devolve os dele. */
 function MinhasPermissoes({ detalhe }: { detalhe: DetalheDoUsuario }) {
   return (
     <Cartao aria-label="Meu acesso" titulo="Meu acesso">
@@ -121,7 +121,7 @@ function DestaqueDoSaldo({ painel }: { painel: DashboardCompleto }) {
           ]}
         />
       )}
-      <div className="ds-destaque-medidas">
+      <dl className="ds-destaque-medidas">
         <Medida
           rotulo="Comprometido"
           valor={reais(hoje.comprometido)}
@@ -129,7 +129,7 @@ function DestaqueDoSaldo({ painel }: { painel: DashboardCompleto }) {
         />
         {/* O acumulado vem com o mês escolhido: só o do mês corrente é o de hoje. */}
         {mes === meses.ate && <Medida rotulo="Saldo acumulado" valor={reais(doMes.saldo_acumulado)} />}
-      </div>
+      </dl>
     </Destaque>
   )
 }
@@ -233,10 +233,10 @@ function NumerosDoMes({ painel }: { painel: DashboardCompleto }) {
             ariaLabel={`Entradas ${partes.entradas} e saídas ${partes.saidas} do movimento do mês`}
           />
         )}
-        <div className="mes-valores">
+        <dl className="mes-valores">
           <Medida grande rotulo="Entradas" valor={reais(doMes.entradas)} tom="ok" />
           <Medida grande rotulo="Saídas" valor={reais(doMes.saidas)} tom="erro" />
-        </div>
+        </dl>
       </div>
       <dl className="mes-resumo">
         <div>
@@ -356,8 +356,8 @@ function PainelBasico({ painel }: { painel: DashboardBasico }) {
   const { em_aberto: emAberto, atrasadas, em_validacao: emValidacao } = painel.minhas_cobrancas
   const naoLidas = painel.notificacoes_nao_lidas
   const situacoes = [
-    `${emAberto.quantidade} em aberto`,
-    contagem(atrasadas.quantidade, 'atrasada', 'atrasadas'),
+    `${emAberto.quantidade} em aberto (${reais(emAberto.total)})`,
+    `${contagem(atrasadas.quantidade, 'atrasada', 'atrasadas')} (${reais(atrasadas.total)})`,
     ...(emValidacao.quantidade > 0 ? [`${emValidacao.quantidade} em validação`] : []),
   ]
   return (
@@ -440,8 +440,8 @@ function usePainel() {
 
 /**
  * A página inicial: o dashboard (RF-102, RF-103). Os números chegam prontos da API, que escolhe o completo
- * ou o básico; o site só formata. O aviso de classificação e o bloco "Meu acesso" continuam como estavam
- * (D10), e um erro do painel aparece só no bloco dele: o que já estava na tela fica.
+ * ou o básico; o site só formata. O aviso de classificação e o bloco "Meu acesso" não dependem do painel, e um
+ * erro dele aparece só no bloco dele: o que já estava na tela fica.
  */
 export function Dashboard() {
   const { usuario } = useSessao()

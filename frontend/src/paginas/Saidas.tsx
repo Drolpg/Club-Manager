@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
 import {
   financeiro,
   type EstornoItem,
@@ -29,6 +29,7 @@ import {
   TabelaDados,
 } from '../ui'
 import { useCarregarMais } from '../useCarregarMais'
+import { useFiltroDaUrl } from '../useFiltroDaUrl'
 import { CartoesDoCaixa } from './apoioSaidas'
 
 type FilaRapida = 'todas' | 'envio' | 'prestacao' | 'atrasadas'
@@ -48,10 +49,9 @@ function filaDaUrl(valor: string | null): FilaRapida {
 export function Saidas() {
   const [caixa, definirCaixa] = useState<VisaoDoCaixa | null>(null)
   const [refs, definirRefs] = useState<ReferenciasGastos | null>(null)
-  const [filtros, definirFiltros] = useState<FiltrosSaidas>({})
+  const [filtros, definirFiltros] = useFiltroDaUrl<FiltrosSaidas>(() => ({}))
   // O dashboard abre esta tela já na fila pedida (por exemplo, `?fila=prestacao`).
-  const [parametros] = useSearchParams()
-  const [fila, definirFila] = useState<FilaRapida>(() => filaDaUrl(parametros.get('fila')))
+  const [fila, definirFila] = useFiltroDaUrl<FilaRapida>((parametros) => filaDaUrl(parametros.get('fila')))
   const [itens, definirItens] = useState<SaidaItem[]>([])
   const [temMais, definirTemMais] = useState(false)
 
