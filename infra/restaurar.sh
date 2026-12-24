@@ -11,8 +11,7 @@ MODO="${ARGUMENTOS[1]:-}"
 if [ -z "$COPIA" ]; then
   BUCKET="$(bucket_das_copias)"
   [ -n "$BUCKET" ] || falhar "Não achei o bucket das cópias nesta conta."
-  printf '\nCópias guardadas:\n'
-  listar_copias "$BUCKET"
+  mostrar_copias "$BUCKET"
   exit 0
 fi
 conferir_id_da_copia "$COPIA"

@@ -37,9 +37,23 @@ esvaziar_bucket() {
 
 apagar_segredos() {
   local nome
-  for nome in postgres-password django-secret-key email-url remetente google-client-id fcm-conta-de-servico; do
+  for nome in postgres-password django-secret-key email-url remetente google-client-id \
+    fcm-conta-de-servico email-dos-avisos; do
     nuvem ssm delete-parameters --names "/$PROJETO/segredos/$nome" >/dev/null
   done
+}
+
+# Nada é apagado sem a cópia mais nova do bucket estar neste computador, inteira.
+exigir_copia_baixada() {
+  local ultima
+  if [ -n "$1" ]; then ultima="$(listar_copias "$1" | tail -n 1)"; else ultima=""; fi
+  if [ -z "$ultima" ]; then
+    confirmar "Esta conta NÃO tem nenhuma cópia completa. Os dados do sistema vão se perder." "perder os dados"
+    return
+  fi
+  [ -d "$LOCAL/copias/$ultima" ] ||
+    falhar "Baixe antes a cópia mais nova: bash infra/copiar.sh --perfil $PERFIL --baixar $ultima"
+  conferir_copia_local "$ultima"
 }
 
 desmontar_servidor() {
@@ -47,7 +61,7 @@ desmontar_servidor() {
   situacao="$(situacao_da_pilha "$PILHA_DO_SERVIDOR")"
   bucket="$(bucket_das_copias)"
   if [ "$situacao" != INEXISTENTE ]; then
-    confirmar "Já baixou a última cópia (bash infra/copiar.sh --perfil $PERFIL --baixar <cópia>)?" "ja baixei"
+    exigir_copia_baixada "$bucket"
     confirmar "Vou apagar o servidor, o disco com o banco, o IP fixo e as permissões. Não tem volta." \
       "$PILHA_DO_SERVIDOR"
     instancia="$(saida_da_pilha "$PILHA_DO_SERVIDOR" Instancia)"
@@ -59,8 +73,9 @@ desmontar_servidor() {
     apagar_pilha "$PILHA_DO_SERVIDOR"
   fi
 
-  if [ -n "$bucket" ] && [ "$bucket" != None ]; then
+  if [ -n "$bucket" ]; then
     if perguntar "As cópias continuam no bucket $bucket. Apagar todas, para sempre?" "apagar copias"; then
+      exigir_copia_baixada "$bucket"
       esvaziar_bucket "$bucket"
       nuvem s3api delete-bucket --bucket "$bucket"
       printf 'Bucket apagado.\n'

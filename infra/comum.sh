@@ -43,8 +43,8 @@ confirmar() {
 carregar_valores() {
   local arquivo="$LOCAL/$PERFIL.env" linha chave valor
   [ -f "$arquivo" ] || falhar "Falta $arquivo. Copie infra/exemplo.env para lá e preencha."
-  PROJETO=club-manager REGIAO=sa-east-1 EMAIL_DOS_ALERTAS="" AVISO_DE_TESTE=nao ENDERECO="" REPOSITORIO=""
-  BRANCH_DE_PUBLICACAO=dev VERSAO_DO_COMPOSE="" SHA256_DO_COMPOSE="" ASSUNTO_DO_OIDC=""
+  CONTA="" PROJETO=club-manager REGIAO=sa-east-1 EMAIL_DOS_ALERTAS="" AVISO_DE_TESTE=nao ENDERECO=""
+  REPOSITORIO="" BRANCH_DE_PUBLICACAO=dev VERSAO_DO_COMPOSE="" SHA256_DO_COMPOSE="" ASSUNTO_DO_OIDC=""
   PROVEDOR_OIDC_EXISTENTE=""
   while IFS= read -r linha || [ -n "$linha" ]; do
     linha="${linha%$'\r'}"
@@ -52,13 +52,15 @@ carregar_valores() {
     chave="${linha%%=*}"
     valor="${linha#*=}"
     case "$chave" in
-      PROJETO | REGIAO | EMAIL_DOS_ALERTAS | AVISO_DE_TESTE | ENDERECO | REPOSITORIO | \
+      CONTA | PROJETO | REGIAO | EMAIL_DOS_ALERTAS | AVISO_DE_TESTE | ENDERECO | REPOSITORIO | \
         BRANCH_DE_PUBLICACAO | VERSAO_DO_COMPOSE | SHA256_DO_COMPOSE | ASSUNTO_DO_OIDC | PROVEDOR_OIDC_EXISTENTE)
         printf -v "$chave" '%s' "$valor"
         ;;
       *) falhar "Linha desconhecida em $arquivo: $chave" ;;
     esac
   done <"$arquivo"
+  [[ "$CONTA" =~ ^[0-9]{12}$ ]] ||
+    falhar "Preencha CONTA em $arquivo com os 12 números da conta da AWS, sem traço."
   [[ "$PROJETO" =~ ^[a-z][a-z0-9-]{2,30}$ ]] || falhar "PROJETO só aceita minúsculas, números e hífen."
   [[ "$REGIAO" =~ ^[a-z]{2}-[a-z]+-[0-9]$ ]] || falhar "REGIAO tem a forma sa-east-1."
   PILHA_DOS_ALERTAS="$PROJETO-alertas"
@@ -96,6 +98,9 @@ iniciar() {
   identidade="$(nuvem sts get-caller-identity --query '[Account,Arn]' --output text)" ||
     falhar "Sem acesso. Entre de novo: aws login --profile $PERFIL"
   read -r conta quem <<<"$identidade"
+  # O `aws login` usa a sessão aberta no navegador, que pode ser de outra conta.
+  [ "$conta" = "$CONTA" ] ||
+    falhar "O perfil $PERFIL está na conta $conta, e infra/local/$PERFIL.env espera $CONTA. Nada foi feito."
   case "$quem" in *:root) falhar "Este é o usuário raiz. Use o usuário próprio do projeto." ;; esac
   printf 'Perfil:  %s\nConta:   %s\nUsuário: %s\nRegião:  %s (alertas: %s)\n' \
     "$PERFIL" "$conta" "$quem" "$REGIAO" "$REGIAO_DOS_ALERTAS"
@@ -238,13 +243,20 @@ descartar_previa() {
 }
 
 # Bucket das cópias. Ele fica depois que a pilha some; aí é achado pelo começo do nome.
+# Uma criação desfeita também deixa o bucket dela: com mais de um, a escolha é da pessoa.
 bucket_das_copias() {
-  if [ "$(situacao_da_pilha "$PILHA_DO_SERVIDOR")" != INEXISTENTE ]; then
-    saida_da_pilha "$PILHA_DO_SERVIDOR" BucketDasCopias
+  local achado situacao
+  situacao="$(situacao_da_pilha "$PILHA_DO_SERVIDOR")"
+  [ -n "$situacao" ] || exit 1
+  if [ "$situacao" != INEXISTENTE ]; then
+    achado="$(saida_da_pilha "$PILHA_DO_SERVIDOR" BucketDasCopias)" || exit 1
   else
-    nuvem s3api list-buckets --output text \
-      --query "Buckets[?starts_with(Name, '$PILHA_DO_SERVIDOR-copias-')].Name"
+    achado="$(nuvem s3api list-buckets --output text \
+      --query "Buckets[?starts_with(Name, '$PILHA_DO_SERVIDOR-copias-')].Name")" || exit 1
   fi
+  [[ "$achado" != *[[:space:]]* ]] ||
+    falhar "Há mais de um bucket de cópias: $achado. Confira no console, em S3, e apague o que estiver vazio."
+  if [ "$achado" != None ]; then printf '%s' "$achado"; fi
 }
 
 # Roda um comando no servidor com a permissão do dono e mostra a saída. O CI não tem acesso a este caminho.
@@ -273,7 +285,26 @@ conferir_id_da_copia() {
   [[ "$1" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || falhar "O nome da cópia tem a forma 20270131T074000Z."
 }
 
+# Só as completas, da mais antiga para a mais nova: o somas.txt é o último arquivo enviado.
 listar_copias() {
-  nuvem s3api list-objects-v2 --bucket "$1" --prefix backups/ --delimiter / \
-    --query 'CommonPrefixes[].Prefix' --output text | tr '\t' '\n' | sed 's#^backups/##; s#/$##'
+  nuvem s3api list-objects-v2 --bucket "$1" --prefix backups/ --query 'Contents[].Key' --output text |
+    tr '\t' '\n' | sed -n 's#^backups/\([0-9TZ]*\)/somas.txt$#\1#p' | sort
+}
+
+# Mostra as cópias e avisa se a mais nova passou de 48 horas: a cópia é diária, e as antigas vencem.
+mostrar_copias() {
+  local copias ultima limite
+  copias="$(listar_copias "$1")"
+  printf '\nCópias completas:\n%s\n' "${copias:-(nenhuma)}"
+  ultima="$(tail -n 1 <<<"$copias")"
+  limite="$(date -u -d '48 hours ago' +%Y%m%dT%H%M%SZ)"
+  if [[ "$ultima" < "$limite" ]]; then
+    printf '\nATENÇÃO: não há cópia das últimas 48 horas. A rotina diária parou: veja infra/README.md.\n'
+  fi
+}
+
+# Confere que a cópia em infra/local/copias/ está inteira.
+conferir_copia_local() {
+  [ -f "$LOCAL/copias/$1/somas.txt" ] || falhar "Não achei a cópia em $LOCAL/copias/$1"
+  (cd "$LOCAL/copias/$1" && sha256sum --check somas.txt) || falhar "A cópia local está incompleta ou alterada."
 }

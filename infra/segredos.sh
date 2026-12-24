@@ -5,10 +5,13 @@
 source "$(dirname "${BASH_SOURCE[0]}")/comum.sh"
 
 iniciar "$@"
+exigir_valor EMAIL_DOS_ALERTAS
 confirmar "Vou gravar os segredos do projeto $PROJETO nesta conta." sim
 
 umask 077
 mkdir -p "$LOCAL"
+# Sobra de uma rodada em que a janela foi fechada à força: teria um segredo em texto.
+rm -f "$LOCAL"/segredo.*
 TEMPORARIO="$(mktemp "$LOCAL/segredo.XXXXXX")"
 trap 'rm -f "$TEMPORARIO"' EXIT
 
@@ -54,6 +57,7 @@ pedir() {
 
 sortear postgres-password
 sortear django-secret-key
+gravar email-dos-avisos "$EMAIL_DOS_ALERTAS" true
 pedir email-url "Servidor de e-mail, na forma smtp://usuario:senha@servidor:587 (no usuário, troque @ por %40):"
 pedir remetente "Remetente dos e-mails, na forma Club Manager <endereco>:"
 pedir google-client-id "ID de cliente do Google (opcional):"
