@@ -11673,7 +11673,8 @@ paths:
     get:
       operationId: notificacoes_retrieve
       description: As notificações do usuário, da mais recente para a mais antiga.
-        `antes` é o ID da última recebida; `limite` vai de 1 a 50 (padrão 20).
+        `antes` é o ID da última recebida; `limite` vai de 1 a 50 (padrão 20). `nao_lidas=1`
+        traz só as não lidas.
       summary: Caixa de entrada
       parameters:
       - in: query
@@ -11688,6 +11689,11 @@ paths:
           maximum: 50
           minimum: 1
           default: 20
+      - in: query
+        name: nao_lidas
+        schema:
+          type: boolean
+          default: false
       tags:
       - notificacoes
       security:

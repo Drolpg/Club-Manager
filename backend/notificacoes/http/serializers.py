@@ -38,6 +38,7 @@ class RegistroDoAparelhoSerializer(serializers.Serializer[Any]):
 class ConsultaDaCaixaSerializer(serializers.Serializer[Any]):
     limite = serializers.IntegerField(min_value=1, max_value=LIMITE_MAXIMO, default=LIMITE_PADRAO)
     antes = serializers.UUIDField(required=False)
+    nao_lidas = serializers.BooleanField(required=False, default=False)
 
 
 class ItemSerializer(serializers.Serializer[Any]):
