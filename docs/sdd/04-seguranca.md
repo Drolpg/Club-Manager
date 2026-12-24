@@ -8,10 +8,10 @@ seção "Como reproduzir" dele.
 
 | Campo | Valor |
 | --- | --- |
-| Atualizado em | 2026-12-23 |
+| Atualizado em | 2026-12-24 |
 | Diagrama base | [02-plan](02-plan.md), seção Containers |
 | Responsável | o dono do projeto |
-| Escopo desta versão | Marcos M2 a M11b da primeira etapa e A1 a A10 do aplicativo. Cada marco seguinte acrescenta as ameaças do que entrega |
+| Escopo desta versão | Marcos M2 a M11b da primeira etapa, A1 a A10 do aplicativo e o código da infraestrutura do M12. Cada marco seguinte acrescenta as ameaças do que entrega |
 
 Feito uma vez neste marco, como desvio registrado em [03-tasks](03-tasks.md) (elemento do nível 3), porque o sistema passa a
 guardar dados pessoais e a controlar o acesso a dados financeiros.
@@ -73,6 +73,7 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Sem HTTPS | Certificado e HSTS no proxy de produção | Planejada (M12) | ADR-016 |
 | E-mail falsificado | SPF, DKIM e DMARC no domínio | Planejada (M12) | ADR-015 |
 | Dados pessoais em claro no banco | Backup cifrado e disco cifrado na instância | Planejada (M12) | ADR-016 |
+| Recusa sem como ligar a tela ao log | Toda recusa registrada leva o mesmo identificador da resposta, sem dado pessoal | Implementada (A10) | RNF-13; `tests/test_request_id_na_recusa.py` |
 | Login sem trilha de auditoria | Só log | Aceita | Rever se houver incidente |
 | Bloqueio de conta por terceiro | Bloqueio temporário | Aceita | — |
 | Enumeração de e-mail no cadastro, por quem tem convite | Limite por IP | Aceita | Technical-spec |
@@ -437,7 +438,7 @@ rotas HTTP, modelos, migrações, permissões ou dependências em `pyproject.tom
 
 | Ameaça | Mitigação | Status | Registro |
 | --- | --- | --- | --- |
-| Carregamento de fontes via CDN externa e quebra de futura CSP | Arquivos `.woff2` e licenças OFL servidos localmente pelo próprio site; hoje `frontend/Caddyfile` não envia cabeçalho CSP (envia apenas `nosniff`, `X-Frame-Options: DENY` e `Referrer-Policy`), e a CSP configurada no M12 precisará incluir `font-src 'self'` | Implementada (M11b) / CSP planejada (M12) | `RNF-15`; `frontend/Caddyfile`, `frontend/src/assets/fontes/` |
+| Carregamento de fontes via CDN externa e quebra de futura CSP | Arquivos `.woff2` e licenças OFL servidos localmente pelo próprio site; o `frontend/Caddyfile` envia a CSP, com `font-src 'self'` e sem script embutido, além de `nosniff`, `X-Frame-Options: DENY` e `Referrer-Policy` | Implementada (M11b); CSP no código (M12) | `RNF-15`; `frontend/Caddyfile`, `frontend/src/assets/fontes/` |
 | XSS por marcação nova em componentes de apresentação | Renderização declarativa em React sem `dangerouslySetInnerHTML`, preservando sanitização de `TextoLivre` e validação hexadecimal em `cores.py` | Implementada (M11b) | `frontend/src/*.test.tsx`, `backend/marca/tests/test_dominio_cores.py` |
 | Perda de contraste em paletas extremas nos três temas | Calibração de `--marca-texto-destaque`, `--texto-sobre-erro`, `--borda-campo` e tokens semânticos em `marca/domain/cores.py` com testes parametrizados | Implementada (M11b) | `RNF-15`; `backend/marca/tests/test_dominio_cores.py` |
 
@@ -857,7 +858,7 @@ sozinha, ou o da pessoa, que não viu a resposta e tenta de novo.
 
 | Ameaça | Mitigação | Status | Registro |
 | --- | --- | --- | --- |
-| Dinheiro lançado em dobro quando a resposta se perde | A mesma chave devolve a resposta original, sem criar, auditar nem avisar de novo. O site e o app mandam a chave já no primeiro envio, o que cobre também o reenvio feito pelo navegador | Implementada (A10); a conexão cortada no navegador e no aparelho, com a chave, não foi conferida | RNF-23; `tests/test_idempotencia.py`, `frontend/src/rotasComChave.test.ts`, `mobile/src/envio/rotasComChave.test.tsx` |
+| Dinheiro lançado em dobro quando a resposta se perde | A mesma chave devolve a resposta original, sem criar, auditar nem avisar de novo. O site e o app mandam a chave já no primeiro envio, o que cobre também o reenvio feito pelo navegador | Implementada (A10); conferida com a conexão cortada depois de gravar, no navegador e no emulador: um registro e uma auditoria. Em aparelho físico, não | RNF-23; `tests/test_idempotencia.py`, `frontend/src/rotasComChave.test.ts`, `mobile/src/envio/rotasComChave.test.tsx` |
 | Dois envios iguais ao mesmo tempo | A linha da chave é a primeira gravação da transação, com índice único por pessoa e chave: o segundo espera e recebe a resposta do primeiro, ou cria, se o primeiro foi desfeito | Implementada (A10) | `tests/test_idempotencia_corridas.py` |
 | Chave trocada por uma recusa que não diz nada sobre o primeiro envio | 401, 403 e 429 respondem antes de a API olhar a chave; por isso não a soltam | Implementada (A10) | `frontend/src/api/chaveDeEnvio.test.ts` |
 | Tela mostrar uma mudança que o servidor não tem | Nas rotas que mudam algo que já existe, só o último envio sem resposta guarda a chave | Implementada (A10) | `frontend/src/rotasComChave.test.ts` |
@@ -874,8 +875,9 @@ podem existir.
 
 Leitura dos controles da fase do aplicativo (A1 a A10), um a um, contra o código e os testes. Os caminhos do
 app são relativos a `mobile/`; os da API, a `backend/`. "Conferido no emulador" é o ensaio de 2026-12-23, com
-o app compilado da `dev`. Push real, câmera, visualizador, biometria e leitor de tela em aparelho físico não
-foram conferidos.
+o app compilado da `dev`. Num celular com Android 14, em 2026-12-24, foram conferidos o push de cobrança, a
+câmera, a galeria, a abertura de arquivos, a digital e o PIN; a letra a 200% e o leitor de tela, não
+(seção 39).
 
 | Ameaça | Mitigação | Status | Registro |
 | --- | --- | --- | --- |
@@ -892,6 +894,8 @@ foram conferidos.
 | Troca do destino dos recebimentos com o celular desbloqueado | Cadastrar, editar e reativar uma chave Pix e trocar a padrão pedem o diálogo e a confirmação do aparelho. Escolher outra chave já cadastrada numa cobrança ou recorrência não pede: fica na auditoria | Implementada (A10); cadastro e reativação conferidos no emulador com PIN; a edição, só por teste | `src/telas/confirmacaoForteNasAcoes.test.tsx`, `src/telas/chavesPix.test.tsx`; `financeiro/tests/test_auditoria_do_destino_da_cobranca.py`, `financeiro/tests/test_auditoria_da_recorrencia.py` |
 | Diálogo aberto agir depois do fim da sessão | O toque no diálogo confere se a sessão é a mesma; se não for, nada pede nem envia | Implementada (A10) | `src/telas/confirmacaoAbertaNoFimDaSessao.test.tsx` |
 | Valor errado, envio repetido ou envio tardio | O ponto decimal não multiplica o valor; a API recusa texto com mais de duas casas; sem rede, a escrita falha na hora; o toque duplo envia uma vez; a nova tentativa com o mesmo conteúdo repete a chave de envio ("A10: envio repetido") | Implementada (A10); valor, toque duplo e queda da rede entre a cotação e o pedido conferidos no emulador | `src/formatos/dinheiroComPonto.test.ts`, `src/telas/escritaDepoisDeDesistir.test.tsx`, `src/telas/toqueDuploNosEnvios.test.tsx`, `src/telas/toqueDuploNosRegistros.test.tsx`, `src/telas/toqueDuploNasEdicoes.test.tsx`, `src/envio/useChaveDeEnvio.test.ts`, `src/telas/envioSemResposta.test.tsx`; `kernel/tests/test_dinheiro_digitado.py` |
+| Link aberto por outro app ou por engano | O app só recebe o próprio esquema; sem sessão, vai à entrada; o segredo de um link não aparece na tela, em pedido, no console nem no armazenamento; endereço sem tela leva ao início, e o mapa de rotas está desligado | Implementada (A10); o domínio de um link não é conferido, porque o app ainda não recebe links do site (A11) | `src/telas/linkDepoisDoPush.test.tsx`, `src/telas/rotasAutomaticas.test.tsx` |
+| Push da conta anterior reaberto na conta seguinte | A API nega o item de outra pessoa, e nada é mostrado | Em aberto (débito D-70): só com o app encerrado pelo sistema | Prova no emulador |
 
 Fora da fase: build de release assinado e App Links (A11), HTTPS (M12), iOS e verificação em duas etapas.
 
@@ -912,6 +916,28 @@ faltavam estão aqui. "Por delegação" é a decisão tomada em nome do dono, qu
 | Conta que entrou ficar sem push quando o login não apaga o pendente da anterior | Exige falha do armazenamento seguro; a volta ao primeiro plano registra de novo | Aceito por delegação em 2026-12-23 | Prazo nos pedidos do app, ou mudança no apagamento do pendente |
 
 Os cinco últimos foram vistos por leitura do código e não têm teste do caso.
+
+### M12: infraestrutura de produção (código)
+
+Elementos novos: os modelos e roteiros de `infra/`, o `compose.prod.yaml`, o workflow `deploy` e os cabeçalhos
+e limites do proxy. "No código" quer dizer escrito e conferido por teste ou leitura; a prova no servidor fica
+para o fechamento do M12.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Publicação por quem não deve | Só uma tag `vX.Y.Z` num commit da `main` publica, com duas aprovações no ambiente protegido, cujas travas o fluxo confere antes de começar; o disparo manual só volta a uma versão que já esteve no servidor; credencial temporária (OIDC), sem chave guardada, aceita só da `main` e das tags `v*`; o servidor só aceita um commit da `main` | No código (M12) | `tests/test_infraestrutura.py`, `tests/test_roteiros_da_publicacao.py`, `.github/workflows/deploy.yml` |
+| Imagem trocada no registro depois de aprovada | Todas as imagens, inclusive PostgreSQL e Redis, são fixadas pelo resumo (`sha256`), e não pela etiqueta | No código (M12) | `tests/test_infraestrutura.py` |
+| Porta de administração ou do banco aberta à internet | Só 80 e 443; administração por sessão da nuvem, sem SSH; banco, Redis e API sem porta publicada | No código (M12) | `tests/test_infraestrutura.py` |
+| Contêiner invadido obter a credencial do servidor | Metadados só com sessão e um salto, que o contêiner não alcança | No código (M12) | `tests/test_infraestrutura.py` |
+| Segredo em arquivo, argumento ou log | Cifrado no serviço de parâmetros; os roteiros não o mostram; o repositório não traz conta, IP nem e-mail | No código (M12) | `infra/segredos.sh`; `tests/test_infraestrutura.py` |
+| Corpo enorme ou envio lento numa rota aberta derrubar a API | O proxy recusa mais de 6 MB em `/api` e encerra a leitura do corpo em 30 segundos | No código (M12) | `frontend/Caddyfile`, `infra/testes/corpo.sh` |
+| Script de fora ou site dentro de outro | CSP sem script embutido e com `frame-ancestors 'none'`; só o botão do Google é liberado | No código (M12) | `frontend/src/politicaDeConteudo.test.ts` |
+| Navegador cair em HTTP | HSTS de 30 dias, só sobre HTTPS e sem subdomínios, porque o domínio de cima não é do projeto | No código (M12) | `frontend/src/politicaDeConteudo.test.ts` |
+| Dado pessoal no log do PostgreSQL | O banco não escreve o detalhe nem o comando do erro | No código (M12) | `tests/test_infraestrutura.py` |
+| Cópia parar de ser feita sem ninguém notar | Aviso por e-mail quando falha; a publicação termina em erro se a última passou de 48 horas | No código (M12) | `tests/test_infraestrutura.py`, `infra/servidor/publicar.sh` |
+| Cópia vazada ou apagada com o servidor | Disco e cópias cifrados; depósito privado, com versões, mantido quando a pilha sai | No código (M12) | `tests/test_infraestrutura.py` |
+| Roteiro rodado na conta errada | A conta esperada fica no arquivo do perfil, e o roteiro para se for outra | No código (M12) | `infra/comum.sh` |
+| Conta do admin bloqueada de fora, com cinco senhas erradas a cada 15 minutos | Regra do login (M2), agora exposta à internet; nome de usuário difícil de adivinhar reduz o risco | Em aberto: decisão do dono | [03-tasks](03-tasks.md) |
 
 ## 2. Avaliação de LGPD
 
@@ -2297,7 +2323,7 @@ git grep -nE 'firebase|google-services|BEGIN (RSA |)PRIVATE KEY' -- mobile
 | Saída sem rede | Achado na prova: sem rede, o apagamento não chega ao provedor, e os avisos aceitos nesse período aparecem quando a rede volta (no roteiro, também quando o emulador foi ligado de novo horas depois, dentro da validade de 24 horas). Tratado com a repetição do apagamento e da limpeza da bandeja junto com o encerramento pendente; o resíduo foi aceito pelo dono | `src/sessao/encerramentoPendente.test.tsx`, `src/telas/saidaComPush.test.tsx` |
 | Permissões das bibliotecas novas | Achado: a biblioteca de selos trazida pelas notificações declara 20 permissões de fabricantes, e o `expo-application` declara a de origem da instalação. Tratado com o bloqueio no `app.config.ts`, autorizado pelo dono | `app.config.test.ts`, manifestos mesclados |
 | `RECEIVE_BOOT_COMPLETED` | Aceito: a biblioteca o usa para refazer avisos locais agendados, que o app não usa | Manifesto mesclado da release |
-| Canais sem `VIBRATE` | Os dois canais funcionam sem a permissão de vibração; o aviso chega com a vibração desligada | Prova no emulador |
+| Canais sem `VIBRATE` | Os dois canais funcionam sem a permissão de vibração. O que pede ação passou a nascer com ela ligada, sem permissão nova; falta provar no celular | Prova no emulador |
 | Biblioteca carregada nos testes e no build sem Firebase | A fronteira só carrega a biblioteca depois de confirmar o push no build | `src/notificacoes/semFirebase.test.tsx` |
 | Aparelho físico e release instalada | Não conferidos nesta feature (A10 e A11) | — |
 | Toque fora do pacote de desenvolvimento | Conferido no emulador, em segundo plano e com o app fechado | — |
@@ -3810,3 +3836,92 @@ npm run verify
 | --- | --- |
 | Fluxos no CI | Workflow `mobile-e2e` |
 | Semente | `backend/tests/test_semente_e2e.py` |
+
+## 39. Relatório de vulnerabilidades — A10 (fechamento da fase do app)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | Correções de dinheiro, corridas, sessão, fila, envio repetido, confirmações no site, links, push e suspensão vencida (PRs #66 a #102, #105 e #108, menos o do novo desenho, #80) e a revisão da fase do app |
+| Data da execução | 2026-12-24 |
+| Responsável | o dono do projeto |
+| Ferramentas | `uv run poe audit`, `npm audit` e `npx expo install --check`, rodados nesta data; `uv run poe verify` e `npm run verify` pelo CI; leituras de segurança por correção; provas no navegador, no emulador e num celular com Android 14 |
+| Especificação | RF-064, RNF-07, RNF-10, RNF-13, RNF-17, RNF-19, RNF-23; RN-024, RN-025, RN-031; ADR-027, ADR-030; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | D-67, D-69 e os riscos aceitos da fase do app (seção 1). Os débitos D-70, D-71, D-72 e D-75 estão abertos, sem aceite |
+
+### 1. Contexto e escopo
+
+Depois do ponta a ponta, a leitura independente dos módulos e a prova final acharam defeitos que os testes não
+viam. Esta seção reúne o resultado das correções. A infraestrutura do M12 fica fora: é revista no marco dela.
+
+### 2. Ameaças tratadas e LGPD
+
+As ameaças estão na seção 1, nas tabelas do A10. Dado novo: a chave de envio e a resposta guardada por até 48
+horas, sem link nem token. Nenhuma coleta nem finalidade nova.
+
+### 3. Como reproduzir
+
+```text
+# em backend/
+uv run poe verify
+uv run poe audit
+# em frontend/ e em mobile/
+npm run verify
+npm audit
+# em mobile/
+npx expo install --check
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Correções | Final |
+| --- | --- | --- | --- | --- |
+| Valor digitado com ponto decimal no app | Alta | `150.00` era gravado como 15.000,00 | O ponto seguido de um ou dois algarismos é decimal, e a API recusa texto com mais de duas casas | `150.00` gravado como 150,00, no emulador e no navegador |
+| Escrita gravada mais de uma vez quando a resposta se perde, ou por clique duplo | Alta | Um toque ou um clique gravava várias vezes | Chave de envio na API, no site e no app; reenvio automático do Android desligado; um envio por vez nas telas | Um registro e uma auditoria, com a conexão cortada depois de gravar |
+| Decisão sobre uma versão que a pessoa não leu | Alta | A versão vigente era decidida | A decisão leva a versão lida | `409`, sem decisão gravada |
+| Dinheiro enviado a mais por complemento ou por saída de origem declarada direto na API | Alta | Possível | Um complemento por vez, com teto e travas | Recusado |
+| "Sair" do site sem rede escondia a falha, com a sessão ainda aberta | Alta | A tela mostrava "Entrar" e o cookie seguia válido | A tela só troca com a saída confirmada | A pessoa continua dentro e é avisada |
+| Clube sem admin, sessão aberta com a senha antiga | Média | Possível em pedidos simultâneos | Travas em ordem e nova conferência | Fechado por teste de corrida |
+| Conta revelada, ou operação repetida, com a fila fora do ar | Média | Respostas diferentes; erro depois de gravar | Mesma resposta; a falha da fila não vira erro | Fechado por teste |
+| Link tocado depois de um push abria o item antigo | Média | Visto com o app encerrado pelo sistema | O app abre pelo último link recebido | Item certo em três ordens e três estados do app; restam os casos do D-70 e do D-71 |
+| Recusa sem identificador no log | Baixa | Campo vazio | O registro da recusa leva o ID da resposta | 18 de 18 na prova |
+| Endereço sem tela derrubava o app | Baixa | Queda ao abrir o mapa de rotas | Mapa desligado | Leva ao início ou à entrada, por teste |
+| Suspensão vencida continuava vigente na lista | Baixa | A rotina não a encerrava; nenhuma cobrança ficava retida a mais | A rotina do dia encerra, com trava e auditoria | Encerrada uma vez, também em pedidos simultâneos |
+| SCA do backend (`pip-audit`) | Média | 1 aviso na Pillow, sem versão corrigida (D-69) | O `poe audit` ignora só este código | Nenhum outro aviso em 2026-12-24 |
+| SCA do site (`npm audit`) | — | — | — | Nenhum aviso em 2026-12-24 |
+| SCA do app (`npm audit`) | Alta | 21 moderados e 19 altos em 2026-12-23 | Nenhuma: as versões são as do SDK 58 | 22 moderados e 6 altos em 2026-12-24, nenhum crítico; a cadeia `plist` saiu da lista. Altos: cadeia `parse5` (só testes), `domutils` e `css-select` (`react-native-svg`), já aceitos |
+| Análise estática e testes | Funcional | — | — | Última contagem registrada, no CI de 2026-12-23: backend, 3629 testes e 95,53% de cobertura; site, 639 e 93,75%; app, 2475 e 97,80%. As correções seguintes entraram com os próprios testes, e a contagem não foi refeita |
+
+A severidade vem das leituras que acharam cada defeito. A da conta revelada, a do link, a da recusa sem
+identificador e a da suspensão foram dadas neste relatório.
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Log do app sem token, senha, dado pessoal ou valor | Conferido no emulador em três passadas; o sistema registra só o começo do endereço de um link, sem o item | Registros guardados fora do git |
+| Sessão encerrada à distância | Pedido seguinte com `401`, volta à entrada, arquivos apagados | Prova no emulador |
+| Digital e PIN reais | Conferidos no celular: cancelar não muda nada, confirmar age, a segunda ação em menos de dois minutos não pede de novo, e depois de sair e entrar pede | Prova no celular, 2026-12-24 |
+| Captura de tela e miniatura | Recusada e coberta, na tela de entrada do celular; as outras telas protegidas, só no emulador | Prova no celular, 2026-12-24 |
+| Push real | Cobrança: chegou em até 5 segundos, com o app em segundo plano e fechado, com texto sem valor nem nome, e o toque abriu o item. Os outros tipos, só no emulador | Prova no celular, 2026-12-24 |
+| Aviso com o celular no silencioso | Chegou sem vibrar, porque os canais do app nasciam sem vibração. Corrigido no código, com teste; falta provar no celular | Prova no celular, 2026-12-24 |
+| Câmera, galeria e visualizador | Cotação por foto, documento em PDF e da galeria, e relatório em PDF e CSV: anexados, enviados e abertos. A cópia que o visualizador pode guardar não foi conferida: o risco segue aceito, a rever pelo dono | Prova no celular, 2026-12-24 |
+| Letra a 200% e leitor de tela no celular | Não conferidos: o sistema do aparelho não permitiu a mudança pelo cabo. A letra a 200% foi conferida no emulador | Item aberto em [03-tasks](03-tasks.md) |
+| Telas "Permissões" e "Usuários" | De 4 a 6 segundos no build de desenvolvimento; a medir no de release | Débito D-61 |
+| Pacotes do Expo | O `--check` aponta correções novas de cinco pacotes, saídas depois da atualização do marco | Débito D-58 |
+| Push e link com o app encerrado | Três casos em aberto; a API nega o item de outra pessoa | Débitos D-70 e D-71 |
+| Rotas com limite de tentativas e o Redis fora | Respondem 500 | Débito D-72 |
+| Chave Pix repetida com algarismos Unicode | Passa pela conferência; só o admin cadastra | Débito D-75 |
+| Dois envios lentos ao mesmo tempo | Seguram a API enquanto duram, até o prazo do servidor; depois ela responde de novo. O limite de 30 segundos do proxy está no código do M12 | Prova no navegador; `infra/testes/corpo.sh` |
+| iOS e build de release | Fora desta fase: A11 | [03-tasks](03-tasks.md) |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Envio repetido | `backend/tests/test_idempotencia.py`, `backend/tests/test_idempotencia_corridas.py`, `backend/tests/test_idempotencia_rotas.py` |
+| Fila fora do ar | `backend/tests/test_fila.py`, `backend/notificacoes/tests/test_fila_fora_do_ar.py` |
+| Suspensão vencida | `backend/financeiro/tests/test_suspensao_vencida.py` |
+| Link e push | `mobile/src/telas/linkDepoisDoPush.test.tsx`, `mobile/src/telas/rotasAutomaticas.test.tsx` |
+| Execuções do CI com as contagens | Backend 51453570021, site 51453569971 e app 51401021652, de 2026-12-23. As da ponta do fechamento aparecem no pull request |
+| Provas no navegador, no emulador e no celular | Registros guardados fora do git |
