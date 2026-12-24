@@ -12,6 +12,7 @@ import {
   registroDoHistorico,
   rotasBaseFinanceiro,
 } from '@/test/financeiroFalso'
+import { historicoNaTela } from '@/test/historicoNaTela'
 import { limparNotificacoes } from '@/test/notificacoesFalsas'
 import {
   complementoFalso,
@@ -272,14 +273,11 @@ describe('detalhe da saída (RF-165)', () => {
         ]),
     })
 
-    const historico = await screen.findByTestId('historico-da-saida')
-    const linhas = within(historico)
-      .getAllByText(/ — /)
-      .map((linha) => linha.props.children)
-    expect(linhas).toEqual([
-      'Prestação atrasada notificada — Sistema',
-      `Recurso enviado — ${PESSOA_BRUNO.nome}`,
-      `Saída aberta — ${PESSOA_CARLA.nome}`,
+    await screen.findByTestId('historico-da-saida')
+    expect(historicoNaTela('historico-da-saida')).toEqual([
+      'Prestação atrasada notificada, Sistema',
+      `Recurso enviado, ${PESSOA_BRUNO.nome}`,
+      `Saída aberta, ${PESSOA_CARLA.nome}`,
     ])
   })
 

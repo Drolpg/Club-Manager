@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
-import { StyleSheet, View } from 'react-native'
 
 import { useConectado } from '@/rede/conexao'
-import { TEXTOS } from '@/textos'
-import { Botao, Secao } from '@/ui'
+import { acoesEmLinhas } from '@/ui'
 
 import type { DetalheDaSaida } from './consultasDeSaidas'
 import type { FotoRecuperada } from './fotoRecuperada'
@@ -56,7 +54,7 @@ function eAcaoDaSaida(acao: string): acao is AcaoDaSaida {
 // por vez.
 // Código desconhecido não ganha botão. A foto recuperada abre o formulário da primeira ação com arquivo, na
 // ordem de `acoes`, sem nada gravado no aparelho.
-export function AcoesDaSaida({
+export function useAcoesDaSaida({
   detalhe,
   fotoRecuperada,
   aoConcluir,
@@ -67,7 +65,7 @@ export function AcoesDaSaida({
 }) {
   const conectado = useConectado()
   const acoes = detalhe.acoes.filter(eAcaoDaSaida)
-  const [aberta, definirAberta] = useState<AcaoDaSaida | null>(null)
+  const [escolhida, definirAberta] = useState<AcaoDaSaida | null>(null)
   const [foto, definirFoto] = useState<FotoRecuperada | null>(null)
 
   useEffect(() => {
@@ -79,47 +77,38 @@ export function AcoesDaSaida({
     // A foto chega uma vez por tela; as ações do detalhe já carregado decidem o formulário.
   }, [fotoRecuperada])
 
-  if (acoes.length === 0) return null
+  const aberta = acoes.length > 0 ? escolhida : null
   const Formulario = aberta ? FORMULARIOS[aberta] : null
 
-  function abrir(acao: AcaoDaSaida) {
+  function trocar(acao: AcaoDaSaida | null) {
     definirFoto(null)
     definirAberta(acao)
   }
 
-  return (
-    <View testID="acoes-da-saida" style={estilos.acoes}>
-      <Secao titulo={TEXTOS.acoesTitulo}>
-        {acoes.map((acao) => (
-          <Botao
-            key={acao}
-            rotulo={textoDaAcaoDaSaida(acao)}
-            variante="secundario"
-            aoTocar={() => abrir(acao)}
-            desabilitado={!conectado}
-            testID={`saida-acao-${acao}`}
-          />
-        ))}
-      </Secao>
-      {aberta && Formulario && (
-        <Formulario
-          key={aberta}
-          detalhe={detalhe}
-          comprovanteInicial={foto?.comprovante ?? null}
-          erroInicial={foto?.erro ?? null}
-          aoFechar={() => {
-            definirFoto(null)
-            definirAberta(null)
-          }}
-          aoConcluir={(texto) => {
-            definirFoto(null)
-            definirAberta(null)
-            aoConcluir(texto)
-          }}
-        />
-      )}
-    </View>
-  )
+  return {
+    formulario: Formulario && (
+      <Formulario
+        key={aberta}
+        detalhe={detalhe}
+        comprovanteInicial={foto?.comprovante ?? null}
+        erroInicial={foto?.erro ?? null}
+        aoFechar={() => trocar(null)}
+        aoConcluir={(texto) => {
+          trocar(null)
+          aoConcluir(texto)
+        }}
+      />
+    ),
+    chaveDoFormulario: aberta,
+    linhas: acoesEmLinhas(
+      acoes.map((acao) => ({
+        acao,
+        rotulo: textoDaAcaoDaSaida(acao),
+        variante: acao === 'estornar' ? 'perigo' : 'secundario',
+        aoTocar: () => trocar(acao),
+        desabilitado: !conectado,
+        testID: `saida-acao-${acao}`,
+      })),
+    ),
+  }
 }
-
-const estilos = StyleSheet.create({ acoes: { gap: 12 } })

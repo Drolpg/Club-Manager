@@ -17,6 +17,7 @@ import {
   registroDoHistorico,
   rotasBaseFinanceiro,
 } from '@/test/financeiroFalso'
+import { historicoNaTela } from '@/test/historicoNaTela'
 import { limparNotificacoes } from '@/test/notificacoesFalsas'
 
 jest.mock('@/config/ambiente', () => ({
@@ -210,10 +211,15 @@ describe('detalhe da cobrança, Pix, recibo e comprovante', () => {
     expect(screen.getByText('Estornado após auditoria')).toBeOnTheScreen()
 
     // Histórico com "Sistema", os 16 rótulos e fallback de código desconhecido
-    expect(await screen.findByText('Cobrança criada — Sistema')).toBeOnTheScreen()
-    expect(screen.getByText('Cobrança gerada pela recorrência — Bruno Tesoureiro')).toBeOnTheScreen()
-    expect(screen.getByText('Cobrança estornada — Bruno Tesoureiro')).toBeOnTheScreen()
-    expect(screen.getByText('ACAO_NOVA_FUTURA — Bruno Tesoureiro')).toBeOnTheScreen()
+    expect(await screen.findByText('Cobrança criada')).toBeOnTheScreen()
+    expect(historicoNaTela('historico-da-cobranca')).toEqual(
+      expect.arrayContaining([
+        'Cobrança criada, Sistema',
+        'Cobrança gerada pela recorrência, Bruno Tesoureiro',
+        'Cobrança estornada, Bruno Tesoureiro',
+        'ACAO_NOVA_FUTURA, Bruno Tesoureiro',
+      ]),
+    )
 
     // Ações exatamente na ordem da API, ignorando ação desconhecida
     const secaoAcoes = screen.getByTestId('acoes-da-cobranca')
@@ -342,17 +348,13 @@ describe('detalhe da cobrança, Pix, recibo e comprovante', () => {
         ]),
     })
 
-    await screen.findByText('Pagamento validado — Carla Secretaria')
-    const secao = screen.getByTestId('historico-da-cobranca')
-    const textos = within(secao)
-      .getAllByText(/—/)
-      .map((item) => String(item.props.children))
+    await screen.findByText('Pagamento validado')
 
-    expect(textos).toEqual([
-      'Pagamento validado — Carla Secretaria',
-      'Pagamento registrado — Bruno Tesoureiro',
-      'Cobrança atrasada — Sistema',
-      'Cobrança criada — Sistema',
+    expect(historicoNaTela('historico-da-cobranca')).toEqual([
+      'Pagamento validado, Carla Secretaria',
+      'Pagamento registrado, Bruno Tesoureiro',
+      'Cobrança atrasada, Sistema',
+      'Cobrança criada, Sistema',
     ])
   })
 })

@@ -1,30 +1,23 @@
 import { router, useLocalSearchParams } from 'expo-router'
-import { useLayoutEffect, useRef, useState, type ComponentRef } from 'react'
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { useState } from 'react'
+import { StyleSheet, View } from 'react-native'
 
-import { BarraDeAcoes, FormularioAberto, useAcoesDaSolicitacao } from '@/aprovacoes/AcoesDaSolicitacao'
+import { FormularioAberto, useAcoesDaSolicitacao } from '@/aprovacoes/AcoesDaSolicitacao'
 import { conteudoDoGasto } from '@/aprovacoes/conteudo'
 import { useDetalhe, useHistorico, useVisaoDoCaixa, type Detalhe } from '@/aprovacoes/consultas'
 import { DestaqueDaSolicitacao } from '@/aprovacoes/DestaqueDaSolicitacao'
 import { Historico } from '@/aprovacoes/Historico'
 import { Versao } from '@/aprovacoes/Versao'
 import { VisaoDoCaixa } from '@/aprovacoes/VisaoDoCaixa'
-import { useMarca } from '@/marca/ProvedorDeMarca'
+import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { ALVO_MINIMO, Esqueleto, FalhaDaLista, ListaVazia, Tela, Texto } from '@/ui'
-
-// O detalhe fica sobre as abas: voltar leva à tela de onde ele foi aberto (a fila, a lista ou a caixa).
-function voltar() {
-  if (router.canGoBack()) router.back()
-  else router.navigate('/aprovacoes')
-}
+import { DetalheComAcoes, Esqueleto, FalhaDaLista, ListaVazia, Tela, Texto } from '@/ui'
 
 // O detalhe de uma solicitação: versões, decisões, indicação e histórico (RF-043). O ID não é segredo, e a
 // API decide se quem pergunta pode ver.
 export default function DetalheDaSolicitacao() {
   const { id, de } = useLocalSearchParams<{ id: string; de?: string }>()
-  const { tema } = useMarca()
   const conectado = useConectado()
   const detalhe = useDetalhe(id)
   const historico = useHistorico(id)
@@ -33,24 +26,12 @@ export default function DetalheDaSolicitacao() {
 
   return (
     <Tela>
-      <View style={estilos.topo}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={TEXTOS.voltar}
-          onPress={voltar}
-          style={estilos.voltar}
-          testID="solicitacao-voltar"
-        >
-          <Texto variante="forte" style={{ color: tema.textoDestaque }}>
-            {TEXTOS.linkDeVolta(paraAprovacoes ? TEXTOS.aprovacoesTitulo : TEXTOS.voltar)}
-          </Texto>
-        </Pressable>
-        {!detalhe.data && (
-          <Texto variante="titulo" accessibilityRole="header">
-            {TEXTOS.solicitacaoTitulo}
-          </Texto>
-        )}
-      </View>
+      <TopoComVoltar
+        titulo={detalhe.data ? undefined : TEXTOS.solicitacaoTitulo}
+        destino={paraAprovacoes ? TEXTOS.aprovacoesTitulo : TEXTOS.voltar}
+        semHistorico="/aprovacoes"
+        testID="solicitacao-voltar"
+      />
       {detalhe.data ? (
         <Aberta dados={detalhe.data} detalhe={detalhe} historico={historico} />
       ) : (
@@ -84,81 +65,49 @@ function Aberta({ dados, detalhe, historico }: PropsDaAberta) {
   const caixa = useVisaoDoCaixa(gastoEmAnalise)
   const [atualizada, definirAtualizada] = useState(false)
   const acoes = useAcoesDaSolicitacao(dados)
-  const rolagem = useRef<ComponentRef<typeof ScrollView>>(null)
-  // Só a chegada do formulário, ou do aviso de que ele não vale mais, rola a tela: depois, a altura muda
-  // enquanto a pessoa digita ou gira o aparelho.
-  const falta = useRef(false)
-  useLayoutEffect(() => {
-    if (acoes.naoValeMais) falta.current = true
-  }, [acoes.naoValeMais])
 
-  const barra = (
-    <BarraDeAcoes
-      acoes={acoes}
-      aoAbrir={(acao) => {
-        falta.current = acao !== acoes.aberta
-        acoes.abrir(acao)
-      }}
-    />
-  )
   return (
-    <>
-      <ScrollView
-        ref={rolagem}
-        testID="detalhe-da-solicitacao"
-        style={estilos.rolagem}
-        contentContainerStyle={estilos.conteudo}
-        refreshControl={
-          <RefreshControl
-            refreshing={detalhe.isRefetching}
-            onRefresh={() => {
-              void detalhe.refetch()
-              void historico.refetch()
-            }}
-          />
-        }
-      >
-        <DestaqueDaSolicitacao dados={dados} versao={atual} />
-        {atualizada && <Texto variante="forte">{TEXTOS.solicitacaoAtualizada}</Texto>}
-        {(acoes.aberta || acoes.naoValeMais) && (
-          <View
-            key={acoes.aberta}
-            onLayout={({ nativeEvent }) => {
-              if (!falta.current) return
-              falta.current = false
-              rolagem.current?.scrollTo({ y: nativeEvent.layout.y, animated: true })
-            }}
-          >
-            <FormularioAberto acoes={acoes} aoConcluir={() => definirAtualizada(true)} />
-          </View>
-        )}
-        {gastoEmAnalise && caixa.data ? <VisaoDoCaixa visao={caixa.data} /> : null}
-        {atual && <Versao versao={atual} temValor={dados.tem_valor} atual />}
-        <Historico
-          registros={historico.data}
-          erro={historico.error}
-          aoTentar={() => void historico.refetch()}
-        />
-        {anteriores.length > 0 && (
-          <>
-            <Texto variante="subtitulo" accessibilityRole="header">
-              {TEXTOS.versoesAnteriores}
-            </Texto>
-            {anteriores.map((versao) => (
-              <Versao key={versao.numero} versao={versao} temValor={dados.tem_valor} />
-            ))}
-          </>
-        )}
-        {!acoes.fixa && barra}
-      </ScrollView>
-      {acoes.fixa && barra}
-    </>
+    <DetalheComAcoes
+      testID="detalhe-da-solicitacao"
+      atualizando={detalhe.isRefetching}
+      aoAtualizar={() => {
+        void detalhe.refetch()
+        void historico.refetch()
+      }}
+      destaque={
+        <>
+          <DestaqueDaSolicitacao dados={dados} versao={atual} />
+          {atualizada && <Texto variante="forte">{TEXTOS.solicitacaoAtualizada}</Texto>}
+        </>
+      }
+      formulario={<FormularioAberto acoes={acoes} aoConcluir={() => definirAtualizada(true)} />}
+      chaveDoFormulario={acoes.naoValeMais ? 'nao-vale-mais' : acoes.aberta}
+      soAviso={acoes.naoValeMais}
+      linhas={acoes.linhas}
+      testIDDaBarra="acoes-da-solicitacao"
+      notaDaBarra={acoes.noSite && <Texto variante="suave">{TEXTOS.reenviarOuEditarNoSite}</Texto>}
+    >
+      {gastoEmAnalise && caixa.data ? <VisaoDoCaixa visao={caixa.data} /> : null}
+      {atual && <Versao versao={atual} temValor={dados.tem_valor} atual />}
+      <Historico
+        registros={historico.data}
+        erro={historico.error}
+        aoTentar={() => void historico.refetch()}
+      />
+      {anteriores.length > 0 && (
+        <>
+          <Texto variante="subtitulo" accessibilityRole="header">
+            {TEXTOS.versoesAnteriores}
+          </Texto>
+          {anteriores.map((versao) => (
+            <Versao key={versao.numero} versao={versao} temValor={dados.tem_valor} />
+          ))}
+        </>
+      )}
+    </DetalheComAcoes>
   )
 }
 
 const estilos = StyleSheet.create({
-  topo: { paddingHorizontal: 16, paddingTop: 4 },
-  voltar: { minWidth: ALVO_MINIMO, minHeight: ALVO_MINIMO, alignSelf: 'flex-start', justifyContent: 'center' },
-  rolagem: { flex: 1 },
   conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
 })

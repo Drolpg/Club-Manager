@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { type Href, router } from 'expo-router'
 
 import { erroDaApi, json, type Responder } from '@/test/apiFalsa'
@@ -11,6 +11,7 @@ import {
   registroDoHistorico,
   rotasBaseFinanceiro,
 } from '@/test/financeiroFalso'
+import { historicoNaTela } from '@/test/historicoNaTela'
 import { limparNotificacoes } from '@/test/notificacoesFalsas'
 
 jest.mock('@/config/ambiente', () => ({
@@ -43,12 +44,6 @@ async function abrirEm(rotas: Record<string, Responder>, caminho: Href) {
   return falsa
 }
 
-function textosDoHistorico(testID: string): string[] {
-  return within(screen.getByTestId(testID))
-    .getAllByText(/ — /)
-    .map((item) => String(item.props.children))
-}
-
 describe('histórico da recorrência (RF-050)', () => {
   it('mostra os códigos reais do mais recente para o mais antigo, com Sistema para ator nulo', async () => {
     await abrirEm(
@@ -76,11 +71,11 @@ describe('histórico da recorrência (RF-050)', () => {
     )
 
     expect(await screen.findByRole('header', { name: 'Histórico da recorrência' })).toBeOnTheScreen()
-    await screen.findByText('Recorrência desativada — Sistema')
-    expect(textosDoHistorico('historico-da-recorrencia')).toEqual([
-      'Recorrência desativada — Sistema',
-      'Recorrência alterada — Carla Secretaria',
-      'Recorrência criada — Bruno Tesoureiro',
+    await screen.findByText('Recorrência desativada')
+    expect(historicoNaTela('historico-da-recorrencia')).toEqual([
+      'Recorrência desativada, Sistema',
+      'Recorrência alterada, Carla Secretaria',
+      'Recorrência criada, Bruno Tesoureiro',
     ])
   })
 
@@ -131,11 +126,11 @@ describe('histórico da suspensão (RF-064)', () => {
     )
 
     expect(await screen.findByRole('header', { name: 'Histórico da suspensão' })).toBeOnTheScreen()
-    await screen.findByText('Suspensão encerrada por desativação — Sistema')
-    expect(textosDoHistorico('historico-da-suspensao')).toEqual([
-      'Suspensão encerrada por desativação — Sistema',
-      'Suspensão encerrada — Carla Secretaria',
-      'Suspensão criada — Bruno Tesoureiro',
+    await screen.findByText('Suspensão encerrada por desativação')
+    expect(historicoNaTela('historico-da-suspensao')).toEqual([
+      'Suspensão encerrada por desativação, Sistema',
+      'Suspensão encerrada, Carla Secretaria',
+      'Suspensão criada, Bruno Tesoureiro',
     ])
   })
 

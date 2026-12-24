@@ -1,7 +1,4 @@
-import { StyleSheet, View } from 'react-native'
-
-import { useMarca } from '@/marca/ProvedorDeMarca'
-import { dataCurta, semAno } from '@/notificacoes/caixa'
+import { LinhasDoHistorico } from '@/financeiro/ListaDeHistorico'
 import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Cartao, Texto } from '@/ui'
@@ -25,15 +22,7 @@ export function Historico({ registros, erro, aoTentar }: Props) {
         {TEXTOS.historicoTitulo}
       </Texto>
       {registros ? (
-        <View>
-          {registros.map((registro, indice) => (
-            <Registro
-              key={`${registro.acao}-${registro.criado_em}`}
-              registro={registro}
-              primeiro={indice === 0}
-            />
-          ))}
-        </View>
+        <LinhasDoHistorico registros={registros} textoDaAcao={textoDaAcaoNoHistorico} />
       ) : (
         <>
           <Texto variante="erro">{mensagemDoErro(erro)}</Texto>
@@ -48,26 +37,3 @@ export function Historico({ registros, erro, aoTentar }: Props) {
     </Cartao>
   )
 }
-
-function Registro({ registro, primeiro }: { registro: RegistroDoHistorico; primeiro: boolean }) {
-  const { tema } = useMarca()
-  const acao = textoDaAcaoNoHistorico(registro.acao)
-  const quem = registro.ator?.nome ?? TEXTOS.sistema
-  const quando = dataCurta(registro.criado_em)
-  return (
-    <View
-      accessible
-      accessibilityLabel={[acao, quem, quando, registro.justificativa].filter(Boolean).join(', ')}
-      style={[estilos.registro, !primeiro && [estilos.divisoria, { borderTopColor: tema.cartaoBorda }]]}
-    >
-      <Texto>{acao}</Texto>
-      <Texto variante="suave">{TEXTOS.quemEQuando(quem, semAno(quando))}</Texto>
-      {registro.justificativa ? <Texto variante="suave">{registro.justificativa}</Texto> : null}
-    </View>
-  )
-}
-
-const estilos = StyleSheet.create({
-  registro: { paddingVertical: 12, gap: 2 },
-  divisoria: { borderTopWidth: 1 },
-})

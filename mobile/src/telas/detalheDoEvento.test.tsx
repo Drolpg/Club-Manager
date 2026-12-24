@@ -17,6 +17,7 @@ import {
   SOLICITACAO_DO_ORCAMENTO,
   solicitacaoDoEvento,
 } from '@/test/eventosFalsos'
+import { historicoNaTela } from '@/test/historicoNaTela'
 import { limparNotificacoes } from '@/test/notificacoesFalsas'
 import { saidaFalsa, SAIDA_ID } from '@/test/saidasELancamentosFalso'
 
@@ -59,8 +60,11 @@ describe('detalhe do evento (RF-088, RF-090)', () => {
     expect(await within(solicitacao).findByText('Versão 1: Aprovada por Dora Aprovadora')).toBeOnTheScreen()
     expect(within(solicitacao).getByText('Data disponível')).toBeOnTheScreen()
     const historico = await screen.findByTestId('evento-historico')
-    const linhas = within(historico).getAllByText(/ — /).map((linha) => linha.props.children)
-    expect(linhas).toEqual(['Evento publicado — Sistema', 'Evento proposto — Paula Proponente'])
+    expect(within(historico).getAllByTestId('registro-do-historico')).toHaveLength(2)
+    expect(historicoNaTela('evento-historico')).toEqual([
+      'Evento publicado, Sistema',
+      'Evento proposto, Paula Proponente',
+    ])
   })
 
   it('mostra a realização e os dois cancelamentos como a API devolve', async () => {

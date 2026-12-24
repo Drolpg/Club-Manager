@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, type Href } from 'expo-router'
 import { Pressable, StyleSheet, View } from 'react-native'
 
@@ -13,12 +12,17 @@ export function voltarDaTela(semHistorico: Href = '/financeiro') {
   else router.navigate(semHistorico)
 }
 
+// O alto das telas que ficam sobre as abas: o link de volta e o título. Num detalhe carregado, o título está
+// no destaque.
 export function TopoComVoltar({
   titulo,
+  destino = TEXTOS.voltar,
   testID,
   semHistorico = '/financeiro',
 }: {
-  titulo: string
+  titulo?: string
+  /** O nome à vista no link; a leitura é sempre "Voltar". */
+  destino?: string
   testID: string
   semHistorico?: Href
 }) {
@@ -32,17 +36,21 @@ export function TopoComVoltar({
         style={estilos.voltar}
         testID={testID}
       >
-        <Ionicons name="arrow-back" size={24} color={tema.texto} />
+        <Texto variante="forte" style={{ color: tema.textoDestaque }}>
+          {TEXTOS.linkDeVolta(destino)}
+        </Texto>
       </Pressable>
-      <Texto variante="titulo" accessibilityRole="header" style={estilos.titulo}>
-        {titulo}
-      </Texto>
+      {Boolean(titulo) && (
+        <Texto variante="titulo" accessibilityRole="header" style={estilos.titulo}>
+          {titulo}
+        </Texto>
+      )}
     </View>
   )
 }
 
 const estilos = StyleSheet.create({
-  topo: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 16 },
-  voltar: { minWidth: ALVO_MINIMO, minHeight: ALVO_MINIMO, alignItems: 'center', justifyContent: 'center' },
-  titulo: { flex: 1 },
+  topo: { paddingHorizontal: 16, paddingTop: 4 },
+  voltar: { minWidth: ALVO_MINIMO, minHeight: ALVO_MINIMO, alignSelf: 'flex-start', justifyContent: 'center' },
+  titulo: { paddingBottom: 10 },
 })

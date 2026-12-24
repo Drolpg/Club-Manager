@@ -1,8 +1,8 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { RefreshControl, ScrollView, StyleSheet } from 'react-native'
 
-import { mensagemDoErro, TEXTOS } from '@/textos'
-import { Tela, Texto } from '@/ui'
+import { mensagemDoErro } from '@/textos'
+import { FalhaDaLista, ListaCarregando, Tela } from '@/ui'
 
 import type { RegistroDoHistorico } from './consultas'
 import { ListaDeHistorico } from './ListaDeHistorico'
@@ -33,13 +33,18 @@ export function TelaDeHistorico({
         {historico.data ? (
           <ListaDeHistorico registros={historico.data} textoDaAcao={textoDaAcao} testID={testIDLista} />
         ) : historico.isError ? (
-          <Texto variante="erro">{mensagemDoErro(historico.error)}</Texto>
+          <FalhaDaLista
+            mensagem={mensagemDoErro(historico.error)}
+            aoTentar={() => void historico.refetch()}
+          />
         ) : (
-          <Texto variante="suave">{TEXTOS.carregando}</Texto>
+          <ListaCarregando />
         )}
       </ScrollView>
     </Tela>
   )
 }
 
-const estilos = StyleSheet.create({ conteudo: { padding: 24, gap: 16 } })
+const estilos = StyleSheet.create({
+  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
+})

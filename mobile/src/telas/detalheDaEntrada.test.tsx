@@ -13,6 +13,7 @@ import {
   registroDoHistorico,
   rotasBaseFinanceiro,
 } from '@/test/financeiroFalso'
+import { historicoNaTela } from '@/test/historicoNaTela'
 import { limparNotificacoes } from '@/test/notificacoesFalsas'
 
 jest.mock('@/config/ambiente', () => ({
@@ -180,14 +181,11 @@ describe('detalhe da entrada (RF-071, RF-164)', () => {
         ]),
     })
 
-    await screen.findByText('Entrada estornada — Sistema')
-    const textos = within(screen.getByTestId('historico-da-entrada'))
-      .getAllByText(/ — /)
-      .map((item) => String(item.props.children))
-    expect(textos).toEqual([
-      'Entrada estornada — Sistema',
-      'Entrada validada — Carla Secretaria',
-      'Entrada registrada — Bruno Tesoureiro',
+    await screen.findByText('Entrada estornada')
+    expect(historicoNaTela('historico-da-entrada')).toEqual([
+      'Entrada estornada, Sistema',
+      'Entrada validada, Carla Secretaria',
+      'Entrada registrada, Bruno Tesoureiro',
     ])
   })
 

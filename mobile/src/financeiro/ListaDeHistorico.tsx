@@ -1,39 +1,78 @@
 import { StyleSheet, View } from 'react-native'
 
-import { dataCurta } from '@/notificacoes/caixa'
+import { useMarca } from '@/marca/ProvedorDeMarca'
+import { dataCurta, semAno } from '@/notificacoes/caixa'
 import { TEXTOS } from '@/textos'
-import { Secao, Texto } from '@/ui'
+import { Cartao, Texto } from '@/ui'
 
 import type { RegistroDoHistorico } from './consultas'
 import { ordenarHistoricoMaisRecente } from './historico'
 
-// Histórico auditado de um item do financeiro, do mais recente para o mais antigo, com "Sistema" quando a
-// ação não teve ator. O rótulo de cada código vem do catálogo em src/textos.ts.
+type Registro = Pick<RegistroDoHistorico, 'acao' | 'ator' | 'justificativa' | 'criado_em'>
+
+// Uma linha por registro: a ação, quem e quando, e a justificativa quando há. "Sistema" quando a ação não teve
+// ator. A leitura traz a data com o ano.
+export function LinhasDoHistorico({
+  registros,
+  textoDaAcao,
+}: {
+  registros: readonly Registro[]
+  textoDaAcao: (acao: string) => string
+}) {
+  const { tema } = useMarca()
+  return (
+    <View>
+      {registros.map((registro, indice) => {
+        const acao = textoDaAcao(registro.acao)
+        const quem = registro.ator?.nome ?? TEXTOS.sistema
+        const quando = dataCurta(registro.criado_em)
+        return (
+          <View
+            key={`${registro.acao}-${registro.criado_em}-${indice}`}
+            testID="registro-do-historico"
+            accessible
+            accessibilityLabel={[acao, quem, quando, registro.justificativa].filter(Boolean).join(', ')}
+            style={[
+              estilos.registro,
+              indice > 0 && [estilos.divisoria, { borderTopColor: tema.cartaoBorda }],
+            ]}
+          >
+            <Texto>{acao}</Texto>
+            <Texto variante="suave">{TEXTOS.quemEQuando(quem, semAno(quando))}</Texto>
+            {registro.justificativa ? <Texto variante="suave">{registro.justificativa}</Texto> : null}
+          </View>
+        )
+      })}
+    </View>
+  )
+}
+
+// Histórico auditado de um item, do mais recente para o mais antigo. O rótulo de cada código vem do catálogo
+// em src/textos.ts.
 export function ListaDeHistorico({
   registros,
   textoDaAcao,
   testID,
 }: {
-  registros: Pick<RegistroDoHistorico, 'acao' | 'ator' | 'justificativa' | 'criado_em'>[]
+  registros: Registro[]
   textoDaAcao: (acao: string) => string
   testID: string
 }) {
   return (
-    <View testID={testID}>
-      <Secao titulo={TEXTOS.historicoTitulo}>
-        {registros.length === 0 && <Texto variante="suave">{TEXTOS.nenhumRegistro}</Texto>}
-        {ordenarHistoricoMaisRecente(registros).map((registro, indice) => {
-          const titulo = `${textoDaAcao(registro.acao)} — ${registro.ator?.nome ?? TEXTOS.sistema}`
-          return (
-            <View key={`${registro.acao}-${registro.criado_em}-${indice}`} style={estilos.bloco}>
-              <Texto>{registro.justificativa ? `${titulo}: ${registro.justificativa}` : titulo}</Texto>
-              <Texto variante="suave">{dataCurta(registro.criado_em)}</Texto>
-            </View>
-          )
-        })}
-      </Secao>
-    </View>
+    <Cartao testID={testID}>
+      <Texto variante="subtitulo" accessibilityRole="header">
+        {TEXTOS.historicoTitulo}
+      </Texto>
+      {registros.length === 0 ? (
+        <Texto variante="suave">{TEXTOS.nenhumRegistro}</Texto>
+      ) : (
+        <LinhasDoHistorico registros={ordenarHistoricoMaisRecente(registros)} textoDaAcao={textoDaAcao} />
+      )}
+    </Cartao>
   )
 }
 
-const estilos = StyleSheet.create({ bloco: { gap: 4 } })
+const estilos = StyleSheet.create({
+  registro: { paddingVertical: 12, gap: 2 },
+  divisoria: { borderTopWidth: 1 },
+})

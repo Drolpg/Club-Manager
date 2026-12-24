@@ -1,11 +1,10 @@
 import { useLayoutEffect, useState } from 'react'
-import { AccessibilityInfo, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { AccessibilityInfo } from 'react-native'
 
 import { FormularioDaVersaoDoGasto } from '@/financeiro/FormularioDaVersaoDoGasto'
-import { useMarca } from '@/marca/ProvedorDeMarca'
 import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
-import { Botao, Cartao, Texto } from '@/ui'
+import { Cartao, Texto, type AcaoDaBarra } from '@/ui'
 
 import { ACOES_NO_APP, ACOES_NO_SITE, type Acao, type AcaoDaVersao } from './comandos'
 import type { Detalhe } from './consultas'
@@ -13,11 +12,6 @@ import { versaoEditavelDoGasto } from './conteudo'
 import { FormularioDaAcao } from './FormularioDaAcao'
 
 type AcaoComBotao = Acao | AcaoDaVersao
-
-// Acima disto, dois botões não cabem lado a lado, e a barra tomaria a tela (RNF-21).
-const FONTE_GRANDE = 1.3
-// Com mais linhas que isto, a barra cobriria boa parte do que se lê antes de decidir.
-const LINHAS_DA_BARRA_FIXA = 3
 
 const PERIGO: readonly string[] = ['recusar', 'cancelar', 'retirar']
 
@@ -45,7 +39,7 @@ function emLinhas(botoes: AcaoComBotao[]): AcaoComBotao[][] {
  * (reconhecida pela forma, não pelo tipo); para outro conteúdo, o texto leva ao site.
  */
 export function useAcoesDaSolicitacao(detalhe: Detalhe) {
-  const { fontScale } = useWindowDimensions()
+  const conectado = useConectado()
   const [aberta, definirAberta] = useState<AcaoComBotao | null>(null)
   const atual = detalhe.versoes.find((versao) => versao.numero === detalhe.numero_da_versao_atual)
   const gasto = versaoEditavelDoGasto(atual?.conteudo)
@@ -62,57 +56,28 @@ export function useAcoesDaSolicitacao(detalhe: Detalhe) {
     if (naoValeMais) AccessibilityInfo.announceForAccessibility(TEXTOS.acaoNaoValeMais)
   }, [naoValeMais])
   const noFormulario = naoValeMais ? null : aberta
-  const emColuna = fontScale > FONTE_GRANDE
   return {
     detalhe,
     gasto,
-    linhas,
-    emColuna,
+    linhas: linhas.map((linha) =>
+      linha.map((acao): AcaoDaBarra => ({
+        acao,
+        rotulo: TEXTOS.acoesDaSolicitacao[acao] ?? TEXTOS.acoesDaVersaoDoGasto[acao] ?? acao,
+        variante: acao === 'aprovar' ? 'principal' : PERIGO.includes(acao) ? 'perigo' : 'secundario',
+        aoTocar: () => definirAberta(acao),
+        desabilitado: !conectado,
+        testID: `acao-${acao}`,
+      })),
+    ),
     noSite: gasto === null && detalhe.acoes.some(eAcaoDaVersao),
     naoValeMais,
     /** A ação do formulário que está na tela. */
     aberta: noFormulario,
-    abrir: definirAberta,
     fechar: () => definirAberta(null),
-    // Com o formulário aberto, a barra cobriria os campos e o teclado: ela desce para o fim do conteúdo.
-    fixa: noFormulario === null && !emColuna && linhas.length <= LINHAS_DA_BARRA_FIXA,
   }
 }
 
 type Acoes = ReturnType<typeof useAcoesDaSolicitacao>
-
-export function BarraDeAcoes({ acoes, aoAbrir }: { acoes: Acoes; aoAbrir: (acao: AcaoComBotao) => void }) {
-  const { tema } = useMarca()
-  const conectado = useConectado()
-  const { linhas, noSite, fixa, emColuna } = acoes
-  if (linhas.length === 0 && !noSite) return null
-  return (
-    <View
-      testID="acoes-da-solicitacao"
-      style={[
-        estilos.barra,
-        fixa && [estilos.fixa, { backgroundColor: tema.cartaoFundo, borderTopColor: tema.cartaoBorda }],
-      ]}
-    >
-      {linhas.map((linha) => (
-        <View key={linha.join()} testID="linha-de-acoes" style={emColuna ? estilos.coluna : estilos.linha}>
-          {linha.map((acao) => (
-            <View key={acao} style={!emColuna && estilos.parte}>
-              <Botao
-                rotulo={TEXTOS.acoesDaSolicitacao[acao] ?? TEXTOS.acoesDaVersaoDoGasto[acao] ?? acao}
-                variante={acao === 'aprovar' ? 'principal' : PERIGO.includes(acao) ? 'perigo' : 'secundario'}
-                aoTocar={() => aoAbrir(acao)}
-                desabilitado={!conectado}
-                testID={`acao-${acao}`}
-              />
-            </View>
-          ))}
-        </View>
-      ))}
-      {noSite && <Texto variante="suave">{TEXTOS.reenviarOuEditarNoSite}</Texto>}
-    </View>
-  )
-}
 
 export function FormularioAberto({ acoes, aoConcluir }: { acoes: Acoes; aoConcluir: () => void }) {
   const { aberta, detalhe, gasto, naoValeMais, fechar } = acoes
@@ -155,11 +120,3 @@ export function FormularioAberto({ acoes, aoConcluir }: { acoes: Acoes; aoConclu
     </Cartao>
   )
 }
-
-const estilos = StyleSheet.create({
-  barra: { gap: 8 },
-  fixa: { borderTopWidth: 1, paddingTop: 12, paddingHorizontal: 16, paddingBottom: 18 },
-  linha: { flexDirection: 'row', gap: 8 },
-  coluna: { flexDirection: 'column', gap: 8 },
-  parte: { flex: 1 },
-})
