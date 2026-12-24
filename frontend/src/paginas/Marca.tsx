@@ -179,12 +179,12 @@ function PreviaDosTemas({
   avisos: AvisoDeContraste[]
 }) {
   const [temaPrevia, definirTemaPrevia] = useState<TemaDaMarca>(marcaBase.tema_padrao)
-  const tokens = marcaBase.temas[temaPrevia] ?? MARCA_PADRAO_NEUTRA.temas[temaPrevia]
+  const tokens = { ...MARCA_PADRAO_NEUTRA.temas[temaPrevia], ...marcaBase.temas[temaPrevia] }
   const estiloPrevia: CSSProperties = {
     ...(tokens as CSSProperties),
-    background: tokens['--fundo'],
+    background: tokens['--tela-fundo'],
     color: tokens['--texto'],
-    borderColor: tokens['--borda'],
+    borderColor: tokens['--cartao-borda'],
   }
 
   return (

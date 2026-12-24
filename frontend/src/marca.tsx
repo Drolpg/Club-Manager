@@ -80,7 +80,8 @@ export function ProvedorDeMarca({ children }: { children: ReactNode }) {
   const temaAtual: TemaDaMarca = temaLocal ?? marca.tema_padrao
 
   useLayoutEffect(() => {
-    const tokens = marca.temas[temaAtual] ?? MARCA_PADRAO_NEUTRA.temas[temaAtual]
+    // A cor que uma API antiga ainda não manda vem do mesmo tema: a do `:root` é a do claro.
+    const tokens = { ...MARCA_PADRAO_NEUTRA.temas[temaAtual], ...marca.temas[temaAtual] }
     const raiz = document.documentElement
     for (const [chave, valor] of Object.entries(tokens)) {
       raiz.style.setProperty(chave, valor)

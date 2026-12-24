@@ -156,6 +156,20 @@ describe('ProvedorDeMarca e Icones', () => {
     expect(document.documentElement.style.getPropertyValue('--marca-acento')).toBe('#0369A1')
   })
 
+  it('a cor que a API não manda vem da cópia neutra do mesmo tema, e não da do claro', async () => {
+    simularApi({ 'GET /marca/': MARCA_CUSTOM })
+    render(
+      <ProvedorDeMarca>
+        <PainelDeTeste />
+      </ProvedorDeMarca>,
+    )
+
+    await waitFor(() => expect(screen.getByTestId('tema-atual')).toHaveTextContent('escuro'))
+    const estilo = document.documentElement.style
+    expect(estilo.getPropertyValue('--cartao-fundo')).toBe('#11131C')
+    expect(estilo.getPropertyValue('--marca-primaria')).toBe('#F87171')
+  })
+
   it('CA-22: alterna temas localmente, atualiza tokens e persiste no localStorage', async () => {
     simularApi({ 'GET /marca/': MARCA_CUSTOM })
     const user = userEvent.setup()
