@@ -11,6 +11,7 @@ import { financeiro, isConteudoGasto, type ConteudoGasto, type ReferenciasGastos
 import { valorParaApi } from '../formatos'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao, type VarianteDeBotao } from '../ui'
+import { useAcaoAberta, useNaTela } from '../useAcaoAberta'
 import { useMotivosPorTipo } from '../useFinanceiro'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { SeletorDeMotivo } from './apoioFinanceiro'
@@ -96,12 +97,14 @@ function FormularioDaAcao({
   detalhe,
   recarregar,
   aoConcluir,
+  aoFalharForaDaTela,
   aoFechar,
 }: {
   acao: Acao
   detalhe: DetalheDaSolicitacao
-  recarregar: () => Promise<void>
-  aoConcluir: () => void
+  recarregar: () => Promise<unknown>
+  aoConcluir: (naTela: boolean) => void
+  aoFalharForaDaTela: (falha: unknown) => void
   aoFechar: () => void
 }) {
   const atual = detalhe.versoes.find((v) => v.numero === detalhe.numero_da_versao_atual)
@@ -136,6 +139,7 @@ function FormularioDaAcao({
   const [erro, definirErro] = useState<unknown>(null)
   const { enviando, travar } = useTravaDeEnvio()
   const campos = errosPorCampo(erro)
+  const naTela = useNaTela()
 
   useEffect(() => {
     if (!ehGasto || (acao !== 'reenviar' && acao !== 'editar')) return
@@ -197,13 +201,14 @@ function FormularioDaAcao({
     definirErro(null)
     try {
       await aprovacoes.executar(detalhe.id, acao, corpo())
-      aoConcluir()
+      aoConcluir(naTela.current)
     } catch (falha) {
       // O pedido mudou com a tela aberta: ela só é liberada com o estado atual, ou se ele não vier.
       if (falha instanceof ApiError && (falha.code === 'VERSAO_DESATUALIZADA' || falha.status === 422)) {
         await recarregar()
       }
-      definirErro(falha)
+      if (naTela.current) definirErro(falha)
+      else aoFalharForaDaTela(falha)
     }
   }
 
@@ -366,27 +371,36 @@ function FormularioDaAcao({
 /** Os botões do que quem está logado pode fazer agora (o campo `acoes` da API) e o formulário de cada. */
 export function AcoesDaSolicitacao({
   detalhe,
-  recarregar,
+  buscarDetalhe,
 }: {
   detalhe: DetalheDaSolicitacao
-  recarregar: () => Promise<void>
+  buscarDetalhe: () => Promise<boolean>
 }) {
-  const [aberta, definirAberta] = useState<Acao | null>(null)
+  const { aberta, avisos, abrir, fechar, concluir, falharForaDaTela, recarregar } = useAcaoAberta(
+    ROTULO,
+    buscarDetalhe,
+  )
+
   // O pedido mudou de situação com o formulário aberto: ele não serve mais, e a pessoa precisa saber por quê.
-  const naoValeMais = aberta !== null && !detalhe.acoes.includes(aberta)
-  const aviso = naoValeMais ? <Alerta>{ACAO_NAO_VALE_MAIS}</Alerta> : null
-  if (detalhe.acoes.length === 0) return aviso
+  const naoValeMais = aberta !== null && !detalhe.acoes.includes(aberta.acao)
+  const alertas = (
+    <>
+      {naoValeMais && <Alerta>{ACAO_NAO_VALE_MAIS}</Alerta>}
+      {avisos}
+    </>
+  )
+  if (detalhe.acoes.length === 0) return alertas
 
   return (
     <Cartao aria-label="Ações" titulo="Ações">
-      {aviso}
+      {alertas}
       <div className="grupo-opcoes">
         {detalhe.acoes.map((acao) => (
           <Botao
             key={acao}
             type="button"
             variante={VARIANTE_DA_ACAO[acao]}
-            onClick={() => definirAberta(acao)}
+            onClick={() => abrir(acao)}
           >
             {ROTULO[acao]}
           </Botao>
@@ -394,15 +408,16 @@ export function AcoesDaSolicitacao({
       </div>
       {aberta && !naoValeMais && (
         <FormularioDaAcao
-          key={aberta}
-          acao={aberta}
+          key={aberta.vez}
+          acao={aberta.acao}
           detalhe={detalhe}
           recarregar={recarregar}
-          aoFechar={() => definirAberta(null)}
-          aoConcluir={() => {
-            definirAberta(null)
+          aoFechar={fechar}
+          aoConcluir={(naTela) => {
+            concluir(aberta, naTela)
             void recarregar()
           }}
+          aoFalharForaDaTela={(falha) => falharForaDaTela(aberta, falha)}
         />
       )}
     </Cartao>

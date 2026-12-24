@@ -10,6 +10,7 @@ import {
 import { Alerta, Campo, Selecao } from '../componentes'
 import { valorParaApi } from '../formatos'
 import { errosPorCampo, errosPorItem, mensagemDoErro } from '../mensagens'
+import { useAcaoAberta, useNaTela } from '../useAcaoAberta'
 import { useMotivosPorTipo, usePessoasParaEscolher } from '../useFinanceiro'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { AreaDeTexto, FalhaDasPessoas, SeletorDeMotivo, SeletorDePessoa } from './apoioFinanceiro'
@@ -55,11 +56,13 @@ function FormularioAcao({
   acao,
   cobrancaId,
   aoConcluir,
+  aoFalharForaDaTela,
   aoFechar,
 }: {
   acao: AcaoCobranca
   cobrancaId: string
-  aoConcluir: (atualizada: CobrancaDetalhe) => void
+  aoConcluir: (atualizada: CobrancaDetalhe, naTela: boolean) => void
+  aoFalharForaDaTela: (falha: unknown) => void
   aoFechar: () => void
 }) {
   const motivos = useMotivosPorTipo(TIPO_DECISAO_FINANCEIRO[acao] ?? null)
@@ -81,6 +84,7 @@ function FormularioAcao({
   const [erro, definirErro] = useState<unknown>(null)
   const campos = errosPorCampo(erro)
   const errosDasParcelas = errosPorItem(erro, 'parcelas')
+  const naTela = useNaTela()
 
   async function executarAcao(): Promise<CobrancaDetalhe> {
     switch (acao) {
@@ -141,9 +145,10 @@ function FormularioAcao({
     definirErro(null)
     try {
       const atualizada = await executarAcao()
-      aoConcluir(atualizada)
+      aoConcluir(atualizada, naTela.current)
     } catch (falha) {
-      definirErro(falha)
+      if (naTela.current) definirErro(falha)
+      else aoFalharForaDaTela(falha)
     }
   }
 
@@ -301,22 +306,29 @@ function FormularioAcao({
 export function AcoesDaCobranca({
   detalhe,
   aoAtualizar,
+  buscarDetalhe,
 }: {
   detalhe: CobrancaDetalhe
   aoAtualizar: (atualizada: CobrancaDetalhe) => void
+  buscarDetalhe: () => Promise<boolean>
 }) {
-  const [aberta, definirAberta] = useState<AcaoCobranca | null>(null)
-  if (detalhe.acoes.length === 0) return null
+  const { aberta, avisos, abrir, fechar, concluir, falharForaDaTela, recarregar } = useAcaoAberta(
+    ROTULO_ACAO,
+    buscarDetalhe,
+  )
+
+  if (detalhe.acoes.length === 0 && !aberta && avisos.length === 0) return null
 
   return (
     <Cartao aria-label="Ações da cobrança" titulo="Ações">
+      {avisos}
       <div className="grupo-opcoes">
         {detalhe.acoes.map((acao) => (
           <Botao
             key={acao}
             type="button"
             variante={VARIANTE_DA_ACAO[acao]}
-            onClick={() => definirAberta(acao)}
+            onClick={() => abrir(acao)}
           >
             {ROTULO_ACAO[acao]}
           </Botao>
@@ -324,14 +336,16 @@ export function AcoesDaCobranca({
       </div>
       {aberta && (
         <FormularioAcao
-          key={aberta}
-          acao={aberta}
+          key={aberta.vez}
+          acao={aberta.acao}
           cobrancaId={detalhe.id}
-          aoFechar={() => definirAberta(null)}
-          aoConcluir={(atualizada) => {
-            definirAberta(null)
+          aoFechar={fechar}
+          aoConcluir={(atualizada, naTela) => {
+            concluir(aberta, naTela)
             aoAtualizar(atualizada)
+            void recarregar()
           }}
+          aoFalharForaDaTela={(falha) => falharForaDaTela(aberta, falha)}
         />
       )}
     </Cartao>

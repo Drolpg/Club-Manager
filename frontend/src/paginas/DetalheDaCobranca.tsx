@@ -1,11 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import {
   financeiro,
   urlComprovanteCobranca,
   urlReciboCobranca,
-  type CobrancaDetalhe,
-  type HistoricoFinanceiro,
 } from '../api/financeiro'
 import { Alerta, Pagina } from '../componentes'
 import { dataCurta, dataEHora, reais } from '../formatos'
@@ -15,6 +13,7 @@ import {
   mensagemDoErro,
   rotuloDaAcaoFinanceira,
 } from '../mensagens'
+import { useDetalhe } from '../useDetalhe'
 import { AcoesDaCobranca } from './AcoesDaCobranca'
 import { QrCodePix } from './QrCodePix'
 import { BlocoEstorno } from './apoioSaidas'
@@ -38,36 +37,26 @@ function tomDaCobranca(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | '
   }
 }
 
+const buscarCobranca = async (id: string) => {
+  const [detalhe, historico] = await Promise.all([
+    financeiro.detalheCobranca(id),
+    financeiro.historicoCobranca(id),
+  ])
+  return { detalhe, historico }
+}
+
 /** Detalhe da cobrança: Pix copia e cola, QR Code SVG seguro, comprovantes, recibo e ações. */
 export function DetalheDaCobranca() {
   const { id = '' } = useParams()
-  const [detalhe, definirDetalhe] = useState<CobrancaDetalhe | null>(null)
-  const [historico, definirHistorico] = useState<HistoricoFinanceiro[]>([])
+  const { dados, erro, recarregar, mostrar } = useDetalhe(id, buscarCobranca)
   const [copiado, definirCopiado] = useState(false)
-  const [erro, definirErro] = useState<unknown>(null)
-  const [recarga, definirRecarga] = useState(0)
-
-  useEffect(() => {
-    let vivo = true
-    Promise.all([financeiro.detalheCobranca(id), financeiro.historicoCobranca(id)])
-      .then(([enc, hist]) => {
-        if (!vivo) return
-        definirDetalhe(enc)
-        definirHistorico(hist)
-        definirErro(null)
-      })
-      .catch((falha) => vivo && definirErro(falha))
-    return () => {
-      vivo = false
-    }
-  }, [id, recarga])
 
   async function copiarPix(codigo: string) {
     await navigator.clipboard?.writeText(codigo)
     definirCopiado(true)
   }
 
-  if (!detalhe) {
+  if (!dados) {
     return (
       <Pagina titulo="Cobrança">
         <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
@@ -76,6 +65,7 @@ export function DetalheDaCobranca() {
     )
   }
 
+  const { detalhe, historico } = dados
   return (
     <Pagina
       titulo={detalhe.descricao}
@@ -130,10 +120,11 @@ export function DetalheDaCobranca() {
 
       <AcoesDaCobranca
         detalhe={detalhe}
-        aoAtualizar={(atualizada) => {
-          definirDetalhe(atualizada)
-          definirRecarga((r) => r + 1)
-        }}
+        aoAtualizar={(atualizada) =>
+          // O sucesso cujo corpo chega cortado vem vazio: o detalhe fica por conta da recarga.
+          mostrar((atuais) => ({ ...atuais, detalhe: atualizada ?? atuais.detalhe }))
+        }
+        buscarDetalhe={recarregar}
       />
 
       {detalhe.pagamentos.length > 0 && (

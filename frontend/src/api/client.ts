@@ -24,6 +24,19 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Só a recusa da própria API, no envelope dela, prova que o pedido não foi gravado. Queda, 5xx e resposta sem
+ * envelope não provam: ele pode ter sido gravado antes.
+ */
+export function recusouOPedido(erro: unknown): boolean {
+  return (
+    erro instanceof ApiError &&
+    erro.status >= 400 &&
+    erro.status < 500 &&
+    erro.code !== 'UNEXPECTED_RESPONSE'
+  )
+}
+
 function isErrorEnvelope(body: unknown): body is ErrorEnvelope {
   if (typeof body !== 'object' || body === null || !('error' in body)) return false
   const error = (body as { error: unknown }).error

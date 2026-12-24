@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { aprovacoes } from '../api/aprovacoes'
+import type { GuardadorDeChave } from '../api/chaveDeEnvio'
 import {
   TIPO_DECISAO_FINANCEIRO,
   financeiro,
@@ -9,7 +10,6 @@ import {
   urlComprovantePrestacaoSaida,
   urlCotacao,
   type AcaoSaida,
-  type HistoricoFinanceiro,
   type ReferenciasGastos,
   type SaidaDetalhe,
 } from '../api/financeiro'
@@ -26,13 +26,18 @@ import {
 } from '../mensagens'
 import { useSessao } from '../sessao'
 import { Botao, Cartao, EstadoVazio, ListaDeDetalhes, SeloDeSituacao, type VarianteDeBotao } from '../ui'
+import { useAcaoAberta, useNaTela } from '../useAcaoAberta'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
+import { useDetalhe } from '../useDetalhe'
 import { useMotivosPorTipo } from '../useFinanceiro'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { AreaDeTexto, SeletorDeMotivo } from './apoioFinanceiro'
 import { BlocoEstorno, ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
 
-const ROTULO_ACAO_SAIDA: Record<AcaoSaida, string> = {
+/** As ações que a API lista para a saída, mais o cancelamento da solicitação, que é rota das aprovações. */
+type AcaoDoQuadro = AcaoSaida | 'cancelar_solicitacao'
+
+const ROTULO_ACAO_SAIDA: Record<AcaoDoQuadro, string> = {
   enviar_recurso: 'Enviar recurso',
   prestar_contas: 'Prestar contas',
   devolver_prestacao: 'Devolver prestação',
@@ -40,13 +45,15 @@ const ROTULO_ACAO_SAIDA: Record<AcaoSaida, string> = {
   pedir_complemento: 'Pedir complemento',
   liquidar: 'Liquidar',
   estornar: 'Estornar',
+  cancelar_solicitacao: 'Cancelar solicitação',
 }
 
-const VARIANTE_ACAO_SAIDA: Record<AcaoSaida, VarianteDeBotao> = {
+const VARIANTE_ACAO_SAIDA: Record<AcaoDoQuadro, VarianteDeBotao> = {
   prestar_contas: 'primario',
   liquidar: 'primario',
   devolver_prestacao: 'perigo',
   estornar: 'perigo',
+  cancelar_solicitacao: 'perigo',
   enviar_recurso: 'secundario',
   devolver_sobra: 'secundario',
   pedir_complemento: 'secundario',
@@ -71,12 +78,16 @@ function tomDaSaida(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'mar
 function FormularioAcaoSaida({
   acao,
   detalhe,
+  chave,
   aoConcluir,
+  aoFalharForaDaTela,
   aoFechar,
 }: {
-  acao: AcaoSaida
+  acao: AcaoDoQuadro
   detalhe: SaidaDetalhe
-  aoConcluir: () => void
+  chave: GuardadorDeChave
+  aoConcluir: (naTela: boolean) => void
+  aoFalharForaDaTela: (falha: unknown) => void
   aoFechar: () => void
 }) {
   const motivos = useMotivosPorTipo(TIPO_DECISAO_FINANCEIRO[acao] ?? null)
@@ -95,9 +106,9 @@ function FormularioAcaoSaida({
   const [aprovadorId, definirAprovadorId] = useState('')
   const { enviando, travar } = useTravaDeEnvio()
   const [erro, definirErro] = useState<unknown>(null)
-  const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
   const pedindoComplemento = acao === 'pedir_complemento'
+  const naTela = useNaTela()
 
   useEffect(() => {
     if (!pedindoComplemento) return
@@ -157,10 +168,14 @@ function FormularioAcaoSaida({
         case 'estornar':
           await financeiro.estornarSaida(detalhe.id, { motivo_id: motivoId, justificativa: texto })
           break
+        case 'cancelar_solicitacao':
+          await aprovacoes.executar(detalhe.solicitacao_id, 'cancelar', { motivo: texto })
+          break
       }
-      aoConcluir()
+      aoConcluir(naTela.current)
     } catch (falha) {
-      definirErro(falha)
+      if (naTela.current) definirErro(falha)
+      else aoFalharForaDaTela(falha)
     }
   }
 
@@ -318,6 +333,15 @@ function FormularioAcaoSaida({
         />
       )}
 
+      {acao === 'cancelar_solicitacao' && (
+        <AreaDeTexto
+          rotulo="Motivo do cancelamento"
+          valor={texto}
+          aoMudar={definirTexto}
+          erros={campos.motivo}
+        />
+      )}
+
       <Alerta>
         {erro instanceof Error && !(erro instanceof Object && 'code' in erro)
           ? erro.message
@@ -341,48 +365,26 @@ function FormularioAcaoSaida({
   )
 }
 
+const buscarSaida = async (id: string) => {
+  const [detalhe, historico] = await Promise.all([financeiro.detalheSaida(id), financeiro.historicoSaida(id)])
+  return { detalhe, historico }
+}
+
 /** Detalhe operacional completo de uma saída financeira e todas as ações permitidas (CA-06 a CA-33). */
 export function DetalheDaSaida() {
   const { id = '' } = useParams()
   const { usuario } = useSessao()
-  const [detalhe, definirDetalhe] = useState<SaidaDetalhe | null>(null)
-  const [historico, definirHistorico] = useState<HistoricoFinanceiro[]>([])
-  const [acaoAberta, definirAcaoAberta] = useState<AcaoSaida | null>(null)
-  const [cancelandoPreEnvio, definirCancelandoPreEnvio] = useState(false)
-  const [motivoCancelamento, definirMotivoCancelamento] = useState('')
-  const [erro, definirErro] = useState<unknown>(null)
-  const [recarga, definirRecarga] = useState(0)
+  const { dados, erro, recarregar: buscarDetalhe } = useDetalhe(id, buscarSaida)
+  const { aberta, avisos, abrir, fechar, concluir, falharForaDaTela, recarregar } = useAcaoAberta(
+    ROTULO_ACAO_SAIDA,
+    buscarDetalhe,
+  )
+  // Ficam na página, e não no formulário: fechá-lo sem resposta não pode perder a chave. São duas porque o
+  // sucesso de uma ação solta as chaves do guardador dela, e a outra pode ainda estar sem resposta.
+  const chaveDaDevolucao = useChaveDeEnvio()
+  const chaveDoComplemento = useChaveDeEnvio()
 
-  useEffect(() => {
-    let vivo = true
-    Promise.all([financeiro.detalheSaida(id), financeiro.historicoSaida(id)])
-      .then(([enc, hist]) => {
-        if (!vivo) return
-        definirDetalhe(enc)
-        definirHistorico(hist)
-        definirErro(null)
-      })
-      .catch((falha) => vivo && definirErro(falha))
-    return () => {
-      vivo = false
-    }
-  }, [id, recarga])
-
-  async function cancelarPreEnvio(evento: FormEvent) {
-    evento.preventDefault()
-    if (!detalhe) return
-    definirErro(null)
-    try {
-      await aprovacoes.executar(detalhe.solicitacao_id, 'cancelar', { motivo: motivoCancelamento })
-      definirCancelandoPreEnvio(false)
-      definirMotivoCancelamento('')
-      definirRecarga((r) => r + 1)
-    } catch (falha) {
-      definirErro(falha)
-    }
-  }
-
-  if (!detalhe) {
+  if (!dados) {
     return (
       <Pagina titulo="Saída">
         <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
@@ -391,6 +393,7 @@ export function DetalheDaSaida() {
     )
   }
 
+  const { detalhe, historico } = dados
   const podeCancelarPreEnvio =
     detalhe.situacao === 'AGUARDANDO_ENVIO' &&
     detalhe.envios.length === 0 &&
@@ -439,15 +442,16 @@ export function DetalheDaSaida() {
         />
       </Cartao>
 
-      {(detalhe.acoes.length > 0 || podeCancelarPreEnvio) && (
+      {(detalhe.acoes.length > 0 || podeCancelarPreEnvio || aberta || avisos.length > 0) && (
         <Cartao aria-label="Ações da saída" titulo="Ações">
+          {avisos}
           <div className="grupo-opcoes">
             {detalhe.acoes.map((acao) => (
               <Botao
                 key={acao}
                 type="button"
                 variante={VARIANTE_ACAO_SAIDA[acao]}
-                onClick={() => definirAcaoAberta(acao)}
+                onClick={() => abrir(acao)}
               >
                 {ROTULO_ACAO_SAIDA[acao]}
               </Botao>
@@ -455,42 +459,26 @@ export function DetalheDaSaida() {
             {podeCancelarPreEnvio && (
               <Botao
                 type="button"
-                variante="perigo"
-                onClick={() => definirCancelandoPreEnvio(true)}
+                variante={VARIANTE_ACAO_SAIDA.cancelar_solicitacao}
+                onClick={() => abrir('cancelar_solicitacao')}
               >
-                Cancelar solicitação
+                {ROTULO_ACAO_SAIDA.cancelar_solicitacao}
               </Botao>
             )}
           </div>
-          {acaoAberta && (
+          {aberta && (
             <FormularioAcaoSaida
-              key={acaoAberta}
-              acao={acaoAberta}
+              key={aberta.vez}
+              acao={aberta.acao}
               detalhe={detalhe}
-              aoFechar={() => definirAcaoAberta(null)}
-              aoConcluir={() => {
-                definirAcaoAberta(null)
-                definirRecarga((r) => r + 1)
+              chave={aberta.acao === 'pedir_complemento' ? chaveDoComplemento : chaveDaDevolucao}
+              aoFechar={fechar}
+              aoConcluir={(naTela) => {
+                concluir(aberta, naTela)
+                void recarregar()
               }}
+              aoFalharForaDaTela={(falha) => falharForaDaTela(aberta, falha)}
             />
-          )}
-          {cancelandoPreEnvio && (
-            <form aria-label="Cancelar solicitação" onSubmit={(e) => void cancelarPreEnvio(e)}>
-              <h3>Cancelar solicitação</h3>
-              <AreaDeTexto
-                rotulo="Motivo do cancelamento"
-                valor={motivoCancelamento}
-                aoMudar={definirMotivoCancelamento}
-              />
-              <div className="grupo-opcoes">
-                <Botao type="submit" variante="perigo">
-                  Confirmar
-                </Botao>
-                <Botao type="button" variante="secundario" onClick={() => definirCancelandoPreEnvio(false)}>
-                  Fechar
-                </Botao>
-              </div>
-            </form>
           )}
         </Cartao>
       )}

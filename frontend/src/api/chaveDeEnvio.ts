@@ -1,7 +1,7 @@
 // Quando a conexão cai depois de a API gravar, quem enviou vê um erro e tenta de novo. A chave diz à API que
 // é o mesmo envio: ela devolve o registro já criado, em vez de criar outro (ADR-030).
 
-import { ApiError } from './client'
+import { ApiError, recusouOPedido } from './client'
 
 export interface GuardadorDeChave {
   /**
@@ -30,18 +30,11 @@ function novaChave(): string {
 const ANTES_DA_CHAVE = [401, 403, 429]
 
 /**
- * A recusa da própria rota, no envelope da API, diz que este conteúdo não foi gravado. Queda, 5xx, resposta
- * sem envelope e o que a API responde antes de olhar a chave não dizem.
+ * A recusa da própria rota diz que este conteúdo não foi gravado. O que a API responde antes de olhar a chave
+ * só fala deste pedido: um igual, enviado antes, pode ter sido gravado.
  */
-function foiRecusado(erro: unknown): boolean {
-  return (
-    erro instanceof ApiError &&
-    erro.status >= 400 &&
-    erro.status < 500 &&
-    !ANTES_DA_CHAVE.includes(erro.status) &&
-    erro.code !== 'UNEXPECTED_RESPONSE'
-  )
-}
+const foiRecusado = (erro: unknown) =>
+  recusouOPedido(erro) && !(erro instanceof ApiError && ANTES_DA_CHAVE.includes(erro.status))
 
 const saoIguais = (um: unknown[], outro: unknown[]) =>
   um.length === outro.length && um.every((parte, posicao) => Object.is(parte, outro[posicao]))
