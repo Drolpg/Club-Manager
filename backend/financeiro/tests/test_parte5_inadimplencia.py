@@ -1,11 +1,13 @@
 """Parte 5: Inadimplência, convocação, justificativa, perdão e renegociação (CA-35 a CA-41)."""
 
+import uuid
 from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
 import pytest
 
+from auditoria import public as auditoria
 from financeiro import tipos
 from financeiro.domain.autorizacao import PERM_COBRANCAS_CRIAR, PERM_DIVIDAS_DECIDIR
 from financeiro.tests.conftest import (
@@ -324,3 +326,41 @@ def test_ca40_ca41_manter_divida_fecha_convocacao_e_mantem_atrasada() -> None:
     hist = ctx["c_emissor"].get(f"{BASE_FIN}cobrancas/{cob['id']}/historico/").json()
     assert any(h["acao"] == "COBRANCA_DIVIDA_MANTIDA" for h in hist)
     assert any(n["tipo"] == tipos.NOTIF_DIVIDA_DECIDIDA for n in notificacoes_do(ctx["c_devedor"]))
+
+
+@pytest.mark.parametrize("acao", ["perdoar", "renegociar", "manter-divida"])
+@pytest.mark.parametrize("sem_motivo", [{}, {"motivo_id": None}], ids=["ausente", "nulo"])
+def test_decisao_de_divida_sem_motivo_e_recusada_e_nao_grava_nada(
+    acao: str, sem_motivo: dict[str, None]
+) -> None:
+    from financeiro.models import Cobranca, Renegociacao
+    from financeiro.services import rotina_diaria
+
+    ctx = _cenario()
+    cob, venc = _criar_atrasada(ctx, limite_dias=5)
+    rotina_diaria.executar(venc + timedelta(days=5))
+    rota = f"{BASE_FIN}cobrancas/{cob['id']}/"
+
+    def gravado() -> tuple[Any, ...]:
+        return (
+            ctx["c_devedor"].get(rota).json(),
+            Cobranca.objects.count(),
+            Renegociacao.objects.count(),
+            auditoria.historico_do_item("cobranca", uuid.UUID(cob["id"])),
+            notificacoes_do(ctx["c_devedor"]),
+            notificacoes_do(ctx["c_decisor"]),
+        )
+
+    antes = gravado()
+    assert (antes[0]["situacao"], antes[0]["tem_convocacao_aberta"]) == ("ATRASADA", True)
+    corpo: dict[str, Any] = {**sem_motivo, "texto": "Decidido em reunião"}
+    if acao == "renegociar":
+        vencimento = (hoje_local() + timedelta(days=30)).isoformat()
+        corpo["parcelas"] = [{"valor": "300.00", "vencimento": vencimento}]
+
+    resposta = ctx["c_decisor"].post(f"{rota}{acao}/", corpo, format="json")
+
+    assert resposta.status_code == 400, resposta.content
+    assert erro(resposta) == (400, "VALIDATION_ERROR")
+    assert "motivo_id" in resposta.json()["error"]["details"]
+    assert gravado() == antes

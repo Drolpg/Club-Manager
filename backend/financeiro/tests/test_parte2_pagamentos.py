@@ -1,6 +1,7 @@
 """Parte 2: Pagamentos, comprovantes privados, recibo PDF e concorrência (CA-11 a CA-20)."""
 
 import threading
+import uuid
 from datetime import timedelta
 from io import BytesIO
 from typing import Any
@@ -12,6 +13,7 @@ from django.db import connection
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from auditoria import public as auditoria
 from financeiro import tipos
 from financeiro.domain.autorizacao import PERM_COBRANCAS_CRIAR, PERM_PAGAMENTOS_VALIDAR
 from financeiro.tests.conftest import (
@@ -427,3 +429,31 @@ def test_ca20_validacao_concorrente_respeita_select_for_update() -> None:
     detalhe = client(devedor).get(f"{BASE_FIN}cobrancas/{cob['id']}/").json()
     assert detalhe["situacao"] == "PAGA"
     assert sum(1 for p in detalhe["pagamentos"] if p["situacao"] == "VALIDADO") == 1
+
+
+@pytest.mark.parametrize("acao", ["validar-pagamento", "rejeitar-pagamento"])
+@pytest.mark.parametrize("sem_motivo", [{}, {"motivo_id": None}], ids=["ausente", "nulo"])
+def test_decisao_de_pagamento_sem_motivo_e_recusada_e_nao_grava_nada(
+    acao: str, sem_motivo: dict[str, None]
+) -> None:
+    ctx = _cenario_basico()
+    rota = f"{BASE_FIN}cobrancas/{ctx['cobranca']['id']}/"
+    assert _registrar_comprovante(ctx["c_devedor"], ctx["cobranca"]["id"]).status_code == 201
+
+    def gravado() -> tuple[Any, ...]:
+        return (
+            ctx["c_devedor"].get(rota).json(),
+            auditoria.historico_do_item("cobranca", uuid.UUID(ctx["cobranca"]["id"])),
+            notificacoes_do(ctx["c_devedor"]),
+            notificacoes_do(ctx["c_validador"]),
+        )
+
+    antes = gravado()
+    assert antes[0]["situacao"] == "EM_VALIDACAO"
+
+    resposta = ctx["c_validador"].post(f"{rota}{acao}/", {**sem_motivo, "texto": "Conferi"}, format="json")
+
+    assert resposta.status_code == 400, resposta.content
+    assert erro(resposta) == (400, "VALIDATION_ERROR")
+    assert "motivo_id" in resposta.json()["error"]["details"]
+    assert gravado() == antes
