@@ -36,14 +36,23 @@ function abrir(caminho: string) {
 }
 
 /** Os códigos com nome na tela que ficam sem cor: nada a fazer e nada errado. */
-const NEUTROS = ['EM_EXECUCAO', 'ENCERRADA', 'ENCERRADO_SEM_VALOR', 'ISENTA', 'PERDOADA', 'RENEGOCIADA']
+const NEUTROS = [
+  'ABERTA',
+  'EM_ABERTO',
+  'EM_EXECUCAO',
+  'ENCERRADA',
+  'ENCERRADO_SEM_VALOR',
+  'ISENTA',
+  'PERDOADA',
+  'RENEGOCIADA',
+]
 
 describe('cor das situações', () => {
   it.each([
     ['ok', ['REALIZADO', 'PAGA', 'VALIDADA', 'LIQUIDADA', 'APROVADA', 'PUBLICADO']],
     ['aviso', ['EM_ANALISE', 'EM_VALIDACAO', 'EM_APROVACAO', 'EM_CONFERENCIA', 'RECURSO_ENVIADO']],
     ['erro', ['ATRASADA', 'RECUSADA', 'REJEITADA', 'CANCELADA', 'ESTORNADO']],
-    ['marca', ['ABERTA', 'EM_ABERTO', 'AGUARDANDO_ENVIO']],
+    ['marca', ['AGUARDANDO_ENVIO']],
     ['neutro', NEUTROS],
   ])('%s', (tom, codigos) => {
     expect(codigos.map(tomDaSituacao)).toEqual(codigos.map(() => tom))

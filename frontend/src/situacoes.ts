@@ -36,14 +36,17 @@ const CODIGOS: Record<Exclude<TomDeSelo, 'neutro'>, readonly string[]> = {
     'RETIRADA',
     'REVOGADO',
   ],
-  marca: ['ABERTA', 'AGUARDANDO_ENVIO', 'EM_ABERTO', 'GERANDO', 'NA_FILA', 'USADO'],
+  marca: ['AGUARDANDO_ENVIO', 'GERANDO', 'NA_FILA', 'USADO'],
 }
 
 const TOM = new Map(
   Object.entries(CODIGOS).flatMap(([tom, codigos]) => codigos.map((codigo) => [codigo, tom as TomDeSelo])),
 )
 
-/** A cor do selo de uma situação, a mesma em todas as telas. Situação encerrada sem valor fica neutra. */
+/**
+ * A cor do selo de uma situação, a mesma em todas as telas. Fica neutra a que não pede nada de
+ * ninguém: em aberto dentro do prazo, ou encerrada sem valor.
+ */
 export function tomDaSituacao(codigo: string): TomDeSelo {
   return TOM.get(codigo) ?? 'neutro'
 }
