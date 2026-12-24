@@ -871,6 +871,18 @@ sozinha, ou o da pessoa, que não viu a resposta e tenta de novo.
 A chave fica só em memória: fechar o formulário ou mudar um campo depois da queda é outro envio, e os dois
 podem existir.
 
+### A10: busca nas listas
+
+Elementos novos: o parâmetro `busca` em oito listas, os filtros de situação nos usuários, de tipo no feed e de não
+lidas na caixa, e a extensão `unaccent` do PostgreSQL (RF-172).
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Descobrir pela busca um item, uma contagem ou um e-mail que a pessoa não vê | A permissão da lista é conferida antes de ler a busca, e a recusa é igual com qualquer texto. A busca só recorta o que a lista mostra: por e-mail, só em Usuários, que é do admin; o telefone não é buscado; nos lançamentos, a pessoa só é achada pelo nome; o despublicado não aparece no feed | Implementada | `backend/tests/test_busca_nas_listas.py`, `backend/acesso/tests/test_busca.py`, `backend/financeiro/tests/test_busca.py`, `backend/comunicacao/tests/test_busca.py` |
+| Nome ou e-mail digitado na busca parar no log | O log de acesso do `gunicorn` grava só o caminho, sem a consulta da URL e sem a página de origem; o log do sistema também só leva o caminho; o proxy não grava log de acesso, e o PostgreSQL de produção não registra comandos | Implementada | `backend/tests/test_busca_nas_listas.py`; conferido na imagem da API, com e sem a configuração |
+| Injeção de SQL ou de curinga | O texto vai como parâmetro do ORM; `%`, `_` e a barra são texto | Implementada | `backend/aprovacoes/tests/test_busca.py` |
+| Busca cara, repetida para prender a API | Só com sessão; de 2 a 100 caracteres; página de até 50, menos em Usuários, que não tem página e é só do admin. Com 5 mil linhas por tabela, a busca acrescenta até 65 ms à lista, menos no feed (até 265 ms, quando acha pouco ou nada) | Aceita: o índice do feed fica proposto, para quando houver milhares de comunicados | Medição local, 2026-12-24 |
+
 ### A10: revisão da fase do app
 
 Leitura dos controles da fase do aplicativo (A1 a A10), um a um, contra o código e os testes. Os caminhos do
