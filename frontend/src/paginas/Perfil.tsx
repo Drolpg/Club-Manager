@@ -22,7 +22,7 @@ import { useCarregarMais } from '../useCarregarMais'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
 import { AparelhosDoApp } from './AparelhosDoApp'
 
-const FORMA_DO_PAGAMENTO: Record<string, string> = { COMPROVANTE: 'Comprovante', EM_MAO: 'Em mãos' }
+const FORMA_DO_PAGAMENTO: Record<string, string> = { COMPROVANTE: 'Comprovante', EM_MAO: 'Em mão' }
 const PAPEL_NO_EVENTO: Record<string, string> = {
   PROPONENTE: 'Propôs',
   PRESENCA: 'Respondeu à presença',
