@@ -1,4 +1,4 @@
-"""Agendar com a fila fora do ar: falha rápido, uma vez por tarefa em cada transação (ADR-006, RNF-10)."""
+"""Agendar com a fila fora do ar: falha rápido, e o que a varredura repõe é pulado (ADR-006, RNF-10)."""
 
 import socket
 import threading
@@ -31,17 +31,82 @@ def push() -> Iterator[mock.MagicMock]:
 
 
 @pytest.mark.django_db(transaction=True)
-def test_no_lote_cada_tarefa_e_tentada_uma_vez_so_depois_da_primeira_falha(
+def test_no_lote_a_tarefa_reposta_e_pulada_depois_da_primeira_falha(
     email: mock.MagicMock, push: mock.MagicMock, caplog: pytest.LogCaptureFixture
 ) -> None:
     with transaction.atomic():
         for numero in range(300):
-            fila.agendar(tasks.enviar_email, f"email-{numero}")
-            fila.agendar(tasks.enviar_push, f"push-{numero}")
+            fila.agendar(tasks.enviar_email, f"email-{numero}", reposta=True)
+            fila.agendar(tasks.enviar_push, f"push-{numero}", reposta=True)
 
     email.assert_called_once_with("email-0")
-    push.assert_called_once_with("push-0")
-    assert caplog.text.count("OperationalError: fila fora do ar") == 2
+    push.assert_not_called()
+    assert caplog.text.count("OperationalError: fila fora do ar") == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_o_log_diz_uma_vez_por_tarefa_o_que_foi_pulado_sem_o_que_ela_recebe(
+    email: mock.MagicMock, push: mock.MagicMock, caplog: pytest.LogCaptureFixture
+) -> None:
+    with transaction.atomic():
+        for numero in range(3):
+            fila.agendar(tasks.enviar_email, f"email-{numero}", reposta=True)
+            fila.agendar(tasks.enviar_push, f"push-{numero}", reposta=True)
+
+    puladas = [r.getMessage() for r in caplog.records if "pulada" in r.getMessage()]
+    assert len(puladas) == 2
+    assert "notificacoes.enviar_push" in puladas[0]
+    assert "notificacoes.enviar_email" in puladas[1]
+    assert "email-" not in caplog.text
+    assert "push-" not in caplog.text
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_tarefa_que_ninguem_repoe_e_tentada_mesmo_depois_da_falha(
+    email: mock.MagicMock, push: mock.MagicMock
+) -> None:
+    with transaction.atomic():
+        fila.agendar(tasks.enviar_email, "reposta", reposta=True)
+        fila.agendar(tasks.enviar_push, "sem quem reponha")
+
+    email.assert_called_once_with("reposta")
+    push.assert_called_once_with("sem quem reponha")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_falha_da_que_ninguem_repoe_tambem_faz_pular_a_reposta(
+    email: mock.MagicMock, push: mock.MagicMock
+) -> None:
+    with transaction.atomic():
+        fila.agendar(tasks.enviar_email, "sem quem reponha")
+        fila.agendar(tasks.enviar_push, "reposta", reposta=True)
+
+    email.assert_called_once_with("sem quem reponha")
+    push.assert_not_called()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_com_a_fila_no_ar_tudo_e_publicado_na_ordem_e_sem_aviso(
+    email: mock.MagicMock, push: mock.MagicMock, caplog: pytest.LogCaptureFixture
+) -> None:
+    publicadas: list[str] = []
+    email.side_effect = push.side_effect = publicadas.append
+
+    with transaction.atomic():
+        for numero in range(2):
+            fila.agendar(tasks.enviar_email, f"email-{numero}", reposta=True)
+            fila.agendar(tasks.enviar_push, f"push-{numero}", reposta=True)
+            fila.agendar(tasks.enviar_push, f"sem quem reponha-{numero}")
+
+    assert publicadas == [
+        "email-0",
+        "push-0",
+        "sem quem reponha-0",
+        "email-1",
+        "push-1",
+        "sem quem reponha-1",
+    ]
+    assert caplog.text == ""
 
 
 @pytest.mark.django_db(transaction=True)
