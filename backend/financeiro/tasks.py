@@ -5,7 +5,7 @@ from celery import shared_task
 
 @shared_task(name="financeiro.processar_rotina_diaria")
 def processar_rotina_diaria() -> dict[str, int]:
-    """Executa a rotina diária uma vez por dia, de forma idempotente."""
+    """Agendada três vezes de manhã. Idempotente: a passada seguinte só faz o que faltou."""
     from django.utils import timezone
 
     from financeiro.services import rotina_diaria
