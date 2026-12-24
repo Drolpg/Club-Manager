@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native'
 
@@ -7,6 +8,9 @@ import { TEXTOS } from '@/textos'
 
 import { ALVO_MINIMO, RAIO_DO_CONTROLE } from './Botao'
 import { Texto } from './Texto'
+
+// O mínimo de um campo no modelo; o alvo do olho continua o comum.
+const ALTURA = 50
 
 interface Props
   extends Pick<
@@ -60,7 +64,7 @@ export function Campo(props: Props) {
           onPress={() => definirVisivel((atual) => !atual)}
           style={estilos.alternar}
         >
-          <Texto variante="suave">{visivel ? '◉' : '◎'}</Texto>
+          <Ionicons name={visivel ? 'eye-off-outline' : 'eye-outline'} size={20} color={tema.textoSuave} />
         </Pressable>
       )}
     </View>
@@ -94,8 +98,8 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderRadius: RAIO_DO_CONTROLE,
-    minHeight: ALVO_MINIMO,
+    minHeight: ALTURA,
   },
-  entrada: { flex: 1, minHeight: ALVO_MINIMO, paddingHorizontal: 12, fontFamily: FONTES.texto, fontSize: 16 },
+  entrada: { flex: 1, minHeight: ALTURA, paddingHorizontal: 14, fontFamily: FONTES.texto, fontSize: 16 },
   alternar: { minHeight: ALVO_MINIMO, minWidth: ALVO_MINIMO, alignItems: 'center', justifyContent: 'center' },
 })

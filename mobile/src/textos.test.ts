@@ -75,7 +75,6 @@ describe('catálogo de textos', () => {
     expect(TEXTOS.campoSenha).toBe('Senha')
     expect(TEXTOS.botaoEntrar).toBe('Entrar')
     expect(TEXTOS.botaoGoogle).toBe('Entrar com o Google')
-    expect(TEXTOS.divisor).toBe('ou')
     expect(TEXTOS.abaInicio).toBe('Início')
     expect(TEXTOS.abaMais).toBe('Mais')
     expect(TEXTOS.saudacao('Ana')).toBe('Olá, Ana.')

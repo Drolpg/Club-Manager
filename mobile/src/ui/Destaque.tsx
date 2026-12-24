@@ -1,10 +1,10 @@
-import { useId, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
 
 import { useSombraDoCartao } from './Cartao'
+import { Filete } from './Filete'
 import { Luz } from './Luz'
 import { Texto } from './Texto'
 
@@ -69,35 +69,9 @@ export function Destaque({
   )
 }
 
-// O risco de luz no topo do cartão, que some nas pontas. Decorativo, como a luz.
-function Filete({ cor, testID }: { cor: string; testID?: string }) {
-  const id = useId()
-  return (
-    <View
-      testID={testID}
-      style={estilos.filete}
-      pointerEvents="none"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <Svg width="100%" height="100%">
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor={cor} stopOpacity={0} />
-            <Stop offset="0.5" stopColor={cor} stopOpacity={1} />
-            <Stop offset="1" stopColor={cor} stopOpacity={0} />
-          </LinearGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill={`url(#${id})`} />
-      </Svg>
-    </View>
-  )
-}
-
 const estilos = StyleSheet.create({
   caixa: { alignSelf: 'stretch', overflow: 'hidden', borderWidth: 1, borderRadius: 22, padding: 20 },
   caixaCentrada: { paddingVertical: 26, paddingHorizontal: 20 },
   centrado: { textAlign: 'center' },
   valorCentrado: { fontSize: 54, letterSpacing: -0.81 },
-  filete: { position: 'absolute', top: 0, left: 24, right: 24, height: 1 },
 })

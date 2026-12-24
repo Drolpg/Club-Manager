@@ -161,7 +161,6 @@ export const TEXTOS = {
   campoSenha: 'Senha',
   botaoEntrar: 'Entrar',
   botaoGoogle: 'Entrar com o Google',
-  divisor: 'ou',
   abaInicio: 'Início',
   abaMais: 'Mais',
   saudacao: (nome: string) => `Olá, ${nome}.`,
