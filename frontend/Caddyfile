@@ -1,6 +1,23 @@
-# Serve o site compilado e repassa /api para a API. Em produção, o HTTPS é configurado no M12.
-:8080 {
+# Serve o site compilado e repassa /api para a API.
+#
+# SITE_ADDRESS vazia (uso local): HTTP em :8080, como sempre. Em produção é o nome público, e o Caddy obtém e
+# renova o certificado sozinho. As portas altas são as de dentro do contêiner, que roda sem privilégios; o
+# compose.prod.yaml as publica em 80 e 443.
+{
+	http_port 8080
+	https_port 8443
+	# Sem HTTP/3: ele anunciaria aos navegadores a porta interna, e só TCP é publicado.
+	servers {
+		protocols h1 h2
+	}
+}
+
+{$SITE_ADDRESS::8080} {
 	encode gzip
+
+	# Só sobre HTTPS. Sem includeSubDomains nem preload: o domínio de cima pode não ser nosso.
+	@https protocol https
+	header @https Strict-Transport-Security "max-age=2592000"
 
 	# A API já envia os próprios cabeçalhos de segurança.
 	handle /api/* {
@@ -12,7 +29,11 @@
 	}
 
 	handle {
+		# accounts.google.com/gsi é o botão "Entrar com o Google" (script, estilo, quadro e chamadas). O estilo
+		# embutido é liberado porque esse botão insere o próprio; script embutido continua proibido. `data:` é
+		# para imagem pequena que o Vite embute.
 		header {
+			Content-Security-Policy "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data:; font-src 'self'; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 			X-Content-Type-Options nosniff
 			X-Frame-Options DENY
 			Referrer-Policy strict-origin-when-cross-origin
