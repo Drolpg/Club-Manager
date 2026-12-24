@@ -21,6 +21,8 @@ import {
   SEM_FILTROS_GESTAO,
   SEM_FILTROS_MINHAS,
   SEM_FILTROS_POR_SITUACAO_E_PESSOA,
+  SITUACOES_DA_COBRANCA,
+  SITUACOES_DA_ENTRADA,
   type FiltrosCobrancasGestao,
   type FiltrosEntradas,
   type FiltrosMinhasCobrancas,
@@ -85,6 +87,7 @@ const SEM_FILTROS: Filtros = {
 const CHAVE_DA_OPCAO: Partial<Record<Opcao, readonly string[]>> = {
   minhas: ['financeiro', 'minhas-cobrancas'],
   gestao: ['financeiro', 'cobrancas'],
+  entradas: ['financeiro', 'entradas'],
   saidas: ['financeiro', 'saidas'],
   lancamentos: ['financeiro', 'lancamentos'],
 }
@@ -96,17 +99,29 @@ const SEM_PARAMETROS = {
   ate: undefined,
   fila: undefined,
   inadimplentes: undefined,
+  situacao: undefined,
 }
 
 // O link é entrada externa: só valores conhecidos viram filtro, e a API confere o acesso de cada lista.
 function filtrosDoAtalho(parametros: Partial<Record<string, string | string[]>>): Partial<Filtros> {
-  const { de, ate, fila, inadimplentes } = parametros
+  const { de, ate, fila, inadimplentes, situacao } = parametros
   const periodo = typeof de === 'string' && typeof ate === 'string' && DATA.test(de) && DATA.test(ate)
+  const daCobranca = SITUACOES_DA_COBRANCA.find((item) => item === situacao)
+  const daEntrada = SITUACOES_DA_ENTRADA.find((item) => item === situacao)
   const filaConhecida = FILAS_DA_SAIDA.find((item) => item === fila)
   return {
     ...(periodo ? { lancamentos: { ...SEM_FILTROS_LANCAMENTOS, de, ate } } : {}),
     ...(filaConhecida ? { saidas: { ...SEM_FILTROS_SAIDAS, fila: filaConhecida } } : {}),
-    ...(inadimplentes === '1' ? { gestao: { ...SEM_FILTROS_GESTAO, inadimplentes: true } } : {}),
+    ...(inadimplentes === '1' || daCobranca
+      ? {
+          gestao: {
+            ...SEM_FILTROS_GESTAO,
+            inadimplentes: inadimplentes === '1',
+            situacao: daCobranca ?? null,
+          },
+        }
+      : {}),
+    ...(daEntrada ? { entradas: { ...SEM_FILTROS_ENTRADAS, situacao: daEntrada } } : {}),
   }
 }
 

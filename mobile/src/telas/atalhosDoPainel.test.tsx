@@ -31,20 +31,24 @@ afterEach(() => {
   jest.restoreAllMocks()
 })
 
-const TODAS_DO_FINANCEIRO = ['ver_lancamentos', 'ver_saidas', 'ver_cobrancas']
+const TODAS_DO_FINANCEIRO = ['ver_lancamentos', 'ver_saidas', 'ver_cobrancas', 'ver_entradas']
 
-function api() {
+function api(validacao?: Record<string, unknown>) {
   const consultas: string[] = []
   const lista = (nome: string) => (pedido: Request) => {
     consultas.push(`${nome}${new URL(pedido.url).search}`)
     return json(200, { itens: [], tem_mais: false })
   }
-  const falsa = apiDoPainel(painelCompleto(), {
+  const painel = painelCompleto()
+  if (validacao) painel.hoje.pendencias_de_validacao = validacao as never
+  const falsa = apiDoPainel(painel, {
     [ACOES_DO_FINANCEIRO]: comAcoes(...TODAS_DO_FINANCEIRO),
     [ACOES_DE_APROVACOES]: comAcoes('ver_solicitacoes'),
     'GET /api/v1/financeiro/lancamentos/': lista('lancamentos'),
     'GET /api/v1/financeiro/saidas/': lista('saidas'),
     'GET /api/v1/financeiro/cobrancas/': lista('cobrancas'),
+    'GET /api/v1/financeiro/entradas/': lista('entradas'),
+    'GET /api/v1/financeiro/entradas/resumo/': () => json(200, { quantidade: 0, total: '0.00' }),
     'GET /api/v1/financeiro/categorias/': () => json(200, []),
     'GET /api/v1/financeiro/caixa/': () => json(500, {}),
     'GET /api/v1/aprovacoes/fila/': () => json(200, []),
@@ -174,5 +178,25 @@ describe('atalhos do painel (RF-168, ADR-026)', () => {
     expect(await escolhida('Saídas')).toBeOnTheScreen()
     await waitFor(() => expect(consultas.some((c) => c.startsWith('saidas'))).toBe(true))
     expect(consultas.filter((c) => c.includes('outra'))).toEqual([])
+  })
+
+  it.each([
+    ['com pagamentos', { quantidade: 1, total: '10.00' }, 'Gestão', /^cobrancas.*situacao=EM_VALIDACAO/],
+    ['só com entradas', { quantidade: 0, total: '0.00' }, 'Entradas', /^entradas.*situacao=EM_VALIDACAO/],
+  ])('"Em validação", %s, abre a lista já filtrada', async (_caso, pagamentos, opcao, consulta) => {
+    const { falsa, consultas } = api({ pagamentos, entradas: { quantidade: 2, total: '20.00' } })
+    await abrirApp(falsa)
+
+    await fireEvent.press(await atalho(/^Em validação,/))
+
+    expect(await escolhida(opcao)).toBeOnTheScreen()
+    await waitFor(() => expect(consultas.some((c) => consulta.test(c))).toBe(true))
+  })
+
+  it('"Em validação" é só texto para quem a API não deixa ver as listas', async () => {
+    await abrirApp(apiDoPainel())
+
+    expect(await screen.findByText('Em validação')).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: /^Em validação,/ })).toBeNull()
   })
 })
