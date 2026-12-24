@@ -1010,11 +1010,12 @@ export const TEXTOS = {
     fila: 'Na sua fila',
     toqueParaDecidir: 'toque para decidir',
     naSuaFila: (n: number) => `${n} na sua fila`,
-    emAnaliseNoClube: (tipo: string, n: number) => `${tipo}: ${n} em análise no clube`,
+    emAnalise: (tipos: readonly { nome: string; quantidade: number }[]) =>
+      `${tipos.map(({ nome, quantidade }) => `${nome} ${quantidade}`).join(' · ')} em análise`,
     prestacoes: 'Prestações de contas',
-    aguardandoPrestacao: (n: number) => `${n} aguardando prestação`,
+    aguardandoPrestacao: (n: number) => `${n} aguardando`,
     atrasoEConferencia: (emAtraso: number, emConferencia: number) =>
-      `${emAtraso} em atraso e ${emConferencia} em conferência`,
+      `${emAtraso} em atraso, ${emConferencia} em conferência`,
     inadimplencia: 'Inadimplência',
     inadimplentes: (cobrancas: number, devedores: number) =>
       `${cobrancas === 1 ? '1 cobrança' : `${cobrancas} cobranças`} de ` +

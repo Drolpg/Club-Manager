@@ -121,7 +121,7 @@ describe('"Início" como no modelo aprovado (RF-168, RNF-21)', () => {
     await waitFor(() => expect(cartao.getByText('toque para decidir')).toBeOnTheScreen())
     expect(cartao.getByText('Na sua fila')).toBeOnTheScreen()
     expect(cartao.getByText('4')).toBeOnTheScreen()
-    expect(cartao.getByText('Gasto: 5 em análise no clube')).toBeOnTheScreen()
+    expect(cartao.getByText('Gasto 5 · Evento 1 em análise')).toBeOnTheScreen()
     expect(cartao.getByText('6 cobranças de 2 devedores')).toBeOnTheScreen()
     expect(cartao.getByText('R$ 55,00')).toBeOnTheScreen()
     expect(cartao.getByRole('header', { name: 'Próximos eventos' })).toBeOnTheScreen()

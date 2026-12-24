@@ -69,13 +69,9 @@ export function BlocoDeHoje({ painel }: { painel: DadosDoPainelCompleto }) {
           }
         />
         {porTipo.length > 0 && (
-          <View style={estilos.porTipo}>
-            {porTipo.map((tipo) => (
-              <Texto key={tipo.tipo} variante="suave">
-                {textos.emAnaliseNoClube(tipo.nome, tipo.quantidade)}
-              </Texto>
-            ))}
-          </View>
+          <Texto variante="suave" style={estilos.porTipo}>
+            {textos.emAnalise(porTipo)}
+          </Texto>
         )}
       </View>
       <LinhaDeItem
