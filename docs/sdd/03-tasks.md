@@ -227,6 +227,8 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 ### M12 — Produção
 
 - [ ] Deploy na instância única, HTTPS e publicação das imagens (ADR-016)
+  - [x] Código da infraestrutura, da publicação por tag na `main` e das cópias, conferido por teste e por
+    revisão de segurança; nenhuma versão publicada
 - [ ] Servir `https://<domínio>/.well-known/assetlinks.json` (JSON, sem redirecionamento) com o pacote do app
   e a impressão SHA-256 do certificado que assina o app instalado, para os App Links do Android
 - [ ] Backup e rollback ensaiados (RNF-05)
@@ -357,10 +359,11 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [x] Ponta a ponta dos fluxos críticos com Maestro no emulador, no CI (só em `push` na `dev` e por disparo
   manual, não nos pull requests): cinco fluxos contra a API do compose, verdes no runner
 - [ ] Revisão de segurança e LGPD da fase (token, push, anexos, perda do aparelho): feita na leitura do código
-  e no emulador; falta o que depende do aparelho físico e da proteção contra envio repetido no site e no app
+  e no emulador, com a digital, a câmera, os arquivos e o push de cobrança conferidos num celular em
+  2026-12-24; o relatório é a seção 39 de [04-seguranca](04-seguranca.md), e falta o aceite do dono
 - [ ] Auditoria de coerência
 - [x] Bloquear a captura de tela onde há link, token ou senha visível (miniatura de apps recentes do Android):
-  conferido no emulador; a miniatura fica para o aparelho físico
+  conferido no emulador e, na tela de entrada, no celular, com a miniatura coberta
 - [ ] Conferir no aparelho o que o acesso pelo app não conferiu no emulador (débito D-34)
 - [ ] Conferir no emulador ou no aparelho o que o aplicativo ainda não conferiu das aprovações, das cobranças,
   das entradas, das recorrências e das suspensões (débito D-38)
@@ -375,8 +378,8 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   rede (débito D-65)
 - [x] Rever o risco aceito pelo dono em 2026-12-19 para as ações do admin e a gestão da marca pelo celular
   (biometria ou reautenticação): confirmação forte implementada (ADR-027) e conferida no emulador (recusa
-  sem bloqueio de tela, cancelamento, biometria simulada, PIN e janela); a biometria real fica para o
-  aparelho físico
+  sem bloqueio de tela, cancelamento, biometria simulada, PIN e janela) e, com a digital e o PIN reais, no
+  celular
 - [x] Atualizar os seis pacotes do SDK 58 com correção pendente, com build nativo e nova prova no emulador
   (débito D-58, proposto como resolvido)
 - [x] Ligar as rotas tipadas do Expo Router, conferidas no `verify` (débito D-31, proposto como resolvido)
@@ -384,8 +387,11 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [x] Rever o `npm audit` do app com a decisão do dono por aviso (débito D-29, revisto)
 - [x] Passo `npm audit` do CI do app passa a barrar só falhas críticas; as 16 altas de ferramenta ficam como risco
   aceito pelo dono em 2026-12-22 (D-67); a contagem de 2026-12-23, com 19 altas, está no D-29
-- [ ] Conferir a notificação local aberta pela bandeja do sistema, que não pôde ser disparada na feature de build
-  nativo (sem a conta de serviço do Firebase): fica na prova em aparelho real da feature de push (não é débito)
+- [x] Conferir a notificação aberta pela bandeja do sistema: no celular, com push real de cobrança, o toque
+  abriu o item certo com o app em segundo plano e fechado
+- [ ] Fazer o aviso que pede ação vibrar com o celular no silencioso: hoje chega sem sinal, porque os canais
+  do app nascem sem vibração
+- [ ] Conferir no celular a letra a 200% e o leitor de tela, que a prova de 2026-12-24 não cobriu
 - [x] Rever o aviso do `redirectTo` com link no `expo-router`: mantido como débito, com o gatilho na feature
   de links do A11 ou na troca do SDK (D-66)
 - [x] Rever o desempenho da tela "Permissões", os pedidos repetidos de ações gerais no "Início" e a
@@ -397,8 +403,9 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   2026-12-09)
 - [x] A API passar a mandar `Cache-Control: no-store` nas respostas JSON: um middleware em `kernel/` que põe o
   cabeçalho em toda resposta de `/api/` sem `Cache-Control`, preservando os que existem, com teste
-- [ ] Não criar outro registro quando um envio se repete (`RNF-23`, ADR-030): a API reconhece a chave em 25
-  rotas; o site e o app a mandam em toda rota protegida que usam. Fecha com os dois clientes na `dev`
+- [x] Não criar outro registro quando um envio se repete (`RNF-23`, ADR-030): a API reconhece a chave em 25
+  rotas; o site e o app a mandam em toda rota protegida que usam. Conferido com a conexão cortada depois de
+  gravar, no navegador e no emulador
 - [x] Decidir só a versão que a pessoa leu, na API, no site e no app (`RF-036` a `RF-038`)
 - [x] Complemento de gasto que segue o pedido até o envio, um de cada vez e nunca acima da diferença
   (`RF-079`, `RF-128`)
@@ -406,7 +413,16 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   cancelamento, relatório preso (`RN-024`, `RN-025`, `RNF-10`)
 - [x] Confirmação em diálogo das ações sensíveis do admin no site, como no app
 - [x] Primeiro lote do novo desenho do app: formas, aba ativa e cabeçalho do "Início"; a aparência nos três
-  temas e com a fonte em 200% é conferida na prova final
+  temas e com a fonte em 200% foi conferida no emulador
+- [x] A mesma chave Pix não se cadastra duas vezes, na API, no site e no app (`RN-031`)
+- [x] Prova completa no emulador (três passadas) e no navegador (duas), com os defeitos achados corrigidos:
+  aviso aberto depois de um link, recusa mostrada no campo certo, classificação que trocava a escolha e
+  identificador do pedido no log das recusas
+- [x] Ação sem resposta no site: a tela diz que ela pode ter sido feita e busca a situação atual
+- [x] Link tocado com o app encerrado abre o item certo, e um endereço sem tela não derruba o app
+- [x] Fila fora do ar: a ação espera uma vez só, e a varredura repõe os avisos (`RNF-10`)
+- [x] Rotina diária do financeiro às 6h15, 9h15 e 12h15, sem repetir aviso (`RF-053`, `RNF-10`)
+- [x] Suspensão de cobranças encerrada pela rotina quando o período acaba, com auditoria (`RF-064`)
 
 ### A11 — Distribuição
 
@@ -415,10 +431,11 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   chave de debug fica só no projeto Google de desenvolvimento
 - [ ] Canal de distribuição de menor custo escolhido pelo dono; guia para os diretores
 - [ ] App Links verificados do Android: o `app.config.ts` declara o filtro com verificação automática para
-  `https://<domínio>` e os caminhos `/convite/`, `/verificar/` e `/redefinir-senha/`; um
-  `+native-intent.tsx` traduz esses caminhos para o estado do fluxo de acesso, sem criar uma tela por
-  caminho; o link recebido segue o mesmo fluxo do link colado, com o token só em memória; conferir no
-  aparelho com `adb shell pm get-app-links app.clubmanager` (domínio `verified`)
+  `https://<domínio>` e os caminhos `/convite/`, `/verificar/` e `/redefinir-senha/`; o
+  `+native-intent.ts` que já existe passa a traduzir esses caminhos para o estado do fluxo de acesso, sem
+  criar uma tela por caminho; o link recebido segue o mesmo fluxo do link colado, com o token só em memória;
+  conferir no aparelho com `adb shell pm get-app-links app.clubmanager` (domínio `verified`); a conferência de
+  origem e de token vale sobre o endereço que o app de fato vai abrir
 - [ ] Com a sessão confirmada, um link de convite, verificação ou redefinição não age sobre ela: o app mostra
   "Este link é para usar fora da sua conta. Saia do app para continuar." com "Cancelar" e descarta o token
 - [ ] Impressão SHA-256 do `assetlinks.json`: a da chave de assinatura de apps do Google Play, se a
@@ -426,6 +443,7 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   a escolha do canal)
 - [ ] Rever o risco de o link ficar no histórico da área de transferência do teclado, se o app passar a lê-lo
   automaticamente
+- [ ] Push antigo reaberto pelos recentes e segundo push tocado com o app encerrado (débito D-70)
 - [ ] iPhone, se o dono decidir: Universal Links, com o arquivo `apple-app-site-association` no mesmo domínio
   (exige a conta Apple); o colar do link funciona igual
 
@@ -438,3 +456,5 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 | CI/CD, deploy e dimensionamento da instância (ADR-016) | M12 | Dono do projeto |
 | Base legal da LGPD confirmada por alguém qualificado | Antes da produção | Dono do projeto |
 | Decisões do enunciado ainda abertas para o marco M12 | Refinamento de cada marco | Dono do projeto |
+| Bloqueio da conta do admin por senhas erradas de fora, com o sistema na internet | Antes da produção | Dono do projeto |
+| Resposta das rotas com limite de tentativas quando o Redis está fora (D-72) | Antes da produção | Dono do projeto |
