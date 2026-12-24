@@ -255,10 +255,11 @@ describe('configuração financeira do admin (categorias e Pix com aviso LGPD)',
       natureza: 'ENTRADA',
     })
 
-    await user.click(screen.getAllByRole('button', { name: 'Renomear' })[0])
+    await user.click((await screen.findAllByRole('button', { name: 'Renomear' }))[0])
     await user.type(screen.getByLabelText('Novo nome da categoria'), 'Taxa Mensal')
     await user.click(screen.getByRole('button', { name: 'Salvar nome' }))
     expect(chamou(chamadas, 'POST', '/financeiro/categorias/cat-1/renomear/')).toBe(true)
+    await waitFor(() => expect(screen.queryByLabelText('Novo nome da categoria')).not.toBeInTheDocument())
 
     await user.click(screen.getAllByRole('button', { name: 'Desativar' })[0])
     await confirmarNoDialogo(user, 'Desativar')
@@ -582,7 +583,7 @@ describe('recorrências e suspensões', () => {
     expect(await screen.findByText(/Mensalidade padrão — Bia Diretora/)).toBeInTheDocument()
     expect(screen.getByText(/Afastamento médico/)).toBeInTheDocument()
 
-    const formRec = screen.getByRole('form', { name: 'Nova recorrência' })
+    const formRec = await screen.findByRole('form', { name: 'Nova recorrência' })
     await within(formRec).findByRole('option', { name: 'Bia Diretora' })
     await user.selectOptions(within(formRec).getByLabelText('Devedor'), 'u-1')
     await user.selectOptions(within(formRec).getByLabelText('Categoria'), 'cat-1')
@@ -604,7 +605,7 @@ describe('recorrências e suspensões', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar' }))
     expect(chamou(chamadas, 'POST', '/financeiro/recorrencias/rec-1/editar/')).toBe(true)
 
-    await user.click(screen.getByRole('button', { name: 'Desativar' }))
+    await user.click(await screen.findByRole('button', { name: 'Desativar' }))
     expect(chamou(chamadas, 'POST', '/financeiro/recorrencias/rec-1/desativar/')).toBe(true)
 
     const formSus = screen.getByRole('form', { name: 'Nova suspensão' })

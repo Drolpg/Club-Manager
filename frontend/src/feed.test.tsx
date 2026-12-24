@@ -453,7 +453,7 @@ describe('detalhe do comunicado', () => {
     await user.click(within(item).getByRole('button', { name: 'Salvar' }))
 
     expect(await within(item).findByText('Novo texto')).toBeInTheDocument()
-    expect(within(item).getByText(/editado/i)).toBeInTheDocument()
+    expect(await within(item).findByText(/editado/i)).toBeInTheDocument()
     expect(chamadas.find((c) => c.caminho === '/comunicacao/comentarios/k1/editar/')?.corpo).toEqual({
       texto: 'Novo texto',
     })

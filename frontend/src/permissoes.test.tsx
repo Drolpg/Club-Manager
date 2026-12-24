@@ -177,7 +177,7 @@ describe.each([
     await userEvent.click(within(linha).getByRole('button', { name: 'Salvar' }))
 
     await waitFor(() => expect(chamou(chamadas, 'POST', `${base}i-1/renomear/`)?.corpo).toEqual({ nome: 'Alfa 2' }))
-    expect(screen.queryByLabelText('Novo nome')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByLabelText('Novo nome')).not.toBeInTheDocument())
   })
 
   it('cancela a renomeação sem chamar a API', async () => {
