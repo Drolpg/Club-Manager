@@ -72,6 +72,13 @@ export function Moldura() {
   const [naoSaiu, definirNaoSaiu] = useState(false)
   const { enviando: saindo, travar } = useTravaDeEnvio()
 
+  /** A gaveta fechada sai da ordem do teclado: sem devolver o foco, ele cairia no começo da página. */
+  function fecharGaveta() {
+    definirGavetaAberta(false)
+    // Com o menu fixo ao lado, o botão não aparece e o foco fica onde está.
+    botaoMenuRef.current?.focus()
+  }
+
   function encerrarSessao() {
     void travar(async () => {
       definirNaoSaiu(false)
@@ -86,10 +93,7 @@ export function Moldura() {
   useEffect(() => {
     if (!gavetaAberta) return
     const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key !== 'Escape') return
-      definirGavetaAberta(false)
-      // A gaveta fechada sai da ordem do teclado: sem isto o foco cairia no começo da página.
-      botaoMenuRef.current?.focus()
+      if (evento.key === 'Escape') fecharGaveta()
     }
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
@@ -130,7 +134,7 @@ export function Moldura() {
           <div
             className="gaveta-fundo"
             aria-hidden="true"
-            onClick={() => definirGavetaAberta(false)}
+            onClick={fecharGaveta}
           />
         )}
         <aside
@@ -141,7 +145,7 @@ export function Moldura() {
             <Link
               to="/"
               className="marca-identidade"
-              onClick={() => definirGavetaAberta(false)}
+              onClick={fecharGaveta}
             >
               {marca.escudo_url ? (
                 <img src={marca.escudo_url} alt="" className="marca-escudo" />
@@ -156,7 +160,7 @@ export function Moldura() {
               tamanho="pequeno"
               className="botao-fechar-gaveta"
               aria-label="Fechar menu"
-              onClick={() => definirGavetaAberta(false)}
+              onClick={fecharGaveta}
             >
               <IconeFechar />
             </Botao>
@@ -166,7 +170,7 @@ export function Moldura() {
             ref={menusRef}
             className="barra-lateral-menus"
             onClick={(evento) => {
-              if ((evento.target as HTMLElement).closest('a')) definirGavetaAberta(false)
+              if ((evento.target as HTMLElement).closest('a')) fecharGaveta()
             }}
           >
             <div className="grupo-nav">

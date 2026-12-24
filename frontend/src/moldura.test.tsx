@@ -111,6 +111,22 @@ describe('Moldura responsiva e navegação de marca', () => {
   })
 })
 
+describe('foco ao fechar a gaveta', () => {
+  it.each([
+    ['pelo "X"', () => screen.getByRole('button', { name: 'Fechar menu' })],
+    ['ao escolher um item', () => screen.getByRole('link', { name: 'Preferências' })],
+  ])('%s, volta ao botão do menu', async (_, alvo) => {
+    simularApi({ 'GET /acesso/sessao/': { usuario: ADMIN }, ...SEM_GOOGLE, ...RESUMO })
+    const user = userEvent.setup()
+    abrir('/perfil')
+    const botaoMenu = await screen.findByRole('button', { name: 'Abrir menu' })
+    await user.click(botaoMenu)
+    await user.click(alvo())
+    expect(botaoMenu).toHaveAttribute('aria-expanded', 'false')
+    expect(botaoMenu).toHaveFocus()
+  })
+})
+
 describe('Menu no desenho do modelo', () => {
   it('cada item tem o seu ícone fora da leitura, e o grupo Geral perde só o título', async () => {
     simularApi({ 'GET /acesso/sessao/': { usuario: ADMIN }, ...SEM_GOOGLE, ...RESUMO })
