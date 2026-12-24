@@ -225,7 +225,7 @@ export default function Mais() {
   }
 
   return (
-    <Tela>
+    <Tela naAba>
       <ScrollView contentContainerStyle={estilos.conteudo}>
         <Texto variante="titulo" accessibilityRole="header">
           {TEXTOS.abaMais}

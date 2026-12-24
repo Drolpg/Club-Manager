@@ -1,0 +1,54 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
+
+import { MARCA_NEUTRA } from '@/marca/marcaNeutra'
+import { apiFalsa } from '@/test/apiFalsa'
+import { limparArmazenamento } from '@/test/armazenamentoFalso'
+import { contraste, coresDaChave } from '@/test/contraste'
+import { marcaDoClube } from '@/test/marcaFalsa'
+import { criarProvedores } from '@/test/provedores'
+
+import { Interruptor } from './index'
+
+jest.mock('expo-secure-store', () => jest.requireActual('@/test/armazenamentoFalso').armazenamentoSeguroFalso)
+
+beforeEach(limparArmazenamento)
+
+const TEMAS = ['claro', 'escuro', 'neutro'] as const
+
+async function mostrar(tema: (typeof TEMAS)[number], ligado: boolean, aoMudar = () => {}) {
+  const marca = marcaDoClube({ temas: MARCA_NEUTRA.temas, tema_padrao: tema })
+  const { Provedores } = criarProvedores(apiFalsa({ 'GET /api/v1/marca/': marca }))
+  await render(
+    <Provedores>
+      <Interruptor rotulo="Envolve custo" ligado={ligado} aoMudar={aoMudar} testID="chave" />
+    </Provedores>,
+  )
+  return screen.findByRole('switch', { name: 'Envolve custo' })
+}
+
+describe('interruptor (RNF-21)', () => {
+  it.each(TEMAS.flatMap((tema) => [[tema, false] as const, [tema, true] as const]))(
+    'no tema %s, ligado %s, o trilho e o botão se distinguem com 3:1',
+    async (tema, ligado) => {
+      const chave = await mostrar(tema, ligado)
+      const tokens = MARCA_NEUTRA.temas[tema]
+      const esperado = tokens[ligado ? '--marca-primaria' : '--borda-campo']
+      await waitFor(() => expect(coresDaChave(chave).trilho).toBe(esperado))
+
+      const { trilho, botao } = coresDaChave(chave)
+      expect(contraste(trilho, tokens['--cartao-fundo']!)).toBeGreaterThanOrEqual(3)
+      expect(contraste(botao, trilho)).toBeGreaterThanOrEqual(3)
+    },
+  )
+
+  it('diz o nome e o estado, tem alvo de 44 e avisa a mudança', async () => {
+    const aoMudar = jest.fn()
+    const chave = await mostrar('claro', true, aoMudar)
+
+    expect(chave).toBeChecked()
+    expect(StyleSheet.flatten(chave.props.style)).toMatchObject({ minWidth: 44, minHeight: 44 })
+    await fireEvent(chave, 'valueChange', false)
+    expect(aoMudar).toHaveBeenCalledWith(false)
+  })
+})

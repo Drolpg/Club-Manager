@@ -1,7 +1,7 @@
-import { StyleSheet, Switch, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { TEXTOS } from '@/textos'
-import { ItemDeEscolha, PainelDeFiltros, Texto } from '@/ui'
+import { Interruptor, ItemDeEscolha, PainelDeFiltros, Texto } from '@/ui'
 
 import { SEM_FILTROS, SITUACOES, useTipos, type Filtros as Escolhas } from './consultas'
 import { textoDaSituacao } from './rotulos'
@@ -53,10 +53,10 @@ export function Filtros({ filtros, aoMudar }: { filtros: Escolhas; aoMudar: (nov
       ))}
       <View style={estilos.linha}>
         <Texto>{TEXTOS.soAsMinhas}</Texto>
-        <Switch
-          accessibilityLabel={TEXTOS.soAsMinhas}
-          value={filtros.minhas}
-          onValueChange={(minhas) => aoMudar({ ...filtros, minhas })}
+        <Interruptor
+          rotulo={TEXTOS.soAsMinhas}
+          ligado={filtros.minhas}
+          aoMudar={(minhas) => aoMudar({ ...filtros, minhas })}
           testID="aprovacoes-so-as-minhas"
         />
       </View>

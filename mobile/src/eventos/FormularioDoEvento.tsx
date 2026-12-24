@@ -1,11 +1,10 @@
 import { useState } from 'react'
-import { StyleSheet, Switch, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { AprovadorIndicado } from '@/financeiro/AprovadorIndicado'
 import { inicioParaApi } from '@/formatos/data'
-import { useMarca } from '@/marca/ProvedorDeMarca'
 import { errosPorCampo, TEXTOS } from '@/textos'
-import { ALVO_MINIMO, Campo, CampoDeEscolha, Cartao, Secao, Texto } from '@/ui'
+import { ALVO_MINIMO, Campo, CampoDeEscolha, Cartao, Interruptor, Secao, Texto } from '@/ui'
 
 // Os limites do domínio da API: com eles no campo, o erro de tamanho não chega a acontecer.
 const LIMITE_DO_TITULO = 120
@@ -81,7 +80,6 @@ export function CamposDoEvento({
   categoriaAtual?: Pessoa | null
   erro: unknown
 }) {
-  const { tema } = useMarca()
   const campos = errosPorCampo(erro)
   const { dados, mudar } = estado
   // Na edição, a categoria atual desativada depois continua como opção: a API a aceita para o próprio evento.
@@ -147,13 +145,10 @@ export function CamposDoEvento({
       <Cartao>
         <View style={estilos.custo}>
           <Texto style={estilos.rotuloDoCusto}>{TEXTOS.campoEnvolveCusto}</Texto>
-          <Switch
-            accessibilityRole="switch"
-            accessibilityLabel={TEXTOS.campoEnvolveCusto}
-            accessibilityState={{ checked: dados.envolveCusto }}
-            value={dados.envolveCusto}
-            onValueChange={(valor) => mudar('envolveCusto', valor)}
-            trackColor={{ true: tema.marcaPrimaria, false: tema.borda }}
+          <Interruptor
+            rotulo={TEXTOS.campoEnvolveCusto}
+            ligado={dados.envolveCusto}
+            aoMudar={(valor) => mudar('envolveCusto', valor)}
             testID="evento-campo-custo"
           />
         </View>

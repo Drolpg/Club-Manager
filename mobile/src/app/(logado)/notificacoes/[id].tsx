@@ -48,7 +48,7 @@ export default function NotificacaoAberta() {
   }, [naoExisteMais, veioDoPush])
 
   return (
-    <Tela>
+    <Tela naAba>
       <TopoComVoltar titulo={TEXTOS.notificacaoTitulo} testID="notificacao-voltar" aoVoltar={voltar} />
       <ScrollView contentContainerStyle={estilos.conteudo}>
         {lida && (

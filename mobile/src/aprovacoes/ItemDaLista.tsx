@@ -32,6 +32,7 @@ export function ItemDaLista({ item, posicao }: Props) {
     item.resumo,
     item.tipo_nome,
     item.solicitante.nome,
+    ...(item.setor_nome ? [TEXTOS.setorDoPedido(item.setor_nome)] : []),
     ...(item.valor !== null ? [reais(item.valor)] : []),
     ...(naFila ? [] : [TEXTOS.seloDeSituacao(textoDaSituacao(item.situacao))]),
     naFila
@@ -64,8 +65,11 @@ function ParaDecidir({ item, cheio }: { item: Item; cheio: boolean }) {
     <View>
       <View style={estilos.selos}>
         <Selo texto={item.tipo_nome} tom="marca" />
-        {/* Neutro: só a API sabe se a espera passou do prazo, e ela não o manda na fila. */}
-        <Selo texto={TEXTOS.haDias(diasDesde(item.aguardando_desde))} tom="neutro" />
+        {/* É a API que diz se a espera passou do prazo; a de antes não dizia, e o selo fica neutro. */}
+        <Selo
+          texto={TEXTOS.haDias(diasDesde(item.aguardando_desde))}
+          tom={item.parada ? 'aviso' : 'neutro'}
+        />
       </View>
       <Texto variante="cartao" style={cheio ? estilos.tituloDoCheio : estilos.tituloDoNeutro}>
         {item.resumo}
@@ -80,7 +84,9 @@ function ParaDecidir({ item, cheio }: { item: Item; cheio: boolean }) {
           {reais(item.valor)}
         </Texto>
       )}
-      <Texto variante="suave">{item.solicitante.nome}</Texto>
+      <Texto variante="suave">
+        {[item.solicitante.nome, item.setor_nome].filter(Boolean).join(' · ')}
+      </Texto>
       <View style={cheio ? estilos.acaoDoCheio : estilos.acaoDoNeutro}>
         <DesenhoDeBotao
           rotulo={TEXTOS.analisar}

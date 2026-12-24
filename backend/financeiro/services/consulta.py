@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, OuterRef, Q, Subquery, Sum
 from django.utils import timezone
 
 from acesso import public as acesso
@@ -43,8 +43,11 @@ from financeiro.models import (
     Envio,
     Estorno,
     Pagamento,
+    Questionamento,
     Saida,
     SituacaoComplemento,
+    SituacaoPagamento,
+    SituacaoQuestionamento,
 )
 from financeiro.services import totais
 from financeiro.services.autorizacao import (
@@ -86,7 +89,15 @@ def _pessoa_dict(usuario_id: uuid.UUID, cache: dict[uuid.UUID, PessoaInfo]) -> d
     return pessoa_dict(usuario_id, cache)
 
 
-def _serializar_item(cobranca: Cobranca, cache: dict[uuid.UUID, PessoaInfo]) -> dict[str, Any]:
+def _serializar_item(
+    cobranca: Cobranca,
+    cache: dict[uuid.UUID, PessoaInfo],
+    *,
+    questionamento_aberto: bool | None = None,
+) -> dict[str, Any]:
+    """`questionamento_aberto` vem pronto nas listas; sem ele, a própria cobrança consulta o banco."""
+    if questionamento_aberto is None:
+        questionamento_aberto = cobranca.tem_questionamento_aberto
     return {
         "id": cobranca.id,
         "devedor": _pessoa_dict(cobranca.devedor_id, cache),
@@ -96,7 +107,7 @@ def _serializar_item(cobranca: Cobranca, cache: dict[uuid.UUID, PessoaInfo]) -> 
         "valor": cobranca.valor,
         "vencimento": cobranca.vencimento,
         "situacao": cobranca.situacao,
-        "tem_questionamento_aberto": cobranca.tem_questionamento_aberto,
+        "tem_questionamento_aberto": questionamento_aberto,
         "tem_convocacao_aberta": cobranca.convocacao_aberta is not None,
         "recorrencia_id": cobranca.recorrencia_id,
         "competencia": cobranca.competencia,
@@ -258,14 +269,28 @@ def _depois_do_cursor(qs: Any, antes: uuid.UUID | None) -> Any:
     return qs.exclude(criada_em=ancora["criada_em"], id__gte=ancora["id"])
 
 
-def _paginar(qs: Any, *, antes: uuid.UUID | None, limite: int) -> PaginaDeCobrancas:
-    qs = _depois_do_cursor(qs, antes)
+def _paginar(
+    qs: Any, *, antes: uuid.UUID | None, limite: int, anotados: tuple[str, ...] = ()
+) -> PaginaDeCobrancas:
+    """A página, com um número fixo de consultas; `anotados` são os campos de `qs` que vão junto no item."""
+    qs = _depois_do_cursor(qs, antes).select_related("convocacao")
     itens_bd = list(qs[: limite + 1])
-    tem_mais = len(itens_bd) > limite
+    pagina = itens_bd[:limite]
+    questionadas = set(
+        Questionamento.objects.filter(
+            cobranca_id__in=[c.id for c in pagina], situacao=SituacaoQuestionamento.ABERTO
+        ).values_list("cobranca_id", flat=True)
+    )
     cache: dict[uuid.UUID, PessoaInfo] = {}
     return PaginaDeCobrancas(
-        itens=[_serializar_item(c, cache) for c in itens_bd[:limite]],
-        tem_mais=tem_mais,
+        itens=[
+            {
+                **_serializar_item(c, cache, questionamento_aberto=c.id in questionadas),
+                **{campo: getattr(c, campo) for campo in anotados},
+            }
+            for c in pagina
+        ],
+        tem_mais=len(itens_bd) > limite,
     )
 
 
@@ -305,11 +330,20 @@ def minhas_cobrancas(
     antes: uuid.UUID | None = None,
     limite: int = 20,
 ) -> PaginaDeCobrancas:
+    """As do próprio ator, com as datas do pagamento em validação ou validado: só pode haver um por cobrança.
+
+    O rejeitado não conta: a cobrança voltou a ficar em aberto.
+    """
     exigir_diretor_ativo(ator_id)
     qs = Cobranca.objects.filter(devedor_id=ator_id)
     if situacao:
         qs = qs.filter(situacao=situacao)
-    return _paginar(qs, antes=antes, limite=limite)
+    vale = Pagamento.objects.filter(cobranca=OuterRef("pk")).exclude(situacao=SituacaoPagamento.REJEITADO)
+    qs = qs.annotate(
+        pagamento_registrado_em=Subquery(vale.values("registrado_em")[:1]),
+        data_pagamento=Subquery(vale.values("data_pagamento")[:1]),
+    )
+    return _paginar(qs, antes=antes, limite=limite, anotados=("pagamento_registrado_em", "data_pagamento"))
 
 
 @dataclass(frozen=True)

@@ -99,6 +99,35 @@ describe('Aprovações como no modelo aprovado (RF-163, RNF-21)', () => {
     expect(estilo(analisar[1]!).backgroundColor).toBe(CLARO['--cartao-sutil'])
   })
 
+  it('com os dados da API, o setor vem depois do nome, e só a espera parada ganha a cor de aviso', async () => {
+    const parada = itemDaLista({ resumo: 'Uniformes', setor_nome: 'Esportes', parada: true })
+    const recente = itemDaLista({ resumo: 'Torneio', setor_nome: null, parada: false })
+    await abrirAprovacoes(comFila([parada, recente]))
+    const primeiro = within(await screen.findByTestId(`solicitacao-${parada.id}`))
+    const segundo = within(screen.getByTestId(`solicitacao-${recente.id}`))
+
+    expect(primeiro.getByText('Bruno Solicitante · Esportes')).toBeOnTheScreen()
+    expect(segundo.getByText('Bruno Solicitante')).toBeOnTheScreen()
+    await waitFor(() => expect(estilo(primeiro.getByText(TEMPO)).color).toBe(CLARO['--aviso']))
+    expect(estilo(segundo.getByText(TEMPO)).color).toBe(CLARO['--texto-suave'])
+  })
+
+  it('o leitor de tela diz o setor em qualquer cartão, na fila e em "Todas"', async () => {
+    const itens = [1, 2, 3].map(() => itemDaLista({ resumo: 'Bolas', setor_nome: 'Esportes', parada: false }))
+    const semSetor = itemDaLista({ resumo: 'Festa', setor_nome: null, parada: false })
+    const api = comFila(itens)
+    api.rotas[LISTA] = () => json(200, { itens: [itens[0], semSetor], tem_mais: false })
+    await abrirAprovacoes(api)
+    const leitura = (id: string) => screen.getByTestId(`solicitacao-${id}`).props.accessibilityLabel
+    await screen.findByTestId(`solicitacao-${itens[2]!.id}`)
+
+    for (const { id } of itens) expect(leitura(id)).toContain('Bruno Solicitante, Setor: Esportes, R$')
+    await fireEvent.press(screen.getByRole('tab', { name: 'Todas' }))
+    await screen.findByTestId(`solicitacao-${semSetor.id}`)
+    expect(leitura(itens[0]!.id)).toContain('Setor: Esportes')
+    expect(leitura(semSetor.id)).not.toContain('Setor')
+  })
+
   it('do terceiro em diante, o cartão é compacto: sem selo nem botão, com o tipo só na leitura', async () => {
     await abrirAprovacoes(comFila())
     const terceiro = await cartao(2)

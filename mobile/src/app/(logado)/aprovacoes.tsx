@@ -51,7 +51,7 @@ export default function Aprovacoes() {
       : item,
   )
   return (
-    <Tela>
+    <Tela naAba>
       <View style={estilos.topo}>
         <Texto variante="titulo" accessibilityRole="header">
           {TEXTOS.aprovacoesTitulo}

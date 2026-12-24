@@ -223,3 +223,6 @@ backend/staticfiles/
 node_modules/
 frontend/dist/
 frontend/coverage/
+
+# Infraestrutura: valores de cada conta, planos e cópias baixadas nunca vão para o git.
+infra/local/

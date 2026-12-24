@@ -1,10 +1,9 @@
 import { useFocusEffect } from 'expo-router'
-import { Linking, StyleSheet, Switch, View } from 'react-native'
+import { Linking, StyleSheet, View } from 'react-native'
 
-import { useMarca } from '@/marca/ProvedorDeMarca'
 import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { ALVO_MINIMO, Botao, Secao, Texto } from '@/ui'
+import { ALVO_MINIMO, Botao, Interruptor, Secao, Texto } from '@/ui'
 
 import {
   useAlterarPreferencia,
@@ -93,24 +92,18 @@ interface PropsDaChave {
 }
 
 function Chave({ rotulo, ajuda, ligada, aoMudar, desabilitada, testID }: PropsDaChave) {
-  const { tema } = useMarca()
   return (
     <View style={estilos.chave}>
       <View style={estilos.textos}>
         <Texto>{rotulo}</Texto>
         <Texto variante="suave">{ajuda}</Texto>
       </View>
-      <Switch
+      <Interruptor
+        rotulo={rotulo}
+        ligado={ligada}
+        aoMudar={aoMudar}
+        desabilitado={desabilitada}
         testID={testID}
-        accessible
-        accessibilityRole="switch"
-        accessibilityLabel={rotulo}
-        accessibilityState={{ checked: ligada, disabled: desabilitada }}
-        value={ligada}
-        onValueChange={aoMudar}
-        disabled={desabilitada}
-        trackColor={{ true: tema.marcaAcento }}
-        style={estilos.interruptor}
       />
     </View>
   )
@@ -119,6 +112,5 @@ function Chave({ rotulo, ajuda, ligada, aoMudar, desabilitada, testID }: PropsDa
 const estilos = StyleSheet.create({
   chave: { minHeight: ALVO_MINIMO, flexDirection: 'row', alignItems: 'center', gap: 12 },
   textos: { flex: 1, gap: 2 },
-  interruptor: { minWidth: ALVO_MINIMO, minHeight: ALVO_MINIMO },
   permissao: { gap: 8 },
 })

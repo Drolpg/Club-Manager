@@ -30,7 +30,7 @@ export default function AreaDeDocumentos() {
     <Tela>
       <TopoComVoltar titulo={TEXTOS.documentosTitulo} testID="documentos-voltar" semHistorico="/" />
       {(podeEnviar || podeRegistrarAta) && (
-        <View style={estilos.topo}>
+        <View style={estilos.topo} testID="documentos-topo">
           <GrupoDeBotoes>
             {podeEnviar && (
               <Botao
@@ -55,4 +55,5 @@ export default function AreaDeDocumentos() {
   )
 }
 
-const estilos = StyleSheet.create({ topo: { paddingHorizontal: 16 } })
+// Com os 10 do começo da lista, os botões ficam a 14 dela, como um cartão do outro.
+const estilos = StyleSheet.create({ topo: { paddingHorizontal: 16, paddingBottom: 4 } })

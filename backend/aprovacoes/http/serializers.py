@@ -143,10 +143,16 @@ class ItemDaListaSerializer(serializers.Serializer[Any]):
     tipo_nome = serializers.CharField()
     situacao = serializers.CharField()
     solicitante = PessoaSerializer()
+    setor_nome = serializers.CharField(
+        allow_null=True, help_text="O setor do pedido na versão atual; nulo no tipo que não tem setor"
+    )
     resumo = serializers.CharField()
     valor = _dinheiro(allow_null=True)
     numero_da_versao_atual = serializers.IntegerField()
     aguardando_desde = serializers.DateTimeField()
+    parada = serializers.BooleanField(
+        help_text="Em análise há 3 dias ou mais, o prazo do lembrete a quem decide; falso fora de análise"
+    )
     criada_em = serializers.DateTimeField()
     atualizada_em = serializers.DateTimeField()
 

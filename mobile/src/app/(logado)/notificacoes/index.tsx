@@ -43,7 +43,7 @@ export default function Caixa() {
   )
 
   return (
-    <Tela>
+    <Tela naAba>
       <View style={estilos.topo}>
         <Texto variante="titulo" accessibilityRole="header">
           {TEXTOS.caixaTitulo}
@@ -109,6 +109,6 @@ function ItemDaCaixa({ item, desabilitado, divisoria }: PropsDoItem) {
 }
 
 const estilos = StyleSheet.create({
-  topo: { paddingHorizontal: 16, paddingTop: 8 },
+  topo: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
   divisoria: { borderTopWidth: 1 },
 })
