@@ -12,7 +12,7 @@ from decimal import Decimal
 from typing import Any
 
 from django.db.models import Case, CharField, DateTimeField, F, Q, QuerySet, UUIDField, Value, When
-from django.db.models.functions import Coalesce, TruncDate
+from django.db.models.functions import Coalesce, Concat, TruncDate
 from django.utils import timezone
 
 from acesso import public as acesso
@@ -27,11 +27,13 @@ from financeiro.erros import erro
 from financeiro.models import Cobranca, Entrada, Estorno, Saida
 from financeiro.services import totais
 from financeiro.services.autorizacao import exigir_leitura_gestao
+from kernel.busca import contem
 
 T = TipoDeLancamento
 _TEXTO = CharField()
 _ID = UUIDField()
 _INSTANTE = DateTimeField()
+_DO_ESTORNO = "Estorno de: "
 _COLUNAS = (
     "id",
     "l_tipo",
@@ -158,6 +160,24 @@ def _estornos() -> QuerySet[Any]:
     )
 
 
+@dataclass(frozen=True)
+class _Busca:
+    """O texto procurado e as pessoas cujo nome o contém: o nome é de `acesso`, e não está nestas tabelas."""
+
+    texto: str
+    pessoas: list[uuid.UUID]
+
+
+def _que_mostram(qs: QuerySet[Any], tipo: TipoDeLancamento, busca: _Busca) -> QuerySet[Any]:
+    """Os que têm o texto na descrição ou na contraparte, como a lista as mostra."""
+    descricao = "l_descricao"
+    if tipo == T.ESTORNO:
+        descricao = "l_descricao_mostrada"
+        prefixo = Value(_DO_ESTORNO, output_field=_TEXTO)
+        qs = qs.annotate(l_descricao_mostrada=Concat(prefixo, "l_descricao", output_field=_TEXTO))
+    return qs.filter(contem(busca.texto, descricao, "l_texto") | Q(l_pessoa_id__in=busca.pessoas))
+
+
 _CONSULTAS = {T.COBRANCA: _cobrancas, T.ENTRADA: _entradas, T.SAIDA: _saidas, T.ESTORNO: _estornos}
 
 
@@ -168,6 +188,7 @@ def _filtrada(
     ate: date | None,
     categoria_id: uuid.UUID | None,
     estado: EstadoDoLancamento | None,
+    busca: _Busca | None,
     ancora: dict[str, Any] | None,
 ) -> QuerySet[Any]:
     qs = _CONSULTAS[tipo]()
@@ -183,6 +204,8 @@ def _filtrada(
             qs = qs.none()
         elif tipo != T.ESTORNO:
             qs = qs.filter(situacao__in=situacoes)
+    if busca is not None:
+        qs = _que_mostram(qs, tipo, busca)
     if ancora is not None:
         qs = qs.filter(Q(l_data__lt=ancora["l_data"]) | Q(l_data=ancora["l_data"], id__lt=ancora["id"]))
     return qs.order_by().values(*_COLUNAS)
@@ -224,7 +247,7 @@ def _lancamento(
         subtipo=linha["l_subtipo"],
         id=linha["id"],
         data_referencia=linha["l_data"],
-        descricao=f"Estorno de: {linha['l_descricao']}" if estorno else linha["l_descricao"],
+        descricao=f"{_DO_ESTORNO}{linha['l_descricao']}" if estorno else linha["l_descricao"],
         categoria_id=linha["l_categoria_id"],
         categoria_nome=linha["l_categoria_nome"],
         contraparte=_contraparte(linha, nomes),
@@ -246,15 +269,18 @@ def listar(
     categoria_id: uuid.UUID | None = None,
     tipo: TipoDeLancamento | None = None,
     estado: EstadoDoLancamento | None = None,
+    busca: str | None = None,
     antes: str | None = None,
     limite: int = 20,
 ) -> PaginaDeLancamentos:
     """Uma página da lista, mais novos primeiro, para quem lê os dados de gestão (CA-14 a CA-17)."""
     exigir_leitura_gestao(ator_id)
     ancora = _ancora(antes)
+    procurado = _Busca(busca, acesso.ids_por_nome(busca)) if busca else None
     tipos = [tipo] if tipo is not None else list(TipoDeLancamento)
     partes = [
-        _filtrada(t, de=de, ate=ate, categoria_id=categoria_id, estado=estado, ancora=ancora) for t in tipos
+        _filtrada(t, de=de, ate=ate, categoria_id=categoria_id, estado=estado, busca=procurado, ancora=ancora)
+        for t in tipos
     ]
     uniao = partes[0].union(*partes[1:], all=True) if len(partes) > 1 else partes[0]
     linhas = list(uniao.order_by("-l_data", "-id")[: limite + 1])

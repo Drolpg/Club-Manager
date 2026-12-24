@@ -15,6 +15,7 @@ from financeiro.domain.pix import TipoChavePix
 from financeiro.domain.realizado import EstadoDoLancamento, TipoDeLancamento
 from financeiro.domain.transicoes import SituacaoCobranca, SituacaoEntrada, SituacaoSaida
 from financeiro.models import AlvoEstorno, DecisaoQuestionamento, FormaPagamento, NaturezaCategoria
+from kernel.busca import campo_de_busca
 
 _NATUREZAS = [c.value for c in NaturezaCategoria]
 _TIPOS_PIX = [t.value for t in TipoChavePix]
@@ -252,6 +253,7 @@ class ConsultaCobrancasSerializer(serializers.Serializer[Any]):
     de = serializers.DateField(required=False)
     ate = serializers.DateField(required=False)
     inadimplentes = serializers.BooleanField(required=False, default=False)
+    busca = campo_de_busca()
     antes = serializers.UUIDField(required=False)
     limite = serializers.IntegerField(min_value=1, max_value=50, default=20)
 
@@ -436,6 +438,7 @@ class ConsultaEntradasSerializer(serializers.Serializer[Any]):
     categoria_id = serializers.UUIDField(required=False)
     de = serializers.DateField(required=False)
     ate = serializers.DateField(required=False)
+    busca = campo_de_busca()
     antes = serializers.UUIDField(required=False)
     limite = serializers.IntegerField(min_value=1, max_value=50, default=20)
 
@@ -539,6 +542,7 @@ class ConsultaSaidasSerializer(serializers.Serializer[Any]):
     pendentes_envio = serializers.BooleanField(required=False, default=False)
     pendentes_prestacao = serializers.BooleanField(required=False, default=False)
     atrasadas = serializers.BooleanField(required=False, default=False)
+    busca = campo_de_busca()
     antes = serializers.UUIDField(required=False)
     limite = serializers.IntegerField(min_value=1, max_value=50, default=20)
 
@@ -750,6 +754,7 @@ class ConsultaLancamentosSerializer(serializers.Serializer[Any]):
     categoria_id = serializers.UUIDField(required=False)
     tipo = serializers.ChoiceField(choices=[t.value for t in TipoDeLancamento], required=False)
     estado = serializers.ChoiceField(choices=[e.value for e in EstadoDoLancamento], required=False)
+    busca = campo_de_busca()
     antes = serializers.CharField(required=False, max_length=80)
     limite = serializers.IntegerField(min_value=1, max_value=50, default=20)
 

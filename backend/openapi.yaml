@@ -7328,6 +7328,7 @@ paths:
   /api/v1/financeiro/cobrancas/:
     get:
       operationId: financeiro_cobrancas_listar
+      description: '`busca` procura na descrição.'
       summary: Listar todas as cobranças (gestão)
       parameters:
       - in: query
@@ -7340,6 +7341,14 @@ paths:
         schema:
           type: string
           format: date
+      - in: query
+        name: busca
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+        description: Trecho do texto, sem diferenciar maiúscula nem acento. `%` e
+          `_` valem como texto.
       - in: query
         name: categoria_id
         schema:
@@ -8803,6 +8812,7 @@ paths:
   /api/v1/financeiro/entradas/:
     get:
       operationId: financeiro_entradas_listar
+      description: '`busca` procura na origem.'
       summary: Listar entradas sem devedor e devoluções
       parameters:
       - in: query
@@ -8815,6 +8825,14 @@ paths:
         schema:
           type: string
           format: date
+      - in: query
+        name: busca
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+        description: Trecho do texto, sem diferenciar maiúscula nem acento. `%` e
+          `_` valem como texto.
       - in: query
         name: categoria_id
         schema:
@@ -9528,7 +9546,7 @@ paths:
     get:
       operationId: financeiro_lancamentos_retrieve
       description: A lista de lançamentos da aba Financeiro, para quem lê os dados
-        de gestão (RF-104).
+        de gestão (RF-104). `busca` procura na descrição e na contraparte.
       summary: Lançamentos (cobranças, entradas, saídas e estornos) com filtros
       parameters:
       - in: query
@@ -9542,6 +9560,14 @@ paths:
         schema:
           type: string
           format: date
+      - in: query
+        name: busca
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+        description: Trecho do texto, sem diferenciar maiúscula nem acento. `%` e
+          `_` valem como texto.
       - in: query
         name: categoria_id
         schema:
@@ -10121,6 +10147,7 @@ paths:
   /api/v1/financeiro/saidas/:
     get:
       operationId: financeiro_saidas_listar
+      description: '`busca` procura na descrição.'
       summary: Listar saídas e filas operacionais
       parameters:
       - in: query
@@ -10138,6 +10165,14 @@ paths:
         schema:
           type: boolean
           default: false
+      - in: query
+        name: busca
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+        description: Trecho do texto, sem diferenciar maiúscula nem acento. `%` e
+          `_` valem como texto.
       - in: query
         name: categoria_id
         schema:

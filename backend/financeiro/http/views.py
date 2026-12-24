@@ -365,6 +365,7 @@ class CobrancasView(APIView):
     @extend_schema(
         operation_id="financeiro_cobrancas_listar",
         summary="Listar todas as cobranças (gestão)",
+        description="`busca` procura na descrição.",
         parameters=[ConsultaCobrancasSerializer],
         responses={200: PaginaCobrancasSerializer, **erros_da_rota(404)},
     )
@@ -378,6 +379,7 @@ class CobrancasView(APIView):
             de=filtros.get("de"),
             ate=filtros.get("ate"),
             inadimplentes=filtros["inadimplentes"],
+            busca=filtros.get("busca"),
             antes=filtros.get("antes"),
             limite=filtros["limite"],
         )
@@ -858,6 +860,7 @@ class EntradasView(APIView):
     @extend_schema(
         operation_id="financeiro_entradas_listar",
         summary="Listar entradas sem devedor e devoluções",
+        description="`busca` procura na origem.",
         parameters=[ConsultaEntradasSerializer],
         responses=PaginaEntradasSerializer,
     )
@@ -869,6 +872,7 @@ class EntradasView(APIView):
             categoria_id=filtros.get("categoria_id"),
             de=filtros.get("de"),
             ate=filtros.get("ate"),
+            busca=filtros.get("busca"),
             antes=filtros.get("antes"),
             limite=filtros["limite"],
         )
@@ -1097,6 +1101,7 @@ class SaidasView(APIView):
     @extend_schema(
         operation_id="financeiro_saidas_listar",
         summary="Listar saídas e filas operacionais",
+        description="`busca` procura na descrição.",
         parameters=[ConsultaSaidasSerializer],
         responses=PaginaSaidasSerializer,
     )
@@ -1114,6 +1119,7 @@ class SaidasView(APIView):
             pendentes_envio=filtros["pendentes_envio"],
             pendentes_prestacao=filtros["pendentes_prestacao"],
             atrasadas=filtros["atrasadas"],
+            busca=filtros.get("busca"),
             antes=filtros.get("antes"),
             limite=filtros["limite"],
         )
@@ -1368,6 +1374,8 @@ class LancamentosView(APIView):
 
     @extend_schema(
         summary="Lançamentos (cobranças, entradas, saídas e estornos) com filtros",
+        description="A lista de lançamentos da aba Financeiro, para quem lê os dados de gestão (RF-104). "
+        "`busca` procura na descrição e na contraparte.",
         parameters=[ConsultaLancamentosSerializer],
         responses={200: PaginaDeLancamentosSerializer, **erros_da_rota(404)},
     )
@@ -1380,6 +1388,7 @@ class LancamentosView(APIView):
             categoria_id=filtros.get("categoria_id"),
             tipo=TipoDeLancamento(filtros["tipo"]) if filtros.get("tipo") else None,
             estado=EstadoDoLancamento(filtros["estado"]) if filtros.get("estado") else None,
+            busca=filtros.get("busca"),
             antes=filtros.get("antes"),
             limite=filtros["limite"],
         )

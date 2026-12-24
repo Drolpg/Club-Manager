@@ -25,6 +25,7 @@ from financeiro.services import autorizacao, avisos, consulta
 from financeiro.services.consulta import PessoaInfo, ResumoEntradasValidadas, pessoa_dict
 from financeiro.services.datas import exigir_data_nao_futura
 from kernel.anexos import AnexoSalvo, resposta_anexo, validar_e_salvar_anexo
+from kernel.busca import contem
 from kernel.dinheiro import Dinheiro
 
 
@@ -192,6 +193,7 @@ def listar(
     categoria_id: uuid.UUID | None = None,
     de: date | None = None,
     ate: date | None = None,
+    busca: str | None = None,
     antes: uuid.UUID | None = None,
     limite: int = 20,
 ) -> dict[str, Any]:
@@ -206,6 +208,8 @@ def listar(
         qs = qs.filter(data__gte=de)
     if ate:
         qs = qs.filter(data__lte=ate)
+    if busca:
+        qs = qs.filter(contem(busca, "origem"))
     if antes is not None:
         ancora = Entrada.objects.filter(pk=antes).values("registrada_em", "id").first()
         if ancora is None:
