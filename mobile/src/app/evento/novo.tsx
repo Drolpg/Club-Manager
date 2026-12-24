@@ -7,11 +7,10 @@ import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { usePropor } from '@/eventos/comandos'
 import { aoRecusarAcessoEventos, useReferenciasDoEvento } from '@/eventos/consultas'
 import { CamposDoEvento, corpoDoEvento, useEstadoDoEvento } from '@/eventos/FormularioDoEvento'
-import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Tela, Texto } from '@/ui'
+import { Botao, FalhaDaLista, ListaCarregando, Tela, Texto } from '@/ui'
 
 // Propor um evento, sobre as abas (RF-085): a tela aparece pelo botão que a API libera; o evento criado toma
 // o lugar dela. O aprovador indicado só aparece quando a API exige (RF-035, RNF-16).
@@ -45,9 +44,12 @@ export default function ProporEventoTela() {
       {!referencias.data ? (
         <View style={estilos.conteudo}>
           {referencias.isError ? (
-            <FalhaDaArea erro={referencias.error} aoTentar={() => void referencias.refetch()} />
+            <FalhaDaLista
+              mensagem={mensagemDoErro(referencias.error)}
+              aoTentar={() => void referencias.refetch()}
+            />
           ) : (
-            <Texto variante="suave">{TEXTOS.carregando}</Texto>
+            <ListaCarregando />
           )}
         </View>
       ) : (
@@ -66,4 +68,6 @@ export default function ProporEventoTela() {
   )
 }
 
-const estilos = StyleSheet.create({ conteudo: { padding: 24, gap: 16 } })
+const estilos = StyleSheet.create({
+  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
+})

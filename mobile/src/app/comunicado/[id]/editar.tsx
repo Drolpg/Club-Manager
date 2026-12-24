@@ -6,11 +6,10 @@ import { useEditarComunicado } from '@/comunicados/comandos'
 import { useDetalheDoComunicado, type Comunicado } from '@/comunicados/consultas'
 import { FormularioDoComunicado, type ValoresDoComunicado } from '@/comunicados/FormularioDoComunicado'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
-import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Tela, Texto } from '@/ui'
+import { Botao, FalhaDaLista, ListaCarregando, Tela, Texto } from '@/ui'
 
 function Formulario({ comunicado }: { comunicado: Comunicado }) {
   const conectado = useConectado()
@@ -79,9 +78,12 @@ export default function EditarComunicadoTela() {
       ) : (
         <View style={estilos.conteudo}>
           {detalhe.error ? (
-            <FalhaDaArea erro={detalhe.error} aoTentar={() => void detalhe.refetch()} />
+            <FalhaDaLista
+              mensagem={mensagemDoErro(detalhe.error)}
+              aoTentar={() => void detalhe.refetch()}
+            />
           ) : (
-            <Texto variante="suave">{TEXTOS.carregando}</Texto>
+            <ListaCarregando />
           )}
         </View>
       )}
@@ -89,4 +91,6 @@ export default function EditarComunicadoTela() {
   )
 }
 
-const estilos = StyleSheet.create({ conteudo: { padding: 24, gap: 16 } })
+const estilos = StyleSheet.create({
+  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
+})

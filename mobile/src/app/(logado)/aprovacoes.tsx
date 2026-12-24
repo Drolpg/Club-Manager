@@ -138,7 +138,7 @@ function Todas() {
 }
 
 const estilos = StyleSheet.create({
-  // O alvo de 48 das opções já traz 4 de respiro em cima e embaixo: somado, o espaço é o mesmo 14 dos cartões.
+  // O alvo de 48 das opções já traz 4 de respiro em cima e embaixo: somado, são os 14 dos cartões.
   topo: { paddingHorizontal: 16, paddingTop: 8, gap: 10 },
   lista: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 24, gap: 14 },
   cabecalho: { gap: 8 },

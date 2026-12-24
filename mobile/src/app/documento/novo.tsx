@@ -7,12 +7,20 @@ import { useEnviarDocumento } from '@/documentos/comandos'
 import { useReferenciasDaComunicacao } from '@/documentos/consultas'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useEscolhaDoComprovante } from '@/financeiro/EscolhaDeComprovante'
-import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { useFotoRecuperada } from '@/financeiro/fotoRecuperada'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Campo, ItemDeEscolha, Tela, Texto } from '@/ui'
+import {
+  Botao,
+  Campo,
+  CampoDeEscolha,
+  FalhaDaLista,
+  ListaCarregando,
+  Secao,
+  Tela,
+  Texto,
+} from '@/ui'
 
 // Os limites do domínio da API: com eles no campo, o erro de tamanho não chega a acontecer.
 const LIMITE_DO_TITULO = 120
@@ -65,47 +73,44 @@ export default function EnviarDocumentoTela() {
       {!referencias.data ? (
         <View style={estilos.conteudo}>
           {referencias.isError ? (
-            <FalhaDaArea erro={referencias.error} aoTentar={() => void referencias.refetch()} />
+            <FalhaDaLista
+              mensagem={mensagemDoErro(referencias.error)}
+              aoTentar={() => void referencias.refetch()}
+            />
           ) : (
-            <Texto variante="suave">{TEXTOS.carregando}</Texto>
+            <ListaCarregando />
           )}
         </View>
       ) : (
         <ScrollView testID="enviar-documento" contentContainerStyle={estilos.conteudo}>
-          <Campo
-            rotulo={TEXTOS.campoTituloDoDocumento}
-            valor={titulo}
-            aoMudar={definirTitulo}
-            maxLength={LIMITE_DO_TITULO}
-            erros={campos.titulo}
-            testID="documento-campo-titulo"
+          <Secao titulo={TEXTOS.sobreODocumento}>
+            <Campo
+              rotulo={TEXTOS.campoTituloDoDocumento}
+              valor={titulo}
+              aoMudar={definirTitulo}
+              maxLength={LIMITE_DO_TITULO}
+              erros={campos.titulo}
+              testID="documento-campo-titulo"
+            />
+            <Campo
+              rotulo={TEXTOS.campoDescricaoOpcional}
+              valor={descricao}
+              aoMudar={definirDescricao}
+              maxLength={LIMITE_DA_DESCRICAO}
+              multiline
+              erros={campos.descricao}
+              testID="documento-campo-descricao"
+            />
+          </Secao>
+          <CampoDeEscolha
+            titulo={TEXTOS.campoCategoriaDoDocumento}
+            opcoes={referencias.data.categorias}
+            escolhido={categoriaId}
+            aoEscolher={definirCategoriaId}
+            erros={campos.categoria_id}
+            prefixo="documento-categoria"
+            emCartao
           />
-          <Campo
-            rotulo={TEXTOS.campoDescricaoOpcional}
-            valor={descricao}
-            aoMudar={definirDescricao}
-            maxLength={LIMITE_DA_DESCRICAO}
-            multiline
-            erros={campos.descricao}
-            testID="documento-campo-descricao"
-          />
-          <View style={estilos.grupo}>
-            <Texto variante="forte">{TEXTOS.campoCategoriaDoDocumento}</Texto>
-            {referencias.data.categorias.map((categoria) => (
-              <ItemDeEscolha
-                key={categoria.id}
-                rotulo={categoria.nome}
-                escolhido={categoriaId === categoria.id}
-                aoEscolher={() => definirCategoriaId(categoria.id)}
-                testID={`documento-categoria-${categoria.id}`}
-              />
-            ))}
-            {(campos.categoria_id ?? []).map((mensagem) => (
-              <Texto key={mensagem} variante="erro">
-                {mensagem}
-              </Texto>
-            ))}
-          </View>
           <CamposDoArquivo escolha={arquivo} erros={campos.arquivo} prefixo="documento-arquivo" />
           {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
           <Botao
@@ -121,6 +126,5 @@ export default function EnviarDocumentoTela() {
 }
 
 const estilos = StyleSheet.create({
-  conteudo: { padding: 24, gap: 16 },
-  grupo: { gap: 8 },
+  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
 })

@@ -1,5 +1,5 @@
 import { TEXTOS } from '@/textos'
-import { GrupoDoFormulario, ItemDeEscolha, Texto } from '@/ui'
+import { CampoDeEscolha, GrupoDoFormulario, ItemDeEscolha, MAXIMO_DE_OPCOES_ABERTAS, Texto } from '@/ui'
 
 interface Pessoa {
   id: string
@@ -14,13 +14,29 @@ export function AprovadorIndicado({
   aoEscolher,
   prefixo,
   emCartao,
+  recolhe = false,
 }: {
   elegiveis: Pessoa[]
   escolhido: string | null
   aoEscolher: (id: string) => void
   prefixo: string
   emCartao?: boolean
+  /** Com muitas pessoas, um campo que abre a lista ao toque, no lugar da lista aberta. */
+  recolhe?: boolean
 }) {
+  if (recolhe && elegiveis.length > MAXIMO_DE_OPCOES_ABERTAS) {
+    return (
+      <CampoDeEscolha
+        titulo={TEXTOS.campoAprovadorIndicado}
+        opcoes={elegiveis}
+        escolhido={escolhido}
+        aoEscolher={aoEscolher}
+        dica={TEXTOS.escolhaQuemDecide}
+        prefixo={`${prefixo}-aprovador`}
+        emCartao={emCartao}
+      />
+    )
+  }
   return (
     <GrupoDoFormulario
       titulo={TEXTOS.campoAprovadorIndicado}

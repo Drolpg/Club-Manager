@@ -1,7 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
-import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Linking, ScrollView, StyleSheet, View } from 'react-native'
 
 import {
   apagarArquivo,
@@ -18,34 +16,16 @@ import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useRegistrarEntrada } from '@/financeiro/comandos'
 import { useCategoriasEntrada } from '@/financeiro/consultas'
 import { EstadoDaLista } from '@/financeiro/EstadoDaLista'
+import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { dataDeHoje, dataParaApi } from '@/formatos/data'
 import { valorParaApi } from '@/formatos/dinheiro'
-import { useMarca } from '@/marca/ProvedorDeMarca'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { ALVO_MINIMO, Botao, Campo, ItemDeEscolha, Tela, Texto } from '@/ui'
-
-function voltar() {
-  if (router.canGoBack()) router.back()
-  else router.navigate('/financeiro')
-}
-
-function ErrosDoCampo({ erros }: { erros: string[] | undefined }) {
-  return (
-    <>
-      {(erros ?? []).map((erro) => (
-        <Texto key={erro} variante="erro">
-          {erro}
-        </Texto>
-      ))}
-    </>
-  )
-}
+import { Botao, Campo, CampoDeEscolha, ErrosDoCampo, Secao, Tela, Texto } from '@/ui'
 
 // Registro de entrada sem devedor (RF-071). O comprovante é opcional e fica só em cache/envios/ até o
 // envio, a troca, a remoção ou a saída da tela; "Voltar" descarta tudo sem confirmação (RF-170, RNF-17).
 export default function NovaEntradaTela() {
-  const { tema } = useMarca()
   const conectado = useConectado()
   const categorias = useCategoriasEntrada()
   const registrar = useRegistrarEntrada()
@@ -156,79 +136,65 @@ export default function NovaEntradaTela() {
 
   return (
     <Tela>
-      <View style={estilos.topo}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={TEXTOS.voltar}
-          onPress={voltar}
-          style={estilos.voltar}
-          testID="nova-entrada-voltar"
-        >
-          <Ionicons name="arrow-back" size={24} color={tema.texto} />
-        </Pressable>
-        <Texto variante="titulo" accessibilityRole="header" style={estilos.titulo}>
-          {TEXTOS.novaEntrada}
-        </Texto>
-      </View>
-
-      <ScrollView contentContainerStyle={estilos.conteudo} keyboardShouldPersistTaps="handled">
+      <TopoComVoltar titulo={TEXTOS.novaEntrada} testID="nova-entrada-voltar" />
+      <ScrollView
+        testID="nova-entrada"
+        contentContainerStyle={estilos.conteudo}
+        keyboardShouldPersistTaps="handled"
+      >
         {aviso && <Texto variante="forte">{aviso}</Texto>}
 
-        <View style={estilos.grupo}>
-          <Texto variante="forte">{TEXTOS.campoCategoria}</Texto>
-          {categorias.data && !categoriaId && (
-            <Texto variante="suave">{TEXTOS.escolhaACategoria}</Texto>
-          )}
+        <CampoDeEscolha
+          titulo={TEXTOS.campoCategoria}
+          opcoes={categorias.data ?? []}
+          escolhido={categoriaId}
+          aoEscolher={definirCategoriaId}
+          dica={TEXTOS.escolhaACategoria}
+          erros={campos.categoria_id}
+          prefixo="nova-entrada-categoria"
+          emCartao
+        >
           <EstadoDaLista consulta={categorias} />
-          {(categorias.data ?? []).map((categoria) => (
-            <ItemDeEscolha
-              key={categoria.id}
-              rotulo={categoria.nome}
-              escolhido={categoriaId === categoria.id}
-              aoEscolher={() => definirCategoriaId(categoria.id)}
-              testID={`nova-entrada-categoria-${categoria.id}`}
-            />
-          ))}
-          <ErrosDoCampo erros={campos.categoria_id} />
-        </View>
+        </CampoDeEscolha>
 
-        <Campo
-          rotulo={TEXTOS.campoValorReais}
-          valor={valorTexto}
-          aoMudar={definirValorTexto}
-          keyboardType="decimal-pad"
-          erros={campos.valor}
-          testID="nova-entrada-valor"
-        />
-        <Campo
-          rotulo={TEXTOS.campoData}
-          valor={dataTexto}
-          aoMudar={definirDataTexto}
-          keyboardType="numbers-and-punctuation"
-          placeholder={TEXTOS.dicaData}
-          erros={campos.data}
-          testID="nova-entrada-data"
-        />
-        <Campo
-          rotulo={TEXTOS.campoOrigem}
-          valor={origem}
-          aoMudar={definirOrigem}
-          maxLength={150}
-          erros={campos.origem}
-          testID="nova-entrada-origem"
-        />
-        <Campo
-          rotulo={TEXTOS.campoEvidenciaTexto}
-          valor={evidencia}
-          aoMudar={definirEvidencia}
-          multiline
-          maxLength={1000}
-          erros={campos.evidencia_texto}
-          testID="nova-entrada-evidencia"
-        />
+        <Secao titulo={TEXTOS.dadosDaEntrada}>
+          <Campo
+            rotulo={TEXTOS.campoValorReais}
+            valor={valorTexto}
+            aoMudar={definirValorTexto}
+            keyboardType="decimal-pad"
+            erros={campos.valor}
+            testID="nova-entrada-valor"
+          />
+          <Campo
+            rotulo={TEXTOS.campoData}
+            valor={dataTexto}
+            aoMudar={definirDataTexto}
+            keyboardType="numbers-and-punctuation"
+            placeholder={TEXTOS.dicaData}
+            erros={campos.data}
+            testID="nova-entrada-data"
+          />
+          <Campo
+            rotulo={TEXTOS.campoOrigem}
+            valor={origem}
+            aoMudar={definirOrigem}
+            maxLength={150}
+            erros={campos.origem}
+            testID="nova-entrada-origem"
+          />
+          <Campo
+            rotulo={TEXTOS.campoEvidenciaTexto}
+            valor={evidencia}
+            aoMudar={definirEvidencia}
+            multiline
+            maxLength={1000}
+            erros={campos.evidencia_texto}
+            testID="nova-entrada-evidencia"
+          />
+        </Secao>
 
-        <View style={estilos.grupo}>
-          <Texto variante="forte">{TEXTOS.campoComprovanteOpcional}</Texto>
+        <Secao titulo={TEXTOS.campoComprovanteOpcional}>
           {comprovante && (
             <View style={estilos.grupo}>
               <Texto>{TEXTOS.comprovanteEscolhido(comprovante.nome)}</Texto>
@@ -281,7 +247,7 @@ export default function NovaEntradaTela() {
           )}
           {erroMidia && <Texto variante="erro">{erroMidia}</Texto>}
           <ErrosDoCampo erros={campos.comprovante} />
-        </View>
+        </Secao>
 
         {erroEnvio !== null && <Texto variante="erro">{mensagemDoErro(erroEnvio)}</Texto>}
 
@@ -297,9 +263,6 @@ export default function NovaEntradaTela() {
 }
 
 const estilos = StyleSheet.create({
-  topo: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 16 },
-  voltar: { minWidth: ALVO_MINIMO, minHeight: ALVO_MINIMO, alignItems: 'center', justifyContent: 'center' },
-  titulo: { flex: 1 },
-  conteudo: { padding: 16, gap: 16, paddingBottom: 32 },
+  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
   grupo: { gap: 8 },
 })

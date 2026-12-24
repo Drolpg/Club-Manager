@@ -54,4 +54,6 @@ export default function PublicarComunicadoTela() {
   )
 }
 
-const estilos = StyleSheet.create({ conteudo: { padding: 24, gap: 16 } })
+const estilos = StyleSheet.create({
+  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
+})

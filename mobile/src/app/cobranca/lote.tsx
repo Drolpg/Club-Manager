@@ -1,7 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
-import { router } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native'
+import { ScrollView, StyleSheet, Switch, View } from 'react-native'
 
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useCriarLote } from '@/financeiro/comandos'
@@ -9,20 +7,14 @@ import { useCategoriasEntrada, usePessoasEscolha } from '@/financeiro/consultas'
 import { mensagemDoErroDaCobranca } from '@/financeiro/erros'
 import { EstadoDaLista } from '@/financeiro/EstadoDaLista'
 import { SeletorDePessoas } from '@/financeiro/SeletorDePessoas'
+import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { dataParaApi } from '@/formatos/data'
 import { valorParaApi } from '@/formatos/dinheiro'
-import { useMarca } from '@/marca/ProvedorDeMarca'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, TEXTOS } from '@/textos'
-import { ALVO_MINIMO, Botao, Campo, ItemDeEscolha, Tela, Texto } from '@/ui'
-
-function voltar() {
-  if (router.canGoBack()) router.back()
-  else router.navigate('/financeiro')
-}
+import { ALVO_MINIMO, Botao, Campo, CampoDeEscolha, Cartao, Secao, Tela, Texto } from '@/ui'
 
 export default function CobrancaEmLoteTela() {
-  const { tema } = useMarca()
   const conectado = useConectado()
   const pessoas = usePessoasEscolha('devedor')
   const categorias = useCategoriasEntrada()
@@ -71,34 +63,26 @@ export default function CobrancaEmLoteTela() {
 
   return (
     <Tela>
-      <View style={estilos.topo}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={TEXTOS.voltar}
-          onPress={voltar}
-          style={estilos.voltar}
-          testID="lote-cobrancas-voltar"
-        >
-          <Ionicons name="arrow-back" size={24} color={tema.texto} />
-        </Pressable>
-        <Texto variante="titulo" accessibilityRole="header" style={estilos.titulo}>
-          {TEXTOS.cobrancaEmLote}
-        </Texto>
-      </View>
-
-      <ScrollView contentContainerStyle={estilos.conteudo} keyboardShouldPersistTaps="handled">
+      <TopoComVoltar titulo={TEXTOS.cobrancaEmLote} testID="lote-cobrancas-voltar" />
+      <ScrollView
+        testID="lote-cobrancas"
+        contentContainerStyle={estilos.conteudo}
+        keyboardShouldPersistTaps="handled"
+      >
         {aviso && <Texto variante="forte">{aviso}</Texto>}
 
-        <View style={estilos.interruptor}>
-          <Texto style={estilos.rotuloInterruptor}>{TEXTOS.todasAsPessoasComCargo}</Texto>
-          <Switch
-            value={todosComCargo}
-            onValueChange={definirTodosComCargo}
-            accessibilityRole="switch"
-            accessibilityLabel={TEXTOS.todasAsPessoasComCargo}
-            testID="lote-todos-com-cargo"
-          />
-        </View>
+        <Cartao>
+          <View style={estilos.interruptor}>
+            <Texto style={estilos.rotuloInterruptor}>{TEXTOS.todasAsPessoasComCargo}</Texto>
+            <Switch
+              value={todosComCargo}
+              onValueChange={definirTodosComCargo}
+              accessibilityRole="switch"
+              accessibilityLabel={TEXTOS.todasAsPessoasComCargo}
+              testID="lote-todos-com-cargo"
+            />
+          </View>
+        </Cartao>
 
         {!todosComCargo && (
           <SeletorDePessoas
@@ -109,58 +93,50 @@ export default function CobrancaEmLoteTela() {
             aoMudar={definirDevedorIds}
             erros={campos.devedor_ids}
             testIDPrefixo="devedor"
+            emCartao
           />
         )}
 
-        <View style={estilos.grupo}>
-          <Texto variante="forte">{TEXTOS.campoCategoria}</Texto>
-          {categorias.data && !categoriaId && (
-            <Texto variante="suave">{TEXTOS.escolhaACategoria}</Texto>
-          )}
+        <CampoDeEscolha
+          titulo={TEXTOS.campoCategoria}
+          opcoes={categorias.data ?? []}
+          escolhido={categoriaId}
+          aoEscolher={definirCategoriaId}
+          dica={TEXTOS.escolhaACategoria}
+          erros={campos.categoria_id}
+          prefixo="categoria"
+          emCartao
+        >
           <EstadoDaLista consulta={categorias} />
-          {(categorias.data ?? []).map((cat) => (
-            <ItemDeEscolha
-              key={cat.id}
-              rotulo={cat.nome}
-              escolhido={categoriaId === cat.id}
-              aoEscolher={() => definirCategoriaId(cat.id)}
-              testID={`categoria-${cat.id}`}
-            />
-          ))}
-          {(campos.categoria_id ?? []).map((erro) => (
-            <Texto key={erro} variante="erro">
-              {erro}
-            </Texto>
-          ))}
-        </View>
+        </CampoDeEscolha>
 
-        <Campo
-          rotulo={TEXTOS.campoDescricao}
-          valor={descricao}
-          aoMudar={definirDescricao}
-          maxLength={200}
-          erros={campos.descricao}
-          testID="lote-descricao"
-        />
-
-        <Campo
-          rotulo={TEXTOS.campoValorReais}
-          valor={valorTexto}
-          aoMudar={definirValorTexto}
-          keyboardType="decimal-pad"
-          erros={campos.valor}
-          testID="lote-valor"
-        />
-
-        <Campo
-          rotulo={TEXTOS.campoVencimento}
-          valor={vencimentoTexto}
-          aoMudar={definirVencimentoTexto}
-          keyboardType="numbers-and-punctuation"
-          placeholder={TEXTOS.dicaData}
-          erros={campos.vencimento}
-          testID="lote-vencimento"
-        />
+        <Secao titulo={TEXTOS.dadosDaCobranca}>
+          <Campo
+            rotulo={TEXTOS.campoDescricao}
+            valor={descricao}
+            aoMudar={definirDescricao}
+            maxLength={200}
+            erros={campos.descricao}
+            testID="lote-descricao"
+          />
+          <Campo
+            rotulo={TEXTOS.campoValorReais}
+            valor={valorTexto}
+            aoMudar={definirValorTexto}
+            keyboardType="decimal-pad"
+            erros={campos.valor}
+            testID="lote-valor"
+          />
+          <Campo
+            rotulo={TEXTOS.campoVencimento}
+            valor={vencimentoTexto}
+            aoMudar={definirVencimentoTexto}
+            keyboardType="numbers-and-punctuation"
+            placeholder={TEXTOS.dicaData}
+            erros={campos.vencimento}
+            testID="lote-vencimento"
+          />
+        </Secao>
 
         {erroEnvio !== null && <Texto variante="erro">{mensagemDoErroDaCobranca(erroEnvio)}</Texto>}
 
@@ -176,11 +152,7 @@ export default function CobrancaEmLoteTela() {
 }
 
 const estilos = StyleSheet.create({
-  topo: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 16 },
-  voltar: { minWidth: ALVO_MINIMO, minHeight: ALVO_MINIMO, alignItems: 'center', justifyContent: 'center' },
-  titulo: { flex: 1 },
-  conteudo: { padding: 16, gap: 16, paddingBottom: 32 },
-  grupo: { gap: 6 },
+  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
   interruptor: {
     minHeight: ALVO_MINIMO,
     flexDirection: 'row',

@@ -26,6 +26,7 @@ export function CamposDoArquivo({
         erros={erros}
         prefixo={prefixo}
         textoEscolhido={TEXTOS.arquivoEscolhido}
+        emCartao
       />
     </View>
   )

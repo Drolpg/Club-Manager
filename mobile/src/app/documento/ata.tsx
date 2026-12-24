@@ -11,7 +11,7 @@ import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { dataOpcionalParaApi } from '@/formatos/data'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Campo, Tela, Texto } from '@/ui'
+import { Botao, Campo, Secao, Tela, Texto } from '@/ui'
 
 // Os limites do domínio da API: com eles no campo, o erro de tamanho não chega a acontecer.
 const LIMITE_DO_TITULO = 120
@@ -61,32 +61,34 @@ export default function RegistrarAtaTela() {
         semHistorico="/documentos"
       />
       <ScrollView testID="registrar-ata" contentContainerStyle={estilos.conteudo}>
-        <Campo
-          rotulo={TEXTOS.campoTituloDoDocumento}
-          valor={titulo}
-          aoMudar={definirTitulo}
-          maxLength={LIMITE_DO_TITULO}
-          erros={campos.titulo}
-          testID="ata-campo-titulo"
-        />
-        <Campo
-          rotulo={TEXTOS.campoDescricaoOpcional}
-          valor={descricao}
-          aoMudar={definirDescricao}
-          maxLength={LIMITE_DA_DESCRICAO}
-          multiline
-          erros={campos.descricao}
-          testID="ata-campo-descricao"
-        />
-        <Campo
-          rotulo={TEXTOS.campoDataDaReuniao}
-          valor={data}
-          aoMudar={definirData}
-          keyboardType="numbers-and-punctuation"
-          placeholder={TEXTOS.dicaData}
-          erros={campos.data_da_reuniao}
-          testID="ata-data"
-        />
+        <Secao titulo={TEXTOS.sobreAAta}>
+          <Campo
+            rotulo={TEXTOS.campoTituloDoDocumento}
+            valor={titulo}
+            aoMudar={definirTitulo}
+            maxLength={LIMITE_DO_TITULO}
+            erros={campos.titulo}
+            testID="ata-campo-titulo"
+          />
+          <Campo
+            rotulo={TEXTOS.campoDescricaoOpcional}
+            valor={descricao}
+            aoMudar={definirDescricao}
+            maxLength={LIMITE_DA_DESCRICAO}
+            multiline
+            erros={campos.descricao}
+            testID="ata-campo-descricao"
+          />
+          <Campo
+            rotulo={TEXTOS.campoDataDaReuniao}
+            valor={data}
+            aoMudar={definirData}
+            keyboardType="numbers-and-punctuation"
+            placeholder={TEXTOS.dicaData}
+            erros={campos.data_da_reuniao}
+            testID="ata-data"
+          />
+        </Secao>
         <CamposDoArquivo escolha={arquivo} erros={campos.arquivo} prefixo="ata-arquivo" />
         {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
         <Botao
@@ -100,4 +102,6 @@ export default function RegistrarAtaTela() {
   )
 }
 
-const estilos = StyleSheet.create({ conteudo: { padding: 24, gap: 16 } })
+const estilos = StyleSheet.create({
+  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
+})

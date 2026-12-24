@@ -17,12 +17,11 @@ import {
   useEstadoDoEvento,
   type ReferenciasDoEvento,
 } from '@/eventos/FormularioDoEvento'
-import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { dataDoInicio, horaDoInicio } from '@/formatos/data'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Tela, Texto } from '@/ui'
+import { Botao, FalhaDaLista, ListaCarregando, Tela, Texto } from '@/ui'
 
 function Formulario({ evento, referencias }: { evento: DetalheDoEvento; referencias: ReferenciasDoEvento }) {
   const conectado = useConectado()
@@ -88,15 +87,15 @@ export default function EditarEventoTela() {
       ) : (
         <View style={estilos.conteudo}>
           {falha ? (
-            <FalhaDaArea
-              erro={falha}
+            <FalhaDaLista
+              mensagem={mensagemDoErro(falha)}
               aoTentar={() => {
                 void detalhe.refetch()
                 void referencias.refetch()
               }}
             />
           ) : (
-            <Texto variante="suave">{TEXTOS.carregando}</Texto>
+            <ListaCarregando />
           )}
         </View>
       )}
@@ -104,4 +103,6 @@ export default function EditarEventoTela() {
   )
 }
 
-const estilos = StyleSheet.create({ conteudo: { padding: 24, gap: 16 } })
+const estilos = StyleSheet.create({
+  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
+})

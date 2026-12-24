@@ -5,7 +5,7 @@ import { SEM_FILTROS_POR_SITUACAO_E_PESSOA, useRecorrencias } from '@/financeiro
 import { FormularioDeRecorrencia } from '@/financeiro/FormularioDeRecorrencia'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { Tela, Texto } from '@/ui'
+import { Cartao, FalhaDaLista, ListaCarregando, Tela, Texto } from '@/ui'
 
 // A API não tem a rota de uma recorrência só: a edição a acha na lista completa, ativas e inativas.
 export default function EditarRecorrenciaTela() {
@@ -21,11 +21,16 @@ export default function EditarRecorrenciaTela() {
       ) : (
         <View style={estilos.conteudo}>
           {lista.isError ? (
-            <Texto variante="erro">{mensagemDoErro(lista.error)}</Texto>
+            <FalhaDaLista
+              mensagem={mensagemDoErro(lista.error)}
+              aoTentar={() => void lista.refetch()}
+            />
           ) : lista.data ? (
-            <Texto variante="erro">{TEXTOS.naoEncontrado}</Texto>
+            <Cartao>
+              <Texto variante="erro">{TEXTOS.naoEncontrado}</Texto>
+            </Cartao>
           ) : (
-            <Texto variante="suave">{TEXTOS.carregando}</Texto>
+            <ListaCarregando />
           )}
         </View>
       )}
@@ -33,4 +38,6 @@ export default function EditarRecorrenciaTela() {
   )
 }
 
-const estilos = StyleSheet.create({ conteudo: { padding: 24, gap: 12 } })
+const estilos = StyleSheet.create({
+  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
+})

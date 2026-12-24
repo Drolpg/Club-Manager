@@ -1,7 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons'
-import { router } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { ScrollView, StyleSheet } from 'react-native'
 
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useCriarCobranca } from '@/financeiro/comandos'
@@ -9,20 +7,14 @@ import { useCategoriasEntrada, useChavesPix, usePessoasEscolha } from '@/finance
 import { mensagemDoErroDaCobranca } from '@/financeiro/erros'
 import { EstadoDaLista } from '@/financeiro/EstadoDaLista'
 import { SeletorDePessoas } from '@/financeiro/SeletorDePessoas'
+import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { dataParaApi } from '@/formatos/data'
 import { valorParaApi } from '@/formatos/dinheiro'
-import { useMarca } from '@/marca/ProvedorDeMarca'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, TEXTOS } from '@/textos'
-import { ALVO_MINIMO, Botao, Campo, ItemDeEscolha, Tela, Texto } from '@/ui'
-
-function voltar() {
-  if (router.canGoBack()) router.back()
-  else router.navigate('/financeiro')
-}
+import { Botao, Campo, CampoDeEscolha, Secao, Tela, Texto } from '@/ui'
 
 export default function NovaCobrancaTela() {
-  const { tema } = useMarca()
   const conectado = useConectado()
   const pessoas = usePessoasEscolha('devedor')
   const categorias = useCategoriasEntrada()
@@ -74,22 +66,12 @@ export default function NovaCobrancaTela() {
 
   return (
     <Tela>
-      <View style={estilos.topo}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={TEXTOS.voltar}
-          onPress={voltar}
-          style={estilos.voltar}
-          testID="nova-cobranca-voltar"
-        >
-          <Ionicons name="arrow-back" size={24} color={tema.texto} />
-        </Pressable>
-        <Texto variante="titulo" accessibilityRole="header" style={estilos.titulo}>
-          {TEXTOS.novaCobranca}
-        </Texto>
-      </View>
-
-      <ScrollView contentContainerStyle={estilos.conteudo} keyboardShouldPersistTaps="handled">
+      <TopoComVoltar titulo={TEXTOS.novaCobranca} testID="nova-cobranca-voltar" />
+      <ScrollView
+        testID="nova-cobranca"
+        contentContainerStyle={estilos.conteudo}
+        keyboardShouldPersistTaps="handled"
+      >
         {aviso && <Texto variante="forte">{aviso}</Texto>}
 
         <SeletorDePessoas
@@ -100,91 +82,75 @@ export default function NovaCobrancaTela() {
           aoMudar={definirDevedorId}
           erros={campos.devedor_id}
           testIDPrefixo="devedor"
+          emCartao
         />
 
-        <View style={estilos.grupo}>
-          <Texto variante="forte">{TEXTOS.campoCategoria}</Texto>
-          {categorias.data && !categoriaId && (
-            <Texto variante="suave">{TEXTOS.escolhaACategoria}</Texto>
-          )}
+        <CampoDeEscolha
+          titulo={TEXTOS.campoCategoria}
+          opcoes={categorias.data ?? []}
+          escolhido={categoriaId}
+          aoEscolher={definirCategoriaId}
+          dica={TEXTOS.escolhaACategoria}
+          erros={campos.categoria_id}
+          prefixo="categoria"
+          emCartao
+        >
           <EstadoDaLista consulta={categorias} />
-          {(categorias.data ?? []).map((cat) => (
-            <ItemDeEscolha
-              key={cat.id}
-              rotulo={cat.nome}
-              escolhido={categoriaId === cat.id}
-              aoEscolher={() => definirCategoriaId(cat.id)}
-              testID={`categoria-${cat.id}`}
-            />
-          ))}
-          {(campos.categoria_id ?? []).map((erro) => (
-            <Texto key={erro} variante="erro">
-              {erro}
-            </Texto>
-          ))}
-        </View>
+        </CampoDeEscolha>
 
-        <Campo
-          rotulo={TEXTOS.campoDescricao}
-          valor={descricao}
-          aoMudar={definirDescricao}
-          maxLength={200}
-          erros={campos.descricao}
-          testID="nova-cobranca-descricao"
-        />
-
-        <Campo
-          rotulo={TEXTOS.campoValorReais}
-          valor={valorTexto}
-          aoMudar={definirValorTexto}
-          keyboardType="decimal-pad"
-          erros={campos.valor}
-          testID="nova-cobranca-valor"
-        />
-
-        <Campo
-          rotulo={TEXTOS.campoVencimento}
-          valor={vencimentoTexto}
-          aoMudar={definirVencimentoTexto}
-          keyboardType="numbers-and-punctuation"
-          placeholder={TEXTOS.dicaData}
-          erros={campos.vencimento}
-          testID="nova-cobranca-vencimento"
-        />
-
-        <Campo
-          rotulo={TEXTOS.campoLimiteInadimplencia}
-          valor={limiteTexto}
-          aoMudar={definirLimiteTexto}
-          keyboardType="number-pad"
-          erros={campos.limite_de_inadimplencia}
-          testID="nova-cobranca-limite"
-        />
-
-        <View style={estilos.grupo}>
-          <Texto variante="forte">{TEXTOS.campoChavePix}</Texto>
-          <ItemDeEscolha
-            rotulo={TEXTOS.chavePadraoDoClube}
-            escolhido={chavePixId === null}
-            aoEscolher={() => definirChavePixId(null)}
-            testID="chave-pix-padrao"
+        <Secao titulo={TEXTOS.dadosDaCobranca}>
+          <Campo
+            rotulo={TEXTOS.campoDescricao}
+            valor={descricao}
+            aoMudar={definirDescricao}
+            maxLength={200}
+            erros={campos.descricao}
+            testID="nova-cobranca-descricao"
           />
+          <Campo
+            rotulo={TEXTOS.campoValorReais}
+            valor={valorTexto}
+            aoMudar={definirValorTexto}
+            keyboardType="decimal-pad"
+            erros={campos.valor}
+            testID="nova-cobranca-valor"
+          />
+          <Campo
+            rotulo={TEXTOS.campoVencimento}
+            valor={vencimentoTexto}
+            aoMudar={definirVencimentoTexto}
+            keyboardType="numbers-and-punctuation"
+            placeholder={TEXTOS.dicaData}
+            erros={campos.vencimento}
+            testID="nova-cobranca-vencimento"
+          />
+          <Campo
+            rotulo={TEXTOS.campoLimiteInadimplencia}
+            valor={limiteTexto}
+            aoMudar={definirLimiteTexto}
+            keyboardType="number-pad"
+            erros={campos.limite_de_inadimplencia}
+            testID="nova-cobranca-limite"
+          />
+        </Secao>
+
+        <CampoDeEscolha
+          titulo={TEXTOS.campoChavePix}
+          opcoes={[
+            { id: null, nome: TEXTOS.chavePadraoDoClube, testID: 'chave-pix-padrao' },
+            ...(chavesPix.data ?? []).map(({ id, chave, nome_recebedor, cidade }) => ({
+              id,
+              nome: TEXTOS.chavePixResumo(chave, nome_recebedor, cidade),
+            })),
+          ]}
+          escolhido={chavePixId}
+          aoEscolher={definirChavePixId}
+          erros={campos.chave_pix_id}
+          prefixo="chave-pix"
+          emCartao
+        >
           <EstadoDaLista consulta={chavesPix} />
-          {(chavesPix.data ?? []).map((chave) => (
-            <ItemDeEscolha
-              key={chave.id}
-              rotulo={TEXTOS.chavePixResumo(chave.chave, chave.nome_recebedor, chave.cidade)}
-              escolhido={chavePixId === chave.id}
-              aoEscolher={() => definirChavePixId(chave.id)}
-              testID={`chave-pix-${chave.id}`}
-            />
-          ))}
-          {(campos.chave_pix_id ?? []).map((erro) => (
-            <Texto key={erro} variante="erro">
-              {erro}
-            </Texto>
-          ))}
-        </View>
+        </CampoDeEscolha>
 
         {erroEnvio !== null && <Texto variante="erro">{mensagemDoErroDaCobranca(erroEnvio)}</Texto>}
 
@@ -200,9 +166,5 @@ export default function NovaCobrancaTela() {
 }
 
 const estilos = StyleSheet.create({
-  topo: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 16 },
-  voltar: { minWidth: ALVO_MINIMO, minHeight: ALVO_MINIMO, alignItems: 'center', justifyContent: 'center' },
-  titulo: { flex: 1 },
-  conteudo: { padding: 16, gap: 16, paddingBottom: 32 },
-  grupo: { gap: 6 },
+  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
 })

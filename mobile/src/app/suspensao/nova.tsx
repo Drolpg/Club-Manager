@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { ScrollView, StyleSheet } from 'react-native'
 
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useCriarSuspensao } from '@/financeiro/comandos'
@@ -11,19 +11,7 @@ import { dataOpcionalParaApi, dataParaApi } from '@/formatos/data'
 import { reais } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Campo, ItemDeEscolha, Tela, Texto } from '@/ui'
-
-function ErrosDoCampo({ erros }: { erros: string[] | undefined }) {
-  return (
-    <>
-      {(erros ?? []).map((erro) => (
-        <Texto key={erro} variante="erro">
-          {erro}
-        </Texto>
-      ))}
-    </>
-  )
-}
+import { Botao, Campo, CampoDeEscolha, Secao, Tela, Texto } from '@/ui'
 
 // Nova suspensão (RF-064). As pessoas vêm da finalidade de suspensão e as recorrências, da própria API
 // filtrada pela pessoa escolhida, sem regra local. Texto literal da API aparece como veio. "Voltar"
@@ -76,7 +64,11 @@ export default function NovaSuspensaoTela() {
   return (
     <Tela>
       <TopoComVoltar titulo={TEXTOS.novaSuspensao} testID="nova-suspensao-voltar" />
-      <ScrollView contentContainerStyle={estilos.conteudo} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        testID="nova-suspensao"
+        contentContainerStyle={estilos.conteudo}
+        keyboardShouldPersistTaps="handled"
+      >
         {aviso && <Texto variante="forte">{aviso}</Texto>}
 
         <SeletorDePessoas
@@ -87,59 +79,63 @@ export default function NovaSuspensaoTela() {
           aoMudar={escolherPessoa}
           erros={campos.diretor_id}
           testIDPrefixo="suspensao-pessoa"
+          emCartao
         />
 
         {pessoaId !== null && (
-          <View style={estilos.grupo}>
-            <Texto variante="forte">{TEXTOS.campoRecorrenciaOpcional}</Texto>
-            <ItemDeEscolha
-              rotulo={TEXTOS.todasAsRecorrenciasDaPessoa}
-              escolhido={recorrenciaId === null}
-              aoEscolher={() => definirRecorrenciaId(null)}
-              testID="suspensao-recorrencia-todas"
-            />
+          <CampoDeEscolha
+            titulo={TEXTOS.campoRecorrenciaOpcional}
+            opcoes={[
+              {
+                id: null,
+                nome: TEXTOS.todasAsRecorrenciasDaPessoa,
+                testID: 'suspensao-recorrencia-todas',
+              },
+              ...(recorrencias.data ?? []).map((item) => ({
+                id: item.id,
+                nome: item.descricao,
+                observacao: reais(item.valor),
+              })),
+            ]}
+            escolhido={recorrenciaId}
+            aoEscolher={definirRecorrenciaId}
+            erros={campos.recorrencia_id}
+            prefixo="suspensao-recorrencia"
+            emCartao
+          >
             <EstadoDaLista consulta={recorrencias} />
-            {(recorrencias.data ?? []).map((item) => (
-              <ItemDeEscolha
-                key={item.id}
-                rotulo={item.descricao}
-                observacao={reais(item.valor)}
-                escolhido={recorrenciaId === item.id}
-                aoEscolher={() => definirRecorrenciaId(item.id)}
-                testID={`suspensao-recorrencia-${item.id}`}
-              />
-            ))}
-            <ErrosDoCampo erros={campos.recorrencia_id} />
-          </View>
+          </CampoDeEscolha>
         )}
 
-        <Campo
-          rotulo={TEXTOS.campoInicio}
-          valor={inicio}
-          aoMudar={definirInicio}
-          keyboardType="numbers-and-punctuation"
-          placeholder={TEXTOS.dicaData}
-          erros={campos.inicio}
-          testID="suspensao-inicio"
-        />
-        <Campo
-          rotulo={TEXTOS.campoFimOpcional}
-          valor={fim}
-          aoMudar={definirFim}
-          keyboardType="numbers-and-punctuation"
-          placeholder={TEXTOS.dicaData}
-          erros={campos.fim}
-          testID="suspensao-fim"
-        />
-        <Campo
-          rotulo={TEXTOS.campoJustificativa}
-          valor={justificativa}
-          aoMudar={definirJustificativa}
-          multiline
-          maxLength={1000}
-          erros={campos.justificativa}
-          testID="suspensao-justificativa"
-        />
+        <Secao titulo={TEXTOS.periodoEMotivo}>
+          <Campo
+            rotulo={TEXTOS.campoInicio}
+            valor={inicio}
+            aoMudar={definirInicio}
+            keyboardType="numbers-and-punctuation"
+            placeholder={TEXTOS.dicaData}
+            erros={campos.inicio}
+            testID="suspensao-inicio"
+          />
+          <Campo
+            rotulo={TEXTOS.campoFimOpcional}
+            valor={fim}
+            aoMudar={definirFim}
+            keyboardType="numbers-and-punctuation"
+            placeholder={TEXTOS.dicaData}
+            erros={campos.fim}
+            testID="suspensao-fim"
+          />
+          <Campo
+            rotulo={TEXTOS.campoJustificativa}
+            valor={justificativa}
+            aoMudar={definirJustificativa}
+            multiline
+            maxLength={1000}
+            erros={campos.justificativa}
+            testID="suspensao-justificativa"
+          />
+        </Secao>
 
         {erroEnvio !== null && <Texto variante="erro">{mensagemDoErro(erroEnvio)}</Texto>}
 
@@ -155,6 +151,5 @@ export default function NovaSuspensaoTela() {
 }
 
 const estilos = StyleSheet.create({
-  conteudo: { padding: 16, gap: 16, paddingBottom: 32 },
-  grupo: { gap: 6 },
+  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
 })
