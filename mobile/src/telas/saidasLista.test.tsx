@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 
 import { erroDaApi, json, type Responder } from '@/test/apiFalsa'
 import { abrirApp } from '@/test/app'
@@ -96,7 +97,7 @@ describe('lista de saídas (RF-165, RF-126, RF-127)', () => {
     await abrirSaidas(falsa)
     await screen.findByText('Fretamento do ônibus')
 
-    await fireEvent.press(screen.getByTestId(`saidas-fila-${fila}`))
+    await fireEvent.press(screen.getByTestId(`saidas-fila-opcao-${fila}`))
     await waitFor(() => expect(pedidosDaLista(falsa).at(-1)?.parametros.get(parametro)).toBe('true'))
     const ultimo = pedidosDaLista(falsa).at(-1)!.parametros
     const filas = ['pendentes_envio', 'pendentes_prestacao', 'atrasadas'].filter((p) => ultimo.has(p))
@@ -109,7 +110,7 @@ describe('lista de saídas (RF-165, RF-126, RF-127)', () => {
     const falsa = criarApi()
     await abrirSaidas(falsa)
     await screen.findByText('Fretamento do ônibus')
-    await fireEvent.press(screen.getByTestId('saidas-fila-envio'))
+    await fireEvent.press(screen.getByTestId('saidas-fila-opcao-envio'))
 
     await fireEvent.press(screen.getByTestId('saidas-filtros'))
     await fireEvent.press(await screen.findByTestId('saidas-situacao-EM_CONFERENCIA'))
@@ -179,5 +180,25 @@ describe('lista de saídas (RF-165, RF-126, RF-127)', () => {
 
     await fireEvent.press(await screen.findByTestId('saida-0190d000-0000-7000-8000-000000000001'))
     expect(await screen.findByText('Não encontrado.')).toBeOnTheScreen()
+  })
+
+  it('as filas são opções, e "Pedir gasto" é o botão principal', async () => {
+    await abrirSaidas(
+      criarApi({
+        'GET /api/v1/financeiro/acoes/': () => json(200, { acoes: ['ver_saidas', 'pedir_gasto'] }),
+      }),
+    )
+    await screen.findByText('Fretamento do ônibus')
+
+    const filas = within(screen.getByTestId('saidas-fila-opcoes')).getAllByRole('tab')
+    expect(filas.map((fila) => fila.props.accessibilityLabel)).toEqual([
+      'Todas',
+      'Aguardando envio',
+      'Prestações pendentes',
+      'Em atraso',
+    ])
+    expect(screen.getByRole('tab', { name: 'Todas', selected: true })).toBeOnTheScreen()
+    const fundo = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style).backgroundColor
+    expect(fundo('saidas-pedir-gasto')).not.toBe(fundo('saidas-estornos'))
   })
 })

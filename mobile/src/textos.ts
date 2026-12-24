@@ -626,7 +626,6 @@ export const TEXTOS = {
   opcaoSaidas: 'Saídas',
   opcaoLancamentos: 'Lançamentos',
   estornosRegistrados: 'Estornos registrados',
-  filas: 'Filas',
   filasDaSaida: {
     todas: 'Todas',
     envio: 'Aguardando envio',

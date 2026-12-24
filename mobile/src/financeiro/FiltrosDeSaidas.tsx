@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { TEXTOS } from '@/textos'
-import { Campo, Cartao, ItemDeEscolha, PainelDeFiltros, Texto } from '@/ui'
+import { Campo, ItemDeEscolha, Opcoes, PainelDeFiltros, Texto } from '@/ui'
 import { correspondeBusca } from '@/ui/normalizarBusca'
 
 import {
@@ -140,23 +140,13 @@ export function FiltrosDeSaidas({
   const ativos = quantosAtivos(filtros)
 
   return (
-    <View style={estilos.filtros}>
-      <Cartao>
-        <View style={estilos.painel}>
-          <Texto variante="subtitulo" accessibilityRole="header">
-            {TEXTOS.filas}
-          </Texto>
-          {FILAS_DA_SAIDA.map((fila) => (
-            <ItemDeEscolha
-              key={fila}
-              rotulo={TEXTOS.filasDaSaida[fila] ?? fila}
-              escolhido={filtros.fila === fila}
-              aoEscolher={() => aoMudar({ ...filtros, fila })}
-              testID={`saidas-fila-${fila}`}
-            />
-          ))}
-        </View>
-      </Cartao>
+    <>
+      <Opcoes
+        opcoes={FILAS_DA_SAIDA.map((fila) => ({ valor: fila, rotulo: TEXTOS.filasDaSaida[fila] ?? fila }))}
+        escolhida={filtros.fila}
+        aoEscolher={(fila) => aoMudar({ ...filtros, fila })}
+        prefixo="saidas-fila"
+      />
       <PainelDeFiltros
         ativos={ativos}
         aoLimpar={() => {
@@ -198,11 +188,10 @@ export function FiltrosDeSaidas({
           />
         </View>
       </PainelDeFiltros>
-    </View>
+    </>
   )
 }
 
 const estilos = StyleSheet.create({
-  filtros: { gap: 14 },
   painel: { gap: 6 },
 })
