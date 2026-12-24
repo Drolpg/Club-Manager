@@ -34,12 +34,12 @@ async function abrir() {
 }
 
 describe('aba ativa (RNF-21)', () => {
-  it('é marcada por um traço e pelo ícone cheio, e não só pela cor', async () => {
+  it('é marcada por um traço, e não só pela cor, com o ícone de contorno', async () => {
     await abrir()
 
     expect(screen.getByTestId('aba-inicio-marca')).toBeOnTheScreen()
     expect(screen.queryByTestId('aba-mais-marca')).toBeNull()
-    expect(screen.getByTestId('aba-inicio-icone')).toHaveTextContent(desenho('home'))
+    expect(screen.getByTestId('aba-inicio-icone')).toHaveTextContent(desenho('home-outline'))
     expect(screen.getByTestId('aba-financeiro-icone')).toHaveTextContent(desenho('wallet-outline'))
   })
 
