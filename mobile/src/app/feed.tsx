@@ -26,7 +26,7 @@ export default function AreaDoFeed() {
     <Tela>
       <TopoComVoltar titulo={TEXTOS.feedTitulo} testID="feed-voltar" semHistorico="/" />
       {(podePublicar || veDespublicados) && (
-        <View style={estilos.topo}>
+        <View style={estilos.topo} testID="feed-topo">
           <GrupoDeBotoes>
             {podePublicar && (
               <Botao
@@ -51,4 +51,5 @@ export default function AreaDoFeed() {
   )
 }
 
-const estilos = StyleSheet.create({ topo: { paddingHorizontal: 16 } })
+// Com os 10 do começo da lista, os botões ficam a 14 dela, como um cartão do outro.
+const estilos = StyleSheet.create({ topo: { paddingHorizontal: 16, paddingBottom: 4 } })

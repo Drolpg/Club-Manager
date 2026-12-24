@@ -34,7 +34,9 @@ export function LinhasDoHistorico({
             accessibilityLabel={[acao, quem, quando, registro.justificativa].filter(Boolean).join(', ')}
             style={[
               estilos.registro,
-              indice > 0 && [estilos.divisoria, { borderTopColor: tema.cartaoBorda }],
+              indice === 0
+                ? estilos.primeiro
+                : [estilos.divisoria, { borderTopColor: tema.cartaoBorda }],
             ]}
           >
             <Texto>{acao}</Texto>
@@ -74,5 +76,7 @@ export function ListaDeHistorico({
 
 const estilos = StyleSheet.create({
   registro: { paddingVertical: 12, gap: 2 },
+  // O cartão já separa o título do que vem depois.
+  primeiro: { paddingTop: 0 },
   divisoria: { borderTopWidth: 1 },
 })

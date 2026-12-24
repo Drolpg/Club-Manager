@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { StyleSheet, View } from 'react-native'
 
 import { ErrosDoCampo } from './ErrosDoCampo'
 import { GrupoDoFormulario } from './GrupoDoFormulario'
@@ -67,16 +68,20 @@ export function CampoDeEscolha<Id extends string | null>(props: Props<Id>) {
       ) : (
         <>
           {dica !== undefined && semEscolha && opcoes.length > 0 && <Texto variante="suave">{dica}</Texto>}
-          {comTestID.map(({ id, nome, observacao, testID }) => (
-            <ItemDeEscolha
-              key={id ?? ''}
-              rotulo={nome}
-              observacao={observacao}
-              escolhido={id === escolhido}
-              aoEscolher={() => aoEscolher(id)}
-              testID={testID}
-            />
-          ))}
+          {comTestID.length > 0 && (
+            <View style={estilos.opcoes} testID={`${prefixo}-opcoes`}>
+              {comTestID.map(({ id, nome, observacao, testID }) => (
+                <ItemDeEscolha
+                  key={id ?? ''}
+                  rotulo={nome}
+                  observacao={observacao}
+                  escolhido={id === escolhido}
+                  aoEscolher={() => aoEscolher(id)}
+                  testID={testID}
+                />
+              ))}
+            </View>
+          )}
         </>
       )}
       {children}
@@ -84,3 +89,5 @@ export function CampoDeEscolha<Id extends string | null>(props: Props<Id>) {
     </GrupoDoFormulario>
   )
 }
+
+const estilos = StyleSheet.create({ opcoes: { gap: 4 } })
