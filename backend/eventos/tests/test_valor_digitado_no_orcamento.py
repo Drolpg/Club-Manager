@@ -41,6 +41,12 @@ def test_orcamento_recusa_o_valor_malformado(papeis: dict[str, Usuario], valor: 
     assert _campos_recusados(_abrir_orcamento(papeis, valor)) == ["itens"]
 
 
+def test_a_recusa_do_orcamento_diz_a_posicao_e_o_campo_do_item(papeis: dict[str, Usuario]) -> None:
+    detalhes = _abrir_orcamento(papeis, "15.00,5").json()["error"]["details"]
+
+    assert detalhes == {"itens": {"0": {"valor": ["Valor em dinheiro inválido: '15.00,5'."]}}}
+
+
 @pytest.mark.parametrize("valor", ["150.00", "10.5", "1500"])
 def test_orcamento_aceita_o_valor_com_ate_duas_casas(papeis: dict[str, Usuario], valor: str) -> None:
     resposta = _abrir_orcamento(papeis, valor)

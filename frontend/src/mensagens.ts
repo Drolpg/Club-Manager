@@ -139,11 +139,20 @@ export function errosPorCampo(erro: unknown): Record<string, string[]> {
   return textosPorCampo(detalhesDaValidacao(erro))
 }
 
+/** Os itens recusados na posição de cada um. A API manda um objeto só com as posições recusadas, ou a lista. */
+function itensPorPosicao(recusa: unknown): unknown[] {
+  if (Array.isArray(recusa)) return recusa
+  const itens: unknown[] = []
+  for (const [posicao, item] of Object.entries(objeto(recusa) ?? {})) {
+    if (/^\d+$/.test(posicao)) itens[Number(posicao)] = item
+  }
+  // Preenche as posições que não vieram.
+  return Array.from(itens)
+}
+
 /** Os motivos por campo de cada item de uma lista enviada ("parcelas", "itens"), na posição do item. */
 export function errosPorItem(erro: unknown, lista: string): Record<string, string[]>[] {
-  const itens = detalhesDaValidacao(erro)[lista]
-  if (!Array.isArray(itens)) return []
-  const porItem = itens.map((item) => {
+  const porItem = itensPorPosicao(detalhesDaValidacao(erro)[lista]).map((item) => {
     const doItem = objeto(item)
     return doItem && !('message' in doItem) ? textosPorCampo(doItem) : {}
   })
