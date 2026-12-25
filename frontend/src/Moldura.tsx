@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import type { SlotDeIcone, TemaDaMarca } from './api/marca'
 import { Alerta } from './componentes'
 import { useMarca } from './marca'
+import { SessaoVencida } from './SessaoVencida'
 import { Sino } from './Sino'
 import { useSessao } from './sessao'
 import {
@@ -63,7 +64,8 @@ function LinkMenu({
 export function Moldura() {
   const { usuario, sair, versao } = useSessao()
   const { marca, temaAtual, alterarTemaLocal } = useMarca()
-  const noInicio = useLocation().pathname === '/'
+  const { pathname } = useLocation()
+  const noInicio = pathname === '/'
   // Só quem tem cargo pode ter permissão por cargo ou setor; a mesma resposta serve às telas dentro da moldura.
   const minhas = useMinhas(!!usuario?.tem_cargo, versao)
   const [gavetaAberta, definirGavetaAberta] = useState(false)
@@ -71,6 +73,10 @@ export function Moldura() {
   const [rolado, definirRolado] = useState(false)
   const menusRef = useRef<HTMLDivElement>(null)
   const botaoMenuRef = useRef<HTMLButtonElement>(null)
+  const conteudoRef = useRef<HTMLDivElement>(null)
+  // Em que tela a pessoa já mexeu num campo: ao entrar de novo, só a que está intacta é carregada outra vez.
+  const telaMexida = useRef('')
+  const [retomada, definirRetomada] = useState(0)
   const [lugares] = useState<Lugares>(() => new Map())
   const [filtrosNaMemoria] = useState<FiltrosNaMemoria>(() => new Map())
   const [naoSaiu, definirNaoSaiu] = useState(false)
@@ -81,6 +87,11 @@ export function Moldura() {
     definirGavetaAberta(false)
     // Com o menu fixo ao lado, o botão não aparece e o foco fica onde está.
     botaoMenuRef.current?.focus()
+  }
+
+  function voltarDaSessaoVencida() {
+    if (telaMexida.current !== pathname) definirRetomada((atual) => atual + 1)
+    conteudoRef.current?.focus()
   }
 
   function encerrarSessao() {
@@ -373,10 +384,22 @@ export function Moldura() {
           <Alerta>{naoSaiu ? 'Não foi possível sair. Tente de novo.' : null}</Alerta>
           <ProvedorDeLugares value={lugares}>
             <ProvedorDeFiltros value={filtrosNaMemoria}>
-              <Outlet />
+              <div
+                ref={conteudoRef}
+                id="conteudo"
+                tabIndex={-1}
+                onChange={() => {
+                  telaMexida.current = pathname
+                }}
+              >
+                <Fragment key={retomada}>
+                  <Outlet />
+                </Fragment>
+              </div>
             </ProvedorDeFiltros>
           </ProvedorDeLugares>
         </div>
+        <SessaoVencida aoVoltar={voltarDaSessaoVencida} />
       </div>
     </ProvedorDeMinhas>
   )

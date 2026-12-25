@@ -61,6 +61,16 @@ function csrfToken(): string {
   return achado ? decodeURIComponent(achado.slice('csrftoken='.length)) : ''
 }
 
+let avisarFimDaSessao: (() => void) | null = null
+
+/** Avisa quando a API diz que não há mais sessão. Devolve como parar de ouvir. */
+export function aoFimDaSessao(avisar: () => void): () => void {
+  avisarFimDaSessao = avisar
+  return () => {
+    if (avisarFimDaSessao === avisar) avisarFimDaSessao = null
+  }
+}
+
 async function executeFetch<T>(
   method: string,
   path: string,
@@ -89,6 +99,7 @@ async function executeFetch<T>(
 
   if (isErrorEnvelope(data)) {
     const { code, message, details } = data.error
+    if (response.status === 401 && code === 'NOT_AUTHENTICATED') avisarFimDaSessao?.()
     throw new ApiError(response.status, code, message, details, comChave)
   }
   throw new ApiError(

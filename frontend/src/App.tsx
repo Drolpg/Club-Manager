@@ -90,6 +90,12 @@ function PorId({ children }: { children: ReactNode }) {
   return <Fragment key={id}>{children}</Fragment>
 }
 
+/** Outra pessoa, outra moldura: filtro, lugar nas listas e formulário de quem estava antes não ficam. */
+function MolduraDaPessoa() {
+  const { usuario } = useSessao()
+  return <Moldura key={usuario?.id} />
+}
+
 function App() {
   return (
     <ProvedorDeMarca>
@@ -100,7 +106,7 @@ function App() {
         <Route path="/verificar/:token" element={<VerificarEmail />} />
         <Route path="/recuperar-senha" element={<RecuperarSenha />} />
         <Route path="/redefinir-senha/:token" element={<RedefinirSenha />} />
-        <Route element={<Moldura />}>
+        <Route element={<MolduraDaPessoa />}>
           <Route
             path="/"
             element={

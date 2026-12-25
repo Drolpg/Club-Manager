@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { acesso, type Usuario } from './api/acesso'
-import { ApiError } from './api/client'
+import { aoFimDaSessao, ApiError } from './api/client'
 
 interface Sessao {
   /** `undefined` enquanto a sessão ainda está sendo consultada. */
@@ -9,6 +9,8 @@ interface Sessao {
   definirUsuario: (usuario: Usuario | null) => void
   /** A pessoa saiu porque quis: quem entrar depois não herda o endereço em que ela estava. */
   saiu: boolean
+  /** A API disse que a sessão acabou, com a pessoa ainda na tela. */
+  vencida: boolean
   /** Encerra a sessão na API. Se ela não confirmar, rejeita e a pessoa continua logada. */
   sair: () => Promise<void>
   /** Sobe a cada `recarregar`. Quem depende de dados do usuário (como as permissões) refaz a consulta. */
@@ -22,8 +24,11 @@ const Contexto = createContext<Sessao | null>(null)
 export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const [usuario, definirUsuario] = useState<Usuario | null | undefined>(undefined)
   const [saiu, definirSaiu] = useState(false)
+  const [vencida, definirVencida] = useState(false)
   const [googleClientId, definirGoogleClientId] = useState<string | null>(null)
   const [versao, definirVersao] = useState(0)
+
+  useEffect(() => aoFimDaSessao(() => definirVencida(true)), [])
 
   useEffect(() => {
     let ativo = true
@@ -44,6 +49,8 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const entrou = useCallback((novo: Usuario | null) => {
     definirUsuario(novo)
     definirSaiu(false)
+    definirVencida(false)
+    definirVersao((atual) => atual + 1)
   }, [])
 
   const sair = useCallback(async () => {
@@ -69,8 +76,8 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   }, [])
 
   const valor = useMemo(
-    () => ({ usuario, googleClientId, definirUsuario: entrou, saiu, sair, versao, recarregar }),
-    [usuario, googleClientId, entrou, saiu, sair, versao, recarregar],
+    () => ({ usuario, googleClientId, definirUsuario: entrou, saiu, vencida, sair, versao, recarregar }),
+    [usuario, googleClientId, entrou, saiu, vencida, sair, versao, recarregar],
   )
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>
 }

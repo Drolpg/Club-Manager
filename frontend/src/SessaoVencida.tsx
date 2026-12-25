@@ -1,0 +1,109 @@
+import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router'
+import { acesso, type Usuario } from './api/acesso'
+import { Alerta, BotaoGoogle, Campo } from './componentes'
+import { mensagemDoErro } from './mensagens'
+import { useSessao } from './sessao'
+import { Botao, Modal } from './ui'
+import { useTravaDeEnvio } from './useTravaDeEnvio'
+
+function FormularioParaVoltar({
+  usuario,
+  aoEntrar,
+}: {
+  usuario: Usuario
+  aoEntrar: (novo: Usuario | null) => void
+}) {
+  const { googleClientId } = useSessao()
+  const [identificador, definirIdentificador] = useState(usuario.nome_de_usuario)
+  const [senha, definirSenha] = useState('')
+  const [erro, definirErro] = useState<unknown>(null)
+  const { enviando, travar } = useTravaDeEnvio()
+
+  function entrar(pedir: () => Promise<{ usuario: Usuario | null }>) {
+    void travar(async () => {
+      definirErro(null)
+      try {
+        aoEntrar((await pedir()).usuario)
+      } catch (falha) {
+        definirErro(falha)
+      }
+    })
+  }
+
+  function enviar(evento: FormEvent) {
+    evento.preventDefault()
+    entrar(() => acesso.entrar(identificador, senha))
+  }
+
+  return (
+    <form onSubmit={enviar} className="pilha">
+      <p>O que você digitou nesta tela continua aqui.</p>
+      <Campo
+        rotulo="Nome de usuário ou e-mail"
+        value={identificador}
+        aoMudar={definirIdentificador}
+        autoComplete="username"
+        required
+      />
+      <Campo
+        rotulo="Senha"
+        type="password"
+        value={senha}
+        aoMudar={definirSenha}
+        autoComplete="current-password"
+        required
+      />
+      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <Botao type="submit" variante="primario" bloco disabled={enviando}>
+        Entrar
+      </Botao>
+      <BotaoGoogle
+        clientId={googleClientId}
+        aoReceber={(credencial) => entrar(() => acesso.entrarComGoogle(credencial))}
+      />
+    </form>
+  )
+}
+
+/**
+ * A sessão acabou com a tela aberta. A pessoa entra de novo num diálogo, sem sair do lugar nem perder o que
+ * digitou. Se quem entra é outra pessoa, ela começa do Início, e nada da primeira continua na tela.
+ */
+export function SessaoVencida({ aoVoltar }: { aoVoltar: () => void }) {
+  const { usuario, vencida, definirUsuario } = useSessao()
+  const navegar = useNavigate()
+  const [entrando, definirEntrando] = useState(false)
+  if (!usuario || !vencida) return null
+
+  function entrou(novo: Usuario | null) {
+    definirEntrando(false)
+    definirUsuario(novo)
+    if (novo?.id === usuario?.id) aoVoltar()
+    else void navegar('/')
+  }
+
+  return (
+    // O Esc fecha só este diálogo: o que estiver aberto por trás dele tem o que a pessoa digitou.
+    <div
+      className="sessao-vencida-regiao"
+      onKeyDown={(evento) => {
+        if (evento.key !== 'Escape' || !entrando) return
+        evento.stopPropagation()
+        definirEntrando(false)
+      }}
+    >
+      <div className="sessao-vencida" role="status">
+        <p>
+          <strong>A sua sessão acabou.</strong> Entre de novo para continuar de onde parou.
+        </p>
+        <Botao type="button" variante="primario" tamanho="pequeno" onClick={() => definirEntrando(true)}>
+          Entrar de novo
+        </Botao>
+      </div>
+      <Modal aberto={entrando} titulo="Entrar de novo" aoFechar={() => definirEntrando(false)}>
+        <FormularioParaVoltar usuario={usuario} aoEntrar={entrou} />
+      </Modal>
+    </div>
+  )
+}

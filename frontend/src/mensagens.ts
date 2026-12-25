@@ -2,6 +2,7 @@ import { ApiError } from './api/client'
 
 // Texto mostrado para cada código de erro estável da API. Código sem texto próprio usa a mensagem da API.
 const TEXTO: Record<string, string> = {
+  NOT_AUTHENTICATED: 'A sessão acabou. Entre de novo e repita.',
   CREDENCIAIS_INVALIDAS: 'Usuário ou senha inválidos.',
   MUITAS_TENTATIVAS: 'Muitas tentativas. Espere alguns minutos e tente de novo.',
   EMAIL_NAO_VERIFICADO: 'Falta verificar o seu e-mail para entrar.',

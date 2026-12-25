@@ -719,6 +719,53 @@ button:disabled,
   transition-delay: 0s;
 }
 
+.sessao-vencida {
+  position: fixed;
+  inset: auto 1rem 1rem;
+  /* Acima do diálogo que estiver aberto: ele pode ter o que a pessoa digitou. */
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1rem;
+  max-width: 42rem;
+  margin-inline: auto;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--aviso);
+  border-radius: var(--raio);
+  background: var(--cartao-fundo);
+}
+
+/* O aviso não cobre o botão do fim da página. */
+.conteudo-principal:has(~ .sessao-vencida-regiao .sessao-vencida) {
+  padding-bottom: 9rem;
+}
+
+.sessao-vencida p {
+  margin: 0;
+}
+
+.sessao-vencida + .ds-modal-fundo {
+  z-index: 70;
+}
+
+#conteudo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#conteudo:focus {
+  outline: none;
+}
+
+/* Folga ao rolar até o item: a pista "Mais módulos abaixo" aparece depois e encurta a lista. */
+.menu-link {
+  scroll-margin-block: 4rem;
+}
+
 .gaveta-fundo {
   position: fixed;
   inset: 0;
