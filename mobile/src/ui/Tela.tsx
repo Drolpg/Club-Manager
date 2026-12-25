@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { StyleSheet, useWindowDimensions } from 'react-native'
+import { KeyboardAvoidingView, StyleSheet, useWindowDimensions } from 'react-native'
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
@@ -14,13 +14,20 @@ const BORDAS_COM_BARRA: readonly Edge[] = ['top', 'left', 'right']
 
 interface Props {
   children: ReactNode
-  /** Fora da sessão não há barra de abas: a tela desconta também a margem de baixo. */
+  /**
+   * Fora da sessão não há barra de abas: a tela desconta também a margem de baixo, e quem tem campo cede
+   * sozinho o espaço do teclado.
+   */
   semBarra?: boolean
   testID?: string
 }
 
 // Toda tela tem as duas luzes no topo, paradas atrás do conteúdo, e avisa quando não há rede; o que já foi
 // carregado continua (RF-171).
+//
+// No Android de ponta a ponta a janela não encolhe com o teclado: é a tela que cede o espaço dele, para a
+// rolagem de dentro alcançar o último campo e o botão de enviar (RNF-21). É "padding" porque a altura muda
+// quando a barra de abas sai: "height" guardaria a altura de antes.
 export function Tela({ children, semBarra = false, testID }: Props) {
   const { tema } = useMarca()
   const { width, height } = useWindowDimensions()
@@ -40,9 +47,15 @@ export function Tela({ children, semBarra = false, testID }: Props) {
         ]}
       />
       {!conectado && <Faixa texto={TEXTOS.faixaSemConexao} testID="faixa-sem-conexao" />}
-      {children}
+      {semBarra ? (
+        children
+      ) : (
+        <KeyboardAvoidingView testID="tela-teclado" behavior="padding" style={estilos.conteudo}>
+          {children}
+        </KeyboardAvoidingView>
+      )}
     </SafeAreaView>
   )
 }
 
-const estilos = StyleSheet.create({ tela: { flex: 1 } })
+const estilos = StyleSheet.create({ tela: { flex: 1 }, conteudo: { flex: 1 } })
