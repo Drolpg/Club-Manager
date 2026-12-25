@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { router } from 'expo-router'
+import { useRef, useState, type ComponentRef } from 'react'
 import { ScrollView, StyleSheet } from 'react-native'
 
 import { mudou, usePerguntarAntesDeDescartar } from '@/envio/descarte'
+import { EnvioConfirmado } from '@/envio/EnvioConfirmado'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { dataOpcionalParaApi } from '@/formatos/data'
 import { valorParaApi, valorParaEdicao } from '@/formatos/dinheiro'
@@ -88,6 +90,7 @@ export function FormularioDeRecorrencia({ recorrencia }: { recorrencia?: ItemDeR
   )
   const [valores, definirValores] = useState(iniciais)
   const [aviso, definirAviso] = useState<string | null>(null)
+  const rolagem = useRef<ComponentRef<typeof ScrollView>>(null)
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
@@ -144,11 +147,24 @@ export function FormularioDeRecorrencia({ recorrencia }: { recorrencia?: ItemDeR
 
   return (
     <ScrollView
+      ref={rolagem}
       testID="formulario-de-recorrencia"
       contentContainerStyle={estilos.conteudo}
       keyboardShouldPersistTaps="handled"
     >
-      {aviso && <Texto variante="forte">{aviso}</Texto>}
+      {aviso && (
+        <EnvioConfirmado
+          texto={aviso}
+          rolagem={rolagem}
+          {...(!recorrencia && {
+            ver: {
+              rotulo: TEXTOS.verRecorrencias,
+              aoTocar: () => router.dismissTo({ pathname: '/financeiro', params: { opcao: 'recorrencias' } }),
+            },
+            outra: { rotulo: TEXTOS.criarOutra, aoTocar: () => definirAviso(null) },
+          })}
+        />
+      )}
 
       {recorrencia ? (
         <Cartao>

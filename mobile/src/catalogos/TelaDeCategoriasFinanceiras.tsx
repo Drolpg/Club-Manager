@@ -28,6 +28,7 @@ export function TelaDeCategoriasFinanceiras() {
   const comandos = useComandosDeCategoriaFinanceira()
   const aoRecusar = useAoRecusarDoModulo(CHAVE_DAS_ACOES_DO_FINANCEIRO)
   const { enviar, erro, bloqueado } = useEnvio(aoRecusar)
+  const [cadastrou, definirCadastrou] = useState(false)
   const [nome, definirNome] = useState('')
   const [natureza, definirNatureza] = useState<Natureza>('ENTRADA')
   const [editando, definirEditando] = useState<{ id: string; nome: string } | null>(null)
@@ -40,6 +41,7 @@ export function TelaDeCategoriasFinanceiras() {
 
   const executar = (formulario: string | null, comando: () => Promise<void>) => {
     definirOrigem(formulario)
+    definirCadastrou(false)
     void enviar(comando, CHAVES_AO_MUDAR_CATEGORIA_FINANCEIRA)
   }
 
@@ -47,6 +49,7 @@ export function TelaDeCategoriasFinanceiras() {
     executar(NOVA, async () => {
       await comandos.criar(nome, natureza)
       definirNome('')
+      definirCadastrou(true)
     })
 
   const salvar = ({ id, nome: novoNome }: { id: string; nome: string }) =>
@@ -77,6 +80,7 @@ export function TelaDeCategoriasFinanceiras() {
       titulo={textos.titulo}
       testIDDeVoltar="categorias-financeiras-voltar"
       erro={erro === null ? null : mensagemDoErro(erro, { CATEGORIA_JA_EXISTE: textos.repetida })}
+      aviso={cadastrou ? TEXTOS.itemNaLista : null}
     >
       <Secao titulo={textos.nova}>
         <Campo

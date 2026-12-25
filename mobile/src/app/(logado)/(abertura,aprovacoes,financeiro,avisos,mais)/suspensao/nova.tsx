@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { router } from 'expo-router'
+import { useRef, useState, type ComponentRef } from 'react'
 import { ScrollView, StyleSheet } from 'react-native'
 
 import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
+import { EnvioConfirmado } from '@/envio/EnvioConfirmado'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useCriarSuspensao } from '@/financeiro/comandos'
 import { usePessoasEscolha, useRecorrencias } from '@/financeiro/consultas'
@@ -26,6 +28,7 @@ export default function NovaSuspensaoTela() {
   const [fim, definirFim] = useState('')
   const [justificativa, definirJustificativa] = useState('')
   const [aviso, definirAviso] = useState<string | null>(null)
+  const rolagem = useRef<ComponentRef<typeof ScrollView>>(null)
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
   const recorrencias = useRecorrencias({ todas: false, pessoaId }, pessoaId !== null)
@@ -66,11 +69,22 @@ export default function NovaSuspensaoTela() {
     <Tela>
       <TopoComVoltar titulo={TEXTOS.novaSuspensao} testID="nova-suspensao-voltar" />
       <ScrollView
+        ref={rolagem}
         testID="nova-suspensao"
         contentContainerStyle={estilos.conteudo}
         keyboardShouldPersistTaps="handled"
       >
-        {aviso && <Texto variante="forte">{aviso}</Texto>}
+        {aviso && (
+          <EnvioConfirmado
+            texto={aviso}
+            rolagem={rolagem}
+            ver={{
+              rotulo: TEXTOS.verSuspensoes,
+              aoTocar: () => router.dismissTo({ pathname: '/financeiro', params: { opcao: 'suspensoes' } }),
+            }}
+            outra={{ rotulo: TEXTOS.criarOutra, aoTocar: () => definirAviso(null) }}
+          />
+        )}
 
         <SeletorDePessoas
           modo="unico"

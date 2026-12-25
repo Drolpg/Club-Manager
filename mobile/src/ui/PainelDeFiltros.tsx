@@ -10,7 +10,7 @@ import { Cartao } from './Cartao'
 export const RolarAteOsFiltros = createContext<(alto: number) => void>(() => undefined)
 
 interface Props {
-  /** Quantos filtros estão ligados: vai no nome do botão. */
+  /** Quantos filtros do painel estão ligados: vai no nome do botão. A busca à vista não conta. */
   ativos: number
   aoLimpar: () => void
   /** Quando há o que limpar além dos filtros ligados. */

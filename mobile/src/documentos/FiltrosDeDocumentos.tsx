@@ -17,7 +17,6 @@ function quantosAtivos(filtros: Filtros): number {
   return (
     (filtros.categoriaId ? 1 : 0) +
     (filtros.tipo ? 1 : 0) +
-    (filtros.titulo.trim() ? 1 : 0) +
     (filtros.arquivados ? 1 : 0)
   )
 }

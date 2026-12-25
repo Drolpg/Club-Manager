@@ -35,7 +35,6 @@ function quantosAtivos(filtros: FiltrosSaidas): number {
     filtros.solicitanteId,
     filtros.de.trim(),
     filtros.ate.trim(),
-    filtros.busca,
   ].filter(Boolean).length
 }
 

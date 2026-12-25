@@ -99,6 +99,16 @@ describe('filtros da lista de documentos (RF-167, RF-098)', () => {
     })
   })
 
+  it('o título buscado não conta como filtro', async () => {
+    const falsa = await abrirComFiltros()
+
+    await fireEvent.changeText(screen.getByLabelText('Buscar por título'), 'Estatuto')
+    await waitFor(() => expect(listas(falsa).at(-1)?.parametros.get('titulo')).toBe('Estatuto'))
+
+    expect(screen.getByRole('button', { name: 'Filtros' })).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Limpar filtros' })).toBeEnabled()
+  })
+
   it('cada troca de filtro recomeça a lista, sem o cursor da anterior', async () => {
     const falsa = await abrirComFiltros()
 

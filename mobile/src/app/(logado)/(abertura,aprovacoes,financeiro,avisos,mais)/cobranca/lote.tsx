@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { router } from 'expo-router'
+import { useRef, useState, type ComponentRef } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
 import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
+import { EnvioConfirmado } from '@/envio/EnvioConfirmado'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useCriarLote } from '@/financeiro/comandos'
 import { useCategoriasEntrada, usePessoasEscolha } from '@/financeiro/consultas'
@@ -28,6 +30,7 @@ export default function CobrancaEmLoteTela() {
   const [valorTexto, definirValorTexto] = useState('')
   const [vencimentoTexto, definirVencimentoTexto] = useState('')
   const [aviso, definirAviso] = useState<string | null>(null)
+  const rolagem = useRef<ComponentRef<typeof ScrollView>>(null)
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
 
@@ -71,11 +74,22 @@ export default function CobrancaEmLoteTela() {
     <Tela>
       <TopoComVoltar titulo={TEXTOS.cobrancaEmLote} testID="lote-cobrancas-voltar" />
       <ScrollView
+        ref={rolagem}
         testID="lote-cobrancas"
         contentContainerStyle={estilos.conteudo}
         keyboardShouldPersistTaps="handled"
       >
-        {aviso && <Texto variante="forte">{aviso}</Texto>}
+        {aviso && (
+          <EnvioConfirmado
+            texto={aviso}
+            rolagem={rolagem}
+            ver={{
+              rotulo: TEXTOS.verCobrancas,
+              aoTocar: () => router.dismissTo({ pathname: '/financeiro', params: { opcao: 'gestao' } }),
+            }}
+            outra={{ rotulo: TEXTOS.criarOutras, aoTocar: () => definirAviso(null) }}
+          />
+        )}
 
         <Cartao>
           <View style={estilos.interruptor}>

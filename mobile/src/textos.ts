@@ -482,6 +482,10 @@ export const TEXTOS = {
   cobrancaAtualizada: 'Pronto: a cobrança foi atualizada.',
   cobrancaCriada: 'Cobrança criada.',
   cobrancasCriadas: 'Cobranças criadas.',
+  verCobranca: 'Ver cobrança',
+  verCobrancas: 'Ver cobranças',
+  criarOutra: 'Criar outra',
+  criarOutras: 'Criar outras',
   comprovanteEscolhido: (nome: string) => `Comprovante escolhido: ${nome}`,
   nomeFotoCamera: 'foto.jpg',
   semPermissaoCamera: 'Sem a permissão da câmera. Escolha da galeria ou um arquivo.',
@@ -609,6 +613,8 @@ export const TEXTOS = {
   dicaDaEvidencia: 'Sem comprovante, explique aqui de onde veio o dinheiro.',
   campoComprovanteOpcional: 'Comprovante (opcional)',
   entradaRegistrada: 'Entrada registrada.',
+  verEntrada: 'Ver entrada',
+  registrarOutra: 'Registrar outra',
   entradaAtualizada: 'Pronto: a entrada foi atualizada.',
   situacoesDaEntrada: {
     EM_VALIDACAO: 'Em validação',
@@ -652,6 +658,7 @@ export const TEXTOS = {
   nenhumRegistro: 'Nenhum registro encontrado.',
   naoEncontrado: MENSAGENS_POR_CODIGO.NOT_FOUND as string,
   recorrenciaCriada: 'Recorrência criada.',
+  verRecorrencias: 'Ver recorrências',
   recorrenciaAtualizada: 'Pronto: a recorrência foi atualizada.',
   periodicidades: {
     MENSAL: 'Mensal',
@@ -677,6 +684,7 @@ export const TEXTOS = {
   suspender: 'Suspender',
   historicoDaSuspensao: 'Histórico da suspensão',
   suspensaoCriada: 'Suspensão criada.',
+  verSuspensoes: 'Ver suspensões',
   suspensaoAtualizada: 'Pronto: a suspensão foi atualizada.',
   situacoesDaSuspensao: {
     VIGENTE: 'Vigente',
@@ -1220,6 +1228,7 @@ export const TEXTOS = {
       'O arquivo tem os seus dados pessoais e as suas cobranças. O aplicativo que abrir o arquivo pode ' +
       'guardar uma cópia, que o Club Manager não apaga.',
   },
+  itemNaLista: 'Pronto: o novo item está na lista.',
   // Administração no app (RF-169). Rótulos de situação e de histórico como no site.
   catalogos: {
     motivos: {
