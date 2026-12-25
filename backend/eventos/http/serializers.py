@@ -75,7 +75,7 @@ class ConsultaCalendarioSerializer(serializers.Serializer[Any]):
     def validate_mes(self, valor: str) -> tuple[int, int]:
         casou = _MES.fullmatch(valor)
         if casou is None:
-            raise serializers.ValidationError("Informe o mês no formato AAAA-MM.")
+            raise serializers.ValidationError("Informe um mês válido, no formato mm/aaaa.")
         return int(casou.group(1)), int(casou.group(2))
 
 

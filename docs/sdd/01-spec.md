@@ -432,7 +432,8 @@ Toda resposta de erro tem o mesmo envelope, com um código estável:
 Em `VALIDATION_ERROR`, `details` traz os motivos por campo. Quando o campo é uma lista, como os itens do gasto
 e as parcelas da renegociação, os motivos vêm pela posição, a partir de zero, só dos itens recusados:
 `{"itens": {"1": {"valor": [{"message": "…"}]}}}`. Algumas recusas com código próprio, como `DATA_FUTURA`,
-também dizem o campo em `details`.
+também dizem o campo em `details`. No período dos relatórios e no mês do dashboard e do calendário, o
+motivo cita o formato que a pessoa digita (`dd/mm/aaaa` e `mm/aaaa`), e não o da API.
 
 | Código | HTTP | Quando |
 | --- | --- | --- |
