@@ -34,6 +34,21 @@ export function erroDeRede(): ErroDaApi {
   return new ErroDaApi(0, 'NETWORK_ERROR', 'Não foi possível falar com a API.')
 }
 
+// O pedido chegou a sair, e a resposta não veio. Na falha ao conectar, nada saiu do aparelho.
+const SEM_RESPOSTA = /time[d ]*out|unexpected end of stream|connection (reset|abort)|broken pipe/i
+const SEM_CONEXAO = /failed to connect|unable to resolve host/i
+
+/** Se uma escrita que falhou com este erro pode, mesmo assim, ter sido gravada. */
+export function podeTerSidoGravada(erro: unknown): boolean {
+  const texto = erro instanceof Error ? erro.message : String(erro)
+  return SEM_RESPOSTA.test(texto) && !SEM_CONEXAO.test(texto)
+}
+
+/** A escrita sem chave que ficou sem resposta: ninguém sabe se foi gravada, e repetir pode duplicar. */
+export function escritaSemResposta(): ErroDaApi {
+  return new ErroDaApi(0, 'ESCRITA_SEM_RESPOSTA', 'A API não respondeu à escrita.')
+}
+
 /** O arquivo escolhido saiu do aparelho antes do envio: nada chegou a ser enviado. */
 export function arquivoSumiu(): ErroDaApi {
   return new ErroDaApi(0, 'ARQUIVO_SUMIU', 'O arquivo escolhido não está mais no aparelho.')

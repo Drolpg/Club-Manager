@@ -36,10 +36,18 @@ describe('plugin da escrita sem repetição', () => {
     expect(novo.indexOf('setOkHttpClientFactory')).toBeLessThan(novo.indexOf('loadReactNative(this)'))
   })
 
-  it('parte do cliente do React Native, com cookies, cache e prazos, e põe o interceptador', () => {
+  it('parte do cliente do React Native, com cookies e cache, e põe os prazos e o interceptador', () => {
     expect(novo.replace(/\s+/g, '')).toContain(
-      'OkHttpClientProvider.createClientBuilder(this).addInterceptor(EscritaSemRepeticao).build()',
+      'OkHttpClientProvider.createClientBuilder(this)' +
+        '.connectTimeout(15,java.util.concurrent.TimeUnit.SECONDS)' +
+        '.readTimeout(60,java.util.concurrent.TimeUnit.SECONDS)' +
+        '.writeTimeout(60,java.util.concurrent.TimeUnit.SECONDS)' +
+        '.addInterceptor(EscritaSemRepeticao).build()',
     )
+  })
+
+  it('não limita o pedido inteiro: um arquivo grande que continua andando não é cortado', () => {
+    expect(novo).not.toContain('callTimeout')
   })
 
   it('só deixa de fora a leitura e marca o corpo de toda escrita como de uso único', () => {

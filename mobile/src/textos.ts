@@ -18,6 +18,9 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   NETWORK_ERROR: SEM_SERVIDOR,
   ENVIO_SEM_RESPOSTA:
     'O servidor não respondeu. Pode tentar de novo: se o envio já tiver sido gravado, ele não se repete.',
+  ESCRITA_SEM_RESPOSTA:
+    'O servidor não respondeu, e o que você enviou pode ter sido gravado. Atualize a tela e confira antes ' +
+    'de tentar de novo.',
   ARQUIVO_SUMIU: 'O arquivo escolhido não está mais no aparelho. Escolha o arquivo de novo.',
   UNEXPECTED_RESPONSE: ALGO_DEU_ERRADO,
   INDISPONIVEL: 'O sistema está indisponível no momento. Tente de novo em alguns minutos.',
