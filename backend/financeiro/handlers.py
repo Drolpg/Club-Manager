@@ -16,6 +16,7 @@ from financeiro.models import (
     Complemento,
     Cotacao,
     Saida,
+    SituacaoComplemento,
     SituacaoSuspensao,
     Suspensao,
 )
@@ -109,6 +110,18 @@ def _auditar_complemento(
 def _tratar_complemento(mudanca: aprovacoes.MudancaDeSolicitacao, comp: Complemento, agora: datetime) -> None:
     """O complemento segue o pedido dele até o envio. Só há registro e aviso quando ele muda de fato."""
     acontecimento = mudanca.acontecimento
+    aguardava_envio, valor_aprovado = comp.situacao == SituacaoComplemento.APROVADO, comp.valor
+
+    def suspender_envio(*, volta_para_analise: bool) -> None:
+        if aguardava_envio:
+            avisos.envio_suspenso(
+                comp.saida,
+                ator_id=mudanca.ator_id,
+                volta_para_analise=volta_para_analise,
+                chave=f"{comp.id}:{mudanca.versao}:{acontecimento.value}",
+                complemento=avisos.reais(valor_aprovado),
+            )
+
     if acontecimento == aprovacoes.Acontecimento.APROVADA and comp.aprovar(agora, valor=mudanca.valor):
         _auditar_complemento(mudanca, comp, "COMPLEMENTO_APROVADO", valor=str(comp.valor))
         avisos.complemento_aprovado(comp.saida, comp, versao=mudanca.versao)
@@ -116,11 +129,13 @@ def _tratar_complemento(mudanca: aprovacoes.MudancaDeSolicitacao, comp: Compleme
         _auditar_complemento(mudanca, comp, "COMPLEMENTO_RECUSADO")
     elif acontecimento == aprovacoes.Acontecimento.CANCELADA and comp.cancelar(agora):
         _auditar_complemento(mudanca, comp, "COMPLEMENTO_CANCELADO")
+        suspender_envio(volta_para_analise=False)
     elif acontecimento in (
         aprovacoes.Acontecimento.EDITADA,
         aprovacoes.Acontecimento.REABERTA,
     ) and comp.reabrir(valor=mudanca.valor):
         _auditar_complemento(mudanca, comp, "COMPLEMENTO_REABERTO", valor=str(comp.valor))
+        suspender_envio(volta_para_analise=True)
 
 
 def _tratar_saida_inicial(
@@ -199,6 +214,13 @@ def _tratar_saida_inicial(
                     "solicitacao_id": str(mudanca.solicitacao_id),
                     "acontecimento": mudanca.acontecimento.value,
                 },
+            )
+            avisos.envio_suspenso(
+                saida_ativa,
+                ator_id=mudanca.ator_id,
+                volta_para_analise=mudanca.acontecimento
+                not in (aprovacoes.Acontecimento.CANCELADA, aprovacoes.Acontecimento.RECUSADA),
+                chave=str(saida_ativa.id),
             )
 
 

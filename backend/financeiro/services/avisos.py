@@ -385,6 +385,30 @@ def saida_aguardando_envio(saida: Saida) -> None:
     )
 
 
+def envio_suspenso(
+    saida: Saida, *, ator_id: uuid.UUID | None, volta_para_analise: bool, chave: str, complemento: str = ""
+) -> None:
+    """Desfaz o aviso de que havia recurso para enviar. `complemento` é o valor, se a mudança é a dele."""
+    desfecho = (
+        "voltou para análise. Não envie o recurso até uma nova aprovação."
+        if volta_para_analise
+        else "foi cancelado. Não envie o recurso."
+    )
+    alvo = (
+        f"O complemento de {complemento} para “{saida.descricao}”"
+        if complemento
+        else f"O gasto “{saida.descricao}” ({reais(saida.valor_aprovado)})"
+    )
+    _enviar_saida(
+        saida,
+        tipo=tipos.NOTIF_ENVIO_SUSPENSO,
+        destinatarios=_destinatarios_permissao(PERM_SAIDAS_ENVIAR, exceto=ator_id),
+        titulo="Não envie o recurso",
+        texto=f"{alvo} {desfecho}",
+        chave=f"envio-suspenso:{chave}",
+    )
+
+
 def recurso_enviado(saida: Saida, envio: Envio) -> None:
     _enviar_saida(
         saida,

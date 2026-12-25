@@ -100,6 +100,7 @@ NOTIF_ENTRADA_DECIDIDA = "financeiro.entrada_decidida"
 NOTIF_DIRETOR_DESATIVADO = "financeiro.diretor_desativado_com_cobrancas"
 NOTIF_DIRETOR_DESATIVADO_COM_SAIDAS = "financeiro.diretor_desativado_com_saidas"
 NOTIF_SAIDA_AGUARDANDO_ENVIO = "financeiro.saida_aguardando_envio"
+NOTIF_ENVIO_SUSPENSO = "financeiro.envio_suspenso"
 NOTIF_RECURSO_ENVIADO = "financeiro.recurso_enviado"
 NOTIF_PRESTACAO_LEMBRETE_5_DIAS = "financeiro.prestacao_lembrete_cinco_dias"
 NOTIF_PRESTACAO_VENCIDA = "financeiro.prestacao_vencida"
@@ -131,6 +132,7 @@ TIPOS_DE_NOTIFICACAO: tuple[tuple[str, bool, str], ...] = (
     (NOTIF_DIRETOR_DESATIVADO, True, "Um diretor com cobranças não encerradas foi desativado."),
     (NOTIF_DIRETOR_DESATIVADO_COM_SAIDAS, True, "Um diretor com saídas não encerradas foi desativado."),
     (NOTIF_SAIDA_AGUARDANDO_ENVIO, True, "Um gasto aprovado aguarda envio de recurso."),
+    (NOTIF_ENVIO_SUSPENSO, True, "Um gasto que aguardava envio foi cancelado ou voltou para análise."),
     (NOTIF_RECURSO_ENVIADO, True, "O recurso de seu gasto foi enviado e aguarda prestação."),
     (NOTIF_PRESTACAO_LEMBRETE_5_DIAS, True, "Lembrete: envie a prestação de contas da sua saída."),
     (NOTIF_PRESTACAO_VENCIDA, True, "O prazo para prestar contas desta saída venceu."),
@@ -206,6 +208,9 @@ TEXTOS_DO_PUSH: dict[str, notificacoes.TextoDoPush] = {
     ),
     NOTIF_SAIDA_AGUARDANDO_ENVIO: notificacoes.TextoDoPush(
         "Recurso para enviar", "Um gasto aprovado espera o envio do recurso."
+    ),
+    NOTIF_ENVIO_SUSPENSO: notificacoes.TextoDoPush(
+        "Não envie o recurso", "Um gasto que esperava o envio foi cancelado ou voltou para análise."
     ),
     NOTIF_RECURSO_ENVIADO: NOVIDADE_NO_FINANCEIRO,
     NOTIF_PRESTACAO_LEMBRETE_5_DIAS: NOVIDADE_NO_FINANCEIRO,
