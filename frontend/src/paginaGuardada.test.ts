@@ -42,7 +42,8 @@ describe('página guardada pelo navegador', () => {
 
   it('o proxy manda não guardar a página, e deixa os arquivos com hash como estão', () => {
     const doSite = readFileSync('Caddyfile', 'utf8').split('\thandle {')[1]
-    expect(doSite).toMatch(/@foraDosArquivos not path \/assets\/\*\n\s*header @foraDosArquivos Cache-Control no-store/)
+    expect(doSite).toMatch(/@foraDosArquivos not path \/assets\/\*\n/)
+    expect(doSite).toMatch(/header @foraDosArquivos Cache-Control no-store\n/)
     expect(doSite.match(/Cache-Control/g)).toHaveLength(1)
   })
 })

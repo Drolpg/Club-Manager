@@ -7,8 +7,9 @@ const TELAS_DE_ACESSO = ['entrar', 'convite', 'verificar', 'recuperar-senha', 'r
 const FORA_DE_UM_ENDERECO = /[^!-~]|\\/
 
 /**
- * Para onde ir depois de entrar: o endereço pedido, se for um caminho deste site, ou o Início. Recusa o que o
- * navegador poderia ler como outro site (`//`, esquema, barra invertida, também escapados) e as telas de acesso.
+ * Para onde ir depois de entrar: o endereço pedido, se for um caminho deste site, ou o Início. Recusa as
+ * telas de acesso e o que o navegador poderia ler como outro site (`//`, esquema, barra invertida, também
+ * escapados).
  */
 export function destinoInterno(pedido: unknown): string {
   if (typeof pedido !== 'string' || !pedido.startsWith('/') || FORA_DE_UM_ENDERECO.test(pedido)) return INICIO

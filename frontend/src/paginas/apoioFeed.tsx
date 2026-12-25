@@ -14,9 +14,29 @@ import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { SeloDeSituacao } from '../ui'
 
-/** Texto de comunicado ou comentário: sempre como texto do React, com as quebras de linha (R9, CA-31). */
+// Só http e https: outro esquema, como `javascript:`, continua texto. A pontuação do fim é da frase.
+const ENDERECO = /(https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)\]])/
+
+/**
+ * Texto de comunicado ou comentário: sempre como texto do React, com as quebras de linha (R9, CA-31). Os
+ * endereços viram links.
+ */
 export function TextoLivre({ texto }: { texto: string }) {
-  return <p className="texto-livre">{texto}</p>
+  return (
+    <p className="texto-livre">
+      {texto.split(ENDERECO).map((parte, posicao) =>
+        // Com um grupo na expressão, o `split` alterna texto e endereço.
+        posicao % 2 === 1 ? (
+          // oxlint-disable-next-line react/no-array-index-key
+          <a key={posicao} href={parte} target="_blank" rel="noopener noreferrer">
+            {parte}
+          </a>
+        ) : (
+          parte
+        ),
+      )}
+    </p>
+  )
 }
 
 export function DocumentosLigados({ documentos }: { documentos: DocumentoDoComunicado[] }) {

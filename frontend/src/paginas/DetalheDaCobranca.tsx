@@ -87,7 +87,7 @@ export function DetalheDaCobranca() {
 
       <Cartao aria-label="Histórico" titulo="Histórico">
         <ul className="lista-limpa">
-          {historico.map((h) => (
+          {[...historico].reverse().map((h) => (
             <li key={`${h.acao}-${h.criado_em}`} className="lista-item-linha">
               <span>
                 {rotuloDaAcaoFinanceira(h.acao)} — {h.ator?.nome ?? 'Sistema'}

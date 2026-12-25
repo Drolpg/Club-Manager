@@ -19,11 +19,14 @@ export function useLugarNaLista({
   temMais,
   carregando,
   carregarSeguinte,
+  pronta = true,
 }: {
   itens: number
   temMais: boolean
   carregando: boolean
   carregarSeguinte: () => void
+  /** Falso enquanto o que fica acima da lista não chegou: rolar antes erraria o lugar. */
+  pronta?: boolean
 }) {
   const { key } = useLocation()
   const lugares = useContext(ProvedorDeLugares)
@@ -33,7 +36,7 @@ export function useLugarNaLista({
 
   useEffect(() => {
     const falta = aRetomar.current
-    if (!falta || carregando || itens === 0) return
+    if (!falta || carregando || !pronta || itens === 0) return
     if (falta.chave === key && itens < falta.itens && temMais && pedidoCom.current !== itens) {
       // Se a página falhar, `itens` não muda, e ela não é pedida de novo.
       pedidoCom.current = itens

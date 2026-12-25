@@ -9,7 +9,7 @@ import {
   type Suspensao,
 } from '../api/financeiro'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
-import { dataCurta, reais, valorParaApi } from '../formatos'
+import { dataCurta, hoje, reais, valorParaApi } from '../formatos'
 import {
   PERIODICIDADE_FINANCEIRA,
   SITUACAO_DA_SUSPENSAO,
@@ -17,6 +17,7 @@ import {
   mensagemDoErro,
 } from '../mensagens'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
+import { useConfirmacao } from '../useConfirmacao'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { usePessoasParaEscolher, usePodeFinanceiro } from '../useFinanceiro'
 import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
@@ -30,6 +31,7 @@ function LinhaRecorrencia({
   podeEditar,
   erros,
   aoEditar,
+  aoDesativar,
   executar,
 }: {
   recorrencia: Recorrencia
@@ -38,6 +40,7 @@ function LinhaRecorrencia({
   /** Os motivos por campo da última tentativa de salvar esta recorrência. */
   erros: Record<string, string[]>
   aoEditar: () => void
+  aoDesativar: () => void
   executar: (acao: () => Promise<unknown>) => Promise<boolean>
 }) {
   const [editando, definirEditando] = useState(false)
@@ -137,7 +140,7 @@ function LinhaRecorrencia({
             type="button"
             variante="perigo"
             tamanho="pequeno"
-            onClick={() => void executar(() => financeiro.desativarRecorrencia(recorrencia.id))}
+            onClick={aoDesativar}
           >
             Desativar
           </Botao>
@@ -157,6 +160,14 @@ interface Filtros {
 function filtrosDaUrl(parametros: URLSearchParams): Filtros {
   const ler = lerFiltros(parametros)
   return { ...ler.ids('devedor_id', 'diretor_id'), ...ler.marcados('inativas', 'encerradas') }
+}
+
+const DEIXA_DE_GERAR = 'deixa de gerar cobranças. As já criadas continuam valendo.'
+
+/** A API chama de vigente também a que só começa depois: quem lê precisa saber que ela ainda não vale. */
+function situacaoDaSuspensao({ situacao, inicio }: Suspensao): string {
+  if (situacao === 'VIGENTE' && inicio > hoje()) return 'Ainda não começou'
+  return SITUACAO_DA_SUSPENSAO[situacao] ?? situacao
 }
 
 /** Gestão de recorrências financeiras e suspensões temporárias de cobrança. */
@@ -197,6 +208,9 @@ export function RecorrenciasESuspensoes() {
   const envioDaSuspensao = useTravaDeEnvio()
   const chaveDaSuspensao = useChaveDeEnvio()
 
+  const { pedirConfirmacao, dialogo } = useConfirmacao()
+  const [criada, definirCriada] = useState(false)
+
   const pedir = useOrdemDasRespostas()
   const recarregar = useCallback(() => {
     const ehAtual = pedir()
@@ -234,6 +248,7 @@ export function RecorrenciasESuspensoes() {
   }
 
   async function criarRecorrencia() {
+    definirCriada(false)
     const ok = await executar(
       () => financeiro.criarRecorrencia(chaveDaRecorrencia, {
         devedor_id: devedorId,
@@ -249,6 +264,7 @@ export function RecorrenciasESuspensoes() {
       'nova',
     )
     if (ok) {
+      definirCriada(true)
       definirDescricao('')
       definirValor('')
     }
@@ -311,6 +327,14 @@ export function RecorrenciasESuspensoes() {
               podeEditar={podeCriar}
               erros={camposDe(r.id)}
               aoEditar={() => definirErro(null)}
+              aoDesativar={() =>
+                pedirConfirmacao({
+                  rotulo: 'Desativar',
+                  texto: `"${r.descricao}", de ${r.devedor.nome}, ${DEIXA_DE_GERAR}`,
+                  perigo: true,
+                  acao: () => executar(() => financeiro.desativarRecorrencia(r.id), r.id),
+                })
+              }
               executar={(acao) => executar(acao, r.id)}
             />
           ))}
@@ -393,6 +417,7 @@ export function RecorrenciasESuspensoes() {
                 Criar recorrência
               </Botao>
             </div>
+            <Alerta variante="ok">{criada ? 'Recorrência criada.' : null}</Alerta>
           </form>
         )}
       </Cartao>
@@ -416,7 +441,7 @@ export function RecorrenciasESuspensoes() {
             <li key={s.id} className="lista-item-linha">
               <span>
                 {s.diretor.nome} — {dataCurta(s.inicio)} a {dataCurta(s.fim)} — {s.justificativa} (
-                {SITUACAO_DA_SUSPENSAO[s.situacao] ?? s.situacao})
+                {situacaoDaSuspensao(s)})
               </span>
               {podeSuspender && s.situacao === 'VIGENTE' && (
                 <Botao
@@ -479,6 +504,7 @@ export function RecorrenciasESuspensoes() {
           </form>
         )}
       </Cartao>
+      {dialogo}
     </Pagina>
   )
 }

@@ -5,7 +5,7 @@ import { apiPostForm } from './api/client'
 import { abrir } from './test/abrir'
 import { ADMIN, SEM_GOOGLE, erro, simularApi, type Chamada } from './test/api'
 
-// Num navegador que nunca abriu o site, o cookie CSRF só chega com a resposta da consulta da sessão (ADR-008).
+// Num navegador que nunca abriu o site, o cookie CSRF só chega com a consulta da sessão (ADR-008).
 
 const SESSAO = 'GET /acesso/sessao/'
 
@@ -104,7 +104,7 @@ describe('navegador que nunca abriu o site', () => {
     expect(chamadas.map((c) => c.caminho)).toEqual(['/acesso/sessao/', '/arquivos/'])
   })
 
-  it('se a consulta da sessão falha, o convite não é dado como inválido e a nova tentativa funciona', async () => {
+  it('se a consulta da sessão falha, o convite não é dado como inválido', async () => {
     let semRede = true
     simularApi({
       ...SEM_GOOGLE,

@@ -606,6 +606,7 @@ describe('recorrências e suspensões', () => {
     expect(chamou(chamadas, 'POST', '/financeiro/recorrencias/rec-1/editar/')).toBe(true)
 
     await user.click(await screen.findByRole('button', { name: 'Desativar' }))
+    await confirmarNoDialogo(user, 'Desativar')
     expect(chamou(chamadas, 'POST', '/financeiro/recorrencias/rec-1/desativar/')).toBe(true)
 
     const formSus = screen.getByRole('form', { name: 'Nova suspensão' })

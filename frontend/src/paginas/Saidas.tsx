@@ -173,6 +173,7 @@ export function Saidas() {
     temMais,
     carregando: maisSaidas.carregando,
     carregarSeguinte: carregarMaisSaidas,
+    pronta: caixa !== null || erroDoCaixa !== null,
   })
 
   function carregarMaisEstornos() {

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router'
+import { ApiError } from '../api/client'
 import {
   comunicacao,
   TIPOS_DE_REACAO,
@@ -287,7 +288,16 @@ export function DetalheDoComunicado() {
   }, [id])
 
   if (!comunicado) {
-    const conteudo = erro ? <Alerta>{mensagemDoErro(erro)}</Alerta> : <p>Carregando…</p>
+    // A API não diz se ele foi retirado ou se nunca existiu.
+    const retirado = erro instanceof ApiError && erro.code === 'NOT_FOUND'
+    const conteudo = erro ? (
+      <Alerta>
+        {mensagemDoErro(erro)}
+        {retirado && ' Este comunicado pode ter sido retirado do ar.'}
+      </Alerta>
+    ) : (
+      <p>Carregando…</p>
+    )
     return <Pagina titulo="Comunicado" voltar={VOLTAR}>{conteudo}</Pagina>
   }
 

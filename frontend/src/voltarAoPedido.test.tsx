@@ -55,7 +55,9 @@ describe('depois de entrar, a pessoa volta ao endereço pedido', () => {
   it('com o Google', async () => {
     let google: Google | undefined
     Object.assign(window, {
-      google: { accounts: { id: { initialize: (opcoes: Google) => (google = opcoes), renderButton: vi.fn() } } },
+      google: {
+        accounts: { id: { initialize: (opcoes: Google) => (google = opcoes), renderButton: vi.fn() } },
+      },
     })
     comLogin()
     const endereco = abrirComEndereco('/cobrancas/x1')

@@ -450,6 +450,7 @@ export function UsuarioDetalhe() {
   // O que a pessoa escolheu e a recarga não pode desfazer. Sem escolha, vale o que veio da API.
   const [escolha, definirEscolha] = useState<Classificacao | null>(null)
   const escolhaSalva = useRef<Classificacao | null>(null)
+  const [salva, definirSalva] = useState(false)
   const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   const { cargoId, setorIds }: Classificacao = escolha ?? {
@@ -491,6 +492,7 @@ export function UsuarioDetalhe() {
 
   function classificar(evento: FormEvent) {
     evento.preventDefault()
+    definirSalva(false)
     pedirConfirmacao({
       rotulo: 'Salvar classificação',
       texto: cargoId ? DA_CLASSIFICACAO.salvar(nome) : DA_CLASSIFICACAO.tirarCargo(nome),
@@ -499,6 +501,7 @@ export function UsuarioDetalhe() {
         executar(async () => {
           await permissoes.classificar(id, cargoId || null, cargoId ? setorIds : [])
           escolhaSalva.current = escolha
+          definirSalva(true)
         }),
     })
   }
@@ -574,6 +577,7 @@ export function UsuarioDetalhe() {
                       Salvar classificação
                     </Botao>
                   </div>
+                  <Alerta variante="ok">{salva ? 'Classificação salva.' : null}</Alerta>
                 </form>
               ) : (
                 <p>Só usuário ativo pode ser classificado.</p>

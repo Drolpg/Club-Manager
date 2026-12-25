@@ -7,6 +7,13 @@ export function dataCurta(valor: string | null): string {
   return partes.length === 3 ? `${partes[2]}/${partes[1]}/${partes[0]}` : valor
 }
 
+/** O dia de hoje em "2026-11-27", na hora de quem lê. */
+export function hoje(): string {
+  const agora = new Date()
+  const doisDigitos = (numero: number) => String(numero).padStart(2, '0')
+  return [agora.getFullYear(), doisDigitos(agora.getMonth() + 1), doisDigitos(agora.getDate())].join('-')
+}
+
 const soODia = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' })
 
 /** O dia de um instante da API em "27/11/2026", na hora de quem lê. */

@@ -9,6 +9,7 @@ import {
   type Usuario,
 } from '../api/acesso'
 import { ApiError } from '../api/client'
+import { CampoParaCopiar } from '../CampoParaCopiar'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
 import { Alerta, Pagina, Selecao } from '../componentes'
 import { DO_CONVITE, DO_USUARIO } from '../confirmacoes'
@@ -33,6 +34,7 @@ import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useConfirmacao } from '../useConfirmacao'
 import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useLista } from '../useLista'
+import { useLugarNaLista } from '../useLugarNaLista'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 
 export function Convites() {
@@ -79,11 +81,12 @@ export function Convites() {
             Copie o link e envie ao convidado. Ele só aparece agora, vale 24 horas e serve para um
             cadastro.
           </p>
-          <input
-            readOnly
-            value={link}
-            aria-label="Link do convite"
-            onFocus={(evento) => evento.target.select()}
+          <CampoParaCopiar
+            key={link}
+            rotulo="Link do convite"
+            valor={link}
+            botao="Copiar link"
+            copiado="Link copiado."
           />
         </Cartao>
       )}
@@ -177,6 +180,9 @@ function acoesPara(usuario: Usuario): AcaoDeUsuario[] {
   return ['desativar', usuario.admin ? 'remover-admin' : 'tornar-admin']
 }
 
+/** A lista de usuários vem inteira, sem páginas. */
+const NADA_A_CARREGAR = () => {}
+
 /** Pode ter nome ou e-mail: não vai para a URL, que fica no histórico do navegador. */
 const NA_MEMORIA = ['busca'] as const
 
@@ -195,6 +201,12 @@ export function Usuarios() {
   const carregar = useCallback(() => acesso.usuarios(filtros), [filtros])
   const { itens, pronta, erro, definirErro, recarregar } = useLista<Usuario>(carregar)
   const { pedirConfirmacao, dialogo } = useConfirmacao()
+  useLugarNaLista({
+    itens: itens.length,
+    temMais: false,
+    carregando: false,
+    carregarSeguinte: NADA_A_CARREGAR,
+  })
 
   async function executar(usuario: Usuario, acao: AcaoDeUsuario) {
     definirErro(null)

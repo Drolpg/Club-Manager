@@ -1,6 +1,6 @@
 /**
- * O navegador guarda uma cópia da página ao sair dela e a mostra no "voltar", mesmo depois de a pessoa sair ou
- * de outra entrar. A cópia sai escondida e, ao voltar, a página é carregada de novo com a sessão atual.
+ * O navegador guarda uma cópia da página ao sair dela e a mostra no "voltar", mesmo depois de a pessoa sair
+ * ou de outra entrar. A cópia sai escondida e, ao voltar, a página é carregada de novo com a sessão atual.
  */
 export function naoReaproveitarPagina(recarregar = () => window.location.reload()): () => void {
   const raiz = document.documentElement

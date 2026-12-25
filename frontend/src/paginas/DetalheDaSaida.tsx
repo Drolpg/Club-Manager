@@ -14,7 +14,7 @@ import {
   type SaidaDetalhe,
 } from '../api/financeiro'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
-import { dataCurta, dataEHora, reais, valorParaApi } from '../formatos'
+import { dataCurta, dataEHora, reais, sobra, valorParaApi } from '../formatos'
 import {
   SITUACAO_DA_ENTRADA,
   SITUACAO_DA_PRESTACAO,
@@ -67,6 +67,25 @@ const VARIANTE_ACAO_SAIDA: Record<AcaoDoQuadro, VarianteDeBotao> = {
   enviar_recurso: 'secundario',
   devolver_sobra: 'secundario',
   pedir_complemento: 'secundario',
+}
+
+/** Sai da tela quando a API diz que a pessoa não pode validar esta entrada. Sem resposta, fica. */
+function LinkParaValidar({ entradaId }: { entradaId: string }) {
+  const [podeValidar, definirPodeValidar] = useState(true)
+
+  useEffect(() => {
+    let vivo = true
+    financeiro
+      .entrada(entradaId)
+      .then((entrada) => vivo && definirPodeValidar(entrada.acoes.includes('validar')))
+      .catch(() => undefined)
+    return () => {
+      vivo = false
+    }
+  }, [entradaId])
+
+  if (!podeValidar) return null
+  return <Link to={`/entradas?entrada=${entradaId}`}>Validar nas entradas</Link>
 }
 
 function FormularioAcaoSaida({
@@ -400,6 +419,16 @@ export function DetalheDaSaida() {
     detalhe.envios.length === 0 &&
     usuario?.id === detalhe.solicitante.id
 
+  // A conferência só fecha com a sobra devolvida.
+  const falta =
+    detalhe.situacao === 'EM_CONFERENCIA' && detalhe.total_gasto !== null
+      ? sobra(detalhe.total_enviado, [
+          detalhe.total_gasto,
+          detalhe.total_devolvido_validado,
+          detalhe.total_devolvido_pendente,
+        ])
+      : null
+
   return (
     <Pagina titulo={detalhe.descricao} voltar={{ para: '/saidas', texto: 'Voltar às saídas' }}>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
@@ -422,6 +451,7 @@ export function DetalheDaSaida() {
           <Medida rotulo="Solicitante" valor={detalhe.solicitante.nome} />
         </dl>
       </Destaque>
+      {falta && <Alerta variante="aviso">Falta devolver {reais(falta)}.</Alerta>}
 
       <Cartao titulo="Dados da saída">
         <ListaDeDetalhes
@@ -562,9 +592,7 @@ export function DetalheDaSaida() {
                       Abrir comprovante
                     </a>
                   )}
-                  {d.situacao === 'EM_VALIDACAO' && (
-                    <Link to={`/entradas?entrada=${d.id}`}>Validar nas entradas</Link>
-                  )}
+                  {d.situacao === 'EM_VALIDACAO' && <LinkParaValidar entradaId={d.id} />}
                 </div>
               </li>
             ))}
@@ -589,7 +617,7 @@ export function DetalheDaSaida() {
 
       <Cartao aria-label="Histórico" titulo="Histórico">
         <ul className="lista-limpa">
-          {historico.map((h) => (
+          {[...historico].reverse().map((h) => (
             <li key={`${h.acao}-${h.criado_em}`} className="lista-item-linha">
               <span>
                 {rotuloDaAcaoFinanceira(h.acao)} — {h.ator?.nome ?? 'Sistema'}{' '}

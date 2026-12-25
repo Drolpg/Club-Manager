@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { notificacoes, type Notificacao, type Resumo } from './api/notificacoes'
 import { Alerta } from './componentes'
+import { dataEHora } from './formatos'
 import { mensagemDoErro } from './mensagens'
 import { useSessao } from './sessao'
 import { Botao } from './ui'
@@ -71,6 +72,7 @@ function Caixa({
           <li key={item.id} data-lida={item.lida_em !== null}>
             <button type="button" onClick={() => void abrirItem(item)}>
               <strong>{item.titulo}</strong> <span>{item.texto}</span>
+              <span className="ajuda">{dataEHora.format(new Date(item.criada_em))}</span>{' '}
               {item.lida_em === null && <span className="selo">Nova</span>}
             </button>
           </li>

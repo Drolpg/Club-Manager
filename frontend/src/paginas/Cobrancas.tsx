@@ -54,12 +54,14 @@ function FormularioAvulso({
   const [limite, definirLimite] = useState('30')
   const [chavePixId, definirChavePixId] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
+  const [feito, definirFeito] = useState('')
   const chave = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
   const campos = errosPorCampo(erro)
 
   async function criar() {
     definirErro(null)
+    definirFeito('')
     try {
       await financeiro.criarCobranca(chave, {
         devedor_id: devedorId,
@@ -72,6 +74,7 @@ function FormularioAvulso({
       })
       definirDescricao('')
       definirValor('')
+      definirFeito('Cobrança criada.')
       aoCriar()
     } catch (falha) {
       definirErro(falha)
@@ -132,6 +135,7 @@ function FormularioAvulso({
         ))}
       </Selecao>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <Alerta variante="ok">{feito}</Alerta>
       <div>
         <Botao type="submit" variante="primario" disabled={enviando}>
           Criar cobrança
@@ -157,14 +161,16 @@ function FormularioLote({
   const [valor, definirValor] = useState('')
   const [vencimento, definirVencimento] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
+  const [feito, definirFeito] = useState('')
   const chave = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
   const campos = errosPorCampo(erro)
 
   async function criar() {
     definirErro(null)
+    definirFeito('')
     try {
-      await financeiro.criarCobrancasEmLote(chave, {
+      const criadas = await financeiro.criarCobrancasEmLote(chave, {
         devedor_ids: todos ? [] : devedorIds,
         todos_ativos_com_cargo: todos,
         categoria_id: categoriaId,
@@ -175,6 +181,7 @@ function FormularioLote({
       })
       definirDescricao('')
       definirValor('')
+      definirFeito(`Cobranças criadas: ${criadas.length}.`)
       aoCriar()
     } catch (falha) {
       definirErro(falha)
@@ -232,6 +239,7 @@ function FormularioLote({
         erros={campos.vencimento}
       />
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <Alerta variante="ok">{feito}</Alerta>
       <div>
         <Botao
           type="submit"
