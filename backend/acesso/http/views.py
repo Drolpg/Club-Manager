@@ -23,6 +23,7 @@ from acesso.http.serializers import (
     CadastroGoogleSerializer,
     CadastroSerializer,
     ConfiguracaoSerializer,
+    ConsultaDeUsuariosSerializer,
     ConviteGeradoSerializer,
     ConviteSerializer,
     CredencialGoogleSerializer,
@@ -264,10 +265,17 @@ class RedefinirSenhaView(RotaAbertaDeEscrita):
 class UsuariosView(APIView):
     permission_classes = (EhAdmin,)
 
-    @extend_schema(summary="Listar usuários", responses=UsuarioDoAdminSerializer(many=True))
+    @extend_schema(
+        summary="Listar usuários",
+        description="Por nome. `busca` procura no nome, no nome de usuário e no e-mail.",
+        parameters=[ConsultaDeUsuariosSerializer],
+        responses=UsuarioDoAdminSerializer(many=True),
+    )
     def get(self, request: Request) -> Response:
         ator = _ator(request)
-        lista = usuarios.listar(ator=ator)
+        filtros = ConsultaDeUsuariosSerializer(data=request.query_params)
+        filtros.is_valid(raise_exception=True)
+        lista = usuarios.listar(ator=ator, **filtros.validated_data)
         # Uma consulta à porta para a lista inteira, e não uma por usuário.
         com_cargo = portas.usuarios_com_cargo([u.id for u in lista])
         return Response(

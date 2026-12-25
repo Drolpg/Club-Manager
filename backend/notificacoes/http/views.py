@@ -47,14 +47,17 @@ class CaixaView(APIView):
     @extend_schema(
         summary="Caixa de entrada",
         description="As notificações do usuário, da mais recente para a mais antiga. `antes` é o ID da "
-        "última recebida; `limite` vai de 1 a 50 (padrão 20).",
+        "última recebida; `limite` vai de 1 a 50 (padrão 20). `nao_lidas=1` traz só as não lidas.",
         parameters=[ConsultaDaCaixaSerializer],
         responses=PaginaSerializer,
     )
     def get(self, request: Request) -> Response:
         parametros = _validar(ConsultaDaCaixaSerializer, request.query_params)
         pagina = consulta.listar(
-            _usuario_id(request), antes=parametros.get("antes"), limite=parametros["limite"]
+            _usuario_id(request),
+            nao_lidas=parametros["nao_lidas"],
+            antes=parametros.get("antes"),
+            limite=parametros["limite"],
         )
         return Response(PaginaSerializer(pagina).data)
 

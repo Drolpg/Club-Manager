@@ -105,6 +105,7 @@ class EventosView(APIView):
     @extend_schema(
         operation_id="eventos_listar",
         summary="Histórico de eventos, com filtros",
+        description="`busca` procura no título e no local.",
         parameters=[ConsultaHistoricoSerializer],
         responses=PaginaEventosSerializer,
     )

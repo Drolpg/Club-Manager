@@ -40,6 +40,7 @@ from comunicacao.models import (
 )
 from comunicacao.services.autorizacao import Quem, exigir_leitura_de_gestao, quem
 from kernel import anexos
+from kernel.busca import contem
 
 LIMITE_PADRAO = 20
 LIMITE_MAXIMO = 50
@@ -178,11 +179,25 @@ def _pagina(
     return achados[:tamanho], len(achados) > tamanho
 
 
-def feed(ator_id: uuid.UUID, *, antes: uuid.UUID | None = None, limite: int | None = None) -> dict[str, Any]:
-    """Os publicados: fixados à parte, só na primeira página (D3); o resto, do mais novo ao mais antigo."""
+def feed(
+    ator_id: uuid.UUID,
+    *,
+    tipo: str | None = None,
+    busca: str | None = None,
+    antes: uuid.UUID | None = None,
+    limite: int | None = None,
+) -> dict[str, Any]:
+    """Os publicados: fixados à parte, só na primeira página (D3); o resto, do mais novo ao mais antigo.
+
+    O tipo e a busca valem para as duas partes: um fixado que não atende ao filtro também não aparece.
+    """
     exigir_leitura_de_gestao(ator_id)
     ator = quem(ator_id)
     publicados = Comunicado.objects.filter(situacao=SituacaoDoComunicado.PUBLICADO.value)
+    if tipo:
+        publicados = publicados.filter(tipo=tipo)
+    if busca:
+        publicados = publicados.filter(contem(busca, "titulo", "texto"))
     fixados: list[Comunicado] = []
     if antes is None:
         fixados = list(publicados.filter(fixado_em__isnull=False).order_by("-fixado_em", "-id"))

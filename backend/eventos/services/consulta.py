@@ -21,6 +21,7 @@ from eventos.erros import erro
 from eventos.models import CategoriaDeEvento, Evento, Presenca, RespostaDePresenca
 from eventos.services.autorizacao import exigir_leitura_de_gestao, fatos
 from eventos.services.presencas import quadro_do_evento
+from kernel.busca import contem
 from permissoes import public as permissoes
 
 S = SituacaoDoEvento
@@ -95,6 +96,7 @@ def historico(
     categoria_id: uuid.UUID | None = None,
     de: date | None = None,
     ate: date | None = None,
+    busca: str | None = None,
     antes: uuid.UUID | None = None,
     limite: int = 20,
 ) -> dict[str, Any]:
@@ -109,6 +111,8 @@ def historico(
         consulta = consulta.filter(inicio__gte=_inicio_do_dia(de))
     if ate:
         consulta = consulta.filter(inicio__lt=_inicio_do_dia(ate + timedelta(days=1)))
+    if busca:
+        consulta = consulta.filter(contem(busca, "titulo", "local"))
     if antes is not None:
         ancora = Evento.objects.filter(pk=antes).values("inicio", "id").first()
         if ancora is None:

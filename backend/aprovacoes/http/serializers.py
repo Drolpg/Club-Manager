@@ -6,6 +6,7 @@ from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 from aprovacoes.domain.decisores import acoes_do_motivo
+from kernel.busca import campo_de_busca
 
 
 class MotivoSerializer(serializers.Serializer[Any]):
@@ -133,6 +134,7 @@ class ConsultaDaListaSerializer(serializers.Serializer[Any]):
     tipo = serializers.CharField(required=False, max_length=80)
     situacao = serializers.ChoiceField(choices=_SITUACOES, required=False)
     minhas = serializers.BooleanField(required=False, default=False)
+    busca = campo_de_busca()
     antes = serializers.UUIDField(required=False)
     limite = serializers.IntegerField(min_value=1, max_value=50, default=20)
 
