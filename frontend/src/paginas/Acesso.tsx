@@ -106,7 +106,9 @@ export function Entrar() {
             </Botao>
           )}
           {reenvioFalhou && (
-            <FalhaComNovaTentativa aoTentar={() => void reenviar()}>{PEDIDO_NAO_ENVIADO}</FalhaComNovaTentativa>
+            <FalhaComNovaTentativa aoTentar={() => void reenviar()}>
+              {PEDIDO_NAO_ENVIADO}
+            </FalhaComNovaTentativa>
           )}
           {reenviado && (
             <p>Se a conta aguarda verificação, enviamos outro link para o e-mail dela.</p>

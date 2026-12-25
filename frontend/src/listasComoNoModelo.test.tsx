@@ -107,7 +107,10 @@ describe('Minhas cobranças', () => {
       criada_em: '2026-11-14T10:00:00-03:00',
       ...datas,
     }
-    simularApi({ ...BASE, 'GET /financeiro/minhas-cobrancas/?limite=20': { itens: [cobranca], tem_mais: false } })
+    simularApi({
+      ...BASE,
+      'GET /financeiro/minhas-cobrancas/?limite=20': { itens: [cobranca], tem_mais: false },
+    })
     abrir('/minhas-cobrancas')
     const link = await screen.findByRole('link', { name: 'Mensalidade novembro' })
     const linha = within(link.closest('tr') as HTMLElement)
@@ -169,7 +172,8 @@ describe('Cobranças', () => {
     abrir('/cobrancas')
     for (const nome of ['Nova cobrança avulsa', 'Cobrança em lote']) {
       const formulario = await screen.findByRole('form', { name: nome })
-      expect(within(formulario).getByRole('heading', { level: 2, name: nome })).toHaveClass('ds-cartao-titulo')
+      const titulo = within(formulario).getByRole('heading', { level: 2, name: nome })
+      expect(titulo).toHaveClass('ds-cartao-titulo')
       expect(formulario.lastElementChild?.querySelector('button')).toHaveAttribute('type', 'submit')
     }
   })

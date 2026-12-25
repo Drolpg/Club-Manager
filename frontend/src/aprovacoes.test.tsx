@@ -279,7 +279,10 @@ describe('setor e espera parada', () => {
     )
   }
 
-  it.each(['/fila', '/solicitacoes'])('%s mostra o setor do pedido e marca o que está parado', async (caminho) => {
+  it.each([
+    '/fila',
+    '/solicitacoes',
+  ])('%s mostra o setor do pedido e marca o que está parado', async (caminho) => {
     const [parada, recente] = await Promise.all(await linhas(caminho, DADOS_NOVOS))
     expect(parada.getByText('Bia Diretora · Esportes')).toBeInTheDocument()
     expect(parada.getByText('Parada')).toHaveClass('ds-selo--aviso')

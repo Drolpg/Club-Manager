@@ -48,10 +48,13 @@ export interface PessoasParaEscolher {
 }
 
 /**
- * As pessoas que a API oferece para a finalidade (só ID e nome). Sem finalidade, nada é pedido. Para `filtro`, vêm os
- * diretores das referências, que toda a gestão lê: nas outras finalidades, quem não pode criar recebe a lista vazia.
+ * As pessoas que a API oferece para a finalidade (só ID e nome). Sem finalidade, nada é pedido. Para
+ * `filtro`, vêm os diretores das referências, que toda a gestão lê: nas outras finalidades, quem não pode
+ * criar recebe a lista vazia.
  */
-export function usePessoasParaEscolher(finalidade: FinalidadeDaPessoa | 'filtro' | null): PessoasParaEscolher {
+export function usePessoasParaEscolher(
+  finalidade: FinalidadeDaPessoa | 'filtro' | null,
+): PessoasParaEscolher {
   // A finalidade muda quando as permissões chegam: a resposta só vale para a que a pediu.
   const [lido, definirLido] = useState<{ de: string; itens: PessoaFinanceira[] | null } | null>(null)
   const [tentativa, definirTentativa] = useState(0)

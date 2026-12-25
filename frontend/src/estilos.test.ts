@@ -97,7 +97,9 @@ describe('base visual do site', () => {
     'no tema %s, os botões dentro do destaque passam em 4,5, parados e com o mouse em cima',
     (tema) => {
       const tokens = MARCA_PADRAO_NEUTRA.temas[tema] as unknown as Record<string, string>
-      const [fundo, texto, erro] = ['--cartao-sutil', '--texto', '--erro'].map((v) => corNoDestaque(v, tokens))
+      const [fundo, texto, erro] = ['--cartao-sutil', '--texto', '--erro'].map((v) =>
+        corNoDestaque(v, tokens),
+      )
       // O secundário, ele com o mouse em cima (o fundo ganha 8% do texto) e o de perigo com o mouse em cima.
       expect(contraste(texto, fundo)).toBeGreaterThanOrEqual(4.5)
       expect(contraste(texto, misturar(fundo, 0.92, texto))).toBeGreaterThanOrEqual(4.5)

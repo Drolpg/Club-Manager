@@ -68,7 +68,12 @@ export function OrcamentoDoEvento({
     <Cartao>
       <form aria-label="Abrir orçamento" onSubmit={enviar}>
         <h2 className="ds-cartao-titulo">Abrir orçamento</h2>
-        <Campo rotulo="Descrição do orçamento" value={descricao} erros={campos.descricao} aoMudar={definirDescricao} />
+        <Campo
+          rotulo="Descrição do orçamento"
+          value={descricao}
+          erros={campos.descricao}
+          aoMudar={definirDescricao}
+        />
         <Selecao rotulo="Categoria de saída" value={categoria} aoMudar={definirCategoria}>
           {referencias?.categorias_saida.map((c) => (
             <option key={c.id} value={c.id}>

@@ -6,8 +6,8 @@ import { MAXIMO_DA_BUSCA, MINIMO_DA_BUSCA } from './useFiltroDaUrl'
 const ESPERA_MS = 400
 
 /**
- * Um texto que filtra uma lista. A consulta espera uma pausa na digitação; Enter e sair do campo não esperam, e o
- * Enter não envia o formulário em volta. Abaixo do `minimo` de letras, vale como busca vazia.
+ * Um texto que filtra uma lista. A consulta espera uma pausa na digitação; Enter e sair do campo não esperam,
+ * e o Enter não envia o formulário em volta. Abaixo do `minimo` de letras, vale como busca vazia.
  */
 export function CampoDeBusca({
   rotulo,
@@ -107,8 +107,8 @@ export function BuscaDaLista(props: {
 const BUSCA_LIMPA = 'Busca limpa. Lista atualizada.'
 
 /**
- * O que a busca achou, na tela e para o leitor de tela. Enquanto a consulta não chega, vale o que já estava dito,
- * que é da lista ainda na tela. Sem busca, a lista vazia mostra `vazio`.
+ * O que a busca achou, na tela e para o leitor de tela. Enquanto a consulta não chega, vale o que já estava
+ * dito, que é da lista ainda na tela. Sem busca, a lista vazia mostra `vazio`.
  */
 export function ResultadoDaBusca({
   busca,

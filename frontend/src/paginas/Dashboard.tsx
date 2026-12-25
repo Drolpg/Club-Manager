@@ -440,8 +440,8 @@ function usePainel() {
 }
 
 /**
- * A página inicial: o dashboard (RF-102, RF-103). Os números chegam prontos da API, que escolhe o completo
- * ou o básico; o site só formata. O aviso de classificação e o bloco "Meu acesso" não dependem do painel, e um
+ * A página inicial: o dashboard (RF-102, RF-103). Os números chegam prontos da API, que escolhe o completo ou
+ * o básico; o site só formata. O aviso de classificação e o bloco "Meu acesso" não dependem do painel, e um
  * erro dele aparece só no bloco dele: o que já estava na tela fica.
  */
 export function Dashboard() {

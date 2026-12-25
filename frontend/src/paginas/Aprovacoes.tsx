@@ -146,7 +146,11 @@ export function ListaDeSolicitacoes() {
           valor={filtros.busca}
           aoBuscar={(busca) => definirFiltros({ ...filtros, busca })}
         />
-        <Selecao rotulo="Tipo" value={filtros.tipo ?? ''} aoMudar={(tipo) => definirFiltros({ ...filtros, tipo })}>
+        <Selecao
+          rotulo="Tipo"
+          value={filtros.tipo ?? ''}
+          aoMudar={(tipo) => definirFiltros({ ...filtros, tipo })}
+        >
           <option value="">Todos</option>
           {tipos.map((tipo) => (
             <option key={tipo.codigo} value={tipo.codigo}>

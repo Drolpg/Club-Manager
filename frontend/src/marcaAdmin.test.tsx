@@ -44,7 +44,8 @@ describe('Tela /admin/marca (CA-26)', () => {
       ...RESUMO,
     })
     abrir('/admin/marca')
-    const desenho = (elemento: Element | null | undefined) => elemento?.querySelector('path')?.getAttribute('d')
+    const desenho = (elemento: Element | null | undefined) =>
+      elemento?.querySelector('path')?.getAttribute('d')
     for (const [modulo, item] of [
       ['Início', 'Início'],
       ['Aprovações', 'Fila de pendências'],
