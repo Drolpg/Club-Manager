@@ -1,8 +1,8 @@
 import { router } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { useNavegarNoFoco } from '@/envio/useNavegarNoFoco'
+import { useSairDaArea } from '@/envio/useSairDaArea'
 import { useAcoesGeraisEventos, usePodeProporEvento, useVeEventos } from '@/eventos/acoesGerais'
 import { AgendaDoMes } from '@/eventos/AgendaDoMes'
 import { SEM_FILTROS_EVENTOS } from '@/eventos/consultas'
@@ -28,16 +28,7 @@ export default function AreaDeEventos() {
   // Fica na tela, e não na lista, para continuar valendo depois de passar pelo calendário.
   const [filtros, definirFiltros] = useState(SEM_FILTROS_EVENTOS)
   const semAcesso = acoes.data !== undefined && !veEventos
-  const navegarNoFoco = useNavegarNoFoco()
-
-  // A tela sai da pilha da aba em que está; sem isso, ficaria nela, vazia, para quem voltasse à aba.
-  useEffect(() => {
-    if (!semAcesso) return
-    navegarNoFoco(() => {
-      router.dismissAll()
-      router.dismissTo('/')
-    })
-  }, [semAcesso, navegarNoFoco])
+  useSairDaArea(semAcesso)
 
   return (
     <Tela>

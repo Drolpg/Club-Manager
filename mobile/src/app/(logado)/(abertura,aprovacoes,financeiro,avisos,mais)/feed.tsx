@@ -1,11 +1,10 @@
 import { router } from 'expo-router'
-import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { usePodePublicarComunicado, useVeDespublicados, useVeFeed } from '@/comunicados/acoesGerais'
 import { ListaDoFeed } from '@/comunicados/ListaDoFeed'
 import { useAcoesGeraisComunicacao } from '@/documentos/acoesGerais'
-import { useNavegarNoFoco } from '@/envio/useNavegarNoFoco'
+import { useSairDaArea } from '@/envio/useSairDaArea'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { TEXTOS } from '@/textos'
 import { Botao, GrupoDeBotoes, Tela } from '@/ui'
@@ -18,16 +17,7 @@ export default function AreaDoFeed() {
   const veDespublicados = useVeDespublicados()
   const veFeed = useVeFeed()
   const semAcesso = acoes.data !== undefined && !veFeed
-  const navegarNoFoco = useNavegarNoFoco()
-
-  // A tela sai da pilha da aba em que está; sem isso, ficaria nela, vazia, para quem voltasse à aba.
-  useEffect(() => {
-    if (!semAcesso) return
-    navegarNoFoco(() => {
-      router.dismissAll()
-      router.dismissTo('/')
-    })
-  }, [semAcesso, navegarNoFoco])
+  useSairDaArea(semAcesso)
 
   return (
     <Tela>
