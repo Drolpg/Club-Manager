@@ -90,6 +90,11 @@ def usuario_por_id(usuario_id: uuid.UUID) -> UsuarioInfo | None:
     return _info(usuario) if usuario else None
 
 
+def usuarios_por_ids(usuario_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, UsuarioInfo]:
+    """Os usuários dos IDs recebidos, ativos ou não, numa consulta só. Quem não existe fica de fora."""
+    return {u.id: _info(u) for u in Usuario.objects.filter(pk__in=set(usuario_ids))}
+
+
 def dados_do_perfil(usuario_id: uuid.UUID) -> PerfilInfo | None:
     """Os dados do perfil de qualquer usuário, ativo ou não. Só leitura; quem pode ver é do chamador."""
     usuario = Usuario.objects.filter(pk=usuario_id).first()
@@ -187,4 +192,5 @@ __all__ = (
     "usuario_por_id",
     "usuarios_ativos",
     "usuarios_com_cargo",
+    "usuarios_por_ids",
 )

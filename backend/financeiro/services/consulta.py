@@ -1,6 +1,7 @@
 """Consultas e leitura do módulo financeiro (isolamento de escopo, filtros e detalhe)."""
 
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -74,10 +75,16 @@ class PaginaDeCobrancas:
     tem_mais: bool
 
 
+def _pessoas(usuario_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, PessoaInfo]:
+    """O cache de nomes de uma resposta, já com estas pessoas, numa consulta só."""
+    ids = set(usuario_ids)
+    usuarios = acesso.usuarios_por_ids(ids)
+    return {i: PessoaInfo(id=i, nome=usuarios[i].nome if i in usuarios else "Diretor removido") for i in ids}
+
+
 def _pessoa(usuario_id: uuid.UUID, cache: dict[uuid.UUID, PessoaInfo]) -> PessoaInfo:
     if usuario_id not in cache:
-        usuario = acesso.usuario_por_id(usuario_id)
-        cache[usuario_id] = PessoaInfo(id=usuario_id, nome=usuario.nome if usuario else "Diretor removido")
+        cache.update(_pessoas([usuario_id]))
     return cache[usuario_id]
 
 
@@ -771,9 +778,10 @@ def listar_saidas(
         qs = qs.exclude(pk=antes).filter(criada_em__lte=ancora["criada_em"])
         qs = qs.exclude(criada_em=ancora["criada_em"], id__gte=ancora["id"])
 
+    qs = qs.prefetch_related("envios", "prestacoes", "devolucoes", "complementos")
     itens_bd = list(qs[: limite + 1])
     tem_mais = len(itens_bd) > limite
-    cache: dict[uuid.UUID, PessoaInfo] = {}
+    cache = _pessoas(s.solicitante_id for s in itens_bd[:limite])
     return {
         "itens": [_serializar_saida_item(s, cache, hoje=hoje) for s in itens_bd[:limite]],
         "tem_mais": tem_mais,

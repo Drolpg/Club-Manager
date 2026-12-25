@@ -1,9 +1,14 @@
 """Gerador determinístico de recibo de pagamento em PDF 1.4 sem dependências externas (CA-19)."""
 
+import textwrap
+import unicodedata
 import uuid
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+
+LARGURA_DO_NOME = 40
+"""Caracteres por linha do nome do clube: 40 maiúsculas largas, em negrito 14, cabem na folha."""
 
 
 @dataclass(frozen=True)
@@ -17,6 +22,7 @@ class DadosRecibo:
     valor: Decimal
     data_pagamento: date
     data_validacao: date
+    nome_do_clube: str = ""
 
 
 def _reais(valor: Decimal) -> str:
@@ -29,10 +35,12 @@ def _data_br(valor: date) -> str:
 
 
 def _escapar_pdf(texto: str) -> bytes:
-    """Codifica em Latin-1 (WinAnsi) e escapa parênteses e barra invertida para literais PDF."""
-    codificado = texto.encode("latin-1", errors="replace").decode("latin-1")
-    escapado = codificado.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
-    return escapado.encode("latin-1")
+    """Codifica em WinAnsi (cp1252), a das fontes do recibo, e escapa parênteses e barra invertida.
+
+    O texto é composto antes: a letra e o acento digitados em separado viram um caractere só.
+    """
+    escapado = texto.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+    return unicodedata.normalize("NFC", escapado).encode("cp1252", errors="replace")
 
 
 def _quebrar_linhas(texto: str, largura: int = 72) -> list[str]:
@@ -52,22 +60,25 @@ def _quebrar_linhas(texto: str, largura: int = 72) -> list[str]:
 
 
 def _montar_stream(dados: DadosRecibo) -> bytes:
-    comandos: list[bytes] = [
-        b"BT",
+    comandos: list[bytes] = [b"BT", b"/F2 14 Tf", b"56 790 Td"]
+    for trecho in textwrap.wrap(dados.nome_do_clube, LARGURA_DO_NOME):
+        comandos.append(b"(" + _escapar_pdf(trecho) + b") Tj")
+        comandos.append(b"0 -18 Td")
+    comandos += [
         b"/F2 16 Tf",
-        b"56 760 Td",
-        b"(RECIBO DE PAGAMENTO - CLUB MANAGER) Tj",
+        b"0 -12 Td",
+        b"(RECIBO DE PAGAMENTO) Tj",
         b"/F1 11 Tf",
         b"0 -28 Td",
-        b"(Situacao: PAGA) Tj",
+        b"(" + _escapar_pdf("Situação: PAGA") + b") Tj",
     ]
     linhas = [
-        f"Codigo da cobranca: {dados.cobranca_id}",
+        f"Código da cobrança: {dados.cobranca_id}",
         f"Devedor: {dados.devedor_nome}",
         f"Categoria: {dados.categoria_nome}",
         f"Valor pago: {_reais(dados.valor)}",
         f"Data do pagamento: {_data_br(dados.data_pagamento)}",
-        f"Data da validacao: {_data_br(dados.data_validacao)}",
+        f"Data da validação: {_data_br(dados.data_validacao)}",
     ]
     for idx, linha in enumerate(linhas):
         salto = -24 if idx == 0 else -20
@@ -76,7 +87,7 @@ def _montar_stream(dados: DadosRecibo) -> bytes:
 
     comandos.append(b"0 -24 Td")
     comandos.append(b"/F2 11 Tf")
-    comandos.append(b"(Descricao:) Tj")
+    comandos.append(b"(" + _escapar_pdf("Descrição:") + b") Tj")
     comandos.append(b"/F1 11 Tf")
     for trecho in _quebrar_linhas(dados.descricao):
         comandos.append(b"0 -18 Td")

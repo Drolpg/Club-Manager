@@ -10,7 +10,7 @@ from typing import Any
 
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpRequest, JsonResponse
-from rest_framework import exceptions, status
+from rest_framework import exceptions, serializers, status
 from rest_framework.response import Response
 
 logger = logging.getLogger(__name__)
@@ -33,6 +33,36 @@ def envelope(code: str, message: str, details: Any = None) -> dict[str, Any]:
     return {"error": {"code": code, "message": message, "details": details}}
 
 
+def _frases() -> list[tuple[str, str, str]]:
+    """Código, começo do texto padrão do DRF e a frase para quem usa. O formato fica depois do começo."""
+
+    def padrao(campo: type[serializers.Field[Any, Any, Any, Any]], codigo: str) -> str:
+        return str(campo.default_error_messages[codigo]).partition("{")[0]
+
+    return [
+        ("invalid", padrao(serializers.UUIDField, "invalid"), "Escolha uma opção da lista."),
+        ("invalid", padrao(serializers.DateField, "invalid"), "Informe uma data válida."),
+        ("invalid", padrao(serializers.DateTimeField, "invalid"), "Informe uma data e uma hora válidas."),
+        ("invalid", padrao(serializers.TimeField, "invalid"), "Informe uma hora válida."),
+        ("blank", padrao(serializers.CharField, "blank"), "Preencha este campo."),
+    ]
+
+
+def _para_quem_usa(detalhes: Any, frases: list[tuple[str, str, str]]) -> Any:
+    """Troca só o texto das recusas padrão. O código, a forma e as mensagens do sistema não mudam."""
+    if isinstance(detalhes, list):
+        return [_para_quem_usa(item, frases) for item in detalhes]
+    if not isinstance(detalhes, dict):
+        return detalhes
+    texto, codigo = detalhes.get("message"), detalhes.get("code")
+    if isinstance(texto, str) and isinstance(codigo, str):
+        for do_codigo, comeco, frase in frases:
+            if codigo == do_codigo and texto.startswith(comeco):
+                return {**detalhes, "message": frase}
+        return detalhes
+    return {campo: _para_quem_usa(item, frases) for campo, item in detalhes.items()}
+
+
 def exception_handler(exc: Exception, context: dict[str, Any]) -> Response:
     """Handler do DRF. Converte toda exceção no envelope."""
     if isinstance(exc, BusinessError):
@@ -44,8 +74,9 @@ def exception_handler(exc: Exception, context: dict[str, Any]) -> Response:
         exc = exceptions.PermissionDenied()
 
     if isinstance(exc, exceptions.ValidationError):
+        detalhes = _para_quem_usa(exc.get_full_details(), _frases())
         return Response(
-            envelope("VALIDATION_ERROR", "Os dados enviados são inválidos.", exc.get_full_details()),
+            envelope("VALIDATION_ERROR", "Os dados enviados são inválidos.", detalhes),
             status=exc.status_code,
         )
 

@@ -20,6 +20,7 @@ from financeiro.recibo_pdf import DadosRecibo, gerar_recibo_pdf
 from financeiro.services import autorizacao, avisos, consulta, questionamentos
 from financeiro.services.datas import exigir_data_nao_futura
 from kernel.anexos import AnexoSalvo, resposta_anexo, validar_e_salvar_anexo
+from marca import public as marca
 
 
 def _trancar_cobranca(cobranca_id: uuid.UUID) -> Cobranca:
@@ -204,6 +205,7 @@ def emitir_recibo(ator_id: uuid.UUID, cobranca_id: uuid.UUID) -> HttpResponse:
         valor=cobranca.valor,
         data_pagamento=pagamento.data_pagamento,
         data_validacao=data_validacao,
+        nome_do_clube=marca.configuracao_vigente().nome_do_clube,
     )
     resposta = HttpResponse(gerar_recibo_pdf(dados), content_type="application/pdf")
     resposta["X-Content-Type-Options"] = "nosniff"

@@ -19,11 +19,8 @@ from eventos.services.avisos import diretores_com_cargo
 from eventos.services.eventos import bloquear
 
 
-def _pessoas(ids: list[uuid.UUID]) -> list[dict[str, Any]]:
-    pessoas = []
-    for usuario_id in ids:
-        usuario = acesso.usuario_por_id(usuario_id)
-        pessoas.append({"id": usuario_id, "nome": usuario.nome if usuario else ""})
+def _pessoas(ids: list[uuid.UUID], usuarios: dict[uuid.UUID, acesso.UsuarioInfo]) -> list[dict[str, Any]]:
+    pessoas = [{"id": i, "nome": usuarios[i].nome if i in usuarios else ""} for i in ids]
     return sorted(pessoas, key=lambda p: str(p["nome"]).lower())
 
 
@@ -37,10 +34,11 @@ def quadro_do_evento(evento: Evento, ator_id: uuid.UUID) -> dict[str, Any]:
     vou = [d for d, r in respostas.items() if r == RespostaDePresenca.VOU]
     nao_vou = [d for d, r in respostas.items() if r == RespostaDePresenca.NAO_VOU]
     sem_resposta = [d for d in diretores_com_cargo() if d not in respostas]
+    usuarios = acesso.usuarios_por_ids([*respostas, *sem_resposta])
     return {
-        "vou": _pessoas(vou),
-        "nao_vou": _pessoas(nao_vou),
-        "sem_resposta": _pessoas(sem_resposta),
+        "vou": _pessoas(vou, usuarios),
+        "nao_vou": _pessoas(nao_vou, usuarios),
+        "sem_resposta": _pessoas(sem_resposta, usuarios),
         "minha": respostas.get(ator_id),
     }
 
