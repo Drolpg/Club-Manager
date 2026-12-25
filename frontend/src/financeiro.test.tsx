@@ -621,6 +621,7 @@ describe('recorrências e suspensões', () => {
     })
 
     await user.click(screen.getByRole('button', { name: 'Encerrar' }))
+    await confirmarNoDialogo(user, 'Encerrar')
     expect(chamou(chamadas, 'POST', '/financeiro/suspensoes/sus-1/encerrar/')).toBe(true)
   })
 })

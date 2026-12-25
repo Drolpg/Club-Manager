@@ -163,6 +163,7 @@ function filtrosDaUrl(parametros: URLSearchParams): Filtros {
 }
 
 const DEIXA_DE_GERAR = 'deixa de gerar cobranças. As já criadas continuam valendo.'
+const DEIXA_DE_IMPEDIR = 'é encerrada agora e não impede mais as próximas cobranças.'
 
 /** A API chama de vigente também a que só começa depois: quem lê precisa saber que ela ainda não vale. */
 function situacaoDaSuspensao({ situacao, inicio }: Suspensao): string {
@@ -448,7 +449,14 @@ export function RecorrenciasESuspensoes() {
                   type="button"
                   variante="perigo"
                   tamanho="pequeno"
-                  onClick={() => void executar(() => financeiro.encerrarSuspensao(s.id))}
+                  onClick={() =>
+                    pedirConfirmacao({
+                      rotulo: 'Encerrar',
+                      texto: `A suspensão de ${s.diretor.nome} ${DEIXA_DE_IMPEDIR}`,
+                      perigo: true,
+                      acao: () => executar(() => financeiro.encerrarSuspensao(s.id)),
+                    })
+                  }
                 >
                   Encerrar
                 </Botao>
