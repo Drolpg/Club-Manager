@@ -1,8 +1,19 @@
-"""Rotina diária idempotente de geração de recorrências e monitoramento de cobranças."""
+"""Rotina diária idempotente de geração de recorrências e monitoramento de cobranças.
+
+Cada item e cada passo são isolados: o erro de um vai para o log, entra na contagem e não impede os outros. O
+que falhou continua por fazer, e a passada seguinte tenta de novo.
+"""
 
 import logging
+import traceback
+import uuid
+from collections import Counter
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import date, timedelta
+from pathlib import Path
 
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -22,16 +33,63 @@ from kernel.dinheiro import Dinheiro
 
 logger = logging.getLogger(__name__)
 
+CONTADORES = (
+    "suspensoes_encerradas",
+    "recorrencias_geradas",
+    "recorrencias_paradas",
+    "lembretes_3_dias",
+    "lembretes_vencimento",
+    "atrasadas",
+    "convocadas",
+    "prestacoes_lembrete_5_dias",
+    "prestacoes_aviso_7_dias",
+    "erros",
+)
 
-def _encerrar_suspensoes_vencidas(hoje: date) -> int:
+
+def _onde(erro: Exception) -> str:
+    """O arquivo e a linha do código do projeto em que o erro saiu."""
+    raiz = Path(settings.BASE_DIR)
+    do_projeto = [
+        quadro
+        for quadro in traceback.extract_tb(erro.__traceback__)
+        if Path(quadro.filename).is_relative_to(raiz) and "site-packages" not in quadro.filename
+    ]
+    return f"{Path(do_projeto[-1].filename).name}:{do_projeto[-1].lineno}" if do_projeto else "?"
+
+
+class _Passada:
+    """Uma execução da rotina: a data de referência e o que ela contou."""
+
+    def __init__(self, hoje: date) -> None:
+        self.hoje = hoje
+        self.contagem: Counter[str] = Counter()
+
+    @contextmanager
+    def isolar(self, passo: str, item_id: uuid.UUID | None = None) -> Iterator[None]:
+        """Sem o texto do erro nem a pilha, que podem citar dado pessoal: só a classe e o lugar (RNF-13)."""
+        try:
+            yield
+        except Exception as erro:
+            self.contagem["erros"] += 1
+            logger.error(
+                "financeiro.rotina_diaria.falhou passo=%s item_id=%s erro=%s onde=%s",
+                passo,
+                item_id,
+                type(erro).__name__,
+                _onde(erro),
+            )
+
+
+def _encerrar_suspensoes_vencidas(passada: _Passada) -> None:
+    hoje = passada.hoje
     ids = list(
         Suspensao.objects.filter(situacao=SituacaoSuspensao.VIGENTE, fim__lt=hoje).values_list(
             "id", flat=True
         )
     )
-    encerradas = 0
     for sid in ids:
-        with transaction.atomic():
+        with passada.isolar("suspensoes", sid), transaction.atomic():
             suspensao = Suspensao.objects.select_for_update().get(pk=sid)
             if suspensao.encerrar_vencida(hoje, agora=timezone.now()):
                 auditoria.registrar(
@@ -44,8 +102,7 @@ def _encerrar_suspensoes_vencidas(hoje: date) -> int:
                         "data_referencia": hoje.isoformat(),
                     },
                 )
-                encerradas += 1
-    return encerradas
+                passada.contagem["suspensoes_encerradas"] += 1
 
 
 def _gerar_para_competencia(rec: Recorrencia, codigo: str, vencimento: date, hoje: date) -> bool:
@@ -102,48 +159,51 @@ def _parada(rec: Recorrencia) -> bool:
     return True
 
 
-def _gerar_cobrancas_recorrentes(hoje: date) -> tuple[int, int]:
-    """Devolve quantas cobranças gerou e quantas recorrências estão paradas."""
-    geradas = paradas = 0
-    recorrencias = Recorrencia.objects.filter(ativa=True).select_related("categoria", "chave_pix")
-    for rec in recorrencias:
-        devedor = acesso.usuario_por_id(rec.devedor_id)
-        if devedor is None or not devedor.ativo:
-            continue
-        if _parada(rec):
-            paradas += 1
-            continue
-        elegiveis = competencias_a_gerar(
-            RecorrenciaParaGeracao(
-                id=rec.id,
-                periodicidade=Periodicidade(rec.periodicidade),
-                dia_vencimento=rec.dia_vencimento,
-                mes_vencimento=rec.mes_vencimento,
-                antecedencia_dias=rec.antecedencia_dias,
-                a_partir_de=rec.a_partir_de,
-            ),
-            hoje,
+def _gerar_da_recorrencia(passada: _Passada, rec: Recorrencia) -> None:
+    hoje = passada.hoje
+    devedor = acesso.usuario_por_id(rec.devedor_id)
+    if devedor is None or not devedor.ativo:
+        return
+    if _parada(rec):
+        passada.contagem["recorrencias_paradas"] += 1
+        return
+    elegiveis = competencias_a_gerar(
+        RecorrenciaParaGeracao(
+            id=rec.id,
+            periodicidade=Periodicidade(rec.periodicidade),
+            dia_vencimento=rec.dia_vencimento,
+            mes_vencimento=rec.mes_vencimento,
+            antecedencia_dias=rec.antecedencia_dias,
+            a_partir_de=rec.a_partir_de,
+        ),
+        hoje,
+    )
+    if not elegiveis:
+        return
+    suspensoes = [
+        SuspensaoParaVerificacao(
+            recorrencia_id=s.recorrencia_id,
+            inicio=s.inicio,
+            fim=s.fim,
+            vigente=True,
         )
-        if not elegiveis:
+        for s in Suspensao.objects.filter(diretor_id=rec.devedor_id, situacao=SituacaoSuspensao.VIGENTE)
+    ]
+    for item in elegiveis:
+        if suspensa_na_data(suspensoes, rec.id, item.vencimento):
             continue
-        suspensoes = [
-            SuspensaoParaVerificacao(
-                recorrencia_id=s.recorrencia_id,
-                inicio=s.inicio,
-                fim=s.fim,
-                vigente=True,
-            )
-            for s in Suspensao.objects.filter(diretor_id=rec.devedor_id, situacao=SituacaoSuspensao.VIGENTE)
-        ]
-        for item in elegiveis:
-            if suspensa_na_data(suspensoes, rec.id, item.vencimento):
-                continue
-            if _gerar_para_competencia(rec, item.codigo, item.vencimento, hoje):
-                geradas += 1
-    return geradas, paradas
+        if _gerar_para_competencia(rec, item.codigo, item.vencimento, hoje):
+            passada.contagem["recorrencias_geradas"] += 1
 
 
-def _enviar_lembretes_3_dias(hoje: date) -> int:
+def _gerar_cobrancas_recorrentes(passada: _Passada) -> None:
+    for rec in Recorrencia.objects.filter(ativa=True).select_related("categoria", "chave_pix"):
+        with passada.isolar("recorrencias", rec.id):
+            _gerar_da_recorrencia(passada, rec)
+
+
+def _enviar_lembretes_3_dias(passada: _Passada) -> None:
+    hoje = passada.hoje
     limite = hoje + timedelta(days=3)
     ids = list(
         Cobranca.objects.filter(
@@ -153,17 +213,16 @@ def _enviar_lembretes_3_dias(hoje: date) -> int:
             vencimento__lte=limite,
         ).values_list("id", flat=True)
     )
-    enviados = 0
     for cid in ids:
-        with transaction.atomic():
+        with passada.isolar("lembretes_3_dias", cid), transaction.atomic():
             cobranca = Cobranca.objects.select_for_update().get(pk=cid)
             if cobranca.marcar_lembrete_3_dias(hoje):
                 avisos.lembrete_3_dias(cobranca)
-                enviados += 1
-    return enviados
+                passada.contagem["lembretes_3_dias"] += 1
 
 
-def _enviar_lembretes_vencimento(hoje: date) -> int:
+def _enviar_lembretes_vencimento(passada: _Passada) -> None:
+    hoje = passada.hoje
     ids = list(
         Cobranca.objects.filter(
             situacao=SituacaoCobranca.ABERTA,
@@ -171,26 +230,24 @@ def _enviar_lembretes_vencimento(hoje: date) -> int:
             vencimento=hoje,
         ).values_list("id", flat=True)
     )
-    enviados = 0
     for cid in ids:
-        with transaction.atomic():
+        with passada.isolar("lembretes_vencimento", cid), transaction.atomic():
             cobranca = Cobranca.objects.select_for_update().get(pk=cid)
             if cobranca.marcar_lembrete_vencimento(hoje):
                 avisos.lembrete_vencimento(cobranca)
-                enviados += 1
-    return enviados
+                passada.contagem["lembretes_vencimento"] += 1
 
 
-def _marcar_atrasadas(hoje: date) -> int:
+def _marcar_atrasadas(passada: _Passada) -> None:
+    hoje = passada.hoje
     ids = list(
         Cobranca.objects.filter(
             situacao=SituacaoCobranca.ABERTA,
             vencimento__lt=hoje,
         ).values_list("id", flat=True)
     )
-    marcadas = 0
     for cid in ids:
-        with transaction.atomic():
+        with passada.isolar("atrasadas", cid), transaction.atomic():
             cobranca = Cobranca.objects.select_for_update().get(pk=cid)
             if cobranca.marcar_atraso(hoje):
                 auditoria.registrar(
@@ -204,20 +261,19 @@ def _marcar_atrasadas(hoje: date) -> int:
                     },
                 )
                 avisos.cobranca_atrasada(cobranca)
-                marcadas += 1
-    return marcadas
+                passada.contagem["atrasadas"] += 1
 
 
-def _convocar_inadimplentes(hoje: date) -> int:
+def _convocar_inadimplentes(passada: _Passada) -> None:
+    hoje = passada.hoje
     ids = list(
         Cobranca.objects.filter(
             situacao=SituacaoCobranca.ATRASADA,
             convocacao__isnull=True,
         ).values_list("id", flat=True)
     )
-    convocadas = 0
     for cid in ids:
-        with transaction.atomic():
+        with passada.isolar("convocacoes", cid), transaction.atomic():
             cobranca = Cobranca.objects.select_for_update().get(pk=cid)
             limite = data_limite_convocacao(
                 cobranca.vencimento,
@@ -239,25 +295,23 @@ def _convocar_inadimplentes(hoje: date) -> int:
                     },
                 )
                 avisos.devedor_convocado(cobranca)
-                convocadas += 1
-    return convocadas
+                passada.contagem["convocadas"] += 1
 
 
-def _lembrar_prestacoes_pendentes(hoje: date) -> tuple[int, int]:
+def _lembrar_prestacoes_pendentes(passada: _Passada) -> None:
+    hoje = passada.hoje
     ids = list(
         Saida.objects.filter(
             situacao=SituacaoSaida.RECURSO_ENVIADO.value,
             primeiro_envio_em__isnull=False,
         ).values_list("id", flat=True)
     )
-    lembretes_5 = 0
-    avisos_7 = 0
     for sid in ids:
-        with transaction.atomic():
+        with passada.isolar("prestacoes", sid), transaction.atomic():
             saida = Saida.objects.select_for_update().get(pk=sid)
             if saida.marcar_lembrete_5_dias(hoje):
                 avisos.prestacao_lembrete_5_dias(saida)
-                lembretes_5 += 1
+                passada.contagem["prestacoes_lembrete_5_dias"] += 1
             if saida.marcar_aviso_7_dias(hoje):
                 auditoria.registrar(
                     acao="PRESTACAO_ATRASADA_NOTIFICADA",
@@ -267,24 +321,25 @@ def _lembrar_prestacoes_pendentes(hoje: date) -> tuple[int, int]:
                     dados={"data_referencia": hoje.isoformat()},
                 )
                 avisos.prestacao_vencida(saida)
-                avisos_7 += 1
-    return lembretes_5, avisos_7
+                passada.contagem["prestacoes_aviso_7_dias"] += 1
+
+
+# A ordem importa: a cobrança só é convocada depois de marcada como atrasada.
+_PASSOS: tuple[tuple[str, Callable[[_Passada], None]], ...] = (
+    ("prestacoes", _lembrar_prestacoes_pendentes),
+    ("suspensoes", _encerrar_suspensoes_vencidas),
+    ("recorrencias", _gerar_cobrancas_recorrentes),
+    ("lembretes_3_dias", _enviar_lembretes_3_dias),
+    ("lembretes_vencimento", _enviar_lembretes_vencimento),
+    ("atrasadas", _marcar_atrasadas),
+    ("convocacoes", _convocar_inadimplentes),
+)
 
 
 def executar(hoje: date | None = None) -> dict[str, int]:
     """Executa toda a rotina diária financeira de forma idempotente para `hoje`."""
-    data_ref = hoje or timezone.localdate()
-    lembretes_5, avisos_7 = _lembrar_prestacoes_pendentes(data_ref)
-    suspensoes = _encerrar_suspensoes_vencidas(data_ref)
-    geradas, paradas = _gerar_cobrancas_recorrentes(data_ref)
-    return {
-        "suspensoes_encerradas": suspensoes,
-        "recorrencias_geradas": geradas,
-        "recorrencias_paradas": paradas,
-        "lembretes_3_dias": _enviar_lembretes_3_dias(data_ref),
-        "lembretes_vencimento": _enviar_lembretes_vencimento(data_ref),
-        "atrasadas": _marcar_atrasadas(data_ref),
-        "convocadas": _convocar_inadimplentes(data_ref),
-        "prestacoes_lembrete_5_dias": lembretes_5,
-        "prestacoes_aviso_7_dias": avisos_7,
-    }
+    passada = _Passada(hoje or timezone.localdate())
+    for passo, fazer in _PASSOS:
+        with passada.isolar(passo):
+            fazer(passada)
+    return {contador: passada.contagem[contador] for contador in CONTADORES}

@@ -49,6 +49,7 @@ UMA_VEZ_CADA = {
     "convocadas": 1,
     "prestacoes_lembrete_5_dias": 1,
     "prestacoes_aviso_7_dias": 1,
+    "erros": 0,
 }
 NADA = dict.fromkeys(UMA_VEZ_CADA, 0)
 AVISOS = {

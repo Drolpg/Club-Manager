@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from enum import StrEnum
 
+ANOS_ATE_O_INICIO = 5
+
 
 class Periodicidade(StrEnum):
     MENSAL = "MENSAL"
@@ -51,6 +53,12 @@ class SuspensaoParaVerificacao:
     inicio: date
     fim: date | None
     vigente: bool
+
+
+def ultimo_inicio_aceito(hoje: date) -> date:
+    """O mesmo dia, 5 anos depois; de 29/02, o dia 28. Mais longe que isso é erro de digitação no ano."""
+    ano = hoje.year + ANOS_ATE_O_INICIO
+    return date(ano, hoje.month, min(hoje.day, calendar.monthrange(ano, hoje.month)[1]))
 
 
 def competencia_da_data(periodicidade: Periodicidade, referencia: date) -> str:
@@ -106,6 +114,8 @@ def competencias_a_gerar(rec: RecorrenciaParaGeracao, hoje: date) -> list[Compet
     if rec.antecedencia_dias < 0:
         raise ValueError("A antecedência em dias não pode ser negativa.")
     horizonte = hoje + timedelta(days=rec.antecedencia_dias)
+    if rec.a_partir_de > horizonte:
+        return []
     atual = competencia_da_data(rec.periodicidade, max(rec.a_partir_de, hoje))
     limite = competencia_da_data(rec.periodicidade, horizonte)
 
