@@ -54,6 +54,7 @@ from financeiro.services.autorizacao import (
     fatos_saida,
     permissao_ou_admin,
 )
+from kernel.busca import contem
 from kernel.errors import BusinessError
 from permissoes import public as permissoes
 
@@ -278,6 +279,7 @@ def listar(
     de: date | None = None,
     ate: date | None = None,
     inadimplentes: bool = False,
+    busca: str | None = None,
     antes: uuid.UUID | None = None,
     limite: int = 20,
 ) -> PaginaDeCobrancas:
@@ -295,6 +297,8 @@ def listar(
         qs = qs.filter(vencimento__gte=de)
     if ate:
         qs = qs.filter(vencimento__lte=ate)
+    if busca:
+        qs = qs.filter(contem(busca, "descricao"))
     return _paginar(qs, antes=antes, limite=limite)
 
 
@@ -672,6 +676,7 @@ def listar_saidas(
     pendentes_envio: bool = False,
     pendentes_prestacao: bool = False,
     atrasadas: bool = False,
+    busca: str | None = None,
     antes: uuid.UUID | None = None,
     limite: int = 20,
 ) -> dict[str, Any]:
@@ -711,6 +716,8 @@ def listar_saidas(
             primeiro_envio_em__isnull=False,
             primeiro_envio_em__date__lte=limite_atraso,
         )
+    if busca:
+        qs = qs.filter(contem(busca, "descricao"))
     if antes is not None:
         ancora = Saida.objects.filter(pk=antes).values("criada_em", "id").first()
         if ancora is None:

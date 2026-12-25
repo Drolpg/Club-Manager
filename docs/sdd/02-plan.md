@@ -105,6 +105,11 @@ referência entre módulos por ID, sem chave estrangeira.
   `@idempotente` (`kernel/idempotencia.py`, ADR-030). A chave é a primeira gravação da transação da criação:
   dois envios iguais ao mesmo tempo esperam um pelo outro. `tests/test_idempotencia_rotas.py` falha se uma
   rota `POST` nova não estiver classificada como protegida ou dispensada, com o motivo.
+- **Busca nas listas.** O parâmetro `busca` e a condição que ele vira no banco ficam só em `kernel/busca.py`
+  (`campo_de_busca` e `contem`), com a extensão `unaccent` do PostgreSQL. O serviço da lista confere a
+  permissão e só então soma a condição. O nome de uma pessoa é de `acesso`: os lançamentos o procuram por
+  `acesso.public.ids_por_nome`. `backend/gunicorn.conf.py` tira a consulta da URL e a página de origem do log
+  de acesso.
 - **Depois do commit.** E-mail e trabalho pesado são agendados por `kernel/fila.py`, o único lugar que usa
   `transaction.on_commit`; a tarefa recebe só IDs, nunca um token. Com a fila fora do ar, a operação já
   gravada não vira erro: o agendamento tem prazo curto, a falha vai para o log só com o nome da tarefa e, na

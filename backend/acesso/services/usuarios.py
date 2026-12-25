@@ -20,6 +20,7 @@ from acesso.services import sessao_do_aplicativo
 from acesso.services.autorizacao import exigir_admin, travar_admin_e_usuarios
 from auditoria import public as auditoria
 from kernel import events
+from kernel.busca import contem
 from kernel.errors import BusinessError
 
 
@@ -141,9 +142,15 @@ def alterar_telefone(*, ator: Usuario, telefone: str) -> Usuario:
     return usuario
 
 
-def listar(*, ator: Usuario) -> list[Usuario]:
+def listar(*, ator: Usuario, busca: str | None = None, situacao: str | None = None) -> list[Usuario]:
+    """Todos, por nome. A busca olha só o que a lista mostra: o telefone fica de fora."""
     exigir_admin(ator)
-    return list(Usuario.objects.all())
+    usuarios = Usuario.objects.all()
+    if situacao:
+        usuarios = usuarios.filter(situacao=situacao)
+    if busca:
+        usuarios = usuarios.filter(contem(busca, "nome", "nome_de_usuario", "email"))
+    return list(usuarios)
 
 
 def _alvo(ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
