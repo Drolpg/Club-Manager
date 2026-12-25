@@ -9,9 +9,11 @@ import {
 } from '../api/aprovacoes'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
 import { Alerta, Pagina, Selecao } from '../componentes'
+import { isConteudoDeEvento } from '../api/eventos'
 import { financeiro, isConteudoGasto, type VisaoDoCaixa } from '../api/financeiro'
 import { useDetalhe } from '../useDetalhe'
 import { AcoesDaSolicitacao } from './AcoesDaSolicitacao'
+import { ConteudoDoEvento } from './ConteudoDoEvento'
 import { CartoesDoCaixa, DetalhesConteudoGasto } from './apoioSaidas'
 import { dataEHora, reais } from '../formatos'
 import {
@@ -381,6 +383,8 @@ function VersaoDaSolicitacao({
       <h4>Conteúdo</h4>
       {tipo === 'financeiro.gasto' && isConteudoGasto(versao.conteudo) ? (
         <DetalhesConteudoGasto conteudo={versao.conteudo} />
+      ) : tipo === 'eventos.evento' && isConteudoDeEvento(versao.conteudo) ? (
+        <ConteudoDoEvento conteudo={versao.conteudo} />
       ) : (
         <Conteudo valor={versao.conteudo} />
       )}

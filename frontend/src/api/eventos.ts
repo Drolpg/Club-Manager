@@ -102,6 +102,31 @@ export interface DadosDoEvento {
   envolve_custo: boolean
 }
 
+/** O evento como estava numa versão da solicitação. */
+export interface ConteudoDeEvento {
+  evento_id: string
+  titulo: string
+  descricao: string
+  inicio: string
+  local: string
+  categoria_id: string
+  categoria_nome: string
+  envolve_custo: boolean
+}
+
+const TEXTOS_DO_EVENTO = ['evento_id', 'titulo', 'descricao', 'inicio', 'local', 'categoria_nome']
+
+/** Só o que tem tudo o que a tela mostra. O resto segue na forma genérica. */
+export function isConteudoDeEvento(conteudo: unknown): conteudo is ConteudoDeEvento {
+  if (typeof conteudo !== 'object' || conteudo === null) return false
+  const campos = conteudo as Record<string, unknown>
+  return (
+    TEXTOS_DO_EVENTO.every((campo) => typeof campos[campo] === 'string') &&
+    typeof campos.envolve_custo === 'boolean' &&
+    !Number.isNaN(Date.parse(campos.inicio as string))
+  )
+}
+
 export interface ItemDoOrcamento {
   descricao: string
   valor: string

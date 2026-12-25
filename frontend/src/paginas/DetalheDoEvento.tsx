@@ -13,6 +13,7 @@ import {
 import { Alerta, Campo, Pagina } from '../componentes'
 import { dataCurta, dataEHora, reais } from '../formatos'
 import {
+  DECISAO_DA_SOLICITACAO,
   SITUACAO_DA_SAIDA,
   SITUACAO_DA_SOLICITACAO,
   SITUACAO_DO_EVENTO,
@@ -49,15 +50,16 @@ function Solicitacao({ titulo, id, versao }: { titulo: string; id: string; versa
             <Link to={`/solicitacoes/${id}`}>Ver a solicitação</Link>
           </p>
           <ul className="lista">
-            {detalhe.versoes
-              .filter((versao) => versao.decisao)
-              .map((versao) => (
-                <li key={versao.numero}>
-                  Versão {versao.numero}: {versao.decisao?.tipo.toLowerCase()} por{' '}
-                  {versao.decisao?.aprovador.nome} — {versao.decisao?.motivo_texto}
-                  {versao.decisao?.mensagem ? `. ${versao.decisao.mensagem}` : ''}
-                </li>
-              ))}
+            {detalhe.versoes.map(
+              ({ numero, decisao }) =>
+                decisao && (
+                  <li key={numero}>
+                    Versão {numero}: {DECISAO_DA_SOLICITACAO[decisao.tipo] ?? decisao.tipo} por{' '}
+                    {decisao.aprovador.nome} — {decisao.motivo_texto}
+                    {decisao.mensagem ? `. ${decisao.mensagem}` : ''}
+                  </li>
+                ),
+            )}
           </ul>
         </>
       )}
