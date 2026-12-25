@@ -45,7 +45,7 @@ export function ItemDaLista({ item, posicao }: Props) {
       accessibilityRole="button"
       accessibilityLabel={rotulo}
       onPress={() =>
-        router.push({ pathname: '/solicitacao/[id]', params: { id: item.id, de: 'aprovacoes' } })
+        router.push({ pathname: '/solicitacao/[id]', params: { id: item.id } })
       }
       style={({ pressed }) => [estilos.item, pressed && estilos.pressionado]}
     >
