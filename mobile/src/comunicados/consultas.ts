@@ -37,12 +37,27 @@ const SEM_ATUALIZACAO_AUTOMATICA = {
   refetchOnReconnect: false,
 } as const
 
+export type TipoDeComunicado = 'COMUNICADO' | 'PAUTA'
+export const TIPOS_DE_COMUNICADO: readonly TipoDeComunicado[] = ['COMUNICADO', 'PAUTA']
+
+export interface FiltrosDoFeed {
+  tipo: TipoDeComunicado | null
+  busca: string
+}
+
+export const SEM_FILTROS_DO_FEED: FiltrosDoFeed = { tipo: null, busca: '' }
+
+function filtrosDoFeedParaApi({ tipo, busca }: FiltrosDoFeed) {
+  return { ...(tipo ? { tipo } : {}), ...(busca ? { busca } : {}) }
+}
+
 /** O feed: fixados só na primeira página e os demais de 20 em 20 com o cursor `antes` (RF-096, RN-014). */
-export function useFeed() {
+export function useFeed(filtros: FiltrosDoFeed) {
   const api = useApi()
   const cliente = useQueryClient()
+  const paraApi = filtrosDoFeedParaApi(filtros)
   return useInfiniteQuery({
-    queryKey: CHAVE_DO_FEED,
+    queryKey: [...CHAVE_DO_FEED, paraApi],
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
       daAreaDeDocumentos(
@@ -53,6 +68,7 @@ export function useFeed() {
               query: {
                 limite: POR_PAGINA,
                 ...(pageParam ? { antes: pageParam } : {}),
+                ...paraApi,
               },
             },
           }),
@@ -61,6 +77,22 @@ export function useFeed() {
     getNextPageParam: (ultima) => (ultima.tem_mais ? (ultima.itens.at(-1)?.id ?? null) : null),
     ...SEM_ATUALIZACAO_AUTOMATICA,
   })
+}
+
+/** Cada troca de filtro recomeça o feed: só a consulta em tela fica até a nova chegar. */
+export function useTrocarFiltrosDoFeed(
+  atuais: FiltrosDoFeed,
+  definir: (novos: FiltrosDoFeed) => void,
+): (novos: FiltrosDoFeed) => void {
+  const cliente = useQueryClient()
+  return (novos) => {
+    const atual = JSON.stringify([...CHAVE_DO_FEED, filtrosDoFeedParaApi(atuais)])
+    cliente.removeQueries({
+      queryKey: CHAVE_DO_FEED,
+      predicate: (consulta) => JSON.stringify(consulta.queryKey) !== atual,
+    })
+    definir(novos)
+  }
 }
 
 /** O detalhe do comunicado, com as reações, os documentos vinculados e o campo `acoes` (RF-167). */
