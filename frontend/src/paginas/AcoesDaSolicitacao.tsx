@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
   TIPO_DE_DECISAO,
   aprovacoes,
@@ -18,6 +18,7 @@ import {
   useNaTela,
 } from '../useAcaoAberta'
 import { useMotivosPorTipo } from '../useFinanceiro'
+import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { SeletorDeMotivo } from './apoioFinanceiro'
 import { ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
@@ -73,6 +74,41 @@ function AreaDeTexto({
         onChange={(evento) => aoMudar(evento.target.value)}
         aria-invalid={!!erros?.length}
       />
+      {erros?.map((erro) => (
+        <p key={erro} className="erro-de-campo">
+          {erro}
+        </p>
+      ))}
+    </div>
+  )
+}
+
+function CampoDeCotacao({
+  atual,
+  aoEscolher,
+  erros,
+}: {
+  /** O nome da que o pedido já tem. */
+  atual: string | null
+  aoEscolher: (arquivo: File | null) => void
+  erros?: string[]
+}) {
+  const id = useId()
+  return (
+    <div className="campo">
+      <label htmlFor={id}>{atual ? 'Nova cotação' : 'Cotação'} (PDF ou imagem, opcional)</label>
+      <input
+        id={id}
+        type="file"
+        accept=".pdf,.png,.jpg,.jpeg,.webp"
+        aria-describedby={atual ? `${id}-atual` : undefined}
+        onChange={(evento) => aoEscolher(evento.target.files?.[0] ?? null)}
+      />
+      {atual && (
+        <p id={`${id}-atual`} className="ajuda">
+          Cotação atual: {atual}. Se você não escolher outra, ela é mantida.
+        </p>
+      )}
       {erros?.map((erro) => (
         <p key={erro} className="erro-de-campo">
           {erro}
@@ -143,7 +179,10 @@ function FormularioDaAcao({
       { chave: 1, descricao: '', valor: '' },
     ],
   )
-  const [gastoCotacaoId] = useState<string | null>(() => gastoInicial?.cotacao_id ?? null)
+  const [cotacaoNova, definirCotacaoNova] = useState<File | null>(null)
+  // Já aceita pela API: a nova tentativa do pedido não envia o mesmo arquivo outra vez.
+  const cotacaoAceita = useRef<{ arquivo: File; id: string } | null>(null)
+  const chaveDaCotacao = useChaveDeEnvio()
   const [erro, definirErro] = useState<unknown>(null)
   const { enviando, travar } = useTravaDeEnvio()
   const campos = errosPorCampo(erro)
@@ -166,20 +205,30 @@ function FormularioDaAcao({
     definirTentativa((atual) => atual + 1)
   }
 
-  function conteudoEstruturado(): Record<string, unknown> {
+  /** A cotação escolhida agora ou, sem outra, a que o pedido já tinha. */
+  async function idDaCotacao(): Promise<string | null> {
+    if (!cotacaoNova) return gastoInicial?.cotacao_id ?? null
+    if (cotacaoAceita.current?.arquivo !== cotacaoNova) {
+      const { id } = await financeiro.enviarCotacao(chaveDaCotacao, cotacaoNova)
+      cotacaoAceita.current = { arquivo: cotacaoNova, id }
+    }
+    return cotacaoAceita.current.id
+  }
+
+  async function conteudoEstruturado(): Promise<Record<string, unknown>> {
     const conteudo: Record<string, unknown> = {
       descricao: gastoDesc,
       categoria_id: gastoCat,
       setor_id: gastoSetor,
       itens: gastoItens.map((it) => ({ descricao: it.descricao, valor: valorParaApi(it.valor) })),
-      cotacao_id: gastoCotacaoId,
+      cotacao_id: await idDaCotacao(),
     }
     // RF-079: o complemento reenviado guarda a saída de origem, para voltar às conferências do `preparar`.
     if (gastoInicial?.saida_origem_id) conteudo.saida_origem_id = gastoInicial.saida_origem_id
     return conteudo
   }
 
-  function corpo(): Record<string, unknown> {
+  async function corpo(): Promise<Record<string, unknown>> {
     switch (acao) {
       case 'aprovar':
       case 'recusar':
@@ -197,9 +246,9 @@ function FormularioDaAcao({
       case 'cancelar':
         return { motivo }
       case 'reenviar':
-        return { conteudo: ehGasto ? conteudoEstruturado() : lerConteudo(conteudo) }
+        return { conteudo: ehGasto ? await conteudoEstruturado() : lerConteudo(conteudo) }
       case 'editar':
-        return { conteudo: ehGasto ? conteudoEstruturado() : lerConteudo(conteudo), justificativa }
+        return { conteudo: ehGasto ? await conteudoEstruturado() : lerConteudo(conteudo), justificativa }
       default:
         return {}
     }
@@ -209,7 +258,7 @@ function FormularioDaAcao({
     definirErro(null)
     aoFicarSemResposta(null)
     try {
-      await aprovacoes.executar(detalhe.id, acao, corpo())
+      await aprovacoes.executar(detalhe.id, acao, await corpo())
       aoConcluir(naTela.current)
     } catch (motivoDaFalha) {
       const falha = falhaDaAcao(motivoDaFalha)
@@ -319,6 +368,11 @@ function FormularioDaAcao({
               aoMudar={definirGastoItens}
               erros={campos.itens}
               erro={erro}
+            />
+            <CampoDeCotacao
+              atual={gastoInicial?.cotacao_id ? gastoInicial.cotacao_nome || 'a que já está no pedido' : null}
+              aoEscolher={definirCotacaoNova}
+              erros={campos.cotacao_id}
             />
           </>
         ) : (
