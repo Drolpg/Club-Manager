@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { notificacoes, POR_PAGINA, type Notificacao } from './api/notificacoes'
 import { useCarregarMais } from './useCarregarMais'
 
 /**
  * A lista da caixa: a primeira página ao abrir, "carregar mais" pelo ID da última recebida, abrir uma
- * notificação e marcar todas como lidas. `aoMudar` avisa o sino de que a quantidade de não lidas mudou.
- * Com `soNaoLidas`, a API manda só essas, e a que é lida aqui continua à vista até a caixa ser aberta de novo.
+ * notificação e marcar todas como lidas. `aoMudar` avisa o sino de que a quantidade de não lidas mudou. Com
+ * `soNaoLidas`, a API manda só essas, e a que é lida aqui continua à vista até a caixa ser aberta de novo.
  */
 export function useCaixa(aoMudar: () => void, soNaoLidas: boolean) {
   const [itens, definirItens] = useState<Notificacao[]>([])
@@ -66,20 +66,27 @@ export function useCaixa(aoMudar: () => void, soNaoLidas: boolean) {
     [aoMudar],
   )
 
+  // O filtro pode mudar antes de a resposta chegar: vale o da lista que está na tela.
+  const filtroAtual = useRef(soNaoLidas)
+  useEffect(() => {
+    filtroAtual.current = soNaoLidas
+  }, [soNaoLidas])
+
   const lerTodas = useCallback(async () => {
     definirErro(null)
     try {
       await notificacoes.lerTodas()
       const agora = new Date().toISOString()
+      const esvaziar = filtroAtual.current
       definirItens((atuais) =>
-        soNaoLidas ? [] : atuais.map((i) => ({ ...i, lida_em: i.lida_em ?? agora })),
+        esvaziar ? [] : atuais.map((i) => ({ ...i, lida_em: i.lida_em ?? agora })),
       )
-      if (soNaoLidas) definirTemMais(false)
+      if (esvaziar) definirTemMais(false)
       aoMudar()
     } catch (falha) {
       definirErro(falha)
     }
-  }, [aoMudar, soNaoLidas])
+  }, [aoMudar])
 
   return { itens, temMais, carregando, erro, carregarMais, ler, lerTodas }
 }
