@@ -304,9 +304,16 @@ function FormularioDaAcao({
               erros={campos.descricao}
             />
             {gastoInicial?.saida_origem_id ? (
-              <p className="ajuda">
-                {gastoInicial.categoria_nome}, do setor {gastoInicial.setor_nome}, como na saída de origem.
-              </p>
+              <>
+                <p className="ajuda">
+                  {gastoInicial.categoria_nome}, do setor {gastoInicial.setor_nome}, como na saída de origem.
+                </p>
+                {[...(campos.categoria_id ?? []), ...(campos.setor_id ?? [])].map((motivoDaRecusa) => (
+                  <p key={motivoDaRecusa} className="erro-de-campo">
+                    {motivoDaRecusa}
+                  </p>
+                ))}
+              </>
             ) : (
               <>
                 <Selecao
