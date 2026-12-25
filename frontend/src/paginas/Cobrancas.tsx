@@ -93,7 +93,12 @@ function FormularioAvulso({
         aoMudar={definirDevedorId}
         erros={campos.devedor_id}
       />
-      <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId} erros={campos.categoria_id}>
+      <Selecao
+        rotulo="Categoria"
+        value={categoriaId}
+        aoMudar={definirCategoriaId}
+        erros={campos.categoria_id}
+      >
         <option value="">Escolha a categoria</option>
         {categorias.map((c) => (
           <option key={c.id} value={c.id}>
@@ -197,7 +202,12 @@ function FormularioLote({
           erros={campos.devedor_ids}
         />
       )}
-      <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId} erros={campos.categoria_id}>
+      <Selecao
+        rotulo="Categoria"
+        value={categoriaId}
+        aoMudar={definirCategoriaId}
+        erros={campos.categoria_id}
+      >
         <option value="">Escolha a categoria</option>
         {categorias.map((c) => (
           <option key={c.id} value={c.id}>

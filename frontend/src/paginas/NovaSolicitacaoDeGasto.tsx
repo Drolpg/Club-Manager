@@ -84,7 +84,12 @@ export function NovaSolicitacaoDeGasto() {
             aoMudar={definirDescricao}
             erros={campos.descricao}
           />
-          <Selecao rotulo="Categoria de saída" value={categoriaId} aoMudar={definirCategoriaId} erros={campos.categoria_id}>
+          <Selecao
+            rotulo="Categoria de saída"
+            value={categoriaId}
+            aoMudar={definirCategoriaId}
+            erros={campos.categoria_id}
+          >
             <option value="">Escolha a categoria</option>
             {(refs?.categorias_saida ?? []).map((c) => (
               <option key={c.id} value={c.id}>

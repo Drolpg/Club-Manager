@@ -327,7 +327,12 @@ export function RecorrenciasESuspensoes() {
               erros={campos.devedor_id}
             />
             <FalhaDasPessoas pessoas={devedores} />
-            <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId} erros={campos.categoria_id}>
+            <Selecao
+              rotulo="Categoria"
+              value={categoriaId}
+              aoMudar={definirCategoriaId}
+              erros={campos.categoria_id}
+            >
               <option value="">Escolha a categoria</option>
               {categorias.map((c) => (
                 <option key={c.id} value={c.id}>

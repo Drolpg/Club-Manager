@@ -78,7 +78,12 @@ export function OrcamentoDoEvento({
           erros={campos.descricao}
           aoMudar={definirDescricao}
         />
-        <Selecao rotulo="Categoria de saída" value={categoria} aoMudar={definirCategoria} erros={campos.categoria_id}>
+        <Selecao
+          rotulo="Categoria de saída"
+          value={categoria}
+          aoMudar={definirCategoria}
+          erros={campos.categoria_id}
+        >
           {referencias?.categorias_saida.map((c) => (
             <option key={c.id} value={c.id}>
               {c.nome}
@@ -101,7 +106,12 @@ export function OrcamentoDoEvento({
         />
         <CampoDeCotacao aoEscolher={cotacao.escolher} erros={campos.cotacao_id} />
         {referencias?.precisa_indicar_aprovador && (
-          <Selecao rotulo="Aprovador indicado" value={aprovador} aoMudar={definirAprovador} required>
+          <Selecao
+            rotulo="Aprovador indicado"
+            value={aprovador}
+            aoMudar={definirAprovador}
+            required
+          >
             <option value="">Escolha quem vai decidir</option>
             {referencias.aprovadores_elegiveis.map((a) => (
               <option key={a.id} value={a.id}>
