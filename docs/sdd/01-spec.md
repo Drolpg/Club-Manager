@@ -879,7 +879,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RN-009` | Implementado | `backend/notificacoes/tests/test_notificar.py` (CA-19), `backend/notificacoes/tests/test_rotas.py` (CA-09, CA-14 e CA-19), `backend/notificacoes/tests/test_modelos.py` |
 | `RF-033` | Implementado | `backend/aprovacoes/tests/test_motivos.py` (CA-30 e CA-31) |
 | `RF-034` | Implementado | `backend/aprovacoes/tests/test_envio.py` (CA-01) |
-| `RF-035` | Implementado | `backend/aprovacoes/tests/test_envio.py` (CA-20 e CA-21), `backend/aprovacoes/tests/test_notificacoes.py` (CA-21) |
+| `RF-035` | Implementado | `backend/aprovacoes/tests/test_envio.py` (CA-20 e CA-21), `backend/aprovacoes/tests/test_notificacoes.py` (CA-21), `backend/permissoes/tests/test_quem_pode_com_muita_gente.py` e `backend/financeiro/tests/test_consultas_com_muita_gente.py` (o número de consultas não cresce com as pessoas) |
 | `RF-036` | Implementado | `backend/aprovacoes/tests/test_decisoes.py` (CA-03 e CA-04) |
 | `RF-037` | Implementado | `backend/aprovacoes/tests/test_decisoes.py` (CA-04 e CA-07) |
 | `RF-038` | Implementado | `backend/aprovacoes/tests/test_decisoes.py` (CA-04 e a recusa com motivo) |
@@ -898,7 +898,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-085` | Implementado | `backend/eventos/tests/test_parte1_proposta_e_publicacao.py` (CA-02 e CA-03) |
 | `RF-086` | Implementado | `backend/eventos/tests/test_parte1_proposta_e_publicacao.py` (CA-06) |
 | `RF-087` | Implementado | `backend/eventos/tests/test_parte1_proposta_e_publicacao.py` (CA-04, CA-05 e CA-07) |
-| `RF-088` | Implementado | `backend/eventos/tests/test_parte6_http.py` (CA-11 e CA-12) |
+| `RF-088` | Implementado | `backend/eventos/tests/test_parte6_http.py` (CA-11 e CA-12), `backend/eventos/tests/test_consultas_com_muita_gente.py` (o número de consultas não cresce com as pessoas) |
 | `RF-089` | Implementado | `backend/eventos/tests/test_parte2_edicao_e_presenca.py` (CA-15 a CA-17) |
 | `RF-090` | Implementado | `backend/eventos/tests/test_parte6_http.py` (CA-26, CA-12 e o detalhe do cancelado e do realizado) |
 | `RF-091, RF-131` | Implementado | `backend/eventos/tests/test_parte4_rotina_diaria.py` (CA-18) |

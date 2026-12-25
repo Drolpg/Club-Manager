@@ -1300,11 +1300,12 @@ class Saida(models.Model):
         if not transicao_saida_permitida(SituacaoSaida(self.situacao), comando):
             raise erro(codigo_erro)
 
+    # As leituras abaixo partem de `.all()`, e não de `.filter()`: assim a lista de saídas carrega tudo com
+    # `prefetch_related`, sem consultar por saída. Sem o prefetch, `.all()` lê o banco a cada chamada.
+
     def complementos_aprovados_total(self) -> Decimal:
-        valores = self.complementos.filter(situacao=SituacaoComplemento.APROVADO).values_list(
-            "valor", flat=True
-        )
-        return sum(valores, Decimal("0.00"))
+        aprovados = (c.valor for c in self.complementos.all() if c.situacao == SituacaoComplemento.APROVADO)
+        return sum(aprovados, Decimal("0.00"))
 
     def _complementos_ate_o_envio_de(self, complemento: Complemento) -> Decimal:
         """Os já enviados e o que está sendo enviado: outro aprovado ainda pode ser cancelado."""
@@ -1315,34 +1316,39 @@ class Saida(models.Model):
         return self.valor_aprovado + self.complementos_aprovados_total()
 
     def total_enviado(self) -> Decimal:
-        return sum(self.envios.values_list("valor", flat=True), Decimal("0.00"))
+        return sum((envio.valor for envio in self.envios.all()), Decimal("0.00"))
+
+    def _total_das_devolucoes(self, situacao: SituacaoEntrada) -> Decimal:
+        valores = (d.valor for d in self.devolucoes.all() if d.situacao == situacao.value)
+        return sum(valores, Decimal("0.00"))
 
     def total_devolvido_validado(self) -> Decimal:
-        valores = self.devolucoes.filter(situacao=SituacaoEntrada.VALIDADA.value).values_list(
-            "valor", flat=True
-        )
-        return sum(valores, Decimal("0.00"))
+        return self._total_das_devolucoes(SituacaoEntrada.VALIDADA)
 
     def total_devolvido_pendente(self) -> Decimal:
-        valores = self.devolucoes.filter(situacao=SituacaoEntrada.EM_VALIDACAO.value).values_list(
-            "valor", flat=True
-        )
-        return sum(valores, Decimal("0.00"))
+        return self._total_das_devolucoes(SituacaoEntrada.EM_VALIDACAO)
 
     def total_devolvido_ativo(self) -> Decimal:
         return self.total_devolvido_validado() + self.total_devolvido_pendente()
 
     def prestacao_vigente(self) -> PrestacaoDeContas | None:
-        return self.prestacoes.filter(situacao=SituacaoPrestacao.VIGENTE).first()
+        return next((p for p in self.prestacoes.all() if p.situacao == SituacaoPrestacao.VIGENTE), None)
 
     def complemento_em_andamento(self) -> Complemento | None:
-        return self.complementos.filter(situacao=SituacaoComplemento.EM_ANDAMENTO).first()
+        em_andamento = SituacaoComplemento.EM_ANDAMENTO
+        return next((c for c in self.complementos.all() if c.situacao == em_andamento), None)
 
     def complemento_aprovado_pendente_envio(self) -> Complemento | None:
-        return (
-            self.complementos.filter(situacao=SituacaoComplemento.APROVADO, envio__isnull=True)
-            .order_by("aprovado_em", "criado_em")
-            .first()
+        """O aprovado há mais tempo que ainda não foi enviado. Sem a data da aprovação, fica por último."""
+        aprovados = [c for c in self.complementos.all() if c.situacao == SituacaoComplemento.APROVADO]
+        if not aprovados:
+            return None
+        # O envio de um complemento é sempre da mesma saída (`registrar_envio`).
+        enviados = {envio.complemento_id for envio in self.envios.all()}
+        return min(
+            (c for c in aprovados if c.id not in enviados),
+            key=lambda c: (c.aprovado_em is None, c.aprovado_em or c.criado_em, c.criado_em),
+            default=None,
         )
 
     def tem_complemento_sem_desfecho(self, *, alem_de: Complemento | None = None) -> bool:

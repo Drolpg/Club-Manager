@@ -126,20 +126,19 @@ def quem_pode_decidir(solicitacao: Solicitacao) -> set[uuid.UUID]:
     definicao = tipos.obter_tipo(solicitacao.tipo)
     if definicao is None:
         return set()
-    candidatos = set(permissoes.quem_pode(definicao.permissao_de_aprovar))
+    aprovam = set(permissoes.quem_pode(definicao.permissao_de_aprovar))
+    auto_aprovam = set(permissoes.quem_pode(tipos.AUTO_APROVAR))
+    candidatos = set(aprovam)
     if solicitacao.aprovador_indicado_id is not None:
         candidatos.add(solicitacao.aprovador_indicado_id)
     resultado = set()
-    for usuario_id in candidatos:
-        if not permissoes.le_gestao(usuario_id):
-            continue
-        do_usuario = permissoes.permissoes_de(usuario_id)
+    for usuario_id in permissoes.quem_le_gestao(candidatos):
         avaliacao = pode_decidir(
             ator_id=usuario_id,
             solicitante_id=solicitacao.solicitante_id,
             aprovador_indicado_id=solicitacao.aprovador_indicado_id,
-            tem_permissao_de_aprovar=definicao.permissao_de_aprovar in do_usuario,
-            tem_auto_aprovacao=tipos.AUTO_APROVAR in do_usuario,
+            tem_permissao_de_aprovar=usuario_id in aprovam,
+            tem_auto_aprovacao=usuario_id in auto_aprovam,
         )
         if avaliacao.pode:
             resultado.add(usuario_id)

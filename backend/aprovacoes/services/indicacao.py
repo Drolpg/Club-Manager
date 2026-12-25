@@ -35,12 +35,5 @@ def indicacao_de_aprovador(ator_id: uuid.UUID, tipo: str) -> IndicacaoDeAprovado
     if not exigida:
         return IndicacaoDeAprovador(exigida=False, elegiveis=())
     candidatos = permissoes.quem_pode(definicao.permissao_de_aprovar)
-    elegiveis = sorted(
-        (
-            usuario_id
-            for usuario_id in candidatos
-            if usuario_id != ator_id and permissoes.le_gestao(usuario_id)
-        ),
-        key=str,
-    )
+    elegiveis = sorted(permissoes.quem_le_gestao(candidatos) - {ator_id}, key=str)
     return IndicacaoDeAprovador(exigida=True, elegiveis=tuple(elegiveis))

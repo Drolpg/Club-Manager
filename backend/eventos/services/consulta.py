@@ -5,6 +5,7 @@ função que as rotas usam (`domain/autorizacao`). As datas são as do fuso do s
 """
 
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from typing import Any
@@ -47,8 +48,9 @@ def _buscar(ator_id: uuid.UUID, evento_id: uuid.UUID) -> Evento:
     return evento
 
 
-def _por_nome(pessoas: list[dict[str, Any] | None]) -> list[dict[str, Any] | None]:
-    return sorted(pessoas, key=lambda p: str(p["nome"]).lower() if p else "")
+def _pessoas_por_nome(usuario_ids: Iterable[uuid.UUID]) -> list[dict[str, Any]]:
+    pessoas = [{"id": u.id, "nome": u.nome} for u in acesso.usuarios_por_ids(usuario_ids).values()]
+    return sorted(pessoas, key=lambda p: str(p["nome"]).lower())
 
 
 def acoes_gerais(ator_id: uuid.UUID) -> list[str]:
@@ -62,16 +64,12 @@ def referencias(ator_id: uuid.UUID) -> dict[str, Any]:
     """
     exigir_leitura_de_gestao(ator_id)
     indicacao = aprovacoes.indicacao_de_aprovador(ator_id, tipos.TIPO_EVENTO)
-    aprovadores = [
-        _pessoa(usuario_id)
-        for usuario_id in permissoes.quem_pode(PERM_APROVAR)
-        if permissoes.le_gestao(usuario_id)
-    ]
+    aprovadores = permissoes.quem_le_gestao(permissoes.quem_pode(PERM_APROVAR))
     return {
         "categorias": [{"id": c.id, "nome": c.nome} for c in CategoriaDeEvento.objects.filter(ativa=True)],
-        "aprovadores_eventos": _por_nome(aprovadores),
+        "aprovadores_eventos": _pessoas_por_nome(aprovadores),
         "precisa_indicar_aprovador": indicacao.exigida,
-        "aprovadores_elegiveis": _por_nome([_pessoa(usuario_id) for usuario_id in indicacao.elegiveis]),
+        "aprovadores_elegiveis": _pessoas_por_nome(indicacao.elegiveis),
     }
 
 
