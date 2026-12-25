@@ -1488,6 +1488,11 @@ export const TEXTOS = {
       CONVITE_REVOGADO: 'Convite revogado',
       SESSAO_DO_APLICATIVO_ABERTA: 'Entrou no aplicativo',
       SESSAO_DO_APLICATIVO_ENCERRADA: 'Saiu do aplicativo',
+      CONVITE_USADO: 'Convite usado',
+      CADASTRO_CONCLUIDO: 'Cadastro concluído',
+      SENHA_REDEFINIDA: 'Senha redefinida',
+      TELEFONE_ALTERADO: 'Telefone alterado',
+      PERFIL_CONSULTADO: 'Perfil consultado',
     } as Record<string, string>,
   },
 } as const
