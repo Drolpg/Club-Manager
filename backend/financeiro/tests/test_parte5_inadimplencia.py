@@ -112,6 +112,30 @@ def test_ca35_convocacao_automatica_no_limite_e_respeito_aos_dias_pausados() -> 
     assert any(n["tipo"] == tipos.NOTIF_CONVOCACAO_FINANCEIRO for n in notificacoes_do(ctx["c_decisor"]))
 
 
+def test_devedor_desativado_e_convocado_sem_aviso_e_a_divida_dele_pode_ser_decidida() -> None:
+    """Decidido em 25/12/2026: sem a convocação, o financeiro não perdoa nem renegocia (RF-066)."""
+    from financeiro.services import rotina_diaria
+    from notificacoes.models import Notificacao
+
+    ctx = _cenario()
+    cob, venc = _criar_atrasada(ctx, limite_dias=5)
+    desativacao = ctx["c_admin"].post(f"/api/v1/acesso/usuarios/{ctx['devedor'].id}/desativar/")
+    assert desativacao.status_code < 300, desativacao.content
+
+    assert rotina_diaria.executar(venc + timedelta(days=5))["convocadas"] == 1
+
+    assert not Notificacao.objects.filter(
+        destinatario_id=ctx["devedor"].id, tipo=tipos.NOTIF_DEVEDOR_CONVOCADO
+    ).exists()
+    assert any(n["tipo"] == tipos.NOTIF_CONVOCACAO_FINANCEIRO for n in notificacoes_do(ctx["c_decisor"]))
+    resposta = ctx["c_decisor"].post(
+        f"{BASE_FIN}cobrancas/{cob['id']}/perdoar/",
+        {"motivo_id": ctx["m_divida"], "texto": "Saiu da diretoria"},
+        format="json",
+    )
+    assert resposta.status_code == 200, resposta.content
+
+
 def test_ca36_justificar_divida_exclusiva_devedor_e_exige_convocacao() -> None:
     from financeiro.services import rotina_diaria
 

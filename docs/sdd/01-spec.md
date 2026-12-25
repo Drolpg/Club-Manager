@@ -129,7 +129,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-063 | Quem tem a permissão de isentar isenta uma cobrança, com justificativa | Implementado |
 | RF-064 | Quem tem a permissão suspende, por um período e com justificativa, a geração das cobranças recorrentes de um diretor, e encerra a suspensão | Implementado |
 | RF-065 | Quem tem a permissão cancela uma cobrança, com motivo | Implementado |
-| RF-066 | O sistema convoca o devedor quando o limite de inadimplência da cobrança acaba, e notifica quem responde pelo financeiro | Implementado |
+| RF-066 | O sistema convoca o devedor quando o limite de inadimplência da cobrança acaba, e notifica quem responde pelo financeiro. O devedor desativado também é convocado, sem receber aviso, para a dívida poder ser perdoada ou renegociada | Implementado |
 | RF-067 | O devedor convocado registra a justificativa da dívida | Implementado |
 | RF-068 | Quem tem a permissão perdoa uma dívida atrasada, com motivo | Implementado |
 | RF-069 | Quem tem a permissão renegocia uma dívida atrasada em parcelas, com motivo | Implementado |
