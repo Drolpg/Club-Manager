@@ -19,6 +19,7 @@ import { useReferenciasDePermissoes } from '@/permissoes/referencias'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import {
   Botao,
+  Confirmacao,
   FalhaDaLista,
   LinhaDeItem,
   ListaCarregando,
@@ -53,6 +54,7 @@ export default function Permissoes() {
   const [tipo, definirTipo] = useState<TipoDeAlvo>('CARGO')
   const [alvoId, definirAlvoId] = useState('')
   const [jaExistia, definirJaExistia] = useState(false)
+  const [salva, definirSalva] = useState(false)
   const lista = useRef<FlatList<Concessao>>(null)
   const posicaoConceder = useRef(0)
   const textos = TEXTOS.permissoes
@@ -82,11 +84,14 @@ export default function Permissoes() {
   function conceder(codigo: string, nome: string, destino: { id: string; nome: string }) {
     confirmar(textos.conceder, textos.confirmarConceder(nome, destino.nome), () => {
       definirJaExistia(false)
+      definirSalva(false)
       void enviar(
         async () => {
           const resposta = await comandos.conceder(codigo, tipo, destino.id)
           const naLista = concessoes.data?.some((item) => item.id === resposta.concessao.id) ?? false
-          definirJaExistia(!resposta.criada || naLista)
+          const repetida = !resposta.criada || naLista
+          definirJaExistia(repetida)
+          definirSalva(!repetida)
         },
         chavesAoMudar(tipo, destino.id),
       )
@@ -97,9 +102,11 @@ export default function Permissoes() {
     const texto = textos.confirmarRevogar(nomeDaPermissao(concessao.permissao))
     confirmar(textos.revogar, texto, () => {
       definirJaExistia(false)
+      definirSalva(false)
       void enviar(
         async () => {
           await comandos.revogar(concessao.id)
+          definirSalva(true)
         },
         chavesAoMudar(concessao.alvo_tipo, concessao.alvo.id),
       )
@@ -113,10 +120,12 @@ export default function Permissoes() {
       <TopoComVoltar titulo={textos.titulo} testID="permissoes-voltar" semHistorico="/mais" />
       {/* Fora da rolagem: a recusa de uma ação no fim da lista continua à vista. */}
       {erro !== null && (
-        <Texto variante="erro" accessibilityRole="alert" style={estilos.erro}>
+        <Texto variante="erro" accessibilityRole="alert" style={estilos.mensagem}>
           {mensagemDoErro(erro)}
         </Texto>
       )}
+      {/* A concessão nova entra no fim da lista, longe de "Conceder". */}
+      {salva && <Confirmacao texto={TEXTOS.alteracaoSalva} style={estilos.mensagem} />}
       <FlatList
         ref={lista}
         testID="permissoes-rolagem"
@@ -244,7 +253,7 @@ export default function Permissoes() {
 }
 
 const estilos = StyleSheet.create({
-  erro: { paddingHorizontal: 16, paddingBottom: 10 },
+  mensagem: { paddingHorizontal: 16, paddingBottom: 10 },
   conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24 },
   cabecalho: { gap: 14, paddingBottom: 10 },
 })

@@ -7,6 +7,7 @@ import {
   LinhaDaGestao,
   TelaDeGestao,
 } from '@/administracao/gestao'
+import { useRascunhoDaGestao } from '@/administracao/rascunho'
 import { CHAVE_DAS_ACOES_DO_FINANCEIRO } from '@/financeiro/acoesGerais'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Campo, ItemDeEscolha, Secao, Texto } from '@/ui'
@@ -27,21 +28,27 @@ export function TelaDeCategoriasFinanceiras() {
   const lista = useTodasAsCategoriasFinanceiras()
   const comandos = useComandosDeCategoriaFinanceira()
   const aoRecusar = useAoRecusarDoModulo(CHAVE_DAS_ACOES_DO_FINANCEIRO)
-  const { enviar, erro, bloqueado } = useEnvio(aoRecusar)
-  const [cadastrou, definirCadastrou] = useState(false)
+  const { enviar, erro, ocupado, bloqueado } = useEnvio(aoRecusar)
+  const [aviso, definirAviso] = useState<string | null>(null)
   const [nome, definirNome] = useState('')
   const [natureza, definirNatureza] = useState<Natureza>('ENTRADA')
-  const [editando, definirEditando] = useState<{ id: string; nome: string } | null>(null)
+  const [editando, definirEditando] = useState<{ id: string; nome: string; atual: string } | null>(null)
   // De qual formulário saiu o último pedido: é nele que o erro do campo aparece.
   const [origem, definirOrigem] = useState<string | null>(null)
   const textos = TEXTOS.catalogos.financeiras
   const errosDoNome = (formulario: string) => (origem === formulario ? errosPorCampo(erro).nome : undefined)
 
+  const abrirOutra = useRascunhoDaGestao({
+    novo: nome !== '',
+    edicao: editando !== null && editando.nome !== editando.atual,
+    ocupado,
+  })
+
   useEffect(() => aoRecusar(lista.error), [aoRecusar, lista.error])
 
   const executar = (formulario: string | null, comando: () => Promise<void>) => {
     definirOrigem(formulario)
-    definirCadastrou(false)
+    definirAviso(null)
     void enviar(comando, CHAVES_AO_MUDAR_CATEGORIA_FINANCEIRA)
   }
 
@@ -49,30 +56,34 @@ export function TelaDeCategoriasFinanceiras() {
     executar(NOVA, async () => {
       await comandos.criar(nome, natureza)
       definirNome('')
-      definirCadastrou(true)
+      definirAviso(TEXTOS.itemNaLista)
     })
 
   const salvar = ({ id, nome: novoNome }: { id: string; nome: string }) =>
     executar(id, async () => {
       await comandos.renomear(id, novoNome)
       definirEditando(null)
+      definirAviso(TEXTOS.alteracaoSalva)
     })
 
-  const renomear = (id: string, atual: string) => {
-    definirOrigem(null)
-    definirEditando({ id, nome: atual })
-  }
+  const renomear = (id: string, atual: string) =>
+    abrirOutra(() => {
+      definirOrigem(null)
+      definirEditando({ id, nome: atual, atual })
+    })
 
   const desativar = (id: string, atual: string) =>
     confirmar(textos.desativar, textos.confirmarDesativar(atual), () =>
       executar(null, async () => {
         await comandos.desativar(id)
+        definirAviso(TEXTOS.alteracaoSalva)
       }),
     )
 
   const reativar = (id: string) =>
     executar(null, async () => {
       await comandos.reativar(id)
+      definirAviso(TEXTOS.alteracaoSalva)
     })
 
   return (
@@ -80,7 +91,7 @@ export function TelaDeCategoriasFinanceiras() {
       titulo={textos.titulo}
       testIDDeVoltar="categorias-financeiras-voltar"
       erro={erro === null ? null : mensagemDoErro(erro, { CATEGORIA_JA_EXISTE: textos.repetida })}
-      aviso={cadastrou ? TEXTOS.itemNaLista : null}
+      aviso={aviso}
     >
       <Secao titulo={textos.nova}>
         <Campo
@@ -130,7 +141,7 @@ export function TelaDeCategoriasFinanceiras() {
                     <Campo
                       rotulo={textos.novoNome}
                       valor={aberta.nome}
-                      aoMudar={(valor) => definirEditando({ id: categoria.id, nome: valor })}
+                      aoMudar={(valor) => definirEditando({ ...aberta, nome: valor })}
                       maxLength={MAXIMO_DO_NOME}
                       erros={errosDoNome(categoria.id)}
                     />

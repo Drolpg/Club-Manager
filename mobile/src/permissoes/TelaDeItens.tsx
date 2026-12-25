@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { confirmar, useEnvio } from '@/administracao/envio'
 import { EdicaoDaLinha, LinhaDaGestao, ListaDaGestao } from '@/administracao/gestao'
+import { useRascunhoDaGestao } from '@/administracao/rascunho'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Campo, Cartao } from '@/ui'
 
@@ -16,17 +17,23 @@ export function TelaDeItens({ tipo }: { tipo: TipoDeItem }) {
   const lista = useItens(tipo)
   const comandos = useComandosDeItem(tipo)
   const aoRecusar = useAoRecusarDePermissoes()
-  const { enviar, erro, bloqueado } = useEnvio(aoRecusar)
-  const [cadastrou, definirCadastrou] = useState(false)
+  const { enviar, erro, ocupado, bloqueado } = useEnvio(aoRecusar)
+  const [aviso, definirAviso] = useState<string | null>(null)
   const [nome, definirNome] = useState('')
-  const [editando, definirEditando] = useState<{ id: string; nome: string } | null>(null)
+  const [editando, definirEditando] = useState<{ id: string; nome: string; atual: string } | null>(null)
   const textos = TEXTOS.permissoes
   const doTipo = textos.itens[tipo]
+
+  const abrirOutra = useRascunhoDaGestao({
+    novo: nome !== '',
+    edicao: editando !== null && editando.nome !== editando.atual,
+    ocupado,
+  })
 
   useEffect(() => aoRecusar(lista.error), [aoRecusar, lista.error])
 
   const executar = (comando: () => Promise<void>) => {
-    definirCadastrou(false)
+    definirAviso(null)
     void enviar(comando, chavesAoMudarItem(tipo))
   }
 
@@ -34,13 +41,14 @@ export function TelaDeItens({ tipo }: { tipo: TipoDeItem }) {
     executar(async () => {
       await comandos.criar(nome)
       definirNome('')
-      definirCadastrou(true)
+      definirAviso(TEXTOS.itemNaLista)
     })
 
   const salvar = ({ id, nome: novoNome }: { id: string; nome: string }) =>
     executar(async () => {
       await comandos.renomear(id, novoNome)
       definirEditando(null)
+      definirAviso(TEXTOS.alteracaoSalva)
     })
 
   const alterarSituacao = (item: Item, acao: 'desativar' | 'reativar') => {
@@ -48,6 +56,7 @@ export function TelaDeItens({ tipo }: { tipo: TipoDeItem }) {
     confirmar(rotulo, confirmacao(doTipo.item, item.nome), () =>
       executar(async () => {
         await comandos[acao](item.id)
+        definirAviso(TEXTOS.alteracaoSalva)
       }),
     )
   }
@@ -57,7 +66,7 @@ export function TelaDeItens({ tipo }: { tipo: TipoDeItem }) {
       titulo={doTipo.titulo}
       testIDDeVoltar={`${tipo}-voltar`}
       erro={erro === null ? null : mensagemDoErro(erro)}
-      aviso={cadastrou ? TEXTOS.itemNaLista : null}
+      aviso={aviso}
       consulta={lista}
       chave={(item) => item.id}
       vazio={doTipo.nenhum}
@@ -83,7 +92,7 @@ export function TelaDeItens({ tipo }: { tipo: TipoDeItem }) {
                   <Campo
                     rotulo={textos.novoNome}
                     valor={aberta.nome}
-                    aoMudar={(valor) => definirEditando({ id: item.id, nome: valor })}
+                    aoMudar={(valor) => definirEditando({ ...aberta, nome: valor })}
                     maxLength={MAXIMO_DO_NOME}
                   />
                 </EdicaoDaLinha>
@@ -93,7 +102,10 @@ export function TelaDeItens({ tipo }: { tipo: TipoDeItem }) {
               {
                 rotulo: textos.renomear,
                 visivel: !aberta && item.acoes.includes('renomear'),
-                aoTocar: () => definirEditando({ id: item.id, nome: item.nome }),
+                aoTocar: () =>
+                  abrirOutra(() =>
+                    definirEditando({ id: item.id, nome: item.nome, atual: item.nome }),
+                  ),
                 testID: `item-renomear-${item.id}`,
               },
               ...(['desativar', 'reativar'] as const).map((acao) => ({

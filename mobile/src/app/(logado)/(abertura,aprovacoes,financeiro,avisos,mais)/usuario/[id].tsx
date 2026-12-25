@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { useAoRecusar } from '@/administracao/acoesGerais'
@@ -89,6 +89,7 @@ function DadosDoUsuario({ usuario, falha, atualizando, aoAtualizar }: Props) {
   const api = useApi()
   const doUsuario = { params: { path: { usuario_id: usuario.id } } }
   const { enviar, erro, bloqueado } = useEnvio()
+  const [aviso, definirAviso] = useState<string | null>(null)
   const textos = TEXTOS.administracao
   const { situacao, tom, papelECargo } = rotulosDoUsuario(usuario)
 
@@ -98,6 +99,7 @@ function DadosDoUsuario({ usuario, falha, atualizando, aoAtualizar }: Props) {
     cliente.setQueryData<Usuario[]>(CHAVE_DOS_USUARIOS, (atual) =>
       atual?.map((item) => (item.id === atualizado.id ? atualizado : item)),
     )
+    definirAviso(TEXTOS.alteracaoSalva)
   }
 
   // A situação e o papel mudam o que se pode fazer com a classificação e quem entra nas referências.
@@ -122,8 +124,10 @@ function DadosDoUsuario({ usuario, falha, atualizando, aoAtualizar }: Props) {
         confirmar(
           rotulo,
           confirmacao(usuario.nome),
-          () =>
-            void enviar(() => executar(acao), aRecarregar(acao)),
+          () => {
+            definirAviso(null)
+            void enviar(() => executar(acao), aRecarregar(acao))
+          },
         ),
       desabilitado: bloqueado,
       testID: `usuario-${acao}`,
@@ -143,6 +147,7 @@ function DadosDoUsuario({ usuario, falha, atualizando, aoAtualizar }: Props) {
           detalhes={[papelECargo]}
         />
       }
+      aviso={aviso}
       linhas={acoesEmLinhas(botoes)}
       testIDDaBarra="acoes-do-usuario"
       // Junto dos botões: a recusa fica à vista de quem acabou de tocar.

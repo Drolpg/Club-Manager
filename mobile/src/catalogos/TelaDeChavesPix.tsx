@@ -7,8 +7,10 @@ import {
   LinhaDaGestao,
   TelaDeGestao,
 } from '@/administracao/gestao'
+import { useRascunhoDaGestao } from '@/administracao/rascunho'
 import type { components } from '@/api/esquema'
 import { CHAVE_DAS_ACOES_DO_FINANCEIRO } from '@/financeiro/acoesGerais'
+import { mudou } from '@/envio/descarte'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, ItemDeEscolha, Secao } from '@/ui'
 
@@ -31,21 +33,33 @@ export function TelaDeChavesPix() {
   const lista = useTodasAsChavesPix()
   const comandos = useComandosDeChavePix()
   const aoRecusar = useAoRecusarDoModulo(CHAVE_DAS_ACOES_DO_FINANCEIRO)
-  const { enviar, erro, bloqueado } = useEnvio(aoRecusar)
-  const [cadastrou, definirCadastrou] = useState(false)
+  const { enviar, erro, ocupado, bloqueado } = useEnvio(aoRecusar)
+  const [aviso, definirAviso] = useState<string | null>(null)
   const [nova, definirNova] = useState<DadosDaChavePix>(EM_BRANCO)
+  // O recebedor e a cidade que ficam da chave anterior não são nada a perder.
+  const [partida, definirPartida] = useState<DadosDaChavePix>(EM_BRANCO)
   const [padrao, definirPadrao] = useState(false)
-  const [editando, definirEditando] = useState<{ id: string; dados: DadosDaChavePix } | null>(null)
+  const [editando, definirEditando] = useState<{
+    id: string
+    dados: DadosDaChavePix
+    atuais: DadosDaChavePix
+  } | null>(null)
   // De qual formulário saiu o último pedido: é nele que o erro do campo aparece.
   const [origem, definirOrigem] = useState<string | null>(null)
   const textos = TEXTOS.catalogos.pix
   const errosDe = (formulario: string) => (origem === formulario ? errosPorCampo(erro) : {})
 
+  const abrirOutra = useRascunhoDaGestao({
+    novo: padrao || mudou(nova, partida),
+    edicao: editando !== null && mudou(editando.dados, editando.atuais),
+    ocupado,
+  })
+
   useEffect(() => aoRecusar(lista.error), [aoRecusar, lista.error])
 
   const executar = (formulario: string | null, comando: () => Promise<void>) => {
     definirOrigem(formulario)
-    definirCadastrou(false)
+    definirAviso(null)
     void enviar(comando, CHAVES_AO_MUDAR_CHAVE_PIX)
   }
 
@@ -54,8 +68,9 @@ export function TelaDeChavesPix() {
       await comandos.cadastrar(nova, padrao)
       // Como no site: o recebedor e a cidade ficam para a próxima chave.
       definirNova((atual) => ({ ...atual, chave: '' }))
+      definirPartida({ ...nova, chave: '' })
       definirPadrao(false)
-      definirCadastrou(true)
+      definirAviso(TEXTOS.itemNaLista)
     })
 
   // Muda para onde vai o dinheiro das próximas cobranças: todo cadastro, porque a chave pode ser escolhida
@@ -75,15 +90,18 @@ export function TelaDeChavesPix() {
       }),
     )
 
-  const editar = ({ id, tipo, chave, nome_recebedor, cidade }: ChavePix) => {
-    definirOrigem(null)
-    definirEditando({ id, dados: { tipo: tipo as TipoDeChavePix, chave, nome_recebedor, cidade } })
-  }
+  const editar = ({ id, tipo, chave, nome_recebedor, cidade }: ChavePix) =>
+    abrirOutra(() => {
+      const dados = { tipo: tipo as TipoDeChavePix, chave, nome_recebedor, cidade }
+      definirOrigem(null)
+      definirEditando({ id, dados, atuais: dados })
+    })
 
   const confirmarEExecutar = (titulo: string, texto: string, comando: () => Promise<unknown>) =>
     confirmar(titulo, texto, () =>
       executar(null, async () => {
         await comando()
+        definirAviso(TEXTOS.alteracaoSalva)
       }),
     )
 
@@ -97,7 +115,7 @@ export function TelaDeChavesPix() {
       titulo={textos.titulo}
       testIDDeVoltar="chaves-pix-voltar"
       erro={erro === null ? null : mensagemDoErro(erro)}
-      aviso={cadastrou ? TEXTOS.itemNaLista : null}
+      aviso={aviso}
     >
       <Secao titulo={textos.nova}>
         <CamposDeChavePix dados={nova} aoMudar={definirNova} erros={errosDe(NOVA)} />
@@ -137,7 +155,7 @@ export function TelaDeChavesPix() {
                   >
                     <CamposDeChavePix
                       dados={aberta.dados}
-                      aoMudar={(dados) => definirEditando({ id: chave.id, dados })}
+                      aoMudar={(dados) => definirEditando({ ...aberta, dados })}
                       erros={errosDe(chave.id)}
                     />
                   </EdicaoDaLinha>
