@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Campo } from './componentes'
+import { EstadoVazio, IconeFechar } from './ui'
+import { MAXIMO_DA_BUSCA, MINIMO_DA_BUSCA } from './useFiltroDaUrl'
 
 const ESPERA_MS = 400
 
@@ -21,6 +23,7 @@ export function CampoDeBusca({
   minimo?: number
   maxLength?: number
 }) {
+  const caixa = useRef<HTMLDivElement>(null)
   const [texto, definirTexto] = useState(valor)
   const [aplicado, definirAplicado] = useState(valor)
   if (aplicado !== valor) {
@@ -29,12 +32,18 @@ export function CampoDeBusca({
   }
 
   const limpo = texto.trim()
-  const pedido = limpo.length >= minimo ? limpo : ''
+  const pedido = [...limpo].length >= minimo ? limpo : ''
 
   function aplicar() {
     if (pedido === valor) return
     definirAplicado(pedido)
     aoBuscar(pedido)
+  }
+
+  function limpar() {
+    definirTexto('')
+    if (valor) aoBuscar('')
+    caixa.current?.querySelector('input')?.focus()
   }
 
   // Sempre a versão mais recente: os outros filtros podem mudar durante a espera.
@@ -49,18 +58,92 @@ export function CampoDeBusca({
   }, [pedido, valor])
 
   return (
-    <Campo
-      rotulo={rotulo}
-      type="search"
-      maxLength={maxLength}
-      value={texto}
-      aoMudar={definirTexto}
-      onBlur={aplicar}
-      onKeyDown={(evento) => {
-        if (evento.key !== 'Enter') return
-        evento.preventDefault()
-        aplicar()
-      }}
+    <div className="campo-de-busca" ref={caixa}>
+      <Campo
+        rotulo={rotulo}
+        type="search"
+        maxLength={maxLength}
+        value={texto}
+        aoMudar={definirTexto}
+        onBlur={aplicar}
+        onKeyDown={(evento) => {
+          if (evento.key !== 'Enter') return
+          evento.preventDefault()
+          aplicar()
+        }}
+      />
+      {texto && (
+        <button
+          type="button"
+          aria-label="Limpar busca"
+          // O campo não perde o foco: sair dele consultaria o texto que está sendo apagado.
+          onMouseDown={(evento) => evento.preventDefault()}
+          onClick={limpar}
+        >
+          <IconeFechar />
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** O campo ligado à `busca` das listas da API, com os limites dela. */
+export function BuscaDaLista(props: {
+  rotulo: string
+  valor?: string
+  aoBuscar: (busca: string | undefined) => void
+}) {
+  return (
+    <CampoDeBusca
+      rotulo={props.rotulo}
+      valor={props.valor ?? ''}
+      minimo={MINIMO_DA_BUSCA}
+      maxLength={MAXIMO_DA_BUSCA}
+      aoBuscar={(busca) => props.aoBuscar(busca || undefined)}
     />
+  )
+}
+
+const BUSCA_LIMPA = 'Busca limpa. Lista atualizada.'
+
+/**
+ * O que a busca achou, na tela e para o leitor de tela. Enquanto a consulta não chega, vale o que já estava dito,
+ * que é da lista ainda na tela. Sem busca, a lista vazia mostra `vazio`.
+ */
+export function ResultadoDaBusca({
+  busca,
+  quantos,
+  temMais = false,
+  pronta,
+  vazio,
+}: {
+  busca?: string
+  quantos: number
+  temMais?: boolean
+  /** Se a lista na tela já é a da consulta atual. */
+  pronta: boolean
+  vazio?: string
+}) {
+  const [dita, definirDita] = useState('')
+  let frase = dita
+  if (pronta && busca) {
+    const resultados = quantos === 1 ? 'resultado' : 'resultados'
+    frase = quantos
+      ? `${temMais ? 'Mais de ' : ''}${quantos} ${resultados} para “${busca}”.`
+      : `Nada encontrado para “${busca}”.`
+  } else if (pronta && dita) {
+    frase = BUSCA_LIMPA
+  }
+  if (frase !== dita) definirDita(frase)
+
+  // A região fica sempre na página: o leitor de tela só anuncia o que muda dentro dela.
+  const aVista = frase !== '' && frase !== BUSCA_LIMPA
+  return (
+    <>
+      <p role="status" className={aVista ? 'resultado-da-busca' : 'so-leitor'}>
+        {frase}
+      </p>
+      {pronta && !busca && quantos === 0 && vazio && <EstadoVazio>{vazio}</EstadoVazio>}
+    </>
   )
 }

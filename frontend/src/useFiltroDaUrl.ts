@@ -61,6 +61,10 @@ function diaExiste(dia: string): boolean {
   return !Number.isNaN(data.getTime()) && data.toISOString().startsWith(dia)
 }
 
+/** Os limites da `busca` na API, sem contar os espaços das pontas. */
+export const MINIMO_DA_BUSCA = 2
+export const MAXIMO_DA_BUSCA = 100
+
 /** Lê os parâmetros pedidos e devolve só os que valem, sem chave para os outros. */
 export function lerFiltros(parametros: URLSearchParams) {
   function ler<N extends string>(nomes: N[], serve: (valor: string) => boolean): Partial<Record<N, string>> {
@@ -71,12 +75,18 @@ export function lerFiltros(parametros: URLSearchParams) {
     }
     return lidos
   }
+  const texto = <N extends string>(nome: N, maximo: number, minimo = 1) =>
+    ler([nome], (valor) => {
+      // Como a API conta: por caractere, e não por unidade do JavaScript.
+      const letras = [...valor].length
+      return letras >= minimo && letras <= maximo
+    })
   return {
     ids: <N extends string>(...nomes: N[]) => ler(nomes, (valor) => UUID.test(valor)),
     dias: <N extends string>(...nomes: N[]) => ler(nomes, (valor) => DIA.test(valor) && diaExiste(valor)),
     mes: <N extends string>(nome: N) => ler([nome], (valor) => MES.test(valor)),
-    texto: <N extends string>(nome: N, maximo: number, minimo = 1) =>
-      ler([nome], (valor) => valor.length >= minimo && valor.length <= maximo),
+    texto,
+    busca: () => texto('busca', MAXIMO_DA_BUSCA, MINIMO_DA_BUSCA),
     /** Só um código que a tela oferece. */
     codigo: <N extends string, C extends string = string>(nome: N, conhecidos: Record<C, string>) =>
       ler([nome], (valor) => Object.hasOwn(conhecidos, valor)) as Partial<Record<N, C>>,

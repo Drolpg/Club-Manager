@@ -7,7 +7,7 @@ import {
   type Documento,
   type FiltrosDeDocumentos,
 } from '../api/comunicacao'
-import { CampoDeBusca } from '../CampoDeBusca'
+import { CampoDeBusca, ResultadoDaBusca } from '../CampoDeBusca'
 import { Alerta, AreaDeTexto, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta } from '../formatos'
 import { SITUACAO_DO_DOCUMENTO, TIPO_DE_DOCUMENTO, errosPorCampo, mensagemDoErro } from '../mensagens'
@@ -20,7 +20,7 @@ import {
   useMinhasDaMoldura,
 } from '../useMinhas'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
-import { BarraDeFiltros, Botao, Cartao, EstadoVazio } from '../ui'
+import { BarraDeFiltros, Botao, Cartao } from '../ui'
 import { TextoLivre } from './apoioFeed'
 import { useCarregarMais } from '../useCarregarMais'
 import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
@@ -265,6 +265,7 @@ export function Documentos() {
       vivo = false
       // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
       definirTemMais(false)
+      definirCarregado(false)
     }
   }, [filtros])
 
@@ -334,7 +335,13 @@ export function Documentos() {
         </label>
       </BarraDeFiltros>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {carregado && itens.length === 0 && <EstadoVazio>Nenhum documento encontrado.</EstadoVazio>}
+      <ResultadoDaBusca
+        busca={filtros.titulo}
+        quantos={itens.length}
+        temMais={temMais}
+        pronta={carregado}
+        vazio="Nenhum documento encontrado."
+      />
       {itens.map((documento) => (
         <ItemDoDocumento key={documento.id} documento={documento} />
       ))}
