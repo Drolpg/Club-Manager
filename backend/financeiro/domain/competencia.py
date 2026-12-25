@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from enum import StrEnum
 
+ANOS_ATE_O_INICIO = 5
+
 
 class Periodicidade(StrEnum):
     MENSAL = "MENSAL"
@@ -51,6 +53,12 @@ class SuspensaoParaVerificacao:
     inicio: date
     fim: date | None
     vigente: bool
+
+
+def ultimo_inicio_aceito(hoje: date) -> date:
+    """O mesmo dia, 5 anos depois; de 29/02, o dia 28. Mais longe que isso é erro de digitação no ano."""
+    ano = hoje.year + ANOS_ATE_O_INICIO
+    return date(ano, hoje.month, min(hoje.day, calendar.monthrange(ano, hoje.month)[1]))
 
 
 def competencia_da_data(periodicidade: Periodicidade, referencia: date) -> str:
@@ -106,6 +114,8 @@ def competencias_a_gerar(rec: RecorrenciaParaGeracao, hoje: date) -> list[Compet
     if rec.antecedencia_dias < 0:
         raise ValueError("A antecedência em dias não pode ser negativa.")
     horizonte = hoje + timedelta(days=rec.antecedencia_dias)
+    if rec.a_partir_de > horizonte:
+        return []
     atual = competencia_da_data(rec.periodicidade, max(rec.a_partir_de, hoje))
     limite = competencia_da_data(rec.periodicidade, horizonte)
 
@@ -124,6 +134,27 @@ def competencias_a_gerar(rec: RecorrenciaParaGeracao, hoje: date) -> list[Compet
             break
         atual = _proxima_competencia(rec.periodicidade, atual)
     return resultado
+
+
+def competencias_vencidas(
+    rec: RecorrenciaParaGeracao, *, desde: date, hoje: date
+) -> list[CompetenciaElegivel]:
+    """As competências com vencimento de `desde` até ontem, nunca antes do início da recorrência."""
+    inicio = max(desde, rec.a_partir_de)
+    if inicio >= hoje:
+        return []
+    atual = competencia_da_data(rec.periodicidade, inicio)
+    ultima = competencia_da_data(rec.periodicidade, hoje)
+    vencidas: list[CompetenciaElegivel] = []
+    while True:
+        vencimento = data_vencimento_da_competencia(
+            rec.periodicidade, atual, dia_vencimento=rec.dia_vencimento, mes_vencimento=rec.mes_vencimento
+        )
+        if inicio <= vencimento < hoje:
+            vencidas.append(CompetenciaElegivel(codigo=atual, vencimento=vencimento))
+        if atual == ultima:
+            return vencidas
+        atual = _proxima_competencia(rec.periodicidade, atual)
 
 
 def suspensa_na_data(
