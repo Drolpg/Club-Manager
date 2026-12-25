@@ -947,7 +947,7 @@ para o fechamento do M12.
 | Porta de administração ou do banco aberta à internet | Só 80 e 443; administração por sessão da nuvem, sem SSH; banco, Redis e API sem porta publicada | No código (M12) | `tests/test_infraestrutura.py` |
 | Contêiner invadido obter a credencial do servidor | Metadados só com sessão e um salto, que o contêiner não alcança | No código (M12) | `tests/test_infraestrutura.py` |
 | Segredo em arquivo, argumento ou log | Cifrado no serviço de parâmetros; os roteiros não o mostram; o repositório não traz conta, IP nem e-mail | No código (M12) | `infra/segredos.sh`; `tests/test_infraestrutura.py` |
-| Corpo enorme ou envio lento numa rota aberta derrubar a API | O proxy recusa mais de 6 MB em `/api` e encerra a leitura do corpo em 30 segundos | No código (M12) | `frontend/Caddyfile`, `infra/testes/corpo.sh` |
+| Corpo enorme ou envio lento numa rota aberta derrubar a API | O proxy recusa mais de 6 MB em `/api`. Nas rotas de `acesso/`, onde ficam todas as escritas abertas, recusa mais de 64 KB e só chama a API com o corpo inteiro; nas outras, o formulário comum também espera no proxy, e a API atende oito pedidos ao mesmo tempo. Resta o envio de anexo por quem já entrou, com prazo de 2 minutos | No código (M12) | `frontend/Caddyfile`, `backend/gunicorn.conf.py`, `infra/testes/corpo.sh`, `backend/tests/test_infraestrutura.py` |
 | Script de fora ou site dentro de outro | CSP sem script embutido e com `frame-ancestors 'none'`; só o botão do Google é liberado | No código (M12) | `frontend/src/politicaDeConteudo.test.ts` |
 | Navegador cair em HTTP | HSTS de 30 dias, só sobre HTTPS e sem subdomínios, porque o domínio de cima não é do projeto | No código (M12) | `frontend/src/politicaDeConteudo.test.ts` |
 | Dado pessoal no log do PostgreSQL | O banco não escreve o detalhe nem o comando do erro | No código (M12) | `tests/test_infraestrutura.py` |
@@ -3929,7 +3929,7 @@ identificador e a da suspensão foram dadas neste relatório.
 | Push e link com o app encerrado | Três casos em aberto; a API nega o item de outra pessoa | Débitos D-70 e D-71 |
 | Rotas com limite de tentativas e o Redis fora | Respondem 500 | Débito D-72 |
 | Chave Pix repetida com algarismos Unicode | Passa pela conferência; só o admin cadastra | Débito D-75 |
-| Dois envios lentos ao mesmo tempo | Seguram a API enquanto duram, até o prazo do servidor; depois ela responde de novo. O limite de 30 segundos do proxy está no código do M12 | Prova no navegador; `infra/testes/corpo.sh` |
+| Dois envios lentos ao mesmo tempo | Corrigido em 2026-12-25: o prazo de 30 segundos do proxy não bastava. Agora o corpo espera no proxy, e a API atende oito pedidos ao mesmo tempo | `infra/testes/corpo.sh`; `backend/tests/test_infraestrutura.py` |
 | iOS e build de release | Fora desta fase: A11 | [03-tasks](03-tasks.md) |
 
 ### 6. Evidências

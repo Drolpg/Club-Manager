@@ -1,4 +1,4 @@
-"""No lugar da API, em corpo.sh: lê o corpo todo e anota o tamanho dos que chegaram inteiros."""
+"""No lugar da API, em corpo.sh: anota quando o pedido chega e, depois de ler tudo, o tamanho do corpo inteiro."""
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -7,6 +7,7 @@ class Api(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
     def do_POST(self) -> None:
+        print("chegou", self.path, flush=True)
         total = 0
         if "Content-Length" in self.headers:
             esperado = int(self.headers["Content-Length"])
