@@ -805,7 +805,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-056` | Implementado | `backend/financeiro/tests/test_parte2_pagamentos.py` (CA-11 e CA-12) |
 | `RF-057` | Implementado | `backend/financeiro/tests/test_parte2_pagamentos.py` (CA-15 e CA-16: validação, aviso ao devedor e 403 ao próprio devedor; CA-20: duas validações ao mesmo tempo) |
 | `RF-058` | Implementado | `backend/financeiro/tests/test_parte2_pagamentos.py` (CA-17) |
-| `RF-059` | Implementado | `backend/financeiro/tests/test_parte2_pagamentos.py` (CA-18 e CA-19), `backend/financeiro/tests/test_recibo_pdf.py`, `backend/financeiro/tests/test_data_local_na_virada.py` (a data do recibo é a do fuso do clube) |
+| `RF-059` | Implementado | `backend/financeiro/tests/test_parte2_pagamentos.py` (CA-18 e CA-19), `backend/financeiro/tests/test_recibo_pdf.py`, `backend/financeiro/tests/test_data_local_na_virada.py` (a data do recibo é a do fuso do clube), `backend/financeiro/tests/test_recibo_com_o_nome_do_clube.py` (com acentos e com o nome do clube) |
 | `RF-060` | Implementado | `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-30) |
 | `RF-061, RF-062` | Implementado | `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-31 a CA-33), `backend/financeiro/tests/test_textos_dos_avisos.py` (a decisão em português no aviso e no e-mail) |
 | `RF-063` | Implementado | `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-34 e CA-46) |

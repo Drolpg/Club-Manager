@@ -30,7 +30,7 @@ def test_o_recibo_do_pagamento_validado_as_22h_de_31_12_diz_31_12() -> None:
 
     recibo = pagamentos.emitir_recibo(livro.devedor.id, cobranca.id).content
 
-    assert b"Data da validacao: 31/12/2026" in recibo
+    assert "Data da validação: 31/12/2026".encode("cp1252") in recibo
     [lancamento] = lancamentos.listar(livro.fin.id).itens
     assert lancamento.realizado_em == date(2026, 12, 31)
 
