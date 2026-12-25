@@ -219,6 +219,6 @@ describe('lançamentos (RF-104, RF-168)', () => {
   it('vazia mostra o texto do catálogo', async () => {
     await abrirLancamentos(criarApi({ [LANCAMENTOS]: respostaCom() }))
 
-    expect(await screen.findByText('Nenhum lançamento com esses filtros.')).toBeOnTheScreen()
+    expect(await screen.findByText('Nenhum lançamento ainda.')).toBeOnTheScreen()
   })
 })

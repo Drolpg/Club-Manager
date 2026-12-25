@@ -37,6 +37,9 @@ interface Props<Item> {
   separados?: boolean
   /** Sem ele, uma lista vazia não diz nada: o que veio antes já basta. */
   vazio?: string
+  /** O que fazer com a lista vazia sem filtro; com filtro, a lista sugere limpar. */
+  orientacao?: string
+  filtrada?: boolean
   /** O texto que a API procurou, nas listas com busca: a lista diz o que ele achou. */
   busca?: string
   /** Quantos resultados já estão à vista antes da lista. */
@@ -65,6 +68,7 @@ export function itensDasPaginas<Item>(
 export function ListaEmCartao<Item>(props: Props<Item>) {
   const { consulta, itens, chave, desenhar, separados = false, vazio, aoAtualizar, children } = props
   const { textoDoErro = mensagemDoErro, busca, antesDaLista = 0, comCampos = false } = props
+  const { orientacao, filtrada = false } = props
   const { testID, testIDDeMais } = props
   const conectado = useConectado()
   const lista = useRef<FlatList<Item>>(null)
@@ -113,7 +117,10 @@ export function ListaEmCartao<Item>(props: Props<Item>) {
         ListEmptyComponent={
           itens ? (
             vazio === undefined || busca ? undefined : (
-              <ListaVazia texto={vazio} />
+              <ListaVazia
+                texto={vazio}
+                orientacao={filtrada ? TEXTOS.orientacoes.limpeOsFiltros : orientacao}
+              />
             )
           ) : consulta.isError ? (
             <FalhaDaLista mensagem={textoDoErro(consulta.error)} aoTentar={() => void consulta.refetch()} />

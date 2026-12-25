@@ -16,6 +16,7 @@ export function ListaDeDespublicados() {
       chave={(item) => item.id}
       desenhar={(item) => <ItemDoComunicado item={item} despublicado />}
       vazio={TEXTOS.nenhumComunicadoDespublicado}
+      orientacao={TEXTOS.orientacoes.despublicados}
       testID="despublicados-lista"
       testIDDeMais="despublicados-carregar-mais"
     />

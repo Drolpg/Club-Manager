@@ -61,6 +61,8 @@ interface PropsDaLista<Item> extends PropsDaTela {
   chave: (item: Item) => string
   desenhar: (item: Item) => React.JSX.Element
   vazio?: string
+  orientacao?: string
+  filtrada?: boolean
   busca?: string
   separados?: boolean
   comCampos?: boolean

@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { mudou } from '@/envio/descarte'
 import { TEXTOS } from '@/textos'
 import { itensDasPaginas, ListaEmCartao, Texto } from '@/ui'
 
+import { usePodePublicarComunicado } from './acoesGerais'
 import { SEM_FILTROS_DO_FEED, useFeed, useTrocarFiltrosDoFeed } from './consultas'
 import { FiltrosDoFeed } from './FiltrosDoFeed'
 import { ItemDoComunicado } from './ItemDoComunicado'
@@ -12,6 +14,7 @@ import { ItemDoComunicado } from './ItemDoComunicado'
 // antigo, de 20 em 20 com cursor (RF-096, RF-167, RN-014). A busca e o tipo valem para os dois (RF-172).
 export function ListaDoFeed({ children }: { children?: ReactNode }) {
   const [filtros, definirFiltros] = useState(SEM_FILTROS_DO_FEED)
+  const podePublicar = usePodePublicarComunicado()
   const lista = useFeed(filtros)
   const trocarFiltros = useTrocarFiltrosDoFeed(filtros, definirFiltros)
   const fixados = lista.data?.pages[0]?.fixados ?? []
@@ -24,6 +27,8 @@ export function ListaDoFeed({ children }: { children?: ReactNode }) {
       chave={(item) => item.id}
       desenhar={(item) => <ItemDoComunicado item={item} />}
       vazio={fixados.length === 0 ? vazio : undefined}
+      orientacao={podePublicar ? TEXTOS.orientacoes.publicarComunicado : TEXTOS.orientacoes.feed}
+      filtrada={mudou(filtros, SEM_FILTROS_DO_FEED)}
       busca={filtros.busca}
       antesDaLista={fixados.length}
       testID="feed-lista"

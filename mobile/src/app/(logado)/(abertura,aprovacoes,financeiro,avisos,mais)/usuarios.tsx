@@ -6,6 +6,7 @@ import { FiltrosDeUsuarios } from '@/administracao/FiltrosDeUsuarios'
 import { ListaDaGestao } from '@/administracao/gestao'
 import { rotulosDoUsuario } from '@/administracao/ResumoDoUsuario'
 import { SEM_FILTROS_DE_USUARIOS, useUsuarios } from '@/administracao/usuarios'
+import { mudou } from '@/envio/descarte'
 import { TEXTOS } from '@/textos'
 import { LinhaDeItem, Selo } from '@/ui'
 
@@ -23,6 +24,7 @@ export default function Usuarios() {
       consulta={lista}
       chave={(usuario) => usuario.id}
       vazio={TEXTOS.administracao.nenhumUsuario}
+      filtrada={mudou(filtros, SEM_FILTROS_DE_USUARIOS)}
       busca={filtros.busca}
       testID="usuarios-lista"
       desenhar={(usuario) => {

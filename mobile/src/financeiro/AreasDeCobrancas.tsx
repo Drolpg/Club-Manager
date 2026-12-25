@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
 import type { ReactNode } from 'react'
 
+import { mudou } from '@/envio/descarte'
 import { useProximaCobranca } from '@/painel/consultas'
 import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
@@ -8,6 +9,8 @@ import { Botao, itensDasPaginas, ListaEmCartao } from '@/ui'
 
 import { usePodeCriarCobranca, usePodeCriarLote } from './acoesGerais'
 import {
+  SEM_FILTROS_GESTAO,
+  SEM_FILTROS_MINHAS,
   useCobrancas,
   useMinhasCobrancas,
   useTrocarFiltrosGestao,
@@ -31,6 +34,8 @@ export function MinhasCobrancas({ filtros, aoFiltrar }: PropsDaArea<FiltrosMinha
       lista={lista}
       aoAtualizar={proxima.atualizar}
       mostrarDevedor={false}
+      orientacao={TEXTOS.orientacoes.minhasCobrancas}
+      filtrada={mudou(filtros, SEM_FILTROS_MINHAS)}
       testID="minhas-cobrancas-lista"
       testIDDeMais="minhas-cobrancas-carregar-mais"
     >
@@ -50,6 +55,8 @@ export function CobrancasGestao({ filtros, aoFiltrar }: PropsDaArea<FiltrosCobra
     <ListaDeCobrancas
       lista={lista}
       mostrarDevedor
+      orientacao={podeCriar ? TEXTOS.orientacoes.criarCobranca : TEXTOS.orientacoes.cobrancas}
+      filtrada={mudou(filtros, SEM_FILTROS_GESTAO)}
       busca={filtros.busca}
       testID="cobrancas-gestao-lista"
       testIDDeMais="cobrancas-carregar-mais"
@@ -80,6 +87,8 @@ interface Props {
   lista: ReturnType<typeof useMinhasCobrancas> | ReturnType<typeof useCobrancas>
   aoAtualizar?: () => void
   mostrarDevedor: boolean
+  orientacao: string
+  filtrada: boolean
   busca?: string
   children: ReactNode
   testID: string

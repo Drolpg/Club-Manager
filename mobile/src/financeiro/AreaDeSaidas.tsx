@@ -1,11 +1,13 @@
 import { router } from 'expo-router'
 
+import { mudou } from '@/envio/descarte'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, GrupoDeBotoes, itensDasPaginas, ListaEmCartao, Texto } from '@/ui'
 
 import { usePedeGasto } from './acoesGerais'
 import type { PropsDaArea } from './consultas'
 import {
+  SEM_FILTROS_SAIDAS,
   useCaixaDaGestao,
   useSaidas,
   useTrocarFiltrosSaidas,
@@ -35,6 +37,15 @@ export function AreaDeSaidas({ filtros, aoFiltrar }: PropsDaArea<FiltrosSaidas>)
       chave={(item) => item.id}
       desenhar={(item, posicao) => <ItemDaSaida item={item} {...posicao} />}
       vazio={TEXTOS.nenhumaSaida}
+      orientacao={
+        filtros.fila !== 'todas'
+          ? TEXTOS.orientacoes.outraFila
+          : pedeGasto
+            ? TEXTOS.orientacoes.pedirGasto
+            : TEXTOS.orientacoes.saidas
+      }
+      // "Limpar filtros" mantém a fila: ela não conta.
+      filtrada={mudou(filtros, { ...SEM_FILTROS_SAIDAS, fila: filtros.fila })}
       busca={filtros.busca}
       aoAtualizar={() => void caixa.refetch()}
       testID="saidas-lista"

@@ -18,6 +18,8 @@ import {
 import { mensagemDoErroDaCobranca } from './erros'
 import { FiltrosDeSituacaoEPessoa } from './FiltrosDeSituacaoEPessoa'
 
+// Nestas duas, "Todas" mostra mais do que a visão inicial: não é filtro a limpar numa lista vazia.
+
 // Recorrências (RF-050). A lista sem filtro de pessoa, no mesmo estado de ativas ou todas, dá as pessoas do
 // filtro (RNF-12).
 export function AreaDeRecorrencias({ filtros, aoFiltrar }: PropsDaArea<FiltrosPorSituacaoEPessoa>) {
@@ -36,6 +38,14 @@ export function AreaDeRecorrencias({ filtros, aoFiltrar }: PropsDaArea<FiltrosPo
         <CartaoDeRecorrencia item={item} aoAtualizar={() => definirAviso(TEXTOS.recorrenciaAtualizada)} />
       )}
       vazio={TEXTOS.nenhumaRecorrencia}
+      orientacao={
+        !filtros.todas
+          ? TEXTOS.orientacoes.verInativas
+          : podeCriar
+            ? TEXTOS.orientacoes.criarRecorrencia
+            : TEXTOS.orientacoes.recorrencias
+      }
+      filtrada={filtros.pessoaId !== null}
       textoDoErro={mensagemDoErroDaCobranca}
       aoAtualizar={() => void semPessoa.refetch()}
       testID="recorrencias-lista"
@@ -78,6 +88,14 @@ export function AreaDeSuspensoes({ filtros, aoFiltrar }: PropsDaArea<FiltrosPorS
         <CartaoDeSuspensao item={item} aoAtualizar={() => definirAviso(TEXTOS.suspensaoAtualizada)} />
       )}
       vazio={TEXTOS.nenhumaSuspensao}
+      orientacao={
+        !filtros.todas
+          ? TEXTOS.orientacoes.verEncerradas
+          : podeCriar
+            ? TEXTOS.orientacoes.criarSuspensao
+            : TEXTOS.orientacoes.suspensoes
+      }
+      filtrada={filtros.pessoaId !== null}
       textoDoErro={mensagemDoErroDaCobranca}
       aoAtualizar={() => void semPessoa.refetch()}
       testID="suspensoes-lista"

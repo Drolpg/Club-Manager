@@ -90,6 +90,7 @@ export default function Convites() {
       consulta={lista}
       chave={(convite) => convite.id}
       vazio={TEXTOS.administracao.nenhumConvite}
+      orientacao={TEXTOS.orientacoes.gerarConvite}
       separados
       testID="convites-lista"
       desenhar={(convite) => (

@@ -1,5 +1,6 @@
 import { router } from 'expo-router'
 
+import { mudou } from '@/envio/descarte'
 import { reais } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
@@ -7,6 +8,7 @@ import { Botao, Cartao, Destaque, itensDasPaginas, ListaEmCartao, Texto } from '
 
 import { usePodeRegistrarEntrada } from './acoesGerais'
 import {
+  SEM_FILTROS_ENTRADAS,
   useEntradas,
   useResumoEntradas,
   useTrocarFiltrosEntradas,
@@ -55,6 +57,8 @@ export function AreaDeEntradas({ filtros, aoFiltrar }: PropsDaArea<FiltrosEntrad
       chave={(item) => item.id}
       desenhar={(item, posicao) => <ItemDaEntrada item={item} {...posicao} />}
       vazio={TEXTOS.nenhumaEntrada}
+      orientacao={podeRegistrar ? TEXTOS.orientacoes.registrarEntrada : TEXTOS.orientacoes.entradas}
+      filtrada={mudou(filtros, SEM_FILTROS_ENTRADAS)}
       busca={filtros.busca}
       textoDoErro={mensagemDoErroDaCobranca}
       aoAtualizar={() => void resumo.refetch()}

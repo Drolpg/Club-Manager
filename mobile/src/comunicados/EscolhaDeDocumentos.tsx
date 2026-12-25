@@ -81,7 +81,10 @@ export function EscolhaDeDocumentos({
         // Sem busca, quem edita já tem os ligados à vista e pode seguir sem o resto da lista.
         (buscando || jaLigados.length === 0) && <EstadoDaLista consulta={lista} />
       ) : buscando && vigentes.length === 0 ? (
-        <Texto>{TEXTOS.nenhumDocumento}</Texto>
+        <>
+          <Texto>{TEXTOS.nenhumDocumento}</Texto>
+          <Texto variante="suave">{TEXTOS.orientacoes.outroTitulo}</Texto>
+        </>
       ) : (
         documentos.length === 0 && <Texto>{TEXTOS.nenhumDocumentoVigenteNaAba}</Texto>
       )}

@@ -71,7 +71,11 @@ export function AgendaDoMes({ children }: { children?: ReactNode }) {
         <RefreshControl refreshing={calendario.isRefetching} onRefresh={() => void calendario.refetch()} />
       }
       ListHeaderComponent={cabecalho}
-      ListEmptyComponent={calendario.data ? <ListaVazia texto={TEXTOS.nenhumEventoNoMes} /> : undefined}
+      ListEmptyComponent={
+        calendario.data ? (
+          <ListaVazia texto={TEXTOS.nenhumEventoNoMes} orientacao={TEXTOS.orientacoes.outroMes} />
+        ) : undefined
+      }
       renderSectionHeader={({ section }) => (
         <View style={estilos.dia} testID={`agenda-dia-${section.dia}`}>
           <Texto variante="forte" accessibilityRole="header">
