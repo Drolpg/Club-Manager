@@ -15,6 +15,11 @@ import {
 } from '@/test/eventosFalsos'
 import { limparNotificacoes } from '@/test/notificacoesFalsas'
 
+// O ambiente de teste vem com a letra a 200%; as medidas do modelo são as de 100%.
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 360, height: 800, scale: 3, fontScale: 1 }),
+}))
 jest.mock('@/config/ambiente', () => ({
   lerAmbiente: () => ({ endereco: 'http://localhost:8000', desenvolvimento: true }),
 }))

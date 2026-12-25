@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { TEXTOS } from '@/textos'
@@ -10,7 +10,7 @@ import { ItemDoComunicado } from './ItemDoComunicado'
 
 // O feed da diretoria: os fixados primeiro, só da primeira página, e os demais do mais novo para o mais
 // antigo, de 20 em 20 com cursor (RF-096, RF-167, RN-014). A busca e o tipo valem para os dois (RF-172).
-export function ListaDoFeed() {
+export function ListaDoFeed({ children }: { children?: ReactNode }) {
   const [filtros, definirFiltros] = useState(SEM_FILTROS_DO_FEED)
   const lista = useFeed(filtros)
   const trocarFiltros = useTrocarFiltrosDoFeed(filtros, definirFiltros)
@@ -29,6 +29,7 @@ export function ListaDoFeed() {
       testID="feed-lista"
       testIDDeMais="feed-carregar-mais"
     >
+      {children}
       <FiltrosDoFeed filtros={filtros} aoMudar={trocarFiltros} />
       {fixados.length > 0 && (
         <View style={estilos.fixados}>

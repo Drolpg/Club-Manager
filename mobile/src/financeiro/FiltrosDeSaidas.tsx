@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { TEXTOS } from '@/textos'
@@ -9,8 +9,10 @@ import {
   Opcoes,
   OpcoesEmPartes,
   PainelDeFiltros,
+  RolarAteOsFiltros,
   Texto,
   useBuscaDigitada,
+  useLetraGrande,
 } from '@/ui'
 import { correspondeBusca } from '@/ui/normalizarBusca'
 
@@ -144,33 +146,50 @@ function Referencias({
   )
 }
 
+// O caixa e os botões da área (`children`) ficam acima da busca; enquanto se busca, saem do caminho, para o
+// campo e o primeiro resultado caberem com o teclado aberto. Com a letra grande, a busca vem antes deles.
 export function FiltrosDeSaidas({
   filtros,
   aoMudar,
+  children,
 }: {
   filtros: FiltrosSaidas
   aoMudar: (novos: FiltrosSaidas) => void
+  children?: ReactNode
 }) {
   const [buscaSolicitante, definirBuscaSolicitante] = useState('')
   const [busca, definirBusca] = useBuscaDigitada(filtros.busca, (nova) =>
     aoMudar({ ...filtros, busca: nova }),
   )
   const ativos = quantosAtivos(filtros)
+  const letraGrande = useLetraGrande()
+  const buscando = busca !== ''
+  const rolar = useContext(RolarAteOsFiltros)
+  // A lista encurta por cima: sem voltar ao alto, o campo em que se digita sairia da vista.
+  useEffect(() => {
+    if (buscando) rolar(0)
+  }, [buscando, rolar])
+
+  const campoDaBusca = (
+    <CampoDeBusca
+      rotulo={TEXTOS.buscarPorDescricao}
+      valor={busca}
+      aoMudar={definirBusca}
+      testID="saidas-busca"
+    />
+  )
 
   return (
     <>
+      {letraGrande && campoDaBusca}
+      {!buscando && children}
       <Opcoes
         opcoes={FILAS_DA_SAIDA.map((fila) => ({ valor: fila, rotulo: TEXTOS.filasDaSaida[fila] ?? fila }))}
         escolhida={filtros.fila}
         aoEscolher={(fila) => aoMudar({ ...filtros, fila })}
         prefixo="saidas-fila"
       />
-      <CampoDeBusca
-        rotulo={TEXTOS.buscarPorDescricao}
-        valor={busca}
-        aoMudar={definirBusca}
-        testID="saidas-busca"
-      />
+      {!letraGrande && campoDaBusca}
       <PainelDeFiltros
         ativos={ativos}
         aoLimpar={() => {

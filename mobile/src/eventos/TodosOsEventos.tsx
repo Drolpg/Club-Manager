@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { TEXTOS } from '@/textos'
 import { itensDasPaginas, ListaEmCartao } from '@/ui'
 
@@ -9,9 +11,11 @@ import { ItemDoEvento } from './ItemDoEvento'
 export function TodosOsEventos({
   filtros,
   aoFiltrar,
+  children,
 }: {
   filtros: FiltrosEventos
   aoFiltrar: (novos: FiltrosEventos) => void
+  children?: ReactNode
 }) {
   const lista = useEventos(filtros)
   const trocarFiltros = useTrocarFiltrosEventos(filtros, aoFiltrar)
@@ -27,6 +31,7 @@ export function TodosOsEventos({
       testID="eventos-lista"
       testIDDeMais="eventos-carregar-mais"
     >
+      {children}
       <FiltrosDeEventos filtros={filtros} aoMudar={trocarFiltros} />
     </ListaEmCartao>
   )

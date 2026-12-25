@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { TEXTOS } from '@/textos'
 import { itensDasPaginas, ListaEmCartao } from '@/ui'
@@ -13,7 +13,7 @@ import { FiltrosDeDocumentos } from './FiltrosDeDocumentos'
 import { ItemDoDocumento } from './ItemDoDocumento'
 
 // Os documentos e as atas do clube, do mais novo para o mais antigo (RF-098, RF-099).
-export function ListaDeDocumentos() {
+export function ListaDeDocumentos({ children }: { children?: ReactNode }) {
   const [filtros, definirFiltros] = useState<Filtros>(SEM_FILTROS_DE_DOCUMENTOS)
   const lista = useDocumentos(filtros)
   const trocarFiltros = useTrocarFiltrosDeDocumentos(filtros, definirFiltros)
@@ -29,6 +29,7 @@ export function ListaDeDocumentos() {
       testID="documentos-lista"
       testIDDeMais="documentos-carregar-mais"
     >
+      {children}
       <FiltrosDeDocumentos filtros={filtros} aoMudar={trocarFiltros} />
     </ListaEmCartao>
   )

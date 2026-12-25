@@ -40,23 +40,24 @@ export function AreaDeSaidas({ filtros, aoFiltrar }: PropsDaArea<FiltrosSaidas>)
       testID="saidas-lista"
       testIDDeMais="saidas-carregar-mais"
     >
-      <Caixa caixa={caixa} />
-      <GrupoDeBotoes>
-        {pedeGasto && (
+      <FiltrosDeSaidas filtros={filtros} aoMudar={trocarFiltros}>
+        <Caixa caixa={caixa} />
+        <GrupoDeBotoes>
+          {pedeGasto && (
+            <Botao
+              rotulo={TEXTOS.pedirGasto}
+              aoTocar={() => router.push('/gasto/novo')}
+              testID="saidas-pedir-gasto"
+            />
+          )}
           <Botao
-            rotulo={TEXTOS.pedirGasto}
-            aoTocar={() => router.push('/gasto/novo')}
-            testID="saidas-pedir-gasto"
+            rotulo={TEXTOS.estornosRegistrados}
+            variante="secundario"
+            aoTocar={() => router.push('/estornos')}
+            testID="saidas-estornos"
           />
-        )}
-        <Botao
-          rotulo={TEXTOS.estornosRegistrados}
-          variante="secundario"
-          aoTocar={() => router.push('/estornos')}
-          testID="saidas-estornos"
-        />
-      </GrupoDeBotoes>
-      <FiltrosDeSaidas filtros={filtros} aoMudar={trocarFiltros} />
+        </GrupoDeBotoes>
+      </FiltrosDeSaidas>
     </ListaEmCartao>
   )
 }
