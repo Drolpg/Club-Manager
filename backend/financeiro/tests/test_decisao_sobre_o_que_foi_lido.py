@@ -1,4 +1,4 @@
-"""Quem decide diz qual pagamento ou prestação conferiu: a troca é recusada (RF-057, RF-058, RF-080, RF-081)."""
+"""Quem decide diz qual pagamento ou prestação conferiu: a troca é recusada."""
 
 import uuid
 from typing import Any

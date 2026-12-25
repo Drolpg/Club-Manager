@@ -339,6 +339,23 @@ def diretor_desativado_com_cobrancas(usuario_id: uuid.UUID, desativado_em: datet
     )
 
 
+def diretor_desativado_com_saidas(usuario_id: uuid.UUID, desativado_em: datetime, quantidade: int) -> None:
+    saidas = "1 saída em aberto" if quantidade == 1 else f"{quantidade} saídas em aberto"
+    _notificar(
+        tipo=tipos.NOTIF_DIRETOR_DESATIVADO_COM_SAIDAS,
+        destinatarios=_destinatarios_permissao(PERM_SAIDAS_LIQUIDAR, exceto=usuario_id),
+        titulo="Diretor desativado com saídas em aberto",
+        texto=(
+            f"{_nome(usuario_id)} foi desativado com {saidas}. Se o recurso já foi enviado, preste contas "
+            "e devolva a sobra em nome dessa pessoa; outra confere e liquida."
+        ),
+        item_tipo="diretor_desativado",
+        item_id=usuario_id,
+        caminho="/saidas",
+        chave=f"diretor-desativado-saidas:{usuario_id}:{desativado_em.isoformat()}",
+    )
+
+
 def _enviar_saida(
     saida: Saida, *, tipo: str, destinatarios: Iterable[uuid.UUID], titulo: str, texto: str, chave: str
 ) -> None:
@@ -416,10 +433,12 @@ def prestacao_registrada(saida: Saida, prestacao: PrestacaoDeContas) -> None:
     _enviar_saida(
         saida,
         tipo=tipos.NOTIF_PRESTACAO_REGISTRADA,
-        destinatarios=_destinatarios_permissao(PERM_SAIDAS_LIQUIDAR, exceto=saida.solicitante_id),
+        destinatarios=_destinatarios_permissao(PERM_SAIDAS_LIQUIDAR, exceto=saida.solicitante_id)
+        - {prestacao.registrada_por_id},
         titulo="Prestação de contas aguardando conferência",
         texto=(
-            f"{_nome(saida.solicitante_id)} prestou contas de “{saida.descricao}” ({reais(prestacao.valor)})."
+            f"{_nome(prestacao.registrada_por_id)} prestou contas de “{saida.descricao}” "
+            f"({reais(prestacao.valor)})."
         ),
         chave=f"prestacao-registrada:{prestacao.id}",
     )
@@ -429,7 +448,7 @@ def prestacao_devolvida(saida: Saida, prestacao: PrestacaoDeContas) -> None:
     _enviar_saida(
         saida,
         tipo=tipos.NOTIF_PRESTACAO_DEVOLVIDA,
-        destinatarios={saida.solicitante_id},
+        destinatarios={prestacao.registrada_por_id},
         titulo="Prestação de contas devolvida",
         texto=(
             f"Sua prestação de contas de “{saida.descricao}” foi devolvida "

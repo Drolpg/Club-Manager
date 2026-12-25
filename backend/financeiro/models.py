@@ -1497,8 +1497,10 @@ class Saida(models.Model):
         descricao: str,
         comprovante: AnexoSalvo | None,
         por_id: uuid.UUID,
+        solicitante_ativo: bool = True,
     ) -> PrestacaoDeContas:
-        if por_id != self.solicitante_id:
+        """Só o solicitante presta contas; se ele foi desativado, quem liquida presta por ele."""
+        if por_id != self.solicitante_id and solicitante_ativo:
             raise erro("SO_O_SOLICITANTE")
         self._exigir_transicao(ComandoSaida.PRESTAR_CONTAS, "NAO_AGUARDA_PRESTACAO")
         limpa = descricao.strip()
@@ -1521,13 +1523,15 @@ class Saida(models.Model):
         self.save(update_fields=["situacao", "atualizada_em"])
         return prestacao
 
-    def _prestacao_a_conferir(self, lida_id: uuid.UUID | None) -> PrestacaoDeContas:
+    def _prestacao_a_conferir(self, lida_id: uuid.UUID | None, *, por_id: uuid.UUID) -> PrestacaoDeContas:
         """A prestação vigente, desde que seja a que a pessoa leu: outra pode ter entrado no lugar dela."""
         prestacao = self.prestacao_vigente()
         if prestacao is None:
             raise erro("NAO_ESTA_EM_CONFERENCIA")
         if lida_id is not None and lida_id != prestacao.id:
             raise erro("PRESTACAO_DESATUALIZADA")
+        if prestacao.registrada_por_id == por_id:
+            raise erro("QUEM_PRESTOU_NAO_LIQUIDA")
         return prestacao
 
     def devolver_prestacao(
@@ -1543,7 +1547,7 @@ class Saida(models.Model):
         self._exigir_transicao(ComandoSaida.DEVOLVER_PRESTACAO, "NAO_ESTA_EM_CONFERENCIA")
         if por_id == self.solicitante_id:
             raise erro("SOLICITANTE_NAO_LIQUIDA")
-        prestacao = self._prestacao_a_conferir(prestacao_id)
+        prestacao = self._prestacao_a_conferir(prestacao_id, por_id=por_id)
         prestacao.situacao = SituacaoPrestacao.DEVOLVIDA
         prestacao.devolvida_por_id = por_id
         prestacao.motivo_devolucao_id = motivo_id
@@ -1566,7 +1570,7 @@ class Saida(models.Model):
         self._exigir_transicao(ComandoSaida.LIQUIDAR, "NAO_ESTA_EM_CONFERENCIA")
         if por_id == self.solicitante_id:
             raise erro("SOLICITANTE_NAO_LIQUIDA")
-        prestacao = self._prestacao_a_conferir(prestacao_id)
+        prestacao = self._prestacao_a_conferir(prestacao_id, por_id=por_id)
         try:
             resultado = avaliar_liquidacao(
                 situacao=SituacaoSaida(self.situacao),

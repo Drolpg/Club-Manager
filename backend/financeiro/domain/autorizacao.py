@@ -308,6 +308,9 @@ class FatosSaida:
     tem_devolucao_em_validacao: bool = False
     tem_saldo_para_devolver: bool = True
     diferenca_pendente_acerto: bool = False
+    solicitante_ativo: bool = True
+    prestou_id: uuid.UUID | None = None
+    """Quem registrou a prestação vigente: o solicitante ou, se ele foi desativado, quem a fez por ele."""
 
 
 _COMANDOS_EXCLUSIVOS_SOLICITANTE_SAIDA = frozenset(
@@ -317,6 +320,9 @@ _COMANDOS_EXCLUSIVOS_SOLICITANTE_SAIDA = frozenset(
         ComandoSaida.PEDIR_COMPLEMENTO,
     }
 )
+
+_COMANDOS_PELO_SOLICITANTE_INATIVO = frozenset({ComandoSaida.PRESTAR_CONTAS, ComandoSaida.DEVOLVER_SOBRA})
+"""O que outra pessoa faz por quem saiu com o recurso na mão. O complemento não: seria pedir em nome dele."""
 
 _PERMISSAO_DO_COMANDO_SAIDA: dict[ComandoSaida, str] = {
     ComandoSaida.ENVIAR_RECURSO: PERM_SAIDAS_ENVIAR,
@@ -336,12 +342,19 @@ _ORDEM_ACOES_SAIDA: tuple[ComandoSaida, ...] = (
 )
 
 
+def _tem_permissao_saida(permissao: str, fatos: FatosSaida) -> bool:
+    return fatos.ator_admin or (fatos.ator_le_gestao and permissao in fatos.permissoes_ator)
+
+
 def avaliar_saida(comando: ComandoSaida, fatos: FatosSaida) -> DecisaoAutorizacao:
     """Decide se o ator tem direito ao comando sobre a saída (INV-SAI-06, P7)."""
     eh_solicitante = fatos.ator_id == fatos.solicitante_id
 
     if comando in _COMANDOS_EXCLUSIVOS_SOLICITANTE_SAIDA:
         if eh_solicitante:
+            return _OK
+        pelo_inativo = comando in _COMANDOS_PELO_SOLICITANTE_INATIVO and not fatos.solicitante_ativo
+        if pelo_inativo and _tem_permissao_saida(PERM_SAIDAS_LIQUIDAR, fatos):
             return _OK
         return _negado(
             "SO_O_SOLICITANTE",
@@ -352,13 +365,19 @@ def avaliar_saida(comando: ComandoSaida, fatos: FatosSaida) -> DecisaoAutorizaca
     if permissao is None:
         return _negado("PERMISSION_DENIED", "Este comando não está disponível diretamente.")
 
-    if comando in (ComandoSaida.LIQUIDAR, ComandoSaida.DEVOLVER_PRESTACAO) and eh_solicitante:
-        return _negado(
-            "SOLICITANTE_NAO_LIQUIDA",
-            "Quem pediu o gasto não pode conferir nem liquidar a própria saída.",
-        )
+    if comando in (ComandoSaida.LIQUIDAR, ComandoSaida.DEVOLVER_PRESTACAO):
+        if eh_solicitante:
+            return _negado(
+                "SOLICITANTE_NAO_LIQUIDA",
+                "Quem pediu o gasto não pode conferir nem liquidar a própria saída.",
+            )
+        if fatos.ator_id == fatos.prestou_id:
+            return _negado(
+                "QUEM_PRESTOU_NAO_LIQUIDA",
+                "Quem prestou as contas não pode conferi-las nem liquidar a saída.",
+            )
 
-    if fatos.ator_admin or (fatos.ator_le_gestao and permissao in fatos.permissoes_ator):
+    if _tem_permissao_saida(permissao, fatos):
         return _OK
     return _negado("PERMISSION_DENIED", "Você não tem permissão para esta ação.")
 
