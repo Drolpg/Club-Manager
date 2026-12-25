@@ -75,7 +75,11 @@ function useAbrirToque(dentro: boolean) {
   useEffect(() => {
     if (!dentro || !toqueEmEspera) return
     atenderToque()
-    router.push({ pathname: '/notificacoes/[id]', params: { id: toqueEmEspera, origem: 'push' } })
+    // Com o app aberto pelo toque, a aba de avisos ainda não existe: ela nasce com a caixa embaixo.
+    router.push(
+      { pathname: '/notificacoes/[id]', params: { id: toqueEmEspera, origem: 'push' } },
+      { withAnchor: true },
+    )
   }, [dentro, toqueEmEspera, atenderToque])
 }
 

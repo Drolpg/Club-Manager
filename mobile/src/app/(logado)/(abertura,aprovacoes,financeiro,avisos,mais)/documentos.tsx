@@ -1,5 +1,4 @@
 import { router } from 'expo-router'
-import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import {
@@ -9,7 +8,7 @@ import {
   useVeDocumentos,
 } from '@/documentos/acoesGerais'
 import { ListaDeDocumentos } from '@/documentos/ListaDeDocumentos'
-import { useNavegarNoFoco } from '@/envio/useNavegarNoFoco'
+import { useSairDaArea } from '@/envio/useSairDaArea'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { TEXTOS } from '@/textos'
 import { Botao, GrupoDeBotoes, Tela } from '@/ui'
@@ -22,16 +21,7 @@ export default function AreaDeDocumentos() {
   const podeRegistrarAta = usePodeRegistrarAta()
   const veDocumentos = useVeDocumentos()
   const semAcesso = acoes.data !== undefined && !veDocumentos
-  const navegarNoFoco = useNavegarNoFoco()
-
-  // A tela sai da pilha da aba em que está; sem isso, ficaria nela, vazia, para quem voltasse à aba.
-  useEffect(() => {
-    if (!semAcesso) return
-    navegarNoFoco(() => {
-      router.dismissAll()
-      router.dismissTo('/')
-    })
-  }, [semAcesso, navegarNoFoco])
+  useSairDaArea(semAcesso)
 
   return (
     <Tela>

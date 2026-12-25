@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { apagarArquivo, recuperarFotoPendente, type ComprovanteEscolhido } from '@/arquivos/comprovantes'
+import { useQuemPedeAFoto } from '@/arquivos/useQuemPedeAFoto'
 import { TEXTOS } from '@/textos'
 
 export interface FotoRecuperada {
@@ -13,11 +14,12 @@ export interface FotoRecuperada {
 export function useFotoRecuperada(temAcaoComComprovante: boolean): FotoRecuperada | null {
   const [foto, definirFoto] = useState<FotoRecuperada | null>(null)
   const conferiu = useRef(false)
+  const quemPede = useQuemPedeAFoto()
   useEffect(() => {
     if (!temAcaoComComprovante || conferiu.current) return
     conferiu.current = true
     let ativo = true
-    void recuperarFotoPendente().then((resultado) => {
+    void recuperarFotoPendente(quemPede).then((resultado) => {
       if (!ativo) {
         if (resultado.tipo === 'ok') apagarArquivo(resultado.comprovante.uri)
         return
@@ -31,6 +33,6 @@ export function useFotoRecuperada(temAcaoComComprovante: boolean): FotoRecuperad
     return () => {
       ativo = false
     }
-  }, [temAcaoComComprovante])
+  }, [temAcaoComComprovante, quemPede])
   return foto
 }

@@ -124,6 +124,8 @@ export function useTrocarFiltrosEventos(
   return (novos) => {
     const atual = JSON.stringify(['eventos', 'lista', filtrosParaApi(atuais)])
     cliente.removeQueries({
+      // A mesma lista pode estar aberta em outra aba: a consulta dela fica.
+      type: 'inactive',
       queryKey: ['eventos', 'lista'],
       predicate: (consulta) => JSON.stringify(consulta.queryKey) !== atual,
     })

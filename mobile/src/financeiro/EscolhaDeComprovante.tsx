@@ -10,6 +10,7 @@ import {
   type ResultadoDaEscolha,
 } from '@/arquivos/comprovantes'
 import { useMontado } from '@/arquivos/montado'
+import { useQuemPedeAFoto } from '@/arquivos/useQuemPedeAFoto'
 import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
 import { Botao, GrupoDoFormulario, Texto } from '@/ui'
@@ -101,6 +102,7 @@ export function EscolhaDeComprovante({
   emCartao?: boolean
 }) {
   const conectado = useConectado()
+  const quemPede = useQuemPedeAFoto()
   const { comprovante } = escolha
   return (
     <GrupoDoFormulario titulo={rotulo} emCartao={emCartao} testID={`${prefixo}-comprovante`}>
@@ -128,14 +130,14 @@ export function EscolhaDeComprovante({
           <Botao
             rotulo={TEXTOS.tirarFoto}
             variante="secundario"
-            aoTocar={() => void tirarFoto().then(escolha.aplicar)}
+            aoTocar={() => void tirarFoto(quemPede).then(escolha.aplicar)}
             desabilitado={!conectado}
             testID={`${prefixo}-tirar-foto`}
           />
           <Botao
             rotulo={TEXTOS.escolherDaGaleria}
             variante="secundario"
-            aoTocar={() => void escolherDaGaleria().then(escolha.aplicar)}
+            aoTocar={() => void escolherDaGaleria(quemPede).then(escolha.aplicar)}
             desabilitado={!conectado}
             testID={`${prefixo}-galeria`}
           />

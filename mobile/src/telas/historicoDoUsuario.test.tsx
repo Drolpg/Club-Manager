@@ -83,6 +83,28 @@ describe('histórico do usuário (RF-169)', () => {
     expect(quantos(api, HISTORICO)).toBe(1)
   })
 
+  it('as ações de cadastro, senha, telefone, consulta e convite têm nome, e não código', async () => {
+    const acoes = [
+      ['CADASTRO_CONCLUIDO', 'Cadastro concluído'],
+      ['SENHA_REDEFINIDA', 'Senha redefinida'],
+      ['TELEFONE_ALTERADO', 'Telefone alterado'],
+      ['PERFIL_CONSULTADO', 'Perfil consultado'],
+      ['CONVITE_USADO', 'Convite usado'],
+    ] as const
+    await abrir({
+      [HISTORICO]: () =>
+        json(
+          200,
+          acoes.map(([codigo], hora) => registro(codigo, 'Carla Admin', `2026-12-12T1${hora}:00:00-03:00`)),
+        ),
+    })
+
+    await verHistorico()
+
+    await screen.findByText('12/12/2026 10:00')
+    expect(historicoNaTela('usuario-historico')).toEqual(acoes.map(([, rotulo]) => `${rotulo}, Carla Admin`))
+  })
+
   it('depois de uma ação, o histórico aberto é pedido de novo', async () => {
     const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
     const rota = rotaDaAcaoNoUsuario(ID, 'desativar')

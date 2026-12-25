@@ -7,8 +7,9 @@ import * as ImagePicker from 'expo-image-picker'
 
 import { apagarArquivo } from './comprovantes'
 
-// Os nomes que expo-image-picker, expo-document-picker e expo-image-manipulator usam dentro do cache.
-const PASTAS = ['ImagePicker', 'DocumentPicker', 'ImageManipulator']
+// Os nomes que expo-image-picker, expo-document-picker e expo-image-manipulator usam dentro do cache, e a
+// marca de quem pediu a foto.
+const PASTAS = ['ImagePicker', 'DocumentPicker', 'ImageManipulator', 'foto-pedida']
 
 function apagarPastas(): void {
   for (const nome of PASTAS) {

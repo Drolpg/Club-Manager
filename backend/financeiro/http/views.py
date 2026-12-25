@@ -904,6 +904,7 @@ class EntradaResumoView(APIView):
 
     @extend_schema(
         summary="Resumo consolidado das entradas validadas",
+        description="Soma as validadas que a lista mostra com os mesmos filtros. `busca` procura na origem.",
         parameters=[ConsultaResumoEntradasSerializer],
         responses=ResumoEntradasSerializer,
     )
@@ -914,6 +915,7 @@ class EntradaResumoView(APIView):
             de=filtros.get("de"),
             ate=filtros.get("ate"),
             categoria_id=filtros.get("categoria_id"),
+            busca=filtros.get("busca"),
         )
         return Response(ResumoEntradasSerializer(resumo).data)
 

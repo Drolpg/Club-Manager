@@ -9383,6 +9383,8 @@ paths:
   /api/v1/financeiro/entradas/resumo/:
     get:
       operationId: financeiro_entradas_resumo_retrieve
+      description: Soma as validadas que a lista mostra com os mesmos filtros. `busca`
+        procura na origem.
       summary: Resumo consolidado das entradas validadas
       parameters:
       - in: query
@@ -9390,6 +9392,14 @@ paths:
         schema:
           type: string
           format: date
+      - in: query
+        name: busca
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+        description: Trecho do texto, sem diferenciar maiúscula nem acento. `%` e
+          `_` valem como texto.
       - in: query
         name: categoria_id
         schema:

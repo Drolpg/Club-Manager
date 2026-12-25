@@ -70,6 +70,8 @@ export function useChaveDeEnvio({ soOUltimo = false } = {}) {
         soltar([...anteriores, envio])
         return resposta
       } catch (erro) {
+        // Nada saiu do aparelho: as chaves ficam como estavam.
+        if (erro instanceof ErroDaApi && erro.codigo === 'ARQUIVO_SUMIU') throw erro
         if (foiRecusado(erro)) soltar([envio])
         else if (soOUltimo) soltar(anteriores)
         // Só aqui é verdade que tentar de novo não repete o envio: as outras escritas não têm chave.

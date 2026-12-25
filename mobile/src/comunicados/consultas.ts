@@ -88,6 +88,8 @@ export function useTrocarFiltrosDoFeed(
   return (novos) => {
     const atual = JSON.stringify([...CHAVE_DO_FEED, filtrosDoFeedParaApi(atuais)])
     cliente.removeQueries({
+      // A mesma lista pode estar aberta em outra aba: a consulta dela fica.
+      type: 'inactive',
       queryKey: CHAVE_DO_FEED,
       predicate: (consulta) => JSON.stringify(consulta.queryKey) !== atual,
     })

@@ -25,7 +25,6 @@ from financeiro.services import autorizacao, avisos, consulta
 from financeiro.services.consulta import PessoaInfo, ResumoEntradasValidadas, pessoa_dict
 from financeiro.services.datas import exigir_data_nao_futura
 from kernel.anexos import AnexoSalvo, resposta_anexo, validar_e_salvar_anexo
-from kernel.busca import contem
 from kernel.dinheiro import Dinheiro
 
 
@@ -199,17 +198,9 @@ def listar(
 ) -> dict[str, Any]:
     """Lista entradas com paginação por cursor (leitura de gestão)."""
     usuario = autorizacao.exigir_leitura_gestao(ator_id)
-    qs = Entrada.objects.all()
+    qs = consulta.entradas_filtradas(de=de, ate=ate, categoria_id=categoria_id, busca=busca)
     if situacao:
         qs = qs.filter(situacao=situacao)
-    if categoria_id:
-        qs = qs.filter(categoria_id=categoria_id)
-    if de:
-        qs = qs.filter(data__gte=de)
-    if ate:
-        qs = qs.filter(data__lte=ate)
-    if busca:
-        qs = qs.filter(contem(busca, "origem"))
     if antes is not None:
         ancora = Entrada.objects.filter(pk=antes).values("registrada_em", "id").first()
         if ancora is None:
@@ -233,10 +224,11 @@ def resumo(
     de: date | None = None,
     ate: date | None = None,
     categoria_id: uuid.UUID | None = None,
+    busca: str | None = None,
 ) -> ResumoEntradasValidadas:
     """Retorna quantidade e total das entradas VALIDADAS para leitura de gestão (CA-44)."""
     autorizacao.exigir_leitura_gestao(ator_id)
-    return consulta.resumo_entradas_validadas(de=de, ate=ate, categoria_id=categoria_id)
+    return consulta.resumo_entradas_validadas(de=de, ate=ate, categoria_id=categoria_id, busca=busca)
 
 
 def detalhe(ator_id: uuid.UUID, entrada_id: uuid.UUID) -> dict[str, Any]:

@@ -3,7 +3,6 @@ import { Linking, ScrollView, StyleSheet, View } from 'react-native'
 
 import {
   apagarArquivo,
-  apagarEnvios,
   escolherArquivo,
   escolherDaGaleria,
   recuperarFotoPendente,
@@ -12,6 +11,7 @@ import {
   type ResultadoDaEscolha,
 } from '@/arquivos/comprovantes'
 import { useMontado } from '@/arquivos/montado'
+import { useQuemPedeAFoto } from '@/arquivos/useQuemPedeAFoto'
 import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useRegistrarEntrada } from '@/financeiro/comandos'
@@ -28,6 +28,7 @@ import { Botao, Campo, CampoDeEscolha, ErrosDoCampo, Secao, Tela, Texto } from '
 // envio, a troca, a remoção ou a saída da tela (RF-170, RNF-17).
 export default function NovaEntradaTela() {
   const conectado = useConectado()
+  const quemPede = useQuemPedeAFoto()
   const categorias = useCategoriasEntrada()
   const registrar = useRegistrarEntrada()
 
@@ -58,7 +59,7 @@ export default function NovaEntradaTela() {
   // O Android pode encerrar o app com a câmera aberta: a foto tirada volta aqui ao reabrir a tela.
   useEffect(() => {
     let ativo = true
-    void recuperarFotoPendente().then((resultado) => {
+    void recuperarFotoPendente(quemPede).then((resultado) => {
       if (!ativo) {
         if (resultado.tipo === 'ok') apagarArquivo(resultado.comprovante.uri)
         return
@@ -70,7 +71,7 @@ export default function NovaEntradaTela() {
     return () => {
       ativo = false
     }
-  }, [])
+  }, [quemPede])
 
   function aplicarEscolha(resultado: ResultadoDaEscolha) {
     if (!montado.current) {
@@ -129,7 +130,6 @@ export default function NovaEntradaTela() {
         comprovante: enviado,
       })
       apagarArquivo(enviado?.uri)
-      apagarEnvios()
       comprovanteRef.current = null
       limparFormulario()
       definirAviso(TEXTOS.entradaRegistrada)
@@ -221,13 +221,13 @@ export default function NovaEntradaTela() {
               <Botao
                 rotulo={TEXTOS.tirarFoto}
                 variante="secundario"
-                aoTocar={() => void tirarFoto().then(aplicarEscolha)}
+                aoTocar={() => void tirarFoto(quemPede).then(aplicarEscolha)}
                 testID="nova-entrada-tirar-foto"
               />
               <Botao
                 rotulo={TEXTOS.escolherDaGaleria}
                 variante="secundario"
-                aoTocar={() => void escolherDaGaleria().then(aplicarEscolha)}
+                aoTocar={() => void escolherDaGaleria(quemPede).then(aplicarEscolha)}
                 testID="nova-entrada-galeria"
               />
               <Botao

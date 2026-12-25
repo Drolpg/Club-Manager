@@ -123,7 +123,7 @@ describe('registrar nova entrada (RF-071, RF-170)', () => {
     )
   })
 
-  it('com foto da câmera, envia multipart com o comprovante reduzido e apaga envios/ depois', async () => {
+  it('com foto da câmera, envia multipart com o comprovante reduzido e apaga só essa cópia depois', async () => {
     imagePickerEstado.resultadoCamera = { canceled: false, assets: [FOTO] }
     const falsa = criarApi()
     await abrirNovaEntrada(falsa)
@@ -149,7 +149,7 @@ describe('registrar nova entrada (RF-071, RF-170)', () => {
     expect(parte.name).toBe('foto.jpg')
     expect(parte.type).toBe('image/jpeg')
     expect(enviosNoCache()).toEqual([])
-    expect(arquivosEnvioEstado.apagadas).toContain('file:///cache/envios')
+    expect(arquivosEnvioEstado.apagadas).not.toContain('file:///cache/envios')
     expect(screen.queryByText('Comprovante escolhido: foto.jpg')).toBeNull()
   })
 

@@ -241,6 +241,8 @@ export function useTrocarAlvoDosEstornos(
   return (novo) => {
     const chaveAtual = JSON.stringify([...CHAVE_DOS_ESTORNOS, atual])
     cliente.removeQueries({
+      // A mesma lista pode estar aberta em outra aba: a consulta dela fica.
+      type: 'inactive',
       queryKey: CHAVE_DOS_ESTORNOS,
       predicate: (consulta) => JSON.stringify(consulta.queryKey) !== chaveAtual,
     })

@@ -112,6 +112,8 @@ export function useTrocarFiltrosDeDocumentos(
       JSON.stringify(['comunicacao', 'documentos', 'lista', { ...filtros, titulo: filtros.titulo.trim() }])
     const atual = chave(atuais)
     cliente.removeQueries({
+      // A mesma lista pode estar aberta em outra aba: a consulta dela fica.
+      type: 'inactive',
       queryKey: ['comunicacao', 'documentos', 'lista'],
       predicate: (consulta) => JSON.stringify(consulta.queryKey) !== atual,
     })

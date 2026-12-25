@@ -10,6 +10,7 @@ import {
   type ResultadoDaEscolha,
 } from '@/arquivos/comprovantes'
 import { useMontado } from '@/arquivos/montado'
+import { useQuemPedeAFoto } from '@/arquivos/useQuemPedeAFoto'
 import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { dataDeHoje, dataParaApi } from '@/formatos/data'
@@ -39,6 +40,7 @@ export function FormularioDePagamento({
   aoConcluir: () => void
 }) {
   const conectado = useConectado()
+  const quemPede = useQuemPedeAFoto()
   const comando = useComandoDaCobranca(cobrancaId)
   const [forma, definirForma] = useState<Forma>('COMPROVANTE')
   const [dataTexto, definirDataTexto] = useState<string>(() => dataDeHoje())
@@ -184,13 +186,13 @@ export function FormularioDePagamento({
               <Botao
                 rotulo={TEXTOS.tirarFoto}
                 variante="secundario"
-                aoTocar={() => void tirarFoto().then(aplicarEscolha)}
+                aoTocar={() => void tirarFoto(quemPede).then(aplicarEscolha)}
                 testID="pagamento-tirar-foto"
               />
               <Botao
                 rotulo={TEXTOS.escolherDaGaleria}
                 variante="secundario"
-                aoTocar={() => void escolherDaGaleria().then(aplicarEscolha)}
+                aoTocar={() => void escolherDaGaleria(quemPede).then(aplicarEscolha)}
                 testID="pagamento-escolher-galeria"
               />
               <Botao
