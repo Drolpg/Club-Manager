@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
 
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
 import { acoesEmLinhas, Campo, Secao, Texto } from '@/ui'
@@ -112,6 +113,7 @@ function FormularioDeDespublicacao({
   const [motivo, definirMotivo] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
   const campos = errosPorCampo(erro)
+  usePerguntarAntesDeDescartar(motivo !== '' && !despublicar.isPending)
 
   async function confirmar() {
     definirErro(null)

@@ -1,16 +1,21 @@
+import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { TEXTOS } from '@/textos'
 import { itensDasPaginas, ListaEmCartao, Texto } from '@/ui'
 
-import { useFeed } from './consultas'
+import { SEM_FILTROS_DO_FEED, useFeed, useTrocarFiltrosDoFeed } from './consultas'
+import { FiltrosDoFeed } from './FiltrosDoFeed'
 import { ItemDoComunicado } from './ItemDoComunicado'
 
 // O feed da diretoria: os fixados primeiro, só da primeira página, e os demais do mais novo para o mais
-// antigo, de 20 em 20 com cursor (RF-096, RF-167, RN-014).
+// antigo, de 20 em 20 com cursor (RF-096, RF-167, RN-014). A busca e o tipo valem para os dois (RF-172).
 export function ListaDoFeed() {
-  const lista = useFeed()
+  const [filtros, definirFiltros] = useState(SEM_FILTROS_DO_FEED)
+  const lista = useFeed(filtros)
+  const trocarFiltros = useTrocarFiltrosDoFeed(filtros, definirFiltros)
   const fixados = lista.data?.pages[0]?.fixados ?? []
+  const vazio = filtros.tipo ? TEXTOS.nenhumComunicadoEncontrado : TEXTOS.nenhumComunicadoPublicado
   return (
     <ListaEmCartao
       separados
@@ -18,10 +23,13 @@ export function ListaDoFeed() {
       itens={itensDasPaginas(lista.data)}
       chave={(item) => item.id}
       desenhar={(item) => <ItemDoComunicado item={item} />}
-      vazio={fixados.length === 0 ? TEXTOS.nenhumComunicadoPublicado : undefined}
+      vazio={fixados.length === 0 ? vazio : undefined}
+      busca={filtros.busca}
+      antesDaLista={fixados.length}
       testID="feed-lista"
       testIDDeMais="feed-carregar-mais"
     >
+      <FiltrosDoFeed filtros={filtros} aoMudar={trocarFiltros} />
       {fixados.length > 0 && (
         <View style={estilos.fixados}>
           <Texto variante="subtitulo" accessibilityRole="header">

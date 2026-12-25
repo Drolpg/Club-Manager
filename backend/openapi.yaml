@@ -1429,7 +1429,30 @@ paths:
   /api/v1/acesso/usuarios/:
     get:
       operationId: acesso_usuarios_list
+      description: Por nome. `busca` procura no nome, no nome de usuário e no e-mail.
       summary: Listar usuários
+      parameters:
+      - in: query
+        name: busca
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+        description: Trecho do texto, sem diferenciar maiúscula nem acento. `%` e
+          `_` valem como texto.
+      - in: query
+        name: situacao
+        schema:
+          enum:
+          - AGUARDANDO_VERIFICACAO
+          - ATIVO
+          - INATIVO
+          type: string
+          minLength: 1
+        description: |-
+          * `AGUARDANDO_VERIFICACAO` - Aguardando verificação
+          * `ATIVO` - Ativo
+          * `INATIVO` - Inativo
       tags:
       - acesso
       security:
@@ -1444,6 +1467,12 @@ paths:
                 items:
                   $ref: '#/components/schemas/UsuarioDoAdmin'
           description: ''
+        '400':
+          description: Entrada inválida (`VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
         '401':
           description: Sem credencial válida (`NOT_AUTHENTICATED`).
           content:
@@ -2402,7 +2431,7 @@ paths:
       operationId: aprovacoes_solicitacoes_listar
       description: Da mais recente para a mais antiga. `antes` é o ID da última recebida;
         `limite` vai de 1 a 50 (padrão 20). `minhas=1` traz só as que quem pergunta
-        enviou.
+        enviou. `busca` procura no resumo.
       summary: Lista de solicitações
       parameters:
       - in: query
@@ -2410,6 +2439,14 @@ paths:
         schema:
           type: string
           format: uuid
+      - in: query
+        name: busca
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+        description: Trecho do texto, sem diferenciar maiúscula nem acento. `%` e
+          `_` valem como texto.
       - in: query
         name: limite
         schema:
@@ -3846,6 +3883,8 @@ paths:
   /api/v1/comunicacao/comunicados/:
     get:
       operationId: comunicacao_comunicados_listar
+      description: '`busca` procura no título e no texto. `tipo` e `busca` valem também
+        para os fixados.'
       summary: 'O feed: fixados (só na primeira página) e os demais'
       parameters:
       - in: query
@@ -3854,11 +3893,30 @@ paths:
           type: string
           format: uuid
       - in: query
+        name: busca
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+        description: Trecho do texto, sem diferenciar maiúscula nem acento. `%` e
+          `_` valem como texto.
+      - in: query
         name: limite
         schema:
           type: integer
           maximum: 50
           minimum: 1
+      - in: query
+        name: tipo
+        schema:
+          enum:
+          - COMUNICADO
+          - PAUTA
+          type: string
+          minLength: 1
+        description: |-
+          * `COMUNICADO` - COMUNICADO
+          * `PAUTA` - PAUTA
       tags:
       - comunicacao
       security:
@@ -5326,6 +5384,7 @@ paths:
   /api/v1/eventos/:
     get:
       operationId: eventos_listar
+      description: '`busca` procura no título e no local.'
       summary: Histórico de eventos, com filtros
       parameters:
       - in: query
@@ -5338,6 +5397,14 @@ paths:
         schema:
           type: string
           format: date
+      - in: query
+        name: busca
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+        description: Trecho do texto, sem diferenciar maiúscula nem acento. `%` e
+          `_` valem como texto.
       - in: query
         name: categoria_id
         schema:
@@ -7291,6 +7358,7 @@ paths:
   /api/v1/financeiro/cobrancas/:
     get:
       operationId: financeiro_cobrancas_listar
+      description: '`busca` procura na descrição.'
       summary: Listar todas as cobranças (gestão)
       parameters:
       - in: query
@@ -7303,6 +7371,14 @@ paths:
         schema:
           type: string
           format: date
+      - in: query
+        name: busca
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+        description: Trecho do texto, sem diferenciar maiúscula nem acento. `%` e
+          `_` valem como texto.
       - in: query
         name: categoria_id
         schema:
@@ -8766,6 +8842,7 @@ paths:
   /api/v1/financeiro/entradas/:
     get:
       operationId: financeiro_entradas_listar
+      description: '`busca` procura na origem.'
       summary: Listar entradas sem devedor e devoluções
       parameters:
       - in: query
@@ -8778,6 +8855,14 @@ paths:
         schema:
           type: string
           format: date
+      - in: query
+        name: busca
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+        description: Trecho do texto, sem diferenciar maiúscula nem acento. `%` e
+          `_` valem como texto.
       - in: query
         name: categoria_id
         schema:
@@ -9491,7 +9576,7 @@ paths:
     get:
       operationId: financeiro_lancamentos_retrieve
       description: A lista de lançamentos da aba Financeiro, para quem lê os dados
-        de gestão (RF-104).
+        de gestão (RF-104). `busca` procura na descrição e na contraparte.
       summary: Lançamentos (cobranças, entradas, saídas e estornos) com filtros
       parameters:
       - in: query
@@ -9505,6 +9590,14 @@ paths:
         schema:
           type: string
           format: date
+      - in: query
+        name: busca
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+        description: Trecho do texto, sem diferenciar maiúscula nem acento. `%` e
+          `_` valem como texto.
       - in: query
         name: categoria_id
         schema:
@@ -10084,6 +10177,7 @@ paths:
   /api/v1/financeiro/saidas/:
     get:
       operationId: financeiro_saidas_listar
+      description: '`busca` procura na descrição.'
       summary: Listar saídas e filas operacionais
       parameters:
       - in: query
@@ -10101,6 +10195,14 @@ paths:
         schema:
           type: boolean
           default: false
+      - in: query
+        name: busca
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+        description: Trecho do texto, sem diferenciar maiúscula nem acento. `%` e
+          `_` valem como texto.
       - in: query
         name: categoria_id
         schema:
@@ -11571,7 +11673,8 @@ paths:
     get:
       operationId: notificacoes_retrieve
       description: As notificações do usuário, da mais recente para a mais antiga.
-        `antes` é o ID da última recebida; `limite` vai de 1 a 50 (padrão 20).
+        `antes` é o ID da última recebida; `limite` vai de 1 a 50 (padrão 20). `nao_lidas=1`
+        traz só as não lidas.
       summary: Caixa de entrada
       parameters:
       - in: query
@@ -11586,6 +11689,11 @@ paths:
           maximum: 50
           minimum: 1
           default: 20
+      - in: query
+        name: nao_lidas
+        schema:
+          type: boolean
+          default: false
       tags:
       - notificacoes
       security:

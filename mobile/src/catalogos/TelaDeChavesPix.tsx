@@ -26,7 +26,7 @@ const EM_BRANCO: DadosDaChavePix = { tipo: 'EMAIL', chave: '', nome_recebedor: '
 
 type ChavePix = components['schemas']['ChavePix']
 
-/** "Chaves Pix" (RF-169), sobre as abas, aberta de "Mais": os botões são os que a API traz. */
+/** "Chaves Pix" (RF-169), aberta de "Mais": os botões são os que a API traz. */
 export function TelaDeChavesPix() {
   const lista = useTodasAsChavesPix()
   const comandos = useComandosDeChavePix()

@@ -25,6 +25,7 @@ export function ListaDeDocumentos() {
       chave={(item) => item.id}
       desenhar={(item) => <ItemDoDocumento item={item} />}
       vazio={TEXTOS.nenhumDocumento}
+      busca={filtros.titulo.trim()}
       testID="documentos-lista"
       testIDDeMais="documentos-carregar-mais"
     >

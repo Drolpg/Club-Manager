@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useCallback, useRef, type ReactNode } from 'react'
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native'
 
 import { useConectado } from '@/rede/conexao'
@@ -6,6 +6,8 @@ import { mensagemDoErro, TEXTOS } from '@/textos'
 
 import { Botao } from './Botao'
 import { FalhaDaLista, ListaCarregando, ListaVazia } from './EstadosDaLista'
+import { RolarAteOsFiltros } from './PainelDeFiltros'
+import { ResultadoDaBusca } from './ResultadoDaBusca'
 import { Texto } from './Texto'
 
 /** Uma consulta do TanStack Query, paginada ou não. */
@@ -35,6 +37,10 @@ interface Props<Item> {
   separados?: boolean
   /** Sem ele, uma lista vazia não diz nada: o que veio antes já basta. */
   vazio?: string
+  /** O texto que a API procurou, nas listas com busca: a lista diz o que ele achou. */
+  busca?: string
+  /** Quantos resultados já estão à vista antes da lista. */
+  antesDaLista?: number
   textoDoErro?: (erro: unknown) => string
   /** O que mais se atualiza ao puxar a lista. */
   aoAtualizar?: () => void
@@ -54,59 +60,76 @@ export function itensDasPaginas<Item>(
 // Uma lista que rola com o que vem antes dela, com o carregamento, o vazio, a falha e "Carregar mais".
 export function ListaEmCartao<Item>(props: Props<Item>) {
   const { consulta, itens, chave, desenhar, separados = false, vazio, aoAtualizar, children } = props
-  const { textoDoErro = mensagemDoErro, testID, testIDDeMais } = props
+  const { textoDoErro = mensagemDoErro, busca, antesDaLista = 0, testID, testIDDeMais } = props
   const conectado = useConectado()
+  const lista = useRef<FlatList<Item>>(null)
+  const rolar = useCallback(
+    (alto: number) => lista.current?.scrollToOffset({ offset: alto, animated: false }),
+    [],
+  )
   return (
-    <FlatList
-      testID={testID}
-      data={itens ?? []}
-      keyExtractor={chave}
-      contentContainerStyle={[estilos.lista, separados && estilos.separados]}
-      refreshControl={
-        <RefreshControl
-          refreshing={consulta.isRefetching}
-          onRefresh={() => {
-            void consulta.refetch()
-            aoAtualizar?.()
-          }}
-        />
-      }
-      ListHeaderComponent={
-        children || consulta.isFetchNextPageError ? (
-          <View style={[estilos.cabecalho, !separados && estilos.antesDoCartao]}>
-            {children}
-            {consulta.isFetchNextPageError && <Texto variante="erro">{textoDoErro(consulta.error)}</Texto>}
-          </View>
-        ) : undefined
-      }
-      ListEmptyComponent={
-        itens ? (
-          vazio === undefined ? undefined : (
-            <ListaVazia texto={vazio} />
+    <RolarAteOsFiltros value={rolar}>
+      <FlatList
+        ref={lista}
+        testID={testID}
+        data={itens ?? []}
+        keyExtractor={chave}
+        contentContainerStyle={[estilos.lista, separados && estilos.separados]}
+        // Com o teclado da busca aberto, o primeiro toque num item já vale.
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={consulta.isRefetching}
+            onRefresh={() => {
+              void consulta.refetch()
+              aoAtualizar?.()
+            }}
+          />
+        }
+        ListHeaderComponent={
+          children || consulta.isFetchNextPageError ? (
+            <View style={[estilos.cabecalho, !separados && estilos.antesDoCartao]}>
+              {children}
+              {busca !== undefined && (
+                <ResultadoDaBusca
+                  busca={busca}
+                  quantos={itens && itens.length + antesDaLista}
+                  temMais={consulta.hasNextPage}
+                />
+              )}
+              {consulta.isFetchNextPageError && <Texto variante="erro">{textoDoErro(consulta.error)}</Texto>}
+            </View>
+          ) : undefined
+        }
+        ListEmptyComponent={
+          itens ? (
+            vazio === undefined || busca ? undefined : (
+              <ListaVazia texto={vazio} />
+            )
+          ) : consulta.isError ? (
+            <FalhaDaLista mensagem={textoDoErro(consulta.error)} aoTentar={() => void consulta.refetch()} />
+          ) : (
+            <ListaCarregando />
           )
-        ) : consulta.isError ? (
-          <FalhaDaLista mensagem={textoDoErro(consulta.error)} aoTentar={() => void consulta.refetch()} />
-        ) : (
-          <ListaCarregando />
-        )
-      }
-      ListFooterComponent={
-        consulta.hasNextPage ? (
-          <View style={!separados && estilos.depoisDoCartao}>
-            <Botao
-              rotulo={TEXTOS.carregarMais}
-              variante="secundario"
-              aoTocar={() => void consulta.fetchNextPage?.()}
-              desabilitado={!conectado || consulta.isFetchingNextPage}
-              testID={testIDDeMais}
-            />
-          </View>
-        ) : undefined
-      }
-      renderItem={({ item, index }) =>
-        desenhar(item, { primeira: index === 0, ultima: index === (itens?.length ?? 0) - 1 })
-      }
-    />
+        }
+        ListFooterComponent={
+          consulta.hasNextPage ? (
+            <View style={!separados && estilos.depoisDoCartao}>
+              <Botao
+                rotulo={TEXTOS.carregarMais}
+                variante="secundario"
+                aoTocar={() => void consulta.fetchNextPage?.()}
+                desabilitado={!conectado || consulta.isFetchingNextPage}
+                testID={testIDDeMais}
+              />
+            </View>
+          ) : undefined
+        }
+        renderItem={({ item, index }) =>
+          desenhar(item, { primeira: index === 0, ultima: index === (itens?.length ?? 0) - 1 })
+        }
+      />
+    </RolarAteOsFiltros>
   )
 }
 

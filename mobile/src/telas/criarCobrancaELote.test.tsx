@@ -137,7 +137,7 @@ describe('nova cobrança e cobrança em lote', () => {
     })
   })
 
-  it('mostra erro de campo em nova cobrança e Voltar descarta sem confirmação', async () => {
+  it('mostra erro de campo em nova cobrança e Voltar pergunta antes de descartar', async () => {
     await abrirGestao({
       [CRIAR]: erroDaApi(400, 'VALIDATION_ERROR', 'Confira os campos', {
         vencimento: ['Informe uma data válida.'],
@@ -155,6 +155,7 @@ describe('nova cobrança e cobrança em lote', () => {
     expect(screen.getByLabelText('Descrição').props.value).toBe('Teste erro')
 
     await fireEvent.press(screen.getByTestId('nova-cobranca-voltar'))
+    await fireEvent.press(await screen.findByTestId('descarte-confirmar'))
     expect(await screen.findByRole('button', { name: 'Nova cobrança' })).toBeOnTheScreen()
   })
 
@@ -230,6 +231,7 @@ describe('nova cobrança e cobrança em lote', () => {
 
     await act(async () => definirRede(true))
     await fireEvent.press(screen.getByTestId('nova-cobranca-voltar'))
+    await fireEvent.press(await screen.findByTestId('descarte-confirmar'))
     await fireEvent.press(await screen.findByRole('button', { name: 'Cobrança em lote' }))
     await fireEvent(
       await screen.findByLabelText('Todas as pessoas ativas com cargo'),

@@ -1,5 +1,5 @@
 import { router } from 'expo-router'
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { useProximaCobranca } from '@/painel/consultas'
 import { useConectado } from '@/rede/conexao'
@@ -8,14 +8,13 @@ import { Botao, itensDasPaginas, ListaEmCartao } from '@/ui'
 
 import { usePodeCriarCobranca, usePodeCriarLote } from './acoesGerais'
 import {
-  SEM_FILTROS_GESTAO,
-  SEM_FILTROS_MINHAS,
   useCobrancas,
   useMinhasCobrancas,
   useTrocarFiltrosGestao,
   useTrocarFiltrosMinhas,
   type FiltrosCobrancasGestao,
   type FiltrosMinhasCobrancas,
+  type PropsDaArea,
 } from './consultas'
 import { DestaqueDaProxima } from './DestaqueDaProxima'
 import { mensagemDoErroDaCobranca } from './erros'
@@ -23,10 +22,9 @@ import { FiltrosGestao, FiltrosMinhas } from './FiltrosDeCobrancas'
 import { ItemDaCobranca } from './ItemDaCobranca'
 
 // As cobranças do próprio usuário, com a próxima a vencer em destaque.
-export function MinhasCobrancas() {
-  const [filtros, definirFiltros] = useState<FiltrosMinhasCobrancas>(SEM_FILTROS_MINHAS)
+export function MinhasCobrancas({ filtros, aoFiltrar }: PropsDaArea<FiltrosMinhasCobrancas>) {
   const lista = useMinhasCobrancas(filtros)
-  const trocarFiltros = useTrocarFiltrosMinhas(filtros, definirFiltros)
+  const trocarFiltros = useTrocarFiltrosMinhas(filtros, aoFiltrar)
   const proxima = useProximaCobranca()
   return (
     <ListaDeCobrancas
@@ -42,21 +40,17 @@ export function MinhasCobrancas() {
   )
 }
 
-export function CobrancasGestao({
-  filtrosIniciais = SEM_FILTROS_GESTAO,
-}: {
-  filtrosIniciais?: FiltrosCobrancasGestao
-}) {
+export function CobrancasGestao({ filtros, aoFiltrar }: PropsDaArea<FiltrosCobrancasGestao>) {
   const conectado = useConectado()
   const podeCriar = usePodeCriarCobranca()
   const podeCriarLote = usePodeCriarLote()
-  const [filtros, definirFiltros] = useState<FiltrosCobrancasGestao>(filtrosIniciais)
   const lista = useCobrancas(filtros)
-  const trocarFiltros = useTrocarFiltrosGestao(filtros, definirFiltros)
+  const trocarFiltros = useTrocarFiltrosGestao(filtros, aoFiltrar)
   return (
     <ListaDeCobrancas
       lista={lista}
       mostrarDevedor
+      busca={filtros.busca}
       testID="cobrancas-gestao-lista"
       testIDDeMais="cobrancas-carregar-mais"
     >
@@ -86,6 +80,7 @@ interface Props {
   lista: ReturnType<typeof useMinhasCobrancas> | ReturnType<typeof useCobrancas>
   aoAtualizar?: () => void
   mostrarDevedor: boolean
+  busca?: string
   children: ReactNode
   testID: string
   testIDDeMais: string

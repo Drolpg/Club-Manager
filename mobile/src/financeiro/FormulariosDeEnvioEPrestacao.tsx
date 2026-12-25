@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { reais, valorParaApi } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
@@ -75,6 +76,7 @@ export function FormularioDeEnvio({
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
+  usePerguntarAntesDeDescartar(Boolean(valor || escolha.comprovante) && !comando.isPending)
   const complemento = detalhe.complemento_a_enviar
 
   async function confirmar() {
@@ -137,6 +139,7 @@ export function FormularioDePrestacao({
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
+  usePerguntarAntesDeDescartar(Boolean(valor || descricao || escolha.comprovante) && !comando.isPending)
 
   async function confirmar() {
     definirErroEnvio(null)

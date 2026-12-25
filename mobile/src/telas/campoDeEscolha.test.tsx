@@ -105,7 +105,7 @@ describe('a escolha entre muitas opções em "Pedir gasto" (RF-073, RNF-21)', ()
     expect(campo('Categoria de saída, Categoria 3')).toBeOnTheScreen()
   })
 
-  it('o voltar do Android fecha só a lista; com ela fechada, volta a tela', async () => {
+  it('o voltar do Android fecha só a lista; com ela fechada, pergunta antes de descartar', async () => {
     await abrir()
     await fireEvent.changeText(screen.getByTestId('gasto-descricao'), 'Bolas')
     await fireEvent.press(campo('Categoria de saída, Escolha…'))
@@ -114,6 +114,7 @@ describe('a escolha entre muitas opções em "Pedir gasto" (RF-073, RNF-21)', ()
     expect(opcao('Categoria 1')).toBeNull()
     expect(screen.getByTestId('gasto-descricao').props.value).toBe('Bolas')
     await voltarDoAndroid()
+    await fireEvent.press(await screen.findByTestId('descarte-confirmar'))
     expect(screen.queryByTestId('gasto-descricao')).toBeNull()
   })
 

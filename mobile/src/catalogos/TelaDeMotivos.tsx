@@ -18,7 +18,7 @@ import { useAoRecusarDoModulo, useTiposDeDecisao, useTodosOsMotivos } from './co
 const MAXIMO_DO_TEXTO = 200
 const NOVO = 'novo'
 
-/** "Motivos de decisão" (RF-169), sobre as abas, aberta de "Mais": os botões são os que a API traz. */
+/** "Motivos de decisão" (RF-169), aberta de "Mais": os botões são os que a API traz. */
 export function TelaDeMotivos() {
   const tipos = useTiposDeDecisao()
   const motivos = useTodosOsMotivos()

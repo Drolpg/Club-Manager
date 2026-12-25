@@ -13,6 +13,9 @@ import { FormularioDaAcao } from './FormularioDaAcao'
 
 type AcaoComBotao = Acao | AcaoDaVersao
 
+/** As ações que tiram a solicitação da fila de quem decide. */
+export const DECISOES: readonly string[] = ['aprovar', 'contestar', 'recusar']
+
 const PERIGO: readonly string[] = ['recusar', 'cancelar', 'retirar']
 
 function eAcaoDoApp(acao: string): acao is Acao {
@@ -79,7 +82,13 @@ export function useAcoesDaSolicitacao(detalhe: Detalhe) {
 
 type Acoes = ReturnType<typeof useAcoesDaSolicitacao>
 
-export function FormularioAberto({ acoes, aoConcluir }: { acoes: Acoes; aoConcluir: () => void }) {
+export function FormularioAberto({
+  acoes,
+  aoConcluir,
+}: {
+  acoes: Acoes
+  aoConcluir: (acao: string) => void
+}) {
   const { aberta, detalhe, gasto, naoValeMais, fechar } = acoes
   if (naoValeMais) {
     return (
@@ -90,9 +99,9 @@ export function FormularioAberto({ acoes, aoConcluir }: { acoes: Acoes; aoConclu
   }
   if (!aberta) return null
 
-  function concluir() {
+  const concluir = () => {
     fechar()
-    aoConcluir()
+    aoConcluir(aberta)
   }
 
   return (

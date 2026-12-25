@@ -14,6 +14,7 @@ from acesso.domain import sessao_do_aplicativo as regras_da_sessao
 from acesso.models import SessaoDoAplicativo, Situacao, Usuario
 from acesso.services import autorizacao
 from acesso.services.historico import Ator, RegistroDoHistorico, com_nomes
+from kernel.busca import contem
 
 
 @dataclass(frozen=True)
@@ -122,6 +123,11 @@ def ids_ativos(usuario_ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
     )
 
 
+def ids_por_nome(busca: str) -> list[uuid.UUID]:
+    """Os usuários, ativos ou não, cujo nome contém o texto. Só pelo nome: é o que as listas mostram."""
+    return list(Usuario.objects.filter(contem(busca, "nome")).values_list("id", flat=True))
+
+
 def sessao_do_aplicativo_vale(sessao_id: uuid.UUID, *, agora: datetime) -> bool:
     """Se a sessão existe, não foi encerrada, está dentro do prazo em `agora` e o usuário está ativo.
 
@@ -172,6 +178,7 @@ __all__ = (
     "historico_com_nomes",
     "id_da_sessao_do_aplicativo",
     "ids_ativos",
+    "ids_por_nome",
     "pode_gerenciar_convites",
     "registrar_portas",
     "restaurar_portas",

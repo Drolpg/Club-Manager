@@ -22,11 +22,14 @@ interface Props
     | 'maxLength'
     | 'multiline'
     | 'placeholder'
+    | 'returnKeyType'
   > {
   rotulo: string
   valor: string
   aoMudar: (valor: string) => void
   segredo?: boolean
+  /** Com ele, um botão dentro da caixa apaga o texto. */
+  aoLimpar?: () => void
   erros?: string[]
   testID?: string
   /** Fica na mesma linha da caixa de texto, em qualquer tamanho de fonte. */
@@ -34,7 +37,7 @@ interface Props
 }
 
 export function Campo(props: Props) {
-  const { rotulo, valor, aoMudar, segredo = false, erros = [], testID, aoLado, ...resto } = props
+  const { rotulo, valor, aoMudar, segredo = false, erros = [], testID, aoLado, aoLimpar, ...resto } = props
   const { tema } = useMarca()
   const [visivel, definirVisivel] = useState(false)
   const comErro = erros.length > 0
@@ -65,6 +68,16 @@ export function Campo(props: Props) {
           style={estilos.alternar}
         >
           <Ionicons name={visivel ? 'eye-off-outline' : 'eye-outline'} size={20} color={tema.textoSuave} />
+        </Pressable>
+      )}
+      {aoLimpar && valor !== '' && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={TEXTOS.limparBusca}
+          onPress={aoLimpar}
+          style={estilos.alternar}
+        >
+          <Ionicons name="close-outline" size={20} color={tema.textoSuave} />
         </Pressable>
       )}
     </View>

@@ -10,11 +10,22 @@ export type Usuario = components['schemas']['UsuarioDoAdmin']
 
 export const CHAVE_DOS_USUARIOS = ['acesso', 'usuarios'] as const
 
-export function useUsuarios() {
+export const SITUACOES_DO_USUARIO = ['AGUARDANDO_VERIFICACAO', 'ATIVO', 'INATIVO'] as const
+
+export interface FiltrosDeUsuarios {
+  situacao: (typeof SITUACOES_DO_USUARIO)[number] | null
+  busca: string
+}
+
+export const SEM_FILTROS_DE_USUARIOS: FiltrosDeUsuarios = { situacao: null, busca: '' }
+
+/** A lista inteira fica na chave de todos: é nela que a tela de um usuário procura o seu. */
+export function useUsuarios({ situacao, busca }: FiltrosDeUsuarios = SEM_FILTROS_DE_USUARIOS) {
   const api = useApi()
+  const query = { ...(situacao ? { situacao } : {}), ...(busca ? { busca } : {}) }
   return useQuery({
-    queryKey: CHAVE_DOS_USUARIOS,
-    queryFn: () => resultado(api.logada.GET('/api/v1/acesso/usuarios/')),
+    queryKey: situacao || busca ? [...CHAVE_DOS_USUARIOS, query] : CHAVE_DOS_USUARIOS,
+    queryFn: () => resultado(api.logada.GET('/api/v1/acesso/usuarios/', { params: { query } })),
     retry: false,
     staleTime: 0,
   })

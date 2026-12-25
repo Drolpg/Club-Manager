@@ -31,9 +31,16 @@ export interface FiltrosEventos {
   categoriaId: string | null
   de: string
   ate: string
+  busca: string
 }
 
-export const SEM_FILTROS_EVENTOS: FiltrosEventos = { situacao: null, categoriaId: null, de: '', ate: '' }
+export const SEM_FILTROS_EVENTOS: FiltrosEventos = {
+  situacao: null,
+  categoriaId: null,
+  de: '',
+  ate: '',
+  busca: '',
+}
 
 const SEM_ATUALIZACAO_AUTOMATICA = {
   retry: false,
@@ -97,6 +104,7 @@ export function useEventos(filtros: FiltrosEventos) {
                 ...(paraApi.categoriaId ? { categoria_id: paraApi.categoriaId } : {}),
                 ...(paraApi.de ? { de: paraApi.de } : {}),
                 ...(paraApi.ate ? { ate: paraApi.ate } : {}),
+                ...(paraApi.busca ? { busca: paraApi.busca } : {}),
               },
             },
           }),

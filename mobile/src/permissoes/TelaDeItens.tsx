@@ -16,7 +16,7 @@ import { chavesAoMudarItem, useComandosDeItem, useItens, type Item, type TipoDeI
 const MAXIMO_DO_NOME = 60
 const ICONES = { cargos: 'briefcase-outline', setores: 'business-outline' } as const
 
-/** "Cargos" e "Setores" (RF-169), sobre as abas, abertas de "Mais": os botões são os que a API traz. */
+/** "Cargos" e "Setores" (RF-169), abertas de "Mais": os botões são os que a API traz. */
 export function TelaDeItens({ tipo }: { tipo: TipoDeItem }) {
   const lista = useItens(tipo)
   const comandos = useComandosDeItem(tipo)

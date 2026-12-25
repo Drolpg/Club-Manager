@@ -169,6 +169,7 @@ describe('feed e comunicados sem conexão (RF-171)', () => {
 
     await act(async () => definirRede(true))
     await act(async () => router.dismissTo(`/comunicado/${ID_DO_COMUNICADO}` as never))
+    await fireEvent.press(await screen.findByTestId('descarte-confirmar'))
     await screen.findByTestId('detalhe-do-comunicado')
     await fireEvent.press(screen.getByTestId('comunicado-acao-despublicar'))
     await fireEvent.changeText(screen.getByLabelText('Motivo'), 'Erro')

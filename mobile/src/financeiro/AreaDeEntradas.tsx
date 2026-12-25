@@ -1,5 +1,4 @@
 import { router } from 'expo-router'
-import { useState } from 'react'
 
 import { reais } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
@@ -8,11 +7,11 @@ import { Botao, Cartao, Destaque, itensDasPaginas, ListaEmCartao, Texto } from '
 
 import { usePodeRegistrarEntrada } from './acoesGerais'
 import {
-  SEM_FILTROS_ENTRADAS,
   useEntradas,
   useResumoEntradas,
   useTrocarFiltrosEntradas,
   type FiltrosEntradas,
+  type PropsDaArea,
 } from './consultas'
 import { mensagemDoErroDaCobranca } from './erros'
 import { FiltrosDeEntradas } from './FiltrosDeEntradas'
@@ -43,13 +42,12 @@ function ResumoDeEntradas({ resumo }: { resumo: ReturnType<typeof useResumoEntra
 }
 
 // Área "Entradas" da aba Financeiro (RF-071, RF-164).
-export function AreaDeEntradas() {
+export function AreaDeEntradas({ filtros, aoFiltrar }: PropsDaArea<FiltrosEntradas>) {
   const conectado = useConectado()
   const podeRegistrar = usePodeRegistrarEntrada()
-  const [filtros, definirFiltros] = useState<FiltrosEntradas>(SEM_FILTROS_ENTRADAS)
   const lista = useEntradas(filtros)
   const resumo = useResumoEntradas(filtros)
-  const trocarFiltros = useTrocarFiltrosEntradas(filtros, definirFiltros)
+  const trocarFiltros = useTrocarFiltrosEntradas(filtros, aoFiltrar)
   return (
     <ListaEmCartao
       consulta={lista}
@@ -57,6 +55,7 @@ export function AreaDeEntradas() {
       chave={(item) => item.id}
       desenhar={(item, posicao) => <ItemDaEntrada item={item} {...posicao} />}
       vazio={TEXTOS.nenhumaEntrada}
+      busca={filtros.busca}
       textoDoErro={mensagemDoErroDaCobranca}
       aoAtualizar={() => void resumo.refetch()}
       testID="entradas-lista"

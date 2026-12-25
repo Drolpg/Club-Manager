@@ -12,7 +12,7 @@ export function voltarDaTela(semHistorico: Href = '/financeiro') {
   else router.navigate(semHistorico)
 }
 
-// O alto das telas que ficam sobre as abas: o link de volta e o título. Num detalhe carregado, o título está
+// O alto das telas abertas de uma aba: o link de volta e o título. Num detalhe carregado, o título está
 // no destaque.
 export function TopoComVoltar({
   titulo,

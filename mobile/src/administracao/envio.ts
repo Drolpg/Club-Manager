@@ -55,7 +55,7 @@ export function useEnvio(aoRecusar?: (erro: unknown) => void) {
     definirOcupado(false)
   }
 
-  return { enviar, erro, bloqueado: !conectado || ocupado }
+  return { enviar, erro, ocupado, bloqueado: !conectado || ocupado }
 }
 
 /** A confirmação de um comando, com o efeito escrito, sem pedir a do aparelho. */

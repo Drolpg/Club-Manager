@@ -20,6 +20,31 @@ from financeiro.services import avisos
 from kernel.dinheiro import Dinheiro
 
 
+def _encerrar_suspensoes_vencidas(hoje: date) -> int:
+    ids = list(
+        Suspensao.objects.filter(situacao=SituacaoSuspensao.VIGENTE, fim__lt=hoje).values_list(
+            "id", flat=True
+        )
+    )
+    encerradas = 0
+    for sid in ids:
+        with transaction.atomic():
+            suspensao = Suspensao.objects.select_for_update().get(pk=sid)
+            if suspensao.encerrar_vencida(hoje, agora=timezone.now()):
+                auditoria.registrar(
+                    acao="SUSPENSAO_ENCERRADA",
+                    ator_id=None,
+                    item_tipo="suspensao",
+                    item_id=suspensao.id,
+                    dados={
+                        "fim": suspensao.fim.isoformat() if suspensao.fim else None,
+                        "data_referencia": hoje.isoformat(),
+                    },
+                )
+                encerradas += 1
+    return encerradas
+
+
 def _gerar_para_competencia(rec: Recorrencia, codigo: str, vencimento: date, hoje: date) -> bool:
     with transaction.atomic():
         if Cobranca.objects.filter(recorrencia=rec, competencia=codigo).exists():
@@ -228,6 +253,7 @@ def executar(hoje: date | None = None) -> dict[str, int]:
     data_ref = hoje or timezone.localdate()
     lembretes_5, avisos_7 = _lembrar_prestacoes_pendentes(data_ref)
     return {
+        "suspensoes_encerradas": _encerrar_suspensoes_vencidas(data_ref),
         "recorrencias_geradas": _gerar_cobrancas_recorrentes(data_ref),
         "lembretes_3_dias": _enviar_lembretes_3_dias(data_ref),
         "lembretes_vencimento": _enviar_lembretes_vencimento(data_ref),

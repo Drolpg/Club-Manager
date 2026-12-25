@@ -1,12 +1,11 @@
 import { router } from 'expo-router'
-import { useState } from 'react'
 
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, GrupoDeBotoes, itensDasPaginas, ListaEmCartao, Texto } from '@/ui'
 
 import { usePedeGasto } from './acoesGerais'
+import type { PropsDaArea } from './consultas'
 import {
-  SEM_FILTROS_SAIDAS,
   useCaixaDaGestao,
   useSaidas,
   useTrocarFiltrosSaidas,
@@ -24,16 +23,11 @@ function Caixa({ caixa }: { caixa: ReturnType<typeof useCaixaDaGestao> }) {
 }
 
 // Área "Saídas" da aba Financeiro (RF-165): aparece só pelas ações gerais da API (ADR-026).
-export function AreaDeSaidas({
-  filtrosIniciais = SEM_FILTROS_SAIDAS,
-}: {
-  filtrosIniciais?: FiltrosSaidas
-}) {
+export function AreaDeSaidas({ filtros, aoFiltrar }: PropsDaArea<FiltrosSaidas>) {
   const pedeGasto = usePedeGasto()
-  const [filtros, definirFiltros] = useState<FiltrosSaidas>(filtrosIniciais)
   const lista = useSaidas(filtros)
   const caixa = useCaixaDaGestao()
-  const trocarFiltros = useTrocarFiltrosSaidas(filtros, definirFiltros)
+  const trocarFiltros = useTrocarFiltrosSaidas(filtros, aoFiltrar)
   return (
     <ListaEmCartao
       consulta={lista}
@@ -41,6 +35,7 @@ export function AreaDeSaidas({
       chave={(item) => item.id}
       desenhar={(item, posicao) => <ItemDaSaida item={item} {...posicao} />}
       vazio={TEXTOS.nenhumaSaida}
+      busca={filtros.busca}
       aoAtualizar={() => void caixa.refetch()}
       testID="saidas-lista"
       testIDDeMais="saidas-carregar-mais"
@@ -50,7 +45,6 @@ export function AreaDeSaidas({
         {pedeGasto && (
           <Botao
             rotulo={TEXTOS.pedirGasto}
-            variante="secundario"
             aoTocar={() => router.push('/gasto/novo')}
             testID="saidas-pedir-gasto"
           />

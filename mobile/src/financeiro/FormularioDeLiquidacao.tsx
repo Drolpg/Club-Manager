@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { errosPorCampo, TEXTOS } from '@/textos'
 import { Campo, Secao } from '@/ui'
@@ -16,6 +17,7 @@ export function FormularioDeLiquidacao({ detalhe, aoFechar, aoConcluir }: PropsD
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
+  usePerguntarAntesDeDescartar(justificativa !== '' && !comando.isPending)
 
   async function confirmar() {
     definirErroEnvio(null)

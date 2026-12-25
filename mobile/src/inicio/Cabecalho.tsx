@@ -24,7 +24,7 @@ export function Cabecalho() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={TEXTOS.painel.abrirNotificacoes}
-        onPress={() => router.push('/notificacoes')}
+        onPress={() => router.dismissTo('/notificacoes')}
         style={estilos.sino}
       >
         <View style={circulo}>

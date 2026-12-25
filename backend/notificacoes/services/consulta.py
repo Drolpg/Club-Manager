@@ -75,13 +75,19 @@ def _nao_encontrada() -> BusinessError:
 
 
 def listar(
-    usuario_id: uuid.UUID, *, antes: uuid.UUID | None = None, limite: int = LIMITE_PADRAO
+    usuario_id: uuid.UUID,
+    *,
+    nao_lidas: bool = False,
+    antes: uuid.UUID | None = None,
+    limite: int = LIMITE_PADRAO,
 ) -> PaginaDaCaixa:
     """As notificações do usuário, da mais recente para a mais antiga, `limite` por vez (1 a 50).
 
     `antes` é o ID da última que o cliente já recebeu: devolve as que vêm depois dela na ordem da caixa.
     """
     consulta = _minhas(usuario_id)
+    if nao_lidas:
+        consulta = consulta.filter(lida_em__isnull=True)
     if antes is not None:
         referencia = _minhas(usuario_id).filter(pk=antes).first()
         if referencia is None:

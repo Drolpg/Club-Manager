@@ -2,7 +2,15 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { TEXTOS } from '@/textos'
-import { Campo, Cartao, ItemDeEscolha, PainelDeFiltros, Texto } from '@/ui'
+import {
+  Campo,
+  CampoDeBusca,
+  ItemDeEscolha,
+  Opcoes,
+  PainelDeFiltros,
+  Texto,
+  useBuscaDigitada,
+} from '@/ui'
 import { correspondeBusca } from '@/ui/normalizarBusca'
 
 import {
@@ -24,6 +32,7 @@ function quantosAtivos(filtros: FiltrosSaidas): number {
     filtros.solicitanteId,
     filtros.de.trim(),
     filtros.ate.trim(),
+    filtros.busca,
   ].filter(Boolean).length
 }
 
@@ -137,32 +146,33 @@ export function FiltrosDeSaidas({
   aoMudar: (novos: FiltrosSaidas) => void
 }) {
   const [buscaSolicitante, definirBuscaSolicitante] = useState('')
+  const [busca, definirBusca] = useBuscaDigitada(filtros.busca, (nova) =>
+    aoMudar({ ...filtros, busca: nova }),
+  )
   const ativos = quantosAtivos(filtros)
 
   return (
-    <View style={estilos.filtros}>
-      <Cartao>
-        <View style={estilos.painel}>
-          <Texto variante="subtitulo" accessibilityRole="header">
-            {TEXTOS.filas}
-          </Texto>
-          {FILAS_DA_SAIDA.map((fila) => (
-            <ItemDeEscolha
-              key={fila}
-              rotulo={TEXTOS.filasDaSaida[fila] ?? fila}
-              escolhido={filtros.fila === fila}
-              aoEscolher={() => aoMudar({ ...filtros, fila })}
-              testID={`saidas-fila-${fila}`}
-            />
-          ))}
-        </View>
-      </Cartao>
+    <>
+      <Opcoes
+        opcoes={FILAS_DA_SAIDA.map((fila) => ({ valor: fila, rotulo: TEXTOS.filasDaSaida[fila] ?? fila }))}
+        escolhida={filtros.fila}
+        aoEscolher={(fila) => aoMudar({ ...filtros, fila })}
+        prefixo="saidas-fila"
+      />
+      <CampoDeBusca
+        rotulo={TEXTOS.buscarPorDescricao}
+        valor={busca}
+        aoMudar={definirBusca}
+        testID="saidas-busca"
+      />
       <PainelDeFiltros
         ativos={ativos}
         aoLimpar={() => {
+          definirBusca('')
           definirBuscaSolicitante('')
           aoMudar({ ...SEM_FILTROS_SAIDAS, fila: filtros.fila })
         }}
+        podeLimpar={ativos > 0 || busca !== ''}
         prefixo="saidas"
       >
         <View style={estilos.painel}>
@@ -198,11 +208,10 @@ export function FiltrosDeSaidas({
           />
         </View>
       </PainelDeFiltros>
-    </View>
+    </>
   )
 }
 
 const estilos = StyleSheet.create({
-  filtros: { gap: 14 },
   painel: { gap: 6 },
 })

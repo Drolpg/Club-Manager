@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { useVeSolicitacoes } from '@/aprovacoes/acoesGerais'
 import { useVeEventos } from '@/eventos/acoesGerais'
-import { useVeCobrancas, useVeSaidas } from '@/financeiro/acoesGerais'
+import { useVeCobrancas, useVeEntradas, useVeSaidas } from '@/financeiro/acoesGerais'
 import { dataDaApi, dataDoInicio, horaDoInicio } from '@/formatos/data'
 import { reais } from '@/formatos/dinheiro'
 import { TEXTOS } from '@/textos'
@@ -28,9 +28,14 @@ export function BlocoDeHoje({ painel }: { painel: DadosDoPainelCompleto }) {
   const veSolicitacoes = useVeSolicitacoes()
   const veSaidas = useVeSaidas()
   const veCobrancas = useVeCobrancas()
+  const veEntradas = useVeEntradas()
   const veEventos = useVeEventos()
   const { hoje, proximos_eventos: eventos } = painel
   const validacao = hoje.pendencias_de_validacao
+  // A linha junta duas listas: leva à dos pagamentos ou, quando só há entradas a validar, à de entradas.
+  const soEntradas = validacao.pagamentos.quantidade === 0 && validacao.entradas.quantidade > 0
+  const paraValidar = soEntradas ? 'entradas' : 'gestao'
+  const veParaValidar = soEntradas ? veEntradas : veCobrancas
   const { minha_fila: minhaFila, por_tipo: porTipo } = hoje.pendencias_de_aprovacao
   const prestacoes = hoje.prestacoes_pendentes
   const inadimplencia = hoje.inadimplencia
@@ -64,7 +69,7 @@ export function BlocoDeHoje({ painel }: { painel: DadosDoPainelCompleto }) {
           rotulo={textos.naSuaFila(minhaFila)}
           aoTocar={
             veSolicitacoes
-              ? () => router.push({ pathname: '/aprovacoes', params: { opcao: 'pendencias' } })
+              ? () => router.dismissTo({ pathname: '/aprovacoes', params: { opcao: 'pendencias' } })
               : undefined
           }
         />
@@ -83,6 +88,15 @@ export function BlocoDeHoje({ painel }: { painel: DadosDoPainelCompleto }) {
           validacao.entradas.quantidade,
           reais(validacao.entradas.total),
         )}
+        aoTocar={
+          veParaValidar
+            ? () =>
+                router.dismissTo({
+                  pathname: '/financeiro',
+                  params: { opcao: paraValidar, situacao: 'EM_VALIDACAO' },
+                })
+            : undefined
+        }
       />
       <LinhaDeItem
         icone="receipt-outline"
@@ -90,7 +104,8 @@ export function BlocoDeHoje({ painel }: { painel: DadosDoPainelCompleto }) {
         detalhe={`${aguardando}, ${demais}`}
         aoTocar={
           veSaidas
-            ? () => router.push({ pathname: '/financeiro', params: { opcao: 'saidas', fila: 'prestacao' } })
+            ? () =>
+                router.dismissTo({ pathname: '/financeiro', params: { opcao: 'saidas', fila: 'prestacao' } })
             : undefined
         }
       />
@@ -103,7 +118,7 @@ export function BlocoDeHoje({ painel }: { painel: DadosDoPainelCompleto }) {
         aoTocar={
           veCobrancas
             ? () =>
-                router.push({ pathname: '/financeiro', params: { opcao: 'gestao', inadimplentes: '1' } })
+                router.dismissTo({ pathname: '/financeiro', params: { opcao: 'gestao', inadimplentes: '1' } })
             : undefined
         }
       />

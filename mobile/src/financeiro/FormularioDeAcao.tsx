@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import type { components } from '@/api/esquema'
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { dataParaApi } from '@/formatos/data'
 import { valorParaApi } from '@/formatos/dinheiro'
@@ -76,6 +77,10 @@ export function FormularioDeAcao({
   const travar = useTravaDeEnvio()
 
   const campos = errosPorCampo(erroEnvio)
+  const preenchido =
+    Boolean(decisao || motivoId || texto || justificativa) ||
+    parcelas.some((parcela) => parcela.valor || parcela.vencimento)
+  usePerguntarAntesDeDescartar(preenchido && !comando.isPending)
 
   function montarPedido(): PedidoDaCobranca | null {
     switch (acao) {

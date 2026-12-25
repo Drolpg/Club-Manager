@@ -1,15 +1,23 @@
+import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { SEM_FILTROS_DE_DOCUMENTOS, useDocumentos } from '@/documentos/consultas'
+import { SEM_FILTROS_DE_DOCUMENTOS, tituloDigitado, useDocumentos } from '@/documentos/consultas'
 import { textoDaSituacaoDoDocumento } from '@/documentos/rotulos'
-import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
+import { EstadoDaLista } from '@/financeiro/EstadoDaLista'
 import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
-import { Botao, ItemDeEscolha, Secao, Texto } from '@/ui'
+import { Botao, CampoDeBusca, ItemDeEscolha, Secao, Texto, useBuscaDigitada } from '@/ui'
+
+interface DocumentoDaEscolha {
+  id: string
+  titulo: string
+  situacao: string
+}
 
 // Os documentos vigentes da aba que o comunicado pode indexar: cada um marcável, nenhum, um ou vários.
 // Reaproveita a consulta da lista de documentos (mesmo cache e mesmo "Carregar mais"); a API confere cada
-// documento ao salvar. Na edição, os documentos que o comunicado já indexa vêm primeiro, mesmo arquivados.
+// documento ao salvar. Na edição, os documentos que o comunicado já indexa vêm primeiro, mesmo arquivados. A
+// busca por título é a da API; o que foi marcado continua à vista mesmo fora do resultado.
 export function EscolhaDeDocumentos({
   marcados,
   aoAlternar,
@@ -19,23 +27,40 @@ export function EscolhaDeDocumentos({
   marcados: string[]
   aoAlternar: (id: string) => void
   erros?: string[] | undefined
-  jaLigados?: { id: string; titulo: string; situacao: string }[]
+  jaLigados?: DocumentoDaEscolha[]
 }) {
   const conectado = useConectado()
-  const lista = useDocumentos(SEM_FILTROS_DE_DOCUMENTOS)
-  const ligados = new Set(jaLigados.map((documento) => documento.id))
+  const [titulo, definirTitulo] = useState('')
+  const [texto, definirTexto] = useBuscaDigitada(titulo, definirTitulo, tituloDigitado)
+  const lista = useDocumentos({ ...SEM_FILTROS_DE_DOCUMENTOS, titulo })
+  const [jaMarcados, definirJaMarcados] = useState<DocumentoDaEscolha[]>([])
   const vigentes = lista.data?.pages.flatMap((pagina) => pagina.itens) ?? []
-  const documentos = [...jaLigados, ...vigentes.filter((documento) => !ligados.has(documento.id))]
+  const achados = new Set(vigentes.map((documento) => documento.id))
+  const ligados = new Set(jaLigados.map((documento) => documento.id))
+  const foraDoResultado = jaMarcados.filter(
+    ({ id }) => marcados.includes(id) && !achados.has(id) && !ligados.has(id),
+  )
+  const fixos = [...jaLigados, ...foraDoResultado]
+  const repetidos = new Set(fixos.map((documento) => documento.id))
+  const documentos = [...fixos, ...vigentes.filter((documento) => !repetidos.has(documento.id))]
+  const buscando = titulo !== '' || texto !== ''
+
+  function alternar(documento: DocumentoDaEscolha) {
+    definirJaMarcados((atuais) => [...atuais.filter(({ id }) => id !== documento.id), documento])
+    aoAlternar(documento.id)
+  }
 
   return (
     <Secao titulo={TEXTOS.documentosDaAba}>
-      {lista.isError && !lista.data && jaLigados.length === 0 ? (
-        <FalhaDaArea erro={lista.error} aoTentar={() => void lista.refetch()} />
-      ) : !lista.data && jaLigados.length === 0 ? (
-        <Texto variante="suave">{TEXTOS.carregando}</Texto>
-      ) : documentos.length === 0 ? (
-        <Texto>{TEXTOS.nenhumDocumentoVigenteNaAba}</Texto>
-      ) : (
+      {(buscando || vigentes.length > 0) && (
+        <CampoDeBusca
+          rotulo={TEXTOS.buscarPorTitulo}
+          valor={texto}
+          aoMudar={definirTexto}
+          testID="comunicado-documentos-busca"
+        />
+      )}
+      {documentos.length > 0 && (
         <View style={estilos.lista}>
           {documentos.map((documento) => (
             <ItemDeEscolha
@@ -46,11 +71,19 @@ export function EscolhaDeDocumentos({
                 : {})}
               papel="checkbox"
               escolhido={marcados.includes(documento.id)}
-              aoEscolher={() => aoAlternar(documento.id)}
+              aoEscolher={() => alternar(documento)}
               testID={`comunicado-documento-escolha-${documento.id}`}
             />
           ))}
         </View>
+      )}
+      {!lista.data ? (
+        // Sem busca, quem edita já tem os ligados à vista e pode seguir sem o resto da lista.
+        (buscando || jaLigados.length === 0) && <EstadoDaLista consulta={lista} />
+      ) : buscando && vigentes.length === 0 ? (
+        <Texto>{TEXTOS.nenhumDocumento}</Texto>
+      ) : (
+        documentos.length === 0 && <Texto>{TEXTOS.nenhumDocumentoVigenteNaAba}</Texto>
       )}
       {lista.hasNextPage && (
         <Botao

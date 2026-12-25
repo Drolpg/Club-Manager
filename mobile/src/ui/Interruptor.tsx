@@ -1,8 +1,11 @@
-import { StyleSheet, Switch } from 'react-native'
+import { StyleSheet, Switch, View } from 'react-native'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
 
 import { ALVO_MINIMO } from './Botao'
+
+const BOLINHA = 20
+const FOLGA = 3
 
 interface Props {
   /** O nome lido; o texto à vista fica com quem mostra a chave. */
@@ -10,29 +13,66 @@ interface Props {
   ligado: boolean
   aoMudar: (ligado: boolean) => void
   desabilitado?: boolean
-  testID?: string
+  testID: string
 }
 
-// A chave de ligar e desligar. As cores são sempre as do tema: sem elas, o Android usa um cinza translúcido
-// que some no cartão escuro. Desligado, o trilho é o contorno dos campos; ligado, a cor do clube. A API
-// garante 3:1 entre cada um e o cartão, com qualquer cor de clube (RNF-21).
+// A chave de ligar e desligar. A do Android tem a bolinha maior que o trilho: a sobra cai sobre o cartão, e
+// nenhuma cor aparece nos dois com qualquer cor de clube. Por isso o desenho é este, com a bolinha dentro do
+// trilho, e a do sistema fica por cima, transparente, com o toque e a leitura. Desligado, o trilho é o contorno
+// dos campos; ligado, a cor do clube. A API garante 3:1 do trilho com o cartão e com a bolinha (RNF-21).
 export function Interruptor({ rotulo, ligado, aoMudar, desabilitado = false, testID }: Props) {
   const { tema } = useMarca()
   return (
-    <Switch
-      testID={testID}
-      accessible
-      accessibilityRole="switch"
-      accessibilityLabel={rotulo}
-      accessibilityState={{ checked: ligado, disabled: desabilitado }}
-      value={ligado}
-      onValueChange={aoMudar}
-      disabled={desabilitado}
-      trackColor={{ true: tema.marcaPrimaria, false: tema.bordaCampo }}
-      thumbColor={ligado ? tema.textoSobrePrimaria : tema.cartaoFundo}
-      style={estilos.alvo}
-    />
+    <View style={estilos.chave}>
+      <View
+        testID={`${testID}-trilho`}
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[
+          estilos.trilho,
+          ligado ? estilos.ligado : estilos.desligado,
+          { backgroundColor: ligado ? tema.marcaPrimaria : tema.bordaCampo },
+          desabilitado && estilos.desabilitado,
+        ]}
+      >
+        <View
+          testID={`${testID}-bolinha`}
+          style={[estilos.bolinha, { backgroundColor: ligado ? tema.textoSobrePrimaria : tema.texto }]}
+        />
+      </View>
+      <Switch
+        testID={testID}
+        accessible
+        accessibilityRole="switch"
+        accessibilityLabel={rotulo}
+        accessibilityState={{ checked: ligado, disabled: desabilitado }}
+        value={ligado}
+        onValueChange={aoMudar}
+        disabled={desabilitado}
+        // Transparente na cor, e não na opacidade: com opacidade zero, o leitor de tela pularia a chave.
+        trackColor={{ true: 'transparent', false: 'transparent' }}
+        thumbColor="transparent"
+        style={estilos.alvo}
+      />
+    </View>
   )
 }
 
-const estilos = StyleSheet.create({ alvo: { minWidth: ALVO_MINIMO, minHeight: ALVO_MINIMO } })
+const estilos = StyleSheet.create({
+  chave: { minWidth: ALVO_MINIMO, minHeight: ALVO_MINIMO, alignItems: 'center', justifyContent: 'center' },
+  trilho: { width: 46, height: BOLINHA + 2 * FOLGA, padding: FOLGA, borderRadius: BOLINHA / 2 + FOLGA },
+  ligado: { alignItems: 'flex-end' },
+  desligado: { alignItems: 'flex-start' },
+  desabilitado: { opacity: 0.5 },
+  bolinha: { width: BOLINHA, height: BOLINHA, borderRadius: BOLINHA / 2 },
+  alvo: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    minWidth: ALVO_MINIMO,
+    minHeight: ALVO_MINIMO,
+  },
+})

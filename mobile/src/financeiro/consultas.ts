@@ -42,20 +42,30 @@ export interface FiltrosMinhasCobrancas {
 
 export interface FiltrosCobrancasGestao {
   situacao: SituacaoDaCobranca | null
+  pessoaId: string | null
   categoriaId: string | null
   de: string
   ate: string
   inadimplentes: boolean
+  busca: string
+}
+
+/** Uma área da aba Financeiro: a tela guarda os filtros, para eles continuarem ao trocar de opção. */
+export interface PropsDaArea<Filtros> {
+  filtros: Filtros
+  aoFiltrar: (novos: Filtros) => void
 }
 
 export const SEM_FILTROS_MINHAS: FiltrosMinhasCobrancas = { situacao: null }
 
 export const SEM_FILTROS_GESTAO: FiltrosCobrancasGestao = {
   situacao: null,
+  pessoaId: null,
   categoriaId: null,
   de: '',
   ate: '',
   inadimplentes: false,
+  busca: '',
 }
 
 export const SEM_ATUALIZACAO_AUTOMATICA = {
@@ -126,10 +136,12 @@ export function useCobrancas(filtros: FiltrosCobrancasGestao) {
                 limite: POR_PAGINA,
                 ...(pageParam ? { antes: pageParam } : {}),
                 ...(filtros.situacao ? { situacao: filtros.situacao } : {}),
+                ...(filtros.pessoaId ? { devedor_id: filtros.pessoaId } : {}),
                 ...(filtros.categoriaId ? { categoria_id: filtros.categoriaId } : {}),
                 ...(de ? { de } : {}),
                 ...(ate ? { ate } : {}),
                 ...(filtros.inadimplentes ? { inadimplentes: true } : {}),
+                ...(filtros.busca ? { busca: filtros.busca } : {}),
               },
             },
           }),
@@ -334,9 +346,16 @@ export interface FiltrosEntradas {
   categoriaId: string | null
   de: string
   ate: string
+  busca: string
 }
 
-export const SEM_FILTROS_ENTRADAS: FiltrosEntradas = { situacao: null, categoriaId: null, de: '', ate: '' }
+export const SEM_FILTROS_ENTRADAS: FiltrosEntradas = {
+  situacao: null,
+  categoriaId: null,
+  de: '',
+  ate: '',
+  busca: '',
+}
 
 function filtrosDeEntradasParaApi(filtros: FiltrosEntradas) {
   return { ...filtros, de: dataOpcionalParaApi(filtros.de), ate: dataOpcionalParaApi(filtros.ate) }
@@ -362,6 +381,7 @@ export function useEntradas(filtros: FiltrosEntradas) {
                 ...(paraApi.categoriaId ? { categoria_id: paraApi.categoriaId } : {}),
                 ...(paraApi.de ? { de: paraApi.de } : {}),
                 ...(paraApi.ate ? { ate: paraApi.ate } : {}),
+                ...(paraApi.busca ? { busca: paraApi.busca } : {}),
               },
             },
           }),
@@ -372,7 +392,8 @@ export function useEntradas(filtros: FiltrosEntradas) {
   })
 }
 
-// O resumo consolida só as entradas validadas, então a situação escolhida na lista não vai para ele.
+// O resumo consolida só as entradas validadas, então a situação escolhida na lista não vai para ele. A busca
+// também não: a API não a aceita no resumo.
 export function useResumoEntradas(filtros: FiltrosEntradas) {
   const api = useApi()
   const cliente = useQueryClient()

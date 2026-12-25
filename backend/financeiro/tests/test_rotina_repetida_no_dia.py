@@ -40,6 +40,7 @@ pytestmark = pytest.mark.django_db(transaction=True)
 HOJE = date(2026, 3, 10)
 ROTINA = "financeiro.processar_rotina_diaria"
 UMA_VEZ_CADA = {
+    "suspensoes_encerradas": 0,
     "recorrencias_geradas": 1,
     "lembretes_3_dias": 1,
     "lembretes_vencimento": 1,

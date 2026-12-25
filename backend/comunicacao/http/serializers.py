@@ -11,6 +11,8 @@ from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 from comunicacao.domain.autorizacao import acoes_da_categoria
+from comunicacao.domain.valores import TipoDeComunicado
+from kernel.busca import campo_de_busca
 
 _TEXTO_LONGO = 50_000  # só barra abuso; o limite de cada campo é do domínio
 
@@ -77,9 +79,14 @@ class NomeDaCategoriaSerializer(serializers.Serializer[Any]):
     nome = serializers.CharField(allow_blank=True, max_length=200)
 
 
-class ConsultaDoFeedSerializer(serializers.Serializer[Any]):
+class ConsultaDeDespublicadosSerializer(serializers.Serializer[Any]):
     antes = serializers.UUIDField(required=False)
     limite = serializers.IntegerField(min_value=1, max_value=50, required=False)
+
+
+class ConsultaDoFeedSerializer(ConsultaDeDespublicadosSerializer):
+    tipo = serializers.ChoiceField(choices=[t.value for t in TipoDeComunicado], required=False)
+    busca = campo_de_busca()
 
 
 class ConsultaDeComentariosSerializer(serializers.Serializer[Any]):

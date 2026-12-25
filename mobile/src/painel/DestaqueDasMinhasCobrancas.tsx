@@ -11,7 +11,7 @@ import type { CobrancasDoPainel } from './consultas'
 
 const textos = TEXTOS.destaque
 
-const abrirMinhas = () => router.push({ pathname: '/financeiro', params: { opcao: 'minhas' } })
+const abrirMinhas = () => router.dismissTo({ pathname: '/financeiro', params: { opcao: 'minhas' } })
 
 // O número principal de quem não lê a gestão. "Em dia" só quando a API não conta nada em aberto nem
 // atrasado: a próxima a vencer sozinha não diz isso.

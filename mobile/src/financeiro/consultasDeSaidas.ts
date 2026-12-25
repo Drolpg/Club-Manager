@@ -38,6 +38,7 @@ export interface FiltrosSaidas {
   solicitanteId: string | null
   de: string
   ate: string
+  busca: string
 }
 
 export const SEM_FILTROS_SAIDAS: FiltrosSaidas = {
@@ -48,6 +49,7 @@ export const SEM_FILTROS_SAIDAS: FiltrosSaidas = {
   solicitanteId: null,
   de: '',
   ate: '',
+  busca: '',
 }
 
 function filtrosDeSaidasParaApi(filtros: FiltrosSaidas) {
@@ -61,6 +63,7 @@ function filtrosDeSaidasParaApi(filtros: FiltrosSaidas) {
     ...(filtros.solicitanteId ? { solicitante_id: filtros.solicitanteId } : {}),
     ...(dataOpcionalParaApi(filtros.de) ? { de: dataOpcionalParaApi(filtros.de) } : {}),
     ...(dataOpcionalParaApi(filtros.ate) ? { ate: dataOpcionalParaApi(filtros.ate) } : {}),
+    ...(filtros.busca ? { busca: filtros.busca } : {}),
   }
 }
 
@@ -145,6 +148,7 @@ export interface FiltrosLancamentos {
   categoriaId: string | null
   de: string
   ate: string
+  busca: string
 }
 
 export const SEM_FILTROS_LANCAMENTOS: FiltrosLancamentos = {
@@ -153,6 +157,7 @@ export const SEM_FILTROS_LANCAMENTOS: FiltrosLancamentos = {
   categoriaId: null,
   de: '',
   ate: '',
+  busca: '',
 }
 
 function filtrosDeLancamentosParaApi(filtros: FiltrosLancamentos) {
@@ -162,6 +167,7 @@ function filtrosDeLancamentosParaApi(filtros: FiltrosLancamentos) {
     ...(filtros.categoriaId ? { categoria_id: filtros.categoriaId } : {}),
     ...(dataOpcionalParaApi(filtros.de) ? { de: dataOpcionalParaApi(filtros.de) } : {}),
     ...(dataOpcionalParaApi(filtros.ate) ? { ate: dataOpcionalParaApi(filtros.ate) } : {}),
+    ...(filtros.busca ? { busca: filtros.busca } : {}),
   }
 }
 

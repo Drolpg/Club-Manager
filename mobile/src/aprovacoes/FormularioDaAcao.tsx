@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { valorParaApi } from '@/formatos/dinheiro'
@@ -48,6 +49,8 @@ export function FormularioDaAcao({ acao, detalhe, aoConcluir, aoFechar }: Props)
   const [justificativa, definirJustificativa] = useState('')
   const [motivo, definirMotivo] = useState('')
   const campos = errosPorCampo(comando.error)
+  const preenchido = Boolean(motivoId || texto || mensagem || teto || justificativa || motivo)
+  usePerguntarAntesDeDescartar(preenchido && !comando.isPending)
 
   function pedido(): Pedido | null {
     switch (acao) {

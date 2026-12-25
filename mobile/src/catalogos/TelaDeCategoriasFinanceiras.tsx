@@ -22,7 +22,7 @@ const MAXIMO_DO_NOME = 80
 const NOVA = 'nova'
 const NATUREZAS: readonly Natureza[] = ['ENTRADA', 'SAIDA']
 
-/** "Categorias financeiras" (RF-169), sobre as abas, aberta de "Mais": os botões são os que a API traz. */
+/** "Categorias financeiras" (RF-169), aberta de "Mais": os botões são os que a API traz. */
 export function TelaDeCategoriasFinanceiras() {
   const lista = useTodasAsCategoriasFinanceiras()
   const comandos = useComandosDeCategoriaFinanceira()

@@ -67,8 +67,8 @@ describe('filtros da lista de documentos (RF-167, RF-098)', () => {
     const falsa = await abrirComFiltros()
     const antes = listas(falsa).length
 
-    await fireEvent.changeText(screen.getByLabelText('Título'), 'Est')
-    await fireEvent.changeText(screen.getByLabelText('Título'), 'Estatuto')
+    await fireEvent.changeText(screen.getByLabelText('Buscar por título'), 'Est')
+    await fireEvent.changeText(screen.getByLabelText('Buscar por título'), 'Estatuto')
 
     expect(listas(falsa)).toHaveLength(antes)
     await waitFor(() => expect(listas(falsa).at(-1)?.parametros.get('titulo')).toBe('Estatuto'))

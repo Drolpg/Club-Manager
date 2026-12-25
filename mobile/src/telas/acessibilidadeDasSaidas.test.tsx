@@ -137,11 +137,11 @@ describe('acessibilidade das saídas (RF-171, RNF-21)', () => {
     const item = await screen.findByTestId(`saida-${SAIDA_ID}`)
     conferirAlvo(item)
     expect(String(item.props.accessibilityLabel)).toContain('Em atraso')
-    // As filas são linhas de escolha na largura da tela: confere altura, papel e rótulo.
+    // As filas são opções que rolam para o lado: confere altura, papel e rótulo.
     for (const fila of ['todas', 'envio', 'prestacao', 'atrasadas']) {
-      const opcao = screen.getByTestId(`saidas-fila-${fila}`)
+      const opcao = screen.getByTestId(`saidas-fila-opcao-${fila}`)
       expect(StyleSheet.flatten(opcao.props.style).minHeight).toBeGreaterThanOrEqual(44)
-      expect(opcao.props.accessibilityRole).toBe('radio')
+      expect(opcao.props.accessibilityRole).toBe('tab')
       expect(String(opcao.props.accessibilityLabel ?? '').length).toBeGreaterThan(0)
     }
     conferirAlvo(screen.getByTestId('saidas-filtros'))

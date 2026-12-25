@@ -303,7 +303,7 @@ async function suspensaoNova(): Promise<Aberto> {
     '/suspensao/nova',
   )
   await fireEvent.press(await screen.findByRole('radio', { name: PESSOA_BRUNO.nome }))
-  await escrever('Início', '10/12/2026')
+  await fireEvent.changeText(screen.getByTestId('suspensao-inicio'), '10/12/2026')
   await escrever('Justificativa', 'Viagem a trabalho.')
   return { falsa, botao: () => screen.getByRole('button', { name: 'Suspender' }) }
 }
