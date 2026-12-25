@@ -806,7 +806,7 @@ class SuspensoesView(APIView):
     @extend_schema(
         summary="Criar suspensão temporária de cobrança recorrente",
         request=NovaSuspensaoSerializer,
-        responses={201: SuspensaoSerializer},
+        responses={201: SuspensaoSerializer, **erros_da_rota(404)},
     )
     @idempotente
     def post(self, request: Request) -> Response:
@@ -856,7 +856,7 @@ class EntradasView(APIView):
         summary="Listar entradas sem devedor e devoluções",
         description="`busca` procura na origem.",
         parameters=[ConsultaEntradasSerializer],
-        responses=PaginaEntradasSerializer,
+        responses={200: PaginaEntradasSerializer, **erros_da_rota(404)},
     )
     def get(self, request: Request) -> Response:
         filtros = _validar(ConsultaEntradasSerializer, request.query_params)
@@ -875,7 +875,7 @@ class EntradasView(APIView):
     @extend_schema(
         summary="Registrar entrada sem devedor",
         request=NovaEntradaSerializer,
-        responses={201: EntradaSerializer},
+        responses={201: EntradaSerializer, **erros_da_rota(404)},
     )
     @idempotente
     def post(self, request: Request) -> Response:
@@ -1099,7 +1099,7 @@ class SaidasView(APIView):
         summary="Listar saídas e filas operacionais",
         description="`busca` procura na descrição.",
         parameters=[ConsultaSaidasSerializer],
-        responses=PaginaSaidasSerializer,
+        responses={200: PaginaSaidasSerializer, **erros_da_rota(404)},
     )
     def get(self, request: Request) -> Response:
         filtros = _validar(ConsultaSaidasSerializer, request.query_params)
@@ -1220,7 +1220,7 @@ class SaidaDevolucoesView(APIView):
     @extend_schema(
         summary="Registrar devolução de sobra vinculada à saída",
         request=RegistrarDevolucaoSaidaSerializer,
-        responses={201: EntradaSerializer},
+        responses={201: EntradaSerializer, **erros_da_rota(404)},
     )
     @idempotente
     def post(self, request: Request, saida_id: uuid.UUID) -> Response:
@@ -1321,7 +1321,7 @@ class EstornosView(APIView):
     @extend_schema(
         summary="Listar lançamentos de estorno",
         parameters=[ConsultaEstornosSerializer],
-        responses=PaginaEstornosSerializer,
+        responses={200: PaginaEstornosSerializer, **erros_da_rota(404)},
     )
     def get(self, request: Request) -> Response:
         filtros = _validar(ConsultaEstornosSerializer, request.query_params)

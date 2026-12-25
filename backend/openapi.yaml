@@ -4845,6 +4845,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginaDeComunicados'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -4920,6 +4926,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginaDeDocumentos'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -5577,6 +5589,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginaEventos'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -9033,6 +9051,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginaEntradas'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -9094,6 +9118,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Entrada'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -9615,6 +9645,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginaEstornos'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -10412,6 +10448,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginaSaidas'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -10608,6 +10650,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Entrada'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -10623,12 +10671,6 @@ paths:
         '403':
           description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
             com o cookie do site).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '404':
-          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
           content:
             application/json:
               schema:
@@ -11290,6 +11332,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Suspensao'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
