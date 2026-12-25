@@ -16,6 +16,7 @@ from financeiro.models import (
     Complemento,
     Cotacao,
     Saida,
+    SituacaoComplemento,
     SituacaoSuspensao,
     Suspensao,
 )
@@ -31,7 +32,7 @@ _RECUSA_DEPOIS_DO_ENVIO = {
 
 
 def ao_desativar_usuario(evento: acesso.UsuarioDesativado) -> None:
-    """Encerra suspensões vigentes e avisa o financeiro sem apagar cobranças do diretor."""
+    """Encerra suspensões vigentes e avisa o financeiro das cobranças e das saídas que ficaram abertas."""
     # Com trava: a rotina diária também encerra a suspensão, quando o período acaba.
     suspensoes = Suspensao.objects.select_for_update().filter(
         diretor_id=evento.usuario_id, situacao=SituacaoSuspensao.VIGENTE
@@ -60,6 +61,17 @@ def ao_desativar_usuario(evento: acesso.UsuarioDesativado) -> None:
             evento.desativado_em,
             cobrancas_abertas,
         )
+
+    saidas_abertas = Saida.objects.filter(
+        solicitante_id=evento.usuario_id,
+        situacao__in=(
+            SituacaoSaida.AGUARDANDO_ENVIO,
+            SituacaoSaida.RECURSO_ENVIADO,
+            SituacaoSaida.EM_CONFERENCIA,
+        ),
+    ).count()
+    if saidas_abertas > 0:
+        avisos.diretor_desativado_com_saidas(evento.usuario_id, evento.desativado_em, saidas_abertas)
 
 
 def _complemento_do_pedido(mudanca: aprovacoes.MudancaDeSolicitacao) -> Complemento | None:
@@ -98,6 +110,18 @@ def _auditar_complemento(
 def _tratar_complemento(mudanca: aprovacoes.MudancaDeSolicitacao, comp: Complemento, agora: datetime) -> None:
     """O complemento segue o pedido dele até o envio. Só há registro e aviso quando ele muda de fato."""
     acontecimento = mudanca.acontecimento
+    aguardava_envio, valor_aprovado = comp.situacao == SituacaoComplemento.APROVADO, comp.valor
+
+    def suspender_envio(*, volta_para_analise: bool) -> None:
+        if aguardava_envio:
+            avisos.envio_suspenso(
+                comp.saida,
+                ator_id=mudanca.ator_id,
+                volta_para_analise=volta_para_analise,
+                chave=f"{comp.id}:{mudanca.versao}:{acontecimento.value}",
+                complemento=avisos.reais(valor_aprovado),
+            )
+
     if acontecimento == aprovacoes.Acontecimento.APROVADA and comp.aprovar(agora, valor=mudanca.valor):
         _auditar_complemento(mudanca, comp, "COMPLEMENTO_APROVADO", valor=str(comp.valor))
         avisos.complemento_aprovado(comp.saida, comp, versao=mudanca.versao)
@@ -105,11 +129,13 @@ def _tratar_complemento(mudanca: aprovacoes.MudancaDeSolicitacao, comp: Compleme
         _auditar_complemento(mudanca, comp, "COMPLEMENTO_RECUSADO")
     elif acontecimento == aprovacoes.Acontecimento.CANCELADA and comp.cancelar(agora):
         _auditar_complemento(mudanca, comp, "COMPLEMENTO_CANCELADO")
+        suspender_envio(volta_para_analise=False)
     elif acontecimento in (
         aprovacoes.Acontecimento.EDITADA,
         aprovacoes.Acontecimento.REABERTA,
     ) and comp.reabrir(valor=mudanca.valor):
         _auditar_complemento(mudanca, comp, "COMPLEMENTO_REABERTO", valor=str(comp.valor))
+        suspender_envio(volta_para_analise=True)
 
 
 def _tratar_saida_inicial(
@@ -188,6 +214,13 @@ def _tratar_saida_inicial(
                     "solicitacao_id": str(mudanca.solicitacao_id),
                     "acontecimento": mudanca.acontecimento.value,
                 },
+            )
+            avisos.envio_suspenso(
+                saida_ativa,
+                ator_id=mudanca.ator_id,
+                volta_para_analise=mudanca.acontecimento
+                not in (aprovacoes.Acontecimento.CANCELADA, aprovacoes.Acontecimento.RECUSADA),
+                chave=str(saida_ativa.id),
             )
 
 

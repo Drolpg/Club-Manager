@@ -54,6 +54,23 @@ class RequestIdMiddleware:
         return response
 
 
+# O que uma linha pode levar do `extra`: IDs, códigos e medidas. Outro campo é ignorado, para que um nome ou
+# e-mail passado ali por engano não chegue ao log.
+_CAMPOS_DO_EXTRA = (
+    "evento_id",
+    "pedido_id",
+    "solicitacao_id",
+    "acontecimento",
+    "etapa",
+    "erro",
+    "tipo",
+    "formato",
+    "duracao_ms",
+    "linhas",
+    "memoria_max_kb",
+)
+
+
 class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         line: dict[str, object] = {
@@ -63,6 +80,7 @@ class JsonFormatter(logging.Formatter):
             "message": record.getMessage(),
             "request_id": _id_da_linha(record),
         }
+        line.update({campo: getattr(record, campo) for campo in _CAMPOS_DO_EXTRA if hasattr(record, campo)})
         if record.exc_info:
             line["exception"] = self.formatException(record.exc_info)
-        return json.dumps(line, ensure_ascii=False)
+        return json.dumps(line, ensure_ascii=False, default=str)

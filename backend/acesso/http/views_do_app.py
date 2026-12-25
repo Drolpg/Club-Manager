@@ -39,6 +39,7 @@ from acesso.models import SessaoDoAplicativo, Usuario
 from acesso.services import cadastro, convites, senha
 from acesso.services import sessao_do_aplicativo as servico
 from kernel.contrato import erros_da_rota
+from kernel.http import origem
 
 # Métodos da sessão atual que só aceitam o token; o POST do mesmo caminho é o login, aberto.
 _METODOS_COM_TOKEN = frozenset({"GET", "DELETE"})
@@ -111,6 +112,7 @@ class SessaoDoAppView(RotaAbertaDoApp):
         sessao, token = servico.entrar_com_senha(
             identificador=dados["identificador"],
             senha=dados["senha"],
+            origem=origem(request._request),
             instalacao_id=aparelho["instalacao_id"],
             plataforma=aparelho["plataforma"],
             modelo=aparelho["modelo"],

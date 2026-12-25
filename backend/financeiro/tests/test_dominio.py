@@ -73,6 +73,8 @@ class TestPix:
             (TipoChavePix.TELEFONE, "(11) 99988-7766", "+5511999887766"),
             (TipoChavePix.TELEFONE, "+5511999887766", "+5511999887766"),
             (TipoChavePix.CNPJ, "11.222.333/0001-81", "11222333000181"),
+            # O exemplo da Receita Federal para o CNPJ com letras.
+            (TipoChavePix.CNPJ, "12.abc.345/01DE-35", "12ABC34501DE35"),
             (TipoChavePix.CPF, "529.982.247-25", "52998224725"),
             (
                 TipoChavePix.ALEATORIA,
@@ -92,6 +94,9 @@ class TestPix:
             (TipoChavePix.TELEFONE, "12345"),
             (TipoChavePix.CNPJ, "11.111.111/1111-11"),
             (TipoChavePix.CNPJ, "11.222.333/0001-82"),
+            (TipoChavePix.CNPJ, "12.ABC.345/01DE-36"),
+            (TipoChavePix.CNPJ, "12.ABC.345/01DE-3A"),
+            (TipoChavePix.CNPJ, "12.ÁBC.345/01DE-35"),
             (TipoChavePix.CPF, "111.111.111-11"),
             (TipoChavePix.CPF, "529.982.247-26"),
             (TipoChavePix.ALEATORIA, "chave-nao-uuid"),

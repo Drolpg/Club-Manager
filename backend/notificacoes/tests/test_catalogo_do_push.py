@@ -120,9 +120,17 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "Cobranças de diretor desativado",
         "Um diretor com cobranças em aberto foi desativado.",
     ),
+    "financeiro.diretor_desativado_com_saidas": (
+        "Saídas de diretor desativado",
+        "Um diretor com saídas em aberto foi desativado.",
+    ),
     "financeiro.saida_aguardando_envio": (
         "Recurso para enviar",
         "Um gasto aprovado espera o envio do recurso.",
+    ),
+    "financeiro.envio_suspenso": (
+        "Não envie o recurso",
+        "Um gasto que esperava o envio foi cancelado ou voltou para análise.",
     ),
     "financeiro.recurso_enviado": (
         "Novidade no financeiro",

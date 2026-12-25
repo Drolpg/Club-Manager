@@ -54,6 +54,7 @@ from acesso.services import (
 )
 from acesso.services import google as servico_google
 from kernel.contrato import erros_da_rota
+from kernel.http import origem
 from kernel.idempotencia import idempotente
 
 
@@ -93,7 +94,7 @@ class SessaoView(APIView):
         limitar_por_ip(request)
         entrada = LoginSerializer(data=request.data)
         entrada.is_valid(raise_exception=True)
-        usuario = sessao.autenticar(**entrada.validated_data)
+        usuario = sessao.autenticar(**entrada.validated_data, origem=origem(request._request))
         # `login` troca a chave da sessão, o que impede fixação de sessão.
         login(request._request, usuario)
         return Response(_sessao(usuario))

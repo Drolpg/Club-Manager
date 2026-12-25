@@ -31,11 +31,13 @@ def _guardar_arquivo(arquivo: Any) -> AnexoSalvo:
 
 
 def _referencia(anexo: AnexoSalvo, numero: int) -> dict[str, Any]:
-    """O que a auditoria guarda do arquivo: a chave e os metadados, nunca o conteúdo."""
+    """O que a auditoria guarda do arquivo: a chave e os metadados, nunca o conteúdo nem o nome.
+
+    O nome é digitado por quem envia e pode trazer dado pessoal; ele está na própria versão.
+    """
     return {
         "versao": numero,
         "chave": anexo.chave,
-        "nome": anexo.nome,
         "mime": anexo.mime,
         "tamanho": anexo.tamanho,
     }

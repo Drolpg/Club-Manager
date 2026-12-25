@@ -305,7 +305,12 @@ class RegistrarPagamentoSerializer(serializers.Serializer[Any]):
     comprovante = serializers.FileField(required=False, allow_null=True, default=None)
 
 
+_O_QUE_FOI_LIDO = "O que a pessoa conferiu. Se já houver outro no lugar, a decisão é recusada com 409."
+
+
 class DecidirPagamentoSerializer(serializers.Serializer[Any]):
+    # Opcional até o site e o app mandarem; depois, passa a ser exigido.
+    pagamento_id = serializers.UUIDField(required=False, help_text=_O_QUE_FOI_LIDO)
     motivo_id = serializers.UUIDField()
     texto = serializers.CharField(max_length=1000, required=False, allow_blank=True, default="")
 
@@ -319,6 +324,7 @@ class QuestionarCobrancaSerializer(serializers.Serializer[Any]):
 
 
 class DecidirQuestionamentoSerializer(serializers.Serializer[Any]):
+    questionamento_id = serializers.UUIDField(required=False, help_text=_O_QUE_FOI_LIDO)
     decisao = serializers.ChoiceField(choices=_DECISOES_QUESTIONAMENTO)
     motivo_id = serializers.UUIDField()
     texto = serializers.CharField(max_length=1000, required=False, allow_blank=True, default="")
@@ -690,6 +696,7 @@ class RegistrarPrestacaoSerializer(serializers.Serializer[Any]):
 
 
 class DevolverPrestacaoSerializer(serializers.Serializer[Any]):
+    prestacao_id = serializers.UUIDField(required=False, help_text=_O_QUE_FOI_LIDO)
     motivo_id = serializers.UUIDField()
     texto = serializers.CharField(max_length=1000, required=False, allow_blank=True, default="")
 
@@ -719,6 +726,7 @@ class ComplementoCriadoSerializer(serializers.Serializer[Any]):
 
 
 class LiquidarSaidaSerializer(serializers.Serializer[Any]):
+    prestacao_id = serializers.UUIDField(required=False, help_text=_O_QUE_FOI_LIDO)
     justificativa = serializers.CharField(max_length=1000, required=False, allow_blank=True, default="")
 
 

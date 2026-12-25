@@ -7,6 +7,7 @@ from decimal import Decimal
 from enum import StrEnum
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_CNPJ_RE = re.compile(r"[0-9A-Z]{12}[0-9]{2}")
 _E164_RE = re.compile(r"^\+[1-9]\d{9,14}$")
 _ALGARISMOS = "0123456789"
 
@@ -32,10 +33,14 @@ def _validar_dv_cpf(digitos: str) -> bool:
     return nums[9] == dv1 and nums[10] == dv2
 
 
-def _validar_dv_cnpj(digitos: str) -> bool:
-    if len(digitos) != 14 or len(set(digitos)) == 1:
+def _validar_dv_cnpj(cnpj: str) -> bool:
+    """O CNPJ pode ter letras nas 12 primeiras posições desde julho de 2026; o dígito verificador, não.
+
+    Cada caractere vale o código ASCII menos 48: os algarismos valem eles mesmos, e o "A" vale 17.
+    """
+    if not _CNPJ_RE.fullmatch(cnpj) or len(set(cnpj)) == 1:
         return False
-    nums = [int(c) for c in digitos]
+    nums = [ord(c) - ord("0") for c in cnpj]
     pesos1 = (5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2)
     pesos2 = (6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2)
     r1 = sum(n * p for n, p in zip(nums[:12], pesos1, strict=True)) % 11
@@ -98,10 +103,10 @@ def normalizar_e_validar_chave(tipo: str, chave: str) -> str:
         return digitos
 
     if tipo_enum == TipoChavePix.CNPJ:
-        digitos = re.sub(r"\D", "", valor)
-        if not _validar_dv_cnpj(digitos):
+        cnpj = re.sub(r"[\s./-]", "", valor).upper()
+        if not _validar_dv_cnpj(cnpj):
             raise ValueError("CNPJ da chave Pix inválido.")
-        return digitos
+        return cnpj
 
     # ALEATORIA
     try:

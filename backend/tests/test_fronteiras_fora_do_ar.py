@@ -84,8 +84,8 @@ def test_o_redis_que_nao_responde_solta_o_login_em_segundos(diretor: Usuario, po
         resposta = cliente.post(SESSAO, {"identificador": "bia", "senha": SENHA})
         duracao = time.monotonic() - inicio
 
-    assert resposta.status_code == 500
-    assert resposta.json()["error"]["code"] == "INTERNAL_ERROR"
+    assert resposta.status_code == 503
+    assert resposta.json()["error"]["code"] == "INDISPONIVEL"
     assert duracao < 10
 
 

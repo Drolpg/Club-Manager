@@ -40,8 +40,16 @@ _MENSAGENS: dict[str, tuple[int, str]] = {
     "SUSPENSAO_JA_ENCERRADA": (422, "Esta suspensão já está encerrada."),
     "NAO_ACEITA_PAGAMENTO": (422, "Esta cobrança não aceita pagamento nesta situação."),
     "NAO_ESTA_EM_VALIDACAO": (422, "Não há pagamento ou entrada aguardando validação."),
+    "PAGAMENTO_DESATUALIZADO": (
+        409,
+        "O pagamento que você conferiu foi trocado por outro. Atualize a página e confira o atual.",
+    ),
     "NAO_ACEITA_QUESTIONAMENTO": (422, "Esta cobrança não aceita questionamento nesta situação."),
     "QUESTIONAMENTO_JA_ABERTO": (422, "Esta cobrança já possui um questionamento em aberto."),
+    "QUESTIONAMENTO_DESATUALIZADO": (
+        409,
+        "O questionamento que você leu já foi decidido, e há outro no lugar. Atualize a página e leia-o.",
+    ),
     "SEM_QUESTIONAMENTO_ABERTO": (422, "Esta cobrança não possui questionamento em aberto."),
     "NAO_PODE_ISENTAR": (422, "Apenas cobranças abertas ou atrasadas podem ser isentas."),
     "NAO_PODE_CANCELAR": (422, "Apenas cobranças abertas ou atrasadas podem ser canceladas."),
@@ -52,10 +60,18 @@ _MENSAGENS: dict[str, tuple[int, str]] = {
     "COBRANCA_JA_GERADA": (422, "A cobrança desta recorrência já foi gerada para esta competência."),
     "SO_O_SOLICITANTE": (403, "Apenas o solicitante da saída pode executar esta ação."),
     "SOLICITANTE_NAO_LIQUIDA": (403, "O solicitante não pode liquidar a própria saída."),
+    "QUEM_PRESTOU_NAO_LIQUIDA": (
+        403,
+        "Quem prestou as contas não pode conferi-las nem liquidar a saída.",
+    ),
     "NAO_AGUARDA_ENVIO": (422, "Esta saída não aguarda envio de recurso no momento."),
     "VALOR_ACIMA_DO_APROVADO": (422, "O valor informado ultrapassa o limite aprovado para esta saída."),
     "NAO_AGUARDA_PRESTACAO": (422, "Esta saída não está aguardando prestação de contas."),
     "NAO_ESTA_EM_CONFERENCIA": (422, "Esta ação exige que a saída esteja em conferência."),
+    "PRESTACAO_DESATUALIZADA": (
+        409,
+        "A prestação que você conferiu foi trocada por outra. Atualize a página e confira a atual.",
+    ),
     "NAO_ACEITA_DEVOLUCAO": (422, "Esta saída não aceita devolução nesta situação."),
     "DEVOLUCAO_ACIMA_DO_ENVIADO": (422, "A soma das devoluções não pode ultrapassar o total enviado."),
     "COMPLEMENTO_JA_EM_ANDAMENTO": (

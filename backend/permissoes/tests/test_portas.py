@@ -8,6 +8,7 @@ from django.apps import apps
 from rest_framework.test import APIClient
 
 from acesso import public
+from permissoes import public as public_de_permissoes
 from permissoes.catalogo import CONVITES_GERENCIAR
 from permissoes.models import Cargo, Setor
 from permissoes.services import classificacao, concessoes
@@ -148,3 +149,12 @@ def test_o_ready_de_permissoes_registra_as_portas(
     assert public.pode_gerenciar_convites(diretor.id) is True
     assert public.pode_gerenciar_convites(admin.id) is True
     assert public.usuarios_com_cargo([diretor.id, admin.id]) == {diretor.id}
+
+
+def test_cargo_desativado_nao_conta_como_cargo(admin: Usuario, diretor: Usuario) -> None:
+    """Como na leitura de gestão: a tela não oferece o que a API vai negar."""
+    _classificar(admin, diretor, "Diretor")
+    Cargo.objects.filter(nome="Diretor").update(ativo=False)
+
+    assert public.usuarios_com_cargo([diretor.id]) == set()
+    assert public_de_permissoes.le_gestao(diretor.id) is False

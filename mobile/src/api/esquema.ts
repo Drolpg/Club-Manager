@@ -4387,12 +4387,22 @@ export interface components {
             texto: string;
         };
         DecidirPagamentoRequest: {
+            /**
+             * Format: uuid
+             * @description O que a pessoa conferiu. Se já houver outro no lugar, a decisão é recusada com 409.
+             */
+            pagamento_id?: string;
             /** Format: uuid */
             motivo_id: string;
             /** @default  */
             texto: string;
         };
         DecidirQuestionamentoRequest: {
+            /**
+             * Format: uuid
+             * @description O que a pessoa conferiu. Se já houver outro no lugar, a decisão é recusada com 409.
+             */
+            questionamento_id?: string;
             decisao: components["schemas"]["DecisaoEnum"];
             /** Format: uuid */
             motivo_id: string;
@@ -4488,6 +4498,11 @@ export interface components {
             comprovante_nome: string;
         };
         DevolverPrestacaoRequest: {
+            /**
+             * Format: uuid
+             * @description O que a pessoa conferiu. Se já houver outro no lugar, a decisão é recusada com 409.
+             */
+            prestacao_id?: string;
             /** Format: uuid */
             motivo_id: string;
             /** @default  */
@@ -4974,6 +4989,11 @@ export interface components {
             original: components["schemas"]["ReferenciaDeLancamento"] | null;
         };
         LiquidarSaidaRequest: {
+            /**
+             * Format: uuid
+             * @description O que a pessoa conferiu. Se já houver outro no lugar, a decisão é recusada com 409.
+             */
+            prestacao_id?: string;
             /** @default  */
             justificativa: string;
         };
@@ -6131,6 +6151,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erro"];
                 };
             };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
         };
     };
     acesso_app_cadastros_google_create: {
@@ -6208,6 +6237,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erro"];
                 };
             };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
         };
     };
     acesso_app_convites_consultar_create: {
@@ -6266,6 +6304,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erro"];
                 };
             };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
         };
     };
     acesso_app_senhas_recuperar_create: {
@@ -6315,6 +6362,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erro"];
                 };
             };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
         };
     };
     acesso_app_senhas_redefinir_create: {
@@ -6357,6 +6413,15 @@ export interface operations {
             };
             /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6471,6 +6536,15 @@ export interface operations {
             };
             /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6609,6 +6683,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erro"];
                 };
             };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
         };
     };
     acesso_app_verificacoes_create: {
@@ -6658,6 +6741,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erro"];
                 };
             };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
         };
     };
     acesso_app_verificacoes_reenviar_create: {
@@ -6700,6 +6792,15 @@ export interface operations {
             };
             /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6777,6 +6878,15 @@ export interface operations {
             };
             /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6863,6 +6973,15 @@ export interface operations {
             };
             /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7294,6 +7413,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erro"];
                 };
             };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
         };
     };
     acesso_senhas_recuperar_create: {
@@ -7352,6 +7480,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erro"];
                 };
             };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
         };
     };
     acesso_senhas_redefinir_create: {
@@ -7403,6 +7540,15 @@ export interface operations {
             };
             /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7499,6 +7645,15 @@ export interface operations {
             };
             /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7630,6 +7785,15 @@ export interface operations {
             };
             /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8584,6 +8748,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erro"];
                 };
             };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
         };
     };
     acesso_verificacoes_reenviar_create: {
@@ -8635,6 +8808,15 @@ export interface operations {
             };
             /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11819,6 +12001,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erro"];
                 };
             };
+            /** @description Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
             /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
             500: {
                 headers: {
@@ -11874,6 +12065,15 @@ export interface operations {
             };
             /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`). */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12597,6 +12797,15 @@ export interface operations {
             };
             /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`). */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16649,6 +16858,15 @@ export interface operations {
                     "application/json": components["schemas"]["Erro"];
                 };
             };
+            /** @description Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
             /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
             500: {
                 headers: {
@@ -16706,6 +16924,15 @@ export interface operations {
             };
             /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`). */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17287,6 +17514,15 @@ export interface operations {
             };
             /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`). */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18077,6 +18313,15 @@ export interface operations {
             };
             /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`). */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19061,6 +19306,15 @@ export interface operations {
             };
             /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`). */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

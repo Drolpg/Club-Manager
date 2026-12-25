@@ -201,7 +201,10 @@ def _tabela(tabela: Tabela, disponivel: float, cor_hex: str | None) -> Table:
         [_celula(valor, coluna.tipo) for valor, coluna in zip(linha, tabela.colunas, strict=True)]
         for linha in tabela.linhas
     ]
-    resultado = Table([cabecalho, *linhas], colWidths=_larguras(tabela, disponivel), repeatRows=1)
+    # `splitInRow`: a linha com texto mais alto que a página continua na seguinte, em vez de dar erro.
+    resultado = Table(
+        [cabecalho, *linhas], colWidths=_larguras(tabela, disponivel), repeatRows=1, splitInRow=1
+    )
 
     if cor_hex is not None:
         cor_marca = colors.HexColor(cor_hex)
