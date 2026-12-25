@@ -16,6 +16,7 @@ from acesso.domain.identificacao import (
     telefone_valido,
 )
 from acesso.models import MotivoDoEncerramento, Situacao, Usuario
+from acesso.services import sessao as sessao_do_site
 from acesso.services import sessao_do_aplicativo
 from acesso.services.autorizacao import exigir_admin, travar_admin_e_usuarios
 from auditoria import public as auditoria
@@ -186,6 +187,7 @@ def desativar(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
     alvo.desativar()
     alvo.save(update_fields=["situacao"])
     _auditar(ator, alvo, "USUARIO_DESATIVADO")
+    sessao_do_site.encerrar_todas_do_site(alvo.id)
     # O `is_active` já barra o token; o encerramento explícito deixa o registro e avisa o aparelho (RF-153).
     sessao_do_aplicativo.encerrar_todas(
         usuario_id=alvo.id, motivo=MotivoDoEncerramento.USUARIO_DESATIVADO, ator_id=ator.id

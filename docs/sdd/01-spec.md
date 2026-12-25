@@ -843,10 +843,10 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-003` | Implementado | `backend/acesso/tests/test_convites.py` (CA-05), `backend/acesso/tests/test_convite_domain.py` |
 | `RF-004` | Implementado | `backend/acesso/tests/test_cadastro.py` (CA-09 e CA-13) |
 | `RF-006` | Implementado | `backend/acesso/tests/test_sessao.py` (CA-20) |
-| `RF-007` | Implementado | `backend/acesso/tests/test_google.py` (CA-17) |
+| `RF-007` | Implementado | `backend/acesso/tests/test_google.py` (CA-17), `backend/acesso/tests/test_restos_de_acesso.py` (a senha de quem cadastrou o e-mail de outra pessoa deixa de valer) |
 | `RF-008` | Implementado | `backend/acesso/tests/test_google.py` (CA-15 e CA-18) |
 | `RF-009` | Implementado | `backend/acesso/tests/test_google.py` (CA-19) |
-| `RF-012` | Implementado | `backend/acesso/tests/test_usuarios_admin.py` (CA-28, CA-29 e CA-32) |
+| `RF-012` | Implementado | `backend/acesso/tests/test_usuarios_admin.py` (CA-28, CA-29 e CA-32), `backend/acesso/tests/test_restos_de_acesso.py` (a sessão do site de antes da desativação não volta com a reativação) |
 | `RF-013` | Implementado | `backend/tests/test_notificacoes_de_ponta_a_ponta.py` (CA-20), `backend/notificacoes/tests/test_tratadores.py` (CA-20) |
 | `RF-014` | Implementado | `backend/acesso/tests/test_criar_admin.py` |
 | `RF-116` | Implementado | `backend/acesso/tests/test_usuarios_admin.py` (CA-31 e CA-32) |

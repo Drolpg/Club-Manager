@@ -50,7 +50,9 @@ def entrar(*, credencial: str) -> Usuario:
     if usuario.situacao == Situacao.AGUARDANDO_VERIFICACAO:
         # O Google já comprovou o e-mail (funcional, regra 11).
         usuario.verificar_email(agora)
-        campos += ["situacao", "email_verificado_em"]
+        # Quem escolheu a senha não provou ser o dono do e-mail. O dono cria outra pelo "esqueci a senha".
+        usuario.set_unusable_password()
+        campos += ["situacao", "email_verificado_em", "password"]
         usuario.save(update_fields=campos)
         cadastro.concluir_cadastro(usuario)
     elif campos:

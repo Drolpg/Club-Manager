@@ -1,6 +1,11 @@
-"""Entrar com senha (RF-006)."""
+"""Entrar com senha (RF-006), e as sessões do site."""
 
+import uuid
+
+from django.contrib.auth import SESSION_KEY
+from django.contrib.sessions.models import Session
 from django.db.models import Q
+from django.utils import timezone
 
 from acesso.domain.identificacao import normalizar_email
 from acesso.models import Situacao, Usuario
@@ -53,3 +58,13 @@ def autenticar(*, identificador: str, senha: str) -> Usuario:
 
     rate_limit.reset(_ESCOPO, chave)
     return usuario
+
+
+def encerrar_todas_do_site(usuario_id: uuid.UUID) -> None:
+    """Apaga as sessões do usuário no site: sem isso, a de um computador perdido voltaria com a reativação.
+
+    De quem é a sessão só se sabe abrindo cada uma. São poucas: as vencidas ficam de fora.
+    """
+    for sessao in Session.objects.filter(expire_date__gt=timezone.now()):
+        if sessao.get_decoded().get(SESSION_KEY) == str(usuario_id):
+            sessao.delete()
