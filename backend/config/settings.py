@@ -8,6 +8,8 @@ from urllib.parse import ParseResult, parse_qs, unquote, urlparse
 
 from celery.schedules import crontab
 from django.core.exceptions import ImproperlyConfigured
+from redis.backoff import NoBackoff
+from redis.retry import Retry
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -154,6 +156,13 @@ CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.redis.RedisCache",
         "LOCATION": os.environ.get("REDIS_URL", "redis://localhost:6379/0"),
+        # Em segundos, como na fila: quem está entrando espera a resposta. A nova tentativa, imediata, cobre a
+        # conexão aberta que caiu com o Redis no ar.
+        "OPTIONS": {
+            "socket_connect_timeout": 0.5,
+            "socket_timeout": 2,
+            "retry": Retry(NoBackoff(), 1),
+        },
     }
 }
 
