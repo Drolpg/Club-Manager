@@ -390,7 +390,7 @@ const buscarSaida = async (id: string) => {
   return { detalhe, historico }
 }
 
-/** Detalhe operacional completo de uma saída financeira e todas as ações permitidas (CA-06 a CA-33). */
+/** Detalhe operacional completo de uma saída financeira e todas as ações permitidas. */
 export function DetalheDaSaida() {
   const { id = '' } = useParams()
   const { usuario } = useSessao()
@@ -459,6 +459,11 @@ export function DetalheDaSaida() {
             { rotulo: 'Categoria', valor: detalhe.categoria_nome },
             { rotulo: 'Setor', valor: detalhe.setor_nome },
             { rotulo: 'Devoluções validadas', valor: reais(detalhe.total_devolvido_validado) },
+            {
+              rotulo: 'Devoluções a validar',
+              valor: reais(detalhe.total_devolvido_pendente),
+              oculto: Number(detalhe.total_devolvido_pendente) === 0,
+            },
             { rotulo: 'Valor não reembolsado', valor: reais(detalhe.valor_nao_reembolsado) },
             {
               rotulo: 'Solicitação',

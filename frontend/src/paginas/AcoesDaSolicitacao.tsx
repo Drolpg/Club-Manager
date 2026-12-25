@@ -298,31 +298,39 @@ function FormularioDaAcao({
               aoMudar={definirGastoDesc}
               erros={campos.descricao}
             />
-            <Selecao
-              rotulo="Categoria de saída"
-              value={gastoCat}
-              aoMudar={definirGastoCat}
-              erros={campos.categoria_id}
-            >
-              <option value="">Escolha a categoria</option>
-              {(refsGasto?.categorias_saida ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nome}
-                </option>
-              ))}
-            </Selecao>
-            <Selecao rotulo="Setor" value={gastoSetor} aoMudar={definirGastoSetor} erros={campos.setor_id}>
-              <option value="">Escolha o setor</option>
-              {(refsGasto?.setores ?? []).map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nome}
-                </option>
-              ))}
-            </Selecao>
-            {refsFalharam && (
-              <FalhaComNovaTentativa aoTentar={buscarReferencias}>
-                Não foi possível carregar as categorias e os setores.
-              </FalhaComNovaTentativa>
+            {gastoInicial?.saida_origem_id ? (
+              <p className="ajuda">
+                {gastoInicial.categoria_nome}, do setor {gastoInicial.setor_nome}, como na saída de origem.
+              </p>
+            ) : (
+              <>
+                <Selecao
+                  rotulo="Categoria de saída"
+                  value={gastoCat}
+                  aoMudar={definirGastoCat}
+                  erros={campos.categoria_id}
+                >
+                  <option value="">Escolha a categoria</option>
+                  {(refsGasto?.categorias_saida ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nome}
+                    </option>
+                  ))}
+                </Selecao>
+                <Selecao rotulo="Setor" value={gastoSetor} aoMudar={definirGastoSetor} erros={campos.setor_id}>
+                  <option value="">Escolha o setor</option>
+                  {(refsGasto?.setores ?? []).map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.nome}
+                    </option>
+                  ))}
+                </Selecao>
+                {refsFalharam && (
+                  <FalhaComNovaTentativa aoTentar={buscarReferencias}>
+                    Não foi possível carregar as categorias e os setores.
+                  </FalhaComNovaTentativa>
+                )}
+              </>
             )}
             <ListaDeItensEditavel
               itens={gastoItens}

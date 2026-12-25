@@ -1058,6 +1058,7 @@ describe('Apresentação e variantes de ação em saídas', () => {
         total_enviado: '0.00',
         total_gasto: '0.00',
         total_devolvido_validado: '0.00',
+        total_devolvido_pendente: '0.00',
         valor_nao_reembolsado: '0.00',
         cotacao: null,
         envios: [],

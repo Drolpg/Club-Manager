@@ -174,6 +174,8 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
   const { carregando, carregarMais } = useCarregarMais(comunicado.id)
   const [itens, definirItens] = useState<Comentario[]>([])
   const [temMais, definirTemMais] = useState(false)
+  // Os que a pessoa acabou de mandar ficam no fim: não servem de ponto de partida para a página seguinte.
+  const [enviados, definirEnviados] = useState<string[]>([])
   const [lidos, definirLidos] = useState(false)
   const [falhaDaLista, definirFalhaDaLista] = useState<unknown>(null)
   const [tentativa, definirTentativa] = useState(0)
@@ -209,16 +211,19 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
   }
 
   function carregarSeguinte() {
-    const ultimo = itens.at(-1)
+    const ultimo = itens.findLast((item) => !enviados.includes(item.id))
     if (!ultimo) return
     carregarMais(
       () => comunicacao.comentarios(comunicado.id, ultimo.id),
       (pagina) => {
-        // Quem comentou durante a espera pode vir também na página: fica uma vez só, no lugar dela.
-        definirItens((atuais) => [
-          ...atuais.filter((atual) => !pagina.itens.some((item) => item.id === atual.id)),
-          ...pagina.itens,
-        ])
+        const daPagina = new Set(pagina.itens.map((item) => item.id))
+        definirItens((atuais) => {
+          const corte = atuais.findIndex((atual) => atual.id === ultimo.id) + 1
+          // O enviado que também vem na página fica uma vez só, no lugar dela.
+          const depois = atuais.slice(corte).filter((atual) => !daPagina.has(atual.id))
+          return [...atuais.slice(0, corte), ...pagina.itens, ...depois]
+        })
+        definirEnviados((atuais) => atuais.filter((id) => !daPagina.has(id)))
         definirTemMais(pagina.tem_mais)
       },
       definirErro,
@@ -230,6 +235,7 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
     try {
       const novo = await comunicacao.comentar(chave, comunicado.id, texto)
       definirItens((atuais) => [...atuais.filter((item) => item.id !== novo.id), novo])
+      definirEnviados((atuais) => [...atuais, novo.id])
       definirTexto('')
     } catch (e) {
       definirErro(e)
@@ -280,7 +286,7 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
 
 const VOLTAR = { para: '/feed', texto: 'Voltar ao feed' }
 
-/** CA-01 a CA-20: o comunicado, as reações com quem reagiu, os comentários e as ações de `acoes`. */
+/** O comunicado, as reações com quem reagiu, os comentários e as ações de `acoes`. */
 export function DetalheDoComunicado() {
   const { id = '' } = useParams()
   const [comunicado, definirComunicado] = useState<Comunicado | null>(null)

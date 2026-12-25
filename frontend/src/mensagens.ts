@@ -45,7 +45,7 @@ const TEXTO: Record<string, string> = {
   SO_O_DEVEDOR: 'Só o devedor da cobrança pode executar esta ação.',
   DEVEDOR_NAO_VALIDA: 'O devedor não pode validar nem rejeitar o próprio pagamento.',
   DEVEDOR_NAO_DECIDE: 'O devedor não pode decidir a própria cobrança.',
-  REGISTRADOR_NAO_VALIDA: 'Quem registrou a entrada não pode validá-la.',
+  REGISTRADOR_NAO_VALIDA: 'Quem registrou a entrada não pode validá-la nem rejeitá-la.',
   VALOR_INVALIDO: 'O valor precisa ser maior que zero.',
   VENCIMENTO_NO_PASSADO: 'A data de vencimento não pode estar no passado.',
   PARCELAS_INVALIDAS: 'Informe ao menos uma parcela válida.',
@@ -196,7 +196,7 @@ export const SITUACAO_DO_CONVITE: Record<string, string> = {
 
 export const ROTULO_DO_ALVO: Record<string, string> = { CARGO: 'Cargo', SETOR: 'Setor', USUARIO: 'Usuário' }
 
-/** De onde vem uma permissão, em linguagem de gente (CA-25). */
+/** De onde vem uma permissão, em linguagem de gente. */
 export function descreverOrigem(origem: { tipo: string; nome: string | null }): string {
   switch (origem.tipo) {
     case 'ADMIN':

@@ -830,7 +830,7 @@ describe('Variantes de ação e rótulos financeiros', () => {
         ],
         tem_mais: false,
       },
-      'GET /aprovacoes/motivos/?tipo_de_decisao=financeiro.entrada.rejeitar': [],
+      'GET /aprovacoes/motivos/?tipo_de_decisao=financeiro.entrada_rejeitar': [],
     })
     const user = userEvent.setup()
 
