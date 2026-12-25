@@ -167,6 +167,7 @@ export function Moldura() {
         <a
           href="#conteudo"
           className="pular-para-o-conteudo"
+          inert={gavetaAberta}
           onClick={(evento) => {
             // Sem mudar o endereço, que é do roteador.
             evento.preventDefault()

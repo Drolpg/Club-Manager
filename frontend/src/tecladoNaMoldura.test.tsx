@@ -38,6 +38,19 @@ describe('teclado na moldura', () => {
     expect(abrirMenu).toHaveFocus()
   })
 
+  it('com a gaveta aberta, "Pular para o conteúdo" também não recebe o foco', async () => {
+    simularApi(COMO_ADMIN)
+    const user = userEvent.setup()
+    abrirComEndereco('/perfil')
+    const pular = await screen.findByRole('link', { name: 'Pular para o conteúdo' })
+    expect(pular).not.toHaveAttribute('inert')
+    await user.click(screen.getByRole('button', { name: 'Abrir menu' }))
+    expect(pular).toHaveAttribute('inert')
+
+    await user.keyboard('{Escape}')
+    expect(pular).not.toHaveAttribute('inert')
+  })
+
   it('o menu rola até o item da tela aberta', async () => {
     simularApi(COMO_ADMIN)
     const rolar = vi.fn()
