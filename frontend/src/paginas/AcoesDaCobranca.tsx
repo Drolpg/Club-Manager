@@ -10,7 +10,7 @@ import {
 import { Alerta, Campo, Selecao } from '../componentes'
 import { valorParaApi } from '../formatos'
 import { errosPorCampo, errosPorItem, mensagemDoErro } from '../mensagens'
-import { falhaDaAcao, podeJaTerSidoFeita, useAcaoAberta, useNaTela } from '../useAcaoAberta'
+import { falhaDaAcao, leuOutro, podeJaTerSidoFeita, useAcaoAberta, useNaTela } from '../useAcaoAberta'
 import { useMotivosPorTipo, usePessoasParaEscolher } from '../useFinanceiro'
 import type { AvisosDoFormulario } from '../useDescarte'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
@@ -55,23 +55,31 @@ interface ParcelaForm {
 
 function FormularioAcao({
   acao,
-  cobrancaId,
+  detalhe,
   recarregar,
   aoConcluir,
+  aoLerOutro,
   aoFalharForaDaTela,
   aoFechar,
   avisos,
 }: {
   avisos: AvisosDoFormulario
   acao: AcaoCobranca
-  cobrancaId: string
+  detalhe: CobrancaDetalhe
   aoConcluir: (atualizada: CobrancaDetalhe, naTela: boolean) => void
   recarregar: () => Promise<unknown>
+  aoLerOutro: (falha: unknown) => void
   aoFalharForaDaTela: (falha: unknown) => void
   aoFechar: () => void
 }) {
   const motivos = useMotivosPorTipo(TIPO_DECISAO_FINANCEIRO[acao] ?? null)
   const fileId = useId()
+  const cobrancaId = detalhe.id
+  // O que estava na tela ao abrir o formulário, e fica: a recarga por trás dele não troca o que se decide.
+  const [{ pagamento_id, questionamento_id }] = useState(() => ({
+    pagamento_id: detalhe.pagamentos.find((p) => p.situacao === 'EM_VALIDACAO')?.id,
+    questionamento_id: detalhe.questionamentos.find((q) => q.situacao === 'ABERTO')?.id,
+  }))
 
   const [forma, definirForma] = useState<FormaPagamento>('COMPROVANTE')
   const [dataPagamento, definirDataPagamento] = useState('')
@@ -107,13 +115,14 @@ function FormularioAcao({
           comprovante: comprovante as File,
         })
       case 'validar_pagamento':
-        return financeiro.validarPagamento(cobrancaId, { motivo_id: motivoId, texto })
+        return financeiro.validarPagamento(cobrancaId, { pagamento_id, motivo_id: motivoId, texto })
       case 'rejeitar_pagamento':
-        return financeiro.rejeitarPagamento(cobrancaId, { motivo_id: motivoId, texto })
+        return financeiro.rejeitarPagamento(cobrancaId, { pagamento_id, motivo_id: motivoId, texto })
       case 'questionar':
         return financeiro.questionar(cobrancaId, texto)
       case 'decidir_questionamento':
         return financeiro.decidirQuestionamento(cobrancaId, {
+          questionamento_id,
           decisao: decisaoQuest,
           motivo_id: motivoId,
           texto,
@@ -157,6 +166,10 @@ function FormularioAcao({
       const falha = falhaDaAcao(motivo)
       if (!naTela.current) {
         aoFalharForaDaTela(falha)
+        return
+      }
+      if (leuOutro(falha)) {
+        aoLerOutro(falha)
         return
       }
       definirErro(falha)
@@ -331,6 +344,7 @@ export function AcoesDaCobranca({
     fechar,
     concluir,
     falharForaDaTela,
+    fecharDesatualizada,
     recarregar,
     doFormulario,
     dialogo,
@@ -360,7 +374,8 @@ export function AcoesDaCobranca({
         <FormularioAcao
           key={aberta.vez}
           acao={aberta.acao}
-          cobrancaId={detalhe.id}
+          detalhe={detalhe}
+          aoLerOutro={(falha) => fecharDesatualizada(aberta, falha)}
           avisos={doFormulario}
           aoFechar={fechar}
           recarregar={recarregar}

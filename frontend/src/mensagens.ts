@@ -5,6 +5,7 @@ const TEXTO: Record<string, string> = {
   NOT_AUTHENTICATED: 'A sessão acabou. Entre de novo e repita.',
   CREDENCIAIS_INVALIDAS: 'Usuário ou senha inválidos.',
   MUITAS_TENTATIVAS: 'Muitas tentativas. Espere alguns minutos e tente de novo.',
+  INDISPONIVEL: 'O sistema está indisponível no momento. Tente de novo em alguns minutos.',
   EMAIL_NAO_VERIFICADO: 'Falta verificar o seu e-mail para entrar.',
   CONVITE_INVALIDO: 'Convite inválido ou expirado.',
   NOME_DE_USUARIO_EM_USO: 'Este nome de usuário já está em uso.',
@@ -44,6 +45,12 @@ const TEXTO: Record<string, string> = {
     'Falta a chave Pix padrão do clube. Um admin a cadastra em Configuração financeira.',
   SO_O_DEVEDOR: 'Só o devedor da cobrança pode executar esta ação.',
   DEVEDOR_NAO_VALIDA: 'O devedor não pode validar nem rejeitar o próprio pagamento.',
+  PAGAMENTO_DESATUALIZADO:
+    'O pagamento que você conferiu foi trocado por outro. Confira o atual antes de decidir.',
+  QUESTIONAMENTO_DESATUALIZADO:
+    'O questionamento que você leu já foi decidido, e há outro no lugar. Leia o atual antes de decidir.',
+  PRESTACAO_DESATUALIZADA:
+    'A prestação que você conferiu foi trocada por outra. Confira a atual antes de decidir.',
   DEVEDOR_NAO_DECIDE: 'O devedor não pode decidir a própria cobrança.',
   REGISTRADOR_NAO_VALIDA: 'Quem registrou a entrada não pode validá-la nem rejeitá-la.',
   VALOR_INVALIDO: 'O valor precisa ser maior que zero.',
@@ -70,6 +77,7 @@ const TEXTO: Record<string, string> = {
   APROVADOR_INVALIDO: 'Escolha outro diretor ativo com cargo como aprovador indicado.',
   SO_O_SOLICITANTE: 'Só quem solicitou o gasto pode executar esta ação.',
   SOLICITANTE_NAO_LIQUIDA: 'Quem pediu o gasto não pode conferir nem liquidar a própria saída.',
+  QUEM_PRESTOU_NAO_LIQUIDA: 'Quem prestou as contas não pode conferi-las nem liquidar a saída.',
   SAIDA_JA_POSSUI_ENVIO: 'O recurso desta saída já foi enviado.',
   ENVIO_NAO_EXIGE_COMPLEMENTO: 'O envio inicial cobre até o valor aprovado.',
   COMPLEMENTO_NAO_APROVADO: 'Não há complemento aprovado aguardando envio.',

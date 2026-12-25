@@ -329,7 +329,12 @@ function FormularioDaAcao({
                     </option>
                   ))}
                 </Selecao>
-                <Selecao rotulo="Setor" value={gastoSetor} aoMudar={definirGastoSetor} erros={campos.setor_id}>
+                <Selecao
+                  rotulo="Setor"
+                  value={gastoSetor}
+                  aoMudar={definirGastoSetor}
+                  erros={campos.setor_id}
+                >
                   <option value="">Escolha o setor</option>
                   {(refsGasto?.setores ?? []).map((s) => (
                     <option key={s.id} value={s.id}>
@@ -366,6 +371,11 @@ function FormularioDaAcao({
               onChange={(evento) => definirConteudo(evento.target.value)}
             />
           </div>
+        )}
+        {acao === 'editar' && ehGasto && detalhe.situacao === 'APROVADA' && (
+          <Alerta variante="aviso">
+            O pedido volta para aprovação, e o envio do recurso é cancelado até lá.
+          </Alerta>
         )}
         {acao === 'editar' && (
           <AreaDeTexto

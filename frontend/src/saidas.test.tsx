@@ -503,6 +503,7 @@ describe('detalhe da saída e todas as ações do fluxo M7', () => {
     await user.type(within(fDevP).getByLabelText('Texto (opcional)'), 'Reenvie a nota')
     await user.click(within(fDevP).getByRole('button', { name: 'Confirmar' }))
     expect(chamadas.find((c) => c.caminho === '/financeiro/saidas/s-5/devolver-prestacao/')?.corpo).toEqual({
+      prestacao_id: 'pr-1',
       motivo_id: 'm-dp',
       texto: 'Reenvie a nota',
     })
@@ -534,6 +535,7 @@ describe('detalhe da saída e todas as ações do fluxo M7', () => {
     await user.type(within(fLiq).getByLabelText('Justificativa (obrigatória se houver excesso sem reembolso)'), 'Sem reembolso')
     await user.click(within(fLiq).getByRole('button', { name: 'Confirmar' }))
     expect(chamadas.find((c) => c.caminho === '/financeiro/saidas/s-5/liquidar/')?.corpo).toEqual({
+      prestacao_id: 'pr-1',
       justificativa: 'Sem reembolso',
     })
 

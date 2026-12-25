@@ -36,7 +36,7 @@ import {
   SeloDeSituacao,
   type VarianteDeBotao,
 } from '../ui'
-import { falhaDaAcao, podeJaTerSidoFeita, useAcaoAberta, useNaTela } from '../useAcaoAberta'
+import { falhaDaAcao, leuOutro, podeJaTerSidoFeita, useAcaoAberta, useNaTela } from '../useAcaoAberta'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useDetalhe } from '../useDetalhe'
 import { useMotivosPorTipo } from '../useFinanceiro'
@@ -96,6 +96,7 @@ function FormularioAcaoSaida({
   chave,
   recarregar,
   aoConcluir,
+  aoLerOutro,
   aoFalharForaDaTela,
   aoFechar,
   avisos,
@@ -106,11 +107,15 @@ function FormularioAcaoSaida({
   chave: GuardadorDeChave
   aoConcluir: (naTela: boolean) => void
   recarregar: () => Promise<unknown>
+  aoLerOutro: (falha: unknown) => void
   aoFalharForaDaTela: (falha: unknown) => void
   aoFechar: () => void
 }) {
   const motivos = useMotivosPorTipo(TIPO_DECISAO_FINANCEIRO[acao] ?? null)
   const fileId = useId()
+  const { usuario } = useSessao()
+  // A que estava na tela ao abrir o formulário, e fica: a recarga por trás dele não troca o que se decide.
+  const [prestacaoLida] = useState(() => detalhe.prestacoes.find((p) => p.situacao === 'VIGENTE')?.id)
   const complementoAprovado = detalhe.complementos.find((c) => c.situacao === 'APROVADO' && !c.envio_id)
 
   const [valor, definirValor] = useState('')
@@ -129,6 +134,9 @@ function FormularioAcaoSaida({
   const campos = errosPorCampo(erro)
   const pedindoComplemento = acao === 'pedir_complemento'
   const naTela = useNaTela()
+  // O gasto que não aconteceu: o recurso volta inteiro, e só o motivo por escrito o explica.
+  const gastoZero = acao === 'prestar_contas' && /^0+(\.0+)?$/.test(valorParaApi(valor))
+  const pelaOutraPessoa = usuario?.id !== detalhe.solicitante.id
 
   const listas = useOpcoes(pedindoComplemento ? financeiro.referenciasGastos : null)
   const refs = listas.dados
@@ -136,6 +144,10 @@ function FormularioAcaoSaida({
   async function executar() {
     if (acao === 'enviar_recurso' && !comprovante) {
       definirErro(new Error('Anexe o comprovante do envio.'))
+      return
+    }
+    if (gastoZero && !descricao.trim()) {
+      definirErro(new Error('Explique por que o gasto não aconteceu.'))
       return
     }
     definirErro(null)
@@ -156,7 +168,11 @@ function FormularioAcaoSaida({
           })
           break
         case 'devolver_prestacao':
-          await financeiro.devolverPrestacao(detalhe.id, { motivo_id: motivoId, texto })
+          await financeiro.devolverPrestacao(detalhe.id, {
+            prestacao_id: prestacaoLida,
+            motivo_id: motivoId,
+            texto,
+          })
           break
         case 'devolver_sobra':
           await financeiro.devolverSobra(chave, detalhe.id, {
@@ -174,7 +190,7 @@ function FormularioAcaoSaida({
           })
           break
         case 'liquidar':
-          await financeiro.liquidarSaida(detalhe.id, texto)
+          await financeiro.liquidarSaida(detalhe.id, { prestacao_id: prestacaoLida, justificativa: texto })
           break
         case 'estornar':
           await financeiro.estornarSaida(detalhe.id, { motivo_id: motivoId, justificativa: texto })
@@ -188,6 +204,10 @@ function FormularioAcaoSaida({
       const falha = falhaDaAcao(motivo)
       if (!naTela.current) {
         aoFalharForaDaTela(falha)
+        return
+      }
+      if (leuOutro(falha)) {
+        aoLerOutro(falha)
         return
       }
       definirErro(falha)
@@ -235,8 +255,14 @@ function FormularioAcaoSaida({
 
       {acao === 'prestar_contas' && (
         <>
+          {pelaOutraPessoa && (
+            <p className="ajuda">
+              Você presta contas no lugar de {detalhe.solicitante.nome}. Outra pessoa confere e liquida.
+            </p>
+          )}
           <Campo
             rotulo="Total gasto (R$)"
+            dica="Se o gasto não aconteceu, informe zero."
             inputMode="decimal"
             placeholder="0,00"
             value={valor}
@@ -244,7 +270,7 @@ function FormularioAcaoSaida({
             erros={campos.valor}
           />
           <AreaDeTexto
-            rotulo="Descrição / justificativa"
+            rotulo={gastoZero ? 'Por que o gasto não aconteceu' : 'Descrição / justificativa'}
             valor={descricao}
             aoMudar={definirDescricao}
             erros={campos.descricao}
@@ -280,6 +306,9 @@ function FormularioAcaoSaida({
 
       {acao === 'devolver_sobra' && (
         <>
+          {pelaOutraPessoa && (
+            <p className="ajuda">Você devolve a sobra no lugar de {detalhe.solicitante.nome}.</p>
+          )}
           <Campo
             rotulo="Valor devolvido (R$)"
             inputMode="decimal"
@@ -399,6 +428,7 @@ export function DetalheDaSaida() {
     fechar,
     concluir,
     falharForaDaTela,
+    fecharDesatualizada,
     recarregar,
     doFormulario,
     dialogo,
@@ -526,6 +556,7 @@ export function DetalheDaSaida() {
                 concluir(aberta, naTela)
                 void recarregar()
               }}
+              aoLerOutro={(falha) => fecharDesatualizada(aberta, falha)}
               aoFalharForaDaTela={(falha) => falharForaDaTela(aberta, falha)}
             />
           )}
@@ -570,6 +601,9 @@ export function DetalheDaSaida() {
                 <div>
                   <span>
                     {reais(p.valor)} — {SITUACAO_DA_PRESTACAO[p.situacao] ?? p.situacao} — {p.descricao}
+                    {p.registrada_por && p.registrada_por.id !== detalhe.solicitante.id
+                      ? ` (por ${p.registrada_por.nome})`
+                      : ''}
                   </span>
                   {p.motivo_devolucao_texto && (
                     <p className="lista-item-meta">

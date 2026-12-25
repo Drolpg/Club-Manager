@@ -41,6 +41,13 @@ export function podeJaTerSidoFeita(falha: unknown): boolean {
   return recusouOPedido(falha) && falha instanceof ApiError && (falha.status === 409 || falha.status === 422)
 }
 
+const DESATUALIZADOS = ['PAGAMENTO_DESATUALIZADO', 'QUESTIONAMENTO_DESATUALIZADO', 'PRESTACAO_DESATUALIZADA']
+
+/** O que a pessoa conferiu já não é o atual: a decisão não pode ser repetida sem ler o novo. */
+export function leuOutro(falha: unknown): boolean {
+  return falha instanceof ApiError && DESATUALIZADOS.includes(falha.code)
+}
+
 function textoDaFalha(acao: string, falha: unknown): string {
   if (!recusouOPedido(falha)) {
     return (
@@ -105,6 +112,14 @@ export function useAcaoAberta<A extends string>(
     avisar({ texto: `A ação "${rotulos[acao]}" foi concluída.`, variante: 'ok', pedeConferencia: false })
   }
 
+  /** Fecha a decisão sobre o que já foi trocado, diz por quê e traz o atual. */
+  function fecharDesatualizada({ vez }: AcaoAberta<A>, falha: unknown) {
+    terminou()
+    definirAberta((atual) => (atual?.vez === vez ? null : atual))
+    avisar({ texto: mensagemDoErro(falha), variante: 'erro', pedeConferencia: false })
+    void recarregar()
+  }
+
   function falharForaDaTela({ acao }: AcaoAberta<A>, falha: unknown) {
     const pedeConferencia = !recusouOPedido(falha) || podeJaTerSidoFeita(falha)
     // Pedida antes do aviso: a recarga que nasce com ele não o tira, ou ele sumiria sem ser lido.
@@ -125,6 +140,7 @@ export function useAcaoAberta<A extends string>(
     dialogo,
     concluir,
     falharForaDaTela,
+    fecharDesatualizada,
     recarregar,
   }
 }

@@ -686,15 +686,20 @@ export const financeiro = {
     fd.set('comprovante', dados.comprovante)
     return apiPostForm<CobrancaDetalhe>(`${base}/cobrancas/${id}/pagamentos/`, fd)
   },
-  validarPagamento: (id: string, corpo: { motivo_id: string; texto: string }) =>
+  validarPagamento: (id: string, corpo: { pagamento_id?: string; motivo_id: string; texto: string }) =>
     apiPost<CobrancaDetalhe>(`${base}/cobrancas/${id}/validar-pagamento/`, corpo),
-  rejeitarPagamento: (id: string, corpo: { motivo_id: string; texto: string }) =>
+  rejeitarPagamento: (id: string, corpo: { pagamento_id?: string; motivo_id: string; texto: string }) =>
     apiPost<CobrancaDetalhe>(`${base}/cobrancas/${id}/rejeitar-pagamento/`, corpo),
   questionar: (id: string, texto: string) =>
     apiPost<CobrancaDetalhe>(`${base}/cobrancas/${id}/questionar/`, { texto }),
   decidirQuestionamento: (
     id: string,
-    corpo: { decisao: DecisaoQuestionamento; motivo_id: string; texto: string },
+    corpo: {
+      questionamento_id?: string
+      decisao: DecisaoQuestionamento
+      motivo_id: string
+      texto: string
+    },
   ) => apiPost<CobrancaDetalhe>(`${base}/cobrancas/${id}/questionamento/decidir/`, corpo),
   isentar: (id: string, justificativa: string) =>
     apiPost<CobrancaDetalhe>(`${base}/cobrancas/${id}/isentar/`, { justificativa }),
@@ -849,7 +854,7 @@ export const financeiro = {
       descricao: dados.descricao,
     })
   },
-  devolverPrestacao: (id: string, corpo: { motivo_id: string; texto: string }) =>
+  devolverPrestacao: (id: string, corpo: { prestacao_id?: string; motivo_id: string; texto: string }) =>
     apiPost<SaidaDetalhe>(`${base}/saidas/${id}/devolver-prestacao/`, corpo),
   devolverSobra: (
     chave: GuardadorDeChave,
@@ -880,8 +885,8 @@ export const financeiro = {
       aprovador_indicado_id?: string | null
     },
   ) => apiPostComChave<ComplementoCriado>(chave, `${base}/saidas/${id}/complementos/`, dados),
-  liquidarSaida: (id: string, justificativa = '') =>
-    apiPost<SaidaDetalhe>(`${base}/saidas/${id}/liquidar/`, { justificativa }),
+  liquidarSaida: (id: string, corpo: { prestacao_id?: string; justificativa: string }) =>
+    apiPost<SaidaDetalhe>(`${base}/saidas/${id}/liquidar/`, corpo),
 
   estornarSaida: (id: string, corpo: { motivo_id: string; justificativa: string }) =>
     apiPost<EstornoSaidaResposta>(`${base}/saidas/${id}/estornar/`, corpo),
