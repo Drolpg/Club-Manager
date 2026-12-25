@@ -11,6 +11,8 @@ from collections.abc import Mapping
 from datetime import date
 from typing import Any
 
+from kernel.datas import ano_aceito
+
 _MES = re.compile(r"(\d{4})-(\d{2})")
 # O fluxo de caixa faz várias consultas por mês, e o worker que o gera é um só.
 MAXIMO_DE_MESES = 60
@@ -25,20 +27,31 @@ class ParametroInvalido(ValueError):
 
 def _data(campo: str, valor: Any) -> date:
     try:
-        return date.fromisoformat(str(valor))
+        dia = date.fromisoformat(str(valor))
     except ValueError:
-        raise ParametroInvalido(campo, "Informe uma data válida, no formato dd/mm/aaaa.") from None
+        dia = None
+    if dia is None or not ano_aceito(dia.year):
+        raise ParametroInvalido(campo, "Informe uma data válida, no formato dd/mm/aaaa.")
+    return dia
+
+
+def _primeiro_dia(campo: str, valor: Any) -> date:
+    encontrado = _MES.fullmatch(str(valor))
+    ano, mes = (int(parte) for parte in encontrado.groups()) if encontrado else (0, 0)
+    if not ano_aceito(ano) or not 1 <= mes <= 12:
+        raise ParametroInvalido(campo, "Informe um mês válido, no formato mm/aaaa.")
+    return date(ano, mes, 1)
+
+
+def _ultimo_dia(inicio: date) -> date:
+    return inicio.replace(day=calendar.monthrange(inicio.year, inicio.month)[1])
 
 
 def _mes(valor: Any, hoje: date) -> tuple[date, date]:
-    encontrado = _MES.fullmatch(str(valor))
-    if encontrado is None or not 1 <= int(encontrado.group(2)) <= 12:
-        raise ParametroInvalido("mes", "Informe um mês válido, no formato mm/aaaa.")
-    ano, mes = int(encontrado.group(1)), int(encontrado.group(2))
-    inicio = date(ano, mes, 1)
+    inicio = _primeiro_dia("mes", valor)
     if inicio > hoje:
         raise ParametroInvalido("mes", "Escolha o mês corrente ou um anterior.")
-    return inicio, date(ano, mes, calendar.monthrange(ano, mes)[1])
+    return inicio, _ultimo_dia(inicio)
 
 
 def _sobras(parametros: Mapping[str, Any], aceitos: set[str]) -> None:
@@ -88,23 +101,15 @@ def meses(parametros: Mapping[str, Any], hoje: date) -> dict[str, str]:
     _sobras(parametros, {"de", "ate"})
     if "de" not in parametros or "ate" not in parametros:
         raise ParametroInvalido("de", "Informe o mês de início e o de fim (mm/aaaa).")
-    inicio = _mes_qualquer("de", parametros["de"])
-    fim_inicio = _mes_qualquer("ate", parametros["ate"])
+    inicio = _primeiro_dia("de", parametros["de"])
+    fim_inicio = _primeiro_dia("ate", parametros["ate"])
     if fim_inicio < inicio:
         raise ParametroInvalido("ate", "O mês de fim vem antes do de início.")
     if inicio > hoje.replace(day=1):
         raise ParametroInvalido("de", "Escolha o mês corrente ou um anterior para começar.")
     if (fim_inicio.year - inicio.year) * 12 + fim_inicio.month - inicio.month >= MAXIMO_DE_MESES:
         raise ParametroInvalido("ate", f"Escolha um período de até {MAXIMO_DE_MESES} meses.")
-    fim = date(fim_inicio.year, fim_inicio.month, calendar.monthrange(fim_inicio.year, fim_inicio.month)[1])
-    return {"de": inicio.isoformat(), "ate": fim.isoformat()}
-
-
-def _mes_qualquer(campo: str, valor: Any) -> date:
-    encontrado = _MES.fullmatch(str(valor))
-    if encontrado is None or not 1 <= int(encontrado.group(2)) <= 12:
-        raise ParametroInvalido(campo, "Informe um mês válido, no formato mm/aaaa.")
-    return date(int(encontrado.group(1)), int(encontrado.group(2)), 1)
+    return {"de": inicio.isoformat(), "ate": _ultimo_dia(fim_inicio).isoformat()}
 
 
 def repetir_meses(guardados: Mapping[str, Any]) -> dict[str, str]:

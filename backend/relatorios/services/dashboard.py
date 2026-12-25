@@ -18,6 +18,7 @@ from aprovacoes import public as aprovacoes
 from comunicacao import public as comunicacao
 from eventos import public as eventos
 from financeiro import public as financeiro
+from kernel.datas import ano_aceito
 from notificacoes import public as notificacoes
 from permissoes import public as permissoes
 from relatorios.domain.proporcao import repartir
@@ -93,7 +94,7 @@ def mes_pedido(texto: str | None, hoje: date) -> date:
     if not texto:
         return _primeiro_dia(hoje)
     encontrado = _FORMATO_DO_MES.fullmatch(texto)
-    if encontrado is None:
+    if encontrado is None or not ano_aceito(int(encontrado.group(1))):
         raise mes_invalido("Informe um mês válido, no formato mm/aaaa.")
     ano, mes = int(encontrado.group(1)), int(encontrado.group(2))
     try:
