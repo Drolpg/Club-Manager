@@ -145,7 +145,7 @@ def estornar_saida(
         justificativa=justificativa,
         interessado_id=saida.solicitante_id,
         titulo_aviso="Saída estornada",
-        texto_aviso=f"A saída “{saida.descricao}” (R$ {valor_realizado:.2f}) foi estornada.",
+        texto_aviso=f"A saída “{saida.descricao}” ({avisos.reais(valor_realizado)}) foi estornada.",
         caminho=f"/saidas/{saida.id}",
     )
     cache: dict[uuid.UUID, consulta.PessoaInfo] = {}
@@ -178,8 +178,8 @@ def estornar_entrada(
         justificativa=justificativa,
         interessado_id=entrada.registrada_por_id,
         titulo_aviso="Entrada estornada",
-        texto_aviso=f"A entrada “{entrada.origem}” (R$ {entrada.valor:.2f}) foi estornada.",
-        caminho="/entradas",
+        texto_aviso=f"A entrada “{entrada.origem}” ({avisos.reais(entrada.valor)}) foi estornada.",
+        caminho=avisos.caminho_da_entrada(entrada.id),
     )
     cache: dict[uuid.UUID, consulta.PessoaInfo] = {}
     return {
@@ -211,7 +211,7 @@ def estornar_cobranca(
         interessado_id=cobranca.devedor_id,
         titulo_aviso="Cobrança estornada",
         texto_aviso=(
-            f"O pagamento da cobrança “{cobranca.descricao}” (R$ {cobranca.valor:.2f}) foi estornado."
+            f"O pagamento da cobrança “{cobranca.descricao}” ({avisos.reais(cobranca.valor)}) foi estornado."
         ),
         caminho=f"/cobrancas/{cobranca.id}",
     )
