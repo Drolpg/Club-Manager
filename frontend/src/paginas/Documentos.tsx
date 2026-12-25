@@ -7,6 +7,7 @@ import {
   type Documento,
   type FiltrosDeDocumentos,
 } from '../api/comunicacao'
+import { CampoDeBusca } from '../CampoDeBusca'
 import { Alerta, AreaDeTexto, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta } from '../formatos'
 import { SITUACAO_DO_DOCUMENTO, TIPO_DE_DOCUMENTO, errosPorCampo, mensagemDoErro } from '../mensagens'
@@ -22,7 +23,10 @@ import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { BarraDeFiltros, Botao, Cartao, EstadoVazio } from '../ui'
 import { TextoLivre } from './apoioFeed'
 import { useCarregarMais } from '../useCarregarMais'
+import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
+import { useLugarNaLista } from '../useLugarNaLista'
 
+const TAMANHO_DO_TITULO = 120
 const TIPOS_DE_ARQUIVO = '.pdf,.png,.jpg,.jpeg,.webp'
 
 /** O documento fica visível a todos os diretores com cargo (Q3): o aviso vem antes do campo de arquivo. */
@@ -215,11 +219,21 @@ function ItemDoDocumento({ documento }: { documento: Documento }) {
   )
 }
 
+function filtrosDaUrl(parametros: URLSearchParams): FiltrosDeDocumentos {
+  const ler = lerFiltros(parametros)
+  return {
+    ...ler.ids('categoria_id'),
+    ...ler.codigo('tipo', TIPO_DE_DOCUMENTO),
+    ...ler.texto('titulo', TAMANHO_DO_TITULO),
+    ...ler.marcados('arquivados'),
+  }
+}
+
 /** CA-23: a aba de documentos, com filtros por categoria, tipo, título e arquivados. */
 export function Documentos() {
   const { usuario } = useSessao()
   const { detalhe } = useMinhasDaMoldura()
-  const [filtros, definirFiltros] = useState<FiltrosDeDocumentos>({})
+  const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
   const [itens, definirItens] = useState<Documento[]>([])
   const [temMais, definirTemMais] = useState(false)
   const [carregado, definirCarregado] = useState(false)
@@ -268,6 +282,7 @@ export function Documentos() {
       definirErro,
     )
   }
+  useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
 
   const ativos = [
     filtros.categoria_id,
@@ -303,10 +318,11 @@ export function Documentos() {
             </option>
           ))}
         </Selecao>
-        <Campo
+        <CampoDeBusca
           rotulo="Título"
-          value={filtros.titulo ?? ''}
-          aoMudar={(titulo) => definirFiltros({ ...filtros, titulo })}
+          valor={filtros.titulo ?? ''}
+          maxLength={TAMANHO_DO_TITULO}
+          aoBuscar={(titulo) => definirFiltros({ ...filtros, titulo })}
         />
         <label className="opcao">
           <input

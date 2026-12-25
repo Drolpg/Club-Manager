@@ -108,6 +108,28 @@ export function SeletorDePessoa({
   )
 }
 
+/** Uma pessoa para filtrar uma lista: ao contrário de `SeletorDePessoa`, começa em todas. */
+export function FiltroDePessoa({
+  pessoas,
+  valor,
+  aoMudar,
+}: {
+  pessoas: PessoaFinanceira[] | null
+  valor?: string
+  aoMudar: (id: string | undefined) => void
+}) {
+  return (
+    <Selecao rotulo="Filtrar por pessoa" value={valor ?? ''} aoMudar={(id) => aoMudar(id || undefined)}>
+      <option value="">Todas</option>
+      {pessoas?.map((pessoa) => (
+        <option key={pessoa.id} value={pessoa.id}>
+          {pessoa.nome}
+        </option>
+      ))}
+    </Selecao>
+  )
+}
+
 /** Várias pessoas, pelo nome. */
 export function SeletorDePessoas({
   rotulo,

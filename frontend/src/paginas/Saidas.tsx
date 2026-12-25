@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import {
   financeiro,
@@ -29,7 +29,8 @@ import {
   TabelaDados,
 } from '../ui'
 import { useCarregarMais } from '../useCarregarMais'
-import { useFiltroDaUrl } from '../useFiltroDaUrl'
+import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
+import { useLugarNaLista } from '../useLugarNaLista'
 import { CartoesDoCaixa } from './apoioSaidas'
 
 type FilaRapida = 'todas' | 'envio' | 'prestacao' | 'atrasadas'
@@ -41,21 +42,57 @@ const FILAS: { valor: FilaRapida; rotulo: string }[] = [
   { valor: 'atrasadas', rotulo: 'Em atraso' },
 ]
 
-function filaDaUrl(valor: string | null): FilaRapida {
-  return FILAS.find((f) => f.valor === valor)?.valor ?? 'todas'
+interface FiltrosDaTela {
+  fila?: FilaRapida
+  situacao?: string
+  categoria_id?: string
+  setor_id?: string
+  solicitante_id?: string
+  de?: string
+  ate?: string
+  /** O filtro da lista de estornos, no fim da tela. */
+  alvo_tipo?: string
+}
+
+const NOME_DA_FILA = Object.fromEntries(FILAS.map((f) => [f.valor, f.rotulo])) as Record<FilaRapida, string>
+
+function filtrosDaUrl(parametros: URLSearchParams): FiltrosDaTela {
+  const ler = lerFiltros(parametros)
+  return {
+    ...ler.codigo('fila', NOME_DA_FILA),
+    ...ler.codigo('situacao', SITUACAO_DA_SAIDA),
+    ...ler.ids('categoria_id', 'setor_id', 'solicitante_id'),
+    ...ler.dias('de', 'ate'),
+    ...ler.codigo('alvo_tipo', ALVO_DO_ESTORNO),
+  }
 }
 
 /** Painel operacional de saídas financeiras, visão do caixa, filas e consulta de estornos (CA-30, CA-31). */
 export function Saidas() {
   const [caixa, definirCaixa] = useState<VisaoDoCaixa | null>(null)
   const [refs, definirRefs] = useState<ReferenciasGastos | null>(null)
-  const [filtros, definirFiltros] = useFiltroDaUrl<FiltrosSaidas>(() => ({}))
   // O dashboard abre esta tela já na fila pedida (por exemplo, `?fila=prestacao`).
-  const [fila, definirFila] = useFiltroDaUrl<FilaRapida>((parametros) => filaDaUrl(parametros.get('fila')))
+  const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
+  const { fila = 'todas', situacao, categoria_id, setor_id, solicitante_id, de, ate } = filtros
+  const alvoEstorno = filtros.alvo_tipo ?? ''
+  // Trocar o alvo dos estornos não refaz a consulta das saídas.
+  const consulta = useMemo<FiltrosSaidas>(
+    () => ({
+      situacao,
+      categoria_id,
+      setor_id,
+      solicitante_id,
+      de,
+      ate,
+      pendentes_envio: fila === 'envio',
+      pendentes_prestacao: fila === 'prestacao',
+      atrasadas: fila === 'atrasadas',
+    }),
+    [situacao, categoria_id, setor_id, solicitante_id, de, ate, fila],
+  )
   const [itens, definirItens] = useState<SaidaItem[]>([])
   const [temMais, definirTemMais] = useState(false)
 
-  const [alvoEstorno, definirAlvoEstorno] = useState('')
   const [estornos, definirEstornos] = useState<EstornoItem[]>([])
   const [temMaisEstornos, definirTemMaisEstornos] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
@@ -71,12 +108,6 @@ export function Saidas() {
 
   useEffect(() => {
     let vivo = true
-    const consulta: FiltrosSaidas = {
-      ...filtros,
-      pendentes_envio: fila === 'envio' ? true : undefined,
-      pendentes_prestacao: fila === 'prestacao' ? true : undefined,
-      atrasadas: fila === 'atrasadas' ? true : undefined,
-    }
     financeiro
       .saidas(consulta)
       .then((pag) => {
@@ -90,7 +121,7 @@ export function Saidas() {
       // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
       definirTemMais(false)
     }
-  }, [filtros, fila])
+  }, [consulta])
 
   useEffect(() => {
     let vivo = true
@@ -109,21 +140,14 @@ export function Saidas() {
     }
   }, [alvoEstorno])
 
-  const maisSaidas = useCarregarMais(JSON.stringify([filtros, fila]))
+  const maisSaidas = useCarregarMais(JSON.stringify(consulta))
   const maisEstornos = useCarregarMais(alvoEstorno)
 
   function carregarMaisSaidas() {
     const ultimo = itens.at(-1)
     if (!ultimo) return
     maisSaidas.carregarMais(
-      () =>
-        financeiro.saidas({
-          ...filtros,
-          pendentes_envio: fila === 'envio' ? true : undefined,
-          pendentes_prestacao: fila === 'prestacao' ? true : undefined,
-          atrasadas: fila === 'atrasadas' ? true : undefined,
-          antes: ultimo.id,
-        }),
+      () => financeiro.saidas({ ...consulta, antes: ultimo.id }),
       (pag) => {
         definirItens((atuais) => [...atuais, ...pag.itens])
         definirTemMais(pag.tem_mais)
@@ -131,6 +155,13 @@ export function Saidas() {
       definirErro,
     )
   }
+
+  useLugarNaLista({
+    itens: itens.length,
+    temMais,
+    carregando: maisSaidas.carregando,
+    carregarSeguinte: carregarMaisSaidas,
+  })
 
   function carregarMaisEstornos() {
     const ultimo = estornos.at(-1)
@@ -145,6 +176,9 @@ export function Saidas() {
     )
   }
 
+  const escolherFila = (nova: FilaRapida) =>
+    definirFiltros({ ...filtros, fila: nova === 'todas' ? undefined : nova })
+
   const ativos = [
     filtros.situacao,
     filtros.categoria_id,
@@ -154,6 +188,8 @@ export function Saidas() {
     filtros.ate,
   ].filter(Boolean).length
 
+  const escolherAlvo = (alvo_tipo: string) => definirFiltros({ ...filtros, alvo_tipo })
+
   return (
     <Pagina
       titulo="Saídas e gastos"
@@ -162,7 +198,7 @@ export function Saidas() {
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {caixa && <CartoesDoCaixa caixa={caixa} emDestaque />}
 
-      <Opcoes rotulo="Filas operacionais" opcoes={FILAS} valor={fila} aoEscolher={definirFila} />
+      <Opcoes rotulo="Filas operacionais" opcoes={FILAS} valor={fila} aoEscolher={escolherFila} />
 
       <BarraDeFiltros rotulo="Filtrar saídas" ativos={ativos}>
         <Selecao
@@ -284,7 +320,7 @@ export function Saidas() {
       )}
 
       <Cartao aria-label="Estornos registrados" titulo="Estornos registrados">
-        <Selecao rotulo="Alvo do estorno" value={alvoEstorno} aoMudar={definirAlvoEstorno}>
+        <Selecao rotulo="Alvo do estorno" value={alvoEstorno} aoMudar={escolherAlvo}>
           <option value="">Todos</option>
           {Object.entries(ALVO_DO_ESTORNO).map(([codigo, rotulo]) => (
             <option key={codigo} value={codigo}>

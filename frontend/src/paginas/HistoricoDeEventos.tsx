@@ -19,10 +19,21 @@ import {
   TabelaDados,
 } from '../ui'
 import { useCarregarMais } from '../useCarregarMais'
+import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
+import { useLugarNaLista } from '../useLugarNaLista'
+
+function filtrosDaUrl(parametros: URLSearchParams): FiltrosDoHistorico {
+  const ler = lerFiltros(parametros)
+  return {
+    ...ler.codigo('situacao', SITUACAO_DO_EVENTO),
+    ...ler.ids('categoria_id'),
+    ...ler.dias('de', 'ate'),
+  }
+}
 
 /** CA-26: todos os eventos, em qualquer situação, com filtros por situação, categoria e período. */
 export function HistoricoDeEventos() {
-  const [filtros, definirFiltros] = useState<FiltrosDoHistorico>({})
+  const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
   const [itens, definirItens] = useState<EventoDaLista[]>([])
   const [temMais, definirTemMais] = useState(false)
   const [categorias, definirCategorias] = useState<CategoriaDeEvento[]>([])
@@ -66,6 +77,7 @@ export function HistoricoDeEventos() {
       definirErro,
     )
   }
+  useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
 
   const ativos = [filtros.situacao, filtros.categoria_id, filtros.de, filtros.ate].filter(Boolean).length
 

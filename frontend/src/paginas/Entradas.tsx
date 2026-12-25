@@ -14,12 +14,13 @@ import {
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais, valorParaApi } from '../formatos'
 import { SITUACAO_DA_ENTRADA, errosPorCampo, mensagemDoErro } from '../mensagens'
-import { situacaoDaUrl, tomDaSituacao } from '../situacoes'
+import { tomDaSituacao } from '../situacoes'
 import { BarraDeFiltros, Botao, Cartao, LinhaDeItem, SeloDeSituacao } from '../ui'
 import { falhaDaAcao, ficouSemResposta } from '../useAcaoAberta'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useMotivosPorTipo, usePodeFinanceiro } from '../useFinanceiro'
-import { useFiltroDaUrl } from '../useFiltroDaUrl'
+import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
+import { useLugarNaLista } from '../useLugarNaLista'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { AreaDeTexto, SeletorDeMotivo } from './apoioFinanceiro'
 import { BlocoEstorno } from './apoioSaidas'
@@ -110,15 +111,33 @@ function FormularioDecisaoEntrada({
   )
 }
 
+/** Os filtros da lista ou, no lugar deles, uma entrada só: é como se chega aqui para validar uma devolução. */
+interface FiltrosDaTela extends FiltrosEntradas {
+  entrada?: string
+}
+
+function filtrosDaUrl(parametros: URLSearchParams): FiltrosDaTela {
+  const ler = lerFiltros(parametros)
+  return {
+    ...ler.codigo('situacao', SITUACAO_DA_ENTRADA),
+    ...ler.ids('categoria_id', 'entrada'),
+    ...ler.dias('de', 'ate'),
+  }
+}
+
+async function buscarEntradas({ entrada, ...filtros }: FiltrosDaTela) {
+  if (entrada) return { itens: [await financeiro.entrada(entrada)], tem_mais: false }
+  return financeiro.entradas(filtros)
+}
+
 /** Entradas sem devedor e devoluções de saída: registro, validação, rejeição e resumo consolidado. */
 export function Entradas() {
   const podeRegistrar = usePodeFinanceiro(PERM_ENTRADAS_REGISTRAR)
   const fileId = useId()
 
   // O Início abre esta tela já filtrada (`?situacao=EM_VALIDACAO`).
-  const [filtros, definirFiltros] = useFiltroDaUrl<FiltrosEntradas>((parametros) =>
-    situacaoDaUrl(parametros, SITUACAO_DA_ENTRADA),
-  )
+  const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
+  const filtrar = (novos: FiltrosEntradas) => definirFiltros({ ...filtros, ...novos, entrada: undefined })
   const [categorias, definirCategorias] = useState<Categoria[]>([])
   const [itens, definirItens] = useState<Entrada[]>([])
   const [temMais, definirTemMais] = useState(false)
@@ -155,8 +174,7 @@ export function Entradas() {
     let vivo = true
     carregarResumo()
     const ehAtual = pedir()
-    financeiro
-      .entradas(filtros)
+    buscarEntradas(filtros)
       .then((pagina) => {
         if (!vivo) return
         // O detalhe pedido depois da lista é mais novo que ela: esse item fica como está na tela.
@@ -223,7 +241,7 @@ export function Entradas() {
     if (!ultimo) return
     const ehAtual = pedir()
     carregarMais(
-      () => financeiro.entradas({ ...filtros, antes: ultimo.id }),
+      () => buscarEntradas({ ...filtros, antes: ultimo.id }),
       (pagina) => {
         // Registra a vez de cada item: um detalhe pedido antes desta página não vale mais.
         pagina.itens.forEach((item) => ehAtual(item.id))
@@ -233,6 +251,7 @@ export function Entradas() {
       definirErro,
     )
   }
+  useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
 
   const campos = errosPorCampo(erro)
   const ativos = [filtros.situacao, filtros.categoria_id, filtros.de, filtros.ate].filter(Boolean).length
@@ -252,7 +271,7 @@ export function Entradas() {
         <Selecao
           rotulo="Situação"
           value={filtros.situacao ?? ''}
-          aoMudar={(situacao) => definirFiltros({ ...filtros, situacao: situacao || undefined })}
+          aoMudar={(situacao) => filtrar({ situacao: situacao || undefined })}
         >
           <option value="">Todas</option>
           {Object.entries(SITUACAO_DA_ENTRADA).map(([codigo, rotulo]) => (
@@ -264,9 +283,7 @@ export function Entradas() {
         <Selecao
           rotulo="Categoria"
           value={filtros.categoria_id ?? ''}
-          aoMudar={(categoria_id) =>
-            definirFiltros({ ...filtros, categoria_id: categoria_id || undefined })
-          }
+          aoMudar={(categoria_id) => filtrar({ categoria_id: categoria_id || undefined })}
         >
           <option value="">Todas</option>
           {categorias.map((c) => (
@@ -275,7 +292,28 @@ export function Entradas() {
             </option>
           ))}
         </Selecao>
+        <Campo
+          rotulo="De"
+          type="date"
+          value={filtros.de ?? ''}
+          aoMudar={(de) => filtrar({ de: de || undefined })}
+        />
+        <Campo
+          rotulo="Até"
+          type="date"
+          value={filtros.ate ?? ''}
+          aoMudar={(ate) => filtrar({ ate: ate || undefined })}
+        />
       </BarraDeFiltros>
+
+      {filtros.entrada && (
+        <div className="grupo-opcoes">
+          <p>Mostrando só uma entrada.</p>
+          <Botao type="button" tamanho="pequeno" onClick={() => filtrar({})}>
+            Ver todas as entradas
+          </Botao>
+        </div>
+      )}
 
       <ul className="lista-limpa">
         {itens.map((item) => (

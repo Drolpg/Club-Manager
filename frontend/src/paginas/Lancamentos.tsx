@@ -27,7 +27,8 @@ import {
   TabelaDados,
 } from '../ui'
 import { useCarregarMais } from '../useCarregarMais'
-import { useFiltroDaUrl } from '../useFiltroDaUrl'
+import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
+import { useLugarNaLista } from '../useLugarNaLista'
 
 /** O valor com o sinal na frente do "R$": o estorno chega como "-100.00". */
 function valorComSinal(valor: string): string {
@@ -57,7 +58,16 @@ function destino(item: Lancamento): string {
 }
 
 function filtrosDaUrl(parametros: URLSearchParams): FiltrosLancamentos {
-  return { de: parametros.get('de') ?? undefined, ate: parametros.get('ate') ?? undefined }
+  const ler = lerFiltros(parametros)
+  return {
+    ...ler.dias('de', 'ate'),
+    ...ler.codigo<'tipo', TipoDeLancamento>('tipo', TIPO_DE_LANCAMENTO as Record<TipoDeLancamento, string>),
+    ...ler.codigo<'estado', EstadoDoLancamento>(
+      'estado',
+      ESTADO_DO_LANCAMENTO as Record<EstadoDoLancamento, string>,
+    ),
+    ...ler.ids('categoria_id'),
+  }
 }
 
 /**
@@ -65,8 +75,14 @@ function filtrosDaUrl(parametros: URLSearchParams): FiltrosLancamentos {
  * API filtra, ordena e pagina; o site só mostra e leva ao detalhe que já existe.
  */
 export function Lancamentos() {
-  const [rascunho, definirRascunho] = useFiltroDaUrl(filtrosDaUrl)
   const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
+  // O que está nos campos e ainda espera o "Filtrar". Recomeça quando o filtro muda por fora, como pelo menu.
+  const [rascunho, definirRascunho] = useState(filtros)
+  const [partida, definirPartida] = useState(filtros)
+  if (partida !== filtros) {
+    definirPartida(filtros)
+    definirRascunho(filtros)
+  }
   const [categorias, definirCategorias] = useState<Categoria[]>([])
   const [itens, definirItens] = useState<Lancamento[]>([])
   const [temMais, definirTemMais] = useState(false)
@@ -117,14 +133,17 @@ export function Lancamentos() {
       definirErro,
     )
   }
+  useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
 
   const mudar = (campo: keyof FiltrosLancamentos) => (valor: string) =>
     definirRascunho((atual) => ({ ...atual, [campo]: valor || undefined }))
 
   // O tipo vale na hora; o que está digitado nos outros filtros continua esperando o "Filtrar".
   function escolherTipo(tipo: TipoDeLancamento | '') {
+    const novos = { ...filtros, tipo: tipo || undefined }
+    definirPartida(novos)
+    definirFiltros(novos)
     mudar('tipo')(tipo)
-    definirFiltros((atuais) => ({ ...atuais, tipo: tipo || undefined }))
   }
 
   const ativos = [filtros.de, filtros.ate, filtros.estado, filtros.categoria_id].filter(Boolean).length

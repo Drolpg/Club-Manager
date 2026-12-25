@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { eventos, type EventoNoCalendario } from '../api/eventos'
 import { Alerta, Pagina } from '../componentes'
 import { mensagemDoErro } from '../mensagens'
+import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { Botao, EstadoVazio, IconeSetaDireita, IconeSetaEsquerda, SeloDeSituacao } from '../ui'
 
 const MESES = [
@@ -47,27 +48,28 @@ function horaDe(inicio: string): string {
 /** CA-11: a grade do mês com os eventos publicados e realizados; clicar no card abre o detalhe. */
 export function Calendario() {
   const [hoje] = useState(() => new Date())
-  const [mes, definirMes] = useState<Mes>(() => ({
-    ano: hoje.getFullYear(),
-    mes: hoje.getMonth(),
-  }))
-  const [itens, definirItens] = useState<EventoNoCalendario[] | null>(null)
+  // Sem mês no endereço, o corrente.
+  const [filtro, definirFiltro] = useFiltroDaUrl((parametros) => lerFiltros(parametros).mes('mes'))
+  const noMes = filtro.mes ?? chave({ ano: hoje.getFullYear(), mes: hoje.getMonth() })
+  const mes: Mes = { ano: Number(noMes.slice(0, 4)), mes: Number(noMes.slice(5)) - 1 }
+  const [lidos, definirLidos] = useState<{ mes: string; itens: EventoNoCalendario[] } | null>(null)
+  // Os eventos do mês anterior não aparecem na grade do novo.
+  const itens = lidos?.mes === noMes ? lidos.itens : null
   const [erro, definirErro] = useState<unknown>(null)
 
   useEffect(() => {
     let vivo = true
     eventos
-      .calendario(chave(mes))
-      .then((dados) => vivo && definirItens(dados))
+      .calendario(noMes)
+      .then((dados) => vivo && definirLidos({ mes: noMes, itens: dados }))
       .catch((e: unknown) => vivo && definirErro(e))
     return () => {
       vivo = false
     }
-  }, [mes])
+  }, [noMes])
 
   function mudarMes(quanto: number) {
-    definirItens(null)
-    definirMes(deslocar(mes, quanto))
+    definirFiltro({ mes: chave(deslocar(mes, quanto)) })
   }
 
   const diasNoMes = new Date(mes.ano, mes.mes + 1, 0).getDate()

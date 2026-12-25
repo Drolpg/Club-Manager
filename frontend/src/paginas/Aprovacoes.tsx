@@ -38,6 +38,8 @@ import {
   TabelaDados,
 } from '../ui'
 import { useCarregarMais } from '../useCarregarMais'
+import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
+import { useLugarNaLista } from '../useLugarNaLista'
 
 function quando(texto: string): string {
   return dataEHora.format(new Date(texto))
@@ -58,14 +60,24 @@ function SeloDeParada() {
 }
 
 interface Filtros {
-  tipo: string
-  situacao: string
-  minhas: boolean
+  tipo?: string
+  situacao?: string
+  minhas?: boolean
+}
+
+// Os tipos vêm da API: o que ela não conhece sai do filtro quando a lista deles chega.
+function filtrosDaUrl(parametros: URLSearchParams): Filtros {
+  const ler = lerFiltros(parametros)
+  return {
+    ...ler.texto('tipo', 80),
+    ...ler.codigo('situacao', SITUACAO_DA_SOLICITACAO),
+    ...ler.marcados('minhas'),
+  }
 }
 
 /** Todas as solicitações, da mais recente para a mais antiga, com filtros (CA-27). */
 export function ListaDeSolicitacoes() {
-  const [filtros, definirFiltros] = useState<Filtros>({ tipo: '', situacao: '', minhas: false })
+  const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
   const [tipos, definirTipos] = useState<TipoDeSolicitacao[]>([])
   const [itens, definirItens] = useState<ItemDaLista[]>([])
   const [temMais, definirTemMais] = useState(false)
@@ -78,6 +90,12 @@ export function ListaDeSolicitacoes() {
       .then(definirTipos)
       .catch(() => undefined)
   }, [])
+
+  const tipoDesconhecido =
+    !!filtros.tipo && tipos.length > 0 && !tipos.some((tipo) => tipo.codigo === filtros.tipo)
+  useEffect(() => {
+    if (tipoDesconhecido) definirFiltros({ ...filtros, tipo: undefined })
+  }, [tipoDesconhecido, filtros, definirFiltros])
 
   useEffect(() => {
     let vivo = true
@@ -112,13 +130,14 @@ export function ListaDeSolicitacoes() {
       definirErro,
     )
   }
+  useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
 
   const ativos = (filtros.tipo ? 1 : 0) + (filtros.situacao ? 1 : 0) + (filtros.minhas ? 1 : 0)
 
   return (
     <Pagina titulo="Solicitações">
       <BarraDeFiltros ativos={ativos}>
-        <Selecao rotulo="Tipo" value={filtros.tipo} aoMudar={(tipo) => definirFiltros({ ...filtros, tipo })}>
+        <Selecao rotulo="Tipo" value={filtros.tipo ?? ''} aoMudar={(tipo) => definirFiltros({ ...filtros, tipo })}>
           <option value="">Todos</option>
           {tipos.map((tipo) => (
             <option key={tipo.codigo} value={tipo.codigo}>
@@ -128,7 +147,7 @@ export function ListaDeSolicitacoes() {
         </Selecao>
         <Selecao
           rotulo="Situação"
-          value={filtros.situacao}
+          value={filtros.situacao ?? ''}
           aoMudar={(situacao) => definirFiltros({ ...filtros, situacao })}
         >
           <option value="">Todas</option>
@@ -141,7 +160,7 @@ export function ListaDeSolicitacoes() {
         <label className="opcao">
           <input
             type="checkbox"
-            checked={filtros.minhas}
+            checked={!!filtros.minhas}
             onChange={(evento) => definirFiltros({ ...filtros, minhas: evento.target.checked })}
           />
           Só as minhas
@@ -395,7 +414,7 @@ export function DetalheDeSolicitacao() {
 
   if (!dados) {
     return (
-      <Pagina titulo="Solicitação">
+      <Pagina titulo="Solicitação" voltar={{ para: '/solicitacoes', texto: 'Voltar às solicitações' }}>
         <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
         {!erro && <p>Carregando…</p>}
       </Pagina>

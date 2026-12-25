@@ -23,6 +23,7 @@ import {
   temPermissao,
   useMinhas,
 } from './useMinhas'
+import { ProvedorDeLugares, type Lugares } from './useLugarNaLista'
 import { useTravaDeEnvio } from './useTravaDeEnvio'
 
 const ROTULOS_DE_TEMA: ReadonlyArray<{ codigo: TemaDaMarca; rotulo: string }> = [
@@ -69,6 +70,7 @@ export function Moldura() {
   const [rolado, definirRolado] = useState(false)
   const menusRef = useRef<HTMLDivElement>(null)
   const botaoMenuRef = useRef<HTMLButtonElement>(null)
+  const [lugares] = useState<Lugares>(() => new Map())
   const [naoSaiu, definirNaoSaiu] = useState(false)
   const { enviando: saindo, travar } = useTravaDeEnvio()
 
@@ -367,7 +369,9 @@ export function Moldura() {
             </div>
           </header>
           <Alerta>{naoSaiu ? 'Não foi possível sair. Tente de novo.' : null}</Alerta>
-          <Outlet />
+          <ProvedorDeLugares value={lugares}>
+            <Outlet />
+          </ProvedorDeLugares>
         </div>
       </div>
     </ProvedorDeMinhas>

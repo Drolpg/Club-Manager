@@ -7,6 +7,8 @@ import { TIPO_DE_COMUNICADO, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
 import { COMUNICACAO_GERENCIAR, COMUNICACAO_PUBLICAR, temPermissao, useMinhasDaMoldura } from '../useMinhas'
 import { Botao, EstadoVazio, LinkBotao } from '../ui'
+import { useCarregarMais } from '../useCarregarMais'
+import { useLugarNaLista } from '../useLugarNaLista'
 import { DocumentosLigados, Reacoes, Rodape, TextoLivre } from './apoioFeed'
 
 export function ItemDoFeed({ inicial }: { inicial: Comunicado }) {
@@ -56,17 +58,21 @@ export function Feed() {
     }
   }, [])
 
-  async function carregarMais() {
+  const { carregando, carregarMais } = useCarregarMais('')
+
+  function carregarSeguinte() {
     const ultimo = itens.at(-1)
     if (!ultimo) return
-    try {
-      const pagina = await comunicacao.feed(ultimo.id)
-      definirItens([...itens, ...pagina.itens])
-      definirTemMais(pagina.tem_mais)
-    } catch (e) {
-      definirErro(e)
-    }
+    carregarMais(
+      () => comunicacao.feed(ultimo.id),
+      (pagina) => {
+        definirItens((atuais) => [...atuais, ...pagina.itens])
+        definirTemMais(pagina.tem_mais)
+      },
+      definirErro,
+    )
   }
+  useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
 
   // Quem publica ou gerencia pode ter comunicado despublicado a ver; a API devolve só os que o ator vê.
   const veDespublicados =
@@ -96,7 +102,7 @@ export function Feed() {
       )}
       {temMais && (
         <div>
-          <Botao type="button" onClick={() => void carregarMais()}>
+          <Botao type="button" disabled={carregando} onClick={carregarSeguinte}>
             Carregar mais
           </Botao>
         </div>

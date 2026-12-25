@@ -19,6 +19,8 @@ import {
   TabelaDados,
 } from '../ui'
 import { useCarregarMais } from '../useCarregarMais'
+import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
+import { useLugarNaLista } from '../useLugarNaLista'
 
 /** A data que interessa na situação. A estornada também tem as duas, mas ali elas confundiriam. */
 function dataDoPagamento(item: MinhaCobrancaItem): string | null {
@@ -30,7 +32,9 @@ function dataDoPagamento(item: MinhaCobrancaItem): string | null {
 
 /** Lista as cobranças do usuário autenticado, inclusive diretores sem cargo. */
 export function MinhasCobrancas() {
-  const [situacao, definirSituacao] = useState('')
+  const [filtros, definirFiltros] = useFiltroDaUrl<FiltrosMinhasCobrancas>((parametros) =>
+    lerFiltros(parametros).codigo('situacao', SITUACAO_DA_COBRANCA),
+  )
   const [itens, definirItens] = useState<MinhaCobrancaItem[]>([])
   const [temMais, definirTemMais] = useState(false)
   const [carregada, definirCarregada] = useState(false)
@@ -38,7 +42,6 @@ export function MinhasCobrancas() {
 
   useEffect(() => {
     let vivo = true
-    const filtros: FiltrosMinhasCobrancas = situacao ? { situacao } : {}
     financeiro
       .minhasCobrancas(filtros)
       .then((pagina) => {
@@ -54,15 +57,15 @@ export function MinhasCobrancas() {
       // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
       definirTemMais(false)
     }
-  }, [situacao])
+  }, [filtros])
 
-  const { carregando, carregarMais } = useCarregarMais(situacao)
+  const { carregando, carregarMais } = useCarregarMais(JSON.stringify(filtros))
 
   function carregarSeguinte() {
     const ultimo = itens[itens.length - 1]
     if (!ultimo) return
     carregarMais(
-      () => financeiro.minhasCobrancas({ ...(situacao ? { situacao } : {}), antes: ultimo.id }),
+      () => financeiro.minhasCobrancas({ ...filtros, antes: ultimo.id }),
       (pagina) => {
         definirItens((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
@@ -70,11 +73,16 @@ export function MinhasCobrancas() {
       definirErro,
     )
   }
+  useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
 
   return (
     <Pagina titulo="Minhas cobranças">
-      <BarraDeFiltros rotulo="Filtrar minhas cobranças" ativos={situacao ? 1 : 0}>
-        <Selecao rotulo="Situação" value={situacao} aoMudar={definirSituacao}>
+      <BarraDeFiltros rotulo="Filtrar minhas cobranças" ativos={filtros.situacao ? 1 : 0}>
+        <Selecao
+          rotulo="Situação"
+          value={filtros.situacao ?? ''}
+          aoMudar={(situacao) => definirFiltros({ situacao })}
+        >
           <option value="">Todas</option>
           {Object.entries(SITUACAO_DA_COBRANCA).map(([codigo, rotulo]) => (
             <option key={codigo} value={codigo}>

@@ -12,7 +12,7 @@ import {
 import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais, valorParaApi } from '../formatos'
 import { SITUACAO_DA_COBRANCA, errosPorCampo, mensagemDoErro } from '../mensagens'
-import { situacaoDaUrl, tomDaSituacao } from '../situacoes'
+import { tomDaSituacao } from '../situacoes'
 import {
   BarraDeFiltros,
   Botao,
@@ -30,9 +30,10 @@ import {
 import { useCarregarMais } from '../useCarregarMais'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { usePessoasParaEscolher, usePodeFinanceiro } from '../useFinanceiro'
-import { useFiltroDaUrl } from '../useFiltroDaUrl'
+import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
+import { useLugarNaLista } from '../useLugarNaLista'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
-import { SeletorDePessoa, SeletorDePessoas } from './apoioFinanceiro'
+import { FiltroDePessoa, SeletorDePessoa, SeletorDePessoas } from './apoioFinanceiro'
 
 function FormularioAvulso({
   categorias,
@@ -234,16 +235,19 @@ function FormularioLote({
 }
 
 function filtrosDaUrl(parametros: URLSearchParams): FiltrosCobrancas {
+  const ler = lerFiltros(parametros)
   return {
-    ...(parametros.get('inadimplentes') ? { inadimplentes: true } : {}),
-    ...situacaoDaUrl(parametros, SITUACAO_DA_COBRANCA),
+    ...ler.codigo('situacao', SITUACAO_DA_COBRANCA),
+    ...ler.ids('categoria_id', 'devedor_id'),
+    ...ler.dias('de', 'ate'),
+    ...ler.marcados('inadimplentes'),
   }
 }
 
 /** Lista geral das cobranças do clube para gestão e criação (avulsa e em lote). */
 export function Cobrancas() {
   const podeCriar = usePodeFinanceiro(PERM_COBRANCAS_CRIAR)
-  const pessoas = usePessoasParaEscolher(podeCriar ? 'devedor' : null)
+  const pessoas = usePessoasParaEscolher(podeCriar ? 'devedor' : 'filtro')
   // O Início abre esta tela já filtrada (`?inadimplentes=1` ou `?situacao=EM_VALIDACAO`).
   const [filtros, definirFiltros] = useFiltroDaUrl<FiltrosCobrancas>(filtrosDaUrl)
   const [categorias, definirCategorias] = useState<Categoria[]>([])
@@ -307,6 +311,7 @@ export function Cobrancas() {
       definirErro,
     )
   }
+  useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
 
   // Chaves Pix e diretores só servem aos formulários de criar.
   const faltam = listasQueFalharam.filter((lista) => podeCriar || lista === 'categorias')
@@ -315,6 +320,7 @@ export function Cobrancas() {
   const ativos = [
     filtros.situacao,
     filtros.categoria_id,
+    filtros.devedor_id,
     filtros.de,
     filtros.ate,
     filtros.inadimplentes,
@@ -349,6 +355,11 @@ export function Cobrancas() {
             </option>
           ))}
         </Selecao>
+        <FiltroDePessoa
+          pessoas={pessoas.itens}
+          valor={filtros.devedor_id}
+          aoMudar={(devedor_id) => definirFiltros({ ...filtros, devedor_id })}
+        />
         <Campo
           rotulo="De"
           type="date"

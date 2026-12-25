@@ -19,8 +19,9 @@ import {
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { usePessoasParaEscolher, usePodeFinanceiro } from '../useFinanceiro'
+import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
-import { FalhaDasPessoas, SeletorDePessoa } from './apoioFinanceiro'
+import { FalhaDasPessoas, FiltroDePessoa, SeletorDePessoa } from './apoioFinanceiro'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
 
 function LinhaRecorrencia({
@@ -145,18 +146,32 @@ function LinhaRecorrencia({
   )
 }
 
+interface Filtros {
+  devedor_id?: string
+  inativas?: boolean
+  diretor_id?: string
+  encerradas?: boolean
+}
+
+function filtrosDaUrl(parametros: URLSearchParams): Filtros {
+  const ler = lerFiltros(parametros)
+  return { ...ler.ids('devedor_id', 'diretor_id'), ...ler.marcados('inativas', 'encerradas') }
+}
+
 /** Gestão de recorrências financeiras e suspensões temporárias de cobrança. */
 export function RecorrenciasESuspensoes() {
   const podeCriar = usePodeFinanceiro(PERM_COBRANCAS_CRIAR)
   const podeSuspender = usePodeFinanceiro(PERM_COBRANCAS_SUSPENDER)
-  const devedores = usePessoasParaEscolher(podeCriar ? 'devedor' : null)
+  // Quem só pode suspender filtra pela lista de `diretores`; `filtro` é para quem só consulta.
+  const devedores = usePessoasParaEscolher(podeCriar ? 'devedor' : podeSuspender ? null : 'filtro')
   const diretores = usePessoasParaEscolher(podeSuspender ? 'suspensao' : null)
 
   const [categorias, definirCategorias] = useState<Categoria[]>([])
+  // As de todos, para a escolha da nova suspensão, e as do filtro, para a lista.
   const [recorrencias, definirRecorrencias] = useState<Recorrencia[]>([])
+  const [filtradas, definirFiltradas] = useState<Recorrencia[]>([])
   const [suspensoes, definirSuspensoes] = useState<Suspensao[]>([])
-  const [todasRec, definirTodasRec] = useState(false)
-  const [todasSus, definirTodasSus] = useState(false)
+  const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
   const [erro, definirErro] = useState<unknown>(null)
   // De qual formulário veio a falha: 'nova' ou o ID da recorrência editada. Só ele marca os campos.
   const [origem, definirOrigem] = useState('')
@@ -184,20 +199,23 @@ export function RecorrenciasESuspensoes() {
   const pedir = useOrdemDasRespostas()
   const recarregar = useCallback(() => {
     const ehAtual = pedir()
+    const { devedor_id, inativas: todas, diretor_id, encerradas } = filtros
     Promise.all([
       financeiro.categorias({ natureza: 'ENTRADA' }),
-      financeiro.recorrencias({ todas: todasRec }),
-      financeiro.suspensoes({ todas: todasSus }),
+      financeiro.recorrencias({ todas }),
+      devedor_id ? financeiro.recorrencias({ devedor_id, todas }) : null,
+      financeiro.suspensoes({ diretor_id, todas: encerradas }),
     ])
-      .then(([cats, recs, suss]) => {
+      .then(([cats, recs, daPessoa, suss]) => {
         if (!ehAtual()) return
         definirCategorias(cats)
         definirRecorrencias(recs)
+        definirFiltradas(daPessoa ?? recs)
         definirSuspensoes(suss)
         definirErro(null)
       })
       .catch((falha: unknown) => ehAtual() && definirErro(falha))
-  }, [todasRec, todasSus, pedir])
+  }, [filtros, pedir])
 
   useEffect(recarregar, [recarregar])
 
@@ -267,12 +285,22 @@ export function RecorrenciasESuspensoes() {
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
 
       <Cartao aria-label="Recorrências" titulo="Recorrências">
+        <FiltroDePessoa
+          pessoas={devedores.itens ?? diretores.itens}
+          valor={filtros.devedor_id}
+          aoMudar={(devedor_id) => definirFiltros({ ...filtros, devedor_id })}
+        />
+        {!podeCriar && <FalhaDasPessoas pessoas={devedores} />}
         <label className="opcao">
-          <input type="checkbox" checked={todasRec} onChange={(e) => definirTodasRec(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={!!filtros.inativas}
+            onChange={(e) => definirFiltros({ ...filtros, inativas: e.target.checked })}
+          />
           Incluir inativas
         </label>
         <ul className="lista-limpa">
-          {recorrencias.map((r) => (
+          {filtradas.map((r) => (
             <LinhaRecorrencia
               key={r.id}
               recorrencia={r}
@@ -361,8 +389,17 @@ export function RecorrenciasESuspensoes() {
       </Cartao>
 
       <Cartao aria-label="Suspensões" titulo="Suspensões">
+        <FiltroDePessoa
+          pessoas={diretores.itens ?? devedores.itens}
+          valor={filtros.diretor_id}
+          aoMudar={(diretor_id) => definirFiltros({ ...filtros, diretor_id })}
+        />
         <label className="opcao">
-          <input type="checkbox" checked={todasSus} onChange={(e) => definirTodasSus(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={!!filtros.encerradas}
+            onChange={(e) => definirFiltros({ ...filtros, encerradas: e.target.checked })}
+          />
           Incluir encerradas
         </label>
         <ul className="lista-limpa">
