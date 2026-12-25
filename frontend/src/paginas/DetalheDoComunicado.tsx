@@ -9,7 +9,7 @@ import {
   type Pessoa,
   type TipoDeReacao,
 } from '../api/comunicacao'
-import { Alerta, AreaDeTexto, Campo, Pagina } from '../componentes'
+import { Alerta, AreaDeTexto, Campo, FalhaComNovaTentativa, Pagina } from '../componentes'
 import { dataEHora } from '../formatos'
 import { ROTULO_DA_REACAO, TIPO_DE_COMUNICADO, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
@@ -174,6 +174,9 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
   const { carregando, carregarMais } = useCarregarMais(comunicado.id)
   const [itens, definirItens] = useState<Comentario[]>([])
   const [temMais, definirTemMais] = useState(false)
+  const [lidos, definirLidos] = useState(false)
+  const [falhaDaLista, definirFalhaDaLista] = useState<unknown>(null)
+  const [tentativa, definirTentativa] = useState(0)
   const [texto, definirTexto] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
   const { enviando, travar } = useTravaDeEnvio()
@@ -192,12 +195,18 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
           ...atuais,
         ])
         definirTemMais(pagina.tem_mais)
+        definirLidos(true)
       })
-      .catch((e: unknown) => vivo && definirErro(e))
+      .catch((e: unknown) => vivo && definirFalhaDaLista(e))
     return () => {
       vivo = false
     }
-  }, [comunicado.id])
+  }, [comunicado.id, tentativa])
+
+  function tentarDeNovo() {
+    definirFalhaDaLista(null)
+    definirTentativa((atual) => atual + 1)
+  }
 
   function carregarSeguinte() {
     const ultimo = itens.at(-1)
@@ -238,7 +247,10 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
 
   return (
     <Cartao aria-label="Comentários" titulo="Comentários">
-      {itens.length === 0 && <p className="ajuda">Nenhum comentário ainda.</p>}
+      {falhaDaLista ? (
+        <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDoErro(falhaDaLista)}</FalhaComNovaTentativa>
+      ) : null}
+      {lidos && itens.length === 0 && <p className="ajuda">Nenhum comentário ainda.</p>}
       <ul className="lista-limpa">
         {itens.map((item) => (
           <ItemDoComentario key={item.id} comentario={item} aoMudar={substituir} />

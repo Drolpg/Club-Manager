@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router'
 import { comunicacao, type Documento } from '../api/comunicacao'
 import { CampoDeBusca } from '../CampoDeBusca'
-import { Alerta, AreaDeTexto, Campo, Pagina, Selecao } from '../componentes'
+import { Alerta, AreaDeTexto, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { TIPO_DE_COMUNICADO, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao } from '../ui'
 import { useCarregarMais } from '../useCarregarMais'
@@ -31,6 +31,9 @@ export function FormularioDeComunicado() {
   const [busca, definirBusca] = useState('')
   const [vigentes, definirVigentes] = useState<Documento[]>([])
   const [temMaisDocumentos, definirTemMaisDocumentos] = useState(false)
+  const [documentosLidos, definirDocumentosLidos] = useState(false)
+  const [falhaDosDocumentos, definirFalhaDosDocumentos] = useState<unknown>(null)
+  const [tentativa, definirTentativa] = useState(0)
   const [carregado, definirCarregado] = useState(!editando)
   const [erro, definirErro] = useState<unknown>(null)
   const { enviando, travar } = useTravaDeEnvio()
@@ -45,13 +48,16 @@ export function FormularioDeComunicado() {
         if (!vivo) return
         definirVigentes(pagina.itens)
         definirTemMaisDocumentos(pagina.tem_mais)
+        definirDocumentosLidos(true)
       })
-      .catch((e: unknown) => vivo && definirErro(e))
+      .catch((e: unknown) => vivo && definirFalhaDosDocumentos(e))
     return () => {
       vivo = false
       definirTemMaisDocumentos(false)
+      definirDocumentosLidos(false)
+      definirFalhaDosDocumentos(null)
     }
-  }, [busca])
+  }, [busca, tentativa])
 
   useEffect(() => {
     if (!id) return
@@ -153,10 +159,12 @@ export function FormularioDeComunicado() {
               maxLength={120}
               aoBuscar={definirBusca}
             />
-            {busca && vigentes.length === 0 && (
+            {documentosLidos && busca && vigentes.length === 0 && (
               <p className="ajuda">Nenhum documento vigente com esse título.</p>
             )}
-            {!busca && opcoes.length === 0 && <p className="ajuda">Nenhum documento vigente na aba.</p>}
+            {documentosLidos && !busca && opcoes.length === 0 && (
+              <p className="ajuda">Nenhum documento vigente na aba.</p>
+            )}
             {opcoes.map((opcao) => (
               <label key={opcao.id} className="opcao">
                 <input
@@ -174,6 +182,11 @@ export function FormularioDeComunicado() {
                 </Botao>
               </div>
             )}
+            {falhaDosDocumentos ? (
+              <FalhaComNovaTentativa aoTentar={() => definirTentativa((atual) => atual + 1)}>
+                {mensagemDoErro(falhaDosDocumentos)}
+              </FalhaComNovaTentativa>
+            ) : null}
             {campos.documentos_ids?.map((mensagem) => (
               <p key={mensagem} className="erro-de-campo">
                 {mensagem}

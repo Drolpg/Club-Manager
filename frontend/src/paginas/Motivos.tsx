@@ -92,7 +92,13 @@ export function MotivosDeDecisao() {
   const [tipos, definirTipos] = useState<TipoDeDecisao[]>([])
   const [tipoNovo, definirTipoNovo] = useState('')
   const [textoNovo, definirTextoNovo] = useState('')
-  const { itens: motivos, erro, definirErro, recarregar } = useLista<Motivo>(aprovacoes.todosOsMotivos)
+  const {
+    itens: motivos,
+    pronta,
+    erro,
+    definirErro,
+    recarregar,
+  } = useLista<Motivo>(aprovacoes.todosOsMotivos)
 
   useEffect(() => {
     aprovacoes.tiposDeDecisao().then(definirTipos).catch(definirErro)
@@ -147,9 +153,8 @@ export function MotivosDeDecisao() {
         const doTipo = motivos.filter((m) => m.tipo_de_decisao === tipo.codigo)
         return (
           <Cartao key={tipo.codigo} aria-label={tipo.nome} titulo={tipo.nome}>
-            {doTipo.length === 0 ? (
-              <EstadoVazio>Nenhum motivo cadastrado.</EstadoVazio>
-            ) : (
+            {pronta && doTipo.length === 0 && <EstadoVazio>Nenhum motivo cadastrado.</EstadoVazio>}
+            {doTipo.length > 0 && (
               <ul className="lista-limpa">
                 {doTipo.map((motivo) => (
                   <LinhaDoMotivo key={`${motivo.id}-${motivo.texto}`} motivo={motivo} executar={executar} />

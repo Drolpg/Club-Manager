@@ -100,6 +100,7 @@ export function Saidas() {
 
   const [estornos, definirEstornos] = useState<EstornoItem[]>([])
   const [temMaisEstornos, definirTemMaisEstornos] = useState(false)
+  const [estornosLidos, definirEstornosLidos] = useState(false)
   const [erroDoCaixa, definirErroDoCaixa] = useState<unknown>(null)
   const [erroDasSaidas, definirErroDasSaidas] = useState<unknown>(null)
   const [erroDosEstornos, definirErroDosEstornos] = useState<unknown>(null)
@@ -141,6 +142,7 @@ export function Saidas() {
         if (!vivo) return
         definirEstornos(pag.itens)
         definirTemMaisEstornos(pag.tem_mais)
+        definirEstornosLidos(true)
         definirErroDosEstornos(null)
       })
       .catch((falha) => vivo && definirErroDosEstornos(falha))
@@ -148,6 +150,7 @@ export function Saidas() {
       vivo = false
       // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
       definirTemMaisEstornos(false)
+      definirEstornosLidos(false)
     }
   }, [alvoEstorno])
 
@@ -338,9 +341,8 @@ export function Saidas() {
             </option>
           ))}
         </Selecao>
-        {estornos.length === 0 ? (
-          <EstadoVazio>Nenhum estorno registrado.</EstadoVazio>
-        ) : (
+        {estornosLidos && estornos.length === 0 && <EstadoVazio>Nenhum estorno registrado.</EstadoVazio>}
+        {estornos.length > 0 && (
           <ul className="lista-limpa">
             {estornos.map((est) => (
               <li key={est.id} className="lista-item-linha">

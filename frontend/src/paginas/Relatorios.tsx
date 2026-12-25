@@ -8,7 +8,7 @@ import {
 } from '../api/relatorios'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta, dataEHora } from '../formatos'
-import { SITUACAO_DO_PEDIDO_DE_RELATORIO, errosPorCampo, mensagemDoErro } from '../mensagens'
+import { SITUACAO_DO_PEDIDO_DE_RELATORIO, errosPorCampo, mensagemDosErros } from '../mensagens'
 import { tomDaSituacao } from '../situacoes'
 import {
   Botao,
@@ -81,6 +81,7 @@ export function Relatorios() {
   const [formato, definirFormato] = useState('')
   const [rascunho, definirRascunho] = useState<Rascunho>(VAZIO)
   const [erro, definirErro] = useState<unknown>(null)
+  const [erroDaLista, definirErroDaLista] = useState<unknown>(null)
   const [aviso, definirAviso] = useState('')
   const [pedidos, definirPedidos] = useState<PedidoDeRelatorio[]>([])
   // `null` até a primeira resposta. Depois, só o "Carregar mais" sabe se há outra página.
@@ -112,8 +113,9 @@ export function Relatorios() {
         const daPagina = new Set(pagina.itens.map((p) => p.id))
         definirPedidos((atuais) => [...pagina.itens, ...atuais.filter((p) => !daPagina.has(p.id))])
         definirTemMais((atual) => atual ?? pagina.tem_mais)
+        definirErroDaLista(null)
       })
-      .catch((falha: unknown) => ehAtual() && definirErro(falha))
+      .catch((falha: unknown) => ehAtual() && definirErroDaLista(falha))
   }, [pedirLista])
 
   useEffect(atualizar, [atualizar])
@@ -257,11 +259,11 @@ export function Relatorios() {
         </form>
       </Cartao>
 
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <Alerta>{mensagemDosErros(erro, erroDaLista)}</Alerta>
       <Alerta variante="ok">{aviso || null}</Alerta>
 
       <h2>Meus relatórios</h2>
-      {!pedidos.length && <EstadoVazio>Você ainda não pediu nenhum relatório.</EstadoVazio>}
+      {temMais !== null && !pedidos.length && <EstadoVazio>Você ainda não pediu nenhum relatório.</EstadoVazio>}
       {pedidos.length > 0 && (
         <Tabela>
           <TabelaDados aria-label="Meus relatórios">

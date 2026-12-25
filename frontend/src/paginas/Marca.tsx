@@ -10,7 +10,7 @@ import {
   type TemaDaMarca,
   type TipoDeAtivo,
 } from '../api/marca'
-import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { RESTAURAR_MARCA } from '../confirmacoes'
 import { dataEHora } from '../formatos'
 import { useMarca } from '../marca'
@@ -285,7 +285,8 @@ export function Marca() {
   const [ativosPendentes, definirAtivosPendentes] = useState<Record<string, string | null>>({})
   const [previasLocais, definirPreviasLocais] = useState<Record<string, string | null>>({})
   const [justificativa, definirJustificativa] = useState('')
-  const [historico, definirHistorico] = useState<RegistroHistoricoMarca[]>([])
+  const [historico, definirHistorico] = useState<RegistroHistoricoMarca[] | null>(null)
+  const [falhaDoHistorico, definirFalhaDoHistorico] = useState<unknown>(null)
   const [erro, definirErro] = useState<unknown>(null)
   const [mensagem, definirMensagem] = useState<string | null>(null)
   const [ocupado, definirOcupado] = useState(false)
@@ -302,29 +303,23 @@ export function Marca() {
     definirRascunho((atual) => ({ ...atual, ...parcial }))
 
   const pedirHistorico = useOrdemDasRespostas()
-  const carregarHistorico = useCallback(async () => {
+  const carregarHistorico = useCallback((): Promise<void> => {
     const ehAtual = pedirHistorico()
-    try {
-      const itens = await marcaApi.historico()
-      if (ehAtual()) definirHistorico(itens)
-    } catch {
-      // Histórico opcional se ainda não carregou ou em erro transitório.
-    }
+    return marcaApi
+      .historico()
+      .then((itens) => {
+        if (!ehAtual()) return
+        definirHistorico(itens)
+        definirFalhaDoHistorico(null)
+      })
+      .catch((falha: unknown) => {
+        if (ehAtual()) definirFalhaDoHistorico(falha)
+      })
   }, [pedirHistorico])
 
   useEffect(() => {
-    let ativo = true
-    const ehAtual = pedirHistorico()
-    marcaApi
-      .historico()
-      .then((itens) => {
-        if (ativo && ehAtual()) definirHistorico(itens)
-      })
-      .catch(() => undefined)
-    return () => {
-      ativo = false
-    }
-  }, [pedirHistorico])
+    void carregarHistorico()
+  }, [carregarHistorico])
 
   async function enviarArquivo(slot: DefinicaoDeSlot, arquivo: File | undefined) {
     if (!arquivo) return
@@ -558,9 +553,13 @@ export function Marca() {
       </Cartao>
 
       <Cartao titulo="Histórico da marca">
-        {historico.length === 0 ? (
-          <EstadoVazio>Nenhuma alteração registrada ainda.</EstadoVazio>
-        ) : (
+        {falhaDoHistorico ? (
+          <FalhaComNovaTentativa aoTentar={() => void carregarHistorico()}>
+            {mensagemDoErro(falhaDoHistorico)}
+          </FalhaComNovaTentativa>
+        ) : null}
+        {historico?.length === 0 && <EstadoVazio>Nenhuma alteração registrada ainda.</EstadoVazio>}
+        {!!historico?.length && (
           <Tabela>
             <TabelaDados aria-label="Histórico da marca">
               <CabecalhoDaTabela>
