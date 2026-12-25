@@ -59,7 +59,7 @@ def upload_cotacao(ator_id: uuid.UUID, arquivo: Any) -> Cotacao:
         acao="COTACAO_ENVIADA",
         item_tipo="cotacao",
         item_id=cotacao.id,
-        dados={"nome": cotacao.nome, "tamanho": cotacao.tamanho},
+        dados={"tamanho": cotacao.tamanho},
     )
     return cotacao
 
