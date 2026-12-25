@@ -32,6 +32,9 @@ export const SEM_FILTROS_DE_DOCUMENTOS: FiltrosDeDocumentos = {
   arquivados: false,
 }
 
+/** O título vai como foi digitado: esta busca da API não pede um mínimo de letras. */
+export const tituloDigitado = (texto: string): string => texto
+
 const SEM_ATUALIZACAO_AUTOMATICA = {
   retry: false,
   staleTime: Infinity,

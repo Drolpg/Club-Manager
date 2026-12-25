@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { SEM_FILTROS_DE_DOCUMENTOS, useDocumentos } from '@/documentos/consultas'
+import { SEM_FILTROS_DE_DOCUMENTOS, tituloDigitado, useDocumentos } from '@/documentos/consultas'
 import { textoDaSituacaoDoDocumento } from '@/documentos/rotulos'
-import { useTituloDigitado } from '@/documentos/useTituloDigitado'
 import { EstadoDaLista } from '@/financeiro/EstadoDaLista'
 import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
-import { Botao, Campo, ItemDeEscolha, Secao, Texto } from '@/ui'
+import { Botao, CampoDeBusca, ItemDeEscolha, Secao, Texto, useBuscaDigitada } from '@/ui'
 
 interface DocumentoDaEscolha {
   id: string
@@ -32,7 +31,7 @@ export function EscolhaDeDocumentos({
 }) {
   const conectado = useConectado()
   const [titulo, definirTitulo] = useState('')
-  const [texto, definirTexto] = useTituloDigitado(titulo, definirTitulo)
+  const [texto, definirTexto] = useBuscaDigitada(titulo, definirTitulo, tituloDigitado)
   const lista = useDocumentos({ ...SEM_FILTROS_DE_DOCUMENTOS, titulo })
   const [jaMarcados, definirJaMarcados] = useState<DocumentoDaEscolha[]>([])
   const vigentes = lista.data?.pages.flatMap((pagina) => pagina.itens) ?? []
@@ -54,7 +53,7 @@ export function EscolhaDeDocumentos({
   return (
     <Secao titulo={TEXTOS.documentosDaAba}>
       {(buscando || vigentes.length > 0) && (
-        <Campo
+        <CampoDeBusca
           rotulo={TEXTOS.buscarPorTitulo}
           valor={texto}
           aoMudar={definirTexto}

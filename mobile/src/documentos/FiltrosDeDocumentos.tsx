@@ -2,16 +2,16 @@ import { StyleSheet, View } from 'react-native'
 
 import { EstadoDaLista } from '@/financeiro/EstadoDaLista'
 import { TEXTOS } from '@/textos'
-import { Campo, ItemDeEscolha, PainelDeFiltros, Texto } from '@/ui'
+import { CampoDeBusca, ItemDeEscolha, PainelDeFiltros, Texto, useBuscaDigitada } from '@/ui'
 
 import {
   SEM_FILTROS_DE_DOCUMENTOS,
+  tituloDigitado,
   TIPOS_DE_DOCUMENTO,
   useReferenciasDaComunicacao,
   type FiltrosDeDocumentos as Filtros,
 } from './consultas'
 import { textoDoTipo } from './rotulos'
-import { useTituloDigitado } from './useTituloDigitado'
 
 function quantosAtivos(filtros: Filtros): number {
   return (
@@ -30,15 +30,17 @@ export function FiltrosDeDocumentos({
   filtros: Filtros
   aoMudar: (novos: Filtros) => void
 }) {
-  const [titulo, definirTitulo] = useTituloDigitado(filtros.titulo, (novo) =>
-    aoMudar({ ...filtros, titulo: novo }),
+  const [titulo, definirTitulo] = useBuscaDigitada(
+    filtros.titulo,
+    (novo) => aoMudar({ ...filtros, titulo: novo }),
+    tituloDigitado,
   )
   const categorias = useReferenciasDaComunicacao(true)
   const ativos = quantosAtivos(filtros)
 
   return (
     <>
-      <Campo
+      <CampoDeBusca
         rotulo={TEXTOS.buscarPorTitulo}
         valor={titulo}
         aoMudar={definirTitulo}
