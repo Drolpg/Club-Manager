@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { financeiro, type FiltrosMinhasCobrancas, type MinhaCobrancaItem } from '../api/financeiro'
 import { Alerta, Pagina, Selecao } from '../componentes'
+import { ListaVazia } from '../ListaVazia'
 import { dataCurta, diaDoInstante, reais } from '../formatos'
 import { SITUACAO_DA_COBRANCA, mensagemDoErro } from '../mensagens'
 import { tomDaSituacao } from '../situacoes'
@@ -12,7 +13,6 @@ import {
   CelulaDaTabela,
   ColunaDaTabela,
   CorpoDaTabela,
-  EstadoVazio,
   LinhaDaTabela,
   SeloDeSituacao,
   Tabela,
@@ -56,6 +56,7 @@ export function MinhasCobrancas() {
       vivo = false
       // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
       definirTemMais(false)
+      definirCarregada(false)
     }
   }, [filtros])
 
@@ -92,7 +93,14 @@ export function MinhasCobrancas() {
         </Selecao>
       </BarraDeFiltros>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {carregada && itens.length === 0 && <EstadoVazio>Nenhuma cobrança encontrada.</EstadoVazio>}
+      {carregada && itens.length === 0 && (
+        <ListaVazia
+          frase="Nenhuma cobrança encontrada."
+          filtros={filtros}
+          aoLimpar={() => definirFiltros({})}
+          orientacao="Você não tem nada a pagar. Uma cobrança nova para você aparece aqui."
+        />
+      )}
       {itens.length > 0 && (
         <Tabela>
           <TabelaDados aria-label="Minhas cobranças">

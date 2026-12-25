@@ -340,6 +340,14 @@ export function Entradas() {
         quantos={itens.length}
         temMais={temMais}
         pronta={carregada}
+        vazio="Nenhuma entrada encontrada."
+        filtros={filtros}
+        aoLimpar={() => definirFiltros({})}
+        orientacao={
+          podeRegistrar
+            ? 'Registre a primeira no formulário desta página.'
+            : 'As doações, as rendas e as outras entradas do clube aparecem aqui.'
+        }
       />
 
       {filtros.entrada && (

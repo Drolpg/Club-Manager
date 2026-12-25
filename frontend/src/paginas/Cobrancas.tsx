@@ -395,6 +395,11 @@ export function Cobrancas() {
         temMais={temMais}
         pronta={carregada}
         vazio="Nenhuma cobrança encontrada."
+        filtros={filtros}
+        aoLimpar={() => definirFiltros({})}
+        orientacao={
+          podeCriar ? 'Crie a primeira nos formulários desta página.' : 'As cobranças do clube aparecem aqui.'
+        }
       />
       {itens.length > 0 && (
         <Tabela>

@@ -272,6 +272,9 @@ export function Saidas() {
         temMais={temMais}
         pronta={carregada}
         vazio="Nenhuma saída encontrada."
+        filtros={{ ...filtros, alvo_tipo: undefined }}
+        aoLimpar={() => definirFiltros({ alvo_tipo: filtros.alvo_tipo })}
+        orientacao='Uma saída nasce de um pedido de gasto aprovado. Para começar, use "Pedir gasto".'
       />
       {itens.length > 0 && (
         <Tabela>

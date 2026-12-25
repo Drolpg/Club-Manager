@@ -156,6 +156,8 @@ export function Lancamentos() {
     filtros.categoria_id,
   ].filter(Boolean).length
 
+  const temFiltro = Object.values(filtros).some(Boolean)
+
   return (
     <Pagina
       titulo="Lançamentos"
@@ -202,7 +204,10 @@ export function Lancamentos() {
         quantos={itens.length}
         temMais={temMais}
         pronta={carregada}
-        vazio="Nenhum lançamento com esses filtros."
+        vazio={temFiltro ? 'Nenhum lançamento com esses filtros.' : 'Nenhum lançamento encontrado.'}
+        filtros={filtros}
+        aoLimpar={() => definirFiltros({})}
+        orientacao="As cobranças, as entradas, as saídas e os estornos do clube aparecem aqui."
       />
       {itens.length > 0 && (
         <Tabela>

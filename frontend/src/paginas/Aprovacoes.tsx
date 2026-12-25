@@ -188,6 +188,9 @@ export function ListaDeSolicitacoes() {
         temMais={temMais}
         pronta={carregada}
         vazio="Nenhuma solicitação encontrada."
+        filtros={filtros}
+        aoLimpar={() => definirFiltros({})}
+        orientacao="Os pedidos de gasto e os eventos propostos aparecem aqui."
       />
       {itens.length > 0 && (
         <Tabela>

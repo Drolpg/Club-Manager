@@ -126,6 +126,9 @@ export function Feed() {
         temMais={temMais}
         pronta={carregado}
         vazio={filtros.tipo ? 'Nenhum comunicado deste tipo.' : 'Nenhum comunicado publicado ainda.'}
+        filtros={filtros}
+        aoLimpar={() => definirFiltros({})}
+        orientacao="Os comunicados da diretoria aparecem aqui."
       />
       {fixados.length > 0 && (
         <section aria-label="Fixados" className="pilha">

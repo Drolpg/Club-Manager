@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Campo } from './componentes'
-import { EstadoVazio, IconeFechar } from './ui'
+import { ListaVazia } from './ListaVazia'
+import { IconeFechar } from './ui'
 import { MAXIMO_DA_BUSCA, MINIMO_DA_BUSCA } from './useFiltroDaUrl'
 
 const ESPERA_MS = 400
@@ -108,7 +109,7 @@ const BUSCA_LIMPA = 'Busca limpa. Lista atualizada.'
 
 /**
  * O que a busca achou, na tela e para o leitor de tela. Enquanto a consulta não chega, vale o que já estava
- * dito, que é da lista ainda na tela. Sem busca, a lista vazia mostra `vazio`.
+ * dito, que é da lista ainda na tela. Sem nada na lista, diz como sair do vazio.
  */
 export function ResultadoDaBusca({
   busca,
@@ -116,13 +117,22 @@ export function ResultadoDaBusca({
   temMais = false,
   pronta,
   vazio,
+  filtros,
+  aoLimpar,
+  orientacao,
 }: {
   busca?: string
   quantos: number
   temMais?: boolean
   /** Se a lista na tela já é a da consulta atual. */
   pronta: boolean
-  vazio?: string
+  /** O que dizer da lista vazia quando não há busca: com ela, a frase já é a do resultado. */
+  vazio: string
+  /** Os que estão valendo. */
+  filtros: object
+  aoLimpar: () => void
+  /** O que fazer quando não há nada nem sem filtro. */
+  orientacao: ReactNode
 }) {
   const [dita, definirDita] = useState('')
   let frase = dita
@@ -143,7 +153,14 @@ export function ResultadoDaBusca({
       <p role="status" className={aVista ? 'resultado-da-busca' : 'so-leitor'}>
         {frase}
       </p>
-      {pronta && !busca && quantos === 0 && vazio && <EstadoVazio>{vazio}</EstadoVazio>}
+      {pronta && quantos === 0 && (
+        <ListaVazia
+          frase={busca ? undefined : vazio}
+          filtros={filtros}
+          aoLimpar={aoLimpar}
+          orientacao={orientacao}
+        />
+      )}
     </>
   )
 }

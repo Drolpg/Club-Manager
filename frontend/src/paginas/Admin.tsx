@@ -238,6 +238,9 @@ export function Usuarios() {
         quantos={itens.length}
         pronta={pronta}
         vazio="Nenhum usuário encontrado."
+        filtros={filtros}
+        aoLimpar={() => definirFiltros({})}
+        orientacao="Quem aceita um convite aparece aqui. Para começar, gere um em Convites."
       />
       <Tabela>
         <TabelaDados aria-label="Usuários">

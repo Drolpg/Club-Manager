@@ -337,6 +337,13 @@ export function Documentos() {
         temMais={temMais}
         pronta={carregado}
         vazio="Nenhum documento encontrado."
+        filtros={filtros}
+        aoLimpar={() => definirFiltros({})}
+        orientacao={
+          podeEnviar
+            ? 'Envie o primeiro no formulário desta página.'
+            : 'Os documentos e as atas do clube aparecem aqui.'
+        }
       />
       {itens.map((documento) => (
         <ItemDoDocumento key={documento.id} documento={documento} />

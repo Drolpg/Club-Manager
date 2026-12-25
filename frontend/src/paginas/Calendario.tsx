@@ -92,7 +92,12 @@ export function Calendario() {
       </div>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {itens === null && !erro && <p>Carregando…</p>}
-      {itens?.length === 0 && <EstadoVazio>Nenhum evento neste mês.</EstadoVazio>}
+      {itens?.length === 0 && (
+        <EstadoVazio>
+          <p>Nenhum evento neste mês.</p>
+          <p className="ajuda">Veja outro mês pelos botões acima. Só aparecem os eventos já publicados.</p>
+        </EstadoVazio>
+      )}
       {/* A grade aparece sempre, também vazia ou carregando: o tamanho e os botões não mudam de lugar. */}
       <div
         className="calendario largura-do-calendario"

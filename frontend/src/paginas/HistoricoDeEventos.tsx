@@ -139,6 +139,9 @@ export function HistoricoDeEventos() {
         temMais={temMais}
         pronta={carregada}
         vazio="Nenhum evento encontrado."
+        filtros={filtros}
+        aoLimpar={() => definirFiltros({})}
+        orientacao="Os eventos aparecem aqui depois de propostos."
       />
       {itens.length > 0 && (
         <Tabela>
