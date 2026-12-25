@@ -322,6 +322,23 @@ export const SITUACAO_DO_PAGAMENTO: Record<string, string> = {
   REJEITADO: 'Rejeitado',
 }
 
+export const SITUACAO_DO_QUESTIONAMENTO: Record<string, string> = {
+  ABERTO: 'Aberto',
+  DECIDIDO: 'Decidido',
+}
+
+export const DECISAO_DO_QUESTIONAMENTO: Record<string, string> = {
+  MANTER: 'Manter cobrança',
+  ISENTAR: 'Isentar cobrança',
+  CANCELAR: 'Cancelar cobrança',
+}
+
+export const DECISAO_DA_DIVIDA: Record<string, string> = {
+  PERDOAR: 'Dívida perdoada',
+  RENEGOCIAR: 'Dívida renegociada',
+  MANTER: 'Dívida mantida',
+}
+
 export const TIPO_DE_CHAVE_PIX: Record<string, string> = {
   EMAIL: 'E-mail',
   TELEFONE: 'Telefone',

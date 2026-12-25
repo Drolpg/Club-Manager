@@ -1,23 +1,14 @@
 import { useParams } from 'react-router'
-import {
-  financeiro,
-  urlComprovanteCobranca,
-  urlReciboCobranca,
-} from '../api/financeiro'
+import { financeiro, urlReciboCobranca } from '../api/financeiro'
 import { Alerta, Pagina } from '../componentes'
 import { dataCurta, dataEHora, reais } from '../formatos'
-import {
-  SITUACAO_DA_COBRANCA,
-  SITUACAO_DO_PAGAMENTO,
-  mensagemDoErro,
-  rotuloDaAcaoFinanceira,
-} from '../mensagens'
+import { SITUACAO_DA_COBRANCA, mensagemDoErro, rotuloDaAcaoFinanceira } from '../mensagens'
 import { useSessao } from '../sessao'
 import { tomDaSituacao } from '../situacoes'
 import { useDetalhe } from '../useDetalhe'
 import { AcoesDaCobranca } from './AcoesDaCobranca'
 import { CartaoPix } from './CartaoPix'
-import { BlocoEstorno } from './apoioSaidas'
+import { SecoesDaCobranca } from './SecoesDaCobranca'
 import { Cartao, Destaque, Medida, SeloDeSituacao } from '../ui'
 
 const buscarCobranca = async (id: string) => {
@@ -92,68 +83,7 @@ export function DetalheDaCobranca() {
         buscarDetalhe={recarregar}
       />
 
-      {detalhe.pagamentos.length > 0 && (
-        <Cartao aria-label="Pagamentos" titulo="Pagamentos">
-          <ul className="lista-limpa">
-            {detalhe.pagamentos.map((p) => (
-              <li key={p.id} className="lista-item-linha">
-                <span>
-                  {p.forma === 'EM_MAO' ? 'Em mão' : 'Comprovante'} em {dataCurta(p.data_pagamento)} —{' '}
-                  {SITUACAO_DO_PAGAMENTO[p.situacao] ?? p.situacao}
-                  {p.recebedor && ` (Recebedor: ${p.recebedor.nome})`}
-                </span>
-                {p.comprovante_disponivel && (
-                  <a
-                    href={urlComprovanteCobranca(detalhe.id, p.id)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Abrir comprovante
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
-        </Cartao>
-      )}
-
-      {detalhe.questionamentos.length > 0 && (
-        <Cartao aria-label="Questionamentos" titulo="Questionamentos">
-          <ul className="lista-limpa">
-            {detalhe.questionamentos.map((q) => (
-              <li key={q.id} className="lista-item-linha">
-                <div>
-                  <p>{q.texto}</p>
-                  <p className="lista-item-meta">
-                    {q.situacao}
-                    {q.motivo_texto ? ` — ${q.motivo_texto}` : ''}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Cartao>
-      )}
-
-      {detalhe.convocacao && (
-        <Cartao aria-label="Convocação" titulo="Convocação de inadimplência">
-          <p>Convocado em {dataEHora.format(new Date(detalhe.convocacao.convocado_em))}</p>
-          {detalhe.convocacao.justificativa_do_devedor && (
-            <p>Justificativa: {detalhe.convocacao.justificativa_do_devedor}</p>
-          )}
-        </Cartao>
-      )}
-
-      {detalhe.renegociacao && (
-        <Cartao aria-label="Renegociação" titulo="Renegociação">
-          <p>
-            Valor acordado: {reais(detalhe.renegociacao.valor_acordado)} em{' '}
-            {detalhe.renegociacao.quantidade_parcelas} parcela(s)
-          </p>
-        </Cartao>
-      )}
-
-      {detalhe.estorno && <BlocoEstorno estorno={detalhe.estorno} />}
+      <SecoesDaCobranca detalhe={detalhe} />
 
       <Cartao aria-label="Histórico" titulo="Histórico">
         <ul className="lista-limpa">
