@@ -7,6 +7,7 @@ import { FONTES } from '@/marca/tema'
 import { TEXTOS } from '@/textos'
 
 import { ALVO_MINIMO, RAIO_DO_CONTROLE } from './Botao'
+import { Dica } from './Dica'
 import { Texto } from './Texto'
 
 // Um campo é mais alto que o alvo mínimo, para o texto digitado respirar; o alvo do olho é o comum.
@@ -30,6 +31,8 @@ interface Props
   segredo?: boolean
   /** Com ele, um botão dentro da caixa apaga o texto. */
   aoLimpar?: () => void
+  /** O que o campo pede, dito antes do erro. */
+  dica?: string
   erros?: string[]
   testID?: string
   /** Fica na mesma linha da caixa de texto, em qualquer tamanho de fonte. */
@@ -37,7 +40,8 @@ interface Props
 }
 
 export function Campo(props: Props) {
-  const { rotulo, valor, aoMudar, segredo = false, erros = [], testID, aoLado, aoLimpar, ...resto } = props
+  const { rotulo, valor, aoMudar, segredo = false, erros = [], testID, dica, ...outras } = props
+  const { aoLado, aoLimpar, ...resto } = outras
   const { tema } = useMarca()
   const [visivel, definirVisivel] = useState(false)
   const comErro = erros.length > 0
@@ -52,6 +56,7 @@ export function Campo(props: Props) {
         {...resto}
         testID={testID}
         accessibilityLabel={rotulo}
+        accessibilityHint={dica}
         value={valor}
         onChangeText={aoMudar}
         secureTextEntry={segredo && !visivel}
@@ -93,6 +98,7 @@ export function Campo(props: Props) {
       ) : (
         caixa
       )}
+      {dica && <Dica texto={dica} />}
       {erros.map((erro) => (
         <Texto key={erro} variante="erro">
           {erro}

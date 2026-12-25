@@ -12,6 +12,7 @@ export { acoesEmLinhas, DetalheComAcoes, type AcaoDaBarra } from './DetalheComAc
 export { Escudo } from './Escudo'
 export { EscudoNoQuadro } from './EscudoNoQuadro'
 export { Esqueleto } from './Esqueleto'
+export { Dica } from './Dica'
 export { ErrosDoCampo } from './ErrosDoCampo'
 export { FalhaDaLista, ListaCarregando, ListaVazia } from './EstadosDaLista'
 export { Faixa } from './Faixa'

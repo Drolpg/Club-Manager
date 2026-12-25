@@ -5,7 +5,7 @@ import { mudou } from '@/envio/descarte'
 import { AprovadorIndicado } from '@/financeiro/AprovadorIndicado'
 import { inicioParaApi } from '@/formatos/data'
 import { errosPorCampo, TEXTOS } from '@/textos'
-import { ALVO_MINIMO, Campo, CampoDeEscolha, Cartao, Interruptor, Secao, Texto } from '@/ui'
+import { ALVO_MINIMO, Campo, CampoDeEscolha, Cartao, Dica, Interruptor, Secao, Texto } from '@/ui'
 
 // Os limites do domínio da API: com eles no campo, o erro de tamanho não chega a acontecer.
 const LIMITE_DO_TITULO = 120
@@ -159,11 +159,13 @@ export function CamposDoEvento({
           <Texto style={estilos.rotuloDoCusto}>{TEXTOS.campoEnvolveCusto}</Texto>
           <Interruptor
             rotulo={TEXTOS.campoEnvolveCusto}
+            dica={TEXTOS.dicaDoCusto}
             ligado={dados.envolveCusto}
             aoMudar={(valor) => mudar('envolveCusto', valor)}
             testID="evento-campo-custo"
           />
         </View>
+        <Dica texto={TEXTOS.dicaDoCusto} />
       </Cartao>
       {modo === 'propor' && referencias.precisa_indicar_aprovador && (
         <AprovadorIndicado

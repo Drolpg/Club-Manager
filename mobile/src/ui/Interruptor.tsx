@@ -10,6 +10,8 @@ const FOLGA = 3
 interface Props {
   /** O nome lido; o texto à vista fica com quem mostra a chave. */
   rotulo: string
+  /** O texto de ajuda à vista, para o leitor de tela falar junto. */
+  dica?: string
   ligado: boolean
   aoMudar: (ligado: boolean) => void
   desabilitado?: boolean
@@ -20,7 +22,8 @@ interface Props {
 // nenhuma cor aparece nos dois com qualquer cor de clube. Por isso o desenho é este, com a bolinha dentro do
 // trilho, e a do sistema fica por cima, transparente, com o toque e a leitura. Desligado, o trilho é o contorno
 // dos campos; ligado, a cor do clube. A API garante 3:1 do trilho com o cartão e com a bolinha (RNF-21).
-export function Interruptor({ rotulo, ligado, aoMudar, desabilitado = false, testID }: Props) {
+export function Interruptor(props: Props) {
+  const { rotulo, dica, ligado, aoMudar, desabilitado = false, testID } = props
   const { tema } = useMarca()
   return (
     <View style={estilos.chave}>
@@ -46,6 +49,7 @@ export function Interruptor({ rotulo, ligado, aoMudar, desabilitado = false, tes
         accessible
         accessibilityRole="switch"
         accessibilityLabel={rotulo}
+        accessibilityHint={dica}
         accessibilityState={{ checked: ligado, disabled: desabilitado }}
         value={ligado}
         onValueChange={aoMudar}

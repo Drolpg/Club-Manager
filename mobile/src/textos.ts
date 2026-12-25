@@ -202,6 +202,10 @@ export const TEXTOS = {
   conviteInvalido: MENSAGENS_POR_CODIGO.CONVITE_INVALIDO as string,
   conviteInvalidoAjuda: 'Peça outro convite ao administrador do clube.',
   campoTelefone: 'Telefone',
+  // Os limites são da API, que confere tudo de novo no envio.
+  dicaDoNomeDeUsuario:
+    'De 3 a 30 caracteres, sem espaço nem acento. Vale letra, número, ponto, hífen e sublinhado.',
+  dicaDaSenhaNova: 'Pelo menos 10 caracteres. Não use só números nem uma senha muito comum.',
   cadastrar: 'Cadastrar',
   // O mesmo aviso do site, palavra por palavra (RN-003).
   avisoPrivacidadeTitulo: 'Seus dados no Club Manager',
@@ -875,6 +879,9 @@ export const TEXTOS = {
   campoJustificativaDoEvento: 'Justificativa',
   campoDataEmQueAconteceu: 'Data em que aconteceu (opcional)',
   campoMotivoDataDiferente: 'Motivo da data diferente',
+  dicaDaDataEmQueAconteceu: 'Sem data, vale a de hoje.',
+  dicaDoMotivoDataDiferente:
+    'Opcional se o evento aconteceu no dia previsto; em outro dia, é obrigatório.',
   campoMotivoCancelamento: 'Motivo do cancelamento',
   editarEventoTitulo: 'Editar evento',
   campoTituloDoEvento: 'Título',
@@ -884,6 +891,9 @@ export const TEXTOS = {
   campoLocal: 'Local',
   campoCategoriaDoEvento: 'Categoria',
   campoEnvolveCusto: 'Envolve custo',
+  dicaDoCusto:
+    'Ligue se o evento vai gastar dinheiro do clube. Depois da proposta, quem aprova eventos ainda abre o ' +
+    'orçamento, e o evento só entra no calendário com os dois aprovados.',
   campoJustificativaSeRecusado: 'Justificativa (obrigatória se recusado)',
   salvarEdicao: 'Salvar edição',
   abrirOrcamento: 'Abrir orçamento',

@@ -91,6 +91,7 @@ function Redefinicao() {
         aoMudar={definirSenha}
         segredo
         autoComplete="new-password"
+        dica={TEXTOS.dicaDaSenhaNova}
         erros={campos.senha}
         testID="nova-senha-senha"
       />

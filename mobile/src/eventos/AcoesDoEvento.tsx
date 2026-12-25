@@ -149,11 +149,13 @@ function ConfirmarRealizacao(props: PropsDoFormulario) {
             aoMudar={definirData}
             keyboardType="numbers-and-punctuation"
             placeholder={TEXTOS.dicaData}
+            dica={TEXTOS.dicaDaDataEmQueAconteceu}
             erros={erros.data}
             testID="evento-campo-data-realizacao"
           />
           <Campo
             rotulo={TEXTOS.campoMotivoDataDiferente}
+            dica={TEXTOS.dicaDoMotivoDataDiferente}
             valor={motivo}
             aoMudar={definirMotivo}
             maxLength={LIMITE_DO_TEXTO}
