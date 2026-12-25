@@ -16,6 +16,7 @@ import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
 import { Botao, Cartao, IconeEscudoPadrao } from '../ui'
 
+const DICA_DA_SENHA = 'Use pelo menos 10 caracteres, e não só números.'
 const PEDIDO_NAO_ENVIADO = 'Não foi possível enviar o pedido. Tente de novo.'
 
 /**
@@ -273,6 +274,7 @@ export function CadastroPorConvite() {
           <Campo rotulo="Nome" value={dados.nome} aoMudar={mudar('nome')} erros={campos.nome} required />
           <Campo
             rotulo="Nome de usuário"
+            dica="De 3 a 30 caracteres: letras sem acento, números, ponto, hífen ou sublinhado."
             value={dados.nome_de_usuario}
             aoMudar={mudar('nome_de_usuario')}
             erros={campos.nome_de_usuario}
@@ -281,6 +283,7 @@ export function CadastroPorConvite() {
           />
           <Campo
             rotulo="Telefone"
+            dica="Com DDD, de 8 a 15 dígitos."
             value={dados.telefone}
             aoMudar={mudar('telefone')}
             erros={campos.telefone}
@@ -298,6 +301,7 @@ export function CadastroPorConvite() {
           )}
           <Campo
             rotulo="Senha"
+            dica={DICA_DA_SENHA}
             type="password"
             value={dados.senha}
             aoMudar={mudar('senha')}
@@ -459,6 +463,7 @@ export function RedefinirSenha() {
         <form onSubmit={(evento) => void enviar(evento)}>
           <Campo
             rotulo="Nova senha"
+            dica={DICA_DA_SENHA}
             type="password"
             value={senha}
             aoMudar={definirSenha}

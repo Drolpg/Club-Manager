@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router'
 import { eventos, type Referencias } from '../api/eventos'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
@@ -41,6 +41,7 @@ export function FormularioDeEvento() {
   const { enviando, travar } = useTravaDeEnvio()
   const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
+  const idDoCusto = useId()
 
   useEffect(() => {
     eventos
@@ -150,10 +151,14 @@ export function FormularioDeEvento() {
             <input
               type="checkbox"
               checked={dados.envolve_custo}
+              aria-describedby={idDoCusto}
               onChange={(evento) => mudar('envolve_custo', evento.target.checked)}
             />
             Envolve custo
           </label>
+          <p id={idDoCusto} className="ajuda">
+            O evento só é publicado depois que o orçamento, pedido na tela do evento, também for aprovado.
+          </p>
           {!editando && referencias?.precisa_indicar_aprovador && (
             <Selecao rotulo="Aprovador indicado" value={aprovadorIndicado} aoMudar={definirAprovadorIndicado}>
               <option value="">Escolha quem vai decidir</option>

@@ -105,7 +105,7 @@ function FormularioAvulso({
       <Campo
         rotulo="Valor (R$)"
         inputMode="decimal"
-        placeholder="0.00"
+        placeholder="0,00"
         value={valor}
         aoMudar={definirValor}
         erros={campos.valor}
@@ -208,6 +208,7 @@ function FormularioLote({
       <Campo rotulo="Descrição" value={descricao} aoMudar={definirDescricao} erros={campos.descricao} />
       <Campo
         rotulo="Valor (R$)"
+        placeholder="0,00"
         inputMode="decimal"
         value={valor}
         aoMudar={definirValor}

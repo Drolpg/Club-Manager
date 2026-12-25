@@ -97,6 +97,7 @@ function Saida({ eventoId, versao }: { eventoId: string; versao: number }) {
 function FormularioComTexto({
   titulo,
   rotulo,
+  dica,
   campo,
   variante = 'secundario',
   aoEnviar,
@@ -105,6 +106,7 @@ function FormularioComTexto({
 }: {
   titulo: string
   rotulo: string
+  dica?: string
   campo: string
   variante?: VarianteDeBotao
   aoEnviar: (texto: string, data: string) => Promise<void>
@@ -133,7 +135,7 @@ function FormularioComTexto({
       <form aria-label={titulo} onSubmit={(formulario) => void enviar(formulario)}>
         <h2 className="ds-cartao-titulo">{titulo}</h2>
         {extra && <Campo rotulo={extra.rotulo} type="date" value={data} aoMudar={definirData} />}
-        <Campo rotulo={rotulo} value={texto} erros={campos[campo]} aoMudar={definirTexto} />
+        <Campo rotulo={rotulo} dica={dica} value={texto} erros={campos[campo]} aoMudar={definirTexto} />
         <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
         <div>
           <Botao type="submit" variante={variante}>
@@ -306,6 +308,7 @@ export function DetalheDoEvento() {
         <FormularioComTexto
           titulo="Confirmar realização"
           rotulo="Motivo da data diferente"
+          dica="Só é preciso se o evento aconteceu em outra data."
           campo="motivo"
           variante="primario"
           extra={{ rotulo: 'Data em que aconteceu' }}

@@ -194,7 +194,7 @@ function FormularioAcaoSaida({
           <Campo
             rotulo="Valor enviado (R$)"
             inputMode="decimal"
-            placeholder="0.00"
+            placeholder="0,00"
             value={valor}
             aoMudar={definirValor}
             erros={campos.valor}
@@ -223,7 +223,7 @@ function FormularioAcaoSaida({
           <Campo
             rotulo="Total gasto (R$)"
             inputMode="decimal"
-            placeholder="0.00"
+            placeholder="0,00"
             value={valor}
             aoMudar={definirValor}
             erros={campos.valor}
@@ -268,7 +268,7 @@ function FormularioAcaoSaida({
           <Campo
             rotulo="Valor devolvido (R$)"
             inputMode="decimal"
-            placeholder="0.00"
+            placeholder="0,00"
             value={valor}
             aoMudar={definirValor}
             erros={campos.valor}

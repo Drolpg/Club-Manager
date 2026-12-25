@@ -457,6 +457,7 @@ export function Entradas() {
             </Selecao>
             <Campo
               rotulo="Valor (R$)"
+              placeholder="0,00"
               inputMode="decimal"
               value={valor}
               aoMudar={definirValor}

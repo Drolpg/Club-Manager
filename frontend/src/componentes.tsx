@@ -94,21 +94,39 @@ export function FalhaComNovaTentativa({ children, aoTentar }: { children: ReactN
 
 interface CampoProps extends InputHTMLAttributes<HTMLInputElement> {
   rotulo: string
+  /** O que a pessoa precisa saber antes de preencher. */
+  dica?: string
   erros?: string[]
   aoMudar: (valor: string) => void
 }
 
-export function Campo({ rotulo, erros, aoMudar, ...resto }: CampoProps) {
+export function Campo({ rotulo, dica, erros, aoMudar, ...resto }: CampoProps) {
   const id = useId()
+  const descricao = [dica && `${id}-dica`, erros?.length && `${id}-erros`].filter(Boolean).join(' ')
   return (
     <div className="campo">
       <label htmlFor={id}>{rotulo}</label>
-      <input id={id} onChange={(evento) => aoMudar(evento.target.value)} aria-invalid={!!erros?.length} {...resto} />
-      {erros?.map((erro) => (
-        <p key={erro} className="erro-de-campo">
-          {erro}
+      <input
+        id={id}
+        onChange={(evento) => aoMudar(evento.target.value)}
+        aria-invalid={!!erros?.length}
+        aria-describedby={descricao || undefined}
+        {...resto}
+      />
+      {dica && (
+        <p id={`${id}-dica`} className="ajuda">
+          {dica}
         </p>
-      ))}
+      )}
+      {!!erros?.length && (
+        <div id={`${id}-erros`}>
+          {erros.map((erro) => (
+            <p key={erro} className="erro-de-campo">
+              {erro}
+            </p>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

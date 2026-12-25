@@ -92,6 +92,7 @@ function LinhaRecorrencia({
           />
           <Campo
             rotulo="Valor (R$)"
+            placeholder="0,00"
             inputMode="decimal"
             value={valor}
             aoMudar={definirValor}
@@ -340,6 +341,7 @@ export function RecorrenciasESuspensoes() {
             />
             <Campo
               rotulo="Valor (R$)"
+              placeholder="0,00"
               inputMode="decimal"
               value={valor}
               aoMudar={definirValor}

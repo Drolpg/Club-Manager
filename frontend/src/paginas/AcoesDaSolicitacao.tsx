@@ -255,7 +255,7 @@ function FormularioDaAcao({
           <Campo
             rotulo="Teto sugerido (opcional)"
             inputMode="decimal"
-            placeholder="0.00"
+            placeholder="0,00"
             value={teto}
             aoMudar={definirTeto}
             erros={campos.teto_sugerido}

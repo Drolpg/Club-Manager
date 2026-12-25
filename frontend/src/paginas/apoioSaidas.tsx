@@ -167,7 +167,7 @@ export function ListaDeItensEditavel({
           <Campo
             rotulo={`Valor do item ${idx + 1} (R$)`}
             inputMode="decimal"
-            placeholder="0.00"
+            placeholder="0,00"
             value={item.valor}
             erros={porItem[idx]?.valor}
             aoMudar={(valor) =>
