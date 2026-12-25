@@ -1,6 +1,7 @@
 """Serializers de `eventos`: os de entrada só validam o formato; os de saída declaram os campos (ADR-004)."""
 
 import re
+from datetime import date
 from typing import Any
 
 from drf_spectacular.utils import extend_schema_serializer
@@ -10,6 +11,7 @@ from eventos.domain.autorizacao import acoes_da_categoria
 from eventos.domain.situacao import SituacaoDoEvento
 from eventos.models import RespostaDePresenca
 from kernel.busca import campo_de_busca
+from kernel.datas import ano_aceito
 
 _SITUACOES = [s.value for s in SituacaoDoEvento]
 _MES = re.compile(r"(\d{4})-(0[1-9]|1[0-2])")
@@ -69,12 +71,17 @@ class CancelarSerializer(serializers.Serializer[Any]):
     motivo = serializers.CharField(allow_blank=True, max_length=1000)
 
 
+def _recusar_ano_extremo(dia: date) -> None:
+    if not ano_aceito(dia.year):
+        raise serializers.ValidationError("Informe uma data válida, no formato dd/mm/aaaa.")
+
+
 class ConsultaCalendarioSerializer(serializers.Serializer[Any]):
     mes = serializers.CharField(help_text="AAAA-MM")
 
     def validate_mes(self, valor: str) -> tuple[int, int]:
         casou = _MES.fullmatch(valor)
-        if casou is None:
+        if casou is None or not ano_aceito(int(casou.group(1))):
             raise serializers.ValidationError("Informe um mês válido, no formato mm/aaaa.")
         return int(casou.group(1)), int(casou.group(2))
 
@@ -82,8 +89,8 @@ class ConsultaCalendarioSerializer(serializers.Serializer[Any]):
 class ConsultaHistoricoSerializer(serializers.Serializer[Any]):
     situacao = serializers.ChoiceField(choices=_SITUACOES, required=False)
     categoria_id = serializers.UUIDField(required=False)
-    de = serializers.DateField(required=False)
-    ate = serializers.DateField(required=False)
+    de = serializers.DateField(required=False, validators=[_recusar_ano_extremo])
+    ate = serializers.DateField(required=False, validators=[_recusar_ano_extremo])
     busca = campo_de_busca()
     antes = serializers.UUIDField(required=False)
     limite = serializers.IntegerField(min_value=1, max_value=50, default=20)

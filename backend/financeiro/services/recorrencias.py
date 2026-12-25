@@ -10,7 +10,7 @@ from django.utils import timezone
 from acesso import public as acesso
 from auditoria import public as auditoria
 from financeiro.domain.autorizacao import PERM_COBRANCAS_CRIAR, acoes_recorrencia_disponiveis
-from financeiro.domain.competencia import Periodicidade
+from financeiro.domain.competencia import ANOS_ATE_O_INICIO, Periodicidade, ultimo_inicio_aceito
 from financeiro.erros import erro, erro_validacao
 from financeiro.models import CategoriaFinanceira, ChavePix, NaturezaCategoria, Recorrencia
 from financeiro.services import autorizacao
@@ -34,7 +34,8 @@ def _validar_agenda(periodicidade: Periodicidade, dia: int, mes: int | None) -> 
 
 
 def _categoria_entrada_ativa(categoria_id: uuid.UUID) -> CategoriaFinanceira:
-    categoria = CategoriaFinanceira.objects.filter(pk=categoria_id).first()
+    """Trava a categoria até o fim da transação: desativá-la ao mesmo tempo deixaria a recorrência parada."""
+    categoria = CategoriaFinanceira.objects.select_for_update(no_key=True).filter(pk=categoria_id).first()
     if categoria is None:
         raise erro("NOT_FOUND")
     if not categoria.ativa or categoria.natureza != NaturezaCategoria.ENTRADA:
@@ -43,12 +44,14 @@ def _categoria_entrada_ativa(categoria_id: uuid.UUID) -> CategoriaFinanceira:
 
 
 def _chave_pix_ativa(chave_pix_id: uuid.UUID | None) -> ChavePix:
+    """Trava a chave, pelo mesmo motivo da categoria."""
+    chaves = ChavePix.objects.select_for_update(no_key=True)
     if chave_pix_id is None:
-        padrao = ChavePix.objects.filter(ativa=True, padrao=True).first()
+        padrao = chaves.filter(ativa=True, padrao=True).first()
         if padrao is None:
             raise erro("CHAVE_PIX_PADRAO_NAO_CONFIGURADA")
         return padrao
-    chave = ChavePix.objects.filter(pk=chave_pix_id).first()
+    chave = chaves.filter(pk=chave_pix_id).first()
     if chave is None:
         raise erro("NOT_FOUND")
     if not chave.ativa:
@@ -147,6 +150,9 @@ def criar(
         raise erro("DEVEDOR_INATIVO")
     periodo = Periodicidade(periodicidade)
     _validar_agenda(periodo, dia_vencimento, mes_vencimento)
+    hoje = timezone.localdate()
+    if a_partir_de is not None and a_partir_de > ultimo_inicio_aceito(hoje):
+        raise erro_validacao("a_partir_de", f"Escolha uma data de início em até {ANOS_ATE_O_INICIO} anos.")
     categoria = _categoria_entrada_ativa(categoria_id)
     chave_pix = _chave_pix_ativa(chave_pix_id)
     rec = Recorrencia.criar(
@@ -160,7 +166,7 @@ def criar(
         antecedencia_dias=antecedencia_dias,
         limite_de_inadimplencia=limite_de_inadimplencia,
         chave_pix=chave_pix,
-        a_partir_de=a_partir_de or timezone.localdate(),
+        a_partir_de=a_partir_de or hoje,
     )
     auditoria.registrar(
         acao="RECORRENCIA_CRIADA",

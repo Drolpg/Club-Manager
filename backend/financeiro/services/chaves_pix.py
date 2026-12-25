@@ -5,7 +5,7 @@ import uuid
 from django.db import IntegrityError, transaction
 
 from auditoria import public as auditoria
-from financeiro.erros import erro
+from financeiro.erros import em_uso_por_recorrencias, erro
 from financeiro.models import RESTRICAO_CHAVE_PIX_ATIVA, RESTRICAO_CHAVE_PIX_PADRAO, ChavePix
 from financeiro.services.autorizacao import exigir_admin, exigir_leitura_gestao
 
@@ -154,6 +154,10 @@ def desativar(*, ator_id: uuid.UUID, chave_id: uuid.UUID) -> ChavePix:
     exigir_admin(ator_id)
     registro = _buscar_bloqueada(chave_id)
     registro.desativar()
+    # Com a chave travada: quem cria ou edita uma recorrência trava a mesma linha antes de usá-la.
+    em_uso = registro.recorrencias.filter(ativa=True).count()
+    if em_uso:
+        raise em_uso_por_recorrencias("CHAVE_PIX_EM_USO", em_uso)
     registro.save(update_fields=["ativa", "padrao"])
     _auditar(ator_id, registro, "CHAVE_PIX_DESATIVADA")
     return registro

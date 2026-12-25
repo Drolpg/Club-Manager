@@ -12,12 +12,14 @@ from auditoria import public as auditoria
 from financeiro import tipos
 from financeiro.domain.autorizacao import PERM_DIVIDAS_DECIDIR
 from financeiro.domain.transicoes import ComandoCobranca
-from financeiro.erros import erro
+from financeiro.erros import erro, erro_validacao
 from financeiro.models import Cobranca
 from financeiro.services import autorizacao, avisos, questionamentos
 from financeiro.services.cobrancas import resolver_chave_pix
-from kernel.dinheiro import Dinheiro
+from kernel.dinheiro import MENSAGEM_DA_SOMA, QUANTIA_MAXIMA, Dinheiro
 from permissoes import public as permissoes
+
+MAXIMO_DE_PARCELAS = 60
 
 
 def _trancar_para_decisao(ator_id: uuid.UUID, cobranca_id: uuid.UUID) -> Cobranca:
@@ -102,6 +104,8 @@ def renegociar(
     autorizacao.exigir_comando_cobranca(cobranca, ator_id, ComandoCobranca.RENEGOCIAR)
     if not parcelas:
         raise erro("PARCELAS_INVALIDAS")
+    if len(parcelas) > MAXIMO_DE_PARCELAS:
+        raise erro_validacao("parcelas", f"Informe até {MAXIMO_DE_PARCELAS} parcelas.")
     motivo_texto = aprovacoes.motivo_aplicado(motivo_id, tipos.DECISAO_DIVIDA_DECIDIR)
     chave_pix = cobranca.chave_pix if cobranca.chave_pix.ativa else resolver_chave_pix(None)
 
@@ -110,6 +114,8 @@ def renegociar(
     except ValueError:
         raise erro("VALOR_INVALIDO") from None
     valor_acordado = sum((v.quantia for v in valores), start=Decimal("0.00"))
+    if valor_acordado > QUANTIA_MAXIMA:
+        raise erro_validacao("parcelas", MENSAGEM_DA_SOMA)
     agora = timezone.now()
     hoje = timezone.localdate()
 

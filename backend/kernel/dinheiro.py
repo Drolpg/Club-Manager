@@ -10,6 +10,9 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
 _CENTAVO = Decimal("0.01")
+# O maior valor que cabe na coluna. Cada campo da API já para aqui; a soma de vários, não.
+QUANTIA_MAXIMA = Decimal("9999999999.99")
+MENSAGEM_DA_SOMA = "A soma passa do limite de R$ 9.999.999.999,99."
 # A forma que o campo decimal das entradas aceita: até dez dígitos inteiros e duas casas escritas. "1e3" e
 # "1_500", que o `Decimal()` também lê, ficam de fora.
 _DIGITADO = re.compile(r"[+-]?(0*\d{1,10}(\.\d{0,2})?|\.\d{1,2})", re.ASCII)

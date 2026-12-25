@@ -5,7 +5,7 @@ import uuid
 from django.db import IntegrityError, transaction
 
 from auditoria import public as auditoria
-from financeiro.erros import erro
+from financeiro.erros import em_uso_por_recorrencias, erro
 from financeiro.models import CategoriaFinanceira
 from financeiro.services.autorizacao import exigir_admin, exigir_leitura_gestao
 
@@ -86,6 +86,10 @@ def desativar(*, ator_id: uuid.UUID, categoria_id: uuid.UUID) -> CategoriaFinanc
     exigir_admin(ator_id)
     categoria = _buscar_bloqueada(categoria_id)
     categoria.desativar()
+    # Com a categoria travada: quem cria ou edita uma recorrência trava a mesma linha antes de usá-la.
+    em_uso = categoria.recorrencias.filter(ativa=True).count()
+    if em_uso:
+        raise em_uso_por_recorrencias("CATEGORIA_EM_USO", em_uso)
     categoria.save(update_fields=["ativa"])
     _auditar(ator_id, categoria, "CATEGORIA_FINANCEIRA_DESATIVADA")
     return categoria

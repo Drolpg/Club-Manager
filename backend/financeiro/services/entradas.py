@@ -20,7 +20,7 @@ from financeiro.domain.autorizacao import (
 )
 from financeiro.domain.transicoes import ComandoEntrada
 from financeiro.erros import erro
-from financeiro.models import CategoriaFinanceira, Entrada
+from financeiro.models import CategoriaFinanceira, Entrada, Saida
 from financeiro.services import autorizacao, avisos, consulta
 from financeiro.services.consulta import PessoaInfo, ResumoEntradasValidadas, pessoa_dict
 from financeiro.services.datas import exigir_data_nao_futura
@@ -115,6 +115,14 @@ def registrar(
     return serializar_entrada(entrada, ator_id=ator_id, usuario=usuario)
 
 
+def buscar_bloqueada(entrada_id: uuid.UUID) -> Entrada | None:
+    """Na devolução, trava a saída antes da entrada: a liquidação trava a mesma saída antes de conferir."""
+    saida_id = Entrada.objects.filter(pk=entrada_id).values_list("saida_id", flat=True).first()
+    if saida_id is not None:
+        Saida.objects.select_for_update().filter(pk=saida_id).first()
+    return Entrada.objects.select_for_update().filter(pk=entrada_id).first()
+
+
 def _decidir(
     ator_id: uuid.UUID,
     entrada_id: uuid.UUID,
@@ -125,7 +133,7 @@ def _decidir(
     texto: str,
     acao_auditoria: str,
 ) -> dict[str, Any]:
-    entrada = Entrada.objects.select_for_update().filter(pk=entrada_id).first()
+    entrada = buscar_bloqueada(entrada_id)
     if entrada is None:
         autorizacao.exigir_permissao(ator_id, PERM_ENTRADAS_VALIDAR)
         raise erro("NOT_FOUND")

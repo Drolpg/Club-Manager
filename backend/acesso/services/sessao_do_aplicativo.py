@@ -174,22 +174,21 @@ def entrar_com_senha(
     )
 
 
-@transaction.atomic
 def entrar_com_google(
     *, credencial: str, instalacao_id: uuid.UUID, plataforma: str, modelo: str, agora: datetime | None = None
 ) -> tuple[SessaoDoAplicativo, str]:
-    usuario = google.entrar(credencial=credencial)
-    return abrir(
-        usuario=usuario,
-        instalacao_id=instalacao_id,
-        plataforma=plataforma,
-        modelo=modelo,
-        modo=ModoDeEntrada.GOOGLE,
-        agora=agora,
-    )
+    identidade = google.identificar(credencial)
+    with transaction.atomic():
+        return abrir(
+            usuario=google.entrar(identidade),
+            instalacao_id=instalacao_id,
+            plataforma=plataforma,
+            modelo=modelo,
+            modo=ModoDeEntrada.GOOGLE,
+            agora=agora,
+        )
 
 
-@transaction.atomic
 def cadastrar_com_google(
     *,
     token: str,
@@ -204,22 +203,24 @@ def cadastrar_com_google(
     agora: datetime | None = None,
 ) -> tuple[SessaoDoAplicativo, str]:
     """O cadastro do site com o Google, e a sessão do aplicativo na mesma transação."""
-    usuario = google.cadastrar(
-        token=token,
-        credencial=credencial,
-        nome=nome,
-        nome_de_usuario=nome_de_usuario,
-        telefone=telefone,
-        senha=senha,
-    )
-    return abrir(
-        usuario=usuario,
-        instalacao_id=instalacao_id,
-        plataforma=plataforma,
-        modelo=modelo,
-        modo=ModoDeEntrada.GOOGLE,
-        agora=agora,
-    )
+    identidade = google.identificar(credencial)
+    with transaction.atomic():
+        usuario = google.cadastrar(
+            identidade,
+            token=token,
+            nome=nome,
+            nome_de_usuario=nome_de_usuario,
+            telefone=telefone,
+            senha=senha,
+        )
+        return abrir(
+            usuario=usuario,
+            instalacao_id=instalacao_id,
+            plataforma=plataforma,
+            modelo=modelo,
+            modo=ModoDeEntrada.GOOGLE,
+            agora=agora,
+        )
 
 
 def autenticar(*, token: str, agora: datetime | None = None) -> tuple[Usuario, SessaoDoAplicativo] | None:
