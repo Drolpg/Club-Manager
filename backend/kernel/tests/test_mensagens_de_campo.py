@@ -101,3 +101,17 @@ def test_um_campo_que_se_chama_message_nao_confunde_a_troca() -> None:
         "message": [{"message": "Texto.", "code": "invalid"}],
         "code": [{"message": "Outro.", "code": "invalid"}],
     }
+
+
+def test_a_escolha_com_meio_emoji_e_recusada_em_vez_de_quebrar_a_resposta() -> None:
+    """O JSON aceita meio emoji escapado, e a recusa repete o que veio: a resposta não podia ser escrita."""
+
+    class _Escolha(serializers.Serializer[Any]):
+        forma = serializers.ChoiceField(choices=["PIX"])
+
+    with pytest.raises(ValidationError) as recusa:
+        _Escolha(data={"forma": "\ud800"}).is_valid(raise_exception=True)
+
+    [detalhe] = _detalhes(recusa.value)["forma"]
+    assert detalhe["code"] == "invalid_choice"
+    assert detalhe["message"].encode("utf-8")
