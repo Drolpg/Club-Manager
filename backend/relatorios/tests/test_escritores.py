@@ -210,3 +210,16 @@ def test_zip_com_os_arquivos_pedidos() -> None:
     with zipfile.ZipFile(io.BytesIO(conteudo)) as arquivo:
         assert arquivo.namelist() == ["dados.csv", "cobrancas.csv", "eventos.csv"]
         assert arquivo.read("dados.csv") == b"a;b\r\n"
+
+
+def test_texto_mais_alto_que_a_pagina_continua_na_seguinte() -> None:
+    """O motivo de um evento vai a mil caracteres e, na coluna estreita, passa da altura da folha."""
+    motivo = " ".join(f"palavra{n:03d}" for n in range(400))
+    documento = _documento(linhas=2, descricao=motivo)
+
+    pdf = escrever_pdf(documento, CABECALHO, compactar=False)
+
+    assert _paginas(pdf) > 2
+    texto = _texto_do_pdf(pdf)
+    assert "palavra000" in texto
+    assert "palavra399" in texto
