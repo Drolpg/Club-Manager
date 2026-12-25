@@ -239,6 +239,7 @@ def devolver_prestacao(
     *,
     motivo_id: uuid.UUID,
     texto: str = "",
+    prestacao_id: uuid.UUID | None = None,
 ) -> dict[str, Any]:
     """Devolve a prestação de contas para o solicitante ajustar (RF-077, CA-15)."""
     autorizacao.exigir_permissao(ator_id, PERM_SAIDAS_LIQUIDAR)
@@ -251,6 +252,7 @@ def devolver_prestacao(
     motivo_texto = aprovacoes.motivo_aplicado(motivo_id, tipos.DECISAO_PRESTACAO_DEVOLVER)
     prest = saida.devolver_prestacao(
         por_id=ator_id,
+        prestacao_id=prestacao_id,
         motivo_id=motivo_id,
         motivo_texto=motivo_texto,
         texto=texto,
@@ -431,6 +433,7 @@ def liquidar(
     saida_id: uuid.UUID,
     *,
     justificativa: str = "",
+    prestacao_id: uuid.UUID | None = None,
 ) -> dict[str, Any]:
     """Liquida a saída e encerra no motor o pedido dela e os dos complementos enviados (RF-081)."""
     autorizacao.exigir_permissao(ator_id, PERM_SAIDAS_LIQUIDAR)
@@ -438,7 +441,9 @@ def liquidar(
     if saida is None:
         raise erro("NOT_FOUND")
     autorizacao.exigir_comando_saida(saida, ator_id, ComandoSaida.LIQUIDAR)
-    resultado = saida.liquidar(por_id=ator_id, justificativa=justificativa, agora=timezone.now())
+    resultado = saida.liquidar(
+        por_id=ator_id, prestacao_id=prestacao_id, justificativa=justificativa, agora=timezone.now()
+    )
     aprovacoes.encerrar(saida.solicitacao_id, ator_id=ator_id)
     for solicitacao_id in saida.pedidos_de_complementos_enviados():
         # Antes de o envio pôr o pedido em execução, ele podia ser cancelado ou recusado depois do envio. Esse

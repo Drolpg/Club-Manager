@@ -662,9 +662,7 @@ class CobrancaValidarPagamentoView(APIView):
     def post(self, request: Request, cobranca_id: uuid.UUID) -> Response:
         ator_id = _ator_id(request)
         dados = _validar(DecidirPagamentoSerializer, request.data)
-        cobranca = pagamentos.validar(
-            ator_id, cobranca_id, motivo_id=dados["motivo_id"], texto=dados["texto"]
-        )
+        cobranca = pagamentos.validar(ator_id, cobranca_id, **dados)
         detalhe = consulta.serializar_detalhe(cobranca, ator_id=ator_id)
         return Response(CobrancaDetalheSerializer(detalhe).data)
 
@@ -680,9 +678,7 @@ class CobrancaRejeitarPagamentoView(APIView):
     def post(self, request: Request, cobranca_id: uuid.UUID) -> Response:
         ator_id = _ator_id(request)
         dados = _validar(DecidirPagamentoSerializer, request.data)
-        cobranca = pagamentos.rejeitar(
-            ator_id, cobranca_id, motivo_id=dados["motivo_id"], texto=dados["texto"]
-        )
+        cobranca = pagamentos.rejeitar(ator_id, cobranca_id, **dados)
         detalhe = consulta.serializar_detalhe(cobranca, ator_id=ator_id)
         return Response(CobrancaDetalheSerializer(detalhe).data)
 
@@ -1215,12 +1211,7 @@ class SaidaDevolverPrestacaoView(APIView):
     )
     def post(self, request: Request, saida_id: uuid.UUID) -> Response:
         dados = _validar(DevolverPrestacaoSerializer, request.data)
-        item = saidas.devolver_prestacao(
-            _ator_id(request),
-            saida_id,
-            motivo_id=dados["motivo_id"],
-            texto=dados["texto"],
-        )
+        item = saidas.devolver_prestacao(_ator_id(request), saida_id, **dados)
         return Response(SaidaDetalheSerializer(item).data)
 
 
@@ -1282,7 +1273,7 @@ class SaidaLiquidarView(APIView):
     )
     def post(self, request: Request, saida_id: uuid.UUID) -> Response:
         dados = _validar(LiquidarSaidaSerializer, request.data)
-        item = saidas.liquidar(_ator_id(request), saida_id, justificativa=dados["justificativa"])
+        item = saidas.liquidar(_ator_id(request), saida_id, **dados)
         return Response(SaidaDetalheSerializer(item).data)
 
 
