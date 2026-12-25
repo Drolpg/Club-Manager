@@ -221,6 +221,17 @@ describe.each(LISTAS)('$nome', (lista) => {
   })
 })
 
+it('em Entradas, o total do alto acompanha a busca', async () => {
+  const RESUMO = '/api/v1/financeiro/entradas/resumo/'
+  await abrirFinanceiro('Entradas', {})
+  await digitar('Buscar por origem', 'Bola')
+
+  await waitFor(() => expect(buscas(RESUMO).at(-1)).toBe('Bola'))
+
+  await digitar('Buscar por origem', '')
+  await waitFor(() => expect(buscas(RESUMO).at(-1)).toBeNull())
+})
+
 describe('em qualquer lista', () => {
   const { caminho, rotulo, pagina } = SOLICITACOES
 

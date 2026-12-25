@@ -463,6 +463,7 @@ class ConsultaResumoEntradasSerializer(serializers.Serializer[Any]):
     categoria_id = serializers.UUIDField(required=False)
     de = serializers.DateField(required=False)
     ate = serializers.DateField(required=False)
+    busca = campo_de_busca()
 
 
 class ResumoEntradasSerializer(serializers.Serializer[Any]):

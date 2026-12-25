@@ -2529,7 +2529,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Resumo consolidado das entradas validadas */
+        /**
+         * Resumo consolidado das entradas validadas
+         * @description Soma as validadas que a lista mostra com os mesmos filtros. `busca` procura na origem.
+         */
         get: operations["financeiro_entradas_resumo_retrieve"];
         put?: never;
         post?: never;
@@ -17181,6 +17184,8 @@ export interface operations {
         parameters: {
             query?: {
                 ate?: string;
+                /** @description Trecho do texto, sem diferenciar maiúscula nem acento. `%` e `_` valem como texto. */
+                busca?: string;
                 categoria_id?: string;
                 de?: string;
             };
