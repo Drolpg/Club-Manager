@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { router, useLocalSearchParams } from 'expo-router'
-import { useEffect } from 'react'
+import { router, useLocalSearchParams, useNavigation } from 'expo-router'
+import { useCallback, useEffect } from 'react'
 import { ScrollView, StyleSheet } from 'react-native'
 
 import { ErroDaApi } from '@/api/erros'
@@ -11,12 +11,6 @@ import { atualizarNotificacoes, dataCurta, useNotificacao } from '@/notificacoes
 import { destinoDoItem } from '@/notificacoes/destino'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { Cartao, Destaque, Tela, Texto } from '@/ui'
-
-// Voltar sempre leva à caixa, venha a notificação da caixa ou de um toque no push: assim a aba não fica
-// presa na notificação aberta. É a mesma caixa de antes, com o filtro que estava ligado, e não outra por cima.
-function voltar() {
-  router.dismissTo('/notificacoes')
-}
 
 // Abrir pela caixa e abrir pelo push chegam aqui: a tela lê a notificação na API (o que a marca como lida) e
 // segue para o destino do tipo de item, se houver um.
@@ -30,26 +24,32 @@ export default function NotificacaoAberta() {
   const lida = notificacao.data
   const destino = lida ? destinoDoItem(lida.item_tipo, lida.item_id) : null
   const navegarNoFoco = useNavegarNoFoco()
+  const navegacao = useNavigation()
+
+  // Volta ao que está embaixo: a caixa de antes, com o filtro que estava ligado, ou o que a pessoa fazia
+  // nesta aba quando tocou no push. Sem nada embaixo, a caixa: a aba não fica presa na notificação aberta.
+  const voltar = useCallback(() => {
+    if ((navegacao.getState()?.index ?? 0) > 0) navegacao.goBack()
+    else router.dismissTo('/notificacoes')
+  }, [navegacao])
 
   // Lida ou sumida, o número e a caixa mudam.
   useEffect(() => {
     if (notificacao.isSuccess || naoExisteMais) atualizarNotificacoes(cliente)
   }, [notificacao.isSuccess, naoExisteMais, cliente])
 
-  // O destino abre nesta aba: a pilha dela volta à caixa antes, para o "Voltar" do destino encontrar a caixa,
-  // e não esta tela, que levaria ao destino de novo.
+  // O destino abre nesta aba, no lugar desta tela: o "Voltar" dele não pode encontrá-la, que levaria ao
+  // destino de novo. É uma ação só: voltar antes à caixa fecharia um formulário aberto embaixo, e a recusa
+  // dele deixaria passar a ação seguinte.
   useEffect(() => {
     if (!destino) return
-    navegarNoFoco(() => {
-      router.dismissTo('/notificacoes')
-      router.push(destino)
-    })
+    navegarNoFoco(() => router.replace(destino))
   }, [destino, navegarNoFoco])
 
-  // A notificação de um toque que a API não conhece (de outra pessoa ou ID inválido): a caixa, sem texto.
+  // A notificação de um toque que a API não conhece (de outra pessoa ou ID inválido) some, sem texto.
   useEffect(() => {
-    if (naoExisteMais && veioDoPush) navegarNoFoco(() => router.replace('/notificacoes'))
-  }, [naoExisteMais, veioDoPush, navegarNoFoco])
+    if (naoExisteMais && veioDoPush) navegarNoFoco(voltar)
+  }, [naoExisteMais, veioDoPush, navegarNoFoco, voltar])
 
   return (
     <Tela>
