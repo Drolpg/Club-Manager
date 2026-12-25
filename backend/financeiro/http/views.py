@@ -136,11 +136,15 @@ def _validar(serializer: type[Any], dados: Any) -> dict[str, Any]:
     return dict(entrada.validated_data)
 
 
-def _dinheiro_positivo(valor: Any) -> Dinheiro:
+def _dinheiro(valor: Any) -> Dinheiro:
     try:
-        dinheiro = Dinheiro(valor)
+        return Dinheiro(valor)
     except ValueError:
         raise erro("VALOR_INVALIDO") from None
+
+
+def _dinheiro_positivo(valor: Any) -> Dinheiro:
+    dinheiro = _dinheiro(valor)
     if dinheiro.quantia <= 0:
         raise erro("VALOR_INVALIDO")
     return dinheiro
@@ -524,13 +528,7 @@ class CobrancaDecidirQuestionamentoView(APIView):
     def post(self, request: Request, cobranca_id: uuid.UUID) -> Response:
         ator_id = _ator_id(request)
         dados = _validar(DecidirQuestionamentoSerializer, request.data)
-        cobranca = questionamentos.decidir(
-            ator_id=ator_id,
-            cobranca_id=cobranca_id,
-            decisao=dados["decisao"],
-            motivo_id=dados["motivo_id"],
-            texto=dados["texto"],
-        )
+        cobranca = questionamentos.decidir(ator_id=ator_id, cobranca_id=cobranca_id, **dados)
         detalhe = consulta.serializar_detalhe(cobranca, ator_id=ator_id)
         return Response(CobrancaDetalheSerializer(detalhe).data)
 
@@ -662,9 +660,7 @@ class CobrancaValidarPagamentoView(APIView):
     def post(self, request: Request, cobranca_id: uuid.UUID) -> Response:
         ator_id = _ator_id(request)
         dados = _validar(DecidirPagamentoSerializer, request.data)
-        cobranca = pagamentos.validar(
-            ator_id, cobranca_id, motivo_id=dados["motivo_id"], texto=dados["texto"]
-        )
+        cobranca = pagamentos.validar(ator_id, cobranca_id, **dados)
         detalhe = consulta.serializar_detalhe(cobranca, ator_id=ator_id)
         return Response(CobrancaDetalheSerializer(detalhe).data)
 
@@ -680,9 +676,7 @@ class CobrancaRejeitarPagamentoView(APIView):
     def post(self, request: Request, cobranca_id: uuid.UUID) -> Response:
         ator_id = _ator_id(request)
         dados = _validar(DecidirPagamentoSerializer, request.data)
-        cobranca = pagamentos.rejeitar(
-            ator_id, cobranca_id, motivo_id=dados["motivo_id"], texto=dados["texto"]
-        )
+        cobranca = pagamentos.rejeitar(ator_id, cobranca_id, **dados)
         detalhe = consulta.serializar_detalhe(cobranca, ator_id=ator_id)
         return Response(CobrancaDetalheSerializer(detalhe).data)
 
@@ -812,7 +806,7 @@ class SuspensoesView(APIView):
     @extend_schema(
         summary="Criar suspensão temporária de cobrança recorrente",
         request=NovaSuspensaoSerializer,
-        responses={201: SuspensaoSerializer},
+        responses={201: SuspensaoSerializer, **erros_da_rota(404)},
     )
     @idempotente
     def post(self, request: Request) -> Response:
@@ -862,7 +856,7 @@ class EntradasView(APIView):
         summary="Listar entradas sem devedor e devoluções",
         description="`busca` procura na origem.",
         parameters=[ConsultaEntradasSerializer],
-        responses=PaginaEntradasSerializer,
+        responses={200: PaginaEntradasSerializer, **erros_da_rota(404)},
     )
     def get(self, request: Request) -> Response:
         filtros = _validar(ConsultaEntradasSerializer, request.query_params)
@@ -881,7 +875,7 @@ class EntradasView(APIView):
     @extend_schema(
         summary="Registrar entrada sem devedor",
         request=NovaEntradaSerializer,
-        responses={201: EntradaSerializer},
+        responses={201: EntradaSerializer, **erros_da_rota(404)},
     )
     @idempotente
     def post(self, request: Request) -> Response:
@@ -1105,7 +1099,7 @@ class SaidasView(APIView):
         summary="Listar saídas e filas operacionais",
         description="`busca` procura na descrição.",
         parameters=[ConsultaSaidasSerializer],
-        responses=PaginaSaidasSerializer,
+        responses={200: PaginaSaidasSerializer, **erros_da_rota(404)},
     )
     def get(self, request: Request) -> Response:
         filtros = _validar(ConsultaSaidasSerializer, request.query_params)
@@ -1190,7 +1184,7 @@ class SaidaPrestacoesView(APIView):
         item = saidas.prestar_contas(
             _ator_id(request),
             saida_id,
-            valor=_dinheiro_positivo(dados["valor"]),
+            valor=_dinheiro(dados["valor"]),
             descricao=dados["descricao"],
             arquivo=dados.get("comprovante"),
         )
@@ -1215,12 +1209,7 @@ class SaidaDevolverPrestacaoView(APIView):
     )
     def post(self, request: Request, saida_id: uuid.UUID) -> Response:
         dados = _validar(DevolverPrestacaoSerializer, request.data)
-        item = saidas.devolver_prestacao(
-            _ator_id(request),
-            saida_id,
-            motivo_id=dados["motivo_id"],
-            texto=dados["texto"],
-        )
+        item = saidas.devolver_prestacao(_ator_id(request), saida_id, **dados)
         return Response(SaidaDetalheSerializer(item).data)
 
 
@@ -1231,7 +1220,7 @@ class SaidaDevolucoesView(APIView):
     @extend_schema(
         summary="Registrar devolução de sobra vinculada à saída",
         request=RegistrarDevolucaoSaidaSerializer,
-        responses={201: EntradaSerializer},
+        responses={201: EntradaSerializer, **erros_da_rota(404)},
     )
     @idempotente
     def post(self, request: Request, saida_id: uuid.UUID) -> Response:
@@ -1282,7 +1271,7 @@ class SaidaLiquidarView(APIView):
     )
     def post(self, request: Request, saida_id: uuid.UUID) -> Response:
         dados = _validar(LiquidarSaidaSerializer, request.data)
-        item = saidas.liquidar(_ator_id(request), saida_id, justificativa=dados["justificativa"])
+        item = saidas.liquidar(_ator_id(request), saida_id, **dados)
         return Response(SaidaDetalheSerializer(item).data)
 
 
@@ -1332,7 +1321,7 @@ class EstornosView(APIView):
     @extend_schema(
         summary="Listar lançamentos de estorno",
         parameters=[ConsultaEstornosSerializer],
-        responses=PaginaEstornosSerializer,
+        responses={200: PaginaEstornosSerializer, **erros_da_rota(404)},
     )
     def get(self, request: Request) -> Response:
         filtros = _validar(ConsultaEstornosSerializer, request.query_params)

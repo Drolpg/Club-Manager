@@ -52,6 +52,9 @@ def _para_quem_usa(detalhes: Any, frases: list[tuple[str, str, str]]) -> Any:
     """Troca só o texto das recusas padrão. O código, a forma e as mensagens do sistema não mudam."""
     if isinstance(detalhes, list):
         return [_para_quem_usa(item, frases) for item in detalhes]
+    if isinstance(detalhes, str):
+        # A recusa de uma escolha repete o que veio. Meio emoji, que o JSON aceita, não cabe na resposta.
+        return detalhes.encode("utf-8", "replace").decode("utf-8")
     if not isinstance(detalhes, dict):
         return detalhes
     texto, codigo = detalhes.get("message"), detalhes.get("code")
@@ -59,8 +62,18 @@ def _para_quem_usa(detalhes: Any, frases: list[tuple[str, str, str]]) -> Any:
         for do_codigo, comeco, frase in frases:
             if codigo == do_codigo and texto.startswith(comeco):
                 return {**detalhes, "message": frase}
-        return detalhes
+        return {**detalhes, "message": _para_quem_usa(texto, frases)}
     return {campo: _para_quem_usa(item, frases) for campo, item in detalhes.items()}
+
+
+def _cabecalhos(exc: exceptions.APIException) -> dict[str, str]:
+    """Os que o DRF manda: como se autenticar, no 401, e quanto esperar, no 429."""
+    cabecalhos = {}
+    if autenticar := getattr(exc, "auth_header", None):
+        cabecalhos["WWW-Authenticate"] = str(autenticar)
+    if (espera := getattr(exc, "wait", None)) is not None:
+        cabecalhos["Retry-After"] = str(int(espera))
+    return cabecalhos
 
 
 def exception_handler(exc: Exception, context: dict[str, Any]) -> Response:
@@ -82,7 +95,7 @@ def exception_handler(exc: Exception, context: dict[str, Any]) -> Response:
 
     if isinstance(exc, exceptions.APIException):
         code = str(exc.default_code).upper()
-        return Response(envelope(code, str(exc.detail)), status=exc.status_code)
+        return Response(envelope(code, str(exc.detail)), status=exc.status_code, headers=_cabecalhos(exc))
 
     logger.exception("Erro não tratado em %s", context.get("view"))
     return Response(

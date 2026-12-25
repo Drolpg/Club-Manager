@@ -93,6 +93,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/acesso/app/cadastros/google/:
     post:
       operationId: acesso_app_cadastros_google_create
@@ -150,6 +157,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/acesso/app/convites/consultar/:
     post:
       operationId: acesso_app_convites_consultar_create
@@ -191,6 +205,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/acesso/app/senhas/recuperar/:
     post:
       operationId: acesso_app_senhas_recuperar_create
@@ -221,6 +242,13 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '500':
           description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
           content:
             application/json:
               schema:
@@ -256,6 +284,13 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '500':
           description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
           content:
             application/json:
               schema:
@@ -349,6 +384,13 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '500':
           description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
           content:
             application/json:
               schema:
@@ -451,6 +493,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/acesso/app/verificacoes/:
     post:
       operationId: acesso_app_verificacoes_create
@@ -486,6 +535,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/acesso/app/verificacoes/reenviar/:
     post:
       operationId: acesso_app_verificacoes_reenviar_create
@@ -516,6 +572,13 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '500':
           description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
           content:
             application/json:
               schema:
@@ -574,6 +637,13 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '500':
           description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
           content:
             application/json:
               schema:
@@ -638,6 +708,13 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '500':
           description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
           content:
             application/json:
               schema:
@@ -978,6 +1055,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/acesso/senhas/recuperar/:
     post:
       operationId: acesso_senhas_recuperar_create
@@ -1015,6 +1099,13 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '500':
           description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
           content:
             application/json:
               schema:
@@ -1057,6 +1148,13 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '500':
           description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
           content:
             application/json:
               schema:
@@ -1127,6 +1225,13 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '500':
           description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
           content:
             application/json:
               schema:
@@ -1222,6 +1327,13 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '500':
           description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
           content:
             application/json:
               schema:
@@ -2000,6 +2112,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/acesso/verificacoes/reenviar/:
     post:
       operationId: acesso_verificacoes_reenviar_create
@@ -2037,6 +2156,13 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '500':
           description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
           content:
             application/json:
               schema:
@@ -4719,6 +4845,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginaDeComunicados'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -4794,6 +4926,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginaDeDocumentos'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -5451,6 +5589,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginaEventos'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -8907,6 +9051,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginaEntradas'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -8968,6 +9118,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Entrada'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -9489,6 +9645,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginaEstornos'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -10286,6 +10448,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginaSaidas'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -10482,6 +10650,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Entrada'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -10497,12 +10671,6 @@ paths:
         '403':
           description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
             com o cookie do site).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Erro'
-        '404':
-          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
           content:
             application/json:
               schema:
@@ -11164,6 +11332,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Suspensao'
           description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -15515,6 +15689,11 @@ components:
     DecidirPagamentoRequest:
       type: object
       properties:
+        pagamento_id:
+          type: string
+          format: uuid
+          description: O que a pessoa conferiu. Se já houver outro no lugar, a decisão
+            é recusada com 409.
         motivo_id:
           type: string
           format: uuid
@@ -15527,6 +15706,11 @@ components:
     DecidirQuestionamentoRequest:
       type: object
       properties:
+        questionamento_id:
+          type: string
+          format: uuid
+          description: O que a pessoa conferiu. Se já houver outro no lugar, a decisão
+            é recusada com 409.
         decisao:
           $ref: '#/components/schemas/DecisaoEnum'
         motivo_id:
@@ -15787,6 +15971,11 @@ components:
     DevolverPrestacaoRequest:
       type: object
       properties:
+        prestacao_id:
+          type: string
+          format: uuid
+          description: O que a pessoa conferiu. Se já houver outro no lugar, a decisão
+            é recusada com 409.
         motivo_id:
           type: string
           format: uuid
@@ -17050,6 +17239,11 @@ components:
     LiquidarSaidaRequest:
       type: object
       properties:
+        prestacao_id:
+          type: string
+          format: uuid
+          description: O que a pessoa conferiu. Se já houver outro no lugar, a decisão
+            é recusada com 409.
         justificativa:
           type: string
           default: ''

@@ -24,6 +24,7 @@ from financeiro.models import (
     Saida,
     SituacaoComplemento,
     TipoEntrada,
+    exigir_justificativa_da_prestacao,
 )
 from financeiro.services import autorizacao, avisos, consulta, entradas, gastos
 from financeiro.services.datas import exigir_data_nao_futura
@@ -41,6 +42,11 @@ def _buscar_saida_bloqueada(ator_id: uuid.UUID, saida_id: uuid.UUID) -> Saida:
     if saida is None:
         raise erro("NOT_FOUND")
     return saida
+
+
+def _em_nome_de(saida: Saida, ator_id: uuid.UUID) -> dict[str, str]:
+    """No histórico, a marca de que outra pessoa agiu pelo solicitante desativado."""
+    return {} if ator_id == saida.solicitante_id else {"em_nome_de": str(saida.solicitante_id)}
 
 
 def _resolver_categoria_devolucao(categoria_id: uuid.UUID | None) -> CategoriaFinanceira:
@@ -183,16 +189,19 @@ def prestar_contas(
     descricao: str = "",
     arquivo: Any = None,
 ) -> dict[str, Any]:
-    """Registra a prestação de contas do solicitante e coloca a saída em conferência (CA-12, CA-13)."""
+    """Registra a prestação de contas do solicitante e coloca a saída em conferência (CA-12, CA-13).
+
+    Se ele foi desativado, quem liquida presta contas por ele, e outra pessoa confere.
+
+    Zero é o gasto que não aconteceu: o recurso inteiro volta como devolução, e a saída fecha.
+    """
     saida = _buscar_saida_bloqueada(ator_id, saida_id)
     autorizacao.exigir_comando_saida(saida, ator_id, ComandoSaida.PRESTAR_CONTAS)
     if saida.situacao != SituacaoSaida.RECURSO_ENVIADO.value:
         raise erro("NAO_AGUARDA_PRESTACAO")
-    if valor.quantia <= 0:
-        raise erro("VALOR_INVALIDO")
     limpa = descricao.strip()
-    if not limpa and arquivo is None:
-        raise erro_validacao("comprovante", "Anexe o comprovante ou descreva a despesa realizada.")
+    # Antes de gravar o arquivo: o modelo confere de novo, mas ele já teria ficado no disco.
+    exigir_justificativa_da_prestacao(valor.quantia, descricao=limpa, tem_comprovante=arquivo is not None)
 
     anexo: AnexoSalvo | None = None
     if arquivo is not None:
@@ -203,13 +212,18 @@ def prestar_contas(
         descricao=limpa,
         comprovante=anexo,
         por_id=ator_id,
+        solicitante_ativo=autorizacao.solicitante_ativo(saida),
     )
     auditoria.registrar(
         ator_id=ator_id,
         acao="PRESTACAO_REGISTRADA",
         item_tipo="saida",
         item_id=saida.id,
-        dados={"prestacao_id": str(prestacao.id), "valor": str(prestacao.valor)},
+        dados={
+            "prestacao_id": str(prestacao.id),
+            "valor": str(prestacao.valor),
+            **_em_nome_de(saida, ator_id),
+        },
     )
     avisos.prestacao_registrada(saida, prestacao)
     return consulta.detalhe_saida(ator_id, saida.id)
@@ -239,6 +253,7 @@ def devolver_prestacao(
     *,
     motivo_id: uuid.UUID,
     texto: str = "",
+    prestacao_id: uuid.UUID | None = None,
 ) -> dict[str, Any]:
     """Devolve a prestação de contas para o solicitante ajustar (RF-077, CA-15)."""
     autorizacao.exigir_permissao(ator_id, PERM_SAIDAS_LIQUIDAR)
@@ -251,6 +266,7 @@ def devolver_prestacao(
     motivo_texto = aprovacoes.motivo_aplicado(motivo_id, tipos.DECISAO_PRESTACAO_DEVOLVER)
     prest = saida.devolver_prestacao(
         por_id=ator_id,
+        prestacao_id=prestacao_id,
         motivo_id=motivo_id,
         motivo_texto=motivo_texto,
         texto=texto,
@@ -342,7 +358,11 @@ def devolver_sobra(
         acao="DEVOLUCAO_REGISTRADA",
         item_tipo="saida",
         item_id=saida.id,
-        dados={"entrada_id": str(entrada.id), "valor": str(entrada.valor)},
+        dados={
+            "entrada_id": str(entrada.id),
+            "valor": str(entrada.valor),
+            **_em_nome_de(saida, ator_id),
+        },
     )
     avisos.entrada_registrada(entrada)
     return entradas.serializar_entrada(entrada, ator_id=ator_id, usuario=usuario)
@@ -431,6 +451,7 @@ def liquidar(
     saida_id: uuid.UUID,
     *,
     justificativa: str = "",
+    prestacao_id: uuid.UUID | None = None,
 ) -> dict[str, Any]:
     """Liquida a saída e encerra no motor o pedido dela e os dos complementos enviados (RF-081)."""
     autorizacao.exigir_permissao(ator_id, PERM_SAIDAS_LIQUIDAR)
@@ -438,7 +459,9 @@ def liquidar(
     if saida is None:
         raise erro("NOT_FOUND")
     autorizacao.exigir_comando_saida(saida, ator_id, ComandoSaida.LIQUIDAR)
-    resultado = saida.liquidar(por_id=ator_id, justificativa=justificativa, agora=timezone.now())
+    resultado = saida.liquidar(
+        por_id=ator_id, prestacao_id=prestacao_id, justificativa=justificativa, agora=timezone.now()
+    )
     aprovacoes.encerrar(saida.solicitacao_id, ator_id=ator_id)
     for solicitacao_id in saida.pedidos_de_complementos_enviados():
         # Antes de o envio pôr o pedido em execução, ele podia ser cancelado ou recusado depois do envio. Esse

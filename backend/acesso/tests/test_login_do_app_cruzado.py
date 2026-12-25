@@ -29,7 +29,12 @@ def _google_falso() -> Iterator[None]:
 
 def _com_senha(valor: str = SENHA) -> Any:
     return sessao_do_aplicativo.entrar_com_senha(
-        identificador="bia", senha=valor, instalacao_id=uuid.uuid4(), plataforma="ANDROID", modelo="Pixel 8"
+        identificador="bia",
+        senha=valor,
+        origem="198.51.100.4",
+        instalacao_id=uuid.uuid4(),
+        plataforma="ANDROID",
+        modelo="Pixel 8",
     )
 
 

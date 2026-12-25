@@ -456,5 +456,3 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 | CI/CD, deploy e dimensionamento da instância (ADR-016) | M12 | Dono do projeto |
 | Base legal da LGPD confirmada por alguém qualificado | Antes da produção | Dono do projeto |
 | Decisões do enunciado ainda abertas para o marco M12 | Refinamento de cada marco | Dono do projeto |
-| Bloqueio da conta do admin por senhas erradas de fora, com o sistema na internet | Antes da produção | Dono do projeto |
-| Resposta das rotas com limite de tentativas quando o Redis está fora (D-72) | Antes da produção | Dono do projeto |

@@ -14,5 +14,6 @@ def pode_gerenciar_convites(usuario_id: uuid.UUID) -> bool:
 
 
 def usuarios_com_cargo(usuario_ids: Collection[uuid.UUID]) -> set[uuid.UUID]:
-    """Dos IDs recebidos, os que têm classificação. Uma consulta para todos."""
-    return set(Classificacao.objects.filter(usuario_id__in=usuario_ids).values_list("usuario_id", flat=True))
+    """Dos IDs recebidos, os que têm cargo ativo, como na leitura de gestão. Uma consulta para todos."""
+    com_cargo = Classificacao.objects.filter(usuario_id__in=usuario_ids, cargo__ativo=True)
+    return set(com_cargo.values_list("usuario_id", flat=True))
