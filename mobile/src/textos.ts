@@ -188,6 +188,11 @@ export const TEXTOS = {
   descartarTexto: 'O que está nesta tela ainda não foi enviado e vai se perder.',
   continuarPreenchendo: 'Continuar preenchendo',
   descartar: 'Descartar',
+  pedidoNaoEnviado: 'O pedido não foi enviado',
+  saiuAntesDeEnviar:
+    'Você saiu enquanto a cotação ainda era enviada, e o pedido foi cancelado. Se ainda quiser, preencha ' +
+    'de novo.',
+  entendi: 'Entendi',
   escudoDoClube: 'Escudo do clube',
   mostrarSenha: 'Mostrar senha',
   ocultarSenha: 'Ocultar senha',
@@ -419,6 +424,8 @@ export const TEXTOS = {
   jaConferiAVersao: 'Já conferi a versão atual',
   acaoNaoValeMais:
     'Este pedido mudou depois que você o abriu, e esta ação não vale mais. Veja a situação atual.',
+  acaoDoItemNaoValeMais:
+    'Este item mudou depois que você o abriu, e esta ação não vale mais. Veja a situação atual.',
   solicitacaoAtualizada: 'Pronto: a solicitação foi atualizada.',
   proximaPendencia: 'Próxima pendência',
   voltarAsPendencias: 'Voltar às pendências',
@@ -1173,7 +1180,7 @@ export const TEXTOS = {
     linhaDaCobranca: (situacao: string, valor: string, vencimento: string) =>
       `${situacao} · ${valor} · vence em ${vencimento}`,
     linhaDoPagamento: (forma: string, data: string, situacao: string) => `${forma} · ${data} · ${situacao}`,
-    formas: { COMPROVANTE: 'Comprovante', EM_MAO: 'Em mãos' } as Record<string, string>,
+    formas: { COMPROVANTE: 'Comprovante', EM_MAO: 'Em mão' } as Record<string, string>,
     abrirCobranca: 'Abrir cobrança',
     carregarMaisCobrancas: 'Carregar mais cobranças',
     nenhumaCobranca: 'Nenhuma cobrança.',
@@ -1229,6 +1236,8 @@ export const TEXTOS = {
       'guardar uma cópia, que o Club Manager não apaga.',
   },
   itemNaLista: 'Pronto: o novo item está na lista.',
+  alteracaoSalva: 'Pronto: a alteração foi salva.',
+  comentarioPublicado: 'Pronto: o comentário foi publicado.',
   // Administração no app (RF-169). Rótulos de situação e de histórico como no site.
   catalogos: {
     motivos: {
