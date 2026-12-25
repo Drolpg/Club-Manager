@@ -8,6 +8,8 @@ import { tomDaSituacao } from '../situacoes'
 import { Cartao, Destaque, ListaDeDetalhes, Medida, SeloDeSituacao } from '../ui'
 import { BlocoEstorno } from './apoioSaidas'
 
+const VOLTAR = { para: '/entradas', texto: 'Voltar às entradas' }
+
 /**
  * O detalhe de uma entrada, só de leitura (D9): os dados, o comprovante para quem pode vê-lo e o histórico. É
  * o destino da lista de lançamentos; validar, rejeitar e estornar continuam na tela de entradas. A regra de
@@ -35,7 +37,7 @@ export function DetalheDaEntrada() {
 
   if (erro) {
     return (
-      <Pagina titulo="Entrada">
+      <Pagina titulo="Entrada" voltar={VOLTAR}>
         <Alerta>{mensagemDoErro(erro)}</Alerta>
       </Pagina>
     )
@@ -49,7 +51,7 @@ export function DetalheDaEntrada() {
       : ''
 
   return (
-    <Pagina titulo={entrada.tipo === 'DEVOLUCAO' ? 'Entrada: devolução' : 'Entrada'}>
+    <Pagina titulo={entrada.tipo === 'DEVOLUCAO' ? 'Entrada: devolução' : 'Entrada'} voltar={VOLTAR}>
       <Destaque
         rotulo="Valor"
         valor={reais(entrada.valor)}

@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { eventos, type Referencias } from '../api/eventos'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao } from '../ui'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
+import { useSairDoFormulario } from '../useVoltar'
 
 interface Dados {
   titulo: string
@@ -30,7 +31,7 @@ const VAZIO: Dados = {
 export function FormularioDeEvento() {
   const { id } = useParams()
   const editando = id !== undefined
-  const navegar = useNavigate()
+  const sair = useSairDoFormulario()
   const [dados, definirDados] = useState<Dados>(VAZIO)
   const [carregado, definirCarregado] = useState(!editando)
   const [referencias, definirReferencias] = useState<Referencias | null>(null)
@@ -81,7 +82,7 @@ export function FormularioDeEvento() {
               ? { aprovador_indicado_id: aprovadorIndicado || null }
               : {}),
           })
-      void navegar(`/eventos/${salvo.id}`)
+      sair(`/eventos/${salvo.id}`, editando)
     } catch (e) {
       definirErro(e)
     }

@@ -7,8 +7,29 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { Botao } from './ui'
+import { useTemVolta } from './useVoltar'
+
+/** Volta à tela de onde a pessoa veio, com o filtro dela; quem chegou direto pelo link vai ao destino dado. */
+function LinkDeVoltar({ para, texto }: { para: string; texto: string }) {
+  const navegar = useNavigate()
+  const temVolta = useTemVolta()
+  return (
+    <Link
+      to={para}
+      className="pagina-voltar"
+      onClick={(evento) => {
+        // Com Ctrl ou parecido, o navegador abre o destino em outra aba.
+        if (!temVolta || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return
+        evento.preventDefault()
+        void navegar(-1)
+      }}
+    >
+      {temVolta ? 'Voltar' : texto}
+    </Link>
+  )
+}
 
 export function Pagina({
   titulo,
@@ -19,7 +40,7 @@ export function Pagina({
 }: {
   titulo: string
   subtitulo?: string
-  /** O caminho de volta, acima do título. */
+  /** O caminho de volta, acima do título, para quem não veio de outra tela do site. */
   voltar?: { para: string; texto: string }
   acoes?: ReactNode
   children: ReactNode
@@ -28,11 +49,7 @@ export function Pagina({
     <main className="pagina">
       <div className="pagina-cabecalho">
         <div>
-          {voltar && (
-            <Link to={voltar.para} className="pagina-voltar">
-              {voltar.texto}
-            </Link>
-          )}
+          {voltar && <LinkDeVoltar {...voltar} />}
           <h1>{titulo}</h1>
           {subtitulo && <p className="pagina-subtitulo">{subtitulo}</p>}
         </div>

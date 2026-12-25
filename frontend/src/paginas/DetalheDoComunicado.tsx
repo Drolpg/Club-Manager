@@ -265,6 +265,8 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
   )
 }
 
+const VOLTAR = { para: '/feed', texto: 'Voltar ao feed' }
+
 /** CA-01 a CA-20: o comunicado, as reações com quem reagiu, os comentários e as ações de `acoes`. */
 export function DetalheDoComunicado() {
   const { id = '' } = useParams()
@@ -286,7 +288,7 @@ export function DetalheDoComunicado() {
 
   if (!comunicado) {
     const conteudo = erro ? <Alerta>{mensagemDoErro(erro)}</Alerta> : <p>Carregando…</p>
-    return <Pagina titulo="Comunicado">{conteudo}</Pagina>
+    return <Pagina titulo="Comunicado" voltar={VOLTAR}>{conteudo}</Pagina>
   }
 
   const pode = (acao: string) => comunicado.acoes.includes(acao as never)
@@ -309,6 +311,7 @@ export function DetalheDoComunicado() {
   return (
     <Pagina
       titulo={comunicado.titulo}
+      voltar={VOLTAR}
       acoes={
         pode('editar_comunicado') ? (
           <LinkBotao to={`/feed/${comunicado.id}/editar`}>Editar comunicado</LinkBotao>

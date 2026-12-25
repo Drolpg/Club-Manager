@@ -13,6 +13,7 @@ import {
   mensagemDoErro,
   rotuloDaAcaoFinanceira,
 } from '../mensagens'
+import { useSessao } from '../sessao'
 import { tomDaSituacao } from '../situacoes'
 import { useDetalhe } from '../useDetalhe'
 import { AcoesDaCobranca } from './AcoesDaCobranca'
@@ -28,9 +29,13 @@ const buscarCobranca = async (id: string) => {
   return { detalhe, historico }
 }
 
+const AS_MINHAS = { para: '/minhas-cobrancas', texto: 'Voltar às minhas cobranças' }
+const AS_DO_CLUBE = { para: '/cobrancas', texto: 'Voltar às cobranças' }
+
 /** Detalhe da cobrança: Pix copia e cola, QR Code SVG seguro, comprovantes, recibo e ações. */
 export function DetalheDaCobranca() {
   const { id = '' } = useParams()
+  const { usuario } = useSessao()
   const { dados, erro, recarregar, mostrar } = useDetalhe(id, buscarCobranca)
   const [copiado, definirCopiado] = useState(false)
 
@@ -41,7 +46,7 @@ export function DetalheDaCobranca() {
 
   if (!dados) {
     return (
-      <Pagina titulo="Cobrança">
+      <Pagina titulo="Cobrança" voltar={AS_MINHAS}>
         <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
         {!erro && <p>Carregando…</p>}
       </Pagina>
@@ -52,7 +57,7 @@ export function DetalheDaCobranca() {
   return (
     <Pagina
       titulo={detalhe.descricao}
-      voltar={{ para: '/minhas-cobrancas', texto: 'Voltar às minhas cobranças' }}
+      voltar={detalhe.devedor.id === usuario?.id ? AS_MINHAS : AS_DO_CLUBE}
     >
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
 

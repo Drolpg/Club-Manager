@@ -387,7 +387,7 @@ export function DetalheDaSaida() {
 
   if (!dados) {
     return (
-      <Pagina titulo="Saída">
+      <Pagina titulo="Saída" voltar={{ para: '/saidas', texto: 'Voltar às saídas' }}>
         <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
         {!erro && <p>Carregando…</p>}
       </Pagina>
@@ -432,7 +432,7 @@ export function DetalheDaSaida() {
             { rotulo: 'Valor não reembolsado', valor: reais(detalhe.valor_nao_reembolsado) },
             {
               rotulo: 'Solicitação',
-              valor: <Link to={`/solicitacoes/${detalhe.solicitacao_id}`}>Ver solicitação no motor</Link>,
+              valor: <Link to={`/solicitacoes/${detalhe.solicitacao_id}`}>Ver a solicitação</Link>,
             },
             {
               rotulo: 'Cotação',
@@ -562,7 +562,9 @@ export function DetalheDaSaida() {
                       Abrir comprovante
                     </a>
                   )}
-                  {d.situacao === 'EM_VALIDACAO' && <Link to="/entradas">Validar nas entradas</Link>}
+                  {d.situacao === 'EM_VALIDACAO' && (
+                    <Link to={`/entradas?entrada=${d.id}`}>Validar nas entradas</Link>
+                  )}
                 </div>
               </li>
             ))}

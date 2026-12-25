@@ -71,6 +71,8 @@ function NovaVersao({ id, aoConcluir }: { id: string; aoConcluir: (novo: Detalhe
   )
 }
 
+const VOLTAR = { para: '/documentos', texto: 'Voltar aos documentos' }
+
 /** CA-24 a CA-26: dados, versões (baixar cada uma), comunicados que o indexam e as ações de `acoes`. */
 export function DetalheDoDocumento() {
   const { id = '' } = useParams()
@@ -90,7 +92,7 @@ export function DetalheDoDocumento() {
 
   if (!documento) {
     const conteudo = erro ? <Alerta>{mensagemDoErro(erro)}</Alerta> : <p>Carregando…</p>
-    return <Pagina titulo="Documento">{conteudo}</Pagina>
+    return <Pagina titulo="Documento" voltar={VOLTAR}>{conteudo}</Pagina>
   }
 
   const pode = (acao: string) => documento.acoes.includes(acao as never)
@@ -110,6 +112,7 @@ export function DetalheDoDocumento() {
   return (
     <Pagina
       titulo={documento.titulo}
+      voltar={VOLTAR}
       acoes={
         <a className="ds-botao ds-botao--primario" href={enderecoDoArquivo(documento.id)}>
           Baixar a versão vigente

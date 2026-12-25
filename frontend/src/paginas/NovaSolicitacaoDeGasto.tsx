@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
 import { financeiro, type ReferenciasGastos } from '../api/financeiro'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { valorParaApi } from '../formatos'
@@ -7,11 +6,12 @@ import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao } from '../ui'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
+import { useSairDoFormulario } from '../useVoltar'
 import { ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
 
 /** Formulário estruturado para abrir solicitação de gasto no motor de aprovações (CA-01, CA-02, CA-04). */
 export function NovaSolicitacaoDeGasto() {
-  const navigate = useNavigate()
+  const sair = useSairDoFormulario()
   const fileId = useId()
 
   const [refs, definirRefs] = useState<ReferenciasGastos | null>(null)
@@ -60,7 +60,7 @@ export function NovaSolicitacaoDeGasto() {
         ...(refs?.precisa_indicar_aprovador ? { aprovador_indicado_id: aprovadorId } : {}),
       }
       const criada = await financeiro.abrirGasto(chaveDoPedido, payload)
-      void navigate(`/solicitacoes/${criada.id}`)
+      sair(`/solicitacoes/${criada.id}`)
     } catch (falha) {
       definirErro(falha)
     }

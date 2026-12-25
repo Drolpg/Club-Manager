@@ -170,7 +170,7 @@ export function DetalheDoEvento() {
 
   if (!evento) {
     return (
-      <Pagina titulo="Evento">
+      <Pagina titulo="Evento" voltar={{ para: '/eventos', texto: 'Voltar ao calendário' }}>
         {erro ? <Alerta>{mensagemDoErro(erro)}</Alerta> : <p>Carregando…</p>}
       </Pagina>
     )
@@ -201,6 +201,7 @@ export function DetalheDoEvento() {
   return (
     <Pagina
       titulo={evento.titulo}
+      voltar={{ para: '/eventos', texto: 'Voltar ao calendário' }}
       acoes={
         pode('editar') ? <LinkBotao to={`/eventos/${evento.id}/editar`}>Editar evento</LinkBotao> : undefined
       }

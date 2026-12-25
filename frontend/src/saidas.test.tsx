@@ -901,7 +901,10 @@ describe('estorno de entradas e cobranças', () => {
       'href',
       '/api/v1/financeiro/entradas/dev-1/comprovante/',
     )
-    expect(screen.getByRole('link', { name: 'Validar nas entradas' })).toHaveAttribute('href', '/entradas')
+    expect(screen.getByRole('link', { name: 'Validar nas entradas' })).toHaveAttribute(
+      'href',
+      '/entradas?entrada=dev-1',
+    )
     expect(screen.getByRole('link', { name: 'Ver solicitação' })).toHaveAttribute('href', '/solicitacoes/sol-cmp-ok')
     expect(screen.getByRole('region', { name: 'Estorno' })).toHaveTextContent('Estornado no encerramento')
     expect(screen.getByRole('region', { name: 'Histórico' })).toHaveTextContent('Sistema : Ajuste final')
