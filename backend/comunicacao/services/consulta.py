@@ -364,7 +364,7 @@ def documentos(
             raise invalido({"tipo": ["Escolha documento ou ata."]})
         qs = qs.filter(tipo=tipo)
     if titulo:
-        qs = qs.filter(titulo__icontains=titulo)
+        qs = qs.filter(contem(titulo, "titulo"))
     if antes is not None:
         if not Documento.objects.filter(pk=antes).exists():
             raise erro("NOT_FOUND")
