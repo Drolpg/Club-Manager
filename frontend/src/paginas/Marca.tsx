@@ -279,7 +279,22 @@ interface RascunhoDaMarca {
   temaPadrao?: TemaDaMarca
 }
 
+/** Sem a identidade do clube, o formulário traria a neutra, e salvar a gravaria por cima da atual. */
 export function Marca() {
+  const { lida, falhaDaLeitura, lerDeNovo } = useMarca()
+  if (lida) return <EdicaoDaMarca />
+  return (
+    <Pagina titulo="Personalização da marca">
+      {falhaDaLeitura ? (
+        <FalhaComNovaTentativa aoTentar={lerDeNovo}>{mensagemDoErro(falhaDaLeitura)}</FalhaComNovaTentativa>
+      ) : (
+        <p>Carregando…</p>
+      )}
+    </Pagina>
+  )
+}
+
+function EdicaoDaMarca() {
   const { marca, recarregarMarca } = useMarca()
   const [rascunho, definirRascunho] = useState<RascunhoDaMarca>({})
   const [ativosPendentes, definirAtivosPendentes] = useState<Record<string, string | null>>({})
