@@ -21,10 +21,20 @@ function rotuloDoSino(naoLidas: number): string {
   return naoLidas > 0 ? `Notificações, ${naoLidas} não lidas` : 'Notificações'
 }
 
-function Caixa({ aoFechar, aoMudar }: { aoFechar: () => void; aoMudar: () => void }) {
+function Caixa({
+  aoFechar,
+  aoMudar,
+  soNaoLidas,
+  aoFiltrar,
+}: {
+  aoFechar: () => void
+  aoMudar: () => void
+  soNaoLidas: boolean
+  aoFiltrar: (soNaoLidas: boolean) => void
+}) {
   const navegar = useNavigate()
   const { recarregar } = useSessao()
-  const { itens, temMais, carregando, erro, carregarMais, ler, lerTodas } = useCaixa(aoMudar)
+  const { itens, temMais, carregando, erro, carregarMais, ler, lerTodas } = useCaixa(aoMudar, soNaoLidas)
 
   async function abrirItem(item: Notificacao) {
     if (!(await ler(item))) return
@@ -45,8 +55,14 @@ function Caixa({ aoFechar, aoMudar }: { aoFechar: () => void; aoMudar: () => voi
           Fechar
         </Botao>
       </header>
+      <label className="opcao">
+        <input type="checkbox" checked={soNaoLidas} onChange={(evento) => aoFiltrar(evento.target.checked)} />
+        Só não lidas
+      </label>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {!carregando && !erro && itens.length === 0 && <p>Nenhuma notificação.</p>}
+      {!carregando && !erro && itens.length === 0 && (
+        <p>{soNaoLidas ? 'Nenhuma notificação não lida.' : 'Nenhuma notificação.'}</p>
+      )}
       <ul>
         {itens.map((item) => (
           <li key={item.id} data-lida={item.lida_em !== null}>
@@ -58,7 +74,7 @@ function Caixa({ aoFechar, aoMudar }: { aoFechar: () => void; aoMudar: () => voi
         ))}
       </ul>
       {temMais && (
-        <Botao type="button" tamanho="pequeno" onClick={() => void carregarMais()}>
+        <Botao type="button" tamanho="pequeno" onClick={carregarMais}>
           Carregar mais
         </Botao>
       )}
@@ -75,6 +91,8 @@ function Caixa({ aoFechar, aoMudar }: { aoFechar: () => void; aoMudar: () => voi
 export function Sino() {
   const [resumo, definirResumo] = useState<Resumo | null>(null)
   const [aberta, definirAberta] = useState(false)
+  // Fica aqui para a caixa reabrir como estava.
+  const [soNaoLidas, definirSoNaoLidas] = useState(false)
   const [aviso, definirAviso] = useState<Notificacao | null>(null)
   const vivo = useRef(false)
   // `undefined` até a primeira consulta dar certo: ela só marca o ponto de partida, sem avisar.
@@ -154,7 +172,14 @@ export function Sino() {
           <span>{aviso.texto}</span>
         </div>
       )}
-      {aberta && <Caixa aoFechar={() => definirAberta(false)} aoMudar={() => consultar()} />}
+      {aberta && (
+        <Caixa
+          aoFechar={() => definirAberta(false)}
+          aoMudar={() => consultar()}
+          soNaoLidas={soNaoLidas}
+          aoFiltrar={definirSoNaoLidas}
+        />
+      )}
     </div>
   )
 }
