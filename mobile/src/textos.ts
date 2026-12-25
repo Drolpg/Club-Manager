@@ -414,6 +414,9 @@ export const TEXTOS = {
   pixCopiaECola: 'Pix copia e cola',
   copiarCodigoPix: 'Copiar código Pix',
   codigoPixCopiado: 'Código Pix copiado.',
+  registreDepoisDoPix:
+    'Depois de pagar, registre o pagamento com o comprovante. Sem o registro, a cobrança continua ' +
+    'sem pagamento.',
   baixarRecibo: 'Baixar recibo (PDF)',
   secaoPagamentos: 'Pagamentos',
   formaComprovante: 'Comprovante',

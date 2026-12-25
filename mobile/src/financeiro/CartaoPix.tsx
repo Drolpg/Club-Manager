@@ -34,6 +34,7 @@ export function CartaoPix({ detalhe }: { detalhe: DetalheDaCobranca }) {
           testID="copiar-codigo-pix"
         />
         {copiado && <Texto variante="forte">{TEXTOS.codigoPixCopiado}</Texto>}
+        <Texto>{TEXTOS.registreDepoisDoPix}</Texto>
       </Secao>
     </View>
   )
