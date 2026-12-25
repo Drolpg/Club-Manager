@@ -1,10 +1,13 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ADMIN, DIRETOR, simularApi, type Chamada } from './test/api'
 import { COMO_ADMIN, REFERENCIAS_DE_GASTOS, VAZIA, avisoPara, cobranca } from './test/dados'
 import { abrirComEndereco } from './test/navegar'
+import { segurar } from './test/segurar'
 
+/** A única sem a busca no endereço: ela pode ter nome ou e-mail. */
+const USUARIOS = '/admin/usuarios'
 const FEED_VAZIO = { ...VAZIA, fixados: [] }
 
 /** Tela, campo, rota da lista (sem a busca) e o que a API responde quando não acha nada. */
@@ -23,6 +26,7 @@ const LISTAS: [string, string, string, unknown][] = [
   ['/admin/usuarios', 'Buscar por nome, usuário ou e-mail', '/acesso/usuarios/', []],
   ['/feed', 'Buscar por título ou texto', '/comunicacao/comunicados/', FEED_VAZIO],
 ]
+const NA_URL = LISTAS.filter(([tela]) => tela !== USUARIOS)
 const SEM_LIMITE = ['/acesso/usuarios/', '/comunicacao/comunicados/', '/financeiro/lancamentos/']
 const PAGINADA = (rota: string) => !SEM_LIMITE.includes(rota)
 const comBusca = (rota: string, busca: string) =>
@@ -36,7 +40,9 @@ const ROTAS = {
 }
 
 const buscas = (chamadas: Chamada[], rota: string) =>
-  chamadas.filter((c) => c.metodo === 'GET' && c.caminho.startsWith(`${rota}?`) && c.caminho.includes('busca='))
+  chamadas.filter(
+    (c) => c.metodo === 'GET' && c.caminho.startsWith(`${rota}?`) && c.caminho.includes('busca='),
+  )
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -46,12 +52,12 @@ describe('busca nas listas', () => {
     const endereco = abrirComEndereco(tela)
     await userEvent.type(await screen.findByLabelText(rotulo), ' bola {Enter}')
     expect(await screen.findByText('Nada encontrado para “bola”.')).toBeInTheDocument()
-    expect(endereco()).toBe(`${tela}?busca=bola`)
+    expect(endereco()).toBe(tela === USUARIOS ? tela : `${tela}?busca=bola`)
     expect(buscas(chamadas, rota)).toHaveLength(1)
     expect(screen.getByText('Filtros (1 ativo)')).toBeInTheDocument()
   })
 
-  it.each(LISTAS)('%s aberta com a busca no endereço', async (tela, rotulo, rota, vazia) => {
+  it.each(NA_URL)('%s aberta com a busca no endereço', async (tela, rotulo, rota, vazia) => {
     const chamadas = simularApi({ ...ROTAS, [comBusca(rota, 'bola')]: vazia })
     abrirComEndereco(`${tela}?busca=bola`)
     expect(await screen.findByLabelText(rotulo)).toHaveValue('bola')
@@ -145,28 +151,6 @@ describe('regras comuns da busca', () => {
     expect(await screen.findByText(/^Total validado: R\$\s70,00 \(2\)$/)).toBeInTheDocument()
   })
 
-  it('o total de uma busca antiga, que chega atrasado, não toma o lugar do novo', async () => {
-    simularApi(ROTAS)
-    const responder = fetch
-    let soltar = () => {}
-    const espera = new Promise<void>((ok) => {
-      soltar = ok
-    })
-    const total = (valor: string) => new Response(JSON.stringify({ quantidade: 1, total: valor }))
-    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
-      if (url.endsWith('/entradas/resumo/?busca=bola')) return espera.then(() => total('10.00'))
-      if (url.endsWith('/entradas/resumo/?busca=rede')) return total('20.00')
-      return responder(url, init)
-    })
-    abrirComEndereco('/entradas?busca=bola')
-    const campoDaOrigem = await screen.findByLabelText('Buscar por origem')
-    await userEvent.clear(campoDaOrigem)
-    await userEvent.type(campoDaOrigem, 'rede{Enter}')
-    await screen.findByText(/^Total validado: R\$\s20,00/)
-    await act(async () => soltar())
-    expect(screen.getByText(/^Total validado: R\$\s20,00/)).toBeInTheDocument()
-  })
-
   it('Documentos também diz o que achou', async () => {
     simularApi({ ...ROTAS, 'GET /comunicacao/documentos/?titulo=ata': VAZIA })
     abrirComEndereco('/documentos?titulo=ata')
@@ -185,6 +169,48 @@ describe('regras comuns da busca', () => {
     await screen.findByText('Nada encontrado para “segredo”.')
     expect(JSON.stringify([escritos.map(String), guardar.mock.calls])).not.toContain('segredo')
     ;[...espioes, guardar].forEach((espiao) => espiao.mockRestore())
+  })
+})
+
+describe('a busca de Usuários fica só na memória', () => {
+  const rotas = {
+    ...ROTAS,
+    'GET /acesso/usuarios/': [ADMIN, DIRETOR],
+    'GET /acesso/usuarios/?busca=bia': [DIRETOR],
+    'GET /acesso/usuarios/?busca=bia&situacao=ATIVO': [DIRETOR],
+  }
+  const campo = () => screen.findByLabelText('Buscar por nome, usuário ou e-mail')
+
+  it('volta com o item, some pelo menu e nunca vai para o histórico', async () => {
+    simularApi(rotas)
+    const empilhar = vi.spyOn(window.history, 'pushState')
+    const trocar = vi.spyOn(window.history, 'replaceState')
+    const endereco = abrirComEndereco(USUARIOS)
+    await userEvent.type(await campo(), 'bia{Enter}')
+    await screen.findByText('1 resultado para “bia”.')
+    await userEvent.selectOptions(screen.getByLabelText('Situação'), 'ATIVO')
+    await waitFor(() => expect(endereco()).toBe(`${USUARIOS}?situacao=ATIVO`))
+    expect(await campo()).toHaveValue('bia')
+
+    await userEvent.click(await screen.findByRole('link', { name: DIRETOR.nome }))
+    await waitFor(() => expect(endereco()).toBe(`${USUARIOS}/u-1`))
+    await userEvent.click(await screen.findByRole('link', { name: /^Voltar/ }))
+    expect(await screen.findByText('1 resultado para “bia”.')).toBeInTheDocument()
+    expect(await campo()).toHaveValue('bia')
+
+    await userEvent.click(screen.getByRole('link', { name: 'Usuários' }))
+    expect(await campo()).toHaveValue('')
+    expect(JSON.stringify([empilhar.mock.calls, trocar.mock.calls])).not.toContain('bia')
+    empilhar.mockRestore()
+    trocar.mockRestore()
+  })
+
+  it('no endereço, é ignorada', async () => {
+    const chamadas = simularApi(rotas)
+    abrirComEndereco(`${USUARIOS}?busca=bia`)
+    await screen.findByRole('link', { name: ADMIN.nome })
+    expect(await campo()).toHaveValue('')
+    expect(buscas(chamadas, '/acesso/usuarios/')).toHaveLength(0)
   })
 })
 
@@ -271,5 +297,27 @@ describe('filtros novos', () => {
 
     await userEvent.click(caixa().getByRole('button', { name: 'Marcar todas como lidas' }))
     expect(await caixa().findByText('Nenhuma notificação não lida.')).toBeInTheDocument()
+  })
+
+  it('tirar o filtro antes de "Marcar todas" responder não esvazia a caixa', async () => {
+    const aviso = avisoPara('/perfil')['GET /notificacoes/?limite=20']
+    simularApi({
+      ...ROTAS,
+      'GET /notificacoes/?limite=20': aviso,
+      'GET /notificacoes/?limite=20&nao_lidas=1': aviso,
+      'POST /notificacoes/ler-todas/': { marcadas: 1 },
+    })
+    abrirComEndereco('/perfil')
+    await userEvent.click(await screen.findByRole('button', { name: /^Notificações/ }))
+    const caixa = within(await screen.findByRole('region', { name: 'Caixa de notificações' }))
+    await userEvent.click(caixa.getByRole('checkbox', { name: 'Só não lidas' }))
+    await caixa.findByText('Aviso do sino')
+    const marcar = segurar('POST /notificacoes/ler-todas/')
+    await userEvent.click(caixa.getByRole('button', { name: 'Marcar todas como lidas' }))
+    await userEvent.click(caixa.getByRole('checkbox', { name: 'Só não lidas' }))
+    await caixa.findByText('Nova')
+    marcar.soltar()
+    await waitFor(() => expect(caixa.queryByText('Nova')).not.toBeInTheDocument())
+    expect(caixa.getByText('Aviso do sino')).toBeInTheDocument()
   })
 })

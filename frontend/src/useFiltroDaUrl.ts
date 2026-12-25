@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
 /** O filtro em texto de URL: vazio e falso ficam de fora, e o marcado vira `1`, como nas consultas à API. */
@@ -11,41 +11,68 @@ function naUrl(filtro: object): string {
   return texto ? `?${texto}` : ''
 }
 
+/** A parte do filtro que não vai para a URL, por visita. Só na memória, e some com a moldura, ao sair. */
+export type FiltrosNaMemoria = Map<string, object>
+
+export const ProvedorDeFiltros = createContext<FiltrosNaMemoria | null>(null)
+
+const NENHUM: never[] = []
+
+/** Separa o filtro no que vai para a URL e no que fica na memória. */
+function separar<T extends object>(filtro: T, naMemoria: readonly (keyof T)[]) {
+  const partes = Object.entries(filtro)
+  const fica = (nome: string) => naMemoria.includes(nome as keyof T)
+  return {
+    daUrl: Object.fromEntries(partes.filter(([nome]) => !fica(nome))),
+    daMemoria: Object.fromEntries(partes.filter(([nome]) => fica(nome))),
+  }
+}
+
 /**
- * O filtro de uma lista, guardado na URL: voltar do detalhe ou repetir o endereço traz a mesma lista. `ler` só
- * aceita o que a tela entende. Abrir a mesma tela de novo, pelo item do menu por exemplo, lê a URL outra vez; o que
- * está sendo digitado no resto da tela fica. Use um filtro só por tela: ele ocupa a URL inteira.
+ * O filtro de uma lista, guardado na URL: voltar do detalhe ou repetir o endereço traz a mesma lista. `ler`
+ * só aceita o que a tela entende. Abrir a mesma tela de novo, pelo item do menu por exemplo, lê a URL outra
+ * vez; o que está sendo digitado no resto da tela fica. Use um filtro só por tela: ele ocupa a URL inteira.
+ *
+ * O que pode ter dado pessoal vai em `naMemoria`: não entra na URL, que fica no histórico do navegador, e só
+ * vale enquanto a pessoa abre um item e volta. Nesse caso, `ler` não deve lê-lo. Passe uma lista fixa.
  */
 export function useFiltroDaUrl<T extends object>(
   ler: (parametros: URLSearchParams) => T,
+  naMemoria: readonly (keyof T)[] = NENHUM,
 ): [T, (novo: T) => void] {
   // A chave é nova a cada navegação, até para o mesmo endereço.
   const { key, search, state } = useLocation()
   const navegar = useNavigate()
+  const guardados = useContext(ProvedorDeFiltros)
+  const lerVisita = (): T => ({ ...ler(new URLSearchParams(search)), ...guardados?.get(key) })
   const [atual, definirAtual] = useState<{
     chave: string
     filtro: T
     /** O que esta tela mandou para a URL e ainda não viu chegar. */
     escrito: { search: string; filtro: T } | null
-  }>(() => ({ chave: key, filtro: ler(new URLSearchParams(search)), escrito: null }))
+  }>(() => ({ chave: key, filtro: lerVisita(), escrito: null }))
 
   if (atual.chave !== key) {
     const nosso = atual.escrito?.search === search
     definirAtual({
       chave: key,
-      filtro: nosso && atual.escrito ? atual.escrito.filtro : ler(new URLSearchParams(search)),
+      filtro: nosso && atual.escrito ? atual.escrito.filtro : lerVisita(),
       escrito: nosso ? null : atual.escrito,
     })
   }
 
+  useEffect(() => {
+    if (naMemoria.length > 0) guardados?.set(atual.chave, separar(atual.filtro, naMemoria).daMemoria)
+  }, [guardados, atual.chave, atual.filtro, naMemoria])
+
   const definir = useCallback(
     (filtro: T) => {
-      const escrito = { search: naUrl(filtro), filtro }
+      const escrito = { search: naUrl(separar(filtro, naMemoria).daUrl), filtro }
       definirAtual((antes) => ({ ...antes, filtro, escrito }))
       // Troca o endereço em vez de empilhar: "voltar" sai da lista, e não desfaz filtro por filtro.
       void navegar({ search: escrito.search }, { replace: true, state })
     },
-    [navegar, state],
+    [navegar, state, naMemoria],
   )
   return [atual.filtro, definir]
 }

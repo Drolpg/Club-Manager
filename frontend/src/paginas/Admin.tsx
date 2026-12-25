@@ -177,11 +177,12 @@ function acoesPara(usuario: Usuario): AcaoDeUsuario[] {
   return ['desativar', usuario.admin ? 'remover-admin' : 'tornar-admin']
 }
 
+/** Pode ter nome ou e-mail: não vai para a URL, que fica no histórico do navegador. */
+const NA_MEMORIA = ['busca'] as const
+
 function filtrosDaUrl(parametros: URLSearchParams): FiltrosDeUsuarios {
-  const ler = lerFiltros(parametros)
   return {
-    ...ler.busca(),
-    ...ler.codigo<'situacao', Usuario['situacao']>(
+    ...lerFiltros(parametros).codigo<'situacao', Usuario['situacao']>(
       'situacao',
       SITUACAO_DO_USUARIO as Record<Usuario['situacao'], string>,
     ),
@@ -190,7 +191,7 @@ function filtrosDaUrl(parametros: URLSearchParams): FiltrosDeUsuarios {
 
 export function Usuarios() {
   const { usuario: eu } = useSessao()
-  const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
+  const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl, NA_MEMORIA)
   const carregar = useCallback(() => acesso.usuarios(filtros), [filtros])
   const { itens, pronta, erro, definirErro, recarregar } = useLista<Usuario>(carregar)
   const { pedirConfirmacao, dialogo } = useConfirmacao()
@@ -217,7 +218,10 @@ export function Usuarios() {
           rotulo="Situação"
           value={filtros.situacao ?? ''}
           aoMudar={(situacao) =>
-            definirFiltros({ ...filtros, situacao: (situacao || undefined) as Usuario['situacao'] | undefined })
+            definirFiltros({
+              ...filtros,
+              situacao: (situacao || undefined) as Usuario['situacao'] | undefined,
+            })
           }
         >
           <option value="">Todas</option>

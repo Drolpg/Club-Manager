@@ -23,6 +23,7 @@ import {
   temPermissao,
   useMinhas,
 } from './useMinhas'
+import { ProvedorDeFiltros, type FiltrosNaMemoria } from './useFiltroDaUrl'
 import { ProvedorDeLugares, type Lugares } from './useLugarNaLista'
 import { useTravaDeEnvio } from './useTravaDeEnvio'
 
@@ -71,6 +72,7 @@ export function Moldura() {
   const menusRef = useRef<HTMLDivElement>(null)
   const botaoMenuRef = useRef<HTMLButtonElement>(null)
   const [lugares] = useState<Lugares>(() => new Map())
+  const [filtrosNaMemoria] = useState<FiltrosNaMemoria>(() => new Map())
   const [naoSaiu, definirNaoSaiu] = useState(false)
   const { enviando: saindo, travar } = useTravaDeEnvio()
 
@@ -370,7 +372,9 @@ export function Moldura() {
           </header>
           <Alerta>{naoSaiu ? 'Não foi possível sair. Tente de novo.' : null}</Alerta>
           <ProvedorDeLugares value={lugares}>
-            <Outlet />
+            <ProvedorDeFiltros value={filtrosNaMemoria}>
+              <Outlet />
+            </ProvedorDeFiltros>
           </ProvedorDeLugares>
         </div>
       </div>
