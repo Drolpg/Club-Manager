@@ -134,6 +134,7 @@ export const TEXTOS = {
   marcarTodasComoLidas: 'Marcar todas como lidas',
   seloNova: 'Nova',
   carregarMais: 'Carregar mais',
+  mostrarMais: (faltam: number) => `Mostrar mais (faltam ${faltam})`,
   caixaVazia: 'Nenhuma notificação.',
   soNaoLidas: 'Só não lidas',
   nenhumaNaoLida: 'Nenhuma notificação não lida.',

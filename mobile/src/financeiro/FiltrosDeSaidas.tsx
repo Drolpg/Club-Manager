@@ -7,6 +7,7 @@ import {
   CampoDeBusca,
   ItemDeEscolha,
   Opcoes,
+  OpcoesEmPartes,
   PainelDeFiltros,
   Texto,
   useBuscaDigitada,
@@ -73,15 +74,20 @@ export function Grupo<T extends string>({
         aoEscolher={() => aoEscolher(null)}
         testID={`${prefixo}-todas`}
       />
-      {filtradas.map((opcao) => (
-        <ItemDeEscolha
-          key={opcao.valor}
-          rotulo={opcao.rotulo}
-          escolhido={escolhido === opcao.valor}
-          aoEscolher={() => aoEscolher(opcao.valor)}
-          testID={`${prefixo}-${opcao.valor}`}
-        />
-      ))}
+      <OpcoesEmPartes
+        key={busca?.valor}
+        opcoes={filtradas}
+        escolhida={(opcao) => escolhido === opcao.valor}
+        desenhar={(opcao) => (
+          <ItemDeEscolha
+            key={opcao.valor}
+            rotulo={opcao.rotulo}
+            escolhido={escolhido === opcao.valor}
+            aoEscolher={() => aoEscolher(opcao.valor)}
+            testID={`${prefixo}-${opcao.valor}`}
+          />
+        )}
+      />
       {busca && filtradas.length === 0 && busca.valor.trim().length > 0 && (
         <Texto variante="suave">{TEXTOS.nenhumaPessoaEncontrada}</Texto>
       )}

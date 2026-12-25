@@ -23,24 +23,27 @@ interface Props {
   testID: string
   /** Já está dentro de um cartão: não abre outro. */
   emCartao?: boolean
+  /** Numa lista que desmonta o que sai da tela, quem guarda se está aberto é a tela. */
+  guardado?: { aberto: boolean; aoAbrir: () => void }
 }
 
-export function Historico(props: Props) {
-  const [aberto, definirAberto] = useState(false)
+export function Historico({ guardado, ...props }: Props) {
+  const [abertoAqui, definirAbertoAqui] = useState(false)
+  const aberto = guardado?.aberto ?? abertoAqui
   const conectado = useConectado()
   if (aberto) return <Registros {...props} />
   return (
     <Botao
       rotulo={TEXTOS.administracao.verHistorico}
       variante={props.emCartao ? 'link' : 'secundario'}
-      aoTocar={() => definirAberto(true)}
+      aoTocar={guardado?.aoAbrir ?? (() => definirAbertoAqui(true))}
       desabilitado={!conectado}
       testID={props.testID}
     />
   )
 }
 
-function Registros({ id, consultar, testID, emCartao = false }: Props) {
+function Registros({ id, consultar, testID, emCartao = false }: Omit<Props, 'guardado'>) {
   const chave = chaveDoHistorico(id)
   const consulta = useQuery({ queryKey: chave, queryFn: consultar, retry: false, staleTime: 0 })
   const aoRecusar = useAoRecusar()

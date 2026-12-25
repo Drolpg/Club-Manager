@@ -9,6 +9,7 @@ import {
   GrupoDoFormulario,
   ItemDeEscolha,
   MAXIMO_DE_OPCOES_ABERTAS,
+  OpcoesEmPartes,
   Texto,
 } from '@/ui'
 import { correspondeBusca } from '@/ui/normalizarBusca'
@@ -98,16 +99,21 @@ export function SeletorDePessoas(props: PropsSeletorDePessoas) {
             <Texto variante="suave">{TEXTOS.nenhumaPessoaEncontrada}</Texto>
           ) : (
             <View style={estilos.lista}>
-              {filtradas.map(({ id, nome }) => (
-                <ItemDeEscolha
-                  key={id}
-                  papel={props.modo === 'unico' ? 'radio' : 'checkbox'}
-                  rotulo={nome}
-                  escolhido={marcadas.includes(id)}
-                  aoEscolher={() => alternar(id)}
-                  testID={`${testIDPrefixo}-${id}`}
-                />
-              ))}
+              <OpcoesEmPartes
+                key={busca}
+                opcoes={filtradas}
+                escolhida={({ id }) => marcadas.includes(id)}
+                desenhar={({ id, nome }) => (
+                  <ItemDeEscolha
+                    key={id}
+                    papel={props.modo === 'unico' ? 'radio' : 'checkbox'}
+                    rotulo={nome}
+                    escolhido={marcadas.includes(id)}
+                    aoEscolher={() => alternar(id)}
+                    testID={`${testIDPrefixo}-${id}`}
+                  />
+                )}
+              />
             </View>
           )}
         </>
