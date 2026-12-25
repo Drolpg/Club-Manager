@@ -15515,6 +15515,11 @@ components:
     DecidirPagamentoRequest:
       type: object
       properties:
+        pagamento_id:
+          type: string
+          format: uuid
+          description: O que a pessoa conferiu. Se já houver outro no lugar, a decisão
+            é recusada com 409.
         motivo_id:
           type: string
           format: uuid
@@ -15787,6 +15792,11 @@ components:
     DevolverPrestacaoRequest:
       type: object
       properties:
+        prestacao_id:
+          type: string
+          format: uuid
+          description: O que a pessoa conferiu. Se já houver outro no lugar, a decisão
+            é recusada com 409.
         motivo_id:
           type: string
           format: uuid
@@ -17050,6 +17060,11 @@ components:
     LiquidarSaidaRequest:
       type: object
       properties:
+        prestacao_id:
+          type: string
+          format: uuid
+          description: O que a pessoa conferiu. Se já houver outro no lugar, a decisão
+            é recusada com 409.
         justificativa:
           type: string
           default: ''
