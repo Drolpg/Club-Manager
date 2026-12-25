@@ -8,7 +8,7 @@ import { useNavegarNoFoco } from '@/envio/useNavegarNoFoco'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { atualizarNotificacoes, dataCurta, useNotificacao } from '@/notificacoes/caixa'
-import { destinoDoItem, listaDoAviso } from '@/notificacoes/destino'
+import { destinoDoItem } from '@/notificacoes/destino'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { Cartao, Destaque, Tela, Texto } from '@/ui'
 
@@ -23,7 +23,6 @@ export default function NotificacaoAberta() {
   const naoExisteMais = notificacao.error instanceof ErroDaApi && notificacao.error.status === 404
   const lida = notificacao.data
   const destino = lida ? destinoDoItem(lida.item_tipo, lida.item_id) : null
-  const lista = lida ? listaDoAviso(lida.tipo) : null
   const navegarNoFoco = useNavegarNoFoco()
   const navegacao = useNavigation()
 
@@ -46,15 +45,6 @@ export default function NotificacaoAberta() {
     if (!destino) return
     navegarNoFoco(() => router.replace(destino))
   }, [destino, navegarNoFoco])
-
-  // A lista mora em outra aba: esta tela sai de Avisos antes, senão voltar à aba a encontraria.
-  useEffect(() => {
-    if (!lista) return
-    navegarNoFoco(() => {
-      voltar()
-      router.dismissTo(lista)
-    })
-  }, [lista, navegarNoFoco, voltar])
 
   // A notificação de um toque que a API não conhece (de outra pessoa ou ID inválido) some, sem texto.
   useEffect(() => {
@@ -82,7 +72,7 @@ export default function NotificacaoAberta() {
             <Cartao>
               <Texto>{lida.texto}</Texto>
               {/* Com destino, a tela segue para ele logo: o aviso piscaria e não seria verdade. */}
-              {!destino && !lista && <Texto variante="suave">{TEXTOS.itemAindaNaoAbreNoApp}</Texto>}
+              {!destino && <Texto variante="suave">{TEXTOS.itemAindaNaoAbreNoApp}</Texto>}
             </Cartao>
           </>
         )}

@@ -1,6 +1,6 @@
 // O contrato novo da API: decidir só sobre o que se leu, o gasto que não aconteceu, agir por quem saiu, a
 // edição que cancela o envio e o sistema indisponível.
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { type Href, router } from 'expo-router'
 import { AccessibilityInfo } from 'react-native'
 
@@ -22,7 +22,7 @@ import {
   rotasBaseFinanceiro,
 } from '@/test/financeiroFalso'
 import { referenciasDoGasto } from '@/test/formularioDoGastoFalso'
-import { definirNotificacoes, limparNotificacoes } from '@/test/notificacoesFalsas'
+import { limparNotificacoes } from '@/test/notificacoesFalsas'
 import {
   detalheDaSaidaFalso,
   prestacaoFalsa,
@@ -356,11 +356,6 @@ describe('avisos novos', () => {
     ...rotasDeSaidas(),
     ...rotasDoDetalheDaSaida(detalheDaSaidaFalso()),
   })
-  const COM_SAIDAS = notificacao({
-    tipo: 'financeiro.diretor_desativado_com_saidas',
-    item_tipo: 'diretor_desativado',
-    titulo: 'Diretor desativado com saídas em aberto',
-  })
   const SUSPENSO = notificacao({
     tipo: 'financeiro.envio_suspenso',
     item_tipo: 'saida',
@@ -368,30 +363,9 @@ describe('avisos novos', () => {
     titulo: 'Não envie o recurso',
   })
 
-  it('o do diretor desativado abre a lista de saídas, também com o app fechado', async () => {
-    definirNotificacoes({ ultimoToque: COM_SAIDAS.id })
-    await abrirApp(apiFinanceiroFalsa(rotasBaseFinanceiro({ ...caixaFalsa([COM_SAIDAS]).rotas, ...rotas() })))
-
-    expect(await screen.findByTestId('saidas-lista')).toBeOnTheScreen()
-    // Em Avisos fica a caixa, e não o aviso aberto, que levaria de novo às saídas.
-    await fireEvent.press(screen.getByRole('tab', { name: /^Avisos/ }))
-    await waitFor(() => expect(screen).toHavePathname('/notificacoes'))
-  })
-
   it('o do envio suspenso abre a saída', async () => {
     await abrirEm({ ...caixaFalsa([SUSPENSO]).rotas, ...rotas() }, '/notificacoes')
     await fireEvent.press(await screen.findByTestId(`caixa-item-${SUSPENSO.id}`))
     expect(await screen.findByTestId('detalhe-da-saida')).toBeOnTheScreen()
-  })
-
-  it('o do diretor desativado com cobranças continua sem tela própria', async () => {
-    const outro = notificacao({
-      tipo: 'financeiro.diretor_desativado_com_cobrancas',
-      item_tipo: 'diretor_desativado',
-      titulo: 'Diretor desativado',
-    })
-    await abrirEm({ ...caixaFalsa([outro]).rotas, ...rotas() }, '/notificacoes')
-    await fireEvent.press(await screen.findByTestId(`caixa-item-${outro.id}`))
-    expect(within(await screen.findByTestId('destaque-da-notificacao')).getByText(outro.titulo)).toBeOnTheScreen()
   })
 })
