@@ -45,7 +45,7 @@ const TEXTO_DO_ITEM: Record<TipoDeItem, { titulo: string; novo: string }> = {
   setores: { titulo: 'Setores', novo: 'Novo setor' },
 }
 
-/** Cargos e setores têm as mesmas ações; `tipo` vem da rota. */
+/** Cargos e setores têm as mesmas ações; `tipo` vem da rota, que dá a cada um a sua tela (`key`). */
 export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
   const carregar = useCallback(() => permissoes.itens(tipo), [tipo])
   const { itens, erro, definirErro, recarregar } = useLista<Item>(carregar)

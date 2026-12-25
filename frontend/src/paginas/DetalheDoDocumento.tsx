@@ -19,6 +19,9 @@ function NovaVersao({ id, aoConcluir }: { id: string; aoConcluir: (novo: Detalhe
   const arquivoId = useId()
   const [motivo, definirMotivo] = useState('')
   const [arquivo, definirArquivo] = useState<File | null>(null)
+  // O navegador guarda o nome do arquivo no campo: só um campo novo o esvazia depois do envio.
+  const [campoDeArquivo, definirCampoDeArquivo] = useState(0)
+  const [enviada, definirEnviada] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
   const chave = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
@@ -26,10 +29,13 @@ function NovaVersao({ id, aoConcluir }: { id: string; aoConcluir: (novo: Detalhe
 
   async function criar() {
     definirErro(null)
+    definirEnviada(false)
     try {
       aoConcluir(await comunicacao.novaVersao(chave, id, { motivo, arquivo }))
       definirMotivo('')
       definirArquivo(null)
+      definirCampoDeArquivo((atual) => atual + 1)
+      definirEnviada(true)
     } catch (e) {
       definirErro(e)
     }
@@ -48,6 +54,7 @@ function NovaVersao({ id, aoConcluir }: { id: string; aoConcluir: (novo: Detalhe
         <div className="campo">
           <label htmlFor={arquivoId}>Arquivo</label>
           <input
+            key={campoDeArquivo}
             id={arquivoId}
             type="file"
             accept=".pdf,.png,.jpg,.jpeg,.webp"
@@ -61,6 +68,7 @@ function NovaVersao({ id, aoConcluir }: { id: string; aoConcluir: (novo: Detalhe
           ))}
         </div>
         <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
+        <Alerta variante="ok">{enviada ? 'Nova versão enviada.' : null}</Alerta>
         <div>
           <Botao type="submit" variante="primario" disabled={enviando}>
             Enviar nova versão

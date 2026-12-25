@@ -61,10 +61,15 @@ export function Calendario() {
     let vivo = true
     eventos
       .calendario(noMes)
-      .then((dados) => vivo && definirLidos({ mes: noMes, itens: dados }))
+      .then((dados) => {
+        if (!vivo) return
+        definirLidos({ mes: noMes, itens: dados })
+        definirErro(null)
+      })
       .catch((e: unknown) => vivo && definirErro(e))
     return () => {
       vivo = false
+      definirErro(null)
     }
   }, [noMes])
 

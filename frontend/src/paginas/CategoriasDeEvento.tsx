@@ -21,6 +21,7 @@ function Linha({
   const pedir = useOrdemDasRespostas()
 
   async function executar(acao: () => Promise<CategoriaDeEvento>) {
+    aoErrar(null)
     const ehAtual = pedir()
     try {
       const nova = await acao()

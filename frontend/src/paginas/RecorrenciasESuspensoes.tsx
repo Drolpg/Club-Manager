@@ -9,7 +9,7 @@ import {
   type Suspensao,
 } from '../api/financeiro'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
-import { dataCurta, hoje, reais, valorParaApi } from '../formatos'
+import { comVirgula, dataCurta, hoje, reais, valorParaApi } from '../formatos'
 import {
   PERIODICIDADE_FINANCEIRA,
   SITUACAO_DA_SUSPENSAO,
@@ -46,14 +46,14 @@ function LinhaRecorrencia({
   const [editando, definirEditando] = useState(false)
   const [categoriaId, definirCategoriaId] = useState(recorrencia.categoria_id)
   const [descricao, definirDescricao] = useState(recorrencia.descricao)
-  const [valor, definirValor] = useState(recorrencia.valor)
+  const [valor, definirValor] = useState(() => comVirgula(recorrencia.valor))
   const [dia, definirDia] = useState(String(recorrencia.dia_vencimento))
 
   // Sempre do valor atual: o que se abandonou em "Desistir" não pode ser gravado na edição seguinte.
   function editar() {
     definirCategoriaId(recorrencia.categoria_id)
     definirDescricao(recorrencia.descricao)
-    definirValor(recorrencia.valor)
+    definirValor(comVirgula(recorrencia.valor))
     definirDia(String(recorrencia.dia_vencimento))
     aoEditar()
     definirEditando(true)

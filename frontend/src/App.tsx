@@ -156,7 +156,7 @@ function App() {
             path="/admin/cargos"
             element={
               <Protegida soAdmin>
-                <CargosESetores tipo="cargos" />
+                <CargosESetores key="cargos" tipo="cargos" />
               </Protegida>
             }
           />
@@ -164,7 +164,7 @@ function App() {
             path="/admin/setores"
             element={
               <Protegida soAdmin>
-                <CargosESetores tipo="setores" />
+                <CargosESetores key="setores" tipo="setores" />
               </Protegida>
             }
           />
