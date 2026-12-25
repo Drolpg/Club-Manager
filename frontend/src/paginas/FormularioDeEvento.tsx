@@ -129,7 +129,12 @@ export function FormularioDeEvento() {
             erros={campos.descricao}
             aoMudar={(v) => mudar('descricao', v)}
           />
-          <Selecao rotulo="Categoria" value={dados.categoria_id} aoMudar={(v) => mudar('categoria_id', v)}>
+          <Selecao
+            rotulo="Categoria"
+            value={dados.categoria_id}
+            erros={campos.categoria_id}
+            aoMudar={(v) => mudar('categoria_id', v)}
+          >
             <option value="">Escolha</option>
             {referencias?.categorias.map((categoria) => (
               <option key={categoria.id} value={categoria.id}>
@@ -137,11 +142,6 @@ export function FormularioDeEvento() {
               </option>
             ))}
           </Selecao>
-          {campos.categoria_id?.map((mensagem) => (
-            <p key={mensagem} className="erro-de-campo">
-              {mensagem}
-            </p>
-          ))}
         </Cartao>
         <Cartao tag="div" titulo="Quando e onde">
           <Campo

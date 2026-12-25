@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import App from './App'
-import { DIRETOR, SEM_GOOGLE, simularApi } from './test/api'
+import { ADMIN, DIRETOR, SEM_GOOGLE, simularApi } from './test/api'
 
 const RESUMO = { 'GET /notificacoes/resumo/': { nao_lidas: 0, mais_recente_id: null } }
 const COMO_DIRETOR = {
@@ -150,6 +150,8 @@ describe('lista de lançamentos', () => {
   it('CA-15: os filtros vão para a API, inclusive os que chegam pela URL do dashboard', async () => {
     const chamadas = simularApi({
       ...COMO_DIRETOR,
+      // As desativadas só vêm para o admin.
+      'GET /acesso/sessao/': { usuario: ADMIN },
       ...CATEGORIAS,
       'GET /financeiro/lancamentos/?de=2026-11-01&ate=2026-11-30': PAGINA,
       'GET /financeiro/lancamentos/?de=2026-11-01&ate=2026-11-30&tipo=SAIDA': PAGINA,

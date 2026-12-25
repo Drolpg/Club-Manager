@@ -84,7 +84,7 @@ export function NovaSolicitacaoDeGasto() {
             aoMudar={definirDescricao}
             erros={campos.descricao}
           />
-          <Selecao rotulo="Categoria de saída" value={categoriaId} aoMudar={definirCategoriaId}>
+          <Selecao rotulo="Categoria de saída" value={categoriaId} aoMudar={definirCategoriaId} erros={campos.categoria_id}>
             <option value="">Escolha a categoria</option>
             {(refs?.categorias_saida ?? []).map((c) => (
               <option key={c.id} value={c.id}>
@@ -92,13 +92,8 @@ export function NovaSolicitacaoDeGasto() {
               </option>
             ))}
           </Selecao>
-          {campos.categoria_id?.map((msg) => (
-            <p key={msg} className="erro-de-campo">
-              {msg}
-            </p>
-          ))}
 
-          <Selecao rotulo="Setor" value={setorId} aoMudar={definirSetorId}>
+          <Selecao rotulo="Setor" value={setorId} aoMudar={definirSetorId} erros={campos.setor_id}>
             <option value="">Escolha o setor</option>
             {(refs?.setores ?? []).map((s) => (
               <option key={s.id} value={s.id}>
@@ -106,11 +101,6 @@ export function NovaSolicitacaoDeGasto() {
               </option>
             ))}
           </Selecao>
-          {campos.setor_id?.map((msg) => (
-            <p key={msg} className="erro-de-campo">
-              {msg}
-            </p>
-          ))}
         </Cartao>
         <Cartao tag="div">
           <ListaDeItensEditavel

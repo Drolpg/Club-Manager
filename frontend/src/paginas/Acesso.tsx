@@ -20,8 +20,8 @@ const DICA_DA_SENHA = 'Use pelo menos 10 caracteres, e não só números.'
 const PEDIDO_NAO_ENVIADO = 'Não foi possível enviar o pedido. Tente de novo.'
 
 /**
- * O pedido de e-mail só é dado como falho quando a rede caiu, a API falhou ou a página está velha. Toda outra resposta segue com o
- * texto neutro de sempre: mostrá-la poderia revelar se a conta existe.
+ * O pedido de e-mail só é dado como falho quando a rede caiu, a API falhou ou a página está velha. Toda
+ * outra resposta segue com o texto neutro de sempre: mostrá-la poderia revelar se a conta existe.
  */
 function pedidoFalhou(falha: unknown): boolean {
   if (!(falha instanceof ApiError)) return false

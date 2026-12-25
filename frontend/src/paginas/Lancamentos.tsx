@@ -11,6 +11,7 @@ import {
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
 import { Alerta, Campo, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
 import { dataCurta, reais } from '../formatos'
+import { useSessao } from '../sessao'
 import { ESTADO_DO_LANCAMENTO, TIPO_DE_LANCAMENTO, mensagemDoErro } from '../mensagens'
 import { tomDaSituacao } from '../situacoes'
 import {
@@ -29,11 +30,6 @@ import {
 import { useCarregarMais } from '../useCarregarMais'
 import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useLugarNaLista } from '../useLugarNaLista'
-
-/** O valor com o sinal na frente do "R$": o estorno chega como "-100.00". */
-function valorComSinal(valor: string): string {
-  return valor.startsWith('-') ? `-${reais(valor.slice(1))}` : reais(valor)
-}
 
 const DETALHE: Record<TipoDeLancamento, string> = {
   COBRANCA: '/cobrancas',
@@ -76,6 +72,7 @@ function filtrosDaUrl(parametros: URLSearchParams): FiltrosLancamentos {
  * API filtra, ordena e pagina; o site só mostra e leva ao detalhe que já existe.
  */
 export function Lancamentos() {
+  const { usuario } = useSessao()
   const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
   // O que está nos campos e ainda espera o "Filtrar". Recomeça quando o filtro muda por fora, como pelo menu.
   const [rascunho, definirRascunho] = useState(filtros)
@@ -90,12 +87,14 @@ export function Lancamentos() {
   const [carregada, definirCarregada] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
 
+  // As desativadas são só do admin: a API recusa o pedido de quem não é.
+  const ehAdmin = !!usuario?.admin
   useEffect(() => {
     financeiro
-      .categorias({ todas: true })
+      .categorias(ehAdmin ? { todas: true } : {})
       .then(definirCategorias)
       .catch(() => definirCategorias([]))
-  }, [])
+  }, [ehAdmin])
 
   useEffect(() => {
     let vivo = true
@@ -241,7 +240,7 @@ export function Lancamentos() {
                   <CelulaDaTabela rotulo="Contraparte">{item.contraparte}</CelulaDaTabela>
                   <CelulaDaTabela rotulo="Valor" className="col-valor">
                     <span>
-                      {valorComSinal(item.valor)}
+                      {reais(item.valor)}
                       {item.valor_realizado !== null && (
                         <span className="col-valor-detalhe">
                           {` (realizado ${reais(item.valor_realizado)})`}

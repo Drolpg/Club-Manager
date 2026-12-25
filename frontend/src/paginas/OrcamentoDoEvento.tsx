@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { eventos, type DetalheDoEvento } from '../api/eventos'
 import { financeiro, type ReferenciasGastos } from '../api/financeiro'
+import { CampoDeCotacao, useCotacao } from '../CampoDeCotacao'
 import { Alerta, Campo, Selecao } from '../componentes'
 import { valorParaApi } from '../formatos'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
@@ -27,6 +28,7 @@ export function OrcamentoDoEvento({
   const [itens, definirItens] = useState<ItemEditavel[]>([{ chave: 1, descricao: '', valor: '' }])
   const [aprovador, definirAprovador] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
+  const cotacao = useCotacao()
   const { enviando, travar } = useTravaDeEnvio()
   const campos = errosPorCampo(erro)
 
@@ -44,11 +46,13 @@ export function OrcamentoDoEvento({
   async function abrir() {
     definirErro(null)
     try {
+      const cotacao_id = await cotacao.enviar()
       const novo = await eventos.abrirOrcamento(evento.id, {
         descricao,
         categoria_id: categoria,
         setor_id: setor,
         itens: itens.map((item) => ({ descricao: item.descricao, valor: valorParaApi(item.valor) })),
+        ...(cotacao_id ? { cotacao_id } : {}),
         ...(referencias?.precisa_indicar_aprovador ? { aprovador_indicado_id: aprovador } : {}),
       })
       aoConcluir(novo)
@@ -74,14 +78,14 @@ export function OrcamentoDoEvento({
           erros={campos.descricao}
           aoMudar={definirDescricao}
         />
-        <Selecao rotulo="Categoria de saída" value={categoria} aoMudar={definirCategoria}>
+        <Selecao rotulo="Categoria de saída" value={categoria} aoMudar={definirCategoria} erros={campos.categoria_id}>
           {referencias?.categorias_saida.map((c) => (
             <option key={c.id} value={c.id}>
               {c.nome}
             </option>
           ))}
         </Selecao>
-        <Selecao rotulo="Setor" value={setor} aoMudar={definirSetor}>
+        <Selecao rotulo="Setor" value={setor} aoMudar={definirSetor} erros={campos.setor_id}>
           <option value="">Escolha</option>
           {referencias?.setores.map((s) => (
             <option key={s.id} value={s.id}>
@@ -95,6 +99,7 @@ export function OrcamentoDoEvento({
           erros={campos.itens}
           erro={erro}
         />
+        <CampoDeCotacao aoEscolher={cotacao.escolher} erros={campos.cotacao_id} />
         {referencias?.precisa_indicar_aprovador && (
           <Selecao rotulo="Aprovador indicado" value={aprovador} aoMudar={definirAprovador} required>
             <option value="">Escolha quem vai decidir</option>

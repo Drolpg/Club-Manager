@@ -263,6 +263,7 @@ export function RecorrenciasESuspensoes() {
         fim: fimSus || null,
         justificativa: justificativaSus,
       }),
+      'suspensao',
     )
     if (ok) {
       definirJustificativaSus('')
@@ -281,6 +282,7 @@ export function RecorrenciasESuspensoes() {
 
   const camposDe = (formulario: string) => (origem === formulario ? errosPorCampo(erro) : {})
   const campos: Record<string, string[]> = camposDe('nova')
+  const camposDaSuspensao: Record<string, string[]> = camposDe('suspensao')
   return (
     <Pagina titulo="Recorrências e suspensões">
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
@@ -325,7 +327,7 @@ export function RecorrenciasESuspensoes() {
               erros={campos.devedor_id}
             />
             <FalhaDasPessoas pessoas={devedores} />
-            <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId}>
+            <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId} erros={campos.categoria_id}>
               <option value="">Escolha a categoria</option>
               {categorias.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -433,6 +435,7 @@ export function RecorrenciasESuspensoes() {
               pessoas={diretores.itens}
               valor={diretorSusId}
               aoMudar={definirDiretorSusId}
+              erros={camposDaSuspensao.diretor_id}
             />
             <FalhaDasPessoas pessoas={diretores} />
             <Selecao rotulo="Recorrência (opcional)" value={recSusId} aoMudar={definirRecSusId}>
@@ -443,9 +446,26 @@ export function RecorrenciasESuspensoes() {
                 </option>
               ))}
             </Selecao>
-            <Campo rotulo="Início" type="date" value={inicioSus} aoMudar={definirInicioSus} />
-            <Campo rotulo="Fim (opcional)" type="date" value={fimSus} aoMudar={definirFimSus} />
-            <Campo rotulo="Justificativa" value={justificativaSus} aoMudar={definirJustificativaSus} />
+            <Campo
+              rotulo="Início"
+              type="date"
+              value={inicioSus}
+              aoMudar={definirInicioSus}
+              erros={camposDaSuspensao.inicio}
+            />
+            <Campo
+              rotulo="Fim (opcional)"
+              type="date"
+              value={fimSus}
+              aoMudar={definirFimSus}
+              erros={camposDaSuspensao.fim}
+            />
+            <Campo
+              rotulo="Justificativa"
+              value={justificativaSus}
+              aoMudar={definirJustificativaSus}
+              erros={camposDaSuspensao.justificativa}
+            />
             <div>
               <Botao type="submit" variante="primario" disabled={envioDaSuspensao.enviando}>
                 Suspender

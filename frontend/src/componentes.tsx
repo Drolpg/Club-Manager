@@ -92,6 +92,19 @@ export function FalhaComNovaTentativa({ children, aoTentar }: { children: ReactN
   )
 }
 
+function ErrosDoCampo({ id, erros }: { id: string; erros?: string[] }) {
+  if (!erros?.length) return null
+  return (
+    <div id={id}>
+      {erros.map((erro) => (
+        <p key={erro} className="erro-de-campo">
+          {erro}
+        </p>
+      ))}
+    </div>
+  )
+}
+
 interface CampoProps extends InputHTMLAttributes<HTMLInputElement> {
   rotulo: string
   /** O que a pessoa precisa saber antes de preencher. */
@@ -118,15 +131,7 @@ export function Campo({ rotulo, dica, erros, aoMudar, ...resto }: CampoProps) {
           {dica}
         </p>
       )}
-      {!!erros?.length && (
-        <div id={`${id}-erros`}>
-          {erros.map((erro) => (
-            <p key={erro} className="erro-de-campo">
-              {erro}
-            </p>
-          ))}
-        </div>
-      )}
+      <ErrosDoCampo id={`${id}-erros`} erros={erros} />
     </div>
   )
 }
@@ -160,17 +165,25 @@ export function AreaDeTexto({ rotulo, erros, aoMudar, ...resto }: AreaDeTextoPro
 
 interface SelecaoProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'onChange'> {
   rotulo: string
+  erros?: string[]
   aoMudar: (valor: string) => void
 }
 
-export function Selecao({ rotulo, aoMudar, children, ...resto }: SelecaoProps) {
+export function Selecao({ rotulo, erros, aoMudar, children, ...resto }: SelecaoProps) {
   const id = useId()
   return (
     <div className="campo">
       <label htmlFor={id}>{rotulo}</label>
-      <select id={id} onChange={(evento) => aoMudar(evento.target.value)} {...resto}>
+      <select
+        id={id}
+        onChange={(evento) => aoMudar(evento.target.value)}
+        aria-invalid={!!erros?.length}
+        aria-describedby={erros?.length ? `${id}-erros` : undefined}
+        {...resto}
+      >
         {children}
       </select>
+      <ErrosDoCampo id={`${id}-erros`} erros={erros} />
     </div>
   )
 }

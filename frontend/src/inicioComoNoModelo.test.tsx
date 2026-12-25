@@ -127,7 +127,7 @@ describe('Início completo', () => {
   it('sem proporção, o anel e a barra somem e os valores ficam', async () => {
     abrirPainel(completo({ doMes: { proporcao: null }, hoje: { proporcao: null, saldo_livre: '-10.00' } }))
     const hoje = await screen.findByRole('region', { name: 'Hoje' })
-    expect(within(hoje).getByText('R$ -10,00')).toHaveClass('ds-destaque-valor--erro')
+    expect(within(hoje).getByText('-R$ 10,00')).toHaveClass('ds-destaque-valor--erro')
     expect(within(screen.getByRole('main')).queryByRole('img')).not.toBeInTheDocument()
     expect(screen.getByText('R$ 1.475,50')).toBeInTheDocument()
   })

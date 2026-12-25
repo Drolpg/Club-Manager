@@ -455,7 +455,7 @@ export function Entradas() {
         <Cartao>
           <form aria-label="Registrar entrada" onSubmit={enviar}>
             <h2 className="ds-cartao-titulo">Registrar entrada</h2>
-            <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId}>
+            <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId} erros={campos.categoria_id}>
               <option value="">Escolha a categoria</option>
               {categorias.map((c) => (
                 <option key={c.id} value={c.id}>

@@ -1,13 +1,14 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import {
   TIPO_DE_DECISAO,
   aprovacoes,
   type Acao,
   type DetalheDaSolicitacao,
 } from '../api/aprovacoes'
+import { CampoDeCotacao, useCotacao } from '../CampoDeCotacao'
 import { Alerta, Campo, FalhaComNovaTentativa, Selecao } from '../componentes'
 import { financeiro, isConteudoGasto, type ConteudoGasto, type ReferenciasGastos } from '../api/financeiro'
-import { valorParaApi } from '../formatos'
+import { comVirgula, valorParaApi } from '../formatos'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao, type VarianteDeBotao } from '../ui'
 import {
@@ -18,7 +19,6 @@ import {
   useNaTela,
 } from '../useAcaoAberta'
 import { useMotivosPorTipo } from '../useFinanceiro'
-import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { SeletorDeMotivo } from './apoioFinanceiro'
 import { ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
@@ -74,41 +74,6 @@ function AreaDeTexto({
         onChange={(evento) => aoMudar(evento.target.value)}
         aria-invalid={!!erros?.length}
       />
-      {erros?.map((erro) => (
-        <p key={erro} className="erro-de-campo">
-          {erro}
-        </p>
-      ))}
-    </div>
-  )
-}
-
-function CampoDeCotacao({
-  atual,
-  aoEscolher,
-  erros,
-}: {
-  /** O nome da que o pedido já tem. */
-  atual: string | null
-  aoEscolher: (arquivo: File | null) => void
-  erros?: string[]
-}) {
-  const id = useId()
-  return (
-    <div className="campo">
-      <label htmlFor={id}>{atual ? 'Nova cotação' : 'Cotação'} (PDF ou imagem, opcional)</label>
-      <input
-        id={id}
-        type="file"
-        accept=".pdf,.png,.jpg,.jpeg,.webp"
-        aria-describedby={atual ? `${id}-atual` : undefined}
-        onChange={(evento) => aoEscolher(evento.target.files?.[0] ?? null)}
-      />
-      {atual && (
-        <p id={`${id}-atual`} className="ajuda">
-          Cotação atual: {atual}. Se você não escolher outra, ela é mantida.
-        </p>
-      )}
       {erros?.map((erro) => (
         <p key={erro} className="erro-de-campo">
           {erro}
@@ -175,14 +140,15 @@ function FormularioDaAcao({
   const [gastoCat, definirGastoCat] = useState(() => gastoInicial?.categoria_id ?? '')
   const [gastoSetor, definirGastoSetor] = useState(() => gastoInicial?.setor_id ?? '')
   const [gastoItens, definirGastoItens] = useState<ItemEditavel[]>(() =>
-    gastoInicial?.itens.map((it, idx) => ({ chave: idx + 1, descricao: it.descricao, valor: it.valor })) ?? [
+    gastoInicial?.itens.map((it, idx) => ({
+      chave: idx + 1,
+      descricao: it.descricao,
+      valor: comVirgula(it.valor),
+    })) ?? [
       { chave: 1, descricao: '', valor: '' },
     ],
   )
-  const [cotacaoNova, definirCotacaoNova] = useState<File | null>(null)
-  // Já aceita pela API: a nova tentativa do pedido não envia o mesmo arquivo outra vez.
-  const cotacaoAceita = useRef<{ arquivo: File; id: string } | null>(null)
-  const chaveDaCotacao = useChaveDeEnvio()
+  const cotacao = useCotacao(gastoInicial?.cotacao_id)
   const [erro, definirErro] = useState<unknown>(null)
   const { enviando, travar } = useTravaDeEnvio()
   const campos = errosPorCampo(erro)
@@ -205,23 +171,13 @@ function FormularioDaAcao({
     definirTentativa((atual) => atual + 1)
   }
 
-  /** A cotação escolhida agora ou, sem outra, a que o pedido já tinha. */
-  async function idDaCotacao(): Promise<string | null> {
-    if (!cotacaoNova) return gastoInicial?.cotacao_id ?? null
-    if (cotacaoAceita.current?.arquivo !== cotacaoNova) {
-      const { id } = await financeiro.enviarCotacao(chaveDaCotacao, cotacaoNova)
-      cotacaoAceita.current = { arquivo: cotacaoNova, id }
-    }
-    return cotacaoAceita.current.id
-  }
-
   async function conteudoEstruturado(): Promise<Record<string, unknown>> {
     const conteudo: Record<string, unknown> = {
       descricao: gastoDesc,
       categoria_id: gastoCat,
       setor_id: gastoSetor,
       itens: gastoItens.map((it) => ({ descricao: it.descricao, valor: valorParaApi(it.valor) })),
-      cotacao_id: await idDaCotacao(),
+      cotacao_id: await cotacao.enviar(),
     }
     // RF-079: o complemento reenviado guarda a saída de origem, para voltar às conferências do `preparar`.
     if (gastoInicial?.saida_origem_id) conteudo.saida_origem_id = gastoInicial.saida_origem_id
@@ -342,7 +298,12 @@ function FormularioDaAcao({
               aoMudar={definirGastoDesc}
               erros={campos.descricao}
             />
-            <Selecao rotulo="Categoria de saída" value={gastoCat} aoMudar={definirGastoCat}>
+            <Selecao
+              rotulo="Categoria de saída"
+              value={gastoCat}
+              aoMudar={definirGastoCat}
+              erros={campos.categoria_id}
+            >
               <option value="">Escolha a categoria</option>
               {(refsGasto?.categorias_saida ?? []).map((c) => (
                 <option key={c.id} value={c.id}>
@@ -350,7 +311,7 @@ function FormularioDaAcao({
                 </option>
               ))}
             </Selecao>
-            <Selecao rotulo="Setor" value={gastoSetor} aoMudar={definirGastoSetor}>
+            <Selecao rotulo="Setor" value={gastoSetor} aoMudar={definirGastoSetor} erros={campos.setor_id}>
               <option value="">Escolha o setor</option>
               {(refsGasto?.setores ?? []).map((s) => (
                 <option key={s.id} value={s.id}>
@@ -371,7 +332,7 @@ function FormularioDaAcao({
             />
             <CampoDeCotacao
               atual={gastoInicial?.cotacao_id ? gastoInicial.cotacao_nome || 'a que já está no pedido' : null}
-              aoEscolher={definirCotacaoNova}
+              aoEscolher={cotacao.escolher}
               erros={campos.cotacao_id}
             />
           </>

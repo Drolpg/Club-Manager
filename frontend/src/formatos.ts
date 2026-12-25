@@ -53,10 +53,11 @@ export function porcentagem(milesimos: number): string {
 
 /**
  * Valor em dinheiro, que a API manda como texto com duas casas ("1234.50"), em reais ("R$ 1.234,50").
- * Só mexe no texto: o valor nunca passa por ponto flutuante.
+ * O negativo leva o sinal na frente. Só mexe no texto: o valor nunca passa por ponto flutuante.
  */
 export function reais(valor: string | null): string {
   if (valor === null) return '—'
+  if (valor.startsWith('-')) return `-${reais(valor.slice(1))}`
   const [inteiro, centavos = '00'] = valor.split('.')
   const comMilhar = inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
   return `R$ ${comMilhar},${centavos.padEnd(2, '0')}`
@@ -77,6 +78,19 @@ export function valorParaApi(digitado: string): string {
   if (COM_MILHAR.test(limpo)) return limpo.replace(/\./g, '').replace(',', '.')
   if (SO_A_VIRGULA.test(limpo)) return limpo.replace(',', '.')
   return limpo
+}
+
+/** O valor que a API manda ("300.00") como se escreve num campo ("300,00"). */
+export function comVirgula(valor: string): string {
+  return valor.replace('.', ',')
+}
+
+/** Quanto sobra de `de` tirando os `menos`, em centavos inteiros. `null` se não sobra nada. */
+export function sobra(de: string, menos: string[]): string | null {
+  const emCentavos = (valor: string) => Number(valor.replace('.', ''))
+  const resto = menos.reduce((total, valor) => total - emCentavos(valor), emCentavos(de))
+  if (!(resto > 0)) return null
+  return `${Math.floor(resto / 100)}.${String(resto % 100).padStart(2, '0')}`
 }
 
 /** Soma exata em centavos inteiros de strings decimais ("10.50" ou "10,50"), sem ponto flutuante. */

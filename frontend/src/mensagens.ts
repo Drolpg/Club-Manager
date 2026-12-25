@@ -128,14 +128,25 @@ function detalhesDaValidacao(erro: unknown): Record<string, unknown> {
   return objeto(erro.details) ?? {}
 }
 
+// O que a API diz de um campo vazio ou fora do formato, que é técnico, em linguagem de gente.
+const RECUSA_TECNICA: [RegExp, string][] = [
+  [/^Deve ser um UUID válido/, 'Escolha uma opção da lista.'],
+  [/^Formato inválido para data e hora/, 'Informe a data e a hora.'],
+  [/^Formato de data inválido/, 'Informe a data.'],
+  [/^Este campo pode não (estar em branco|ser nulo)/, 'Preencha este campo.'],
+]
+
+const semTermoTecnico = (texto: string) =>
+  RECUSA_TECNICA.find(([daApi]) => daApi.test(texto))?.[1] ?? texto
+
 function textosPorCampo(detalhes: Record<string, unknown>): Record<string, string[]> {
   const campos: Record<string, string[]> = {}
   for (const [campo, valor] of Object.entries(detalhes)) {
     const textos: string[] = []
     for (const item of Array.isArray(valor) ? valor : [valor]) {
       const motivo = objeto(item)
-      if (!motivo) textos.push(String(item))
-      else if ('message' in motivo) textos.push(String(motivo.message))
+      if (!motivo) textos.push(semTermoTecnico(String(item)))
+      else if ('message' in motivo) textos.push(semTermoTecnico(String(motivo.message)))
       // Objeto sem `message` é o erro de um item da lista: quem o lê é o `errosPorItem`.
     }
     if (textos.length > 0) campos[campo] = textos
