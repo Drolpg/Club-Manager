@@ -46,6 +46,10 @@ _MENSAGENS: dict[str, tuple[int, str]] = {
     ),
     "NAO_ACEITA_QUESTIONAMENTO": (422, "Esta cobrança não aceita questionamento nesta situação."),
     "QUESTIONAMENTO_JA_ABERTO": (422, "Esta cobrança já possui um questionamento em aberto."),
+    "QUESTIONAMENTO_DESATUALIZADO": (
+        409,
+        "O questionamento que você leu já foi decidido, e há outro no lugar. Atualize a página e leia-o.",
+    ),
     "SEM_QUESTIONAMENTO_ABERTO": (422, "Esta cobrança não possui questionamento em aberto."),
     "NAO_PODE_ISENTAR": (422, "Apenas cobranças abertas ou atrasadas podem ser isentas."),
     "NAO_PODE_CANCELAR": (422, "Apenas cobranças abertas ou atrasadas podem ser canceladas."),

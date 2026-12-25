@@ -308,6 +308,7 @@ class QuestionarCobrancaSerializer(serializers.Serializer[Any]):
 
 
 class DecidirQuestionamentoSerializer(serializers.Serializer[Any]):
+    questionamento_id = serializers.UUIDField(required=False, help_text=_O_QUE_FOI_LIDO)
     decisao = serializers.ChoiceField(choices=_DECISOES_QUESTIONAMENTO)
     motivo_id = serializers.UUIDField()
     texto = serializers.CharField(max_length=1000, required=False, allow_blank=True, default="")

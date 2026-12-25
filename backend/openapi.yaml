@@ -15532,6 +15532,11 @@ components:
     DecidirQuestionamentoRequest:
       type: object
       properties:
+        questionamento_id:
+          type: string
+          format: uuid
+          description: O que a pessoa conferiu. Se já houver outro no lugar, a decisão
+            é recusada com 409.
         decisao:
           $ref: '#/components/schemas/DecisaoEnum'
         motivo_id:

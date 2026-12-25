@@ -528,13 +528,7 @@ class CobrancaDecidirQuestionamentoView(APIView):
     def post(self, request: Request, cobranca_id: uuid.UUID) -> Response:
         ator_id = _ator_id(request)
         dados = _validar(DecidirQuestionamentoSerializer, request.data)
-        cobranca = questionamentos.decidir(
-            ator_id=ator_id,
-            cobranca_id=cobranca_id,
-            decisao=dados["decisao"],
-            motivo_id=dados["motivo_id"],
-            texto=dados["texto"],
-        )
+        cobranca = questionamentos.decidir(ator_id=ator_id, cobranca_id=cobranca_id, **dados)
         detalhe = consulta.serializar_detalhe(cobranca, ator_id=ator_id)
         return Response(CobrancaDetalheSerializer(detalhe).data)
 

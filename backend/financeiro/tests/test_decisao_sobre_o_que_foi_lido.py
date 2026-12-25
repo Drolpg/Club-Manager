@@ -7,7 +7,7 @@ import pytest
 
 from financeiro import tipos
 from financeiro.models import Cobranca, Pagamento, PrestacaoDeContas, Saida
-from financeiro.services import pagamentos, saidas
+from financeiro.services import pagamentos, questionamentos, saidas
 from financeiro.tests.apoio_lancamentos import Livro
 from financeiro.tests.conftest import BASE_FIN, client, erro, garantir_motivo
 
@@ -64,6 +64,30 @@ def test_sem_dizer_o_pagamento_a_decisao_vale_para_o_atual() -> None:
     caso = _PagamentoTrocado()
 
     assert caso.decidir("validar", caso.livro.m_val_p).status_code == 200
+
+
+def test_decisao_sobre_o_questionamento_anterior_e_recusada() -> None:
+    """Outro decidiu o que a pessoa lia, e o devedor abriu um novo."""
+    livro = Livro()
+    cobranca = livro.cobranca()
+    motivo = garantir_motivo(livro.c_admin, tipos.DECISAO_QUESTIONAMENTO_DECIDIR)
+    lido = questionamentos.questionar(ator_id=livro.devedor.id, cobranca_id=cobranca.id, texto="Já paguei.")
+    lido_id = lido.questionamentos.get().id
+    questionamentos.decidir(
+        ator_id=livro.admin.id, cobranca_id=cobranca.id, decisao="MANTER", motivo_id=uuid.UUID(motivo)
+    )
+    questionamentos.questionar(ator_id=livro.devedor.id, cobranca_id=cobranca.id, texto="O valor mudou.")
+    atual_id = cobranca.questionamentos.get(situacao="ABERTO").id
+
+    def decidir(questionamento_id: uuid.UUID) -> Any:
+        return livro.c_admin.post(
+            f"{BASE_FIN}cobrancas/{cobranca.id}/questionamento/decidir/",
+            {"decisao": "CANCELAR", "motivo_id": motivo, "questionamento_id": str(questionamento_id)},
+            format="json",
+        )
+
+    assert erro(decidir(lido_id)) == (409, "QUESTIONAMENTO_DESATUALIZADO")
+    assert decidir(atual_id).json()["situacao"] == "CANCELADA"
 
 
 class _PrestacaoTrocada:
