@@ -65,7 +65,11 @@ export default function RegistrarAtaTela() {
         testID="documento-ata-voltar"
         semHistorico="/documentos"
       />
-      <ScrollView testID="registrar-ata" contentContainerStyle={estilos.conteudo}>
+      <ScrollView
+        testID="registrar-ata"
+        contentContainerStyle={estilos.conteudo}
+        keyboardShouldPersistTaps="handled"
+      >
         <Secao titulo={TEXTOS.sobreAAta}>
           <Campo
             rotulo={TEXTOS.campoTituloDoDocumento}

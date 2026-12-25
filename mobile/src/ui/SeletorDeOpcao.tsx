@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Keyboard, Pressable, StyleSheet, View } from 'react-native'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { TEXTOS } from '@/textos'
@@ -55,6 +55,8 @@ export function SeletorDeOpcao({
   const visiveis = pesquisavel ? opcoes.filter((opcao) => correspondeBusca(opcao.nome, busca)) : opcoes
 
   function mostrar(aberta: boolean) {
+    // A lista cresce no meio do formulário: com outro campo em foco, o Android rolaria a tela até ele.
+    if (aberta) Keyboard.dismiss()
     definirBusca('')
     definirAberto(aberta)
   }

@@ -58,7 +58,11 @@ function Formulario({ evento, referencias }: { evento: DetalheDoEvento; referenc
   }
 
   return (
-    <ScrollView testID="editar-evento" contentContainerStyle={estilos.conteudo}>
+    <ScrollView
+      testID="editar-evento"
+      contentContainerStyle={estilos.conteudo}
+      keyboardShouldPersistTaps="handled"
+    >
       <CamposDoEvento
         modo="editar"
         estado={estado}

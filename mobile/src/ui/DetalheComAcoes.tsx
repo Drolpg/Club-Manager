@@ -112,6 +112,8 @@ export function DetalheComAcoes(props: Props) {
         testID={testID}
         style={estilos.rolagem}
         contentContainerStyle={estilos.conteudo}
+        // Com o teclado aberto, o primeiro toque no botão do formulário já vale.
+        keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={atualizando} onRefresh={aoAtualizar} />}
       >
         {destaque}
