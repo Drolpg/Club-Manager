@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useParams } from 'react-router'
 import {
   financeiro,
@@ -17,9 +16,9 @@ import { useSessao } from '../sessao'
 import { tomDaSituacao } from '../situacoes'
 import { useDetalhe } from '../useDetalhe'
 import { AcoesDaCobranca } from './AcoesDaCobranca'
-import { QrCodePix } from './QrCodePix'
+import { CartaoPix } from './CartaoPix'
 import { BlocoEstorno } from './apoioSaidas'
-import { Botao, Cartao, Destaque, Medida, SeloDeSituacao } from '../ui'
+import { Cartao, Destaque, Medida, SeloDeSituacao } from '../ui'
 
 const buscarCobranca = async (id: string) => {
   const [detalhe, historico] = await Promise.all([
@@ -37,12 +36,6 @@ export function DetalheDaCobranca() {
   const { id = '' } = useParams()
   const { usuario } = useSessao()
   const { dados, erro, recarregar, mostrar } = useDetalhe(id, buscarCobranca)
-  const [copiado, definirCopiado] = useState(false)
-
-  async function copiarPix(codigo: string) {
-    await navigator.clipboard?.writeText(codigo)
-    definirCopiado(true)
-  }
 
   if (!dados) {
     return (
@@ -87,26 +80,8 @@ export function DetalheDaCobranca() {
         )}
       </Destaque>
 
-      <Cartao aria-label="Pagamento via Pix" titulo="Pix">
-        <p>
-          Chave {detalhe.pix_chave} — {detalhe.pix_nome_recebedor} ({detalhe.pix_cidade})
-        </p>
-        <div className="quadro-do-pix">
-          <QrCodePix svg={detalhe.qrcode_svg} />
-        </div>
-        <div className="grupo-opcoes">
-          <input
-            readOnly
-            aria-label="Pix copia e cola"
-            value={detalhe.pix_copia_e_cola}
-            onFocus={(e) => e.target.select()}
-          />
-          <Botao type="button" onClick={() => void copiarPix(detalhe.pix_copia_e_cola)}>
-            Copiar código Pix
-          </Botao>
-          {copiado && <span role="status">Código Pix copiado.</span>}
-        </div>
-      </Cartao>
+      {/* Só quando a API libera o pagamento: fora disso, o código faria pagar de novo. */}
+      {detalhe.acoes.includes('registrar_pagamento') && <CartaoPix detalhe={detalhe} />}
 
       <AcoesDaCobranca
         detalhe={detalhe}
