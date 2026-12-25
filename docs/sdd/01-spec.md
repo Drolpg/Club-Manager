@@ -788,7 +788,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-056` | Implementado | `backend/financeiro/tests/test_parte2_pagamentos.py` (CA-11 e CA-12) |
 | `RF-057` | Implementado | `backend/financeiro/tests/test_parte2_pagamentos.py` (CA-15 e CA-16: validação, aviso ao devedor e 403 ao próprio devedor; CA-20: duas validações ao mesmo tempo) |
 | `RF-058` | Implementado | `backend/financeiro/tests/test_parte2_pagamentos.py` (CA-17) |
-| `RF-059` | Implementado | `backend/financeiro/tests/test_parte2_pagamentos.py` (CA-18 e CA-19), `backend/financeiro/tests/test_recibo_pdf.py` |
+| `RF-059` | Implementado | `backend/financeiro/tests/test_parte2_pagamentos.py` (CA-18 e CA-19), `backend/financeiro/tests/test_recibo_pdf.py`, `backend/financeiro/tests/test_data_local_na_virada.py` (a data do recibo é a do fuso do clube) |
 | `RF-060` | Implementado | `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-30) |
 | `RF-061, RF-062` | Implementado | `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-31 a CA-33) |
 | `RF-063` | Implementado | `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-34 e CA-46) |
@@ -812,7 +812,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-123` | Implementado | `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-29) |
 | `RF-124` | Implementado | `backend/financeiro/tests/test_parte1_cobrancas.py` (CA-10), `backend/financeiro/tests/test_parte12_cobrancas_do_devedor.py` |
 | `RF-125` | Implementado | `backend/financeiro/tests/test_parte6_entradas_e_public.py` (diretor desativado com cobrança em aberto) |
-| `RF-126` | Implementado | `backend/financeiro/tests/test_parte7_saidas_dominio.py` (CA-14), `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-12 a CA-15) |
+| `RF-126` | Implementado | `backend/financeiro/tests/test_parte7_saidas_dominio.py` (CA-14), `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-12 a CA-15), `backend/financeiro/tests/test_data_local_na_virada.py` (o prazo conta do dia do envio no fuso do clube) |
 | `RF-127` | Implementado | `backend/financeiro/tests/test_parte9_estornos_e_caixa.py` (CA-03 e CA-32), `backend/financeiro/tests/test_parte10_saidas_http.py` (o aprovador lê o caixa), `backend/financeiro/tests/test_parte13_visao_do_caixa_com_cobrancas.py` |
 | `RF-128` | Implementado | `backend/financeiro/tests/test_complemento_a_enviar.py`, `backend/financeiro/tests/test_parte10_saidas_http.py` |
 | `RN-011` | Implementado | Solicitação: `backend/aprovacoes/tests/test_decisoes.py` (CA-04: sem motivo, com motivo desativado ou de outro tipo, recusa). Questionamento: `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-33: motivo de outro tipo, recusa). Pagamento, dívida e entrada: `backend/financeiro/tests/test_parte2_pagamentos.py`, `backend/financeiro/tests/test_parte5_inadimplencia.py` e `backend/financeiro/tests/test_parte6_entradas_e_public.py` (decisão sem motivo, ou com ele nulo, recusada sem gravar nada) |
