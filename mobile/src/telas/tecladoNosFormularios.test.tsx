@@ -6,8 +6,18 @@ import { DeviceEventEmitter, StyleSheet } from 'react-native'
 
 import { apiFalsa, json } from '@/test/apiFalsa'
 import { abrirApp } from '@/test/app'
+import { detalhe, DETALHE, HISTORICO, ID_DA_SOLICITACAO } from '@/test/aprovacoesFalsas'
 import { guardado, limparArmazenamento } from '@/test/armazenamentoFalso'
+import { DETALHE_DO_COMUNICADO, detalheDoComunicado, ID_DO_COMUNICADO } from '@/test/comunicadosFalsos'
+import { REFERENCIAS_DA_COMUNICACAO } from '@/test/documentosFalsos'
+import {
+  ID_DO_EVENTO,
+  REFERENCIAS_DO_EVENTO,
+  referenciasDoEvento,
+  rotasDoDetalheDoEvento,
+} from '@/test/eventosFalsos'
 import { apiFinanceiroFalsa, rotasBaseFinanceiro } from '@/test/financeiroFalso'
+import { REFERENCIAS as REFERENCIAS_DO_GASTO, referenciasDoGasto } from '@/test/formularioDoGastoFalso'
 import { marcaDoClube } from '@/test/marcaFalsa'
 import { limparNotificacoes } from '@/test/notificacoesFalsas'
 
@@ -49,7 +59,19 @@ const teclado = (evento: 'keyboardDidShow' | 'keyboardDidHide', screenY: number)
   )
 
 async function abrir(destino: Href) {
-  await abrirApp(apiFinanceiroFalsa(rotasBaseFinanceiro({})))
+  await abrirApp(
+    apiFinanceiroFalsa(
+      rotasBaseFinanceiro({
+        [DETALHE_DO_COMUNICADO]: () => json(200, detalheDoComunicado()),
+        [REFERENCIAS_DA_COMUNICACAO]: () => json(200, { categorias: [], tipos: [], reacoes: [] }),
+        [REFERENCIAS_DO_EVENTO]: referenciasDoEvento(),
+        ...rotasDoDetalheDoEvento(),
+        [REFERENCIAS_DO_GASTO]: () => json(200, referenciasDoGasto()),
+        [DETALHE]: () => json(200, detalhe()),
+        [HISTORICO]: () => json(200, []),
+      }),
+    ),
+  )
   await screen.findByText(/^Olá/)
   await act(async () => router.push(destino))
 }
@@ -86,5 +108,22 @@ describe('teclado aberto numa tela com barra de abas (RNF-21)', () => {
     )
     await screen.findByTestId('entrada-senha')
     expect(screen.queryByTestId('tela-teclado')).toBeNull()
+  })
+})
+
+// Sem isto, o primeiro toque em "Enviar" com o teclado aberto só fecharia o teclado, e nada seria enviado.
+describe('primeiro toque com o teclado aberto (RNF-21)', () => {
+  it.each([
+    ['/comunicado/novo', 'publicar-comunicado'],
+    [`/comunicado/${ID_DO_COMUNICADO}/editar`, 'editar-comunicado'],
+    ['/documento/novo', 'enviar-documento'],
+    ['/documento/ata', 'registrar-ata'],
+    ['/evento/novo', 'propor-evento'],
+    [`/evento/${ID_DO_EVENTO}/editar`, 'editar-evento'],
+    ['/gasto/novo', 'pedir-gasto'],
+    [`/solicitacao/${ID_DA_SOLICITACAO}`, 'detalhe-da-solicitacao'],
+  ])('em %s, já vale no botão', async (destino, rolagem) => {
+    await abrir(destino as Href)
+    expect((await screen.findByTestId(rolagem)).props.keyboardShouldPersistTaps).toBe('handled')
   })
 })

@@ -57,7 +57,11 @@ export default function ProporEventoTela() {
           )}
         </View>
       ) : (
-        <ScrollView testID="propor-evento" contentContainerStyle={estilos.conteudo}>
+        <ScrollView
+          testID="propor-evento"
+          contentContainerStyle={estilos.conteudo}
+          keyboardShouldPersistTaps="handled"
+        >
           <CamposDoEvento modo="propor" estado={estado} referencias={referencias.data} erro={erro} />
           {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
           <Botao

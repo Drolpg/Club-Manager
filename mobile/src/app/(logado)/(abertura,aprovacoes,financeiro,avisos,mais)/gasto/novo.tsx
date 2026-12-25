@@ -82,7 +82,11 @@ export default function PedirGastoTela() {
           )}
         </View>
       ) : (
-        <ScrollView testID="pedir-gasto" contentContainerStyle={estilos.conteudo}>
+        <ScrollView
+          testID="pedir-gasto"
+          contentContainerStyle={estilos.conteudo}
+          keyboardShouldPersistTaps="handled"
+        >
           <CamposDoGasto
             uso="gasto"
             estado={estado}

@@ -87,7 +87,11 @@ export default function EnviarDocumentoTela() {
           )}
         </View>
       ) : (
-        <ScrollView testID="enviar-documento" contentContainerStyle={estilos.conteudo}>
+        <ScrollView
+          testID="enviar-documento"
+          contentContainerStyle={estilos.conteudo}
+          keyboardShouldPersistTaps="handled"
+        >
           <Secao titulo={TEXTOS.sobreODocumento}>
             <Campo
               rotulo={TEXTOS.campoTituloDoDocumento}

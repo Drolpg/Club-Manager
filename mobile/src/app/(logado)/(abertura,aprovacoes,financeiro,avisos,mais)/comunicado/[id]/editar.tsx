@@ -52,7 +52,11 @@ function Formulario({ comunicado }: { comunicado: Comunicado }) {
   }
 
   return (
-    <ScrollView testID="editar-comunicado" contentContainerStyle={estilos.conteudo}>
+    <ScrollView
+      testID="editar-comunicado"
+      contentContainerStyle={estilos.conteudo}
+      keyboardShouldPersistTaps="handled"
+    >
       <FormularioDoComunicado
         modo="editar"
         valores={valores}
