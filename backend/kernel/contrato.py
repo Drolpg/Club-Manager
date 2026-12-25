@@ -58,6 +58,7 @@ _DESCRICOES = {
     "422": "Regra de negócio violada pela situação atual do item.",
     "415": "Tipo de conteúdo do corpo não aceito pela rota (`UNSUPPORTED_MEDIA_TYPE`).",
     "429": "Muitas tentativas (`MUITAS_TENTATIVAS`).",
+    "503": "O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos.",
     "500": "Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.",
 }
 _METODOS = ("get", "post", "put", "patch", "delete")
@@ -77,7 +78,7 @@ def _codigos(caminho: str, metodo: str, operacao: dict[str, Any]) -> set[str]:
     if "{" in caminho:
         codigos.add("404")
     if metodo in _ESCRITA:
-        codigos |= {"409", "422"} if logada else {"429"}
+        codigos |= {"409", "422"} if logada else {"429", "503"}
     return codigos
 
 

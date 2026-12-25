@@ -3927,7 +3927,7 @@ identificador e a da suspensão foram dadas neste relatório.
 | Telas "Permissões" e "Usuários" | De 4 a 6 segundos no build de desenvolvimento; a medir no de release | Débito D-61 |
 | Pacotes do Expo | O `--check` aponta correções novas de cinco pacotes, saídas depois da atualização do marco | Débito D-58 |
 | Push e link com o app encerrado | Três casos em aberto; a API nega o item de outra pessoa | Débitos D-70 e D-71 |
-| Rotas com limite de tentativas e o Redis fora | Respondem 500 | Débito D-72 |
+| Rotas com limite de tentativas e o Redis fora | Corrigido em 2026-12-25: respondem 503, sem deixar tentar sem contar | `backend/tests/test_indisponivel.py` |
 | Chave Pix repetida com algarismos Unicode | Passa pela conferência; só o admin cadastra | Débito D-75 |
 | Dois envios lentos ao mesmo tempo | Seguram a API enquanto duram, até o prazo do servidor; depois ela responde de novo. O limite de 30 segundos do proxy está no código do M12 | Prova no navegador; `infra/testes/corpo.sh` |
 | iOS e build de release | Fora desta fase: A11 | [03-tasks](03-tasks.md) |

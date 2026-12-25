@@ -93,6 +93,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/acesso/app/cadastros/google/:
     post:
       operationId: acesso_app_cadastros_google_create
@@ -150,6 +157,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/acesso/app/convites/consultar/:
     post:
       operationId: acesso_app_convites_consultar_create
@@ -191,6 +205,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/acesso/app/senhas/recuperar/:
     post:
       operationId: acesso_app_senhas_recuperar_create
@@ -221,6 +242,13 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '500':
           description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
           content:
             application/json:
               schema:
@@ -256,6 +284,13 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '500':
           description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
           content:
             application/json:
               schema:
@@ -349,6 +384,13 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '500':
           description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
           content:
             application/json:
               schema:
@@ -451,6 +493,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/acesso/app/verificacoes/:
     post:
       operationId: acesso_app_verificacoes_create
@@ -486,6 +535,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/acesso/app/verificacoes/reenviar/:
     post:
       operationId: acesso_app_verificacoes_reenviar_create
@@ -516,6 +572,13 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '500':
           description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
           content:
             application/json:
               schema:
@@ -574,6 +637,13 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '500':
           description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
           content:
             application/json:
               schema:
@@ -638,6 +708,13 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '500':
           description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
           content:
             application/json:
               schema:
@@ -978,6 +1055,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/acesso/senhas/recuperar/:
     post:
       operationId: acesso_senhas_recuperar_create
@@ -1015,6 +1099,13 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '500':
           description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
           content:
             application/json:
               schema:
@@ -1057,6 +1148,13 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '500':
           description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
           content:
             application/json:
               schema:
@@ -1127,6 +1225,13 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '500':
           description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
           content:
             application/json:
               schema:
@@ -1222,6 +1327,13 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '500':
           description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
           content:
             application/json:
               schema:
@@ -2000,6 +2112,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/acesso/verificacoes/reenviar/:
     post:
       operationId: acesso_verificacoes_reenviar_create
@@ -2037,6 +2156,13 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '500':
           description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
           content:
             application/json:
               schema:
