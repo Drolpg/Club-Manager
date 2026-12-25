@@ -56,7 +56,8 @@ describe('o código do erro', () => {
     })
   const escrever = ({ logada }: ReturnType<typeof clientes>) =>
     resultado(logada.POST('/api/v1/notificacoes/ler-todas/'))
-  const ler = ({ logada }: ReturnType<typeof clientes>) => resultado(logada.GET('/api/v1/notificacoes/resumo/'))
+  const ler = ({ logada }: ReturnType<typeof clientes>) =>
+    resultado(logada.GET('/api/v1/notificacoes/resumo/'))
 
   it.each([
     PRAZO,
@@ -115,7 +116,9 @@ it('a escrita com chave diz que pode repetir, e a nova tentativa leva a mesma ch
   const DEVOLVER = `POST ${F}/saidas/${SAIDA_ID}/devolucoes/`
   const api = await abrirEm(
     {
-      ...rotasDoDetalheDaSaida(detalheDaSaidaFalso({ situacao: 'EM_CONFERENCIA', acoes: ['devolver_sobra'] })),
+      ...rotasDoDetalheDaSaida(
+        detalheDaSaidaFalso({ situacao: 'EM_CONFERENCIA', acoes: ['devolver_sobra'] }),
+      ),
       [DEVOLVER]: falhar(PRAZO),
     },
     `/saida/${SAIDA_ID}`,

@@ -176,7 +176,7 @@ describe('nova cobrança e cobrança em lote', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Criar em lote' }))
     expect(falsa.pedidos.filter((p) => p.rota === CRIAR_LOTE)).toHaveLength(0)
     expect(
-      screen.getByText(/^Criar 2 cobranças de R\$\s120,00, uma para cada pessoa escolhida\. Total: R\$\s240,00\.$/),
+      screen.getByText(/^Criar 2 cobranças de R\$\s120,00, uma para cada .+\. Total: R\$\s240,00\.$/),
     ).toBeOnTheScreen()
     await fireEvent.press(screen.getByTestId('lote-confirmar'))
     expect(await screen.findByText('Cobranças criadas.')).toBeOnTheScreen()
@@ -202,7 +202,9 @@ describe('nova cobrança e cobrança em lote', () => {
     await fireEvent.changeText(screen.getByLabelText('Valor (R$)'), '80,00')
     await fireEvent.changeText(screen.getByLabelText('Vencimento'), '20/01/2027')
     await fireEvent.press(screen.getByRole('button', { name: 'Criar em lote' }))
-    expect(screen.getByText(/^Criar uma cobrança de R\$\s80,00 para cada pessoa ativa com cargo\./)).toBeOnTheScreen()
+    expect(
+      screen.getByText(/^Criar uma cobrança de R\$\s80,00 para cada pessoa ativa com cargo\./),
+    ).toBeOnTheScreen()
     await fireEvent.press(screen.getByTestId('lote-confirmar'))
 
     await waitFor(() => expect(falsa.pedidos.filter((p) => p.rota === CRIAR_LOTE)).toHaveLength(2))

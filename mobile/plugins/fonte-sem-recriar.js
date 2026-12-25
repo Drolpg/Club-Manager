@@ -13,7 +13,9 @@ function comFonteSemRecriar(manifesto) {
         'foi digitado.',
     )
   }
-  if (!atuais.split('|').includes('fontScale')) principal.$['android:configChanges'] = `${atuais}|fontScale`
+  if (!atuais.split('|').includes('fontScale')) {
+    principal.$['android:configChanges'] = `${atuais}|fontScale`
+  }
   return manifesto
 }
 

@@ -556,8 +556,8 @@ export const TEXTOS = {
   campoPessoas: 'Pessoas',
   criarCobranca: 'Criar cobrança',
   loteDosEscolhidos: (quantas: number, valores: [cada: string, total: string] | null) => {
-    if (quantas === 1) return `Criar 1 cobrança${valores ? ` de ${valores[0]}` : ''}, para a pessoa escolhida.`
     const deQuanto = valores ? ` de ${valores[0]}` : ''
+    if (quantas === 1) return `Criar 1 cobrança${deQuanto}, para a pessoa escolhida.`
     const total = valores ? ` Total: ${valores[1]}.` : ''
     return `Criar ${quantas} cobranças${deQuanto}, uma para cada pessoa escolhida.${total}`
   },
