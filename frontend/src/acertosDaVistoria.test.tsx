@@ -99,6 +99,38 @@ describe('histórico, do mais novo para o mais antigo', () => {
     const itens = within(await screen.findByRole('region', { name: 'Histórico' })).getAllByRole('listitem')
     expect(itens[0]).toHaveTextContent('Recurso enviado')
   })
+
+  it('na entrada', async () => {
+    simularApi({
+      ...COMO_ADMIN,
+      'GET /financeiro/entradas/e1/': {
+        id: 'e1',
+        tipo: 'SEM_DEVEDOR',
+        categoria_nome: 'Patrocínio',
+        saida_id: null,
+        valor: '750.00',
+        data: '2026-11-14',
+        origem: 'Patrocinador',
+        evidencia_texto: 'TED',
+        comprovante_disponivel: false,
+        registrada_por: BIA,
+        registrada_em: AGORA,
+        situacao: 'VALIDADA',
+        decidido_por: null,
+        decidido_em: null,
+        estorno: null,
+        acoes: [],
+      },
+      'GET /financeiro/entradas/e1/historico/': [
+        registro('ENTRADA_REGISTRADA', '2026-11-14T10:00:00-03:00'),
+        registro('ENTRADA_VALIDADA', '2026-11-15T10:00:00-03:00'),
+      ],
+    })
+    abrir('/entradas/e1')
+    const itens = within(await screen.findByRole('region', { name: 'Histórico' })).getAllByRole('listitem')
+    expect(itens[0]).toHaveTextContent('Entrada validada')
+    expect(itens[1]).toHaveTextContent('Entrada registrada')
+  })
 })
 
 describe('posição ao voltar', () => {
