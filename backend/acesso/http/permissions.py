@@ -6,7 +6,7 @@ from acesso import portas
 from acesso.models import SessaoDoAplicativo, Usuario
 from kernel import rate_limit
 from kernel.errors import BusinessError
-from kernel.http import client_ip
+from kernel.http import origem
 
 # Rotas abertas de escrita: 20 requisições por minuto por IP (technical-spec, "Limites").
 _LIMITE_POR_IP = 20
@@ -32,12 +32,12 @@ class PodeGerenciarConvites(BasePermission):
 
 def limitar_por_ip(request: Request) -> None:
     """Conta a requisição e recusa quando o IP passa do limite das rotas abertas."""
-    ip = client_ip(request._request)
-    if rate_limit.exceeded("rotas-abertas", ip, limit=_LIMITE_POR_IP):
+    lugar = origem(request._request)
+    if rate_limit.exceeded("rotas-abertas", lugar, limit=_LIMITE_POR_IP):
         raise BusinessError(
             "MUITAS_TENTATIVAS", "Muitas tentativas. Espere um minuto e tente de novo.", status=429
         )
-    rate_limit.hit("rotas-abertas", ip, window=_JANELA_POR_IP)
+    rate_limit.hit("rotas-abertas", lugar, window=_JANELA_POR_IP)
 
 
 class SessaoDoAppAtual(BasePermission):

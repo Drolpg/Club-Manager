@@ -37,7 +37,7 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 
 | Elemento | Spoofing | Tampering | Repudiation | Information disclosure | Denial of service | Elevation of privilege |
 | --- | --- | --- | --- | --- | --- | --- |
-| Login com senha | Adivinhar senha → limite de 5 tentativas em 15 minutos por conta e limite por IP; política de senha | — | Login sem registro → fora da auditoria por volume; fica só no log (aceito) | Descobrir se uma conta existe → respostas e tempos iguais | Bloquear a conta de outro errando a senha de propósito → o bloqueio é temporário e a recuperação de senha continua disponível (aceito) | — |
+| Login com senha | Adivinhar senha → limite de 5 tentativas em 15 minutos por conta e lugar, de 50 por conta, e limite por IP; política de senha | — | Login sem registro → fora da auditoria por volume; fica só no log (aceito) | Descobrir se uma conta existe → respostas e tempos iguais | Bloquear a conta de outro errando a senha de propósito → o bloqueio é temporário e a recuperação de senha continua disponível (aceito) | — |
 | Login com Google | Token forjado ou de outro aplicativo → validar assinatura, público-alvo, validade e `email_verified` | — | — | — | Google fora do ar → o login por senha continua | Conta Google de quem não foi convidado → só entra e-mail que já tem conta |
 | Convite | Link vazado é usado por outra pessoa → uso único, 24 horas, revogável; o admin confere quem entrou antes de classificar | Reusar o link → marcado como usado ao enviar o cadastro, com a linha bloqueada | Quem gerou → auditoria | Token em log ou no banco → só o hash é guardado; token no corpo da requisição | — | Convidado indevido vira diretor → nasce sem cargo e sem acesso a dados de gestão |
 | Cadastro | Usar o e-mail de outra pessoa → só ativa com o link enviado àquele e-mail | — | — | Descobrir e-mails cadastrados pelo erro "em uso" → só com convite válido, e com limite por IP (aceito) | Encher o banco de cadastros pendentes → cada um exige um convite | — |
@@ -75,7 +75,7 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Dados pessoais em claro no banco | Backup cifrado e disco cifrado na instância | Planejada (M12) | ADR-016 |
 | Recusa sem como ligar a tela ao log | Toda recusa registrada leva o mesmo identificador da resposta, sem dado pessoal | Implementada (A10) | RNF-13; `tests/test_request_id_na_recusa.py` |
 | Login sem trilha de auditoria | Só log | Aceita | Rever se houver incidente |
-| Bloqueio de conta por terceiro | Bloqueio temporário | Aceita | — |
+| Bloqueio de conta por terceiro | O bloqueio vale só para o lugar de onde vieram os erros; de muitos lugares, a conta para em 50 erros em 15 minutos, e o dono a libera redefinindo a senha | Implementada (ADR-032) | RF-006; `acesso/tests/test_bloqueio_por_lugar.py` |
 | Enumeração de e-mail no cadastro, por quem tem convite | Limite por IP | Aceita | Technical-spec |
 | Token do app roubado ou aparelho perdido | Armazenamento seguro; encerrar à distância pelo usuário (site ou app) e pelo admin; prazo sem uso | Implementada (A1) | CA-15 a CA-22 da sessão do aplicativo |
 | CSRF nas rotas do app | Rotas sem autenticação e sem cookie; escrita com token sem cookie | Implementada (A1) | CA-12 a CA-14 |
@@ -954,7 +954,7 @@ para o fechamento do M12.
 | Cópia parar de ser feita sem ninguém notar | Aviso por e-mail quando falha; a publicação termina em erro se a última passou de 48 horas | No código (M12) | `tests/test_infraestrutura.py`, `infra/servidor/publicar.sh` |
 | Cópia vazada ou apagada com o servidor | Disco e cópias cifrados; depósito privado, com versões, mantido quando a pilha sai | No código (M12) | `tests/test_infraestrutura.py` |
 | Roteiro rodado na conta errada | A conta esperada fica no arquivo do perfil, e o roteiro para se for outra | No código (M12) | `infra/comum.sh` |
-| Conta do admin bloqueada de fora, com cinco senhas erradas a cada 15 minutos | Regra do login (M2), agora exposta à internet; nome de usuário difícil de adivinhar reduz o risco | Em aberto: decisão do dono | [03-tasks](03-tasks.md) |
+| Conta do admin bloqueada de fora, com cinco senhas erradas a cada 15 minutos | O bloqueio vale só para o lugar de onde vieram os erros, com teto por conta | No código (ADR-032); o dono revê | `acesso/tests/test_bloqueio_por_lugar.py` |
 
 ## 2. Avaliação de LGPD
 

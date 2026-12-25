@@ -71,5 +71,3 @@ def redefinir(*, token: str, senha: str) -> None:
     sessao_do_aplicativo.encerrar_todas(
         usuario_id=usuario.id, motivo=MotivoDoEncerramento.SENHA_REDEFINIDA, ator_id=usuario.id
     )
-    # Quem redefiniu a senha provou que é o dono do e-mail: o bloqueio por tentativas erradas acaba.
-    rate_limit.reset("login", str(usuario.id))

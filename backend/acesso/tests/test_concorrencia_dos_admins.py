@@ -81,7 +81,12 @@ def test_admin_recem_removido_nao_reativa_ninguem() -> None:
 def test_admin_recem_removido_nao_encerra_as_sessoes_de_outro(todas: bool) -> None:
     a, b, diretor = _admin("adm.a"), _admin("adm.b"), criar_diretor("caio")
     sessao, _ = sessao_do_aplicativo.entrar_com_senha(
-        identificador="caio", senha=SENHA, instalacao_id=uuid.uuid4(), plataforma="ANDROID", modelo="Pixel 8"
+        identificador="caio",
+        senha=SENHA,
+        origem="198.51.100.4",
+        instalacao_id=uuid.uuid4(),
+        plataforma="ANDROID",
+        modelo="Pixel 8",
     )
 
     def encerrar() -> Any:
