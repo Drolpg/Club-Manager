@@ -37,6 +37,7 @@ from eventos.http.serializers import (
     ReferenciasSerializer,
 )
 from eventos.services import autorizacao, categorias, consulta, eventos, presencas
+from kernel.contrato import erros_da_rota
 from kernel.idempotencia import idempotente
 
 
@@ -107,7 +108,7 @@ class EventosView(APIView):
         summary="Histórico de eventos, com filtros",
         description="`busca` procura no título e no local.",
         parameters=[ConsultaHistoricoSerializer],
-        responses=PaginaEventosSerializer,
+        responses={200: PaginaEventosSerializer, **erros_da_rota(404)},
     )
     def get(self, request: Request) -> Response:
         filtros = _validar(ConsultaHistoricoSerializer, request.query_params)
