@@ -209,7 +209,7 @@ describe('editar recorrência (RF-050)', () => {
   it('sem o item na lista mostra Não encontrado. e não mostra o formulário', async () => {
     await abrirEm(criarApi({ [LISTA]: () => json(200, []) }), `/recorrencia/${EXISTENTE.id}/editar`)
 
-    expect(await screen.findByText('Não encontrado.')).toBeOnTheScreen()
+    expect(await screen.findByText(/^Não encontrado\. Volte/)).toBeOnTheScreen()
     expect(screen.queryByRole('button', { name: 'Salvar alterações' })).toBeNull()
   })
 

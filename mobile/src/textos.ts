@@ -24,14 +24,14 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   CONVITE_INVALIDO: 'Convite inválido ou expirado.',
   NOME_DE_USUARIO_EM_USO: 'Este nome de usuário já está em uso.',
   EMAIL_EM_USO: 'Este e-mail já está em uso.',
-  CONTA_JA_EXISTE: 'Já existe uma conta com este e-mail. Entre por ela.',
+  CONTA_JA_EXISTE: 'Já existe um usuário com este e-mail. Entre com ele.',
   // Sem o "Peça outro." da mensagem da API: a tela diz o que fazer.
   LINK_INVALIDO: 'Este link é inválido ou venceu.',
   PERMISSION_DENIED: 'Você não tem permissão para fazer isso.',
   // Usuários: os mesmos textos do site.
   NAO_PODE_ALTERAR_A_SI_MESMO: 'Esta ação precisa ser feita por outro admin.',
   JA_ESTA_ATIVO: 'Este item já está ativo.',
-  NOT_FOUND: 'Não encontrado.',
+  NOT_FOUND: 'Não encontrado. Volte e abra o item pela lista, ou confira o link.',
   // O texto do site para o código da API, com "diretor" (só aparece no envio de uma solicitação).
   APROVADOR_INVALIDO: 'Escolha outro diretor ativo com cargo como aprovador indicado.',
   SO_O_DEVEDOR: 'Só o devedor da cobrança pode executar esta ação.',
@@ -48,7 +48,9 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   CHAVE_PIX_JA_CADASTRADA:
     'Esta chave Pix já está cadastrada. Veja na lista: se estiver ativa, marque-a como padrão para usá-la; ' +
     'se estiver inativa, reative-a.',
-  CHAVE_PIX_PADRAO_NAO_CONFIGURADA: 'Configure uma chave Pix padrão antes de gerar cobranças.',
+  CHAVE_PIX_PADRAO_NAO_CONFIGURADA:
+    'Falta marcar a chave Pix padrão do clube, em “Mais”, “Chaves Pix”. Se essa opção não aparece para ' +
+    'você, peça ao administrador do clube.',
   NAO_ACEITA_PAGAMENTO: 'Esta cobrança não aceita pagamento nesta situação.',
   NAO_ESTA_EM_VALIDACAO: 'Este item não está aguardando validação.',
   NAO_ACEITA_QUESTIONAMENTO: 'Esta cobrança não aceita questionamento agora.',
@@ -233,7 +235,8 @@ export const TEXTOS = {
   contaGoogleConfirmada: 'Conta Google confirmada. Complete os dados abaixo.',
   irParaEntrada: 'Ir para a entrada',
   reenviarLinkDeVerificacao: 'Reenviar o link de verificação',
-  reenvioFeito: 'Se a conta aguarda verificação, enviamos outro link para o e-mail dela.',
+  reenvioFeito:
+    'Se este usuário ainda precisa verificar o e-mail, enviamos outro link para o endereço cadastrado.',
   colarLinkDeVerificacao: 'Colar o link de verificação',
   reenviarLink: 'Reenviar o link',
   verificando: 'Verificando…',
@@ -243,7 +246,7 @@ export const TEXTOS = {
   esqueciASenha: 'Esqueci a senha',
   recuperarTitulo: 'Recuperar a senha',
   enviarInstrucoes: 'Enviar instruções',
-  recuperacaoFeita: 'Se houver uma conta com esse e-mail, enviamos as instruções para redefinir a senha.',
+  recuperacaoFeita: 'Se houver um usuário com esse e-mail, enviamos as instruções para redefinir a senha.',
   colarLinkRecebido: 'Colar o link recebido',
   campoNovaSenha: 'Nova senha',
   trocarASenha: 'Trocar a senha',
@@ -434,7 +437,7 @@ export const TEXTOS = {
   justificativaTexto: (texto: string) => `Justificativa: ${texto}`,
   secaoRenegociacao: 'Renegociação',
   valorAcordado: (valor: string, quantidade: number) =>
-    `Valor acordado: ${valor} em ${quantidade} parcela(s)`,
+    `Valor acordado: ${valor} em ${quantidade} ${quantidade === 1 ? 'parcela' : 'parcelas'}`,
   secaoIsencao: 'Isenção',
   secaoCancelamento: 'Cancelamento',
   secaoPerdao: 'Perdão',
@@ -567,6 +570,7 @@ export const TEXTOS = {
   campoOrigem: 'Origem',
   campoData: 'Data',
   campoEvidenciaTexto: 'Evidência em texto',
+  dicaDaEvidencia: 'Sem comprovante, explique aqui de onde veio o dinheiro.',
   campoComprovanteOpcional: 'Comprovante (opcional)',
   entradaRegistrada: 'Entrada registrada.',
   entradaAtualizada: 'Pronto: a entrada foi atualizada.',
@@ -1302,7 +1306,7 @@ export const TEXTOS = {
     temaPadrao: 'Tema padrão',
     salvar: 'Salvar identidade',
     salva: 'Identidade salva com sucesso.',
-    avisosDeContraste: 'Ajustes automáticos de contraste WCAG AA (≥ 4,5:1):',
+    avisosDeContraste: 'Cores ajustadas para o texto ficar fácil de ler:',
     avisoDeContraste: (aviso: {
       tema: string
       papel: string
@@ -1376,7 +1380,7 @@ export const TEXTOS = {
     nenhumaConcessao: 'Nenhuma concessão ativa.',
     confirmarConceder: (permissao: string, alvo: string) => `Conceder "${permissao}" a ${alvo}?`,
     confirmarRevogar: (permissao: string) =>
-      `Quem só tinha "${permissao}" por esta concessão deixa de poder no próximo pedido.`,
+      `Quem só tinha "${permissao}" por esta concessão deixa de poder a partir de agora.`,
     nenhumaPermissao: 'Nenhuma permissão.',
     acessoTotalConcedido: 'Acesso total: concedido.',
     acessoTotalNaoConcedido: 'Acesso total: não concedido.',
@@ -1386,12 +1390,12 @@ export const TEXTOS = {
       `${nome} passa a ter todas as permissões do catálogo, menos auto-aprovação e a administração do ` +
       'sistema. A pessoa é notificada.',
     confirmarRevogarAcessoTotal: (nome: string) =>
-      `${nome} perde as permissões vindas do acesso total no próximo pedido e é notificado.`,
+      `${nome} perde agora as permissões vindas do acesso total e recebe uma notificação.`,
     origens: {
       ADMIN: () => 'por ser admin',
       CARGO: (nome: string) => `pelo cargo ${nome}`,
       SETOR: (nome: string) => `pelo setor ${nome}`,
-      INDIVIDUAL: () => 'concedida a ele',
+      INDIVIDUAL: () => 'por concessão individual',
       ACESSO_TOTAL: () => 'pelo acesso total',
     } as Record<string, (nome: string) => string>,
     classificacao: 'Classificação',
@@ -1401,9 +1405,9 @@ export const TEXTOS = {
     salvarClassificacao: 'Salvar classificação',
     soAtivoEClassificado: 'Só usuário ativo pode ser classificado.',
     confirmarClassificar: (nome: string) =>
-      `A classificação de ${nome} passa a valer no próximo pedido e a pessoa é notificada.`,
+      `A classificação de ${nome} passa a valer agora, e a pessoa recebe uma notificação.`,
     confirmarTirarCargo: (nome: string) =>
-      `${nome} fica sem cargo e sem setores, volta ao dashboard básico e é notificado.`,
+      `${nome} fica sem cargo e sem setores, volta ao dashboard básico e recebe uma notificação.`,
     criar: 'Criar',
     ativo: 'Ativo',
     inativo: 'Inativo',

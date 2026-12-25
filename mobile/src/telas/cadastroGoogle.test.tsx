@@ -32,7 +32,7 @@ const REGISTRO_DO_PUSH = 'POST /api/v1/notificacoes/aparelhos/'
 const COM_GOOGLE = () => json(200, { google_client_id: 'web-client-id.apps' })
 const SEM_GOOGLE = () => json(200, { google_client_id: null })
 const CONFIRMADA = 'Conta Google confirmada. Complete os dados abaixo.'
-const CONTA_JA_EXISTE = 'Já existe uma conta com este e-mail. Entre por ela.'
+const CONTA_JA_EXISTE = 'Já existe um usuário com este e-mail. Entre com ele.'
 const GOOGLE_INVALIDO = 'Não foi possível confirmar a sua conta Google.'
 const ESCOLHA = { tipo: 'credencial', credencial: 'credencial-do-google', nome: 'Carla' }
 const NOVO = { ...USUARIO_A, nome: 'Carla Convidada', nome_de_usuario: 'carla', email: 'carla@example.org' }

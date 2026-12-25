@@ -89,7 +89,7 @@ describe('"Permissões" na tela do usuário (RF-169)', () => {
     expect(screen.getByText('Gerenciar a marca')).toBeOnTheScreen()
     expect(
       screen.getByText(
-        'por ser admin; pelo cargo Tesoureiro; pelo setor Base; concedida a ele; pelo acesso total',
+        'por ser admin; pelo cargo Tesoureiro; pelo setor Base; por concessão individual; pelo acesso total',
       ),
     ).toBeOnTheScreen()
     expect(screen.queryByText('Nenhuma permissão.')).toBeNull()
@@ -147,7 +147,7 @@ describe('"Permissões" na tela do usuário (RF-169)', () => {
 
     await fireEvent.press(botao('Revogar acesso total'))
     expect(alerta.mock.calls[0]?.[1]).toBe(
-      'Diego Lima perde as permissões vindas do acesso total no próximo pedido e é notificado.',
+      'Diego Lima perde agora as permissões vindas do acesso total e recebe uma notificação.',
     )
     api.rotas[rotaDoDetalhe(ID)] = () => json(200, SEM_TOTAL)
     await act(async () => alerta.mock.calls[0]?.[2]?.[1]?.onPress?.())

@@ -212,7 +212,7 @@ describe('lançamentos (RF-104, RF-168)', () => {
 
     await fireEvent.press(await screen.findByTestId(`lancamento-${item.tipo}-${item.id}`))
 
-    expect(await screen.findByText('Não encontrado.')).toBeOnTheScreen()
+    expect(await screen.findByText(/^Não encontrado\. Volte/)).toBeOnTheScreen()
     expect(falsa.pedidos.some((p) => p.rota === rota)).toBe(true)
   })
 

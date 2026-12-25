@@ -283,7 +283,7 @@ describe('detalhe da saída (RF-165)', () => {
 
   it.each([
     [403, 'PERMISSION_DENIED', 'Você não tem permissão para fazer isso.'],
-    [404, 'NOT_FOUND', 'Não encontrado.'],
+    [404, 'NOT_FOUND', 'Não encontrado. Volte e abra o item pela lista, ou confira o link.'],
   ])('com %s mostra só o texto do código', async (status, codigo, texto) => {
     await abrirDetalhe(detalheDaSaidaFalso(), { [`GET ${BASE}/`]: erroDaApi(status, codigo) })
 

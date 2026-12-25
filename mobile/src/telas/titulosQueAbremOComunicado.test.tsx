@@ -71,7 +71,7 @@ describe('títulos que abrem o comunicado (RF-167, RNF-21)', () => {
 
     await fireEvent.press(tela.getByTestId(`documento-comunicado-${ID_DO_COMUNICADO}`))
 
-    expect(await screen.findByText('Não encontrado.')).toBeOnTheScreen()
+    expect(await screen.findByText(/^Não encontrado\. Volte/)).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }))
     expect(await screen.findByTestId('detalhe-do-documento')).toBeOnTheScreen()
   })

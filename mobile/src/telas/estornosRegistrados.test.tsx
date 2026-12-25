@@ -122,7 +122,7 @@ describe('estornos registrados (RF-083, RF-165)', () => {
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Abrir o registro' }))
 
-    expect(await screen.findByText('Não encontrado.')).toBeOnTheScreen()
+    expect(await screen.findByText(/^Não encontrado\. Volte/)).toBeOnTheScreen()
     expect(falsa.pedidos.some((p) => p.rota === rota)).toBe(true)
   })
 

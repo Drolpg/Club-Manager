@@ -199,7 +199,7 @@ describe('tela "Permissões" do admin (RF-169)', () => {
     const [titulo, mensagem, botoes] = alerta.mock.calls[0] ?? []
     expect(titulo).toBe('Revogar')
     expect(mensagem).toBe(
-      'Quem só tinha "Gerenciar a marca" por esta concessão deixa de poder no próximo pedido.',
+      'Quem só tinha "Gerenciar a marca" por esta concessão deixa de poder a partir de agora.',
     )
     await act(async () => botoes?.[0]?.onPress?.())
     expect(quantos(api, rotaDeRevogar(ativa.id))).toBe(0)

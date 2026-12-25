@@ -204,7 +204,7 @@ describe('detalhe da cobrança, Pix, recibo e comprovante', () => {
     // Blocos condicionais
     expect(screen.getByText('Já paguei antes')).toBeOnTheScreen()
     expect(screen.getByText('Justificativa: Aguardando salário')).toBeOnTheScreen()
-    expect(screen.getByText('Valor acordado: R$\u00a01.200,00 em 3 parcela(s)')).toBeOnTheScreen()
+    expect(screen.getByText('Valor acordado: R$\u00a01.200,00 em 3 parcelas')).toBeOnTheScreen()
     expect(screen.getByText('Atleta bolsista')).toBeOnTheScreen()
     expect(screen.getByText('Motivo: Duplicidade')).toBeOnTheScreen()
     expect(screen.getByText('Motivo: Decisão diretoria')).toBeOnTheScreen()
@@ -311,7 +311,7 @@ describe('detalhe da cobrança, Pix, recibo e comprovante', () => {
   })
 
   it.each([
-    [404, 'NOT_FOUND', 'Não encontrado.'],
+    [404, 'NOT_FOUND', 'Não encontrado. Volte e abra o item pela lista, ou confira o link.'],
     [403, 'PERMISSION_DENIED', 'Você não tem permissão para fazer isso.'],
   ])('em erro %i (%s) mostra título Cobrança e a mensagem sem o restante da tela', async (st, cod, txt) => {
     await abrirDetalhe({ [DETALHE]: erroDaApi(st, cod) })

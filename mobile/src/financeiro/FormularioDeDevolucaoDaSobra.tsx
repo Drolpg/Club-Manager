@@ -70,6 +70,7 @@ export function FormularioDeDevolucaoDaSobra({
       />
       <Campo
         rotulo={TEXTOS.campoEvidenciaTexto}
+        dica={TEXTOS.dicaDaEvidencia}
         valor={evidencia}
         aoMudar={definirEvidencia}
         multiline
