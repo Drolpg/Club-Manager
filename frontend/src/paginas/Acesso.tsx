@@ -18,11 +18,12 @@ import { Botao, Cartao, IconeEscudoPadrao } from '../ui'
 const PEDIDO_NAO_ENVIADO = 'Não foi possível enviar o pedido. Tente de novo.'
 
 /**
- * O pedido de e-mail só é dado como falho quando a rede caiu ou a API falhou. Toda outra resposta segue com o
+ * O pedido de e-mail só é dado como falho quando a rede caiu, a API falhou ou a página está velha. Toda outra resposta segue com o
  * texto neutro de sempre: mostrá-la poderia revelar se a conta existe.
  */
 function pedidoFalhou(falha: unknown): boolean {
-  return falha instanceof ApiError && (falha.status === 0 || falha.status >= 500)
+  if (!(falha instanceof ApiError)) return false
+  return falha.status === 0 || falha.status >= 500 || falha.code === 'CSRF_FAILED'
 }
 
 export function Entrar() {
@@ -149,11 +150,15 @@ function nomeNaCredencial(credencial: string): string {
   }
 }
 
+type SituacaoDoConvite = 'consultando' | 'valido' | 'invalido' | 'falhou' | 'enviado'
+
 export function CadastroPorConvite() {
   const { token = '' } = useParams()
   const { definirUsuario, googleClientId } = useSessao()
   const navegar = useNavigate()
-  const [situacao, definirSituacao] = useState<'consultando' | 'valido' | 'invalido' | 'enviado'>('consultando')
+  const [situacao, definirSituacao] = useState<SituacaoDoConvite>('consultando')
+  const [falhaDaConsulta, definirFalhaDaConsulta] = useState<unknown>(null)
+  const [tentativa, definirTentativa] = useState(0)
   const [credencial, definirCredencial] = useState<string | null>(null)
   const [dados, definirDados] = useState({ nome: '', nome_de_usuario: '', telefone: '', email: '', senha: '' })
   const [erro, definirErro] = useState<unknown>(null)
@@ -163,11 +168,22 @@ export function CadastroPorConvite() {
     acesso
       .consultarConvite(token)
       .then(() => ativo && definirSituacao('valido'))
-      .catch(() => ativo && definirSituacao('invalido'))
+      .catch((falha: unknown) => {
+        if (!ativo) return
+        // Só a API sabe se o convite vale: queda de rede e o resto pedem outra tentativa, não outro convite.
+        const recusado = falha instanceof ApiError && falha.code === 'CONVITE_INVALIDO'
+        definirFalhaDaConsulta(falha)
+        definirSituacao(recusado ? 'invalido' : 'falhou')
+      })
     return () => {
       ativo = false
     }
-  }, [token])
+  }, [token, tentativa])
+
+  function tentarDeNovo() {
+    definirSituacao('consultando')
+    definirTentativa((atual) => atual + 1)
+  }
 
   const mudar = (campo: keyof typeof dados) => (valor: string) => definirDados((atual) => ({ ...atual, [campo]: valor }))
 
@@ -194,6 +210,18 @@ export function CadastroPorConvite() {
       <Pagina titulo="Cadastro">
         <Cartao className="cartao-acesso">
           <p>Conferindo o convite…</p>
+        </Cartao>
+      </Pagina>
+    )
+  }
+  if (situacao === 'falhou') {
+    return (
+      <Pagina titulo="Cadastro">
+        <Cartao className="cartao-acesso">
+          <p>Não foi possível conferir o convite.</p>
+          <FalhaComNovaTentativa aoTentar={tentarDeNovo}>
+            {mensagemDoErro(falhaDaConsulta)}
+          </FalhaComNovaTentativa>
         </Cartao>
       </Pagina>
     )
@@ -287,6 +315,7 @@ export function CadastroPorConvite() {
 export function VerificarEmail() {
   const { token = '' } = useParams()
   const [resultado, definirResultado] = useState<'verificando' | 'ok' | unknown>('verificando')
+  const [tentativa, definirTentativa] = useState(0)
 
   useEffect(() => {
     let ativo = true
@@ -297,7 +326,12 @@ export function VerificarEmail() {
     return () => {
       ativo = false
     }
-  }, [token])
+  }, [token, tentativa])
+
+  function tentarDeNovo() {
+    definirResultado('verificando')
+    definirTentativa((atual) => atual + 1)
+  }
 
   if (resultado === 'verificando') {
     return (
@@ -318,13 +352,21 @@ export function VerificarEmail() {
       </Pagina>
     )
   }
+  const recusado = resultado instanceof ApiError && resultado.code === 'LINK_INVALIDO'
   return (
     <Pagina titulo="Verificação">
       <Cartao className="cartao-acesso">
-        <Alerta>{mensagemDoErro(resultado)}</Alerta>
-        <p>
-          Tente <Link to="/entrar">entrar</Link>: a tela oferece o reenvio do link.
-        </p>
+        {recusado ? (
+          <>
+            <Alerta>{mensagemDoErro(resultado)}</Alerta>
+            <p>
+              Se você já usou este link, o e-mail está verificado: tente <Link to="/entrar">entrar</Link>. Se
+              ainda faltar verificar, a tela oferece o reenvio.
+            </p>
+          </>
+        ) : (
+          <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDoErro(resultado)}</FalhaComNovaTentativa>
+        )}
       </Cartao>
     </Pagina>
   )

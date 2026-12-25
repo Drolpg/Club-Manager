@@ -100,12 +100,43 @@ async function executeFetch<T>(
   )
 }
 
+const CONSULTA_DA_SESSAO = '/acesso/sessao/'
+let consultaDaSessao: Promise<unknown> | null = null
+
+/**
+ * A consulta da sessão, que também entrega o cookie. Enquanto ele não existe, só uma corre por vez: cada
+ * resposta traz um cookie diferente, e a segunda trocaria o da primeira no meio de um envio.
+ */
+export function consultarSessao<T>(): Promise<T> {
+  if (consultaDaSessao && !csrfToken()) return consultaDaSessao as Promise<T>
+  const consulta = request<T>('GET', CONSULTA_DA_SESSAO)
+  const terminar = () => {
+    if (consultaDaSessao === consulta) consultaDaSessao = null
+  }
+  consultaDaSessao = consulta
+  consulta.then(terminar, terminar)
+  return consulta
+}
+
+/** No navegador que nunca abriu o site, a escrita espera a consulta da sessão, que traz o cookie. */
+async function esperarCookie(): Promise<void> {
+  if (csrfToken()) return
+  try {
+    await consultarSessao()
+  } catch (falha) {
+    if (!(falha instanceof ApiError)) throw falha
+    // A escrita nem saiu daqui: repetir é seguro.
+    throw new ApiError(falha.status, falha.code, falha.message, falha.details, true)
+  }
+}
+
 const cabecalhoDaChave = (chave?: string): Record<string, string> =>
   chave ? { [CABECALHO_DA_CHAVE]: chave } : {}
 
 async function request<T>(method: string, path: string, body?: unknown, chave?: string): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json', ...cabecalhoDaChave(chave) }
   if (method !== 'GET') {
+    await esperarCookie()
     headers['X-CSRFToken'] = csrfToken()
     headers['Content-Type'] = 'application/json'
   }
@@ -125,8 +156,9 @@ export const apiPost = <T>(path: string, body?: unknown) => request<T>('POST', p
 export const apiPut = <T>(path: string, body?: unknown) => request<T>('PUT', path, body ?? {})
 export const apiDelete = <T>(path: string) => request<T>('DELETE', path)
 
-function requestForm<T>(path: string, formData: FormData, chave?: string): Promise<T> {
+async function requestForm<T>(path: string, formData: FormData, chave?: string): Promise<T> {
   Object.defineProperty(formData, 'toString', { value: () => resumirFormData(formData), configurable: true })
+  await esperarCookie()
   return executeFetch<T>('POST', path, formData, {
     Accept: 'application/json',
     'X-CSRFToken': csrfToken(),

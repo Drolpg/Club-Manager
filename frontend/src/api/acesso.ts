@@ -1,5 +1,5 @@
 import type { GuardadorDeChave } from './chaveDeEnvio'
-import { apiDelete, apiGet, apiPost, apiPostComChave } from './client'
+import { apiDelete, apiGet, apiPost, apiPostComChave, consultarSessao } from './client'
 
 export interface Usuario {
   id: string
@@ -70,7 +70,7 @@ const sessoesDe = (usuarioId?: string) =>
 
 export const acesso = {
   configuracao: () => apiGet<{ google_client_id: string | null }>(`${base}/configuracao/`),
-  sessao: () => apiGet<Sessao>(`${base}/sessao/`),
+  sessao: () => consultarSessao<Sessao>(),
   entrar: (identificador: string, senha: string) => apiPost<Sessao>(`${base}/sessao/`, { identificador, senha }),
   entrarComGoogle: (credencial: string) => apiPost<Sessao>(`${base}/sessao/google/`, { credencial }),
   sair: () => apiDelete<null>(`${base}/sessao/`),
