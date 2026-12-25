@@ -1,3 +1,4 @@
+import { useIsFocused } from 'expo-router'
 import { useEffect, useRef } from 'react'
 import { AccessibilityInfo } from 'react-native'
 
@@ -15,9 +16,12 @@ interface Props {
 }
 
 // O que a busca achou, à vista e no leitor de tela: quem digita não vê a lista mudar embaixo do campo. Fica
-// montado também sem busca, para dizer quando a lista volta a ser inteira.
+// montado também sem busca, para dizer quando a lista volta a ser inteira. Com a pessoa em outra tela, espera
+// ela voltar e diz só o que mudou.
 export function ResultadoDaBusca({ busca, quantos, temMais = false }: Props) {
+  const emFoco = useIsFocused()
   const buscou = useRef(false)
+  const dita = useRef<string | null>(null)
   const vazia = quantos === 0
   const mensagem =
     busca === '' || quantos === undefined
@@ -28,14 +32,20 @@ export function ResultadoDaBusca({ busca, quantos, temMais = false }: Props) {
   const inteira = busca === '' && quantos !== undefined
 
   useEffect(() => {
+    if (!emFoco) return
     if (mensagem !== null) {
+      if (dita.current === mensagem) return
+      dita.current = mensagem
       buscou.current = true
       AccessibilityInfo.announceForAccessibility(mensagem)
-    } else if (inteira && buscou.current) {
+      return
+    }
+    dita.current = null
+    if (inteira && buscou.current) {
       buscou.current = false
       AccessibilityInfo.announceForAccessibility(TEXTOS.buscaLimpa)
     }
-  }, [mensagem, inteira])
+  }, [emFoco, mensagem, inteira])
 
   if (mensagem === null) return null
   return vazia ? <ListaVazia texto={mensagem} /> : <Texto variante="suave">{mensagem}</Texto>

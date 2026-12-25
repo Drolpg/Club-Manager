@@ -1,4 +1,5 @@
-import { useLayoutEffect, useState } from 'react'
+import { useIsFocused } from 'expo-router'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { AccessibilityInfo } from 'react-native'
 
 import { FormularioDaVersaoDoGasto } from '@/financeiro/FormularioDaVersaoDoGasto'
@@ -54,10 +55,16 @@ export function useAcoesDaSolicitacao(detalhe: Detalhe) {
   // O pedido mudou de situação com o formulário aberto: ele não serve mais, e a pessoa precisa saber por quê.
   const naoValeMais = aberta !== null && !detalhe.acoes.includes(aberta)
   // O anúncio não depende de o texto estar à vista, como dependeria a região viva, desligada no aviso para
-  // ele não ser dito duas vezes.
+  // ele não ser dito duas vezes. Com a pessoa em outra tela, espera ela voltar.
+  const emFoco = useIsFocused()
+  const anunciado = useRef(false)
   useLayoutEffect(() => {
-    if (naoValeMais) AccessibilityInfo.announceForAccessibility(TEXTOS.acaoNaoValeMais)
-  }, [naoValeMais])
+    if (!naoValeMais) anunciado.current = false
+    else if (emFoco && !anunciado.current) {
+      anunciado.current = true
+      AccessibilityInfo.announceForAccessibility(TEXTOS.acaoNaoValeMais)
+    }
+  }, [naoValeMais, emFoco])
   const noFormulario = naoValeMais ? null : aberta
   return {
     detalhe,
