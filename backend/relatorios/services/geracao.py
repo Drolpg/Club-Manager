@@ -14,6 +14,7 @@ import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+from celery.exceptions import SoftTimeLimitExceeded
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import connection, transaction
@@ -108,8 +109,9 @@ def _memoria_max_kb() -> int | None:
 
 
 def _falhar(pedido_id: uuid.UUID, erro: Exception) -> None:
+    codigo = "TEMPO_ESGOTADO" if isinstance(erro, SoftTimeLimitExceeded) else "ERRO_NA_GERACAO"
     with transaction.atomic():
-        falhou = pedidos.falhar(pedido_id, "ERRO_NA_GERACAO")
+        falhou = pedidos.falhar(pedido_id, codigo)
         if falhou is not None:
             avisos.falhou(falhou)
     logger.warning(

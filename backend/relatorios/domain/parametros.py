@@ -12,6 +12,8 @@ from datetime import date
 from typing import Any
 
 _MES = re.compile(r"(\d{4})-(\d{2})")
+# O fluxo de caixa faz várias consultas por mês, e o worker que o gera é um só.
+MAXIMO_DE_MESES = 60
 
 
 class ParametroInvalido(ValueError):
@@ -81,6 +83,7 @@ def meses(parametros: Mapping[str, Any], hoje: date) -> dict[str, str]:
     """Um intervalo de meses, `de` e `ate` em `AAAA-MM`: do primeiro dia de `de` ao último de `ate`.
 
     O começo não pode ser depois do mês corrente; o fim pode, porque o previsto inclui vencimentos futuros.
+    São até 60 meses, contando os dois.
     """
     _sobras(parametros, {"de", "ate"})
     if "de" not in parametros or "ate" not in parametros:
@@ -91,6 +94,8 @@ def meses(parametros: Mapping[str, Any], hoje: date) -> dict[str, str]:
         raise ParametroInvalido("ate", "O mês de fim vem antes do de início.")
     if inicio > hoje.replace(day=1):
         raise ParametroInvalido("de", "Escolha o mês corrente ou um anterior para começar.")
+    if (fim_inicio.year - inicio.year) * 12 + fim_inicio.month - inicio.month >= MAXIMO_DE_MESES:
+        raise ParametroInvalido("ate", f"Escolha um período de até {MAXIMO_DE_MESES} meses.")
     fim = date(fim_inicio.year, fim_inicio.month, calendar.monthrange(fim_inicio.year, fim_inicio.month)[1])
     return {"de": inicio.isoformat(), "ate": fim.isoformat()}
 
