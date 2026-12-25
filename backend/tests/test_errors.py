@@ -4,6 +4,7 @@ import pytest
 from django.urls import path
 from rest_framework import serializers
 from rest_framework.decorators import api_view, permission_classes
+from rest_framework.exceptions import Throttled
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -40,7 +41,14 @@ def _protegida(request: Request) -> Response:
     return Response({})
 
 
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def _espera(request: Request) -> Response:
+    raise Throttled(wait=11.2)
+
+
 urlpatterns = [
+    path("espera/", _espera),
     path("regra/", _regra_violada),
     path("inesperado/", _erro_inesperado),
     path("invalida/", _entrada_invalida),
@@ -105,3 +113,8 @@ def test_rota_sem_permissao_explicita_e_negada_por_padrao(client: APIClient) -> 
 
     assert response.status_code in (401, 403)
     assert response.json()["error"]["code"] in ("NOT_AUTHENTICATED", "PERMISSION_DENIED")
+
+
+def test_a_recusa_diz_como_se_autenticar_e_quanto_esperar(client: APIClient) -> None:
+    assert client.get("/protegida/")["WWW-Authenticate"] == "Bearer"
+    assert client.get("/espera/")["Retry-After"] == "12"
