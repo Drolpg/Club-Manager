@@ -128,6 +128,10 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "Recurso para enviar",
         "Um gasto aprovado espera o envio do recurso.",
     ),
+    "financeiro.envio_suspenso": (
+        "Não envie o recurso",
+        "Um gasto que esperava o envio foi cancelado ou voltou para análise.",
+    ),
     "financeiro.recurso_enviado": (
         "Novidade no financeiro",
         "Há uma novidade para você no financeiro. Abra o app para ver.",
