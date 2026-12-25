@@ -286,6 +286,7 @@ describe('confirmação de que deu certo', () => {
     'GET /financeiro/categorias/?natureza=ENTRADA': [MENSALIDADE],
     'GET /financeiro/chaves-pix/': [],
     'GET /financeiro/pessoas/?finalidade=devedor': [BIA],
+    'GET /financeiro/referencias-gastos/': REFERENCIAS_DE_GASTOS,
   }
 
   it('na cobrança avulsa', async () => {
@@ -325,6 +326,7 @@ describe('confirmação de que deu certo', () => {
     const formulario = within(await screen.findByRole('form', { name: 'Cobrança em lote' }))
     await userEvent.click(formulario.getByLabelText('Todos os diretores ativos com cargo'))
     await userEvent.click(formulario.getByRole('button', { name: 'Criar em lote' }))
+    await confirmarNoDialogo(userEvent, 'Criar em lote')
     expect(await formulario.findByText('Cobranças criadas: 1.')).toBeInTheDocument()
   })
 })

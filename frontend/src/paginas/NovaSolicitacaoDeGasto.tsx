@@ -4,6 +4,7 @@ import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { valorParaApi } from '../formatos'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao } from '../ui'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useOpcoes } from '../useOpcoes'
@@ -30,6 +31,7 @@ export function NovaSolicitacaoDeGasto() {
   const chaveDaCotacao = useChaveDeEnvio()
   const chaveDoPedido = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
+  const protecao = useProtecao(enviando)
   const [erro, definirErro] = useState<unknown>(null)
 
   async function pedir() {
@@ -52,6 +54,7 @@ export function NovaSolicitacaoDeGasto() {
         ...(refs?.precisa_indicar_aprovador ? { aprovador_indicado_id: aprovadorId } : {}),
       }
       const criada = await financeiro.abrirGasto(chaveDoPedido, payload)
+      protecao.terminou()
       sair(`/solicitacoes/${criada.id}`)
     } catch (falha) {
       definirErro(falha)
@@ -68,7 +71,12 @@ export function NovaSolicitacaoDeGasto() {
   return (
     <Pagina titulo="Pedir gasto">
       <FalhaDasOpcoes opcoes={listas} />
-      <form aria-label="Nova solicitação de gasto" className="formulario-em-partes" onSubmit={enviar}>
+      <form
+        aria-label="Nova solicitação de gasto"
+        className="formulario-em-partes"
+        onSubmit={enviar}
+        onChange={protecao.aoPreencher}
+      >
         <Cartao tag="div" titulo="O gasto">
           <Campo
             rotulo="Descrição geral"

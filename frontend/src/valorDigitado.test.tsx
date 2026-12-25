@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './api/client'
 import { somarCentavos, valorParaApi } from './formatos'
+import { confirmarNoDialogo } from './test/confirmar'
 import { errosPorCampo, errosPorItem } from './mensagens'
 import { abrir } from './test/abrir'
 import { erro, simularApi } from './test/api'
@@ -138,6 +139,8 @@ interface Caso {
   caminho: string
   rotas: Record<string, unknown>
   antes?: string
+  /** O envio sai do diálogo de confirmação. */
+  confirma?: boolean
   formulario: string
   campo: string
   botao: string
@@ -168,6 +171,7 @@ const CASOS: Caso[] = [
     formulario: 'Cobrança em lote',
     campo: 'Valor (R$)',
     botao: 'Criar em lote',
+    confirma: true,
     pessoa: 'caixa',
     envio: '/financeiro/cobrancas/lote/',
   },
@@ -313,6 +317,7 @@ describe('valor digitado nos formulários', () => {
     await waitFor(() => expect(botao).toBeEnabled())
 
     await user.click(botao)
+    if (caso.confirma) await confirmarNoDialogo(user, caso.botao)
 
     expect(await formulario.findByText(NA_TELA)).toHaveClass('erro-de-campo')
     expect(campo).toHaveAttribute('aria-invalid', 'true')

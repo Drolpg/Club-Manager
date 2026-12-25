@@ -10,6 +10,7 @@ import {
   errosPorCampo,
   mensagemDoErro,
 } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao, Destaque, Medida, SeloDeSituacao } from '../ui'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
@@ -25,6 +26,7 @@ function NovaVersao({ id, aoConcluir }: { id: string; aoConcluir: (novo: Detalhe
   const [erro, definirErro] = useState<unknown>(null)
   const chave = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
+  const protecao = useProtecao(enviando)
   const campos = errosPorCampo(erro)
 
   async function criar() {
@@ -36,6 +38,7 @@ function NovaVersao({ id, aoConcluir }: { id: string; aoConcluir: (novo: Detalhe
       definirArquivo(null)
       definirCampoDeArquivo((atual) => atual + 1)
       definirEnviada(true)
+      protecao.terminou()
     } catch (e) {
       definirErro(e)
     }
@@ -48,7 +51,7 @@ function NovaVersao({ id, aoConcluir }: { id: string; aoConcluir: (novo: Detalhe
 
   return (
     <Cartao>
-      <form aria-label="Nova versão" onSubmit={enviar}>
+      <form aria-label="Nova versão" onSubmit={enviar} onChange={protecao.aoPreencher}>
         <h2 className="ds-cartao-titulo">Nova versão</h2>
         <Campo rotulo="Motivo" value={motivo} erros={campos.motivo} aoMudar={definirMotivo} />
         <div className="campo">

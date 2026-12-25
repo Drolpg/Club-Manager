@@ -3,6 +3,7 @@ import { eventos, type CategoriaDeEvento } from '../api/eventos'
 import { Alerta, Campo, Pagina } from '../componentes'
 import { DESATIVAR_NO_CATALOGO } from '../confirmacoes'
 import { mensagemDoErro } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
 import { useConfirmacao } from '../useConfirmacao'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
@@ -80,6 +81,7 @@ function Linha({
 export function CategoriasDeEvento() {
   const [categorias, definirCategorias] = useState<CategoriaDeEvento[]>([])
   const [nova, definirNova] = useState('')
+  const protecao = useProtecao()
   const [erro, definirErro] = useState<unknown>(null)
 
   useEffect(() => {
@@ -106,6 +108,7 @@ export function CategoriasDeEvento() {
       const criada = await eventos.criarCategoria(nova)
       definirCategorias((atuais) => [...atuais.filter((c) => c.id !== criada.id), criada])
       definirNova('')
+      protecao.terminou()
     } catch (e) {
       definirErro(e)
     }
@@ -114,7 +117,11 @@ export function CategoriasDeEvento() {
   return (
     <Pagina titulo="Categorias de evento">
       <Cartao titulo="Nova categoria de evento">
-        <form aria-label="Nova categoria de evento" onSubmit={(formulario) => void criar(formulario)}>
+        <form
+          aria-label="Nova categoria de evento"
+          onSubmit={(formulario) => void criar(formulario)}
+          onChange={protecao.aoPreencher}
+        >
           <Campo rotulo="Nova categoria" value={nova} aoMudar={definirNova} />
           <div>
             <Botao type="submit" variante="primario">

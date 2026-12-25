@@ -4,6 +4,7 @@ import { comunicacao, type CategoriaDeDocumento } from '../api/comunicacao'
 import { Alerta, Campo, Pagina } from '../componentes'
 import { DESATIVAR_NO_CATALOGO } from '../confirmacoes'
 import { mensagemDoErro } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
 import { useConfirmacao } from '../useConfirmacao'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
@@ -86,6 +87,7 @@ function Linha({
 export function CategoriasDeDocumento() {
   const [categorias, definirCategorias] = useState<CategoriaDeDocumento[]>([])
   const [nova, definirNova] = useState('')
+  const protecao = useProtecao()
   const [erro, definirErro] = useState<unknown>(null)
 
   useEffect(() => {
@@ -112,6 +114,7 @@ export function CategoriasDeDocumento() {
       const criada = await comunicacao.criarCategoria(nova)
       definirCategorias((atuais) => [...atuais.filter((c) => c.id !== criada.id), criada])
       definirNova('')
+      protecao.terminou()
     } catch (e) {
       definirErro(e)
     }
@@ -120,7 +123,11 @@ export function CategoriasDeDocumento() {
   return (
     <Pagina titulo="Categorias de documento">
       <Cartao titulo="Nova categoria de documento">
-        <form aria-label="Nova categoria de documento" onSubmit={(formulario) => void criar(formulario)}>
+        <form
+          aria-label="Nova categoria de documento"
+          onSubmit={(formulario) => void criar(formulario)}
+          onChange={protecao.aoPreencher}
+        >
           <Campo rotulo="Nova categoria" value={nova} aoMudar={definirNova} />
           <div>
             <Botao type="submit" variante="primario">

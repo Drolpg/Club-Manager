@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { notificacoes, type Preferencias as DadosDePreferencias } from '../api/notificacoes'
 import { Alerta, Pagina } from '../componentes'
 import { mensagemDoErro } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao } from '../ui'
 
 /** Como o usuário quer ser alertado (RF-030). Nenhuma chave desliga o registro da notificação. */
@@ -10,6 +11,7 @@ export function Preferencias() {
   const [erro, definirErro] = useState<unknown>(null)
   const [salvo, definirSalvo] = useState(false)
   const [salvando, definirSalvando] = useState(false)
+  const protecao = useProtecao(salvando)
 
   useEffect(() => {
     let ativo = true
@@ -37,6 +39,7 @@ export function Preferencias() {
     try {
       definirPreferencias(await notificacoes.salvarPreferencias(preferencias))
       definirSalvo(true)
+      protecao.terminou()
     } catch (falha) {
       definirErro(falha)
     } finally {
@@ -50,7 +53,7 @@ export function Preferencias() {
       {!preferencias && !erro && <p>Carregando…</p>}
       {preferencias && (
         <Cartao titulo="Como avisar você">
-          <form onSubmit={(evento) => void salvar(evento)}>
+          <form onSubmit={(evento) => void salvar(evento)} onChange={protecao.aoPreencher}>
             <label className="opcao">
               <input
                 type="checkbox"

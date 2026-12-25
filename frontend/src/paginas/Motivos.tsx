@@ -3,6 +3,7 @@ import { aprovacoes, type Motivo, type TipoDeDecisao } from '../api/aprovacoes'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { DESATIVAR_NO_CATALOGO } from '../confirmacoes'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao, EstadoVazio, SeloDeSituacao } from '../ui'
 import { useConfirmacao } from '../useConfirmacao'
 import { useLista } from '../useLista'
@@ -12,6 +13,7 @@ type Executar = (acao: () => Promise<unknown>) => Promise<boolean>
 function LinhaDoMotivo({ motivo, executar }: { motivo: Motivo; executar: Executar }) {
   const [editando, definirEditando] = useState(false)
   const [texto, definirTexto] = useState(motivo.texto)
+  const protecao = useProtecao(false, editando)
   const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   async function salvar(evento: FormEvent) {
@@ -22,7 +24,11 @@ function LinhaDoMotivo({ motivo, executar }: { motivo: Motivo; executar: Executa
   if (editando) {
     return (
       <li className="lista-item-linha">
-        <form aria-label={`Editar ${motivo.texto}`} onSubmit={(evento) => void salvar(evento)}>
+        <form
+          aria-label={`Editar ${motivo.texto}`}
+          onSubmit={(evento) => void salvar(evento)}
+          onChange={protecao.aoPreencher}
+        >
           <Campo rotulo="Texto do motivo" value={texto} aoMudar={definirTexto} maxLength={200} />
           <div className="grupo-opcoes">
             <Botao type="submit" variante="primario" tamanho="pequeno">
@@ -92,6 +98,7 @@ export function MotivosDeDecisao() {
   const [tipos, definirTipos] = useState<TipoDeDecisao[]>([])
   const [tipoNovo, definirTipoNovo] = useState('')
   const [textoNovo, definirTextoNovo] = useState('')
+  const protecao = useProtecao()
   const {
     itens: motivos,
     pronta,
@@ -118,14 +125,20 @@ export function MotivosDeDecisao() {
 
   async function criar(evento: FormEvent) {
     evento.preventDefault()
-    if (await executar(() => aprovacoes.criarMotivo(tipoNovo, textoNovo))) definirTextoNovo('')
+    if (!(await executar(() => aprovacoes.criarMotivo(tipoNovo, textoNovo)))) return
+    definirTextoNovo('')
+    protecao.terminou()
   }
 
   const campos = errosPorCampo(erro)
   return (
     <Pagina titulo="Motivos de decisão">
       <Cartao titulo="Cadastrar motivo">
-        <form aria-label="Cadastrar motivo" onSubmit={(evento) => void criar(evento)}>
+        <form
+          aria-label="Cadastrar motivo"
+          onSubmit={(evento) => void criar(evento)}
+          onChange={protecao.aoPreencher}
+        >
           <Selecao rotulo="Tipo de decisão" value={tipoNovo} aoMudar={definirTipoNovo}>
             <option value="">Escolha o tipo</option>
             {tipos.map((tipo) => (

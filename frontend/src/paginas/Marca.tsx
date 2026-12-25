@@ -31,6 +31,7 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { useProtecao } from '../saidaProtegida'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useConfirmacao } from '../useConfirmacao'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
@@ -300,6 +301,7 @@ function EdicaoDaMarca() {
   const [ativosPendentes, definirAtivosPendentes] = useState<Record<string, string | null>>({})
   const [previasLocais, definirPreviasLocais] = useState<Record<string, string | null>>({})
   const [justificativa, definirJustificativa] = useState('')
+  const protecao = useProtecao()
   const [historico, definirHistorico] = useState<RegistroHistoricoMarca[] | null>(null)
   const [falhaDoHistorico, definirFalhaDoHistorico] = useState<unknown>(null)
   const [erro, definirErro] = useState<unknown>(null)
@@ -393,6 +395,7 @@ function EdicaoDaMarca() {
       definirAtivosPendentes({})
       definirPreviasLocais({})
       definirMensagem('Identidade salva com sucesso.')
+      protecao.terminou()
       await carregarHistorico()
     } catch (falha) {
       definirErro(falha)
@@ -413,6 +416,7 @@ function EdicaoDaMarca() {
       definirPreviasLocais({})
       definirJustificativa('')
       definirMensagem('Identidade restaurada para o padrão neutro.')
+      protecao.terminou()
       await carregarHistorico()
     } catch (falha) {
       definirErro(falha)
@@ -434,7 +438,7 @@ function EdicaoDaMarca() {
         titulo="Identidade e cores"
         subtitulo="Configure o nome do clube, a paleta base e o tema padrão."
       >
-        <form onSubmit={(evento) => void salvar(evento)}>
+        <form onSubmit={(evento) => void salvar(evento)} onChange={protecao.aoPreencher}>
           <Campo
             rotulo="Nome do clube"
             value={nome}
@@ -492,7 +496,7 @@ function EdicaoDaMarca() {
           'arquivos substituídos continuam preservados na auditoria.'
         }
       >
-        <div className="marca-slots">
+        <div className="marca-slots" onChange={protecao.aoPreencher}>
           {SLOTS_DE_MARCA.map((slot) => {
             const urlAtual =
               slot.chave in previasLocais ? previasLocais[slot.chave] : urlAtualDoSlot(marca, slot.chave)

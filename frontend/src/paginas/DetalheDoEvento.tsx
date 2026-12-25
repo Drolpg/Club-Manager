@@ -21,6 +21,7 @@ import {
   mensagemDoErro,
   rotuloDaAcaoNoEvento,
 } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { tomDaSituacao } from '../situacoes'
 import { Botao, Cartao, Destaque, LinkBotao, Medida, SeloDeSituacao, type VarianteDeBotao } from '../ui'
 import { falhaDaAcao, ficouSemResposta } from '../useAcaoAberta'
@@ -144,12 +145,14 @@ function FormularioComTexto({
   const [data, definirData] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
   const { enviando, travar } = useTravaDeEnvio()
+  const protecao = useProtecao(enviando)
   const campos = errosPorCampo(erro)
 
   async function executar() {
     definirErro(null)
     try {
       await aoEnviar(texto, data)
+      protecao.terminou()
     } catch (e) {
       const falha = falhaDaAcao(e)
       definirErro(falha)
@@ -164,7 +167,7 @@ function FormularioComTexto({
 
   return (
     <Cartao>
-      <form aria-label={titulo} onSubmit={enviar}>
+      <form aria-label={titulo} onSubmit={enviar} onChange={protecao.aoPreencher}>
         <h2 className="ds-cartao-titulo">{titulo}</h2>
         {extra && <Campo rotulo={extra.rotulo} type="date" value={data} aoMudar={definirData} />}
         <Campo rotulo={rotulo} dica={dica} value={texto} erros={campos[campo]} aoMudar={definirTexto} />

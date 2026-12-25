@@ -13,6 +13,7 @@ import {
 import { destinoInterno } from '../destino'
 import { useMarcaOpcional } from '../marca'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { useSessao } from '../sessao'
 import { Botao, Cartao, IconeEscudoPadrao } from '../ui'
 
@@ -189,6 +190,7 @@ export function CadastroPorConvite() {
     definirTentativa((atual) => atual + 1)
   }
 
+  const protecao = useProtecao()
   const mudar = (campo: keyof typeof dados) => (valor: string) => definirDados((atual) => ({ ...atual, [campo]: valor }))
 
   async function enviar(evento: FormEvent) {
@@ -198,10 +200,12 @@ export function CadastroPorConvite() {
       if (credencial) {
         const { email: _email, ...semEmail } = dados
         const sessao = await acesso.cadastrarComGoogle({ token, credencial, ...semEmail })
+        protecao.terminou()
         definirUsuario(sessao.usuario)
         navegar('/')
       } else {
         await acesso.cadastrar({ token, ...dados })
+        protecao.terminou()
         definirSituacao('enviado')
       }
     } catch (falha) {
@@ -270,7 +274,7 @@ export function CadastroPorConvite() {
           />
         )}
         {credencial && <p>Conta Google confirmada. Complete os dados abaixo.</p>}
-        <form onSubmit={(evento) => void enviar(evento)}>
+        <form onSubmit={(evento) => void enviar(evento)} onChange={protecao.aoPreencher}>
           <Campo rotulo="Nome" value={dados.nome} aoMudar={mudar('nome')} erros={campos.nome} required />
           <Campo
             rotulo="Nome de usuário"

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { acesso, type Usuario } from './api/acesso'
 import { Alerta, BotaoGoogle, Campo } from './componentes'
 import { mensagemDoErro } from './mensagens'
+import { useEsquecerFormularios } from './saidaProtegida'
 import { useSessao } from './sessao'
 import { Botao, Modal } from './ui'
 import { useTravaDeEnvio } from './useTravaDeEnvio'
@@ -73,6 +74,7 @@ function FormularioParaVoltar({
 export function SessaoVencida({ aoVoltar }: { aoVoltar: () => void }) {
   const { usuario, vencida, definirUsuario } = useSessao()
   const navegar = useNavigate()
+  const esquecerFormularios = useEsquecerFormularios()
   const [entrando, definirEntrando] = useState(false)
   if (!usuario || !vencida) return null
 
@@ -80,7 +82,10 @@ export function SessaoVencida({ aoVoltar }: { aoVoltar: () => void }) {
     definirEntrando(false)
     definirUsuario(novo)
     if (novo?.id === usuario?.id) aoVoltar()
-    else void navegar('/')
+    else {
+      esquecerFormularios()
+      void navegar('/')
+    }
   }
 
   return (

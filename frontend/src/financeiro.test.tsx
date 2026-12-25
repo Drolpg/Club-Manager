@@ -208,7 +208,7 @@ describe('minhas cobranças', () => {
         tem_mais: false,
       },
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
 
     abrir('/minhas-cobrancas')
     await user.click(await screen.findByRole('button', { name: 'Carregar mais' }))
@@ -242,7 +242,7 @@ describe('configuração financeira do admin (categorias e Pix com aviso LGPD)',
       'POST /financeiro/chaves-pix/pix-1/desativar/': { ...CHAVE_PIX, ativa: false },
       'POST /financeiro/chaves-pix/pix-2/reativar/': { ...CHAVE_PIX, id: 'pix-2', ativa: true },
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
 
     abrir('/configuracao/financeiro')
 
@@ -298,6 +298,7 @@ describe('cobranças do clube e detalhe com QR Code seguro e ações', () => {
     const chamadas = simularApi({
       ...COMO_ADMIN,
       'GET /financeiro/categorias/?natureza=ENTRADA': [CATEGORIA_ENT],
+      'GET /financeiro/referencias-gastos/': { diretores_ativos: [BIA] },
       'GET /financeiro/chaves-pix/': [CHAVE_PIX],
       'GET /financeiro/pessoas/?finalidade=devedor': [
         ADMIN,
@@ -309,7 +310,7 @@ describe('cobranças do clube e detalhe com QR Code seguro e ações', () => {
       'POST /financeiro/cobrancas/': [201, cobrancaDetalhe('cob-nova')],
       'POST /financeiro/cobrancas/lote/': [201, [cobrancaItem('cob-l1'), cobrancaItem('cob-l2')]],
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
 
     abrir('/cobrancas')
 
@@ -339,6 +340,7 @@ describe('cobranças do clube e detalhe com QR Code seguro e ações', () => {
     await user.type(within(formLote).getByLabelText('Valor (R$)'), '80.00')
     await user.type(within(formLote).getByLabelText('Vencimento'), '2026-12-28')
     await user.click(within(formLote).getByRole('button', { name: 'Criar em lote' }))
+    await confirmarNoDialogo(user, 'Criar em lote')
     expect(chamadas.find((c) => c.caminho === '/financeiro/cobrancas/lote/' && c.metodo === 'POST')?.corpo).toMatchObject({
       todos_ativos_com_cargo: true,
       categoria_id: 'cat-1',
@@ -370,7 +372,7 @@ describe('cobranças do clube e detalhe com QR Code seguro e ações', () => {
         cobrancaDetalhe('cob-1', { tem_questionamento_aberto: true, acoes: [] }),
       ],
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
     const copiar = vi.spyOn(navigator.clipboard, 'writeText')
 
     abrir('/cobrancas/cob-1')
@@ -444,7 +446,7 @@ describe('cobranças do clube e detalhe com QR Code seguro e ações', () => {
       'POST /financeiro/cobrancas/cob-2/validar-pagamento/': cobrancaDetalhe('cob-2', { situacao: 'PAGA' }),
       'POST /financeiro/cobrancas/cob-2/renegociar/': cobrancaDetalhe('cob-2', { situacao: 'RENEGOCIADA' }),
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
 
     abrir('/cobrancas/cob-2')
 
@@ -512,7 +514,7 @@ describe('cobranças do clube e detalhe com QR Code seguro e ações', () => {
       'POST /financeiro/cobrancas/cob-3/pagamentos/': [201, cobrancaDetalhe('cob-3', { situacao: 'EM_VALIDACAO' })],
       'POST /financeiro/cobrancas/cob-3/isentar/': cobrancaDetalhe('cob-3', { situacao: 'ISENTA' }),
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
 
     abrir('/cobrancas/cob-3')
     await user.click(await screen.findByRole('button', { name: 'Registrar pagamento' }))
@@ -576,7 +578,7 @@ describe('recorrências e suspensões', () => {
       'POST /financeiro/suspensoes/': [201, { id: 'sus-2' }],
       'POST /financeiro/suspensoes/sus-1/encerrar/': { id: 'sus-1', situacao: 'ENCERRADA' },
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
 
     abrir('/recorrencias')
 
@@ -663,7 +665,7 @@ describe('entradas sem devedor', () => {
       ],
       'POST /financeiro/entradas/ent-1/validar/': { id: 'ent-1', situacao: 'VALIDADA' },
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
 
     abrir('/entradas')
 
@@ -774,7 +776,7 @@ describe('Variantes de ação e rótulos financeiros', () => {
       'GET /aprovacoes/motivos/?tipo_de_decisao=financeiro.pagamento.validar': [],
       'GET /aprovacoes/motivos/?tipo_de_decisao=financeiro.cobranca.cancelar': [],
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
 
     abrir('/cobrancas/c-1')
 
@@ -832,7 +834,7 @@ describe('Variantes de ação e rótulos financeiros', () => {
       },
       'GET /aprovacoes/motivos/?tipo_de_decisao=financeiro.entrada_rejeitar': [],
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup({ delay: null })
 
     abrir('/entradas')
 

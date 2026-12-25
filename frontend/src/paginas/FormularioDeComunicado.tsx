@@ -4,6 +4,7 @@ import { comunicacao, type Documento } from '../api/comunicacao'
 import { CampoDeBusca } from '../CampoDeBusca'
 import { Alerta, AreaDeTexto, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { TIPO_DE_COMUNICADO, errosPorCampo, mensagemDoErro } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao } from '../ui'
 import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
@@ -38,6 +39,7 @@ export function FormularioDeComunicado() {
   const [carregado, definirCarregado] = useState(!editando)
   const [erro, definirErro] = useState<unknown>(null)
   const { enviando, travar } = useTravaDeEnvio()
+  const protecao = useProtecao(enviando)
   const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
 
@@ -112,6 +114,7 @@ export function FormularioDeComunicado() {
       const salvo = editando
         ? await comunicacao.editar(chave, id, dados)
         : await comunicacao.publicar(chave, { tipo, ...dados })
+      protecao.terminou()
       sair(`/feed/${salvo.id}`, editando)
     } catch (e) {
       definirErro(e)
@@ -131,7 +134,12 @@ export function FormularioDeComunicado() {
 
   return (
     <Pagina titulo={nome}>
-      <form aria-label={nome} className="formulario-em-partes" onSubmit={enviar}>
+      <form
+        aria-label={nome}
+        className="formulario-em-partes"
+        onSubmit={enviar}
+        onChange={protecao.aoPreencher}
+      >
         <Cartao tag="div" titulo="O comunicado">
           {!editando && (
             <Selecao rotulo="Tipo" value={tipo} aoMudar={definirTipo}>

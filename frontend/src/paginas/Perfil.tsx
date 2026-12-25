@@ -17,6 +17,7 @@ import {
   errosPorCampo,
   mensagemDoErro,
 } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao, EstadoVazio } from '../ui'
 import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
@@ -41,6 +42,7 @@ function FormularioDoTelefone({
   const [valor, definirValor] = useState(telefone)
   const [erro, definirErro] = useState<unknown>(null)
   const [salvo, definirSalvo] = useState(false)
+  const protecao = useProtecao()
   const pedir = useOrdemDasRespostas()
   const campos = errosPorCampo(erro)
 
@@ -56,13 +58,18 @@ function FormularioDoTelefone({
       definirValor(resposta.telefone)
       aoSalvar(resposta.telefone)
       definirSalvo(true)
+      protecao.terminou()
     } catch (e) {
       if (ehAtual()) definirErro(e)
     }
   }
 
   return (
-    <form aria-label="Telefone" onSubmit={(evento) => void enviar(evento)}>
+    <form
+      aria-label="Telefone"
+      onSubmit={(evento) => void enviar(evento)}
+      onChange={protecao.aoPreencher}
+    >
       <Campo rotulo="Telefone" value={valor} erros={campos.telefone} aoMudar={definirValor} />
       <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
       <Alerta variante="ok">{salvo ? 'Telefone atualizado.' : null}</Alerta>

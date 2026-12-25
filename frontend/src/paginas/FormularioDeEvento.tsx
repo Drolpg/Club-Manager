@@ -4,6 +4,7 @@ import { eventos } from '../api/eventos'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao } from '../ui'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useOpcoes } from '../useOpcoes'
@@ -43,6 +44,7 @@ export function FormularioDeEvento() {
   const [justificativa, definirJustificativa] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
   const { enviando, travar } = useTravaDeEnvio()
+  const protecao = useProtecao(enviando)
   const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
   const idDoCusto = useId()
@@ -81,6 +83,7 @@ export function FormularioDeEvento() {
               ? { aprovador_indicado_id: aprovadorIndicado || null }
               : {}),
           })
+      protecao.terminou()
       sair(`/eventos/${salvo.id}`, editando)
     } catch (e) {
       definirErro(e)
@@ -112,6 +115,7 @@ export function FormularioDeEvento() {
         aria-label={editando ? 'Editar evento' : 'Propor evento'}
         className="formulario-em-partes"
         onSubmit={enviar}
+        onChange={protecao.aoPreencher}
       >
         <Cartao tag="div" titulo="Sobre o evento">
           <Campo

@@ -100,6 +100,14 @@ export function sobra(de: string, menos: string[]): string | null {
   return `${Math.floor(resto / 100)}.${String(resto % 100).padStart(2, '0')}`
 }
 
+/** O valor da API multiplicado, em centavos inteiros. `null` se não é um número com até duas casas. */
+export function vezes(valor: string, quantidade: number): string | null {
+  const partes = /^(\d+)(?:\.(\d{1,2}))?$/.exec(valor)
+  if (!partes) return null
+  const centavos = BigInt(partes[1] + (partes[2] ?? '').padEnd(2, '0')) * BigInt(quantidade)
+  return `${centavos / 100n}.${String(centavos % 100n).padStart(2, '0')}`
+}
+
 /** Soma exata em centavos inteiros de strings decimais ("10.50" ou "10,50"), sem ponto flutuante. */
 export function somarCentavos(valores: string[]): string {
   let total = 0

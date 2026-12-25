@@ -12,6 +12,7 @@ import { Alerta, AreaDeTexto, Campo, Pagina, Selecao, SelecaoDeFiltro } from '..
 import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { dataCurta } from '../formatos'
 import { SITUACAO_DO_DOCUMENTO, TIPO_DE_DOCUMENTO, errosPorCampo, mensagemDoErro } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { useSessao } from '../sessao'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import {
@@ -76,6 +77,7 @@ function FormularioDeEnvio({ categorias }: { categorias: CategoriaDeDocumento[] 
   const [arquivo, definirArquivo] = useState<File | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
   const { enviando, travar } = useTravaDeEnvio()
+  const protecao = useProtecao(enviando)
   const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
 
@@ -88,6 +90,7 @@ function FormularioDeEnvio({ categorias }: { categorias: CategoriaDeDocumento[] 
         categoria_id: categoriaId,
         arquivo,
       })
+      protecao.terminou()
       void navegar(`/documentos/${criado.id}`)
     } catch (e) {
       definirErro(e)
@@ -101,7 +104,7 @@ function FormularioDeEnvio({ categorias }: { categorias: CategoriaDeDocumento[] 
 
   return (
     <Cartao>
-      <form aria-label="Enviar documento" onSubmit={enviar}>
+      <form aria-label="Enviar documento" onSubmit={enviar} onChange={protecao.aoPreencher}>
         <h2 className="ds-cartao-titulo">Enviar documento</h2>
         <Campo rotulo="Título" value={titulo} erros={campos.titulo} aoMudar={definirTitulo} />
         <AreaDeTexto
@@ -144,6 +147,7 @@ function FormularioDeAta() {
   const [arquivo, definirArquivo] = useState<File | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
   const { enviando, travar } = useTravaDeEnvio()
+  const protecao = useProtecao(enviando)
   const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
 
@@ -156,6 +160,7 @@ function FormularioDeAta() {
         data_da_reuniao: data,
         arquivo,
       })
+      protecao.terminou()
       void navegar(`/documentos/${criada.id}`)
     } catch (e) {
       definirErro(e)
@@ -169,7 +174,7 @@ function FormularioDeAta() {
 
   return (
     <Cartao>
-      <form aria-label="Registrar ata" onSubmit={enviar}>
+      <form aria-label="Registrar ata" onSubmit={enviar} onChange={protecao.aoPreencher}>
         <h2 className="ds-cartao-titulo">Registrar ata</h2>
         <Campo rotulo="Título" value={titulo} erros={campos.titulo} aoMudar={definirTitulo} />
         <AreaDeTexto

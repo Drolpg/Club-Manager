@@ -12,6 +12,7 @@ import {
 import { Alerta, AreaDeTexto, Campo, FalhaComNovaTentativa, Pagina } from '../componentes'
 import { dataEHora } from '../formatos'
 import { ROTULO_DA_REACAO, TIPO_DE_COMUNICADO, errosPorCampo, mensagemDoErro } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { useSessao } from '../sessao'
 import { Botao, Cartao, LinkBotao, SeloDeSituacao } from '../ui'
 import { MaisDaLista } from '../MaisDaLista'
@@ -48,6 +49,8 @@ function ItemDoComentario({
   const [motivo, definirMotivo] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
   const { enviando, travar } = useTravaDeEnvio()
+  const daEdicao = useProtecao(enviando, editando)
+  const doMotivo = useProtecao(enviando)
   const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
   const oculto = comentario.situacao === 'OCULTO'
@@ -61,6 +64,7 @@ function ItemDoComentario({
         aoMudar(await acao())
         definirEditando(false)
         definirMotivo('')
+        doMotivo.terminou()
       } catch (e) {
         definirErro(e)
       }
@@ -93,7 +97,7 @@ function ItemDoComentario({
         )}
       </p>
       {editando ? (
-        <form aria-label="Edição do comentário" onSubmit={salvar}>
+        <form aria-label="Edição do comentário" onSubmit={salvar} onChange={daEdicao.aoPreencher}>
           <AreaDeTexto rotulo="Editar comentário" value={texto} erros={campos.texto} aoMudar={definirTexto} />
           <div className="grupo-opcoes">
             <Botao type="submit" variante="primario" tamanho="pequeno" disabled={enviando}>
@@ -141,7 +145,7 @@ function ItemDoComentario({
               Ocultar
             </Botao>
           ) : (
-            <form aria-label="Ocultar comentário" onSubmit={ocultar}>
+            <form aria-label="Ocultar comentário" onSubmit={ocultar} onChange={doMotivo.aoPreencher}>
               <Campo
                 rotulo="Motivo da ocultação"
                 value={motivo}
@@ -183,6 +187,7 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
   const [texto, definirTexto] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
   const { enviando, travar } = useTravaDeEnvio()
+  const protecao = useProtecao(enviando)
   const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
 
@@ -237,6 +242,7 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
       definirItens((atuais) => [...atuais.filter((item) => item.id !== novo.id), novo])
       definirEnviados((atuais) => [...atuais, novo.id])
       definirTexto('')
+      protecao.terminou()
     } catch (e) {
       definirErro(e)
     }
@@ -270,7 +276,7 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
         rotulo="Carregar mais comentários"
       />
       {comunicado.acoes.includes('comentar') && (
-        <form aria-label="Novo comentário" onSubmit={enviar}>
+        <form aria-label="Novo comentário" onSubmit={enviar} onChange={protecao.aoPreencher}>
           <AreaDeTexto rotulo="Seu comentário" value={texto} erros={campos.texto} aoMudar={definirTexto} />
           <div>
             <Botao type="submit" variante="primario" disabled={enviando}>
@@ -291,6 +297,7 @@ export function DetalheDoComunicado() {
   const { id = '' } = useParams()
   const [comunicado, definirComunicado] = useState<Comunicado | null>(null)
   const [motivo, definirMotivo] = useState('')
+  const protecao = useProtecao()
   const [erro, definirErro] = useState<unknown>(null)
   const campos = errosPorCampo(erro)
 
@@ -326,6 +333,7 @@ export function DetalheDoComunicado() {
     try {
       definirComunicado(await acao())
       definirMotivo('')
+      protecao.terminou()
     } catch (e) {
       definirErro(e)
     }
@@ -397,7 +405,11 @@ export function DetalheDoComunicado() {
             )}
           </div>
           {pode('despublicar') && (
-            <form aria-label="Despublicar comunicado" onSubmit={despublicar}>
+            <form
+              aria-label="Despublicar comunicado"
+              onSubmit={despublicar}
+              onChange={protecao.aoPreencher}
+            >
               <Campo rotulo="Motivo" value={motivo} erros={campos.motivo} aoMudar={definirMotivo} />
               <div>
                 <Botao type="submit" variante="perigo">

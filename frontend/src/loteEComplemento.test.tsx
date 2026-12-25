@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { abrir } from './test/abrir'
+import { confirmarNoDialogo } from './test/confirmar'
 import { erro, simularApi } from './test/api'
 import { AGORA, BIA, COMO_ADMIN, MENSALIDADE, REFERENCIAS_DE_GASTOS, VAZIA } from './test/dados'
 
@@ -117,6 +118,7 @@ describe('quem recebe a cobrança em lote (RF-049)', () => {
     expect(lote.queryByRole('checkbox', { name: 'Caio Diretor' })).not.toBeInTheDocument()
     expect(lote.getByText('2 pessoas escolhidas.')).toBeInTheDocument()
     await user.click(lote.getByRole('button', { name: 'Criar em lote' }))
+    await confirmarNoDialogo(user, 'Criar em lote')
     await waitFor(() => expect(envio()).toBeDefined())
     expect(envio().devedor_ids).toEqual(['p-1', 'p-2'])
     expect(envio().todos_ativos_com_cargo).toBe(false)
@@ -131,6 +133,7 @@ describe('quem recebe a cobrança em lote (RF-049)', () => {
     expect(lote.getByRole('checkbox', { name: 'Dora Araújo' })).toHaveFocus()
     await user.keyboard(' ')
     await user.click(lote.getByRole('button', { name: 'Criar em lote' }))
+    await confirmarNoDialogo(user, 'Criar em lote')
     await waitFor(() => expect(envio()).toBeDefined())
     expect(envio().devedor_ids).toEqual(['p-3'])
     expect(envio().todos_ativos_com_cargo).toBe(false)

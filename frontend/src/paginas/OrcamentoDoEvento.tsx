@@ -6,6 +6,7 @@ import { Alerta, Campo, Selecao } from '../componentes'
 import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { valorParaApi } from '../formatos'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { falhaDaAcao, ficouSemResposta } from '../useAcaoAberta'
 import { useOpcoes } from '../useOpcoes'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
@@ -33,6 +34,7 @@ export function OrcamentoDoEvento({
   const [erro, definirErro] = useState<unknown>(null)
   const cotacao = useCotacao()
   const { enviando, travar } = useTravaDeEnvio()
+  const protecao = useProtecao(enviando)
   const campos = errosPorCampo(erro)
 
   const deSaida = referencias?.categorias_saida ?? []
@@ -51,6 +53,7 @@ export function OrcamentoDoEvento({
         ...(cotacao_id ? { cotacao_id } : {}),
         ...(referencias?.precisa_indicar_aprovador ? { aprovador_indicado_id: aprovador } : {}),
       })
+      protecao.terminou()
       aoConcluir(novo)
     } catch (e) {
       const falha = falhaDaAcao(e)
@@ -66,7 +69,7 @@ export function OrcamentoDoEvento({
 
   return (
     <Cartao>
-      <form aria-label="Abrir orçamento" onSubmit={enviar}>
+      <form aria-label="Abrir orçamento" onSubmit={enviar} onChange={protecao.aoPreencher}>
         <h2 className="ds-cartao-titulo">Abrir orçamento</h2>
         <FalhaDasOpcoes opcoes={listas} />
         <Campo

@@ -35,6 +35,7 @@ import {
   mensagemDoErro,
   rotuloDaAcao,
 } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { useConfirmacao } from '../useConfirmacao'
 import { useLista } from '../useLista'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
@@ -50,6 +51,7 @@ export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
   const carregar = useCallback(() => permissoes.itens(tipo), [tipo])
   const { itens, erro, definirErro, recarregar } = useLista<Item>(carregar)
   const [nome, definirNome] = useState('')
+  const protecao = useProtecao()
   const [editando, definirEditando] = useState<{ id: string; nome: string } | null>(null)
   const { pedirConfirmacao, dialogo } = useConfirmacao()
   const texto = TEXTO_DO_ITEM[tipo]
@@ -67,13 +69,16 @@ export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
 
   function criar(evento: FormEvent) {
     evento.preventDefault()
-    void executar(() => permissoes.criar(tipo, nome), () => definirNome(''))
+    void executar(() => permissoes.criar(tipo, nome), () => {
+      definirNome('')
+      protecao.terminou()
+    })
   }
 
   return (
     <Pagina titulo={texto.titulo} voltar={{ para: '/', texto: 'Voltar' }}>
       <Cartao titulo={texto.novo}>
-        <form onSubmit={criar} className="grupo-campos">
+        <form onSubmit={criar} onChange={protecao.aoPreencher} className="grupo-campos">
           <Campo rotulo={texto.novo} value={nome} aoMudar={definirNome} maxLength={60} />
           <Botao type="submit" variante="primario">
             Criar
@@ -216,6 +221,7 @@ export function Permissoes() {
   const [permissao, definirPermissao] = useState('')
   const [tipo, definirTipo] = useState<TipoDeAlvo>('CARGO')
   const [alvoId, definirAlvoId] = useState('')
+  const protecao = useProtecao()
   const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   const pedir = useOrdemDasRespostas()
@@ -245,6 +251,7 @@ export function Permissoes() {
       const concessao = await permissoes.conceder(permissao, tipo, alvoId)
       // A API responde igual para criar e para repetir; o site sabe que já existia pela lista que tem.
       if (dados?.concessoes.some((c) => c.id === concessao.id)) definirAviso('Esta concessão já existia.')
+      protecao.terminou()
       recarregar()
     } catch (falha) {
       definirErro(falha)
@@ -308,7 +315,7 @@ export function Permissoes() {
                 </div>
               </header>
               <div className="ds-cartao-corpo">
-                <form onSubmit={pedirParaConceder} className="pilha">
+                <form onSubmit={pedirParaConceder} onChange={protecao.aoPreencher} className="pilha">
                   <Selecao rotulo="Permissão" value={permissao} aoMudar={definirPermissao} required>
                     <option value="">Escolha…</option>
                     {dados.catalogo.map((p) => (
@@ -451,6 +458,7 @@ export function UsuarioDetalhe() {
   const [escolha, definirEscolha] = useState<Classificacao | null>(null)
   const escolhaSalva = useRef<Classificacao | null>(null)
   const [salva, definirSalva] = useState(false)
+  const protecao = useProtecao()
   const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   const { cargoId, setorIds }: Classificacao = escolha ?? {
@@ -502,6 +510,7 @@ export function UsuarioDetalhe() {
           await permissoes.classificar(id, cargoId || null, cargoId ? setorIds : [])
           escolhaSalva.current = escolha
           definirSalva(true)
+          protecao.terminou()
         }),
     })
   }
@@ -539,7 +548,7 @@ export function UsuarioDetalhe() {
             </header>
             <div className="ds-cartao-corpo">
               {ativo ? (
-                <form onSubmit={classificar} className="pilha">
+                <form onSubmit={classificar} onChange={protecao.aoPreencher} className="pilha">
                   <Selecao
                     rotulo="Cargo"
                     value={cargoId}

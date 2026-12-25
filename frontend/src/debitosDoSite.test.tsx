@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { abrir } from './test/abrir'
+import { confirmarNoDialogo } from './test/confirmar'
 import { erro, simularApi } from './test/api'
 import {
   AGORA,
@@ -204,6 +205,7 @@ describe('cobrança em lote (RF-049)', () => {
     expect(lote.getByRole('checkbox', { name: 'Caio Diretor' })).toBeChecked()
 
     await user.click(lote.getByRole('button', { name: 'Criar em lote' }))
+    await confirmarNoDialogo(user, 'Criar em lote')
     await waitFor(() =>
       expect(chamadas.find((c) => c.metodo === 'POST')?.corpo).toMatchObject({ devedor_ids: ['p-1', 'p-2'] }),
     )

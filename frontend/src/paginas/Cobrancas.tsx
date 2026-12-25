@@ -11,8 +11,9 @@ import {
 } from '../api/financeiro'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
 import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
-import { dataCurta, reais, valorParaApi } from '../formatos'
+import { dataCurta, reais, valorParaApi, vezes } from '../formatos'
 import { SITUACAO_DA_COBRANCA, errosPorCampo, mensagemDoErro } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { tomDaSituacao } from '../situacoes'
 import {
   BarraDeFiltros,
@@ -28,6 +29,7 @@ import {
   TabelaDados,
 } from '../ui'
 import { MaisDaLista } from '../MaisDaLista'
+import { useConfirmacao } from '../useConfirmacao'
 import { useCarregarMais } from '../useCarregarMais'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { usePessoasParaEscolher, usePodeFinanceiro } from '../useFinanceiro'
@@ -58,6 +60,7 @@ function FormularioAvulso({
   const [feito, definirFeito] = useState('')
   const chave = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
+  const protecao = useProtecao(enviando)
   const campos = errosPorCampo(erro)
 
   async function criar() {
@@ -76,6 +79,7 @@ function FormularioAvulso({
       definirDescricao('')
       definirValor('')
       definirFeito('Cobrança criada.')
+      protecao.terminou()
       aoCriar()
     } catch (falha) {
       definirErro(falha)
@@ -88,7 +92,7 @@ function FormularioAvulso({
   }
 
   return (
-    <form aria-label="Nova cobrança avulsa" onSubmit={enviar}>
+    <form aria-label="Nova cobrança avulsa" onSubmit={enviar} onChange={protecao.aoPreencher}>
       <h2 className="ds-cartao-titulo">Nova cobrança avulsa</h2>
       <SeletorDePessoa
         rotulo="Devedor"
@@ -146,6 +150,18 @@ function FormularioAvulso({
   )
 }
 
+function textoDoLote(pessoas: number, valor: string, teto: boolean): string {
+  const quantas = `${teto ? 'até ' : ''}${pessoas} ${pessoas === 1 ? 'pessoa' : 'pessoas'}`
+  const total = vezes(valor, pessoas)
+  if (total === null) {
+    return `Vai criar uma cobrança para ${quantas}. O valor digitado não deixa calcular o total: confira-o.`
+  }
+  return (
+    `Vai criar uma cobrança de ${reais(valor)} para ${quantas}. ` +
+    `Total: ${teto ? 'até ' : ''}${reais(total)}.`
+  )
+}
+
 function FormularioLote({
   categorias,
   pessoas,
@@ -165,7 +181,9 @@ function FormularioLote({
   const [feito, definirFeito] = useState('')
   const chave = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
+  const protecao = useProtecao(enviando)
   const campos = errosPorCampo(erro)
+  const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   async function criar() {
     definirErro(null)
@@ -183,7 +201,28 @@ function FormularioLote({
       definirDescricao('')
       definirValor('')
       definirFeito(`Cobranças criadas: ${criadas.length}.`)
+      protecao.terminou()
       aoCriar()
+    } catch (falha) {
+      definirErro(falha)
+    }
+  }
+
+  /** Diz quantas pessoas, quanto cada uma e o total. Só a confirmação envia. */
+  async function conferir() {
+    definirErro(null)
+    definirFeito('')
+    try {
+      // A lista da API junta os admins sem cargo, que o lote não cobra: para "todos", o número é um teto.
+      const pessoasDoLote = todos
+        ? (await financeiro.referenciasGastos()).diretores_ativos.length
+        : devedorIds.length
+      pedirConfirmacao({
+        rotulo: 'Criar em lote',
+        texto: textoDoLote(pessoasDoLote, valorParaApi(valor), todos),
+        // A trava é a do formulário: o botão dele também fica parado durante o envio.
+        acao: () => travar(criar),
+      })
     } catch (falha) {
       definirErro(falha)
     }
@@ -191,66 +230,69 @@ function FormularioLote({
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
-    void travar(criar)
+    void travar(conferir)
   }
 
   return (
-    <form aria-label="Cobrança em lote" onSubmit={enviar}>
-      <h2 className="ds-cartao-titulo">Cobrança em lote</h2>
-      <label className="opcao">
-        <input type="checkbox" checked={todos} onChange={(e) => definirTodos(e.target.checked)} />
-        Todos os diretores ativos com cargo
-      </label>
-      {!todos && (
-        <SeletorDePessoas
-          rotulo="Devedores"
-          pessoas={pessoas}
-          selecionadas={devedorIds}
-          aoMudar={definirDevedorIds}
-          erros={campos.devedor_ids}
-        />
-      )}
-      <Selecao
-        rotulo="Categoria"
-        value={categoriaId}
-        aoMudar={definirCategoriaId}
-        erros={campos.categoria_id}
-      >
-        <option value="">Escolha a categoria</option>
-        {categorias.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.nome}
-          </option>
-        ))}
-      </Selecao>
-      <Campo rotulo="Descrição" value={descricao} aoMudar={definirDescricao} erros={campos.descricao} />
-      <Campo
-        rotulo="Valor (R$)"
-        placeholder="0,00"
-        inputMode="decimal"
-        value={valor}
-        aoMudar={definirValor}
-        erros={campos.valor}
-      />
-      <Campo
-        rotulo="Vencimento"
-        type="date"
-        value={vencimento}
-        aoMudar={definirVencimento}
-        erros={campos.vencimento}
-      />
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      <Alerta variante="ok">{feito}</Alerta>
-      <div>
-        <Botao
-          type="submit"
-          variante="primario"
-          disabled={enviando || (!todos && devedorIds.length === 0)}
+    <>
+      <form aria-label="Cobrança em lote" onSubmit={enviar} onChange={protecao.aoPreencher}>
+        <h2 className="ds-cartao-titulo">Cobrança em lote</h2>
+        <label className="opcao">
+          <input type="checkbox" checked={todos} onChange={(e) => definirTodos(e.target.checked)} />
+          Todos os diretores ativos com cargo
+        </label>
+        {!todos && (
+          <SeletorDePessoas
+            rotulo="Devedores"
+            pessoas={pessoas}
+            selecionadas={devedorIds}
+            aoMudar={definirDevedorIds}
+            erros={campos.devedor_ids}
+          />
+        )}
+        <Selecao
+          rotulo="Categoria"
+          value={categoriaId}
+          aoMudar={definirCategoriaId}
+          erros={campos.categoria_id}
         >
-          Criar em lote
-        </Botao>
-      </div>
-    </form>
+          <option value="">Escolha a categoria</option>
+          {categorias.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nome}
+            </option>
+          ))}
+        </Selecao>
+        <Campo rotulo="Descrição" value={descricao} aoMudar={definirDescricao} erros={campos.descricao} />
+        <Campo
+          rotulo="Valor (R$)"
+          placeholder="0,00"
+          inputMode="decimal"
+          value={valor}
+          aoMudar={definirValor}
+          erros={campos.valor}
+        />
+        <Campo
+          rotulo="Vencimento"
+          type="date"
+          value={vencimento}
+          aoMudar={definirVencimento}
+          erros={campos.vencimento}
+        />
+        <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+        <Alerta variante="ok">{feito}</Alerta>
+        <div>
+          <Botao
+            type="submit"
+            variante="primario"
+            disabled={enviando || (!todos && devedorIds.length === 0)}
+          >
+            Criar em lote
+          </Botao>
+        </div>
+      </form>
+      {dialogo}
+    </>
   )
 }
 

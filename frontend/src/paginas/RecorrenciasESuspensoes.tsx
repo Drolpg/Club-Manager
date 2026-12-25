@@ -16,6 +16,7 @@ import {
   errosPorCampo,
   mensagemDoErro,
 } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
 import { useConfirmacao } from '../useConfirmacao'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
@@ -48,6 +49,7 @@ function LinhaRecorrencia({
   const [descricao, definirDescricao] = useState(recorrencia.descricao)
   const [valor, definirValor] = useState(() => comVirgula(recorrencia.valor))
   const [dia, definirDia] = useState(String(recorrencia.dia_vencimento))
+  const protecao = useProtecao(false, editando)
 
   // Sempre do valor atual: o que se abandonou em "Desistir" não pode ser gravado na edição seguinte.
   function editar() {
@@ -79,7 +81,11 @@ function LinhaRecorrencia({
   if (editando) {
     return (
       <li className="lista-item-linha">
-        <form aria-label="Editar recorrência" onSubmit={(e) => void salvar(e)}>
+        <form
+          aria-label="Editar recorrência"
+          onSubmit={(e) => void salvar(e)}
+          onChange={protecao.aoPreencher}
+        >
           <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId}>
             {categorias.map((c) => (
               <option key={c.id} value={c.id}>
@@ -208,6 +214,8 @@ export function RecorrenciasESuspensoes() {
   const chaveDaRecorrencia = useChaveDeEnvio()
   const envioDaSuspensao = useTravaDeEnvio()
   const chaveDaSuspensao = useChaveDeEnvio()
+  const daRecorrencia = useProtecao(envioDaRecorrencia.enviando)
+  const daSuspensao = useProtecao(envioDaSuspensao.enviando)
 
   const { pedirConfirmacao, dialogo } = useConfirmacao()
   const [criada, definirCriada] = useState<'nova' | 'suspensao' | null>(null)
@@ -270,6 +278,7 @@ export function RecorrenciasESuspensoes() {
     )
     if (ok) {
       definirCriada('nova')
+      daRecorrencia.terminou()
       definirDescricao('')
       definirValor('')
     }
@@ -288,6 +297,7 @@ export function RecorrenciasESuspensoes() {
     )
     if (ok) {
       definirCriada('suspensao')
+      daSuspensao.terminou()
       definirJustificativaSus('')
     }
   }
@@ -349,7 +359,11 @@ export function RecorrenciasESuspensoes() {
         </ul>
 
         {podeCriar && (
-          <form aria-label="Nova recorrência" onSubmit={enviarRecorrencia}>
+          <form
+            aria-label="Nova recorrência"
+            onSubmit={enviarRecorrencia}
+            onChange={daRecorrencia.aoPreencher}
+          >
             <h3>Nova recorrência</h3>
             <SeletorDePessoa
               rotulo="Devedor"
@@ -474,7 +488,7 @@ export function RecorrenciasESuspensoes() {
         </ul>
 
         {podeSuspender && (
-          <form aria-label="Nova suspensão" onSubmit={enviarSuspensao}>
+          <form aria-label="Nova suspensão" onSubmit={enviarSuspensao} onChange={daSuspensao.aoPreencher}>
             <h3>Nova suspensão</h3>
             <SeletorDePessoa
               rotulo="Diretor"
