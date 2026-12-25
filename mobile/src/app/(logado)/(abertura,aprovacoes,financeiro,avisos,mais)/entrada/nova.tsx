@@ -3,7 +3,6 @@ import { Linking, ScrollView, StyleSheet, View } from 'react-native'
 
 import {
   apagarArquivo,
-  apagarEnvios,
   escolherArquivo,
   escolherDaGaleria,
   recuperarFotoPendente,
@@ -129,7 +128,6 @@ export default function NovaEntradaTela() {
         comprovante: enviado,
       })
       apagarArquivo(enviado?.uri)
-      apagarEnvios()
       comprovanteRef.current = null
       limparFormulario()
       definirAviso(TEXTOS.entradaRegistrada)

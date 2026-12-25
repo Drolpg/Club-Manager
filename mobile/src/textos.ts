@@ -18,6 +18,7 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   NETWORK_ERROR: SEM_SERVIDOR,
   ENVIO_SEM_RESPOSTA:
     'O servidor não respondeu. Pode tentar de novo: se o envio já tiver sido gravado, ele não se repete.',
+  ARQUIVO_SUMIU: 'O arquivo escolhido não está mais no aparelho. Escolha o arquivo de novo.',
   UNEXPECTED_RESPONSE: ALGO_DEU_ERRADO,
   GOOGLE_INDISPONIVEL_NO_APARELHO: 'Não foi possível usar o Google neste aparelho.',
   CONVITE_INVALIDO: 'Convite inválido ou expirado.',

@@ -7,6 +7,7 @@ import { Directory, File, Paths } from 'expo-file-system'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
 
+import { arquivoSumiu } from '@/api/erros'
 import { TEXTOS } from '@/textos'
 
 import { vezDosAnexos } from './anexos'
@@ -29,12 +30,23 @@ export interface ParteDeEnvio {
   bytes: () => Promise<Uint8Array>
 }
 
-/** Monta a parte multipart compatível com o fetch do Expo SDK 58 (name, type e bytes()). */
+/**
+ * Monta a parte multipart compatível com o fetch do Expo SDK 58 (name, type e bytes()). Sem o arquivo, o erro
+ * é próprio: como queda de conexão, a pessoa tentaria de novo sem nunca conseguir.
+ */
 export function parteDoComprovante(comprovante: ComprovanteEscolhido): ParteDeEnvio {
+  const arquivo = new File(comprovante.uri)
+  if (!arquivo.exists) throw arquivoSumiu()
   return {
     name: comprovante.nome,
     type: comprovante.mime,
-    bytes: () => new File(comprovante.uri).bytes(),
+    bytes: async () => {
+      try {
+        return await arquivo.bytes()
+      } catch {
+        throw arquivoSumiu()
+      }
+    },
   }
 }
 
