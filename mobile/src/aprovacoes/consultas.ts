@@ -33,9 +33,10 @@ export interface Filtros {
   tipo: string | null
   situacao: Situacao | null
   minhas: boolean
+  busca: string
 }
 
-export const SEM_FILTROS: Filtros = { tipo: null, situacao: null, minhas: false }
+export const SEM_FILTROS: Filtros = { tipo: null, situacao: null, minhas: false, busca: '' }
 
 export const SEM_ATUALIZACAO_AUTOMATICA = {
   retry: false,
@@ -95,6 +96,7 @@ export function useSolicitacoes(filtros: Filtros) {
                 ...(filtros.tipo ? { tipo: filtros.tipo } : {}),
                 ...(filtros.situacao ? { situacao: filtros.situacao } : {}),
                 ...(filtros.minhas ? { minhas: true } : {}),
+                ...(filtros.busca ? { busca: filtros.busca } : {}),
               },
             },
           }),

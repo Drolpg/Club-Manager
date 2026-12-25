@@ -2,7 +2,15 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { TEXTOS } from '@/textos'
-import { Campo, Interruptor, ItemDeEscolha, PainelDeFiltros, Texto } from '@/ui'
+import {
+  Campo,
+  CampoDeBusca,
+  Interruptor,
+  ItemDeEscolha,
+  PainelDeFiltros,
+  Texto,
+  useBuscaDigitada,
+} from '@/ui'
 
 import {
   SEM_FILTROS_GESTAO,
@@ -56,7 +64,8 @@ function quantosAtivosGestao(filtros: FiltrosCobrancasGestao): number {
     (filtros.categoriaId ? 1 : 0) +
     (filtros.de.trim() ? 1 : 0) +
     (filtros.ate.trim() ? 1 : 0) +
-    (filtros.inadimplentes ? 1 : 0)
+    (filtros.inadimplentes ? 1 : 0) +
+    (filtros.busca ? 1 : 0)
   )
 }
 
@@ -71,94 +80,107 @@ export function FiltrosGestao({
   // A API só devolve pessoas a quem pode ver a lista; vazia, o filtro não aparece.
   const pessoas = usePessoasEscolha('devedor')
   const [buscaDaPessoa, definirBuscaDaPessoa] = useState('')
+  const [busca, definirBusca] = useBuscaDigitada(filtros.busca, (nova) =>
+    aoMudar({ ...filtros, busca: nova }),
+  )
   const ativos = quantosAtivosGestao(filtros)
 
   return (
-    <PainelDeFiltros
-      ativos={ativos}
-      aoLimpar={() => {
-        definirBuscaDaPessoa('')
-        aoMudar(SEM_FILTROS_GESTAO)
-      }}
-      prefixo="cobrancas"
-    >
-      <View style={estilos.painel}>
-        <Texto variante="subtitulo" accessibilityRole="header">
-          {TEXTOS.filtroSituacao}
-        </Texto>
-        <ItemDeEscolha
-          rotulo={TEXTOS.filtroTodasAsSituacoes}
-          escolhido={filtros.situacao === null}
-          aoEscolher={() => aoMudar({ ...filtros, situacao: null })}
-        />
-        {SITUACOES_DA_COBRANCA.map((situacao) => (
+    <>
+      <CampoDeBusca
+        rotulo={TEXTOS.buscarPorDescricao}
+        valor={busca}
+        aoMudar={definirBusca}
+        testID="cobrancas-busca"
+      />
+      <PainelDeFiltros
+        ativos={ativos}
+        aoLimpar={() => {
+          definirBusca('')
+          definirBuscaDaPessoa('')
+          aoMudar(SEM_FILTROS_GESTAO)
+        }}
+        podeLimpar={ativos > 0 || busca !== ''}
+        prefixo="cobrancas"
+      >
+        <View style={estilos.painel}>
+          <Texto variante="subtitulo" accessibilityRole="header">
+            {TEXTOS.filtroSituacao}
+          </Texto>
           <ItemDeEscolha
-            key={situacao}
-            rotulo={textoDaSituacaoDaCobranca(situacao)}
-            escolhido={filtros.situacao === situacao}
-            aoEscolher={() => aoMudar({ ...filtros, situacao })}
+            rotulo={TEXTOS.filtroTodasAsSituacoes}
+            escolhido={filtros.situacao === null}
+            aoEscolher={() => aoMudar({ ...filtros, situacao: null })}
           />
-        ))}
-        <EstadoDaLista consulta={pessoas} />
-        {Boolean(pessoas.data?.length) && (
-          <Grupo
-            titulo={TEXTOS.filtroPessoa}
-            todas={TEXTOS.filtroTodasAsPessoas}
-            escolhido={filtros.pessoaId}
-            opcoes={(pessoas.data ?? []).map((pessoa) => ({ valor: pessoa.id, rotulo: pessoa.nome }))}
-            aoEscolher={(pessoaId) => aoMudar({ ...filtros, pessoaId })}
-            prefixo="cobrancas-pessoa"
-            busca={{
-              valor: buscaDaPessoa,
-              aoMudar: definirBuscaDaPessoa,
-              testID: 'cobrancas-pessoa-busca',
-            }}
-          />
-        )}
-        <Texto variante="subtitulo" accessibilityRole="header">
-          {TEXTOS.filtroCategoria}
-        </Texto>
-        <ItemDeEscolha
-          rotulo={TEXTOS.filtroTodasAsCategorias}
-          escolhido={filtros.categoriaId === null}
-          aoEscolher={() => aoMudar({ ...filtros, categoriaId: null })}
-        />
-        <EstadoDaLista consulta={categorias} />
-        {(categorias.data ?? []).map((categoria) => (
+          {SITUACOES_DA_COBRANCA.map((situacao) => (
+            <ItemDeEscolha
+              key={situacao}
+              rotulo={textoDaSituacaoDaCobranca(situacao)}
+              escolhido={filtros.situacao === situacao}
+              aoEscolher={() => aoMudar({ ...filtros, situacao })}
+            />
+          ))}
+          <EstadoDaLista consulta={pessoas} />
+          {Boolean(pessoas.data?.length) && (
+            <Grupo
+              titulo={TEXTOS.filtroPessoa}
+              todas={TEXTOS.filtroTodasAsPessoas}
+              escolhido={filtros.pessoaId}
+              opcoes={(pessoas.data ?? []).map((pessoa) => ({ valor: pessoa.id, rotulo: pessoa.nome }))}
+              aoEscolher={(pessoaId) => aoMudar({ ...filtros, pessoaId })}
+              prefixo="cobrancas-pessoa"
+              busca={{
+                valor: buscaDaPessoa,
+                aoMudar: definirBuscaDaPessoa,
+                testID: 'cobrancas-pessoa-busca',
+              }}
+            />
+          )}
+          <Texto variante="subtitulo" accessibilityRole="header">
+            {TEXTOS.filtroCategoria}
+          </Texto>
           <ItemDeEscolha
-            key={categoria.id}
-            rotulo={categoria.nome}
-            escolhido={filtros.categoriaId === categoria.id}
-            aoEscolher={() => aoMudar({ ...filtros, categoriaId: categoria.id })}
+            rotulo={TEXTOS.filtroTodasAsCategorias}
+            escolhido={filtros.categoriaId === null}
+            aoEscolher={() => aoMudar({ ...filtros, categoriaId: null })}
           />
-        ))}
-        <Campo
-          rotulo={TEXTOS.filtroDe}
-          valor={filtros.de}
-          aoMudar={(de) => aoMudar({ ...filtros, de })}
-          keyboardType="numbers-and-punctuation"
-          placeholder={TEXTOS.dicaData}
-          testID="cobrancas-filtro-de"
-        />
-        <Campo
-          rotulo={TEXTOS.filtroAte}
-          valor={filtros.ate}
-          aoMudar={(ate) => aoMudar({ ...filtros, ate })}
-          keyboardType="numbers-and-punctuation"
-          placeholder={TEXTOS.dicaData}
-          testID="cobrancas-filtro-ate"
-        />
-        <View style={estilos.linha}>
-          <Texto>{TEXTOS.soInadimplentes}</Texto>
-          <Interruptor
-            rotulo={TEXTOS.soInadimplentes}
-            ligado={filtros.inadimplentes}
-            aoMudar={(inadimplentes) => aoMudar({ ...filtros, inadimplentes })}
-            testID="cobrancas-so-inadimplentes"
+          <EstadoDaLista consulta={categorias} />
+          {(categorias.data ?? []).map((categoria) => (
+            <ItemDeEscolha
+              key={categoria.id}
+              rotulo={categoria.nome}
+              escolhido={filtros.categoriaId === categoria.id}
+              aoEscolher={() => aoMudar({ ...filtros, categoriaId: categoria.id })}
+            />
+          ))}
+          <Campo
+            rotulo={TEXTOS.filtroDe}
+            valor={filtros.de}
+            aoMudar={(de) => aoMudar({ ...filtros, de })}
+            keyboardType="numbers-and-punctuation"
+            placeholder={TEXTOS.dicaData}
+            testID="cobrancas-filtro-de"
           />
+          <Campo
+            rotulo={TEXTOS.filtroAte}
+            valor={filtros.ate}
+            aoMudar={(ate) => aoMudar({ ...filtros, ate })}
+            keyboardType="numbers-and-punctuation"
+            placeholder={TEXTOS.dicaData}
+            testID="cobrancas-filtro-ate"
+          />
+          <View style={estilos.linha}>
+            <Texto>{TEXTOS.soInadimplentes}</Texto>
+            <Interruptor
+              rotulo={TEXTOS.soInadimplentes}
+              ligado={filtros.inadimplentes}
+              aoMudar={(inadimplentes) => aoMudar({ ...filtros, inadimplentes })}
+              testID="cobrancas-so-inadimplentes"
+            />
+          </View>
         </View>
-      </View>
-    </PainelDeFiltros>
+      </PainelDeFiltros>
+    </>
   )
 }
 

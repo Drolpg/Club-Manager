@@ -35,6 +35,7 @@ export function AreaDeSaidas({ filtros, aoFiltrar }: PropsDaArea<FiltrosSaidas>)
       chave={(item) => item.id}
       desenhar={(item, posicao) => <ItemDaSaida item={item} {...posicao} />}
       vazio={TEXTOS.nenhumaSaida}
+      busca={filtros.busca}
       aoAtualizar={() => void caixa.refetch()}
       testID="saidas-lista"
       testIDDeMais="saidas-carregar-mais"

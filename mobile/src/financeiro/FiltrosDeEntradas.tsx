@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native'
 
 import { TEXTOS } from '@/textos'
-import { Campo, ItemDeEscolha, PainelDeFiltros, Texto } from '@/ui'
+import { Campo, CampoDeBusca, ItemDeEscolha, PainelDeFiltros, Texto, useBuscaDigitada } from '@/ui'
 
 import {
   SEM_FILTROS_ENTRADAS,
@@ -17,7 +17,8 @@ function quantosAtivos(filtros: FiltrosEntradas): number {
     (filtros.situacao ? 1 : 0) +
     (filtros.categoriaId ? 1 : 0) +
     (filtros.de.trim() ? 1 : 0) +
-    (filtros.ate.trim() ? 1 : 0)
+    (filtros.ate.trim() ? 1 : 0) +
+    (filtros.busca ? 1 : 0)
   )
 }
 
@@ -29,66 +30,81 @@ export function FiltrosDeEntradas({
   aoMudar: (novos: FiltrosEntradas) => void
 }) {
   const categorias = useCategoriasEntrada(true)
+  const [busca, definirBusca] = useBuscaDigitada(filtros.busca, (nova) =>
+    aoMudar({ ...filtros, busca: nova }),
+  )
   const ativos = quantosAtivos(filtros)
 
   return (
-    <PainelDeFiltros
-      ativos={ativos}
-      aoLimpar={() => aoMudar(SEM_FILTROS_ENTRADAS)}
-      prefixo="entradas"
-    >
-      <View style={estilos.painel}>
-        <Texto variante="subtitulo" accessibilityRole="header">
-          {TEXTOS.filtroSituacao}
-        </Texto>
-        <ItemDeEscolha
-          rotulo={TEXTOS.filtroTodasAsSituacoes}
-          escolhido={filtros.situacao === null}
-          aoEscolher={() => aoMudar({ ...filtros, situacao: null })}
-        />
-        {SITUACOES_DA_ENTRADA.map((situacao) => (
+    <>
+      <CampoDeBusca
+        rotulo={TEXTOS.buscarPorOrigem}
+        valor={busca}
+        aoMudar={definirBusca}
+        testID="entradas-busca"
+      />
+      <PainelDeFiltros
+        ativos={ativos}
+        aoLimpar={() => {
+          definirBusca('')
+          aoMudar(SEM_FILTROS_ENTRADAS)
+        }}
+        podeLimpar={ativos > 0 || busca !== ''}
+        prefixo="entradas"
+      >
+        <View style={estilos.painel}>
+          <Texto variante="subtitulo" accessibilityRole="header">
+            {TEXTOS.filtroSituacao}
+          </Texto>
           <ItemDeEscolha
-            key={situacao}
-            rotulo={textoDaSituacaoDaEntrada(situacao)}
-            escolhido={filtros.situacao === situacao}
-            aoEscolher={() => aoMudar({ ...filtros, situacao })}
+            rotulo={TEXTOS.filtroTodasAsSituacoes}
+            escolhido={filtros.situacao === null}
+            aoEscolher={() => aoMudar({ ...filtros, situacao: null })}
           />
-        ))}
-        <Texto variante="subtitulo" accessibilityRole="header">
-          {TEXTOS.filtroCategoria}
-        </Texto>
-        <ItemDeEscolha
-          rotulo={TEXTOS.filtroTodasAsCategorias}
-          escolhido={filtros.categoriaId === null}
-          aoEscolher={() => aoMudar({ ...filtros, categoriaId: null })}
-        />
-        <EstadoDaLista consulta={categorias} />
-        {(categorias.data ?? []).map((categoria) => (
+          {SITUACOES_DA_ENTRADA.map((situacao) => (
+            <ItemDeEscolha
+              key={situacao}
+              rotulo={textoDaSituacaoDaEntrada(situacao)}
+              escolhido={filtros.situacao === situacao}
+              aoEscolher={() => aoMudar({ ...filtros, situacao })}
+            />
+          ))}
+          <Texto variante="subtitulo" accessibilityRole="header">
+            {TEXTOS.filtroCategoria}
+          </Texto>
           <ItemDeEscolha
-            key={categoria.id}
-            rotulo={categoria.nome}
-            escolhido={filtros.categoriaId === categoria.id}
-            aoEscolher={() => aoMudar({ ...filtros, categoriaId: categoria.id })}
+            rotulo={TEXTOS.filtroTodasAsCategorias}
+            escolhido={filtros.categoriaId === null}
+            aoEscolher={() => aoMudar({ ...filtros, categoriaId: null })}
           />
-        ))}
-        <Campo
-          rotulo={TEXTOS.filtroDe}
-          valor={filtros.de}
-          aoMudar={(de) => aoMudar({ ...filtros, de })}
-          keyboardType="numbers-and-punctuation"
-          placeholder={TEXTOS.dicaData}
-          testID="entradas-filtro-de"
-        />
-        <Campo
-          rotulo={TEXTOS.filtroAte}
-          valor={filtros.ate}
-          aoMudar={(ate) => aoMudar({ ...filtros, ate })}
-          keyboardType="numbers-and-punctuation"
-          placeholder={TEXTOS.dicaData}
-          testID="entradas-filtro-ate"
-        />
-      </View>
-    </PainelDeFiltros>
+          <EstadoDaLista consulta={categorias} />
+          {(categorias.data ?? []).map((categoria) => (
+            <ItemDeEscolha
+              key={categoria.id}
+              rotulo={categoria.nome}
+              escolhido={filtros.categoriaId === categoria.id}
+              aoEscolher={() => aoMudar({ ...filtros, categoriaId: categoria.id })}
+            />
+          ))}
+          <Campo
+            rotulo={TEXTOS.filtroDe}
+            valor={filtros.de}
+            aoMudar={(de) => aoMudar({ ...filtros, de })}
+            keyboardType="numbers-and-punctuation"
+            placeholder={TEXTOS.dicaData}
+            testID="entradas-filtro-de"
+          />
+          <Campo
+            rotulo={TEXTOS.filtroAte}
+            valor={filtros.ate}
+            aoMudar={(ate) => aoMudar({ ...filtros, ate })}
+            keyboardType="numbers-and-punctuation"
+            placeholder={TEXTOS.dicaData}
+            testID="entradas-filtro-ate"
+          />
+        </View>
+      </PainelDeFiltros>
+    </>
   )
 }
 

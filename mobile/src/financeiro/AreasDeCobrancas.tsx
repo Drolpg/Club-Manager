@@ -50,6 +50,7 @@ export function CobrancasGestao({ filtros, aoFiltrar }: PropsDaArea<FiltrosCobra
     <ListaDeCobrancas
       lista={lista}
       mostrarDevedor
+      busca={filtros.busca}
       testID="cobrancas-gestao-lista"
       testIDDeMais="cobrancas-carregar-mais"
     >
@@ -79,6 +80,7 @@ interface Props {
   lista: ReturnType<typeof useMinhasCobrancas> | ReturnType<typeof useCobrancas>
   aoAtualizar?: () => void
   mostrarDevedor: boolean
+  busca?: string
   children: ReactNode
   testID: string
   testIDDeMais: string

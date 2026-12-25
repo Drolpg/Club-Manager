@@ -25,6 +25,7 @@ export function AreaDeLancamentos({ filtros, aoFiltrar }: PropsDaArea<FiltrosLan
       chave={(item) => `${item.tipo}:${item.id}`}
       desenhar={(item, posicao) => <ItemDoLancamento item={item} {...posicao} />}
       vazio={TEXTOS.nenhumLancamento}
+      busca={filtros.busca}
       testID="lancamentos-lista"
       testIDDeMais="lancamentos-carregar-mais"
     >

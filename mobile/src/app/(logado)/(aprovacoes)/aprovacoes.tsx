@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native'
 
 import { Filtros } from '@/aprovacoes/Filtros'
@@ -12,15 +12,14 @@ import {
   useTrocarFiltros,
   type Filtros as Escolhas,
 } from '@/aprovacoes/consultas'
-import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import {
-  Botao,
   FalhaDaLista,
+  itensDasPaginas,
   ListaCarregando,
+  ListaEmCartao,
   ListaVazia,
   Opcoes,
-  RolarAteOsFiltros,
   Tela,
   Texto,
 } from '@/ui'
@@ -104,60 +103,24 @@ function Pendencias({ fila }: { fila: ReturnType<typeof useFila> }) {
   )
 }
 
-// Todas, da mais recente para a mais antiga, 20 por vez, com filtros (RF-122).
+// Todas, da mais recente para a mais antiga, 20 por vez, com busca e filtros (RF-122, RF-172).
 function Todas({ filtros, aoFiltrar }: { filtros: Escolhas; aoFiltrar: (novos: Escolhas) => void }) {
-  const conectado = useConectado()
   const lista = useSolicitacoes(filtros)
   const trocarFiltros = useTrocarFiltros(filtros, aoFiltrar)
-  const itens = lista.data?.pages.flatMap((pagina) => pagina.itens) ?? []
-  const rolagem = useRef<FlatList<(typeof itens)[number]>>(null)
-  const rolar = useCallback(
-    (alto: number) => rolagem.current?.scrollToOffset({ offset: alto, animated: false }),
-    [],
-  )
-  const cabecalho = (
-    <View style={estilos.cabecalho}>
-      <Filtros filtros={filtros} aoMudar={trocarFiltros} />
-      {lista.isFetchNextPageError && <Texto variante="erro">{mensagemDoErro(lista.error)}</Texto>}
-    </View>
-  )
-  if (lista.isError && !lista.data) {
-    return (
-      <View style={estilos.lista}>
-        {cabecalho}
-        <FalhaDaLista mensagem={mensagemDoErro(lista.error)} aoTentar={() => void lista.refetch()} />
-      </View>
-    )
-  }
   return (
-    <RolarAteOsFiltros value={rolar}>
-      <FlatList
-        ref={rolagem}
-        testID="aprovacoes-lista"
-        data={itens}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={estilos.lista}
-        refreshControl={
-          <RefreshControl refreshing={lista.isRefetching} onRefresh={() => void lista.refetch()} />
-        }
-        ListHeaderComponent={cabecalho}
-        ListEmptyComponent={
-          lista.data ? <ListaVazia texto={TEXTOS.nenhumaSolicitacao} /> : <ListaCarregando />
-        }
-        ListFooterComponent={
-          lista.hasNextPage ? (
-            <Botao
-              rotulo={TEXTOS.carregarMais}
-              variante="secundario"
-              aoTocar={() => void lista.fetchNextPage()}
-              desabilitado={!conectado || lista.isFetchingNextPage}
-              testID="aprovacoes-carregar-mais"
-            />
-          ) : undefined
-        }
-        renderItem={({ item }) => <ItemDaLista item={item} />}
-      />
-    </RolarAteOsFiltros>
+    <ListaEmCartao
+      separados
+      consulta={lista}
+      itens={itensDasPaginas(lista.data)}
+      chave={(item) => item.id}
+      desenhar={(item) => <ItemDaLista item={item} />}
+      vazio={TEXTOS.nenhumaSolicitacao}
+      busca={filtros.busca}
+      testID="aprovacoes-lista"
+      testIDDeMais="aprovacoes-carregar-mais"
+    >
+      <Filtros filtros={filtros} aoMudar={trocarFiltros} />
+    </ListaEmCartao>
   )
 }
 
@@ -165,5 +128,4 @@ const estilos = StyleSheet.create({
   // O alvo de 48 das opções já traz 4 de respiro em cima e embaixo: somado, são os 14 dos cartões.
   topo: { paddingHorizontal: 16, paddingTop: 8, gap: 10 },
   lista: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 24, gap: 14 },
-  cabecalho: { gap: 8 },
 })

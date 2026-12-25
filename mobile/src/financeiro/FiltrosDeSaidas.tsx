@@ -2,7 +2,15 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { TEXTOS } from '@/textos'
-import { Campo, ItemDeEscolha, Opcoes, PainelDeFiltros, Texto } from '@/ui'
+import {
+  Campo,
+  CampoDeBusca,
+  ItemDeEscolha,
+  Opcoes,
+  PainelDeFiltros,
+  Texto,
+  useBuscaDigitada,
+} from '@/ui'
 import { correspondeBusca } from '@/ui/normalizarBusca'
 
 import {
@@ -24,6 +32,7 @@ function quantosAtivos(filtros: FiltrosSaidas): number {
     filtros.solicitanteId,
     filtros.de.trim(),
     filtros.ate.trim(),
+    filtros.busca,
   ].filter(Boolean).length
 }
 
@@ -137,6 +146,9 @@ export function FiltrosDeSaidas({
   aoMudar: (novos: FiltrosSaidas) => void
 }) {
   const [buscaSolicitante, definirBuscaSolicitante] = useState('')
+  const [busca, definirBusca] = useBuscaDigitada(filtros.busca, (nova) =>
+    aoMudar({ ...filtros, busca: nova }),
+  )
   const ativos = quantosAtivos(filtros)
 
   return (
@@ -147,12 +159,20 @@ export function FiltrosDeSaidas({
         aoEscolher={(fila) => aoMudar({ ...filtros, fila })}
         prefixo="saidas-fila"
       />
+      <CampoDeBusca
+        rotulo={TEXTOS.buscarPorDescricao}
+        valor={busca}
+        aoMudar={definirBusca}
+        testID="saidas-busca"
+      />
       <PainelDeFiltros
         ativos={ativos}
         aoLimpar={() => {
+          definirBusca('')
           definirBuscaSolicitante('')
           aoMudar({ ...SEM_FILTROS_SAIDAS, fila: filtros.fila })
         }}
+        podeLimpar={ativos > 0 || busca !== ''}
         prefixo="saidas"
       >
         <View style={estilos.painel}>

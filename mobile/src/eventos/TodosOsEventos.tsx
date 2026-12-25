@@ -23,6 +23,7 @@ export function TodosOsEventos({
       chave={(item) => item.id}
       desenhar={(item) => <ItemDoEvento item={item} modo="lista" />}
       vazio={TEXTOS.nenhumEventoEncontrado}
+      busca={filtros.busca}
       testID="eventos-lista"
       testIDDeMais="eventos-carregar-mais"
     >

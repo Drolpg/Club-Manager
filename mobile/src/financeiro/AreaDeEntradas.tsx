@@ -55,6 +55,7 @@ export function AreaDeEntradas({ filtros, aoFiltrar }: PropsDaArea<FiltrosEntrad
       chave={(item) => item.id}
       desenhar={(item, posicao) => <ItemDaEntrada item={item} {...posicao} />}
       vazio={TEXTOS.nenhumaEntrada}
+      busca={filtros.busca}
       textoDoErro={mensagemDoErroDaCobranca}
       aoAtualizar={() => void resumo.refetch()}
       testID="entradas-lista"
