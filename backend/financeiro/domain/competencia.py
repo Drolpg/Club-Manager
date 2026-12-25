@@ -136,6 +136,27 @@ def competencias_a_gerar(rec: RecorrenciaParaGeracao, hoje: date) -> list[Compet
     return resultado
 
 
+def competencias_vencidas(
+    rec: RecorrenciaParaGeracao, *, desde: date, hoje: date
+) -> list[CompetenciaElegivel]:
+    """As competências com vencimento de `desde` até ontem, nunca antes do início da recorrência."""
+    inicio = max(desde, rec.a_partir_de)
+    if inicio >= hoje:
+        return []
+    atual = competencia_da_data(rec.periodicidade, inicio)
+    ultima = competencia_da_data(rec.periodicidade, hoje)
+    vencidas: list[CompetenciaElegivel] = []
+    while True:
+        vencimento = data_vencimento_da_competencia(
+            rec.periodicidade, atual, dia_vencimento=rec.dia_vencimento, mes_vencimento=rec.mes_vencimento
+        )
+        if inicio <= vencimento < hoje:
+            vencidas.append(CompetenciaElegivel(codigo=atual, vencimento=vencimento))
+        if atual == ultima:
+            return vencidas
+        atual = _proxima_competencia(rec.periodicidade, atual)
+
+
 def suspensa_na_data(
     suspensoes: Iterable[SuspensaoParaVerificacao],
     recorrencia_id: uuid.UUID,

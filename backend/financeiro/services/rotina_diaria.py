@@ -20,10 +20,12 @@ from django.utils import timezone
 from acesso import public as acesso
 from auditoria import public as auditoria
 from financeiro.domain.competencia import (
+    CompetenciaElegivel,
     Periodicidade,
     RecorrenciaParaGeracao,
     SuspensaoParaVerificacao,
     competencias_a_gerar,
+    competencias_vencidas,
     suspensa_na_data,
 )
 from financeiro.domain.transicoes import SituacaoCobranca, SituacaoSaida, data_limite_convocacao
@@ -37,6 +39,7 @@ CONTADORES = (
     "suspensoes_encerradas",
     "recorrencias_geradas",
     "recorrencias_paradas",
+    "competencias_perdidas",
     "lembretes_3_dias",
     "lembretes_vencimento",
     "atrasadas",
@@ -45,6 +48,10 @@ CONTADORES = (
     "prestacoes_aviso_7_dias",
     "erros",
 )
+
+
+# Por quantos dias a competência que venceu sem cobrança continua no log e na contagem.
+DIAS_DA_PERDIDA = 31
 
 
 def _onde(erro: Exception) -> str:
@@ -159,6 +166,52 @@ def _parada(rec: Recorrencia) -> bool:
     return True
 
 
+def _periodos_cobertos(suspensoes: list[Suspensao]) -> list[SuspensaoParaVerificacao]:
+    """O que cada suspensão cobriu: a encerrada antes do fim só vale até o dia do encerramento."""
+    periodos = []
+    for suspensao in suspensoes:
+        fim = suspensao.fim
+        if suspensao.encerrada_em is not None:
+            encerrada = timezone.localdate(suspensao.encerrada_em)
+            fim = encerrada if fim is None else min(fim, encerrada)
+        if fim is not None and fim < suspensao.inicio:
+            # Encerrada antes de começar: não cobriu dia nenhum.
+            continue
+        periodos.append(
+            SuspensaoParaVerificacao(
+                recorrencia_id=suspensao.recorrencia_id, inicio=suspensao.inicio, fim=fim, vigente=True
+            )
+        )
+    return periodos
+
+
+def _registrar_perdidas(
+    passada: _Passada,
+    rec: Recorrencia,
+    vencidas: list[CompetenciaElegivel],
+    suspensoes: list[SuspensaoParaVerificacao],
+) -> None:
+    """A competência que venceu sem ser gerada: a recorrência nasceu tarde no dia, ou o servidor parou.
+
+    Não gera a cobrança já vencida; quem opera o financeiro cria uma avulsa.
+    """
+    geradas = set(
+        Cobranca.objects.filter(recorrencia=rec, competencia__in=[v.codigo for v in vencidas]).values_list(
+            "competencia", flat=True
+        )
+    )
+    for vencida in vencidas:
+        if vencida.codigo in geradas or suspensa_na_data(suspensoes, rec.id, vencida.vencimento):
+            continue
+        passada.contagem["competencias_perdidas"] += 1
+        logger.warning(
+            "financeiro.rotina_diaria.competencia_perdida recorrencia_id=%s competencia=%s vencimento=%s",
+            rec.id,
+            vencida.codigo,
+            vencida.vencimento.isoformat(),
+        )
+
+
 def _gerar_da_recorrencia(passada: _Passada, rec: Recorrencia) -> None:
     hoje = passada.hoje
     devedor = acesso.usuario_por_id(rec.devedor_id)
@@ -167,33 +220,28 @@ def _gerar_da_recorrencia(passada: _Passada, rec: Recorrencia) -> None:
     if _parada(rec):
         passada.contagem["recorrencias_paradas"] += 1
         return
-    elegiveis = competencias_a_gerar(
-        RecorrenciaParaGeracao(
-            id=rec.id,
-            periodicidade=Periodicidade(rec.periodicidade),
-            dia_vencimento=rec.dia_vencimento,
-            mes_vencimento=rec.mes_vencimento,
-            antecedencia_dias=rec.antecedencia_dias,
-            a_partir_de=rec.a_partir_de,
-        ),
-        hoje,
+    dados = RecorrenciaParaGeracao(
+        id=rec.id,
+        periodicidade=Periodicidade(rec.periodicidade),
+        dia_vencimento=rec.dia_vencimento,
+        mes_vencimento=rec.mes_vencimento,
+        antecedencia_dias=rec.antecedencia_dias,
+        a_partir_de=rec.a_partir_de,
     )
-    if not elegiveis:
+    # A recorrência que a rotina ainda não conhecia não perdeu nada.
+    desde = max(hoje - timedelta(days=DIAS_DA_PERDIDA), timezone.localdate(rec.criada_em))
+    perdidas = competencias_vencidas(dados, desde=desde, hoje=hoje)
+    elegiveis = competencias_a_gerar(dados, hoje)
+    if not elegiveis and not perdidas:
         return
-    suspensoes = [
-        SuspensaoParaVerificacao(
-            recorrencia_id=s.recorrencia_id,
-            inicio=s.inicio,
-            fim=s.fim,
-            vigente=True,
-        )
-        for s in Suspensao.objects.filter(diretor_id=rec.devedor_id, situacao=SituacaoSuspensao.VIGENTE)
-    ]
+    suspensoes = list(Suspensao.objects.filter(diretor_id=rec.devedor_id))
+    vigentes = _periodos_cobertos([s for s in suspensoes if s.situacao == SituacaoSuspensao.VIGENTE])
     for item in elegiveis:
-        if suspensa_na_data(suspensoes, rec.id, item.vencimento):
+        if suspensa_na_data(vigentes, rec.id, item.vencimento):
             continue
         if _gerar_para_competencia(rec, item.codigo, item.vencimento, hoje):
             passada.contagem["recorrencias_geradas"] += 1
+    _registrar_perdidas(passada, rec, perdidas, _periodos_cobertos(suspensoes))
 
 
 def _gerar_cobrancas_recorrentes(passada: _Passada) -> None:
