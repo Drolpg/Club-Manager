@@ -149,6 +149,7 @@ export function Entradas() {
   const [erro, definirErro] = useState<unknown>(null)
   const [recarga, definirRecarga] = useState(0)
   const pedir = useOrdemDasRespostas()
+  const pedirResumo = useOrdemDasRespostas()
   const chave = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
 
@@ -162,12 +163,13 @@ export function Entradas() {
   const [campoDeArquivo, definirCampoDeArquivo] = useState(0)
 
   const carregarResumo = useCallback(() => {
-    const { categoria_id, de, ate } = filtros
+    const { categoria_id, de, ate, busca } = filtros
+    const ehAtual = pedirResumo()
     financeiro
-      .resumoEntradas({ categoria_id, de, ate })
-      .then(definirResumo)
-      .catch(definirErro)
-  }, [filtros])
+      .resumoEntradas({ categoria_id, de, ate, busca })
+      .then((novo) => ehAtual() && definirResumo(novo))
+      .catch((falha) => ehAtual() && definirErro(falha))
+  }, [filtros, pedirResumo])
 
   useEffect(() => {
     financeiro.categorias({ natureza: 'ENTRADA' }).then(definirCategorias).catch(definirErro)

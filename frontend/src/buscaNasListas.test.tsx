@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ADMIN, DIRETOR, simularApi, type Chamada } from './test/api'
@@ -136,11 +136,35 @@ describe('regras comuns da busca', () => {
     })
   })
 
-  it('o total do alto de Entradas não acompanha a busca', async () => {
-    const chamadas = simularApi({ ...ROTAS, [comBusca('/financeiro/entradas/', 'bola')]: VAZIA })
+  it('o total do alto de Entradas acompanha a busca, sem a situação', async () => {
+    simularApi({
+      ...ROTAS,
+      'GET /financeiro/entradas/resumo/?busca=bola': { quantidade: 2, total: '70.00' },
+    })
+    abrirComEndereco('/entradas?busca=bola&situacao=REJEITADA')
+    expect(await screen.findByText(/^Total validado: R\$\s70,00 \(2\)$/)).toBeInTheDocument()
+  })
+
+  it('o total de uma busca antiga, que chega atrasado, não toma o lugar do novo', async () => {
+    simularApi(ROTAS)
+    const responder = fetch
+    let soltar = () => {}
+    const espera = new Promise<void>((ok) => {
+      soltar = ok
+    })
+    const total = (valor: string) => new Response(JSON.stringify({ quantidade: 1, total: valor }))
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/entradas/resumo/?busca=bola')) return espera.then(() => total('10.00'))
+      if (url.endsWith('/entradas/resumo/?busca=rede')) return total('20.00')
+      return responder(url, init)
+    })
     abrirComEndereco('/entradas?busca=bola')
-    await screen.findByText('Nada encontrado para “bola”.')
-    expect(chamadas.map((c) => c.caminho)).toContain('/financeiro/entradas/resumo/')
+    const campoDaOrigem = await screen.findByLabelText('Buscar por origem')
+    await userEvent.clear(campoDaOrigem)
+    await userEvent.type(campoDaOrigem, 'rede{Enter}')
+    await screen.findByText(/^Total validado: R\$\s20,00/)
+    await act(async () => soltar())
+    expect(screen.getByText(/^Total validado: R\$\s20,00/)).toBeInTheDocument()
   })
 
   it('Documentos também diz o que achou', async () => {

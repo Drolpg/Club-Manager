@@ -341,7 +341,7 @@ export interface FiltrosEntradas {
   categoria_id?: string
   de?: string
   ate?: string
-  /** Na origem. O resumo não aceita. */
+  /** Na origem. */
   busca?: string
   antes?: string
 }
