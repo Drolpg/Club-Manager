@@ -192,11 +192,13 @@ interface PropsDaLinha {
   /** Os campos da edição aberta neste item. */
   edicao?: ReactNode
   acoes?: readonly AcaoDaLinha[]
+  /** O que diz de qual item são os botões; sem ele, o título. */
+  item?: string
   testID: string
 }
 
 export function LinhaDaGestao(props: PropsDaLinha) {
-  const { icone, titulo, detalhes, selos = [], edicao, acoes = [], testID } = props
+  const { icone, titulo, detalhes, selos = [], edicao, acoes = [], item = titulo, testID } = props
   const visiveis = acoes.filter((acao) => acao.visivel)
   return (
     <LinhaDeItem
@@ -216,6 +218,7 @@ export function LinhaDaGestao(props: PropsDaLinha) {
               <Botao
                 key={rotulo}
                 rotulo={rotulo}
+                doItem={item}
                 variante={perigo ? 'perigo' : 'secundario'}
                 aoTocar={aoTocar}
                 desabilitado={desabilitado}

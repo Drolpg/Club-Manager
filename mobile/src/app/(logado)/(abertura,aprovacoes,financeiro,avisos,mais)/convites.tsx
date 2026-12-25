@@ -21,6 +21,12 @@ import { Botao, Cartao, CorpoDoRegistro, GrupoDeBotoes, Texto } from '@/ui'
 
 const TOM_DA_SITUACAO = { ATIVO: 'ok', USADO: 'neutro', EXPIRADO: 'aviso', REVOGADO: 'erro' } as const
 
+const qualConvite = ({ gerado_por, gerado_em }: Convite) =>
+  [
+    TEXTOS.administracao.geradoPor(gerado_por.nome),
+    TEXTOS.administracao.geradoEm(dataEHora(gerado_em)),
+  ].join(', ')
+
 interface LinkGerado {
   id: string
   link: string
@@ -92,6 +98,7 @@ export default function Convites() {
             {convite.acoes.includes('regenerar') && (
               <Botao
                 rotulo={TEXTOS.administracao.regenerar}
+                doItem={qualConvite(convite)}
                 variante="secundario"
                 aoTocar={() => regenerar(convite)}
                 desabilitado={bloqueado}
@@ -101,6 +108,7 @@ export default function Convites() {
             {convite.acoes.includes('revogar') && (
               <Botao
                 rotulo={TEXTOS.administracao.revogar}
+                doItem={qualConvite(convite)}
                 variante="perigo"
                 aoTocar={() => revogar(convite)}
                 desabilitado={bloqueado}
@@ -112,6 +120,7 @@ export default function Convites() {
             id={convite.id}
             consultar={historico(convite.id)}
             testID={`convite-historico-${convite.id}`}
+            doItem={qualConvite(convite)}
             emCartao
             guardado={{
               aberto: historicosAbertos.has(convite.id),

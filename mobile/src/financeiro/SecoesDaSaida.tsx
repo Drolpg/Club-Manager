@@ -205,6 +205,7 @@ function Devolucoes({ saida }: { saida: DetalheDaSaida }) {
             <Texto>{textoDaSituacaoDaEntrada(devolucao.situacao)}</Texto>
             <Botao
               rotulo={TEXTOS.abrirDevolucao}
+              doItem={`${reais(devolucao.valor)}, ${dataDaApi(devolucao.data)}`}
               variante="secundario"
               aoTocar={() => router.push({ pathname: '/entrada/[id]', params: { id: devolucao.id } })}
               testID={`devolucao-abrir-${devolucao.id}`}
@@ -227,6 +228,7 @@ function Complementos({ saida }: { saida: DetalheDaSaida }) {
             <Texto>{textoDaSituacaoDoComplemento(complemento.situacao)}</Texto>
             <Botao
               rotulo={TEXTOS.verSolicitacaoDoComplemento}
+              doItem={reais(complemento.valor)}
               variante="secundario"
               aoTocar={() => abrirSolicitacao(complemento.solicitacao_id)}
               testID={`complemento-solicitacao-${complemento.id}`}

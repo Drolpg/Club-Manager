@@ -24,6 +24,7 @@ export function CartaoDeRecorrencia({
   const [confirmando, definirConfirmando] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
   const situacao = item.ativa ? TEXTOS.seloAtiva : TEXTOS.seloInativa
+  const qual = `${item.descricao}, ${item.devedor.nome}`
 
   async function confirmar() {
     definirErro(null)
@@ -55,6 +56,7 @@ export function CartaoDeRecorrencia({
         {item.acoes.includes('editar') && (
           <Botao
             rotulo={TEXTOS.editar}
+            doItem={qual}
             variante="secundario"
             aoTocar={() =>
               router.push({ pathname: '/recorrencia/[id]/editar', params: { id: item.id } })
@@ -66,6 +68,7 @@ export function CartaoDeRecorrencia({
         {item.acoes.includes('desativar') && !confirmando && (
           <Botao
             rotulo={TEXTOS.desativar}
+            doItem={qual}
             variante="secundario"
             aoTocar={() => definirConfirmando(true)}
             desabilitado={!conectado}
@@ -74,6 +77,7 @@ export function CartaoDeRecorrencia({
         )}
         <Botao
           rotulo={TEXTOS.historicoTitulo}
+          doItem={qual}
           variante="secundario"
           aoTocar={() =>
             router.push({ pathname: '/recorrencia/[id]/historico', params: { id: item.id } })
@@ -89,6 +93,7 @@ export function CartaoDeRecorrencia({
           aoConfirmar={() => void confirmar()}
           aoFechar={() => definirConfirmando(false)}
           prefixo={`recorrencia-desativar-${item.id}`}
+          doItem={qual}
         />
       )}
       {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}

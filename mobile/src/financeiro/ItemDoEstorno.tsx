@@ -21,6 +21,8 @@ export function ItemDoEstorno({
   ultima: boolean
 }) {
   const destino = destinoDoEstorno(item)
+  const alvo = textoDoAlvoDoEstorno(item.alvo_tipo)
+  const registro = quemEQuando(item.registrado_por.nome, item.registrado_em)
 
   return (
     <LinhaDeRegistro
@@ -28,11 +30,11 @@ export function ItemDoEstorno({
       testID={`estorno-${item.id}`}
       primeira={primeira}
       ultima={ultima}
-      titulo={textoDoAlvoDoEstorno(item.alvo_tipo)}
+      titulo={alvo}
       detalhes={[
         [item.motivo_texto],
         ...(item.justificativa ? [[item.justificativa]] : []),
-        [quemEQuando(item.registrado_por.nome, item.registrado_em)],
+        [registro],
       ]}
       valor={reais(item.valor)}
     >
@@ -40,6 +42,7 @@ export function ItemDoEstorno({
         <View style={estilos.abrir}>
           <Botao
             rotulo={TEXTOS.abrirORegistro}
+            doItem={`${alvo}, ${reais(item.valor)}, ${registro}`}
             variante="link"
             aoTocar={() => router.push(destino)}
             testID={`estorno-abrir-${item.id}`}

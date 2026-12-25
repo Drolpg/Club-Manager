@@ -214,29 +214,30 @@ export default function Permissoes() {
           </View>
         }
         ListEmptyComponent={concessoes.data ? <ListaVazia texto={textos.nenhumaConcessao} /> : undefined}
-        renderItem={({ item: concessao, index }) => (
-          <FaixaDaGestao primeira={index === 0} ultima={index === (concessoes.data?.length ?? 0) - 1}>
-            <LinhaDaGestao
-              testID={`concessao-${concessao.id}`}
-              icone={ICONES[concessao.alvo_tipo as TipoDeAlvo] ?? 'key-outline'}
-              titulo={nomeDaPermissao(concessao.permissao)}
-              detalhes={[
-                `${textos.rotuloDoAlvo[concessao.alvo_tipo]}: ${concessao.alvo.nome}`,
-                textos.desde,
-                dataEHora(concessao.concedida_em),
-              ]}
-              acoes={[
-                {
-                  rotulo: textos.revogar,
-                  visivel: concessao.acoes.includes('revogar'),
-                  aoTocar: () => revogar(concessao),
-                  perigo: true,
-                  desabilitado: bloqueado,
-                },
-              ]}
-            />
-          </FaixaDaGestao>
-        )}
+        renderItem={({ item: concessao, index }) => {
+          const nome = nomeDaPermissao(concessao.permissao)
+          const alvoDela = `${textos.rotuloDoAlvo[concessao.alvo_tipo]}: ${concessao.alvo.nome}`
+          return (
+            <FaixaDaGestao primeira={index === 0} ultima={index === (concessoes.data?.length ?? 0) - 1}>
+              <LinhaDaGestao
+                testID={`concessao-${concessao.id}`}
+                icone={ICONES[concessao.alvo_tipo as TipoDeAlvo] ?? 'key-outline'}
+                titulo={nome}
+                detalhes={[alvoDela, textos.desde, dataEHora(concessao.concedida_em)]}
+                item={`${nome}, ${alvoDela}`}
+                acoes={[
+                  {
+                    rotulo: textos.revogar,
+                    visivel: concessao.acoes.includes('revogar'),
+                    aoTocar: () => revogar(concessao),
+                    perigo: true,
+                    desabilitado: bloqueado,
+                  },
+                ]}
+              />
+            </FaixaDaGestao>
+          )
+        }}
       />
     </Tela>
   )

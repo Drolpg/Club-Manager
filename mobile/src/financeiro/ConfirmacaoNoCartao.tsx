@@ -11,12 +11,14 @@ export function ConfirmacaoNoCartao({
   aoConfirmar,
   aoFechar,
   prefixo,
+  doItem,
 }: {
   aviso: string
   ocupado: boolean
   aoConfirmar: () => void
   aoFechar: () => void
   prefixo: string
+  doItem: string
 }) {
   const conectado = useConectado()
   return (
@@ -24,11 +26,18 @@ export function ConfirmacaoNoCartao({
       <Texto>{aviso}</Texto>
       <Botao
         rotulo={TEXTOS.confirmar}
+        doItem={doItem}
         aoTocar={aoConfirmar}
         desabilitado={!conectado || ocupado}
         testID={`${prefixo}-confirmar`}
       />
-      <Botao rotulo={TEXTOS.fechar} variante="secundario" aoTocar={aoFechar} testID={`${prefixo}-fechar`} />
+      <Botao
+        rotulo={TEXTOS.fechar}
+        doItem={doItem}
+        variante="secundario"
+        aoTocar={aoFechar}
+        testID={`${prefixo}-fechar`}
+      />
     </View>
   )
 }

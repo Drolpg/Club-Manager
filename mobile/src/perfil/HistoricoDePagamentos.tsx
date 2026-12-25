@@ -33,6 +33,7 @@ function Cobranca({ cobranca }: { cobranca: CobrancaDoPerfil }) {
       <View style={estilos.abrir}>
         <Botao
           rotulo={TEXTOS.perfil.abrirCobranca}
+          doItem={`${cobranca.descricao}, ${dataDaApi(cobranca.vencimento)}`}
           variante="link"
           aoTocar={() => router.push({ pathname: '/cobranca/[id]', params: { id: cobranca.id } })}
         />

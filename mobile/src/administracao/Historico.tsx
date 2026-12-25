@@ -21,6 +21,8 @@ interface Props {
   id: string
   consultar: () => Promise<RegistroDoAcesso[]>
   testID: string
+  /** De qual item é, quando a tela tem vários. */
+  doItem?: string
   /** Já está dentro de um cartão: não abre outro. */
   emCartao?: boolean
   /** Numa lista que desmonta o que sai da tela, quem guarda se está aberto é a tela. */
@@ -35,6 +37,7 @@ export function Historico({ guardado, ...props }: Props) {
   return (
     <Botao
       rotulo={TEXTOS.administracao.verHistorico}
+      doItem={props.doItem}
       variante={props.emCartao ? 'link' : 'secundario'}
       aoTocar={guardado?.aoAbrir ?? (() => definirAbertoAqui(true))}
       desabilitado={!conectado}
@@ -43,7 +46,7 @@ export function Historico({ guardado, ...props }: Props) {
   )
 }
 
-function Registros({ id, consultar, testID, emCartao = false }: Omit<Props, 'guardado'>) {
+function Registros({ id, consultar, testID, emCartao = false }: Omit<Props, 'guardado' | 'doItem'>) {
   const chave = chaveDoHistorico(id)
   const consulta = useQuery({ queryKey: chave, queryFn: consultar, retry: false, staleTime: 0 })
   const aoRecusar = useAoRecusar()
