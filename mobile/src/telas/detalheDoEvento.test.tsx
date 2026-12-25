@@ -140,7 +140,7 @@ describe('detalhe do evento (RF-088, RF-090)', () => {
     expect(saidas.map((p) => p.parametros.get('evento_id'))).toEqual([ID_DO_EVENTO])
 
     await fireEvent.press(screen.getByRole('button', { name: 'Abrir a saída' }))
-    expect(await screen.findByText('Não encontrado.')).toBeOnTheScreen()
+    expect(await screen.findByText(/^Não encontrado\. Volte/)).toBeOnTheScreen()
   })
 
   it('"Ver a solicitação" abre a solicitação do evento', async () => {

@@ -12,6 +12,12 @@ from celery import Task, shared_task
 
 ENTROU_NA_FILA_EM = "entrou_na_fila_em"
 
+# Em segundos. O worker é um só: um relatório sem fim pararia o e-mail, o push e as rotinas. No primeiro
+# limite a geração é interrompida e vira falha com aviso; no segundo, se ela não parou, o worker encerra o
+# processo, e a tarefa de hora em hora dá o pedido como falha.
+TEMPO_DA_GERACAO = 10 * 60
+TEMPO_ATE_ENCERRAR = 11 * 60
+
 
 class _TarefaQueSabeQuandoEntrou(Task):  # type: ignore[misc]
     """Leva no cabeçalho a hora em que entrou na fila.
@@ -35,7 +41,9 @@ class _TarefaQueSabeQuandoEntrou(Task):  # type: ignore[misc]
         return datetime.fromisoformat(entrou) if entrou else timezone.now()
 
 
-@shared_task(name="relatorios.gerar_relatorio")
+@shared_task(
+    name="relatorios.gerar_relatorio", soft_time_limit=TEMPO_DA_GERACAO, time_limit=TEMPO_ATE_ENCERRAR
+)
 def gerar_relatorio(pedido_id: str) -> None:
     from relatorios.services import geracao
 

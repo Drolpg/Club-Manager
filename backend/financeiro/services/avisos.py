@@ -19,6 +19,8 @@ from financeiro.domain.autorizacao import (
 from financeiro.models import (
     Cobranca,
     Complemento,
+    DecisaoDivida,
+    DecisaoQuestionamento,
     Entrada,
     Envio,
     Pagamento,
@@ -32,12 +34,24 @@ from permissoes import public as permissoes
 _TITULO = 120
 _TEXTO = 500
 
+# Como a decisão é dita a quem a recebe: o código é da API.
+_DO_QUESTIONAMENTO = {
+    DecisaoQuestionamento.ISENTAR: "isenta",
+    DecisaoQuestionamento.CANCELAR: "cancelada",
+    DecisaoQuestionamento.MANTER: "mantida",
+}
+_DA_DIVIDA = {
+    DecisaoDivida.PERDOAR: "perdoada",
+    DecisaoDivida.RENEGOCIAR: "renegociada",
+    DecisaoDivida.MANTER: "mantida",
+}
+
 
 def _cortar(texto: str, limite: int) -> str:
     return texto if len(texto) <= limite else texto[: limite - 1] + "…"
 
 
-def _reais(valor: Decimal) -> str:
+def reais(valor: Decimal) -> str:
     formatado = f"{valor:,.2f}"
     return "R$ " + formatado.replace(",", "_").replace(".", ",").replace("_", ".")
 
@@ -106,7 +120,7 @@ def cobranca_criada(cobranca: Cobranca) -> None:
         destinatarios={cobranca.devedor_id},
         titulo="Nova cobrança disponível",
         texto=(
-            f"Cobrança “{cobranca.descricao}” ({_reais(cobranca.valor)}) com vencimento em "
+            f"Cobrança “{cobranca.descricao}” ({reais(cobranca.valor)}) com vencimento em "
             f"{_data_br(cobranca.vencimento)}."
         ),
         chave=f"cobranca-criada:{cobranca.id}",
@@ -120,7 +134,7 @@ def lembrete_3_dias(cobranca: Cobranca) -> None:
         destinatarios={cobranca.devedor_id},
         titulo="Cobrança vence em 3 dias",
         texto=(
-            f"A cobrança “{cobranca.descricao}” ({_reais(cobranca.valor)}) vence em "
+            f"A cobrança “{cobranca.descricao}” ({reais(cobranca.valor)}) vence em "
             f"{_data_br(cobranca.vencimento)}."
         ),
         chave=f"cobranca-lembrete-3d:{cobranca.id}",
@@ -133,7 +147,7 @@ def lembrete_vencimento(cobranca: Cobranca) -> None:
         tipo=tipos.NOTIF_VENCIMENTO_HOJE,
         destinatarios={cobranca.devedor_id},
         titulo="Cobrança vence hoje",
-        texto=f"A cobrança “{cobranca.descricao}” ({_reais(cobranca.valor)}) vence hoje.",
+        texto=f"A cobrança “{cobranca.descricao}” ({reais(cobranca.valor)}) vence hoje.",
         chave=f"cobranca-vencimento:{cobranca.id}",
     )
 
@@ -146,7 +160,7 @@ def pagamento_registrado(cobranca: Cobranca, pagamento: Pagamento) -> None:
         titulo="Pagamento aguardando validação",
         texto=(
             f"{_nome(cobranca.devedor_id)} registrou pagamento de “{cobranca.descricao}” "
-            f"({_reais(cobranca.valor)})."
+            f"({reais(cobranca.valor)})."
         ),
         chave=f"pagamento-registrado:{pagamento.id}",
     )
@@ -158,7 +172,7 @@ def pagamento_validado(cobranca: Cobranca, pagamento: Pagamento) -> None:
         tipo=tipos.NOTIF_PAGAMENTO_VALIDADO,
         destinatarios={cobranca.devedor_id},
         titulo="Pagamento validado",
-        texto=f"Seu pagamento de “{cobranca.descricao}” ({_reais(cobranca.valor)}) foi validado.",
+        texto=f"Seu pagamento de “{cobranca.descricao}” ({reais(cobranca.valor)}) foi validado.",
         chave=f"pagamento-validado:{pagamento.id}",
     )
 
@@ -183,9 +197,9 @@ def cobranca_atrasada(cobranca: Cobranca) -> None:
         cobranca,
         tipo=tipos.NOTIF_ATRASADA_DEVEDOR,
         destinatarios={cobranca.devedor_id},
-        titulo="Cobrança em atraso",
+        titulo="Cobrança atrasada",
         texto=(
-            f"A cobrança “{cobranca.descricao}” ({_reais(cobranca.valor)}) venceu em "
+            f"A cobrança “{cobranca.descricao}” ({reais(cobranca.valor)}) venceu em "
             f"{_data_br(cobranca.vencimento)} e está atrasada."
         ),
         chave=f"cobranca-atrasada-dev:{cobranca.id}",
@@ -196,7 +210,7 @@ def cobranca_atrasada(cobranca: Cobranca) -> None:
         destinatarios=_destinatarios_permissao(PERM_COBRANCAS_CRIAR, exceto=cobranca.devedor_id),
         titulo="Cobrança atrasada no clube",
         texto=(
-            f"A cobrança “{cobranca.descricao}” de {nome_devedor} ({_reais(cobranca.valor)}) "
+            f"A cobrança “{cobranca.descricao}” de {nome_devedor} ({reais(cobranca.valor)}) "
             f"venceu em {_data_br(cobranca.vencimento)}."
         ),
         chave=f"cobranca-atrasada-fin:{cobranca.id}",
@@ -221,8 +235,9 @@ def questionamento_decidido(cobranca: Cobranca, questionamento: Questionamento) 
         destinatarios={cobranca.devedor_id},
         titulo="Questionamento decidido",
         texto=(
-            f"Seu questionamento sobre “{cobranca.descricao}” recebeu a decisão "
-            f"{questionamento.decisao} ({questionamento.motivo_texto})."
+            f"Seu questionamento sobre “{cobranca.descricao}” foi decidido: a cobrança foi "
+            f"{_DO_QUESTIONAMENTO[DecisaoQuestionamento(questionamento.decisao)]} "
+            f"({questionamento.motivo_texto})."
         ),
         chave=f"questionamento-decidido:{questionamento.id}",
     )
@@ -267,9 +282,16 @@ def divida_decidida(cobranca: Cobranca, *, decisao: str, motivo_texto: str) -> N
         tipo=tipos.NOTIF_DIVIDA_DECIDIDA,
         destinatarios={cobranca.devedor_id},
         titulo="Decisão sobre dívida",
-        texto=f"Sua dívida “{cobranca.descricao}” teve decisão {decisao} ({motivo_texto}).",
+        texto=(
+            f"Sua dívida “{cobranca.descricao}” foi {_DA_DIVIDA[DecisaoDivida(decisao)]} ({motivo_texto})."
+        ),
         chave=f"divida-decidida:{cobranca.id}:{decisao}",
     )
+
+
+def caminho_da_entrada(entrada_id: uuid.UUID) -> str:
+    """A lista de entradas do site, só com esta e com as ações dela."""
+    return f"/entradas?entrada={entrada_id}"
 
 
 def entrada_registrada(entrada: Entrada) -> None:
@@ -278,17 +300,17 @@ def entrada_registrada(entrada: Entrada) -> None:
         tipo=tipos.NOTIF_ENTRADA_REGISTRADA,
         destinatarios=_destinatarios_permissao(PERM_ENTRADAS_VALIDAR, exceto=entrada.registrada_por_id),
         titulo="Entrada aguardando validação",
-        texto=f"{entrada.origem} ({_reais(entrada.valor)}) registrada por {nome_reg}.",
+        texto=f"{entrada.origem} ({reais(entrada.valor)}) registrada por {nome_reg}.",
         item_tipo="entrada",
         item_id=entrada.id,
-        caminho="/entradas",
+        caminho=caminho_da_entrada(entrada.id),
         chave=f"entrada-registrada:{entrada.id}",
     )
 
 
 def entrada_decidida(entrada: Entrada) -> None:
     estado = "validada" if entrada.situacao == "VALIDADA" else "rejeitada"
-    resumo = f"{entrada.origem} ({_reais(entrada.valor)})"
+    resumo = f"{entrada.origem} ({reais(entrada.valor)})"
     _notificar(
         tipo=tipos.NOTIF_ENTRADA_DECIDIDA,
         destinatarios={entrada.registrada_por_id},
@@ -296,7 +318,7 @@ def entrada_decidida(entrada: Entrada) -> None:
         texto=f"A entrada “{resumo}” foi {estado} ({entrada.motivo_texto}).",
         item_tipo="entrada",
         item_id=entrada.id,
-        caminho="/entradas",
+        caminho=caminho_da_entrada(entrada.id),
         chave=f"entrada-decidida:{entrada.id}:{entrada.situacao}",
     )
 
@@ -339,7 +361,7 @@ def saida_aguardando_envio(saida: Saida) -> None:
         destinatarios=_destinatarios_permissao(PERM_SAIDAS_ENVIAR),
         titulo="Gasto aprovado aguardando envio",
         texto=(
-            f"O gasto “{saida.descricao}” ({_reais(saida.valor_aprovado)}) de "
+            f"O gasto “{saida.descricao}” ({reais(saida.valor_aprovado)}) de "
             f"{_nome(saida.solicitante_id)} foi aprovado e aguarda envio do recurso."
         ),
         chave=f"saida-aguardando-envio:{saida.id}",
@@ -353,7 +375,7 @@ def recurso_enviado(saida: Saida, envio: Envio) -> None:
         destinatarios={saida.solicitante_id},
         titulo="Recurso enviado",
         texto=(
-            f"O envio de {_reais(envio.valor)} para “{saida.descricao}” foi registrado. "
+            f"O envio de {reais(envio.valor)} para “{saida.descricao}” foi registrado. "
             "Realize a prestação de contas em até 7 dias."
         ),
         chave=f"recurso-enviado:{envio.id}",
@@ -397,8 +419,7 @@ def prestacao_registrada(saida: Saida, prestacao: PrestacaoDeContas) -> None:
         destinatarios=_destinatarios_permissao(PERM_SAIDAS_LIQUIDAR, exceto=saida.solicitante_id),
         titulo="Prestação de contas aguardando conferência",
         texto=(
-            f"{_nome(saida.solicitante_id)} prestou contas de “{saida.descricao}” "
-            f"({_reais(prestacao.valor)})."
+            f"{_nome(saida.solicitante_id)} prestou contas de “{saida.descricao}” ({reais(prestacao.valor)})."
         ),
         chave=f"prestacao-registrada:{prestacao.id}",
     )
@@ -426,7 +447,7 @@ def complemento_aprovado(saida: Saida, complemento: Complemento, *, versao: int)
         destinatarios=_destinatarios_permissao(PERM_SAIDAS_ENVIAR),
         titulo="Complemento de saída aprovado",
         texto=(
-            f"Um complemento de {_reais(complemento.valor)} para “{saida.descricao}” foi aprovado e "
+            f"Um complemento de {reais(complemento.valor)} para “{saida.descricao}” foi aprovado e "
             "aguarda envio."
         ),
         chave=f"complemento-aprovado:{complemento.id}:{versao}",

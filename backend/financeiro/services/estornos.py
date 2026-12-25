@@ -145,7 +145,7 @@ def estornar_saida(
         justificativa=justificativa,
         interessado_id=saida.solicitante_id,
         titulo_aviso="Saída estornada",
-        texto_aviso=f"A saída “{saida.descricao}” (R$ {valor_realizado:.2f}) foi estornada.",
+        texto_aviso=f"A saída “{saida.descricao}” ({avisos.reais(valor_realizado)}) foi estornada.",
         caminho=f"/saidas/{saida.id}",
     )
     cache: dict[uuid.UUID, consulta.PessoaInfo] = {}
@@ -158,11 +158,7 @@ def estornar_entrada(
 ) -> dict[str, Any]:
     """Estorna entrada validada; devolução vinculada a saída liquidada exige estornar a saída antes."""
     usuario: acesso.UsuarioInfo = autorizacao.exigir_permissao(ator_id, PERM_FINANCEIRO_ESTORNAR)
-    # Na devolução, a saída é travada antes da entrada: a liquidação trava a mesma saída antes de conferir.
-    saida_id = Entrada.objects.filter(pk=entrada_id).values_list("saida_id", flat=True).first()
-    if saida_id is not None:
-        Saida.objects.select_for_update().filter(pk=saida_id).first()
-    entrada = Entrada.objects.select_for_update().filter(pk=entrada_id).first()
+    entrada = entradas.buscar_bloqueada(entrada_id)
     if entrada is None:
         raise erro("NOT_FOUND")
     autorizacao.exigir_comando_entrada(entrada, ator_id, ComandoEntrada.ESTORNAR)
@@ -178,8 +174,8 @@ def estornar_entrada(
         justificativa=justificativa,
         interessado_id=entrada.registrada_por_id,
         titulo_aviso="Entrada estornada",
-        texto_aviso=f"A entrada “{entrada.origem}” (R$ {entrada.valor:.2f}) foi estornada.",
-        caminho="/entradas",
+        texto_aviso=f"A entrada “{entrada.origem}” ({avisos.reais(entrada.valor)}) foi estornada.",
+        caminho=avisos.caminho_da_entrada(entrada.id),
     )
     cache: dict[uuid.UUID, consulta.PessoaInfo] = {}
     return {
@@ -211,7 +207,7 @@ def estornar_cobranca(
         interessado_id=cobranca.devedor_id,
         titulo_aviso="Cobrança estornada",
         texto_aviso=(
-            f"O pagamento da cobrança “{cobranca.descricao}” (R$ {cobranca.valor:.2f}) foi estornado."
+            f"O pagamento da cobrança “{cobranca.descricao}” ({avisos.reais(cobranca.valor)}) foi estornado."
         ),
         caminho=f"/cobrancas/{cobranca.id}",
     )

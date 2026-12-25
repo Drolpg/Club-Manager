@@ -64,6 +64,7 @@ export default function Caixa() {
           </LinhaDoCartao>
         )}
         vazio={soNaoLidas ? TEXTOS.nenhumaNaoLida : TEXTOS.caixaVazia}
+        orientacao={soNaoLidas ? TEXTOS.orientacoes.avisosJaLidos : TEXTOS.orientacoes.avisos}
       >
         <View style={estilos.linha}>
           <Texto>{TEXTOS.soNaoLidas}</Texto>

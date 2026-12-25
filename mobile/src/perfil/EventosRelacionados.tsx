@@ -40,13 +40,14 @@ export function EventosRelacionados({
           aoTocar={() => router.push({ pathname: '/evento/[id]', params: { id: evento.id } })}
         />
       ))}
-      <PaginasSeguintes
-        rotulo={TEXTOS.perfil.carregarMaisEventos}
-        temMais={temMais}
-        erro={erro}
-        carregando={carregando}
-        aoCarregar={carregarMais}
-      />
+      {temMais && (
+        <PaginasSeguintes
+          rotulo={TEXTOS.perfil.carregarMaisEventos}
+          erro={erro}
+          carregando={carregando}
+          aoCarregar={carregarMais}
+        />
+      )}
     </Secao>
   )
 }

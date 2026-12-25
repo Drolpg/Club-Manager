@@ -32,7 +32,7 @@ const AVISO = {
   contraste: 4.52,
 }
 const TEXTO_DO_AVISO = 'Tema claro (primaria): #FDE047 ajustado para #756720 (contraste 4.52:1).'
-const CABECALHO_DOS_AVISOS = 'Ajustes automáticos de contraste WCAG AA (≥ 4,5:1):'
+const CABECALHO_DOS_AVISOS = 'Cores ajustadas para o texto ficar fácil de ler:'
 
 // A marca como a API a devolve depois de salvar: nome, tema padrão e primária novos.
 const SALVA = marcaVigente({

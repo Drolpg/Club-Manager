@@ -48,5 +48,6 @@ export function ResultadoDaBusca({ busca, quantos, temMais = false }: Props) {
   }, [emFoco, mensagem, inteira])
 
   if (mensagem === null) return null
-  return vazia ? <ListaVazia texto={mensagem} /> : <Texto variante="suave">{mensagem}</Texto>
+  if (vazia) return <ListaVazia texto={mensagem} orientacao={TEXTOS.orientacoes.outraBusca} />
+  return <Texto variante="suave">{mensagem}</Texto>
 }

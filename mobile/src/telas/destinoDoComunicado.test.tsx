@@ -85,7 +85,7 @@ describe('destino do comunicado (RF-160)', () => {
   it('um comunicado recusado mostra "Não encontrado."', async () => {
     await abrirPelaCaixa('Novo comunicado', criarApi(erroDaApi(404, 'NOT_FOUND')))
 
-    expect(await screen.findByText('Não encontrado.')).toBeOnTheScreen()
+    expect(await screen.findByText(/^Não encontrado\. Volte/)).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }))
     expect(await screen.findByRole('button', { name: 'Marcar todas como lidas' })).toBeOnTheScreen()
   })

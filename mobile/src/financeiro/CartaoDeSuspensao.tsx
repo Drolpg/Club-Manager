@@ -22,6 +22,7 @@ export function CartaoDeSuspensao({ item, aoAtualizar }: { item: ItemDeSuspensao
   const periodo = item.fim
     ? TEXTOS.periodoDaSuspensao(dataDaApi(item.inicio), dataDaApi(item.fim))
     : TEXTOS.suspensaoAPartirDe(dataDaApi(item.inicio))
+  const qual = `${item.diretor.nome}, ${periodo}`
 
   async function confirmar() {
     definirErro(null)
@@ -46,6 +47,7 @@ export function CartaoDeSuspensao({ item, aoAtualizar }: { item: ItemDeSuspensao
         {item.acoes.includes('encerrar') && !confirmando && (
           <Botao
             rotulo={TEXTOS.encerrar}
+            doItem={qual}
             variante="secundario"
             aoTocar={() => definirConfirmando(true)}
             desabilitado={!conectado}
@@ -54,6 +56,7 @@ export function CartaoDeSuspensao({ item, aoAtualizar }: { item: ItemDeSuspensao
         )}
         <Botao
           rotulo={TEXTOS.historicoTitulo}
+          doItem={qual}
           variante="secundario"
           aoTocar={() => router.push({ pathname: '/suspensao/[id]/historico', params: { id: item.id } })}
           testID={`suspensao-historico-${item.id}`}
@@ -67,6 +70,7 @@ export function CartaoDeSuspensao({ item, aoAtualizar }: { item: ItemDeSuspensao
           aoConfirmar={() => void confirmar()}
           aoFechar={() => definirConfirmando(false)}
           prefixo={`suspensao-encerrar-${item.id}`}
+          doItem={qual}
         />
       )}
       {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}

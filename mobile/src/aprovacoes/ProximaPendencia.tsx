@@ -25,9 +25,7 @@ export function ProximaPendencia({ decidida }: { decidida: string }) {
   return (
     <Botao
       rotulo={TEXTOS.proximaPendencia}
-      aoTocar={() =>
-        router.replace({ pathname: '/solicitacao/[id]', params: { id: proxima.id, de: 'aprovacoes' } })
-      }
+      aoTocar={() => router.replace({ pathname: '/solicitacao/[id]', params: { id: proxima.id } })}
       testID="proxima-pendencia"
     />
   )

@@ -191,7 +191,7 @@ describe('detalhe da solicitação', () => {
   })
 
   it.each([
-    ['NOT_FOUND', 404, 'Não encontrado.'],
+    ['NOT_FOUND', 404, 'Não encontrado. Volte e abra o item pela lista, ou confira o link.'],
     ['PERMISSION_DENIED', 403, 'Você não tem permissão para fazer isso.'],
   ])('com %s, mostra o texto do código sem o resto do detalhe', async (codigo, status, texto) => {
     await abrirDetalhe(apiDoDetalhe({}, { [DETALHE]: erroDaApi(status, codigo) }))

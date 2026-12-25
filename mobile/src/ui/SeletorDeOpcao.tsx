@@ -9,6 +9,7 @@ import { RAIO_DO_CONTROLE } from './Botao'
 import { ALTURA_DO_CAMPO, Campo } from './Campo'
 import { ItemDeEscolha } from './ItemDeEscolha'
 import { correspondeBusca } from './normalizarBusca'
+import { OpcoesEmPartes } from './OpcoesEmPartes'
 import { Texto } from './Texto'
 import { VoltarFecha } from './VoltarFecha'
 
@@ -86,19 +87,24 @@ export function SeletorDeOpcao({
               testID={testIDBusca}
             />
           )}
-          {visiveis.map((opcao) => (
-            <ItemDeEscolha
-              key={opcao.valor}
-              rotulo={opcao.nome}
-              observacao={opcao.observacao}
-              escolhido={opcao.valor === valor}
-              aoEscolher={() => {
-                aoEscolher(opcao.valor)
-                mostrar(false)
-              }}
-              testID={opcao.testID}
-            />
-          ))}
+          <OpcoesEmPartes
+            key={busca}
+            opcoes={visiveis}
+            escolhida={(opcao) => opcao.valor === valor}
+            desenhar={(opcao) => (
+              <ItemDeEscolha
+                key={opcao.valor}
+                rotulo={opcao.nome}
+                observacao={opcao.observacao}
+                escolhido={opcao.valor === valor}
+                aoEscolher={() => {
+                  aoEscolher(opcao.valor)
+                  mostrar(false)
+                }}
+                testID={opcao.testID}
+              />
+            )}
+          />
           {pesquisavel && visiveis.length === 0 && busca.trim().length > 0 && (
             <Texto variante="suave">{textoVazio}</Texto>
           )}

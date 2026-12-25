@@ -62,6 +62,14 @@ const LINHAS = { borderRadius: 22, paddingHorizontal: 16, paddingVertical: 6 }
 const ICONE = { width: 42, height: 42, borderRadius: 21 }
 const ID = idDoUsuario(1)
 
+// Numa lista virtualizada o cartão é feito de faixas: a primeira e a última fecham o contorno.
+function conferirFaixas(quantas: number) {
+  const faixas = screen.getAllByTestId('faixa-da-gestao').map(estilo)
+  expect(faixas).toHaveLength(quantas)
+  expect(faixas[0]).toMatchObject({ borderTopWidth: 1, borderTopLeftRadius: 22 })
+  expect(faixas.at(-1)).toMatchObject({ borderBottomWidth: 1, borderBottomLeftRadius: 22 })
+}
+
 const conferirLinha = (testID: string) =>
   expect(estilo(screen.getByTestId(`${testID}-icone`, oculto))).toMatchObject(ICONE)
 
@@ -79,7 +87,7 @@ describe('Usuários como no modelo (RF-169, RNF-21)', () => {
   it('é um cartão de linhas com ícone, e o botão lê todos os dados', async () => {
     await abrirLista()
     const linha = await screen.findByTestId(`usuario-${ID}`)
-    expect(estilo(screen.getByTestId('usuarios-lista'))).toMatchObject(LINHAS)
+    conferirFaixas(2)
     conferirLinha(`usuario-${ID}`)
     expect(linha.props.accessibilityLabel).toBe('Diego Lima, Ativo, diego, Diretor · Com cargo')
   })
@@ -133,7 +141,7 @@ describe('os catálogos como no modelo (RF-169, RNF-21)', () => {
     const api = apiDasPermissoes(undefined, { [rotaDosItens(tipo)]: listaDeItens(item(1), item(2)) })
     await abrirItens(api, tipo)
     await screen.findByTestId(`item-${item(1).id}`)
-    expect(estilo(screen.getByTestId('itens-da-gestao'))).toMatchObject(LINHAS)
+    conferirFaixas(2)
     conferirLinha(`item-${item(1).id}`)
   })
 

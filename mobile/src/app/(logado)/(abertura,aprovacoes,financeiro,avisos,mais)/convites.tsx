@@ -10,16 +10,22 @@ import {
 } from '@/administracao/convites'
 import { dataEHora } from '@/administracao/datas'
 import { confirmar, useEnvio } from '@/administracao/envio'
-import { EsperaDaConsulta, TelaDeGestao } from '@/administracao/gestao'
+import { ListaDaGestao } from '@/administracao/gestao'
 import { chaveDoHistorico, Historico } from '@/administracao/Historico'
 import { resultado } from '@/api/cliente'
 import { useApi } from '@/api/ProvedorDaApi'
 import { copiarSensivel } from '@/arquivos/areaDeTransferencia'
 import { useBloqueioDeCaptura } from '@/seguranca/captura'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Cartao, CorpoDoRegistro, GrupoDeBotoes, ListaVazia, Texto } from '@/ui'
+import { Botao, Cartao, CorpoDoRegistro, GrupoDeBotoes, Texto } from '@/ui'
 
 const TOM_DA_SITUACAO = { ATIVO: 'ok', USADO: 'neutro', EXPIRADO: 'aviso', REVOGADO: 'erro' } as const
+
+const qualConvite = ({ gerado_por, gerado_em }: Convite) =>
+  [
+    TEXTOS.administracao.geradoPor(gerado_por.nome),
+    TEXTOS.administracao.geradoEm(dataEHora(gerado_em)),
+  ].join(', ')
 
 interface LinkGerado {
   id: string
@@ -34,6 +40,7 @@ export default function Convites() {
   const comandos = useComandosDeConvite()
   const aoRecusar = useAoRecusar()
   const { enviar, erro, bloqueado } = useEnvio()
+  const [historicosAbertos, definirHistoricosAbertos] = useState<ReadonlySet<string>>(new Set())
   const [gerado, definirGerado] = useState<LinkGerado | null>(null)
 
   useEffect(() => aoRecusar(lista.error), [aoRecusar, lista.error])
@@ -76,26 +83,23 @@ export default function Convites() {
     )
 
   return (
-    <TelaDeGestao
+    <ListaDaGestao
       titulo={TEXTOS.administracao.convites}
       testIDDeVoltar="convites-voltar"
       erro={erro === null ? null : mensagemDoErro(erro)}
-    >
-      <Botao
-        rotulo={TEXTOS.administracao.gerarConvite}
-        aoTocar={gerar}
-        desabilitado={bloqueado}
-        testID="convites-gerar"
-      />
-      {gerado && <LinkDoConvite key={gerado.link} link={gerado.link} />}
-      <EsperaDaConsulta consulta={lista} />
-      {lista.data?.length === 0 && <ListaVazia texto={TEXTOS.administracao.nenhumConvite} />}
-      {lista.data?.map((convite) => (
-        <ItemDoConvite key={convite.id} convite={convite}>
+      consulta={lista}
+      chave={(convite) => convite.id}
+      vazio={TEXTOS.administracao.nenhumConvite}
+      orientacao={TEXTOS.orientacoes.gerarConvite}
+      separados
+      testID="convites-lista"
+      desenhar={(convite) => (
+        <ItemDoConvite convite={convite}>
           <GrupoDeBotoes>
             {convite.acoes.includes('regenerar') && (
               <Botao
                 rotulo={TEXTOS.administracao.regenerar}
+                doItem={qualConvite(convite)}
                 variante="secundario"
                 aoTocar={() => regenerar(convite)}
                 desabilitado={bloqueado}
@@ -105,6 +109,7 @@ export default function Convites() {
             {convite.acoes.includes('revogar') && (
               <Botao
                 rotulo={TEXTOS.administracao.revogar}
+                doItem={qualConvite(convite)}
                 variante="perigo"
                 aoTocar={() => revogar(convite)}
                 desabilitado={bloqueado}
@@ -116,11 +121,24 @@ export default function Convites() {
             id={convite.id}
             consultar={historico(convite.id)}
             testID={`convite-historico-${convite.id}`}
+            doItem={qualConvite(convite)}
             emCartao
+            guardado={{
+              aberto: historicosAbertos.has(convite.id),
+              aoAbrir: () => definirHistoricosAbertos((atuais) => new Set(atuais).add(convite.id)),
+            }}
           />
         </ItemDoConvite>
-      ))}
-    </TelaDeGestao>
+      )}
+    >
+      <Botao
+        rotulo={TEXTOS.administracao.gerarConvite}
+        aoTocar={gerar}
+        desabilitado={bloqueado}
+        testID="convites-gerar"
+      />
+      {gerado && <LinkDoConvite key={gerado.link} link={gerado.link} />}
+    </ListaDaGestao>
   )
 }
 

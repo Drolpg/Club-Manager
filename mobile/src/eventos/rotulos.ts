@@ -13,7 +13,7 @@ export type Tom = 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca'
 
 // A cor do selo de cada situação do evento. Só apresentação: a situação vem da API.
 const TOM_DA_SITUACAO: Record<string, Tom> = {
-  EM_APROVACAO: 'marca',
+  EM_APROVACAO: 'aviso',
   PUBLICADO: 'ok',
   REALIZADO: 'ok',
   RECUSADO: 'erro',

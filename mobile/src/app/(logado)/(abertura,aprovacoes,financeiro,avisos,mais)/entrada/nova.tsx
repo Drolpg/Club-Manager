@@ -189,6 +189,7 @@ export default function NovaEntradaTela() {
           />
           <Campo
             rotulo={TEXTOS.campoEvidenciaTexto}
+            dica={TEXTOS.dicaDaEvidencia}
             valor={evidencia}
             aoMudar={definirEvidencia}
             multiline

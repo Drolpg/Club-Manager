@@ -12,10 +12,12 @@ export function ListaCarregando() {
   return <ListaVazia texto={TEXTOS.listaSemRede} />
 }
 
-export function ListaVazia({ texto }: { texto: string }) {
+/** `orientacao` diz o que fazer com a lista vazia. */
+export function ListaVazia({ texto, orientacao }: { texto: string; orientacao?: string | undefined }) {
   return (
     <Cartao>
       <Texto>{texto}</Texto>
+      {orientacao && <Texto variante="suave">{orientacao}</Texto>}
     </Cartao>
   )
 }

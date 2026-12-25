@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { RefreshControl, SectionList, StyleSheet, View } from 'react-native'
 
 import { dataDaApi } from '@/formatos/data'
@@ -21,7 +21,7 @@ import { hojeDoAparelho } from './relogio'
 
 // O calendário do mês como agenda (RF-088): os publicados e realizados que a API devolve, agrupados por dia.
 // Só o mês inicial e o selo "Hoje" usam a data do aparelho; o conteúdo vem da API (RN-021).
-export function AgendaDoMes() {
+export function AgendaDoMes({ children }: { children?: ReactNode }) {
   const conectado = useConectado()
   const [agora] = useState(hojeDoAparelho)
   const [mes, definirMes] = useState(() => mesDaData(agora))
@@ -31,6 +31,7 @@ export function AgendaDoMes() {
 
   const cabecalho = (
     <View style={estilos.cabecalho}>
+      {children}
       <GrupoDeBotoes>
         <Botao
           rotulo={TEXTOS.mesAnterior}
@@ -70,7 +71,11 @@ export function AgendaDoMes() {
         <RefreshControl refreshing={calendario.isRefetching} onRefresh={() => void calendario.refetch()} />
       }
       ListHeaderComponent={cabecalho}
-      ListEmptyComponent={calendario.data ? <ListaVazia texto={TEXTOS.nenhumEventoNoMes} /> : undefined}
+      ListEmptyComponent={
+        calendario.data ? (
+          <ListaVazia texto={TEXTOS.nenhumEventoNoMes} orientacao={TEXTOS.orientacoes.outroMes} />
+        ) : undefined
+      }
       renderSectionHeader={({ section }) => (
         <View style={estilos.dia} testID={`agenda-dia-${section.dia}`}>
           <Texto variante="forte" accessibilityRole="header">

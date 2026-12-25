@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router'
+import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
@@ -8,6 +8,7 @@ import { useDetalhe, useHistorico, useVisaoDoCaixa, type Detalhe } from '@/aprov
 import { DestaqueDaSolicitacao } from '@/aprovacoes/DestaqueDaSolicitacao'
 import { Historico } from '@/aprovacoes/Historico'
 import { ProximaPendencia } from '@/aprovacoes/ProximaPendencia'
+import { useDestinoDoVoltar } from '@/aprovacoes/useDestinoDoVoltar'
 import { Versao } from '@/aprovacoes/Versao'
 import { VisaoDoCaixa } from '@/aprovacoes/VisaoDoCaixa'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
@@ -18,18 +19,17 @@ import { DetalheComAcoes, Esqueleto, FalhaDaLista, ListaVazia, Tela, Texto } fro
 // O detalhe de uma solicitação: versões, decisões, indicação e histórico (RF-043). O ID não é segredo, e a
 // API decide se quem pergunta pode ver.
 export default function DetalheDaSolicitacao() {
-  const { id, de } = useLocalSearchParams<{ id: string; de?: string }>()
+  const { id } = useLocalSearchParams<{ id: string }>()
   const conectado = useConectado()
   const detalhe = useDetalhe(id)
   const historico = useHistorico(id)
-  // Só o nome do link: quem diz para onde se volta é a navegação.
-  const paraAprovacoes = de === 'aprovacoes' || !router.canGoBack()
+  const destino = useDestinoDoVoltar()
 
   return (
     <Tela>
       <TopoComVoltar
         titulo={detalhe.data ? undefined : TEXTOS.solicitacaoTitulo}
-        destino={paraAprovacoes ? TEXTOS.aprovacoesTitulo : undefined}
+        destino={destino}
         semHistorico="/aprovacoes"
         testID="solicitacao-voltar"
       />

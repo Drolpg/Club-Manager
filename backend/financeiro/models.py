@@ -7,6 +7,7 @@ from typing import Any, NoReturn
 
 from django.db import models
 from django.db.models.functions import Lower
+from django.utils import timezone
 
 from financeiro.domain.competencia import Periodicidade, Periodo
 from financeiro.domain.pix import TipoChavePix, gerar_pix_copia_e_cola, normalizar_e_validar_chave
@@ -1585,7 +1586,7 @@ class Saida(models.Model):
         self.save(update_fields=["situacao", "atualizada_em"])
 
     def marcar_lembrete_5_dias(self, hoje: date) -> bool:
-        primeiro_envio = self.primeiro_envio_em.date() if self.primeiro_envio_em else None
+        primeiro_envio = timezone.localdate(self.primeiro_envio_em) if self.primeiro_envio_em else None
         resultado = avaliar_lembretes_prestacao(
             situacao=SituacaoSaida(self.situacao),
             primeiro_envio_em=primeiro_envio,
@@ -1600,7 +1601,7 @@ class Saida(models.Model):
         return True
 
     def marcar_aviso_7_dias(self, hoje: date) -> bool:
-        primeiro_envio = self.primeiro_envio_em.date() if self.primeiro_envio_em else None
+        primeiro_envio = timezone.localdate(self.primeiro_envio_em) if self.primeiro_envio_em else None
         resultado = avaliar_lembretes_prestacao(
             situacao=SituacaoSaida(self.situacao),
             primeiro_envio_em=primeiro_envio,

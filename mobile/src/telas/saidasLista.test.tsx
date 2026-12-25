@@ -179,7 +179,7 @@ describe('lista de saídas (RF-165, RF-126, RF-127)', () => {
     await abrirSaidas(falsa)
 
     await fireEvent.press(await screen.findByTestId('saida-0190d000-0000-7000-8000-000000000001'))
-    expect(await screen.findByText('Não encontrado.')).toBeOnTheScreen()
+    expect(await screen.findByText(/^Não encontrado\. Volte/)).toBeOnTheScreen()
   })
 
   it('as filas são opções, e "Pedir gasto" é o botão principal', async () => {

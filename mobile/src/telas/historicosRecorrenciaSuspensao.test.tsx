@@ -94,7 +94,7 @@ describe('histórico da recorrência (RF-050)', () => {
 
   it('com erro da API mostra só a mensagem', async () => {
     await abrirEm({ [HIST_REC]: erroDaApi(404, 'NOT_FOUND') }, `/recorrencia/${ID_REC}/historico`)
-    expect(await screen.findByText('Não encontrado.')).toBeOnTheScreen()
+    expect(await screen.findByText(/^Não encontrado\. Volte/)).toBeOnTheScreen()
     expect(screen.queryByTestId('historico-da-recorrencia')).toBeNull()
   })
 })

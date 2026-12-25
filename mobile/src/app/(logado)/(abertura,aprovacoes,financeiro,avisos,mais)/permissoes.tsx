@@ -1,9 +1,9 @@
-import { type ComponentRef, useEffect, useRef, useState } from 'react'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { FlatList, StyleSheet, View } from 'react-native'
 
 import { dataEHora } from '@/administracao/datas'
 import { confirmar, useEnvio } from '@/administracao/envio'
-import { GrupoDaGestao, LinhaDaGestao } from '@/administracao/gestao'
+import { FaixaDaGestao, LinhaDaGestao } from '@/administracao/gestao'
 import { chaveDoHistorico } from '@/administracao/Historico'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { useAoRecusarDePermissoes } from '@/permissoes/acoesGerais'
@@ -22,6 +22,7 @@ import {
   FalhaDaLista,
   LinhaDeItem,
   ListaCarregando,
+  ListaVazia,
   Secao,
   SeletorDeOpcao,
   Tela,
@@ -34,6 +35,10 @@ const ICONES = {
   SETOR: 'business-outline',
   USUARIO: 'person-outline',
 } as const
+// O catálogo e o formulário tomam a primeira tela: as concessões começam depois dela.
+const PRIMEIRAS_CONCESSOES = 5
+const TELAS_PRONTAS = 7
+
 const DO_DETALHE = ['permissoes', 'usuario'] as const
 
 /** Catálogo, concessão e concessões ativas (RF-169), aberta de "Mais". */
@@ -48,7 +53,7 @@ export default function Permissoes() {
   const [tipo, definirTipo] = useState<TipoDeAlvo>('CARGO')
   const [alvoId, definirAlvoId] = useState('')
   const [jaExistia, definirJaExistia] = useState(false)
-  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
+  const lista = useRef<FlatList<Concessao>>(null)
   const posicaoConceder = useRef(0)
   const textos = TEXTOS.permissoes
 
@@ -112,105 +117,114 @@ export default function Permissoes() {
           {mensagemDoErro(erro)}
         </Texto>
       )}
-      <ScrollView
-        ref={scrollRef}
+      <FlatList
+        ref={lista}
         testID="permissoes-rolagem"
+        data={concessoes.data ?? []}
+        keyExtractor={(concessao) => concessao.id}
+        initialNumToRender={PRIMEIRAS_CONCESSOES}
+        windowSize={TELAS_PRONTAS}
         contentContainerStyle={estilos.conteudo}
         keyboardShouldPersistTaps="handled"
-      >
-        {falha && (
-          <FalhaDaLista
-            mensagem={mensagemDoErro(falha.error)}
-            aoTentar={() => {
-              for (const consulta of [catalogo, concessoes, referencias]) {
-                if (consulta.isError) void consulta.refetch()
-              }
-            }}
-          />
-        )}
-        {!falha && !(catalogo.data && concessoes.data) && <ListaCarregando />}
-        {catalogo.data && (
-          <Secao titulo={textos.catalogo} tipo="linhas">
-            {catalogo.data.map((item) => (
-              <LinhaDeItem
-                key={item.codigo}
-                icone="key-outline"
-                titulo={item.nome}
-                detalhe={item.descricao}
-              />
-            ))}
-          </Secao>
-        )}
-        {catalogo.data && referencias.data && (
-          <View
-            testID="permissoes-secao-conceder"
-            onLayout={(evento) => {
-              posicaoConceder.current = evento.nativeEvent.layout.y
-            }}
-          >
-            <Secao titulo={textos.concederTitulo}>
-              <SeletorDeOpcao
-                rotulo={textos.permissao}
-                opcoes={catalogo.data.map((item) => ({ valor: item.codigo, nome: item.nome }))}
-                valor={permissao}
-                aoEscolher={definirPermissao}
-              />
-              <SeletorDeOpcao
-                rotulo={textos.concederA}
-                opcoes={TIPOS.map((valor) => ({ valor, nome: textos.alvos[valor] }))}
-                valor={tipo}
-                aoEscolher={(valor) => {
-                  definirTipo(valor as TipoDeAlvo)
-                  definirAlvoId('')
-                }}
-              />
-              <SeletorDeOpcao
-                // A chave fecha a lista aberta quando o tipo do alvo muda.
-                key={tipo}
-                rotulo={textos.rotuloDoAlvo[tipo] as string}
-                opcoes={alvos.map((opcao) => ({ valor: opcao.id, nome: opcao.nome }))}
-                valor={alvoId}
-                pesquisavel={tipo === 'USUARIO'}
-                rotuloDaBusca={TEXTOS.buscarPessoa}
-                testIDBusca="permissoes-alvo-busca"
-                aoEscolher={(id) => {
-                  definirAlvoId(id)
-                  // Ao recolher uma lista longa, volta a rolagem para o alvo escolhido e o botão Conceder.
-                  requestAnimationFrame(() => {
-                    scrollRef.current?.scrollTo({ y: posicaoConceder.current, animated: true })
-                  })
-                }}
-              />
-              {jaExistia && <Texto>{textos.jaExistia}</Texto>}
-              <Botao
-                rotulo={textos.conceder}
-                aoTocar={() => {
-                  if (permissaoEscolhida && alvo) {
-                    conceder(permissaoEscolhida.codigo, permissaoEscolhida.nome, alvo)
+        ListHeaderComponent={
+          <View style={estilos.cabecalho}>
+            {falha && (
+              <FalhaDaLista
+                mensagem={mensagemDoErro(falha.error)}
+                aoTentar={() => {
+                  for (const consulta of [catalogo, concessoes, referencias]) {
+                    if (consulta.isError) void consulta.refetch()
                   }
                 }}
-                desabilitado={bloqueado || !permissaoEscolhida || !alvo}
-                testID="permissoes-conceder"
               />
-            </Secao>
+            )}
+            {!falha && !(catalogo.data && concessoes.data) && <ListaCarregando />}
+            {catalogo.data && (
+              <Secao titulo={textos.catalogo} tipo="linhas">
+                {catalogo.data.map((item) => (
+                  <LinhaDeItem
+                    key={item.codigo}
+                    icone="key-outline"
+                    titulo={item.nome}
+                    detalhe={item.descricao}
+                  />
+                ))}
+              </Secao>
+            )}
+            {catalogo.data && referencias.data && (
+              <View
+                testID="permissoes-secao-conceder"
+                onLayout={(evento) => {
+                  posicaoConceder.current = evento.nativeEvent.layout.y
+                }}
+              >
+                <Secao titulo={textos.concederTitulo}>
+                  <SeletorDeOpcao
+                    rotulo={textos.permissao}
+                    opcoes={catalogo.data.map((item) => ({ valor: item.codigo, nome: item.nome }))}
+                    valor={permissao}
+                    aoEscolher={definirPermissao}
+                  />
+                  <SeletorDeOpcao
+                    rotulo={textos.concederA}
+                    opcoes={TIPOS.map((valor) => ({ valor, nome: textos.alvos[valor] }))}
+                    valor={tipo}
+                    aoEscolher={(valor) => {
+                      definirTipo(valor as TipoDeAlvo)
+                      definirAlvoId('')
+                    }}
+                  />
+                  <SeletorDeOpcao
+                    // A chave fecha a lista aberta quando o tipo do alvo muda.
+                    key={tipo}
+                    rotulo={textos.rotuloDoAlvo[tipo] as string}
+                    opcoes={alvos.map((opcao) => ({ valor: opcao.id, nome: opcao.nome }))}
+                    valor={alvoId}
+                    pesquisavel={tipo === 'USUARIO'}
+                    rotuloDaBusca={TEXTOS.buscarPessoa}
+                    testIDBusca="permissoes-alvo-busca"
+                    aoEscolher={(id) => {
+                      definirAlvoId(id)
+                      // Ao recolher uma lista longa, volta a rolagem para o alvo escolhido e o botão
+                      // Conceder.
+                      requestAnimationFrame(() => {
+                        lista.current?.scrollToOffset({ offset: posicaoConceder.current, animated: true })
+                      })
+                    }}
+                  />
+                  {jaExistia && <Texto>{textos.jaExistia}</Texto>}
+                  <Botao
+                    rotulo={textos.conceder}
+                    aoTocar={() => {
+                      if (permissaoEscolhida && alvo) {
+                        conceder(permissaoEscolhida.codigo, permissaoEscolhida.nome, alvo)
+                      }
+                    }}
+                    desabilitado={bloqueado || !permissaoEscolhida || !alvo}
+                    testID="permissoes-conceder"
+                  />
+                </Secao>
+              </View>
+            )}
+            {concessoes.data && (
+              <Texto variante="subtitulo" accessibilityRole="header">
+                {textos.concessoesAtivas}
+              </Texto>
+            )}
           </View>
-        )}
-        {concessoes.data && (
-          <GrupoDaGestao
-            titulo={textos.concessoesAtivas}
-            itens={concessoes.data}
-            vazio={textos.nenhumaConcessao}
-            desenhar={(concessao) => (
+        }
+        ListEmptyComponent={concessoes.data ? <ListaVazia texto={textos.nenhumaConcessao} /> : undefined}
+        renderItem={({ item: concessao, index }) => {
+          const nome = nomeDaPermissao(concessao.permissao)
+          const alvoDela = `${textos.rotuloDoAlvo[concessao.alvo_tipo]}: ${concessao.alvo.nome}`
+          return (
+            <FaixaDaGestao primeira={index === 0} ultima={index === (concessoes.data?.length ?? 0) - 1}>
               <LinhaDaGestao
-                key={concessao.id}
                 testID={`concessao-${concessao.id}`}
                 icone={ICONES[concessao.alvo_tipo as TipoDeAlvo] ?? 'key-outline'}
-                titulo={nomeDaPermissao(concessao.permissao)}
-                detalhes={[
-                  `${textos.rotuloDoAlvo[concessao.alvo_tipo]}: ${concessao.alvo.nome}`,
-                  textos.desde,
-                  dataEHora(concessao.concedida_em),
-                ]}
+                titulo={nome}
+                detalhes={[alvoDela, textos.desde, dataEHora(concessao.concedida_em)]}
+                item={`${nome}, ${alvoDela}`}
                 acoes={[
                   {
                     rotulo: textos.revogar,
@@ -221,15 +235,16 @@ export default function Permissoes() {
                   },
                 ]}
               />
-            )}
-          />
-        )}
-      </ScrollView>
+            </FaixaDaGestao>
+          )
+        }}
+      />
     </Tela>
   )
 }
 
 const estilos = StyleSheet.create({
   erro: { paddingHorizontal: 16, paddingBottom: 10 },
-  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
+  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24 },
+  cabecalho: { gap: 14, paddingBottom: 10 },
 })

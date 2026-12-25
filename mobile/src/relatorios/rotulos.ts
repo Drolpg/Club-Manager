@@ -21,3 +21,7 @@ export const textoDoPedidoEm = (quando: string) =>
 
 export const textoDoDisponivelAte = (quando: string) =>
   textos.disponivelAte(dataDoInicio(quando), horaDoInicio(quando))
+
+/** O que distingue um pedido dos outros da lista, para os botões dele. */
+export const qualPedido = ({ tipo_nome, formato, pedido_em }: PedidoDeRelatorio) =>
+  `${tipo_nome} · ${formato}, ${textoDoPedidoEm(pedido_em)}`

@@ -329,7 +329,7 @@ class SessaoGoogleView(RotaAbertaDeEscrita):
     )
     def post(self, request: Request) -> Response:
         dados = self.validar(request, CredencialGoogleSerializer)
-        usuario = servico_google.entrar(credencial=dados["credencial"])
+        usuario = servico_google.entrar(servico_google.identificar(dados["credencial"]))
         login(request._request, usuario)
         return Response(_sessao(usuario))
 
@@ -342,7 +342,9 @@ class CadastroGoogleView(RotaAbertaDeEscrita):
         auth=[],
     )
     def post(self, request: Request) -> Response:
-        usuario = servico_google.cadastrar(**self.validar(request, CadastroGoogleSerializer))
+        dados = self.validar(request, CadastroGoogleSerializer)
+        identidade = servico_google.identificar(dados.pop("credencial"))
+        usuario = servico_google.cadastrar(identidade, **dados)
         login(request._request, usuario)
         return Response(_sessao(usuario), status=201)
 

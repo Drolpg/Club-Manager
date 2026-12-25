@@ -12,6 +12,7 @@ import {
   useTrocarFiltros,
   type Filtros as Escolhas,
 } from '@/aprovacoes/consultas'
+import { mudou } from '@/envio/descarte'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import {
   FalhaDaLista,
@@ -97,7 +98,9 @@ function Pendencias({ fila }: { fila: ReturnType<typeof useFila> }) {
       keyExtractor={(item) => item.id}
       contentContainerStyle={estilos.lista}
       refreshControl={<RefreshControl refreshing={fila.isRefetching} onRefresh={() => void fila.refetch()} />}
-      ListEmptyComponent={<ListaVazia texto={TEXTOS.nadaParaDecidir} />}
+      ListEmptyComponent={
+        <ListaVazia texto={TEXTOS.nadaParaDecidir} orientacao={TEXTOS.orientacoes.pendencias} />
+      }
       renderItem={({ item, index }) => <ItemDaLista item={item} posicao={index} />}
     />
   )
@@ -115,6 +118,8 @@ function Todas({ filtros, aoFiltrar }: { filtros: Escolhas; aoFiltrar: (novos: E
       chave={(item) => item.id}
       desenhar={(item) => <ItemDaLista item={item} />}
       vazio={TEXTOS.nenhumaSolicitacao}
+      orientacao={TEXTOS.orientacoes.solicitacoes}
+      filtrada={mudou(filtros, SEM_FILTROS)}
       busca={filtros.busca}
       testID="aprovacoes-lista"
       testIDDeMais="aprovacoes-carregar-mais"

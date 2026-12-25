@@ -5,7 +5,7 @@ import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
 import { nomeLegivelDoAnexo } from '@/arquivos/nomeLegivel'
 import { mudou } from '@/envio/descarte'
 import { errosPorCampo, TEXTOS } from '@/textos'
-import { Campo, CampoDeEscolha, Cartao, Texto } from '@/ui'
+import { Botao, Campo, CampoDeEscolha, Cartao, ErrosDoCampo, Texto } from '@/ui'
 
 import { AprovadorIndicado } from './AprovadorIndicado'
 import type { useReferenciasDeGastos } from './consultasDeSaidas'
@@ -107,6 +107,7 @@ export function CamposDoGasto({
   erro,
   prefixo,
   cotacaoMantida,
+  podeTrocarCotacao = false,
   comJustificativa = false,
   emCartoes = false,
 }: {
@@ -116,6 +117,8 @@ export function CamposDoGasto({
   erro: unknown
   prefixo: string
   cotacaoMantida?: string | null
+  /** Numa versão nova, trocar a cotação ou anexar a primeira. */
+  podeTrocarCotacao?: boolean
   comJustificativa?: boolean
   /** Cada parte num cartão, quando o formulário é a tela inteira. */
   emCartoes?: boolean
@@ -129,6 +132,7 @@ export function CamposDoGasto({
       : uso === 'orcamento'
         ? TEXTOS.campoDescricaoDoOrcamento
         : TEXTOS.campoDescricaoGeral
+  const errosDaCotacao = [...(campos.arquivo ?? []), ...(campos.cotacao_id ?? [])]
   const ativos = (lista: { id: string; nome: string }[], id: string | null) =>
     id && lista.some((item) => item.id === id) ? id : null
 
@@ -180,15 +184,23 @@ export function CamposDoGasto({
         <EscolhaDeComprovante
           escolha={estado.cotacao}
           rotulo={TEXTOS.campoCotacaoOpcional}
-          erros={[...(campos.arquivo ?? []), ...(campos.cotacao_id ?? [])]}
+          erros={errosDaCotacao}
           prefixo={prefixo}
           textoEscolhido={TEXTOS.cotacaoEscolhida}
           emCartao={emCartoes}
         />
       )}
+      {podeTrocarCotacao && (
+        <CotacaoDaVersaoNova
+          escolha={estado.cotacao}
+          mantida={cotacaoMantida ?? null}
+          erros={errosDaCotacao}
+          prefixo={prefixo}
+        />
+      )}
       {/* Nulo é "sem cotação"; vazio é cotação sem nome, e a linha continua. */}
-      {!comCotacao && cotacaoMantida != null && (
-        <Texto variante="suave">{TEXTOS.cotacaoMantida(nomeLegivelDoAnexo(cotacaoMantida))}</Texto>
+      {!comCotacao && !podeTrocarCotacao && cotacaoMantida != null && (
+        <CotacaoMantida nome={cotacaoMantida} />
       )}
       {comCotacao && referencias.precisa_indicar_aprovador && (
         <AprovadorIndicado
@@ -208,6 +220,60 @@ export function CamposDoGasto({
           maxLength={LIMITE_JUSTIFICATIVA}
           erros={campos.justificativa}
           testID={`${prefixo}-justificativa`}
+        />
+      )}
+    </View>
+  )
+}
+
+function CotacaoMantida({ nome }: { nome: string }) {
+  return <Texto variante="suave">{TEXTOS.cotacaoMantida(nomeLegivelDoAnexo(nome))}</Texto>
+}
+
+// A cotação da versão anterior vale até a pessoa escolher outro arquivo: remover a escolha volta a ela.
+function CotacaoDaVersaoNova({
+  escolha,
+  mantida,
+  erros,
+  prefixo,
+}: {
+  escolha: EscolhaDoComprovante
+  mantida: string | null
+  erros: string[]
+  prefixo: string
+}) {
+  const { comprovante, trocando, erroMidia } = escolha
+  const semEscolha = mantida !== null && comprovante === null
+  if (semEscolha && !trocando) {
+    return (
+      <View style={estilos.grupo} testID={`${prefixo}-comprovante`}>
+        <CotacaoMantida nome={mantida} />
+        <Botao
+          rotulo={TEXTOS.trocarCotacao}
+          variante="secundario"
+          aoTocar={escolha.trocar}
+          testID={`${prefixo}-trocar-cotacao`}
+        />
+        <ErrosDoCampo erros={erroMidia ? [erroMidia, ...erros] : erros} />
+      </View>
+    )
+  }
+  return (
+    <View style={estilos.grupo}>
+      {semEscolha && <CotacaoMantida nome={mantida} />}
+      <EscolhaDeComprovante
+        escolha={escolha}
+        rotulo={TEXTOS.campoCotacaoOpcional}
+        erros={erros}
+        prefixo={prefixo}
+        textoEscolhido={TEXTOS.cotacaoEscolhida}
+      />
+      {semEscolha && (
+        <Botao
+          rotulo={TEXTOS.manterCotacao}
+          variante="secundario"
+          aoTocar={escolha.remover}
+          testID={`${prefixo}-manter-cotacao`}
         />
       )}
     </View>

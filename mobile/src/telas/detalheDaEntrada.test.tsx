@@ -190,7 +190,7 @@ describe('detalhe da entrada (RF-071, RF-164)', () => {
   })
 
   it.each([
-    [404, 'NOT_FOUND', 'Não encontrado.'],
+    [404, 'NOT_FOUND', 'Não encontrado. Volte e abra o item pela lista, ou confira o link.'],
     [403, 'PERMISSION_DENIED', 'Você não tem permissão para fazer isso.'],
   ])('em erro %i (%s) mostra só a mensagem da API', async (status, codigo, texto) => {
     const falsa = await abrirDetalhe(entradaFalsa({ id: ID }), { [DETALHE]: erroDaApi(status, codigo) })

@@ -195,7 +195,7 @@ def emitir_recibo(ator_id: uuid.UUID, cobranca_id: uuid.UUID) -> HttpResponse:
         raise erro("NAO_ESTA_PAGA")
 
     devedor = acesso.usuario_por_id(cobranca.devedor_id)
-    data_validacao = pagamento.decidido_em.date() if pagamento.decidido_em else cobranca.paga_em.date()
+    data_validacao = timezone.localdate(pagamento.decidido_em or cobranca.paga_em)
     dados = DadosRecibo(
         cobranca_id=cobranca.id,
         devedor_nome=devedor.nome if devedor else "Diretor",

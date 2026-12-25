@@ -1,8 +1,9 @@
 import { useIsFocused } from 'expo-router'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AccessibilityInfo } from 'react-native'
 
 import { FormularioDaVersaoDoGasto } from '@/financeiro/FormularioDaVersaoDoGasto'
+import { useFotoRecuperada, type FotoRecuperada } from '@/financeiro/fotoRecuperada'
 import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
 import { Cartao, Texto, type AcaoDaBarra } from '@/ui'
@@ -52,6 +53,19 @@ export function useAcoesDaSolicitacao(detalhe: Detalhe) {
       (acao): acao is AcaoComBotao => eAcaoDoApp(acao) || (gasto !== null && eAcaoDaVersao(acao)),
     ),
   )
+  // Só o reenvio leva arquivo: a foto que o Android devolve depois de encerrar o app reabre o formulário
+  // dele.
+  const fotoRecuperada = useFotoRecuperada(gasto !== null && detalhe.acoes.includes('reenviar'))
+  const [foto, definirFoto] = useState<FotoRecuperada | null>(null)
+  useEffect(() => {
+    if (!fotoRecuperada) return
+    definirFoto(fotoRecuperada)
+    definirAberta('reenviar')
+  }, [fotoRecuperada])
+  function trocar(acao: AcaoComBotao | null) {
+    definirFoto(null)
+    definirAberta(acao)
+  }
   // O pedido mudou de situação com o formulário aberto: ele não serve mais, e a pessoa precisa saber por quê.
   const naoValeMais = aberta !== null && !detalhe.acoes.includes(aberta)
   // O anúncio não depende de o texto estar à vista, como dependeria a região viva, desligada no aviso para
@@ -74,7 +88,7 @@ export function useAcoesDaSolicitacao(detalhe: Detalhe) {
         acao,
         rotulo: TEXTOS.acoesDaSolicitacao[acao] ?? TEXTOS.acoesDaVersaoDoGasto[acao] ?? acao,
         variante: acao === 'aprovar' ? 'principal' : PERIGO.includes(acao) ? 'perigo' : 'secundario',
-        aoTocar: () => definirAberta(acao),
+        aoTocar: () => trocar(acao),
         desabilitado: !conectado,
         testID: `acao-${acao}`,
       })),
@@ -83,7 +97,8 @@ export function useAcoesDaSolicitacao(detalhe: Detalhe) {
     naoValeMais,
     /** A ação do formulário que está na tela. */
     aberta: noFormulario,
-    fechar: () => definirAberta(null),
+    foto,
+    fechar: () => trocar(null),
   }
 }
 
@@ -96,7 +111,7 @@ export function FormularioAberto({
   acoes: Acoes
   aoConcluir: (acao: string) => void
 }) {
-  const { aberta, detalhe, gasto, naoValeMais, fechar } = acoes
+  const { aberta, detalhe, foto, gasto, naoValeMais, fechar } = acoes
   if (naoValeMais) {
     return (
       <Texto variante="erro" accessibilityRole="alert" accessibilityLiveRegion="none">
@@ -119,6 +134,7 @@ export function FormularioAberto({
           acao={aberta}
           solicitacaoId={detalhe.id}
           versao={gasto}
+          foto={foto}
           aoFechar={fechar}
           aoConcluir={concluir}
         />

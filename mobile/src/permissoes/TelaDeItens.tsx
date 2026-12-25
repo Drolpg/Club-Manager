@@ -1,12 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { confirmar, useEnvio } from '@/administracao/envio'
-import {
-  EdicaoDaLinha,
-  ItensDaGestao,
-  LinhaDaGestao,
-  TelaDeGestao,
-} from '@/administracao/gestao'
+import { EdicaoDaLinha, LinhaDaGestao, ListaDaGestao } from '@/administracao/gestao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Campo, Cartao } from '@/ui'
 
@@ -53,66 +48,65 @@ export function TelaDeItens({ tipo }: { tipo: TipoDeItem }) {
   }
 
   return (
-    <TelaDeGestao
+    <ListaDaGestao
       titulo={doTipo.titulo}
       testIDDeVoltar={`${tipo}-voltar`}
       erro={erro === null ? null : mensagemDoErro(erro)}
+      consulta={lista}
+      chave={(item) => item.id}
+      vazio={doTipo.nenhum}
+      comCampos
+      desenhar={(item) => {
+        const aberta = editando?.id === item.id ? editando : null
+        return (
+          <LinhaDaGestao
+            testID={`item-${item.id}`}
+            icone={ICONES[tipo]}
+            titulo={item.nome}
+            selos={[
+              { texto: item.ativo ? textos.ativo : textos.inativo, tom: item.ativo ? 'ok' : 'neutro' },
+            ]}
+            edicao={
+              aberta && (
+                <EdicaoDaLinha
+                  rotulo={textos.salvar}
+                  aoSalvar={() => salvar(aberta)}
+                  aoCancelar={() => definirEditando(null)}
+                  desabilitado={bloqueado}
+                >
+                  <Campo
+                    rotulo={textos.novoNome}
+                    valor={aberta.nome}
+                    aoMudar={(valor) => definirEditando({ id: item.id, nome: valor })}
+                    maxLength={MAXIMO_DO_NOME}
+                  />
+                </EdicaoDaLinha>
+              )
+            }
+            acoes={[
+              {
+                rotulo: textos.renomear,
+                visivel: !aberta && item.acoes.includes('renomear'),
+                aoTocar: () => definirEditando({ id: item.id, nome: item.nome }),
+                testID: `item-renomear-${item.id}`,
+              },
+              ...(['desativar', 'reativar'] as const).map((acao) => ({
+                rotulo: textos.situacaoDoItem[acao].rotulo,
+                visivel: item.acoes.includes(acao),
+                aoTocar: () => alterarSituacao(item, acao),
+                perigo: acao === 'desativar',
+                desabilitado: bloqueado,
+                testID: `item-${acao}-${item.id}`,
+              })),
+            ]}
+          />
+        )
+      }}
     >
       <Cartao>
         <Campo rotulo={doTipo.novo} valor={nome} aoMudar={definirNome} maxLength={MAXIMO_DO_NOME} />
         <Botao rotulo={textos.criar} aoTocar={criar} desabilitado={bloqueado} testID={`${tipo}-criar`} />
       </Cartao>
-      <ItensDaGestao
-        consulta={lista}
-        vazio={doTipo.nenhum}
-        desenhar={(item) => {
-          const aberta = editando?.id === item.id ? editando : null
-          return (
-            <LinhaDaGestao
-              key={item.id}
-              testID={`item-${item.id}`}
-              icone={ICONES[tipo]}
-              titulo={item.nome}
-              selos={[
-                { texto: item.ativo ? textos.ativo : textos.inativo, tom: item.ativo ? 'ok' : 'neutro' },
-              ]}
-              edicao={
-                aberta && (
-                  <EdicaoDaLinha
-                    rotulo={textos.salvar}
-                    aoSalvar={() => salvar(aberta)}
-                    aoCancelar={() => definirEditando(null)}
-                    desabilitado={bloqueado}
-                  >
-                    <Campo
-                      rotulo={textos.novoNome}
-                      valor={aberta.nome}
-                      aoMudar={(valor) => definirEditando({ id: item.id, nome: valor })}
-                      maxLength={MAXIMO_DO_NOME}
-                    />
-                  </EdicaoDaLinha>
-                )
-              }
-              acoes={[
-                {
-                  rotulo: textos.renomear,
-                  visivel: !aberta && item.acoes.includes('renomear'),
-                  aoTocar: () => definirEditando({ id: item.id, nome: item.nome }),
-                  testID: `item-renomear-${item.id}`,
-                },
-                ...(['desativar', 'reativar'] as const).map((acao) => ({
-                  rotulo: textos.situacaoDoItem[acao].rotulo,
-                  visivel: item.acoes.includes(acao),
-                  aoTocar: () => alterarSituacao(item, acao),
-                  perigo: acao === 'desativar',
-                  desabilitado: bloqueado,
-                  testID: `item-${acao}-${item.id}`,
-                })),
-              ]}
-            />
-          )
-        }}
-      />
-    </TelaDeGestao>
+    </ListaDaGestao>
   )
 }

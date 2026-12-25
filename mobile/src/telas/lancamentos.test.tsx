@@ -212,13 +212,13 @@ describe('lançamentos (RF-104, RF-168)', () => {
 
     await fireEvent.press(await screen.findByTestId(`lancamento-${item.tipo}-${item.id}`))
 
-    expect(await screen.findByText('Não encontrado.')).toBeOnTheScreen()
+    expect(await screen.findByText(/^Não encontrado\. Volte/)).toBeOnTheScreen()
     expect(falsa.pedidos.some((p) => p.rota === rota)).toBe(true)
   })
 
   it('vazia mostra o texto do catálogo', async () => {
     await abrirLancamentos(criarApi({ [LANCAMENTOS]: respostaCom() }))
 
-    expect(await screen.findByText('Nenhum lançamento com esses filtros.')).toBeOnTheScreen()
+    expect(await screen.findByText('Nenhum lançamento ainda.')).toBeOnTheScreen()
   })
 })

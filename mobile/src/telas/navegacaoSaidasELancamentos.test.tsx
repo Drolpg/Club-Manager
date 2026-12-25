@@ -103,7 +103,7 @@ describe('saídas e lançamentos na aba Financeiro (RF-165, RF-168, ADR-026)', (
     expect(falsa.pedidos.some((p) => p.rota === 'GET /api/v1/financeiro/saidas/')).toBe(true)
 
     await fireEvent.press(screen.getByRole('tab', { name: 'Lançamentos' }))
-    expect(await screen.findByText('Nenhum lançamento com esses filtros.')).toBeOnTheScreen()
+    expect(await screen.findByText('Nenhum lançamento ainda.')).toBeOnTheScreen()
     expect(falsa.pedidos.some((p) => p.rota === 'GET /api/v1/financeiro/lancamentos/')).toBe(true)
   })
 

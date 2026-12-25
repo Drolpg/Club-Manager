@@ -37,6 +37,9 @@ interface Props<Item> {
   separados?: boolean
   /** Sem ele, uma lista vazia não diz nada: o que veio antes já basta. */
   vazio?: string
+  /** O que fazer com a lista vazia sem filtro; com filtro, a lista sugere limpar. */
+  orientacao?: string
+  filtrada?: boolean
   /** O texto que a API procurou, nas listas com busca: a lista diz o que ele achou. */
   busca?: string
   /** Quantos resultados já estão à vista antes da lista. */
@@ -44,11 +47,15 @@ interface Props<Item> {
   textoDoErro?: (erro: unknown) => string
   /** O que mais se atualiza ao puxar a lista. */
   aoAtualizar?: () => void
+  /** Há campos nas linhas: recortar a que sai da tela tiraria o foco e o teclado de quem digita nela. */
+  comCampos?: boolean
   /** O que vem antes da lista e rola com ela. */
   children?: ReactNode
   testID?: string
   testIDDeMais?: string
 }
+
+const TELAS_PRONTAS = 7
 
 /** Os itens de todas as páginas recebidas. */
 export function itensDasPaginas<Item>(
@@ -60,7 +67,9 @@ export function itensDasPaginas<Item>(
 // Uma lista que rola com o que vem antes dela, com o carregamento, o vazio, a falha e "Carregar mais".
 export function ListaEmCartao<Item>(props: Props<Item>) {
   const { consulta, itens, chave, desenhar, separados = false, vazio, aoAtualizar, children } = props
-  const { textoDoErro = mensagemDoErro, busca, antesDaLista = 0, testID, testIDDeMais } = props
+  const { textoDoErro = mensagemDoErro, busca, antesDaLista = 0, comCampos = false } = props
+  const { orientacao, filtrada = false } = props
+  const { testID, testIDDeMais } = props
   const conectado = useConectado()
   const lista = useRef<FlatList<Item>>(null)
   const rolar = useCallback(
@@ -75,6 +84,10 @@ export function ListaEmCartao<Item>(props: Props<Item>) {
         data={itens ?? []}
         keyExtractor={chave}
         contentContainerStyle={[estilos.lista, separados && estilos.separados]}
+        // Quantas telas ficam prontas, contando a que se vê: bastam três antes e três depois. Um cartão pode
+        // guardar uma confirmação aberta, que se perde quando ele sai: para eles vale o padrão, de dez.
+        windowSize={separados ? undefined : TELAS_PRONTAS}
+        removeClippedSubviews={comCampos ? false : undefined}
         // Com o teclado da busca aberto, o primeiro toque num item já vale.
         keyboardShouldPersistTaps="handled"
         refreshControl={
@@ -104,7 +117,10 @@ export function ListaEmCartao<Item>(props: Props<Item>) {
         ListEmptyComponent={
           itens ? (
             vazio === undefined || busca ? undefined : (
-              <ListaVazia texto={vazio} />
+              <ListaVazia
+                texto={vazio}
+                orientacao={filtrada ? TEXTOS.orientacoes.limpeOsFiltros : orientacao}
+              />
             )
           ) : consulta.isError ? (
             <FalhaDaLista mensagem={textoDoErro(consulta.error)} aoTentar={() => void consulta.refetch()} />

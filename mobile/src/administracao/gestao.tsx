@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
+import { useMarca } from '@/marca/ProvedorDeMarca'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import {
   Botao,
@@ -11,7 +12,9 @@ import {
   FalhaDaLista,
   GrupoDeBotoes,
   LinhaDeItem,
+  LinhaDoCartao,
   ListaCarregando,
+  ListaEmCartao,
   ListaVazia,
   Secao,
   Selo,
@@ -20,18 +23,15 @@ import {
   type Icone,
 } from '@/ui'
 
-export function TelaDeGestao({
-  titulo,
-  testIDDeVoltar,
-  erro,
-  children,
-}: {
+interface PropsDaTela {
   titulo: string
   testIDDeVoltar: string
   /** O texto da recusa da última ação. */
   erro?: string | null
-  children: ReactNode
-}) {
+  children?: ReactNode
+}
+
+function Moldura({ titulo, testIDDeVoltar, erro, children }: PropsDaTela) {
   return (
     <Tela>
       <TopoComVoltar titulo={titulo} testID={testIDDeVoltar} semHistorico="/mais" />
@@ -41,10 +41,74 @@ export function TelaDeGestao({
           {erro}
         </Texto>
       )}
+      {children}
+    </Tela>
+  )
+}
+
+export function TelaDeGestao({ children, ...moldura }: PropsDaTela) {
+  return (
+    <Moldura {...moldura}>
       <ScrollView contentContainerStyle={estilos.conteudo} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
-    </Tela>
+    </Moldura>
+  )
+}
+
+interface PropsDaLista<Item> extends PropsDaTela {
+  consulta: Consulta<Item> & { isRefetching: boolean }
+  chave: (item: Item) => string
+  desenhar: (item: Item) => React.JSX.Element
+  vazio?: string
+  orientacao?: string
+  filtrada?: boolean
+  busca?: string
+  separados?: boolean
+  comCampos?: boolean
+  testID?: string
+}
+
+/**
+ * A tela de gestão que pode ter centenas de itens: só as linhas perto da tela são montadas. O que uma linha
+ * guarda aberto fica na tela, e não nela, porque a linha some e volta com a rolagem.
+ */
+export function ListaDaGestao<Item>(props: PropsDaLista<Item>) {
+  const { titulo, testIDDeVoltar, erro, children, consulta, desenhar, ...lista } = props
+  return (
+    <Moldura titulo={titulo} testIDDeVoltar={testIDDeVoltar} erro={erro}>
+      <ListaEmCartao
+        testID="itens-da-gestao"
+        {...lista}
+        consulta={consulta}
+        itens={consulta.data}
+        desenhar={(item, posicao) =>
+          lista.separados ? desenhar(item) : <FaixaDaGestao {...posicao}>{desenhar(item)}</FaixaDaGestao>
+        }
+      >
+        {children}
+        {/* Sem nada recebido, quem mostra a falha é a própria lista. */}
+        {consulta.isError && consulta.data && <EsperaDaConsulta consulta={consulta} />}
+      </ListaEmCartao>
+    </Moldura>
+  )
+}
+
+/** A faixa de um item no cartão da lista, com a divisória que a separa da anterior. */
+export function FaixaDaGestao({
+  primeira,
+  ultima,
+  children,
+}: {
+  primeira: boolean
+  ultima: boolean
+  children: ReactNode
+}) {
+  const { tema } = useMarca()
+  return (
+    <LinhaDoCartao primeira={primeira} ultima={ultima} testID="faixa-da-gestao">
+      <View style={!primeira && [estilos.divisoria, { borderTopColor: tema.cartaoBorda }]}>{children}</View>
+    </LinhaDoCartao>
   )
 }
 
@@ -130,11 +194,13 @@ interface PropsDaLinha {
   /** Os campos da edição aberta neste item. */
   edicao?: ReactNode
   acoes?: readonly AcaoDaLinha[]
+  /** O que diz de qual item são os botões; sem ele, o título. */
+  item?: string
   testID: string
 }
 
 export function LinhaDaGestao(props: PropsDaLinha) {
-  const { icone, titulo, detalhes, selos = [], edicao, acoes = [], testID } = props
+  const { icone, titulo, detalhes, selos = [], edicao, acoes = [], item = titulo, testID } = props
   const visiveis = acoes.filter((acao) => acao.visivel)
   return (
     <LinhaDeItem
@@ -154,6 +220,7 @@ export function LinhaDaGestao(props: PropsDaLinha) {
               <Botao
                 key={rotulo}
                 rotulo={rotulo}
+                doItem={item}
                 variante={perigo ? 'perigo' : 'secundario'}
                 aoTocar={aoTocar}
                 desabilitado={desabilitado}
@@ -195,5 +262,6 @@ export function EdicaoDaLinha({
 const estilos = StyleSheet.create({
   erro: { paddingHorizontal: 16, paddingBottom: 10 },
   conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
+  divisoria: { borderTopWidth: 1 },
   embaixo: { paddingTop: 10, gap: 10 },
 })

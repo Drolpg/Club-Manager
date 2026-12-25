@@ -10,6 +10,7 @@ import { Botao, Texto } from '@/ui'
 
 import { abrirRelatorio } from './abrirRelatorio'
 import { CHAVE_DOS_PEDIDOS, CHAVE_DOS_TIPOS, type PedidoDeRelatorio } from './consultas'
+import { qualPedido } from './rotulos'
 
 // Fica montado mesmo sem o botão: quando a API recusa o arquivo, o pedido perde a ação na reconsulta e a
 // mensagem continua no item.
@@ -46,6 +47,7 @@ export function BotaoDeAbrir({ pedido }: { pedido: PedidoDeRelatorio }) {
       {pedido.acoes.includes('baixar') && (
         <Botao
           rotulo={TEXTOS.relatorios.abrir}
+          doItem={qualPedido(pedido)}
           variante="secundario"
           aoTocar={tocar}
           desabilitado={!conectado || abrir.isPending}

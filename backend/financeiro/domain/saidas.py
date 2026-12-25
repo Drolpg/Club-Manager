@@ -6,11 +6,12 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from financeiro.domain.transicoes import SituacaoSaida
-from kernel.dinheiro import dinheiro_digitado
+from kernel.dinheiro import MENSAGEM_DA_SOMA, QUANTIA_MAXIMA, dinheiro_digitado
 
 PRAZO_LEMBRETE_PRESTACAO_DIAS = 5
 PRAZO_VENCIMENTO_PRESTACAO_DIAS = 7
 MAX_TAMANHO_DESCRICAO_ITEM = 160
+MAXIMO_DE_ITENS = 100
 _ZERO = Decimal("0.00")
 
 
@@ -57,6 +58,8 @@ def validar_itens_de_gasto(
     """Valida itens estruturados de gasto e devolve a lista normalizada com a soma decimal exata."""
     if isinstance(itens, str | bytes) or not itens:
         raise ErroDeRegraSaida("VALIDATION_ERROR", "Informe ao menos um item de gasto.", campo="itens")
+    if len(itens) > MAXIMO_DE_ITENS:
+        raise ErroDeRegraSaida("VALIDATION_ERROR", f"Informe até {MAXIMO_DE_ITENS} itens.", campo="itens")
 
     normalizados: list[ItemDeGastoNormalizado] = []
     total = _ZERO
@@ -96,6 +99,8 @@ def validar_itens_de_gasto(
         normalizados.append(ItemDeGastoNormalizado(descricao=descricao, valor=valor))
         total += valor
 
+    if total > QUANTIA_MAXIMA:
+        raise ErroDeRegraSaida("VALIDATION_ERROR", MENSAGEM_DA_SOMA, campo="itens")
     return normalizados, total
 
 

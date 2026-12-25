@@ -183,7 +183,7 @@ describe('detalhe do comunicado (RF-167, RNF-07, RNF-16)', () => {
   it('um comunicado que não existe mostra "Não encontrado."', async () => {
     await abrirDetalhe(erroDaApi(404, 'NOT_FOUND'))
 
-    expect(await screen.findByText('Não encontrado.')).toBeOnTheScreen()
+    expect(await screen.findByText(/^Não encontrado\. Volte/)).toBeOnTheScreen()
     expect(screen.queryByTestId('detalhe-do-comunicado')).toBeNull()
   })
 })

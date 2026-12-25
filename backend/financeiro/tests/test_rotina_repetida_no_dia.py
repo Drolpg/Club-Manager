@@ -42,12 +42,15 @@ ROTINA = "financeiro.processar_rotina_diaria"
 UMA_VEZ_CADA = {
     "suspensoes_encerradas": 0,
     "recorrencias_geradas": 1,
+    "recorrencias_paradas": 0,
+    "competencias_perdidas": 0,
     "lembretes_3_dias": 1,
     "lembretes_vencimento": 1,
     "atrasadas": 2,
     "convocadas": 1,
     "prestacoes_lembrete_5_dias": 1,
     "prestacoes_aviso_7_dias": 1,
+    "erros": 0,
 }
 NADA = dict.fromkeys(UMA_VEZ_CADA, 0)
 AVISOS = {

@@ -28,6 +28,7 @@ export default function EstornosRegistradosTela() {
         chave={(item) => item.id}
         desenhar={(item, posicao) => <ItemDoEstorno item={item} {...posicao} />}
         vazio={TEXTOS.nenhumEstorno}
+        orientacao={alvo ? TEXTOS.orientacoes.outrosEstornos : TEXTOS.orientacoes.estornos}
         testID="estornos-lista"
         testIDDeMais="estornos-carregar-mais"
       >

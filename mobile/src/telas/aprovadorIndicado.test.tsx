@@ -95,6 +95,28 @@ describe('aprovador indicado no pedido de gasto (RF-035, RNF-16)', () => {
     expect(corpo(falsa)).toMatchObject({ aprovador_indicado_id: PESSOA_CARLA.id })
   })
 
+  it('com muitos elegíveis, o campo abre com busca e manda o escolhido', async () => {
+    const elegiveis = Array.from({ length: 30 }, (_, indice) => ({
+      id: `0190a0b0-0000-7000-8000-${String(indice + 1).padStart(12, '0')}`,
+      nome: `Aprovador ${indice + 1}`,
+    }))
+    const falsa = await abrirPedido(
+      referenciasDoGasto({ precisa_indicar_aprovador: true, aprovadores_elegiveis: elegiveis }),
+    )
+
+    expect(screen.queryByRole('radio', { name: 'Aprovador 1' })).toBeNull()
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Aprovador indicado, Escolha quem vai decidir este pedido.' }),
+    )
+    await fireEvent.changeText(screen.getByLabelText('Buscar pessoa'), '27')
+    await fireEvent.press(screen.getByRole('radio', { name: 'Aprovador 27' }))
+    expect(screen.getByRole('button', { name: 'Aprovador indicado, Aprovador 27' })).toBeCollapsed()
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar solicitação' }))
+
+    await screen.findByTestId('detalhe-da-solicitacao')
+    expect(corpo(falsa)).toMatchObject({ aprovador_indicado_id: elegiveis[26]!.id })
+  })
+
   it('sem escolha, envia mesmo assim e mostra o erro da API', async () => {
     const falsa = await abrirPedido(EXIGIDA, {
       [GASTOS]: erroDaApi(422, 'APROVADOR_NAO_INDICADO', 'Indique outro diretor para decidir este pedido.'),

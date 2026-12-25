@@ -16,6 +16,8 @@ interface Props {
   variante?: Variante
   /** O texto à vista, quando ele é mais curto que o rótulo lido. */
   visivel?: string
+  /** De qual item é o botão, onde ele se repete: o leitor de tela diz depois do rótulo. */
+  doItem?: string
   desabilitado?: boolean
   testID?: string
 }
@@ -37,13 +39,14 @@ function useCores(variante: Variante) {
 }
 
 export function Botao(props: Props) {
-  const { rotulo, visivel, aoTocar, variante = 'principal', desabilitado = false, testID } = props
+  const { rotulo, visivel, aoTocar, variante = 'principal', desabilitado = false, doItem, testID } = props
   const cores = useCores(variante)
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={rotulo}
+      accessibilityValue={doItem === undefined ? undefined : { text: doItem }}
       accessibilityState={{ disabled: desabilitado }}
       disabled={desabilitado}
       onPress={aoTocar}
@@ -70,7 +73,7 @@ export function DesenhoDeBotao({
   rotulo,
   variante,
   testID,
-}: Omit<Props, 'aoTocar' | 'desabilitado' | 'visivel'>) {
+}: Omit<Props, 'aoTocar' | 'desabilitado' | 'visivel' | 'doItem'>) {
   const cores = useCores(variante ?? 'principal')
   return (
     <View

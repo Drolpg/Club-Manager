@@ -128,7 +128,7 @@ describe('"Classificação" na tela do usuário (RF-169)', () => {
     const [titulo, mensagem, botoes] = alerta.mock.calls[0] ?? []
     expect(titulo).toBe('Salvar classificação')
     expect(mensagem).toBe(
-      'A classificação de Diego Lima passa a valer no próximo pedido e a pessoa é notificada.',
+      'A classificação de Diego Lima passa a valer agora, e a pessoa recebe uma notificação.',
     )
     expect(botoes?.map((botao) => botao.text)).toEqual(['Cancelar', 'Salvar classificação'])
     await act(async () => botoes?.[0]?.onPress?.())
@@ -181,7 +181,7 @@ describe('"Classificação" na tela do usuário (RF-169)', () => {
     api.rotas[USUARIOS] = listaDeUsuarios(usuarioDoAdmin(1, { com_cargo: false }))
     await salvarEConfirmar(alerta)
     expect(alerta.mock.calls[0]?.[1]).toBe(
-      'Diego Lima fica sem cargo e sem setores, volta ao dashboard básico e é notificado.',
+      'Diego Lima fica sem cargo e sem setores, volta ao dashboard básico e recebe uma notificação.',
     )
     expect(corpoEnviado(api)).toEqual({ cargo_id: null, setor_ids: [] })
     expect(await screen.findByText('Diretor · Sem cargo')).toBeOnTheScreen()

@@ -7,7 +7,7 @@ import { useAcoesGeraisComunicacao } from '@/documentos/acoesGerais'
 import { useSairDaArea } from '@/envio/useSairDaArea'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { TEXTOS } from '@/textos'
-import { Botao, GrupoDeBotoes, Tela } from '@/ui'
+import { Botao, GrupoDeBotoes, Tela, Texto, useLetraGrande } from '@/ui'
 
 // A área do feed de comunicados e pautas (RF-167). Os botões de publicar e de despublicados
 // seguem só as ações gerais da API (ADR-026); se `ver_feed` deixa de vir, a área fecha para o "Início".
@@ -19,31 +19,48 @@ export default function AreaDoFeed() {
   const semAcesso = acoes.data !== undefined && !veFeed
   useSairDaArea(semAcesso)
 
+  // Com a letra grande, o título e os botões tomariam um terço da tela: rolam com a lista. "Voltar" não.
+  const rola = useLetraGrande()
+  const botoes = (podePublicar || veDespublicados) && (
+    <View style={!rola && estilos.topo} testID="feed-topo">
+      <GrupoDeBotoes>
+        {podePublicar && (
+          <Botao
+            rotulo={TEXTOS.publicarComunicado}
+            aoTocar={() => router.push('/comunicado/novo')}
+            testID="feed-publicar"
+          />
+        )}
+        {veDespublicados && (
+          <Botao
+            rotulo={TEXTOS.despublicados}
+            variante="secundario"
+            aoTocar={() => router.push('/despublicados')}
+            testID="feed-despublicados"
+          />
+        )}
+      </GrupoDeBotoes>
+    </View>
+  )
+
   return (
     <Tela>
-      <TopoComVoltar titulo={TEXTOS.feedTitulo} testID="feed-voltar" semHistorico="/" />
-      {(podePublicar || veDespublicados) && (
-        <View style={estilos.topo} testID="feed-topo">
-          <GrupoDeBotoes>
-            {podePublicar && (
-              <Botao
-                rotulo={TEXTOS.publicarComunicado}
-                aoTocar={() => router.push('/comunicado/novo')}
-                testID="feed-publicar"
-              />
-            )}
-            {veDespublicados && (
-              <Botao
-                rotulo={TEXTOS.despublicados}
-                variante="secundario"
-                aoTocar={() => router.push('/despublicados')}
-                testID="feed-despublicados"
-              />
-            )}
-          </GrupoDeBotoes>
-        </View>
-      )}
-      <ListaDoFeed />
+      <TopoComVoltar
+        titulo={rola ? undefined : TEXTOS.feedTitulo}
+        testID="feed-voltar"
+        semHistorico="/"
+      />
+      {!rola && botoes}
+      <ListaDoFeed>
+        {rola && (
+          <>
+            <Texto variante="titulo" accessibilityRole="header">
+              {TEXTOS.feedTitulo}
+            </Texto>
+            {botoes}
+          </>
+        )}
+      </ListaDoFeed>
     </Tela>
   )
 }

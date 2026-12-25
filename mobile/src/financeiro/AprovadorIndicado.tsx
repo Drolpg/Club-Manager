@@ -14,17 +14,15 @@ export function AprovadorIndicado({
   aoEscolher,
   prefixo,
   emCartao,
-  recolhe = false,
 }: {
   elegiveis: Pessoa[]
   escolhido: string | null
   aoEscolher: (id: string) => void
   prefixo: string
   emCartao?: boolean
-  /** Com muitas pessoas, um campo que abre a lista ao toque, no lugar da lista aberta. */
-  recolhe?: boolean
 }) {
-  if (recolhe && elegiveis.length > MAXIMO_DE_OPCOES_ABERTAS) {
+  // Com muitas pessoas, um campo que abre a lista ao toque, com busca, no lugar da lista aberta.
+  if (elegiveis.length > MAXIMO_DE_OPCOES_ABERTAS) {
     return (
       <CampoDeEscolha
         titulo={TEXTOS.campoAprovadorIndicado}
@@ -33,6 +31,11 @@ export function AprovadorIndicado({
         aoEscolher={aoEscolher}
         dica={TEXTOS.escolhaQuemDecide}
         prefixo={`${prefixo}-aprovador`}
+        busca={{
+          rotulo: TEXTOS.buscarPessoa,
+          vazio: TEXTOS.nenhumaPessoaEncontrada,
+          testID: `${prefixo}-aprovador-busca`,
+        }}
         emCartao={emCartao}
       />
     )

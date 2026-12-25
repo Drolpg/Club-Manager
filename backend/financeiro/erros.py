@@ -81,6 +81,24 @@ def erro(codigo: str, *, details: Any = None, mensagem: str | None = None) -> Bu
     return BusinessError(codigo, mensagem or padrao, status=status, details=details)
 
 
+def em_uso_por_recorrencias(codigo: str, quantidade: int) -> BusinessError:
+    """Desativar a chave Pix ou a categoria de uma recorrência ativa pararia a cobrança dela sem aviso."""
+    item, outro = {
+        "CHAVE_PIX_EM_USO": ("esta chave Pix", "outra chave"),
+        "CATEGORIA_EM_USO": ("esta categoria", "outra categoria"),
+    }[codigo]
+    if quantidade == 1:
+        texto = (
+            f"1 recorrência ativa usa {item}. Escolha {outro} nela, ou desative-a, antes de desativar esta."
+        )
+    else:
+        texto = (
+            f"{quantidade} recorrências ativas usam {item}. Escolha {outro} em cada uma, ou desative-as, "
+            "antes de desativar esta."
+        )
+    return BusinessError(codigo, texto, status=409, details={"recorrencias": quantidade})
+
+
 def erro_validacao(campo: str, mensagem: str) -> BusinessError:
     return BusinessError(
         "VALIDATION_ERROR",

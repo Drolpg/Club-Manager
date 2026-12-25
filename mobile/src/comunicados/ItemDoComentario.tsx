@@ -156,6 +156,7 @@ export function ItemDoComentario({
                 <Botao
                   key={acao}
                   rotulo={ROTULO[acao] ?? acao}
+                  doItem={linhaDoComentario(comentario)}
                   variante="secundario"
                   aoTocar={() => tocar(acao)}
                   desabilitado={acao === 'editar_comentario' ? pendente : !conectado || pendente}
