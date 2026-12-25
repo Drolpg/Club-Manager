@@ -1,11 +1,16 @@
 """Regras de segurança e de custo da infraestrutura, conferidas nos arquivos, sem acesso à AWS."""
 
 import re
+import runpy
+from collections.abc import Iterator
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 import yaml
+from django.urls import URLResolver, get_resolver
+from rest_framework.permissions import AllowAny
 
 from kernel.anexos import TAMANHO_MAXIMO_ANEXO
 
@@ -196,12 +201,58 @@ def test_toda_imagem_de_producao_e_fixada_pelo_resumo() -> None:
 
 def test_proxy_limita_o_envio_sem_barrar_o_maior_anexo() -> None:
     proxy = (RAIZ / "frontend/Caddyfile").read_text(encoding="utf-8")
-    da_api = proxy.split("handle /api/* {")[1].split("reverse_proxy")[0]
+    da_api = proxy.split("handle /api/* {")[1].split("handle ")[0]
     limite = re.search(r"max_size (\d+)MB", da_api)
 
     assert limite
     # A sobra é a dos campos do formulário que vão junto do arquivo.
     assert TAMANHO_MAXIMO_ANEXO + 512 * 1024 <= int(limite[1]) * 10**6 <= 8 * 10**6
+
+
+def _visoes(raiz: URLResolver, prefixo: str = "") -> Iterator[tuple[str, Any]]:
+    for padrao in raiz.url_patterns:
+        rota = prefixo + str(padrao.pattern)
+        if isinstance(padrao, URLResolver):
+            yield from _visoes(padrao, rota)
+        elif hasattr(padrao.callback, "cls"):
+            yield rota, padrao.callback.cls
+
+
+def _aberta(classe: Any, metodo: str) -> bool:
+    visao = classe()
+    visao.request = SimpleNamespace(method=metodo.upper())
+    return any(isinstance(permissao, AllowAny) for permissao in visao.get_permissions())
+
+
+def test_envio_lento_de_quem_nao_entrou_espera_no_proxy() -> None:
+    """O corpo só segue para a API depois de chegar inteiro ao proxy, e ele cabe todo na espera."""
+    proxy = (RAIZ / "frontend/Caddyfile").read_text(encoding="utf-8")
+    abertas = proxy.split("handle /api/v1/acesso/* {")[1].split("handle ")[0]
+    limite = re.search(r"max_size (\d+)KB", abertas)
+    espera = re.search(r"request_buffers (\d+)KB", abertas)
+
+    assert limite
+    assert espera
+    assert int(limite[1]) <= int(espera[1]) <= 256
+
+
+def test_toda_escrita_aberta_fica_nas_rotas_que_o_proxy_protege() -> None:
+    """Uma rota nova, aberta e fora de `acesso/`, receberia o corpo lento direto na API."""
+    abertas = {
+        f"{metodo} {rota}"
+        for rota, classe in _visoes(get_resolver())
+        for metodo in ("post", "put", "patch", "delete")
+        if hasattr(classe, metodo) and _aberta(classe, metodo)
+    }
+
+    assert abertas
+    assert {rota for rota in abertas if "api/v1/acesso/" not in rota} == set()
+
+
+def test_api_atende_varios_pedidos_por_processo() -> None:
+    configuracao = runpy.run_path(str(RAIZ / "backend/gunicorn.conf.py"))
+
+    assert configuracao["threads"] >= 4
 
 
 def test_postgres_de_producao_nao_grava_o_dado_do_erro() -> None:
