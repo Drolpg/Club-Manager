@@ -36,7 +36,7 @@ const CODIGOS: Record<Exclude<TomDeSelo, 'neutro'>, readonly string[]> = {
     'RETIRADA',
     'REVOGADO',
   ],
-  marca: ['AGUARDANDO_ENVIO', 'GERANDO', 'NA_FILA', 'USADO'],
+  marca: ['AGUARDANDO_ENVIO', 'GERANDO', 'NA_FILA'],
 }
 
 const TOM = new Map(

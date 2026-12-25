@@ -45,6 +45,7 @@ const NEUTROS = [
   'ISENTA',
   'PERDOADA',
   'RENEGOCIADA',
+  'USADO',
 ]
 
 describe('cor das situações', () => {
