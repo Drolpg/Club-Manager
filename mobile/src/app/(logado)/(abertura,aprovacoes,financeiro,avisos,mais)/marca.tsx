@@ -26,6 +26,7 @@ import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
 import {
   Botao,
   Campo,
+  Confirmacao,
   ErrosDoCampo,
   FalhaDaLista,
   ItemDeEscolha,
@@ -178,14 +179,13 @@ function Identidade({ vigente }: { vigente: ConfiguracaoDaMarca }) {
           {mensagemDaRecusa(erro)}
         </Texto>
       )}
-      {aviso && (
-        <Texto
-          variante={aviso.falha ? 'erro' : 'forte'}
-          style={estilos.mensagem}
-          accessibilityRole="alert"
-        >
+      {aviso?.falha && (
+        <Texto variante="erro" style={estilos.mensagem} accessibilityRole="alert">
           {aviso.texto}
         </Texto>
+      )}
+      {aviso && !aviso.falha && (
+        <Confirmacao texto={aviso.texto} style={estilos.mensagem} accessibilityRole="alert" />
       )}
       <ScrollView
         testID="marca-conteudo"

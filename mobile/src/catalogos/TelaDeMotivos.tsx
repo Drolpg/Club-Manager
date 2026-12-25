@@ -25,6 +25,7 @@ export function TelaDeMotivos() {
   const comandos = useComandosDeMotivo()
   const aoRecusar = useAoRecusarDoModulo(CHAVE_DAS_ACOES_GERAIS)
   const { enviar, erro, bloqueado } = useEnvio(aoRecusar)
+  const [cadastrou, definirCadastrou] = useState(false)
   const [tipo, definirTipo] = useState('')
   const [texto, definirTexto] = useState('')
   const [editando, definirEditando] = useState<{ id: string; texto: string } | null>(null)
@@ -39,6 +40,7 @@ export function TelaDeMotivos() {
 
   const executar = (formulario: string | null, comando: () => Promise<void>) => {
     definirOrigem(formulario)
+    definirCadastrou(false)
     void enviar(comando, CHAVES_AO_MUDAR_MOTIVO)
   }
 
@@ -46,6 +48,7 @@ export function TelaDeMotivos() {
     executar(NOVO, async () => {
       await comandos.criar(tipo, texto)
       definirTexto('')
+      definirCadastrou(true)
     })
 
   const salvar = ({ id, texto: novoTexto }: { id: string; texto: string }) =>
@@ -76,6 +79,7 @@ export function TelaDeMotivos() {
       titulo={textos.titulo}
       testIDDeVoltar="motivos-voltar"
       erro={erro === null ? null : mensagemDoErro(erro)}
+      aviso={cadastrou ? TEXTOS.itemNaLista : null}
     >
       <Cartao>
         <SeletorDeOpcao

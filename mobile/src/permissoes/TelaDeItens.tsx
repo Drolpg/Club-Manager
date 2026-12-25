@@ -17,6 +17,7 @@ export function TelaDeItens({ tipo }: { tipo: TipoDeItem }) {
   const comandos = useComandosDeItem(tipo)
   const aoRecusar = useAoRecusarDePermissoes()
   const { enviar, erro, bloqueado } = useEnvio(aoRecusar)
+  const [cadastrou, definirCadastrou] = useState(false)
   const [nome, definirNome] = useState('')
   const [editando, definirEditando] = useState<{ id: string; nome: string } | null>(null)
   const textos = TEXTOS.permissoes
@@ -24,12 +25,16 @@ export function TelaDeItens({ tipo }: { tipo: TipoDeItem }) {
 
   useEffect(() => aoRecusar(lista.error), [aoRecusar, lista.error])
 
-  const executar = (comando: () => Promise<void>) => void enviar(comando, chavesAoMudarItem(tipo))
+  const executar = (comando: () => Promise<void>) => {
+    definirCadastrou(false)
+    void enviar(comando, chavesAoMudarItem(tipo))
+  }
 
   const criar = () =>
     executar(async () => {
       await comandos.criar(nome)
       definirNome('')
+      definirCadastrou(true)
     })
 
   const salvar = ({ id, nome: novoNome }: { id: string; nome: string }) =>
@@ -52,6 +57,7 @@ export function TelaDeItens({ tipo }: { tipo: TipoDeItem }) {
       titulo={doTipo.titulo}
       testIDDeVoltar={`${tipo}-voltar`}
       erro={erro === null ? null : mensagemDoErro(erro)}
+      aviso={cadastrou ? TEXTOS.itemNaLista : null}
       consulta={lista}
       chave={(item) => item.id}
       vazio={doTipo.nenhum}

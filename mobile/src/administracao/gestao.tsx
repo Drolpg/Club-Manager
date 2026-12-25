@@ -9,6 +9,7 @@ import { mensagemDoErro, TEXTOS } from '@/textos'
 import {
   Botao,
   Cartao,
+  Confirmacao,
   FalhaDaLista,
   GrupoDeBotoes,
   LinhaDeItem,
@@ -28,19 +29,22 @@ interface PropsDaTela {
   testIDDeVoltar: string
   /** O texto da recusa da última ação. */
   erro?: string | null
+  /** O cadastro que a API acabou de aceitar. */
+  aviso?: string | null
   children?: ReactNode
 }
 
-function Moldura({ titulo, testIDDeVoltar, erro, children }: PropsDaTela) {
+function Moldura({ titulo, testIDDeVoltar, erro, aviso, children }: PropsDaTela) {
   return (
     <Tela>
       <TopoComVoltar titulo={titulo} testID={testIDDeVoltar} semHistorico="/mais" />
-      {/* Fora da rolagem: a recusa de uma ação no fim da lista continua à vista. */}
+      {/* Fora da rolagem: o resultado de uma ação no fim da lista continua à vista. */}
       {erro && (
-        <Texto variante="erro" style={estilos.erro} accessibilityRole="alert">
+        <Texto variante="erro" style={estilos.mensagem} accessibilityRole="alert">
           {erro}
         </Texto>
       )}
+      {aviso && <Confirmacao texto={aviso} style={estilos.mensagem} />}
       {children}
     </Tela>
   )
@@ -74,9 +78,9 @@ interface PropsDaLista<Item> extends PropsDaTela {
  * guarda aberto fica na tela, e não nela, porque a linha some e volta com a rolagem.
  */
 export function ListaDaGestao<Item>(props: PropsDaLista<Item>) {
-  const { titulo, testIDDeVoltar, erro, children, consulta, desenhar, ...lista } = props
+  const { titulo, testIDDeVoltar, erro, aviso, children, consulta, desenhar, ...lista } = props
   return (
-    <Moldura titulo={titulo} testIDDeVoltar={testIDDeVoltar} erro={erro}>
+    <Moldura titulo={titulo} testIDDeVoltar={testIDDeVoltar} erro={erro} aviso={aviso}>
       <ListaEmCartao
         testID="itens-da-gestao"
         {...lista}
@@ -260,7 +264,7 @@ export function EdicaoDaLinha({
 }
 
 const estilos = StyleSheet.create({
-  erro: { paddingHorizontal: 16, paddingBottom: 10 },
+  mensagem: { paddingHorizontal: 16, paddingBottom: 10 },
   conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
   divisoria: { borderTopWidth: 1 },
   embaixo: { paddingTop: 10, gap: 10 },

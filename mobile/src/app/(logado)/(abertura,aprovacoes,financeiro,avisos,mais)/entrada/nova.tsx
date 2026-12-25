@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { router } from 'expo-router'
+import { useEffect, useRef, useState, type ComponentRef } from 'react'
 import { Linking, ScrollView, StyleSheet, View } from 'react-native'
 
 import {
@@ -13,6 +14,7 @@ import {
 import { useMontado } from '@/arquivos/montado'
 import { useQuemPedeAFoto } from '@/arquivos/useQuemPedeAFoto'
 import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
+import { EnvioConfirmado } from '@/envio/EnvioConfirmado'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useRegistrarEntrada } from '@/financeiro/comandos'
 import { useCategoriasEntrada } from '@/financeiro/consultas'
@@ -41,7 +43,8 @@ export default function NovaEntradaTela() {
   const [trocando, definirTrocando] = useState(false)
   const [semPermissaoCamera, definirSemPermissaoCamera] = useState(false)
   const [erroMidia, definirErroMidia] = useState<string | null>(null)
-  const [aviso, definirAviso] = useState<string | null>(null)
+  const [registradaId, definirRegistradaId] = useState<string | null>(null)
+  const rolagem = useRef<ComponentRef<typeof ScrollView>>(null)
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
@@ -115,11 +118,11 @@ export default function NovaEntradaTela() {
 
   async function enviar() {
     if (!categoriaId) return
-    definirAviso(null)
+    definirRegistradaId(null)
     definirErroEnvio(null)
     const enviado = comprovante
     try {
-      await registrar.mutateAsync({
+      const registrada = await registrar.mutateAsync({
         corpo: {
           categoria_id: categoriaId,
           valor: valorParaApi(valorTexto) ?? '',
@@ -132,7 +135,7 @@ export default function NovaEntradaTela() {
       apagarArquivo(enviado?.uri)
       comprovanteRef.current = null
       limparFormulario()
-      definirAviso(TEXTOS.entradaRegistrada)
+      definirRegistradaId(registrada.id)
     } catch (erro) {
       definirErroEnvio(erro)
     }
@@ -142,11 +145,22 @@ export default function NovaEntradaTela() {
     <Tela>
       <TopoComVoltar titulo={TEXTOS.novaEntrada} testID="nova-entrada-voltar" />
       <ScrollView
+        ref={rolagem}
         testID="nova-entrada"
         contentContainerStyle={estilos.conteudo}
         keyboardShouldPersistTaps="handled"
       >
-        {aviso && <Texto variante="forte">{aviso}</Texto>}
+        {registradaId && (
+          <EnvioConfirmado
+            texto={TEXTOS.entradaRegistrada}
+            rolagem={rolagem}
+            ver={{
+              rotulo: TEXTOS.verEntrada,
+              aoTocar: () => router.push({ pathname: '/entrada/[id]', params: { id: registradaId } }),
+            }}
+            outra={{ rotulo: TEXTOS.registrarOutra, aoTocar: () => definirRegistradaId(null) }}
+          />
+        )}
 
         <CampoDeEscolha
           titulo={TEXTOS.campoCategoria}

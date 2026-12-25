@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { router } from 'expo-router'
+import { useRef, useState, type ComponentRef } from 'react'
 import { ScrollView, StyleSheet } from 'react-native'
 
 import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
+import { EnvioConfirmado } from '@/envio/EnvioConfirmado'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useCriarCobranca } from '@/financeiro/comandos'
 import { useCategoriasEntrada, useChavesPix, usePessoasEscolha } from '@/financeiro/consultas'
@@ -31,7 +33,8 @@ export default function NovaCobrancaTela() {
   const [vencimentoTexto, definirVencimentoTexto] = useState('')
   const [limiteTexto, definirLimiteTexto] = useState(LIMITE_SUGERIDO)
   const [chavePixId, definirChavePixId] = useState<string | null>(null)
-  const [aviso, definirAviso] = useState<string | null>(null)
+  const [criadaId, definirCriadaId] = useState<string | null>(null)
+  const rolagem = useRef<ComponentRef<typeof ScrollView>>(null)
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
 
@@ -43,13 +46,13 @@ export default function NovaCobrancaTela() {
 
   async function enviar() {
     if (!devedorId || !categoriaId) return
-    definirAviso(null)
+    definirCriadaId(null)
     definirErroEnvio(null)
     const limiteLimpo = limiteTexto.trim()
     const limite =
       limiteLimpo === '' ? 30 : /^\d+$/.test(limiteLimpo) ? parseInt(limiteLimpo, 10) : 0
     try {
-      await criar.mutateAsync({
+      const criada = await criar.mutateAsync({
         devedor_id: devedorId,
         categoria_id: categoriaId,
         descricao,
@@ -58,7 +61,7 @@ export default function NovaCobrancaTela() {
         limite_de_inadimplencia: limite,
         chave_pix_id: chavePixId,
       })
-      definirAviso(TEXTOS.cobrancaCriada)
+      definirCriadaId(criada.id)
       definirDevedorId(null)
       definirCategoriaId(null)
       definirDescricao('')
@@ -75,11 +78,22 @@ export default function NovaCobrancaTela() {
     <Tela>
       <TopoComVoltar titulo={TEXTOS.novaCobranca} testID="nova-cobranca-voltar" />
       <ScrollView
+        ref={rolagem}
         testID="nova-cobranca"
         contentContainerStyle={estilos.conteudo}
         keyboardShouldPersistTaps="handled"
       >
-        {aviso && <Texto variante="forte">{aviso}</Texto>}
+        {criadaId && (
+          <EnvioConfirmado
+            texto={TEXTOS.cobrancaCriada}
+            rolagem={rolagem}
+            ver={{
+              rotulo: TEXTOS.verCobranca,
+              aoTocar: () => router.push({ pathname: '/cobranca/[id]', params: { id: criadaId } }),
+            }}
+            outra={{ rotulo: TEXTOS.criarOutra, aoTocar: () => definirCriadaId(null) }}
+          />
+        )}
 
         <SeletorDePessoas
           modo="unico"

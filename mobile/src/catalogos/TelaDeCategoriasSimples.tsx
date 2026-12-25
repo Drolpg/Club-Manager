@@ -37,6 +37,7 @@ export function TelaDeCategoriasSimples({ tipo }: { tipo: TipoDeCategoria }) {
   const comandos = useComandosDeCategoria(tipo)
   const aoRecusar = useAoRecusarDoModulo(DO_TIPO[tipo].acoes)
   const { enviar, erro, bloqueado } = useEnvio(aoRecusar)
+  const [cadastrou, definirCadastrou] = useState(false)
   const [nome, definirNome] = useState('')
   const [editando, definirEditando] = useState<{ id: string; nome: string } | null>(null)
   // De qual formulário saiu o último pedido: é nele que o erro do campo aparece.
@@ -49,6 +50,7 @@ export function TelaDeCategoriasSimples({ tipo }: { tipo: TipoDeCategoria }) {
 
   const executar = (formulario: string | null, comando: () => Promise<void>) => {
     definirOrigem(formulario)
+    definirCadastrou(false)
     void enviar(comando, chavesAoMudarCategoria(tipo))
   }
 
@@ -56,6 +58,7 @@ export function TelaDeCategoriasSimples({ tipo }: { tipo: TipoDeCategoria }) {
     executar(NOVA, async () => {
       await comandos.criar(nome)
       definirNome('')
+      definirCadastrou(true)
     })
 
   const salvar = ({ id, nome: novoNome }: { id: string; nome: string }) =>
@@ -86,6 +89,7 @@ export function TelaDeCategoriasSimples({ tipo }: { tipo: TipoDeCategoria }) {
       titulo={doTipo.titulo}
       testIDDeVoltar={`${DO_TIPO[tipo].testID}-voltar`}
       erro={erro === null ? null : mensagemDoErro(erro)}
+      aviso={cadastrou ? TEXTOS.itemNaLista : null}
     >
       <Secao titulo={doTipo.nova}>
         <Campo

@@ -32,6 +32,7 @@ export function TelaDeChavesPix() {
   const comandos = useComandosDeChavePix()
   const aoRecusar = useAoRecusarDoModulo(CHAVE_DAS_ACOES_DO_FINANCEIRO)
   const { enviar, erro, bloqueado } = useEnvio(aoRecusar)
+  const [cadastrou, definirCadastrou] = useState(false)
   const [nova, definirNova] = useState<DadosDaChavePix>(EM_BRANCO)
   const [padrao, definirPadrao] = useState(false)
   const [editando, definirEditando] = useState<{ id: string; dados: DadosDaChavePix } | null>(null)
@@ -44,6 +45,7 @@ export function TelaDeChavesPix() {
 
   const executar = (formulario: string | null, comando: () => Promise<void>) => {
     definirOrigem(formulario)
+    definirCadastrou(false)
     void enviar(comando, CHAVES_AO_MUDAR_CHAVE_PIX)
   }
 
@@ -53,6 +55,7 @@ export function TelaDeChavesPix() {
       // Como no site: o recebedor e a cidade ficam para a próxima chave.
       definirNova((atual) => ({ ...atual, chave: '' }))
       definirPadrao(false)
+      definirCadastrou(true)
     })
 
   // Muda para onde vai o dinheiro das próximas cobranças: todo cadastro, porque a chave pode ser escolhida
@@ -94,6 +97,7 @@ export function TelaDeChavesPix() {
       titulo={textos.titulo}
       testIDDeVoltar="chaves-pix-voltar"
       erro={erro === null ? null : mensagemDoErro(erro)}
+      aviso={cadastrou ? TEXTOS.itemNaLista : null}
     >
       <Secao titulo={textos.nova}>
         <CamposDeChavePix dados={nova} aoMudar={definirNova} erros={errosDe(NOVA)} />
