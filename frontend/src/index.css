@@ -719,6 +719,22 @@ button:disabled,
   transition-delay: 0s;
 }
 
+.pular-para-o-conteudo {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 45;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--cartao-borda);
+  border-radius: var(--raio-controle);
+  background: var(--cartao-fundo);
+}
+
+.pular-para-o-conteudo:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
 .sessao-vencida {
   position: fixed;
   inset: auto 1rem 1rem;

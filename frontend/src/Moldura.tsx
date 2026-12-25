@@ -34,6 +34,9 @@ const ROTULOS_DE_TEMA: ReadonlyArray<{ codigo: TemaDaMarca; rotulo: string }> = 
   { codigo: 'neutro', rotulo: 'Neutro' },
 ]
 
+/** A mesma largura do CSS em que o menu deixa de ser gaveta. */
+const TELA_LARGA = '(min-width: 960px)'
+
 function LinkMenu({
   to,
   icone,
@@ -73,6 +76,7 @@ export function Moldura() {
   const [rolado, definirRolado] = useState(false)
   const menusRef = useRef<HTMLDivElement>(null)
   const botaoMenuRef = useRef<HTMLButtonElement>(null)
+  const botaoFecharRef = useRef<HTMLButtonElement>(null)
   const conteudoRef = useRef<HTMLDivElement>(null)
   // Em que tela a pessoa já mexeu num campo: ao entrar de novo, só a que está intacta é carregada outra vez.
   const telaMexida = useRef('')
@@ -82,12 +86,7 @@ export function Moldura() {
   const [naoSaiu, definirNaoSaiu] = useState(false)
   const { enviando: saindo, travar } = useTravaDeEnvio()
 
-  /** A gaveta fechada sai da ordem do teclado: sem devolver o foco, ele cairia no começo da página. */
-  function fecharGaveta() {
-    definirGavetaAberta(false)
-    // Com o menu fixo ao lado, o botão não aparece e o foco fica onde está.
-    botaoMenuRef.current?.focus()
-  }
+  const fecharGaveta = () => definirGavetaAberta(false)
 
   function voltarDaSessaoVencida() {
     if (telaMexida.current !== pathname) definirRetomada((atual) => atual + 1)
@@ -113,6 +112,26 @@ export function Moldura() {
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
   }, [gavetaAberta])
+
+  // O foco entra na gaveta aberta e volta ao botão do menu quando ela fecha, já com o conteúdo liberado.
+  useEffect(() => {
+    if (!gavetaAberta) return
+    const botaoMenu = botaoMenuRef.current
+    botaoFecharRef.current?.focus()
+    // Na tela larga o menu é fixo: a gaveta que ficasse aberta deixaria o conteúdo parado.
+    const larga = window.matchMedia?.(TELA_LARGA)
+    const aoAlargar = () => definirGavetaAberta(false)
+    larga?.addEventListener('change', aoAlargar)
+    return () => {
+      larga?.removeEventListener('change', aoAlargar)
+      botaoMenu?.focus()
+    }
+  }, [gavetaAberta])
+
+  // O menu é mais alto que a tela: sem rolar, quem chega por um link não vê o item em que está.
+  useEffect(() => {
+    menusRef.current?.querySelector('.menu-link.ativo')?.scrollIntoView?.({ block: 'nearest' })
+  }, [pathname, usuario?.id, minhas.detalhe])
 
   useEffect(() => {
     const aoRolar = () => definirRolado(window.scrollY > 8)
@@ -145,6 +164,17 @@ export function Moldura() {
   return (
     <ProvedorDeMinhas value={minhas}>
       <div className="shell-autenticado">
+        <a
+          href="#conteudo"
+          className="pular-para-o-conteudo"
+          onClick={(evento) => {
+            // Sem mudar o endereço, que é do roteador.
+            evento.preventDefault()
+            conteudoRef.current?.focus()
+          }}
+        >
+          Pular para o conteúdo
+        </a>
         {gavetaAberta && (
           <div
             className="gaveta-fundo"
@@ -170,6 +200,7 @@ export function Moldura() {
               <span className="marca-nome">{marca.nome_do_clube}</span>
             </Link>
             <Botao
+              ref={botaoFecharRef}
               type="button"
               variante="fantasma"
               tamanho="pequeno"
@@ -351,7 +382,7 @@ export function Moldura() {
           </div>
         </aside>
 
-        <div className="conteudo-principal">
+        <div className="conteudo-principal" inert={gavetaAberta}>
           <header className={rolado ? 'cabecalho rolado' : 'cabecalho'}>
             <Botao
               ref={botaoMenuRef}
