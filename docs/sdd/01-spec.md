@@ -814,7 +814,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-078` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-16 a CA-25), `backend/financeiro/tests/test_parte10_saidas_http.py` |
 | `RF-079` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-16 a CA-25, e o complemento contestado e reenviado), `backend/financeiro/tests/test_parte10_saidas_http.py` |
 | `RF-080` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-12 a CA-15), `backend/financeiro/tests/test_parte10_saidas_http.py` (403 ao solicitante) |
-| `RF-081` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-16 a CA-25: o solicitante não liquida a própria saída), `backend/financeiro/tests/test_parte10_saidas_http.py` |
+| `RF-081` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-16 a CA-25: o solicitante não liquida a própria saída), `backend/financeiro/tests/test_parte10_saidas_http.py`, `backend/financeiro/tests/test_validar_devolucao_e_liquidar.py` (validar a devolução e liquidar ao mesmo tempo) |
 | `RF-082` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-01 a CA-07), `backend/financeiro/tests/test_parte10_saidas_http.py` (depois do envio, recusa) |
 | `RF-123` | Implementado | `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-29) |
 | `RF-124` | Implementado | `backend/financeiro/tests/test_parte1_cobrancas.py` (CA-10), `backend/financeiro/tests/test_parte12_cobrancas_do_devedor.py` |
