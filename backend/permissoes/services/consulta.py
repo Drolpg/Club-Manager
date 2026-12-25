@@ -4,6 +4,7 @@ Não há cache: cada pergunta consulta o banco, e por isso uma mudança vale na 
 """
 
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from django.db.models import Q
@@ -83,12 +84,18 @@ class ReferenciasDePermissoes:
 
 def le_gestao(usuario_id: uuid.UUID) -> bool:
     """Lê os dados de gestão quem é admin ativo, ou é ativo e tem cargo ativo (PER-R10)."""
-    usuario = acesso.usuario_por_id(usuario_id)
-    if usuario is None or not usuario.ativo:
-        return False
-    if usuario.admin:
-        return True
-    return Classificacao.objects.filter(usuario_id=usuario_id, cargo__ativo=True).exists()
+    return usuario_id in quem_le_gestao([usuario_id])
+
+
+def quem_le_gestao(usuario_ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
+    """Dos IDs recebidos, os que leem os dados de gestão. No máximo duas consultas para todos."""
+    ativos = {u.id: u.admin for u in acesso.usuarios_por_ids(usuario_ids).values() if u.ativo}
+    admins = {usuario_id for usuario_id, admin in ativos.items() if admin}
+    demais = ativos.keys() - admins
+    if not demais:
+        return admins
+    com_cargo = Classificacao.objects.filter(usuario_id__in=demais, cargo__ativo=True)
+    return admins | set(com_cargo.values_list("usuario_id", flat=True))
 
 
 def usuarios_ativos_com_cargo() -> list[uuid.UUID]:
@@ -109,39 +116,50 @@ def _permissoes_por_grupo(concessoes: list[Concessao], campo: str) -> dict[uuid.
 
 def permissoes_de(usuario_id: uuid.UUID) -> dict[str, list[Origem]]:
     """Cada permissão do usuário com todas as origens dela (PER-R01 a PER-R05). Usuário inexistente: `{}`."""
-    usuario = acesso.usuario_por_id(usuario_id)
-    if usuario is None:
+    return _permissoes_de_cada([usuario_id]).get(usuario_id, {})
+
+
+def _permissoes_de_cada(usuario_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, dict[str, list[Origem]]]:
+    """As permissões de cada usuário que existe. O número de consultas não depende de quantos são."""
+    usuarios = acesso.usuarios_por_ids(usuario_ids)
+    if not usuarios:
         return {}
-
-    classificacao = (
-        Classificacao.objects.select_related("cargo")
+    classificacoes = {
+        c.usuario_id: c
+        for c in Classificacao.objects.select_related("cargo")
         .prefetch_related("setores")
-        .filter(pk=usuario_id)
-        .first()
-    )
-    cargo = classificacao.cargo if classificacao else None
-    setores = list(classificacao.setores.all()) if classificacao else []
+        .filter(pk__in=usuarios)
+    }
+    setores = {uid: list(c.setores.all()) for uid, c in classificacoes.items()}
 
-    de_quem_e = Q(alvo_tipo=AlvoDaConcessao.USUARIO, usuario_id=usuario_id)
-    if cargo is not None:
-        de_quem_e |= Q(alvo_tipo=AlvoDaConcessao.CARGO, cargo=cargo)
-    if setores:
-        de_quem_e |= Q(alvo_tipo=AlvoDaConcessao.SETOR, setor__in=setores)
+    de_quem_e = Q(alvo_tipo=AlvoDaConcessao.USUARIO, usuario_id__in=usuarios)
+    if classificacoes:
+        cargo_ids = {c.cargo_id for c in classificacoes.values()}
+        de_quem_e |= Q(alvo_tipo=AlvoDaConcessao.CARGO, cargo_id__in=cargo_ids)
+    if setor_ids := {setor.id for lista in setores.values() for setor in lista}:
+        de_quem_e |= Q(alvo_tipo=AlvoDaConcessao.SETOR, setor_id__in=setor_ids)
     concessoes = list(Concessao.objects.filter(de_quem_e, revogada_em__isnull=True))
-    do_cargo = _permissoes_por_grupo(concessoes, "cargo_id")
+    dos_cargos = _permissoes_por_grupo(concessoes, "cargo_id")
     dos_setores = _permissoes_por_grupo(concessoes, "setor_id")
+    individuais = _permissoes_por_grupo(concessoes, "usuario_id")
+    do_catalogo = catalogo.mapa_para_resolucao()
 
-    fatos = Fatos(
-        ativo=usuario.ativo,
-        admin=usuario.admin,
-        catalogo=catalogo.mapa_para_resolucao(),
-        cargo=Grupo(cargo.id, cargo.nome, cargo.ativo, do_cargo.get(cargo.id, frozenset()))
-        if cargo
-        else None,
-        setores=[Grupo(s.id, s.nome, s.ativo, dos_setores.get(s.id, frozenset())) for s in setores],
-        individuais=frozenset(c.permissao for c in concessoes if c.alvo_tipo == AlvoDaConcessao.USUARIO),
-    )
-    return resolver_permissoes(fatos)
+    def grupo(item: Cargo | Setor, concedidas: dict[uuid.UUID, frozenset[str]]) -> Grupo:
+        return Grupo(item.id, item.nome, item.ativo, concedidas.get(item.id, frozenset()))
+
+    return {
+        uid: resolver_permissoes(
+            Fatos(
+                ativo=usuario.ativo,
+                admin=usuario.admin,
+                catalogo=do_catalogo,
+                cargo=grupo(classificacoes[uid].cargo, dos_cargos) if uid in classificacoes else None,
+                setores=[grupo(setor, dos_setores) for setor in setores.get(uid, [])],
+                individuais=individuais.get(uid, frozenset()),
+            )
+        )
+        for uid, usuario in usuarios.items()
+    }
 
 
 def nome_da_permissao(codigo: str) -> str | None:
@@ -156,7 +174,7 @@ def pode(usuario_id: uuid.UUID, codigo: str) -> bool:
 def quem_pode(codigo: str) -> list[uuid.UUID]:
     """IDs dos usuários ativos que têm a permissão, admins incluídos.
 
-    Reúne os candidatos pelas três origens e confirma cada um com `pode`, que aplica as regras de uma vez só.
+    Reúne os candidatos pelas três origens e confirma cada um com a mesma função que responde a `pode`.
     """
     if not catalogo.conhecida(codigo):
         return []
@@ -172,7 +190,7 @@ def quem_pode(codigo: str) -> list[uuid.UUID]:
     candidatos |= set(Classificacao.objects.filter(cargo_id__in=cargos).values_list("usuario_id", flat=True))
     candidatos |= set(Classificacao.objects.filter(setores__in=setores).values_list("usuario_id", flat=True))
 
-    return sorted(uid for uid in candidatos if pode(uid, codigo))
+    return sorted(uid for uid, dele in _permissoes_de_cada(candidatos).items() if codigo in dele)
 
 
 def _item(item: Cargo | Setor) -> ItemInfo:
