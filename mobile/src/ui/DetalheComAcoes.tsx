@@ -1,9 +1,13 @@
-import { useLayoutEffect, useRef, type ComponentRef, type ReactNode } from 'react'
+import { useIsFocused } from 'expo-router'
+import { useEffect, useLayoutEffect, useRef, type ComponentRef, type ReactNode } from 'react'
 import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
 
+import { AcaoNaoVale } from './AcaoNaoVale'
 import { Botao } from './Botao'
+import { Confirmacao } from './Confirmacao'
+import { FalhaDaLista } from './EstadosDaLista'
 import { useTecladoAberto } from './useTecladoAberto'
 
 // Acima disto, dois botões não cabem lado a lado, e a barra tomaria a tela (RNF-21).
@@ -41,13 +45,18 @@ interface Props {
   testID: string
   atualizando: boolean
   aoAtualizar: () => void
+  /** A atualização que não deu certo: os dados na tela podem estar velhos. */
+  falha?: string | null
   destaque: ReactNode
-  /** O formulário da ação escolhida, ou o aviso que entra no lugar dele. */
+  /** O que a última ação fez. A tela sobe até ele, porque o botão de confirmar pode estar longe do alto. */
+  aviso?: string | null
+  testIDDoAviso?: string
+  /** O formulário da ação escolhida. */
   formulario?: ReactNode
   /** Muda a cada formulário que chega, e a tela rola até ele; null, sem formulário. */
   chaveDoFormulario?: string | null
-  /** O que está no lugar do formulário é só um aviso: a barra continua à mão. */
-  soAviso?: boolean
+  /** A API deixou de oferecer a ação aberta: este texto fica no lugar do formulário, e a barra, à mão. */
+  naoValeMais?: string | null
   linhas?: readonly (readonly AcaoDaBarra[])[]
   testIDDaBarra?: string
   /** O que a barra diz além dos botões. */
@@ -55,25 +64,38 @@ interface Props {
   children?: ReactNode
 }
 
+const NAO_VALE_MAIS = 'nao-vale-mais'
+
 // O corpo de uma tela de detalhe: o destaque, o formulário aberto, os cartões e a barra de ações, presa
 // embaixo. Com formulário aberto ela cobriria os campos e o teclado, e com a letra grande tomaria a tela:
 // nesses casos, desce para o fim do conteúdo.
 export function DetalheComAcoes(props: Props) {
-  const { testID, atualizando, aoAtualizar, destaque, formulario, chaveDoFormulario = null } = props
-  const { soAviso = false, linhas = [], testIDDaBarra, notaDaBarra, children } = props
+  const { testID, atualizando, aoAtualizar, falha = null, destaque, formulario } = props
+  const { aviso = null, testIDDoAviso, naoValeMais = null } = props
+  const { linhas = [], testIDDaBarra, notaDaBarra, children } = props
+  const chave = naoValeMais === null ? (props.chaveDoFormulario ?? null) : NAO_VALE_MAIS
   const { tema } = useMarca()
   const { fontScale } = useWindowDimensions()
   const rolagem = useRef<ComponentRef<typeof ScrollView>>(null)
   // Só a chegada do formulário rola a tela: depois, a altura muda quando a pessoa digita ou gira o aparelho.
   const falta = useRef(false)
   useLayoutEffect(() => {
-    falta.current = chaveDoFormulario !== null
-  }, [chaveDoFormulario])
+    falta.current = chave !== null
+  }, [chave])
+
+  const emFoco = useIsFocused()
+  const mostrado = useRef<string | null>(null)
+  useEffect(() => {
+    if (aviso === null) mostrado.current = null
+    if (aviso === null || !emFoco || mostrado.current === aviso) return
+    mostrado.current = aviso
+    rolagem.current?.scrollTo({ y: 0, animated: true })
+  }, [aviso, emFoco])
 
   // Um campo fora do formulário de ação, como o de um comentário, também precisa do espaço da barra.
   const digitando = useTecladoAberto()
   const emColuna = fontScale > FONTE_GRANDE
-  const livre = chaveDoFormulario === null || soAviso
+  const livre = chave === null || naoValeMais !== null
   const fixa = livre && !digitando && !emColuna && linhas.length <= LINHAS_DA_BARRA_FIXA
   const barra = (linhas.length > 0 || Boolean(notaDaBarra)) && (
     <View
@@ -116,17 +138,19 @@ export function DetalheComAcoes(props: Props) {
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={atualizando} onRefresh={aoAtualizar} />}
       >
+        {falha !== null && <FalhaDaLista mensagem={falha} aoTentar={aoAtualizar} />}
         {destaque}
-        {chaveDoFormulario !== null && (
+        {aviso !== null && <Confirmacao texto={aviso} testID={testIDDoAviso} />}
+        {chave !== null && (
           <View
-            key={chaveDoFormulario}
+            key={chave}
             onLayout={({ nativeEvent }) => {
               if (!falta.current) return
               falta.current = false
               rolagem.current?.scrollTo({ y: nativeEvent.layout.y, animated: true })
             }}
           >
-            {formulario}
+            {naoValeMais === null ? formulario : <AcaoNaoVale texto={naoValeMais} />}
           </View>
         )}
         {children}

@@ -213,6 +213,7 @@ describe('orçamento do evento (RF-086, RF-170, RF-035)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Tirar foto' }))
     await screen.findByText('Cotação escolhida: orcamento.jpg')
     await fireEvent.press(screen.getByTestId('evento-fechar-vincular_orcamento'))
+    await fireEvent.press(await screen.findByTestId('descarte-confirmar'))
     await waitFor(() => expect(enviosNoCache()).toEqual([]))
 
     const pedidos = falsa.fetch.mock.calls

@@ -181,6 +181,7 @@ describe('acessibilidade das saídas (RF-171, RNF-21)', () => {
     conferirAlvo(screen.getByRole('button', { name: 'Remover' }))
 
     await fireEvent.press(screen.getByRole('button', { name: 'Prestar contas' }))
+    await fireEvent.press(await screen.findByTestId('descarte-confirmar'))
     for (const campo of ['Total gasto (R$)', 'Descrição ou justificativa']) {
       expect(screen.getByLabelText(campo)).toBeOnTheScreen()
     }

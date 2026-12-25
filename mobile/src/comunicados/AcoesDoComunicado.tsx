@@ -1,7 +1,7 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
 
-import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
+import { useAntesDeFecharAcao, usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
 import { acoesEmLinhas, Campo, Secao, Texto } from '@/ui'
@@ -40,6 +40,7 @@ export function useAcoesDoComunicado({
   aoConcluir: (texto: string) => void
 }) {
   const conectado = useConectado()
+  const antesDeFechar = useAntesDeFecharAcao()
   const fixar = useFixar(comunicado.id)
   const desafixar = useDesafixar(comunicado.id)
   const republicar = useRepublicar(comunicado.id)
@@ -68,17 +69,18 @@ export function useAcoesDoComunicado({
       definirErroDireto(null)
       aoAbrir('despublicar')
     } else {
-      void executarDireta(acao as AcaoDireta)
+      antesDeFechar(() => void executarDireta(acao as AcaoDireta))
     }
   }
 
   const despublicando = aberta === 'despublicar' && acoes.includes('despublicar')
   return {
     chaveDoFormulario: despublicando ? 'despublicar' : null,
+    naoValeMais: aberta !== null && !despublicando ? TEXTOS.acaoDoItemNaoValeMais : null,
     formulario: despublicando && (
       <FormularioDeDespublicacao
         comunicadoId={comunicado.id}
-        aoFechar={() => aoAbrir(null)}
+        aoFechar={() => antesDeFechar(() => aoAbrir(null))}
         aoConcluir={(texto) => {
           aoAbrir(null)
           aoConcluir(texto)

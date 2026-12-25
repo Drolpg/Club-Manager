@@ -94,16 +94,10 @@ function Aberto(props: PropsDoAberto) {
       testID="detalhe-do-documento"
       atualizando={detalhe.isRefetching}
       aoAtualizar={() => void detalhe.refetch()}
-      destaque={
-        <>
-          <DestaqueDoDocumento documento={documento} />
-          {aviso && (
-            <Texto variante="forte" testID="documento-aviso-acao">
-              {aviso}
-            </Texto>
-          )}
-        </>
-      }
+      falha={detalhe.isError ? mensagemDoErro(detalhe.error) : null}
+      destaque={<DestaqueDoDocumento documento={documento} />}
+      aviso={aviso}
+      testIDDoAviso="documento-aviso-acao"
       {...acoes}
     >
       <Cartao>

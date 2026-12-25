@@ -110,6 +110,7 @@ describe('segurança dos documentos e das atas (RNF-07, RNF-17, ADR-025)', () =>
     await tirarFoto()
 
     await fireEvent.press(screen.getByTestId('documento-fechar-nova_versao'))
+    await fireEvent.press(await screen.findByTestId('descarte-confirmar'))
 
     await waitFor(() => expect(enviosNoCache()).toEqual([]))
   })

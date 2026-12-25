@@ -11,10 +11,10 @@ import {
   baixarComprovante,
   type DetalheDaCobranca,
   type PagamentoDaCobranca,
-  type RegistroDoHistorico,
+  type useHistoricoDaCobranca,
 } from './consultas'
 import { mensagemDoErroDaCobranca } from './erros'
-import { ListaDeHistorico } from './ListaDeHistorico'
+import { HistoricoDoDetalhe } from './ListaDeHistorico'
 import {
   textoDaAcaoNoHistoricoCobranca,
   textoDaDecisaoDoQuestionamento,
@@ -58,7 +58,7 @@ export function SecoesDaCobranca({
   historico,
 }: {
   detalhe: DetalheDaCobranca
-  historico: RegistroDoHistorico[] | undefined
+  historico: ReturnType<typeof useHistoricoDaCobranca>
 }) {
   return (
     <View style={estilos.secoes}>
@@ -163,13 +163,11 @@ export function SecoesDaCobranca({
         </Secao>
       )}
 
-      {historico && (
-        <ListaDeHistorico
-          registros={historico}
-          textoDaAcao={textoDaAcaoNoHistoricoCobranca}
-          testID="historico-da-cobranca"
-        />
-      )}
+      <HistoricoDoDetalhe
+        consulta={historico}
+        textoDaAcao={textoDaAcaoNoHistoricoCobranca}
+        testID="historico-da-cobranca"
+      />
     </View>
   )
 }

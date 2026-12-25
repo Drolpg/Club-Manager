@@ -281,6 +281,7 @@ describe('decisões da gestão sobre a cobrança', () => {
 
     // 400 VALIDATION_ERROR exibe erro no campo preservando texto digitado
     await fireEvent.press(screen.getByRole('button', { name: 'Isentar' }))
+    await fireEvent.press(await screen.findByTestId('descarte-confirmar'))
     await fireEvent.changeText(screen.getByLabelText('Justificativa'), 'X')
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }))
     expect(await screen.findByText('Mínimo de 2 caracteres.')).toBeOnTheScreen()

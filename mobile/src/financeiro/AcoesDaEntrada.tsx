@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
+import { useAntesDeFecharAcao, usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
@@ -135,18 +135,24 @@ function FormularioDaEntrada({
 const VARIANTES = { validar: 'principal', rejeitar: 'perigo', estornar: 'perigo' } as const
 
 // Os botões seguem exatamente `detalhe.acoes`, na ordem da API (RNF-16); um formulário aberto por vez.
-export function useAcoesDaEntrada(detalhe: ItemDeEntrada, aoConcluir: () => void) {
+export function useAcoesDaEntrada(
+  detalhe: ItemDeEntrada,
+  { aoAbrir, aoConcluir }: { aoAbrir: () => void; aoConcluir: () => void },
+) {
   const conectado = useConectado()
+  const antesDeFechar = useAntesDeFecharAcao()
   const [escolhida, definirAberta] = useState<AcaoDaEntrada | null>(null)
   const acoes = detalhe.acoes.filter(eAcaoDaEntrada)
-  const aberta = acoes.length > 0 ? escolhida : null
+  // A entrada mudou com o formulário aberto: ele não serve mais, e a pessoa precisa saber por quê.
+  const naoValeMais = escolhida !== null && !acoes.includes(escolhida)
+  const aberta = naoValeMais ? null : escolhida
   return {
     formulario: aberta && (
       <FormularioDaEntrada
         key={aberta}
         entradaId={detalhe.id}
         acao={aberta}
-        aoFechar={() => definirAberta(null)}
+        aoFechar={() => antesDeFechar(() => definirAberta(null))}
         aoConcluir={() => {
           definirAberta(null)
           aoConcluir()
@@ -154,12 +160,20 @@ export function useAcoesDaEntrada(detalhe: ItemDeEntrada, aoConcluir: () => void
       />
     ),
     chaveDoFormulario: aberta,
+    naoValeMais: naoValeMais ? TEXTOS.acaoDoItemNaoValeMais : null,
     linhas: acoesEmLinhas(
       acoes.map((acao) => ({
         acao,
         rotulo: textoDaAcaoDaEntrada(acao),
         variante: VARIANTES[acao],
-        aoTocar: () => definirAberta(acao),
+        aoTocar: () => {
+          // O formulário já está aberto: tocar de novo não é trocar de ação.
+          if (acao === aberta) return
+          antesDeFechar(() => {
+            aoAbrir()
+            definirAberta(acao)
+          })
+        },
         desabilitado: !conectado,
         testID: `acao-entrada-${acao}`,
       })),

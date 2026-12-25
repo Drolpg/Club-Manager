@@ -107,6 +107,7 @@ function Aberta({ dados, detalhe, historico, fotoPendente, aoUsarFoto }: PropsDa
   const acoes = useAcoesDaCobranca({
     detalhe: dados,
     fotoPendente,
+    aoAbrir: () => definirAtualizada(false),
     aoConcluir: () => {
       aoUsarFoto()
       definirAtualizada(true)
@@ -120,24 +121,23 @@ function Aberta({ dados, detalhe, historico, fotoPendente, aoUsarFoto }: PropsDa
         void detalhe.refetch()
         void historico.refetch()
       }}
+      falha={detalhe.isError ? mensagemDoErroDaCobranca(detalhe.error) : null}
       destaque={
-        <>
-          <DestaqueDoDetalhe
-            testID="cabecalho-da-cobranca"
-            selos={[
-              {
-                texto: textoDaSituacaoDaCobranca(dados.situacao),
-                tom: tomDaSituacaoDaCobranca(dados.situacao),
-                testID: 'situacao-da-cobranca',
-              },
-            ]}
-            titulo={dados.descricao}
-            valor={reais(dados.valor)}
-            detalhes={[TEXTOS.devedor(dados.devedor.nome)]}
-          />
-          {atualizada && <Texto variante="forte">{TEXTOS.cobrancaAtualizada}</Texto>}
-        </>
+        <DestaqueDoDetalhe
+          testID="cabecalho-da-cobranca"
+          selos={[
+            {
+              texto: textoDaSituacaoDaCobranca(dados.situacao),
+              tom: tomDaSituacaoDaCobranca(dados.situacao),
+              testID: 'situacao-da-cobranca',
+            },
+          ]}
+          titulo={dados.descricao}
+          valor={reais(dados.valor)}
+          detalhes={[TEXTOS.devedor(dados.devedor.nome)]}
+        />
       }
+      aviso={atualizada ? TEXTOS.cobrancaAtualizada : null}
       {...acoes}
       testIDDaBarra="acoes-da-cobranca"
     >
@@ -147,7 +147,7 @@ function Aberta({ dados, detalhe, historico, fotoPendente, aoUsarFoto }: PropsDa
         {dados.situacao === 'PAGA' && <Recibo cobrancaId={dados.id} />}
       </Cartao>
       {dados.acoes.includes('registrar_pagamento') && <CartaoPix detalhe={dados} />}
-      <SecoesDaCobranca detalhe={dados} historico={historico.data} />
+      <SecoesDaCobranca detalhe={dados} historico={historico} />
     </DetalheComAcoes>
   )
 }

@@ -9,12 +9,12 @@ import {
   type DetalheDaSaida,
 } from '@/financeiro/consultasDeSaidas'
 import { useFotoRecuperada, type FotoRecuperada } from '@/financeiro/fotoRecuperada'
-import { ListaDeHistorico } from '@/financeiro/ListaDeHistorico'
+import { HistoricoDoDetalhe } from '@/financeiro/ListaDeHistorico'
 import { textoDaAcaoNoHistoricoDaSaida } from '@/financeiro/rotulos'
 import { DestaqueDaSaida, RegistrosDaSaida, SecoesDaSaida } from '@/financeiro/SecoesDaSaida'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { mensagemDoErro } from '@/textos'
-import { DetalheComAcoes, FalhaDaLista, ListaCarregando, Tela, Texto } from '@/ui'
+import { DetalheComAcoes, FalhaDaLista, ListaCarregando, Tela } from '@/ui'
 
 // Detalhe da saída (RF-165): tudo vem da API; ações só pelo `acoes` (RNF-16).
 export default function DetalheDaSaidaTela() {
@@ -53,7 +53,12 @@ interface PropsDaAberta {
 
 function Aberta({ dados, detalhe, historico, foto }: PropsDaAberta) {
   const [aviso, definirAviso] = useState<string | null>(null)
-  const acoes = useAcoesDaSaida({ detalhe: dados, fotoRecuperada: foto, aoConcluir: definirAviso })
+  const acoes = useAcoesDaSaida({
+    detalhe: dados,
+    fotoRecuperada: foto,
+    aoAbrir: () => definirAviso(null),
+    aoConcluir: definirAviso,
+  })
   return (
     <DetalheComAcoes
       testID="detalhe-da-saida"
@@ -62,24 +67,19 @@ function Aberta({ dados, detalhe, historico, foto }: PropsDaAberta) {
         void detalhe.refetch()
         void historico.refetch()
       }}
-      destaque={
-        <>
-          <DestaqueDaSaida saida={dados} />
-          {aviso && <Texto variante="forte">{aviso}</Texto>}
-        </>
-      }
+      falha={detalhe.isError ? mensagemDoErro(detalhe.error) : null}
+      destaque={<DestaqueDaSaida saida={dados} />}
+      aviso={aviso}
       {...acoes}
       testIDDaBarra="acoes-da-saida"
     >
       <SecoesDaSaida saida={dados} />
       <RegistrosDaSaida saida={dados} />
-      {historico.data && (
-        <ListaDeHistorico
-          registros={historico.data}
-          textoDaAcao={textoDaAcaoNoHistoricoDaSaida}
-          testID="historico-da-saida"
-        />
-      )}
+      <HistoricoDoDetalhe
+        consulta={historico}
+        textoDaAcao={textoDaAcaoNoHistoricoDaSaida}
+        testID="historico-da-saida"
+      />
     </DetalheComAcoes>
   )
 }

@@ -215,12 +215,15 @@ export function acoesDoEvento({
   evento,
   aberta,
   aoAbrir,
+  antesDeFechar,
   aoConcluir,
   formularioExtra,
 }: {
   evento: DetalheDoEvento
   aberta: string | null
   aoAbrir: (acao: string | null) => void
+  /** Pergunta antes, se o formulário aberto está preenchido. */
+  antesDeFechar: (acao: () => void) => void
   aoConcluir: (texto: string) => void
   formularioExtra: (acao: string) => ReactNode
 }) {
@@ -229,11 +232,13 @@ export function acoesDoEvento({
   const Formulario = atual && FORMULARIOS[atual]
   return {
     chaveDoFormulario: atual,
+    // O evento mudou com o formulário aberto: ele não serve mais, e a pessoa precisa saber por quê.
+    naoValeMais: aberta !== null && atual === null ? TEXTOS.acaoDoItemNaoValeMais : null,
     formulario: Formulario ? (
       <Formulario
         key={atual}
         eventoId={evento.id}
-        aoFechar={() => aoAbrir(null)}
+        aoFechar={() => antesDeFechar(() => aoAbrir(null))}
         aoConcluir={(texto) => {
           aoAbrir(null)
           aoConcluir(texto)
@@ -247,10 +252,14 @@ export function acoesDoEvento({
         acao,
         rotulo: TEXTOS.acoesDoEvento[acao] ?? acao,
         variante: VARIANTES[acao],
-        aoTocar: () =>
-          acao === 'editar'
-            ? router.push({ pathname: '/evento/[id]/editar', params: { id: evento.id } })
-            : aoAbrir(acao),
+        aoTocar: () => {
+          if (acao === 'editar') {
+            router.push({ pathname: '/evento/[id]/editar', params: { id: evento.id } })
+          } else if (acao !== atual) {
+            // Com o formulário já aberto, tocar de novo não é trocar de ação.
+            antesDeFechar(() => aoAbrir(acao))
+          }
+        },
         testID: `evento-acao-${acao}`,
       })),
     ),

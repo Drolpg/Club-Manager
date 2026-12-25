@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 
+import { useAntesDeFecharAcao } from '@/envio/descarte'
 import { useConectado } from '@/rede/conexao'
+import { TEXTOS } from '@/textos'
 import { acoesEmLinhas } from '@/ui'
 
 import type { DetalheDaSaida } from './consultasDeSaidas'
@@ -57,13 +59,16 @@ function eAcaoDaSaida(acao: string): acao is AcaoDaSaida {
 export function useAcoesDaSaida({
   detalhe,
   fotoRecuperada,
+  aoAbrir,
   aoConcluir,
 }: {
   detalhe: DetalheDaSaida
   fotoRecuperada: FotoRecuperada | null
+  aoAbrir: () => void
   aoConcluir: (texto: string) => void
 }) {
   const conectado = useConectado()
+  const antesDeFechar = useAntesDeFecharAcao()
   const acoes = detalhe.acoes.filter(eAcaoDaSaida)
   const [escolhida, definirAberta] = useState<AcaoDaSaida | null>(null)
   const [foto, definirFoto] = useState<FotoRecuperada | null>(null)
@@ -77,7 +82,9 @@ export function useAcoesDaSaida({
     // A foto chega uma vez por tela; as ações do detalhe já carregado decidem o formulário.
   }, [fotoRecuperada])
 
-  const aberta = acoes.length > 0 ? escolhida : null
+  // A saída mudou com o formulário aberto: ele não serve mais, e a pessoa precisa saber por quê.
+  const naoValeMais = escolhida !== null && !acoes.includes(escolhida)
+  const aberta = naoValeMais ? null : escolhida
   const Formulario = aberta ? FORMULARIOS[aberta] : null
 
   function trocar(acao: AcaoDaSaida | null) {
@@ -92,7 +99,7 @@ export function useAcoesDaSaida({
         detalhe={detalhe}
         comprovanteInicial={foto?.comprovante ?? null}
         erroInicial={foto?.erro ?? null}
-        aoFechar={() => trocar(null)}
+        aoFechar={() => antesDeFechar(() => trocar(null))}
         aoConcluir={(texto) => {
           trocar(null)
           aoConcluir(texto)
@@ -100,12 +107,20 @@ export function useAcoesDaSaida({
       />
     ),
     chaveDoFormulario: aberta,
+    naoValeMais: naoValeMais ? TEXTOS.acaoDoItemNaoValeMais : null,
     linhas: acoesEmLinhas(
       acoes.map((acao) => ({
         acao,
         rotulo: textoDaAcaoDaSaida(acao),
         variante: acao === 'estornar' ? 'perigo' : 'secundario',
-        aoTocar: () => trocar(acao),
+        aoTocar: () => {
+          // O formulário já está aberto: tocar de novo não é trocar de ação.
+          if (acao === aberta) return
+          antesDeFechar(() => {
+            aoAbrir()
+            trocar(acao)
+          })
+        },
         desabilitado: !conectado,
         testID: `saida-acao-${acao}`,
       })),

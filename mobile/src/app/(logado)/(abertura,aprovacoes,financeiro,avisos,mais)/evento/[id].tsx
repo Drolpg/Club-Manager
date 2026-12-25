@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { useAntesDeFecharAcao } from '@/envio/descarte'
 import { acoesDoEvento } from '@/eventos/AcoesDoEvento'
 import { CabecalhoDoEvento, DestaqueDoEvento } from '@/eventos/CabecalhoDoEvento'
 import { useDetalheDoEvento, useHistoricoDoEvento } from '@/eventos/consultas'
@@ -11,7 +12,7 @@ import { textoDaAcaoNoEvento } from '@/eventos/rotulos'
 import { SaidaDoOrcamento } from '@/eventos/SaidaDoOrcamento'
 import { SolicitacaoLigada } from '@/eventos/SolicitacaoLigada'
 import { useFotoRecuperada } from '@/financeiro/fotoRecuperada'
-import { ListaDeHistorico } from '@/financeiro/ListaDeHistorico'
+import { HistoricoDoDetalhe } from '@/financeiro/ListaDeHistorico'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { DetalheComAcoes, FalhaDaLista, ListaCarregando, Tela, Texto } from '@/ui'
@@ -23,6 +24,7 @@ export default function DetalheDoEventoTela() {
   const historico = useHistoricoDoEvento(id)
   const [aberta, definirAberta] = useState<string | null>(null)
   const [aviso, definirAviso] = useState<string | null>(null)
+  const antesDeFechar = useAntesDeFecharAcao()
   const evento = detalhe.data
   // O orçamento é a única ação com arquivo: uma foto que volta depois de o Android fechar o app o abre.
   const podeAbrirOrcamento = Boolean(evento?.acoes.includes('vincular_orcamento'))
@@ -65,14 +67,12 @@ export default function DetalheDoEventoTela() {
           destaque={
             <>
               <DestaqueDoEvento evento={evento} />
-              {aviso && (
-                <Texto variante="forte" testID="evento-aviso">
-                  {aviso}
-                </Texto>
-              )}
               {foto?.erro && <Texto variante="erro">{foto.erro}</Texto>}
             </>
           }
+          falha={detalhe.isError ? mensagemDoErro(detalhe.error) : null}
+          aviso={aviso}
+          testIDDoAviso="evento-aviso"
           {...acoesDoEvento({
             evento,
             aberta,
@@ -80,13 +80,14 @@ export default function DetalheDoEventoTela() {
               definirAviso(null)
               definirAberta(acao)
             },
+            antesDeFechar,
             aoConcluir: definirAviso,
             formularioExtra: (acao) =>
               acao === 'vincular_orcamento' ? (
                 <FormularioDoOrcamento
                   evento={evento}
                   fotoRecuperada={foto?.comprovante ?? null}
-                  aoFechar={() => definirAberta(null)}
+                  aoFechar={() => antesDeFechar(() => definirAberta(null))}
                   aoConcluir={(texto) => {
                     definirAberta(null)
                     definirAviso(texto)
@@ -114,13 +115,11 @@ export default function DetalheDoEventoTela() {
             </>
           )}
           <Presencas evento={evento} />
-          {historico.data && (
-            <ListaDeHistorico
-              registros={historico.data}
-              textoDaAcao={textoDaAcaoNoEvento}
-              testID="evento-historico"
-            />
-          )}
+          <HistoricoDoDetalhe
+            consulta={historico}
+            textoDaAcao={textoDaAcaoNoEvento}
+            testID="evento-historico"
+          />
         </DetalheComAcoes>
       )}
     </Tela>

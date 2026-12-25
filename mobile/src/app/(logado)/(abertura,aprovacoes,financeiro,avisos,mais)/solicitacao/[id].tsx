@@ -65,7 +65,7 @@ function Aberta({ dados, detalhe, historico }: PropsDaAberta) {
   const gastoEmAnalise = dados.situacao === 'EM_ANALISE' && conteudoDoGasto(atual?.conteudo) !== null
   const caixa = useVisaoDoCaixa(gastoEmAnalise)
   const [concluida, definirConcluida] = useState<string | null>(null)
-  const acoes = useAcoesDaSolicitacao(dados)
+  const acoes = useAcoesDaSolicitacao(dados, () => definirConcluida(null))
 
   return (
     <DetalheComAcoes
@@ -75,20 +75,17 @@ function Aberta({ dados, detalhe, historico }: PropsDaAberta) {
         void detalhe.refetch()
         void historico.refetch()
       }}
-      destaque={
-        <>
-          <DestaqueDaSolicitacao dados={dados} versao={atual} />
-          {concluida && <Texto variante="forte">{TEXTOS.solicitacaoAtualizada}</Texto>}
-          {concluida && DECISOES.includes(concluida) && <ProximaPendencia decidida={dados.id} />}
-        </>
-      }
+      falha={detalhe.isError ? mensagemDoErro(detalhe.error) : null}
+      destaque={<DestaqueDaSolicitacao dados={dados} versao={atual} />}
+      aviso={concluida && TEXTOS.solicitacaoAtualizada}
       formulario={<FormularioAberto acoes={acoes} aoConcluir={definirConcluida} />}
-      chaveDoFormulario={acoes.naoValeMais ? 'nao-vale-mais' : acoes.aberta}
-      soAviso={acoes.naoValeMais}
+      chaveDoFormulario={acoes.aberta}
+      naoValeMais={acoes.naoValeMais}
       linhas={acoes.linhas}
       testIDDaBarra="acoes-da-solicitacao"
       notaDaBarra={acoes.noSite && <Texto variante="suave">{TEXTOS.reenviarOuEditarNoSite}</Texto>}
     >
+      {concluida && DECISOES.includes(concluida) && <ProximaPendencia decidida={dados.id} />}
       {gastoEmAnalise && caixa.data ? <VisaoDoCaixa visao={caixa.data} /> : null}
       {atual && <Versao versao={atual} temValor={dados.tem_valor} atual />}
       <Historico
