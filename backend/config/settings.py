@@ -8,6 +8,8 @@ from urllib.parse import ParseResult, parse_qs, unquote, urlparse
 
 from celery.schedules import crontab
 from django.core.exceptions import ImproperlyConfigured
+from redis.backoff import NoBackoff
+from redis.retry import Retry
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -81,6 +83,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "kernel.logging.RequestIdMiddleware",
     "kernel.cache.SemCacheNaApi",
+    "kernel.anexos.DescartarAnexosSemDono",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     # Antes da sessão: tira os cookies das requisições a `acesso/app/` (ADR-023, regra 13 da funcional).
@@ -154,6 +157,13 @@ CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.redis.RedisCache",
         "LOCATION": os.environ.get("REDIS_URL", "redis://localhost:6379/0"),
+        # Em segundos, como na fila: quem está entrando espera a resposta. A nova tentativa, imediata, cobre a
+        # conexão aberta que caiu com o Redis no ar.
+        "OPTIONS": {
+            "socket_connect_timeout": 0.5,
+            "socket_timeout": 2,
+            "retry": Retry(NoBackoff(), 1),
+        },
     }
 }
 
@@ -228,6 +238,13 @@ CELERY_TASK_PUBLISH_RETRY_POLICY = {
 }
 # Em segundos. Sem eles, conectar ou publicar num Redis que não responde espera sem prazo.
 CELERY_BROKER_TRANSPORT_OPTIONS = {"socket_connect_timeout": 0.5, "socket_timeout": 2}
+# O worker é um só. Sem prioridade, a pessoa que pediu para trocar a senha esperava atrás do aviso a toda a
+# diretoria. No Redis, o número menor sai antes; a tarefa que não está aqui, como a do link, vale zero.
+CELERY_TASK_ROUTES = {
+    "relatorios.gerar_relatorio": {"priority": 3},
+    "notificacoes.enviar_email": {"priority": 6},
+    "notificacoes.enviar_push": {"priority": 6},
+}
 
 
 def _starttls_da_url(parsed: ParseResult) -> bool:

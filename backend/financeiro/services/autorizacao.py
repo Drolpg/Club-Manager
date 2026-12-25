@@ -145,6 +145,11 @@ def _diferenca_pendente_para_liquidar(saida: Saida) -> bool:
     return False
 
 
+def solicitante_ativo(saida: Saida) -> bool:
+    usuario = acesso.usuario_por_id(saida.solicitante_id)
+    return usuario is not None and usuario.ativo
+
+
 def fatos_saida(saida: Saida, ator_id: uuid.UUID) -> FatosSaida:
     ator_admin, le_gestao, perms = contexto_ator(ator_id)
     prestacao = saida.prestacao_vigente()
@@ -164,6 +169,8 @@ def fatos_saida(saida: Saida, ator_id: uuid.UUID) -> FatosSaida:
         tem_complemento_em_andamento=tem_comp_andamento,
         tem_excesso_para_complemento=prestacao is not None and prestacao.valor > total_enviado,
         tem_devolucao_em_validacao=tem_dev_pend,
+        solicitante_ativo=solicitante_ativo(saida),
+        prestou_id=prestacao.registrada_por_id if prestacao is not None else None,
         tem_saldo_para_devolver=total_enviado > saida.total_devolvido_ativo(),
         diferenca_pendente_acerto=(
             _diferenca_pendente_para_liquidar(saida) if situacao == SituacaoSaida.EM_CONFERENCIA else False

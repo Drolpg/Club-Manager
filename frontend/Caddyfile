@@ -9,10 +9,11 @@
 	# Sem HTTP/3: ele anunciaria aos navegadores a porta interna, e só TCP é publicado.
 	servers {
 		protocols h1 h2
-		# Envio lento prende um dos dois processos da API, que já desiste em 30 segundos.
+		# O maior anexo passa mesmo numa internet de celular ruim. Quem protege a API do envio lento é a espera do
+		# corpo aqui no proxy (request_buffers, abaixo) e as threads dela.
 		timeouts {
 			read_header 10s
-			read_body 30s
+			read_body 120s
 		}
 	}
 }
@@ -24,6 +25,17 @@
 	@https protocol https
 	header @https Strict-Transport-Security "max-age=2592000"
 
+	# As rotas que não pedem sessão ficam todas aqui, e nenhuma recebe arquivo. O corpo só segue para a API depois
+	# de chegar inteiro ao proxy: um envio lento de quem não entrou não ocupa a API.
+	handle /api/v1/acesso/* {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy api:8000 {
+			request_buffers 64KB
+		}
+	}
+
 	# A API já envia os próprios cabeçalhos de segurança.
 	handle /api/* {
 		# O maior envio legítimo é um anexo de 5 MiB por pedido, mais os campos do formulário. Sem este teto, um
@@ -31,11 +43,25 @@
 		request_body {
 			max_size 6MB
 		}
-		reverse_proxy api:8000
+		# O formulário comum espera aqui até chegar inteiro. O anexo passa direto depois disso: guardar vários de
+		# 5 MiB ao mesmo tempo esgotaria a memória do proxy.
+		reverse_proxy api:8000 {
+			request_buffers 256KB
+		}
 	}
 
 	handle /static/* {
 		reverse_proxy api:8000
+	}
+
+	# Os arquivos compilados têm o resumo do conteúdo no nome: nunca mudam, e o navegador pode guardá-los. O que não
+	# existe mais, de uma versão anterior, responde 404, e não a página do site no lugar do script.
+	handle /assets/* {
+		root * /srv
+		@existe file
+		header @existe Cache-Control "public, max-age=31536000, immutable"
+		header X-Content-Type-Options nosniff
+		file_server
 	}
 
 	handle {

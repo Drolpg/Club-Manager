@@ -157,13 +157,14 @@ def entrar_com_senha(
     *,
     identificador: str,
     senha: str,
+    origem: str,
     instalacao_id: uuid.UUID,
     plataforma: str,
     modelo: str,
     agora: datetime | None = None,
 ) -> tuple[SessaoDoAplicativo, str]:
     """O mesmo serviço do login do site decide (regras, respostas e limites); depois abre a sessão."""
-    usuario = sessao_do_site.autenticar(identificador=identificador, senha=senha)
+    usuario = sessao_do_site.autenticar(identificador=identificador, senha=senha, origem=origem)
     return abrir(
         usuario=usuario,
         instalacao_id=instalacao_id,

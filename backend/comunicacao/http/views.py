@@ -161,7 +161,7 @@ class DespublicadosView(APIView):
     @extend_schema(
         summary="Comunicados despublicados que o ator pode ver",
         parameters=[ConsultaDeDespublicadosSerializer],
-        responses=PaginaDeComunicadosSerializer,
+        responses={200: PaginaDeComunicadosSerializer, **erros_da_rota(404)},
     )
     def get(self, request: Request) -> Response:
         filtros = _validar(ConsultaDeDespublicadosSerializer, request.query_params)
@@ -336,7 +336,7 @@ class DocumentosView(APIView):
         operation_id="comunicacao_documentos_listar",
         summary="A aba de documentos, com filtros",
         parameters=[ConsultaDeDocumentosSerializer],
-        responses=PaginaDeDocumentosSerializer,
+        responses={200: PaginaDeDocumentosSerializer, **erros_da_rota(404)},
     )
     def get(self, request: Request) -> Response:
         filtros = _validar(ConsultaDeDocumentosSerializer, request.query_params)

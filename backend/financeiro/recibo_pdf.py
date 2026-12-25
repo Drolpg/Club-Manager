@@ -10,6 +10,9 @@ from decimal import Decimal
 LARGURA_DO_NOME = 40
 """Caracteres por linha do nome do clube: 40 maiúsculas largas, em negrito 14, cabem na folha."""
 
+LARGURA_DA_LINHA = 60
+"""Caracteres por linha do corpo, em corpo 11: 60 maiúsculas comuns cabem na folha."""
+
 
 @dataclass(frozen=True)
 class DadosRecibo:
@@ -43,20 +46,9 @@ def _escapar_pdf(texto: str) -> bytes:
     return unicodedata.normalize("NFC", escapado).encode("cp1252", errors="replace")
 
 
-def _quebrar_linhas(texto: str, largura: int = 72) -> list[str]:
-    palavras = texto.split()
-    if not palavras:
-        return ["-"]
-    linhas: list[str] = []
-    atual = palavras[0]
-    for palavra in palavras[1:]:
-        if len(atual) + 1 + len(palavra) <= largura:
-            atual += f" {palavra}"
-        else:
-            linhas.append(atual)
-            atual = palavra
-    linhas.append(atual)
-    return linhas
+def _quebrar_linhas(texto: str) -> list[str]:
+    """Quebra entre palavras; a palavra maior que a linha é cortada, para nada sair da folha."""
+    return textwrap.wrap(texto, LARGURA_DA_LINHA) or ["-"]
 
 
 def _montar_stream(dados: DadosRecibo) -> bytes:
@@ -82,8 +74,10 @@ def _montar_stream(dados: DadosRecibo) -> bytes:
     ]
     for idx, linha in enumerate(linhas):
         salto = -24 if idx == 0 else -20
-        comandos.append(f"0 {salto} Td".encode("ascii"))
-        comandos.append(b"(" + _escapar_pdf(linha) + b") Tj")
+        for trecho in _quebrar_linhas(linha):
+            comandos.append(f"0 {salto} Td".encode("ascii"))
+            comandos.append(b"(" + _escapar_pdf(trecho) + b") Tj")
+            salto = -14
 
     comandos.append(b"0 -24 Td")
     comandos.append(b"/F2 11 Tf")

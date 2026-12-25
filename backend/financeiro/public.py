@@ -149,7 +149,6 @@ def registrar_devolucao_de_saida(
         "categoria_id": str(categoria.id),
         "valor": str(entrada.valor),
         "data": entrada.data.isoformat(),
-        "origem": entrada.origem,
         "tipo": entrada.tipo,
     }
     if saida is not None:

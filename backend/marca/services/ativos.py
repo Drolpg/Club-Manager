@@ -2,18 +2,17 @@
 
 import hashlib
 import uuid
-import warnings
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
 from typing import Any
 
-from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.db import transaction
 from PIL import Image, UnidentifiedImageError
 
 from auditoria import public as auditoria
+from kernel.anexos import guardar
 from kernel.errors import BusinessError
 from marca.apps import PERM_GERENCIAR_MARCA
 from marca.domain.ativos import (
@@ -100,18 +99,18 @@ def validar_imagem_em_memoria(
 
     _conferir_declaracao(nome_original, content_type, mime_real)
 
+    # Acima do dobro, o Pillow recusa sozinho; entre um e outro, só avisa. A conta é feita aqui, sem mudar o
+    # filtro de avisos, que é do processo inteiro e mudaria para os outros pedidos em andamento.
     Image.MAX_IMAGE_PIXELS = MAX_PIXELS_DECODIFICACAO
     try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", Image.DecompressionBombWarning)
-            with Image.open(BytesIO(conteudo)) as img:
-                img.verify()
-            with Image.open(BytesIO(conteudo)) as img:
-                formato = img.format
-                largura, altura = img.size
+        with Image.open(BytesIO(conteudo)) as img:
+            formato = img.format
+            largura, altura = img.size
+            if largura * altura > MAX_PIXELS_DECODIFICACAO:
+                raise ValueError("Imagem grande demais para abrir.")
+            img.verify()
     except (
         Image.DecompressionBombError,
-        Image.DecompressionBombWarning,
         UnidentifiedImageError,
         OSError,
         ValueError,
@@ -160,9 +159,8 @@ def salvar_imagem_validada(
 ) -> AtivoDeMarca:
     """Grava imagem já validada no storage opaco e registra `AtivoDeMarca` + auditoria."""
     chave = f"marca/{uuid.uuid7()}.{validada.extensao}"
-    chave_salva = default_storage.save(chave, ContentFile(validada.conteudo))
-
     with transaction.atomic():
+        chave_salva = guardar(chave, validada.conteudo)
         ativo = AtivoDeMarca.objects.create(
             tipo=tipo.value,
             chave=chave_salva,

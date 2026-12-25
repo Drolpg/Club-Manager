@@ -620,10 +620,20 @@ class Cobranca(models.Model):
         self.save(update_fields=["situacao", "atualizada_em"])
         return pagamento
 
+    def _pagamento_a_decidir(self, lido_id: uuid.UUID | None) -> Pagamento:
+        """O pagamento em validação, desde que seja o que a pessoa leu: o devedor pode ter mandado outro."""
+        pagamento = self.pagamentos.filter(situacao=SituacaoPagamento.EM_VALIDACAO).first()
+        if pagamento is None:
+            raise erro("NAO_ESTA_EM_VALIDACAO")
+        if lido_id is not None and lido_id != pagamento.id:
+            raise erro("PAGAMENTO_DESATUALIZADO")
+        return pagamento
+
     def validar_pagamento(
         self,
         *,
         por_id: uuid.UUID,
+        pagamento_id: uuid.UUID | None = None,
         motivo_id: uuid.UUID,
         motivo_texto: str,
         texto: str,
@@ -632,9 +642,7 @@ class Cobranca(models.Model):
         self._exigir_transicao(ComandoCobranca.VALIDAR_PAGAMENTO, "NAO_ESTA_EM_VALIDACAO")
         if por_id == self.devedor_id:
             raise erro("DEVEDOR_NAO_VALIDA")
-        pagamento = self.pagamentos.filter(situacao=SituacaoPagamento.EM_VALIDACAO).first()
-        if pagamento is None:
-            raise erro("NAO_ESTA_EM_VALIDACAO")
+        pagamento = self._pagamento_a_decidir(pagamento_id)
         pagamento.situacao = SituacaoPagamento.VALIDADO
         pagamento.decidido_por_id = por_id
         pagamento.motivo_id = motivo_id
@@ -655,6 +663,7 @@ class Cobranca(models.Model):
         self,
         *,
         por_id: uuid.UUID,
+        pagamento_id: uuid.UUID | None = None,
         motivo_id: uuid.UUID,
         motivo_texto: str,
         texto: str,
@@ -664,9 +673,7 @@ class Cobranca(models.Model):
         self._exigir_transicao(ComandoCobranca.REJEITAR_PAGAMENTO, "NAO_ESTA_EM_VALIDACAO")
         if por_id == self.devedor_id:
             raise erro("DEVEDOR_NAO_VALIDA")
-        pagamento = self.pagamentos.filter(situacao=SituacaoPagamento.EM_VALIDACAO).first()
-        if pagamento is None:
-            raise erro("NAO_ESTA_EM_VALIDACAO")
+        pagamento = self._pagamento_a_decidir(pagamento_id)
         pagamento.situacao = SituacaoPagamento.REJEITADO
         pagamento.decidido_por_id = por_id
         pagamento.motivo_id = motivo_id
@@ -741,6 +748,7 @@ class Cobranca(models.Model):
         *,
         decisao: DecisaoQuestionamento,
         por_id: uuid.UUID,
+        questionamento_id: uuid.UUID | None = None,
         motivo_id: uuid.UUID,
         motivo_texto: str,
         texto: str,
@@ -753,6 +761,8 @@ class Cobranca(models.Model):
         q = self.questionamentos.filter(situacao=SituacaoQuestionamento.ABERTO).first()
         if q is None:
             raise erro("SEM_QUESTIONAMENTO_ABERTO")
+        if questionamento_id is not None and questionamento_id != q.id:
+            raise erro("QUESTIONAMENTO_DESATUALIZADO")
 
         q.situacao = SituacaoQuestionamento.DECIDIDO
         q.decisao = decisao.value
@@ -1233,6 +1243,14 @@ class Cotacao(models.Model):
         raise NaoPodeApagar("Cotações não são apagadas.")
 
 
+def exigir_justificativa_da_prestacao(valor: Decimal, *, descricao: str, tem_comprovante: bool) -> None:
+    """Todo gasto pede o comprovante ou um texto; o gasto zero, que não tem comprovante, pede o texto."""
+    if valor == 0 and not descricao:
+        raise erro_validacao("descricao", "Conte por que o gasto não aconteceu.")
+    if not descricao and not tem_comprovante:
+        raise erro_validacao("comprovante", "Anexe o comprovante ou descreva a despesa realizada.")
+
+
 class Saida(models.Model):
     """Aggregate root da execução financeira de um gasto aprovado (INV-SAI-01..09)."""
 
@@ -1482,15 +1500,16 @@ class Saida(models.Model):
         descricao: str,
         comprovante: AnexoSalvo | None,
         por_id: uuid.UUID,
+        solicitante_ativo: bool = True,
     ) -> PrestacaoDeContas:
-        if por_id != self.solicitante_id:
+        """Só o solicitante presta contas; se ele foi desativado, quem liquida presta por ele."""
+        if por_id != self.solicitante_id and solicitante_ativo:
             raise erro("SO_O_SOLICITANTE")
         self._exigir_transicao(ComandoSaida.PRESTAR_CONTAS, "NAO_AGUARDA_PRESTACAO")
-        if valor.quantia <= 0:
-            raise erro("VALOR_INVALIDO")
         limpa = descricao.strip()
-        if not limpa and comprovante is None:
-            raise erro_validacao("comprovante", "Anexe o comprovante ou descreva a despesa realizada.")
+        exigir_justificativa_da_prestacao(
+            valor.quantia, descricao=limpa, tem_comprovante=comprovante is not None
+        )
         if self.prestacao_vigente() is not None:
             raise erro("NAO_AGUARDA_PRESTACAO")
         prestacao = PrestacaoDeContas.objects.create(
@@ -1507,10 +1526,22 @@ class Saida(models.Model):
         self.save(update_fields=["situacao", "atualizada_em"])
         return prestacao
 
+    def _prestacao_a_conferir(self, lida_id: uuid.UUID | None, *, por_id: uuid.UUID) -> PrestacaoDeContas:
+        """A prestação vigente, desde que seja a que a pessoa leu: outra pode ter entrado no lugar dela."""
+        prestacao = self.prestacao_vigente()
+        if prestacao is None:
+            raise erro("NAO_ESTA_EM_CONFERENCIA")
+        if lida_id is not None and lida_id != prestacao.id:
+            raise erro("PRESTACAO_DESATUALIZADA")
+        if prestacao.registrada_por_id == por_id:
+            raise erro("QUEM_PRESTOU_NAO_LIQUIDA")
+        return prestacao
+
     def devolver_prestacao(
         self,
         *,
         por_id: uuid.UUID,
+        prestacao_id: uuid.UUID | None = None,
         motivo_id: uuid.UUID,
         motivo_texto: str,
         texto: str,
@@ -1519,9 +1550,7 @@ class Saida(models.Model):
         self._exigir_transicao(ComandoSaida.DEVOLVER_PRESTACAO, "NAO_ESTA_EM_CONFERENCIA")
         if por_id == self.solicitante_id:
             raise erro("SOLICITANTE_NAO_LIQUIDA")
-        prestacao = self.prestacao_vigente()
-        if prestacao is None:
-            raise erro("NAO_ESTA_EM_CONFERENCIA")
+        prestacao = self._prestacao_a_conferir(prestacao_id, por_id=por_id)
         prestacao.situacao = SituacaoPrestacao.DEVOLVIDA
         prestacao.devolvida_por_id = por_id
         prestacao.motivo_devolucao_id = motivo_id
@@ -1537,15 +1566,14 @@ class Saida(models.Model):
         self,
         *,
         por_id: uuid.UUID,
+        prestacao_id: uuid.UUID | None = None,
         justificativa: str,
         agora: datetime,
     ) -> LiquidacaoResultado:
         self._exigir_transicao(ComandoSaida.LIQUIDAR, "NAO_ESTA_EM_CONFERENCIA")
         if por_id == self.solicitante_id:
             raise erro("SOLICITANTE_NAO_LIQUIDA")
-        prestacao = self.prestacao_vigente()
-        if prestacao is None:
-            raise erro("NAO_ESTA_EM_CONFERENCIA")
+        prestacao = self._prestacao_a_conferir(prestacao_id, por_id=por_id)
         try:
             resultado = avaliar_liquidacao(
                 situacao=SituacaoSaida(self.situacao),
@@ -1811,8 +1839,12 @@ class PrestacaoDeContas(models.Model):
                 name="prestacao_vigente_unica_por_saida",
             ),
             models.CheckConstraint(
-                condition=models.Q(valor__gt=Decimal("0.00")),
-                name="prestacao_valor_positivo",
+                condition=models.Q(valor__gte=Decimal("0.00")),
+                name="prestacao_valor_nao_negativo",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(valor__gt=Decimal("0.00")) | ~models.Q(descricao=""),
+                name="prestacao_zero_exige_descricao",
             ),
             models.CheckConstraint(
                 condition=~models.Q(descricao="") | ~models.Q(comprovante_chave=""),

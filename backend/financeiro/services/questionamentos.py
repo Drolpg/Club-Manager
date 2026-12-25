@@ -76,6 +76,7 @@ def decidir(
     decisao: str,
     motivo_id: uuid.UUID,
     texto: str = "",
+    questionamento_id: uuid.UUID | None = None,
 ) -> Cobranca:
     """Decide questionamento aberto com ISENTAR, CANCELAR ou MANTER (CA-33)."""
     cobranca = Cobranca.objects.select_for_update().filter(pk=cobranca_id).first()
@@ -89,6 +90,7 @@ def decidir(
     quest = cobranca.decidir_questionamento(
         decisao=DecisaoQuestionamento(decisao),
         por_id=ator_id,
+        questionamento_id=questionamento_id,
         motivo_id=motivo_id,
         motivo_texto=motivo_texto,
         texto=texto,

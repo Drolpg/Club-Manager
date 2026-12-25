@@ -93,6 +93,7 @@ def validar(
     *,
     motivo_id: uuid.UUID,
     texto: str = "",
+    pagamento_id: uuid.UUID | None = None,
 ) -> Cobranca:
     """Valida pagamento em aberto, liquidando a cobrança (CA-15, CA-16, CA-20)."""
     cobranca = _trancar_cobranca(cobranca_id)
@@ -101,6 +102,7 @@ def validar(
     questionamento = cobranca.questionamento_aberto
     pagamento = cobranca.validar_pagamento(
         por_id=ator_id,
+        pagamento_id=pagamento_id,
         motivo_id=motivo_id,
         motivo_texto=motivo_texto,
         texto=texto,
@@ -126,6 +128,7 @@ def rejeitar(
     *,
     motivo_id: uuid.UUID,
     texto: str = "",
+    pagamento_id: uuid.UUID | None = None,
 ) -> Cobranca:
     """Rejeita pagamento em validação e retorna cobrança para aberta ou atrasada (CA-17)."""
     cobranca = _trancar_cobranca(cobranca_id)
@@ -133,6 +136,7 @@ def rejeitar(
     motivo_texto = aprovacoes.motivo_aplicado(motivo_id, tipos.DECISAO_PAGAMENTO_REJEITAR)
     pagamento = cobranca.rejeitar_pagamento(
         por_id=ator_id,
+        pagamento_id=pagamento_id,
         motivo_id=motivo_id,
         motivo_texto=motivo_texto,
         texto=texto,
