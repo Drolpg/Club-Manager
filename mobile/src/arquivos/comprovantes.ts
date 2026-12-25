@@ -64,6 +64,47 @@ export type ResultadoPendente =
 
 const pastaDeEnvios = () => new Directory(Paths.cache, 'envios')
 
+// Quem pediu a foto, para ela voltar só a esse formulário se o Android encerrar o app com a câmera aberta. É
+// um arquivo sem conteúdo útil, com o endereço da tela no nome; sai na volta da câmera e no fim da sessão.
+const pastaDaFotoPedida = () => new Directory(Paths.cache, 'foto-pedida')
+const marcaDe = (quem: string) => new File(pastaDaFotoPedida(), quem.replace(/[^\w-]/g, '_'))
+
+function apagarMarca(): void {
+  try {
+    const pasta = pastaDaFotoPedida()
+    if (pasta.exists) pasta.delete()
+  } catch {
+    // Uma marca que fica só impede a recuperação da foto em outra tela.
+  }
+}
+
+async function comMarca(
+  quem: string | undefined,
+  escolher: () => Promise<ResultadoDaEscolha>,
+): Promise<ResultadoDaEscolha> {
+  if (!quem) return escolher()
+  apagarMarca()
+  try {
+    pastaDaFotoPedida().create()
+    await marcaDe(quem).write(new Uint8Array([1]))
+  } catch {
+    // Sem a marca, a foto ainda pode ser tirada.
+  }
+  try {
+    return await escolher()
+  } finally {
+    apagarMarca()
+  }
+}
+
+function pedidaPorOutro(quem: string | undefined): boolean {
+  try {
+    return pastaDaFotoPedida().exists && !(quem && marcaDe(quem).exists)
+  } catch {
+    return false
+  }
+}
+
 /** Garante extensão .jpg para toda imagem convertida em JPEG, coerente com o MIME e a assinatura na API. */
 export function nomeDoComprovanteJpeg(nomeOriginal?: string | null): string {
   const limpo = (nomeOriginal ?? '').trim()
@@ -209,18 +250,23 @@ async function doSeletor(): Promise<ResultadoDaEscolha> {
 }
 
 /** Pede a permissão de câmera só neste toque, abre a câmera do sistema e reduz a foto para JPEG. */
-export const tirarFoto = () => soNestaSessao(daCamera)
+export const tirarFoto = (quem?: string) => soNestaSessao(() => comMarca(quem, daCamera))
 
 /** Abre o Photo Picker do sistema sem pedir permissão de armazenamento e reduz a foto para JPEG. */
-export const escolherDaGaleria = () => soNestaSessao(daGaleria)
+export const escolherDaGaleria = (quem?: string) => soNestaSessao(() => comMarca(quem, daGaleria))
 
 /** Abre o seletor de arquivos do sistema: PDF vai como está; imagens passam pela redução JPEG. */
 export const escolherArquivo = () => soNestaSessao(doSeletor)
 
-/** Recupera foto pendente caso o Android tenha encerrado a atividade enquanto a câmera estava aberta. */
-export async function recuperarFotoPendente(): Promise<ResultadoPendente> {
+/**
+ * Recupera foto pendente caso o Android tenha encerrado a atividade enquanto a câmera estava aberta. O
+ * sistema a entrega uma vez só: se outra tela a pediu, ela nem é lida, e fica para essa tela.
+ */
+export async function recuperarFotoPendente(quem?: string): Promise<ResultadoPendente> {
+  if (pedidaPorOutro(quem)) return { tipo: 'nenhum' }
   const vez = vezDosAnexos()
   const recuperada = await daFotoPendente()
+  apagarMarca()
   if (vez === vezDosAnexos()) return recuperada
   if (recuperada.tipo === 'ok') apagarArquivo(recuperada.comprovante.uri)
   return { tipo: 'nenhum' }

@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { apagarArquivo, recuperarFotoPendente } from '@/arquivos/comprovantes'
 import { useAbrirArquivo } from '@/arquivos/useAbrirArquivo'
+import { useQuemPedeAFoto } from '@/arquivos/useQuemPedeAFoto'
 import { useAcoesDaCobranca, type FotoPendenteInicial } from '@/financeiro/AcoesDaCobranca'
 import { CartaoPix } from '@/financeiro/CartaoPix'
 import {
@@ -39,13 +40,14 @@ export default function DetalheDaCobrancaTela() {
   const dados = detalhe.data
   const [fotoPendente, definirFotoPendente] = useState<FotoPendenteInicial | null>(null)
   const conferiuPendente = useRef(false)
+  const quemPede = useQuemPedeAFoto()
   const podeRegistrarPagamento = Boolean(dados?.acoes.includes('registrar_pagamento'))
 
   useEffect(() => {
     if (!podeRegistrarPagamento || conferiuPendente.current) return
     conferiuPendente.current = true
     let ativo = true
-    void recuperarFotoPendente().then((resultado) => {
+    void recuperarFotoPendente(quemPede).then((resultado) => {
       if (!ativo) {
         // A tela já saiu: a cópia recuperada não tem mais quem a apague (RNF-17).
         if (resultado.tipo === 'ok') apagarArquivo(resultado.comprovante.uri)
@@ -63,7 +65,7 @@ export default function DetalheDaCobrancaTela() {
     return () => {
       ativo = false
     }
-  }, [podeRegistrarPagamento])
+  }, [podeRegistrarPagamento, quemPede])
 
   return (
     <Tela>
