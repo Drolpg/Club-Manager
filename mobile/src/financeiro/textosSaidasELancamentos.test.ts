@@ -73,7 +73,7 @@ describe('textos de saídas, estornos e lançamentos (RF-165, RF-168)', () => {
     ['RECURSO_ENVIADO', 'Recurso enviado', 'aviso'],
     ['EM_CONFERENCIA', 'Em conferência', 'aviso'],
     ['LIQUIDADA', 'Liquidada', 'ok'],
-    ['CANCELADA', 'Cancelada', 'neutro'],
+    ['CANCELADA', 'Cancelada', 'erro'],
     ['ESTORNADA', 'Estornada', 'erro'],
   ])('dá texto e tom à situação %s', (situacao, texto, tom) => {
     expect(textoDaSituacaoDaSaida(situacao)).toBe(texto)

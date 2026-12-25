@@ -3,15 +3,17 @@ import { TEXTOS } from '@/textos'
 
 export type TomDeSituacao = 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca'
 
+// As cores são as do site. Em aberto dentro do prazo não pede nada de ninguém e fica neutro: com a cor do
+// clube, num clube vermelho, parecia erro.
 const TOM_DA_SITUACAO: Record<string, TomDeSituacao> = {
-  ABERTA: 'marca',
+  ABERTA: 'neutro',
   EM_VALIDACAO: 'aviso',
   ATRASADA: 'erro',
   PAGA: 'ok',
   ISENTA: 'neutro',
-  CANCELADA: 'neutro',
+  CANCELADA: 'erro',
   PERDOADA: 'neutro',
-  RENEGOCIADA: 'aviso',
+  RENEGOCIADA: 'neutro',
   ESTORNADA: 'erro',
 }
 
@@ -98,7 +100,7 @@ const TOM_DA_SITUACAO_DA_SAIDA: Record<string, TomDeSituacao> = {
   RECURSO_ENVIADO: 'aviso',
   EM_CONFERENCIA: 'aviso',
   LIQUIDADA: 'ok',
-  CANCELADA: 'neutro',
+  CANCELADA: 'erro',
   ESTORNADA: 'erro',
 }
 
@@ -136,7 +138,7 @@ export function textoDoTipoDoLancamento(tipo: string, subtipo: string | null): s
 }
 
 const TOM_DO_ESTADO_DO_LANCAMENTO: Record<string, TomDeSituacao> = {
-  EM_ABERTO: 'marca',
+  EM_ABERTO: 'neutro',
   EM_VALIDACAO: 'aviso',
   REALIZADO: 'ok',
   ENCERRADO_SEM_VALOR: 'neutro',
