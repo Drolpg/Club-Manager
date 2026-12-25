@@ -2,7 +2,7 @@
 // fim do formulário e o botão de enviar ficam cobertos e fora do alcance da rolagem (RNF-21).
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { type Href, router } from 'expo-router'
-import { DeviceEventEmitter, StyleSheet } from 'react-native'
+import { DeviceEventEmitter, Keyboard, StyleSheet } from 'react-native'
 
 import { apiFalsa, json } from '@/test/apiFalsa'
 import { abrirApp } from '@/test/app'
@@ -34,6 +34,11 @@ const COM_BARRA = 716
 const SEM_BARRA = 776
 const TOPO_DO_TECLADO = 500
 
+const CINCO_PESSOAS = [1, 2, 3, 4, 5].map((numero) => ({
+  id: `0190d000-0000-7000-8000-aa000000000${numero}`,
+  nome: `Pessoa ${numero}`,
+}))
+
 beforeEach(() => {
   limparArmazenamento()
   limparNotificacoes()
@@ -62,6 +67,7 @@ async function abrir(destino: Href) {
   await abrirApp(
     apiFinanceiroFalsa(
       rotasBaseFinanceiro({
+        'GET /api/v1/financeiro/pessoas/': () => json(200, CINCO_PESSOAS),
         [DETALHE_DO_COMUNICADO]: () => json(200, detalheDoComunicado()),
         [REFERENCIAS_DA_COMUNICACAO]: () => json(200, { categorias: [], tipos: [], reacoes: [] }),
         [REFERENCIAS_DO_EVENTO]: referenciasDoEvento(),
@@ -96,6 +102,21 @@ describe('teclado aberto numa tela com barra de abas (RNF-21)', () => {
     await teclado('keyboardDidHide', 800)
     await medir(COM_BARRA)
     await waitFor(() => expect(espacoDoTeclado()).toBe(0))
+  })
+
+  // A lista cresce acima do campo em foco, e o Android rolaria a tela de volta até ele.
+  it('abrir uma escolha solta o campo em foco, e fechá-la não mexe no teclado', async () => {
+    const soltar = jest.spyOn(Keyboard, 'dismiss')
+    await abrir('/suspensao/nova')
+    const escolha = await screen.findByRole('button', { name: 'Pessoa, Escolha uma pessoa' })
+
+    await fireEvent.press(escolha)
+    expect(screen.getByLabelText('Buscar pessoa')).toBeOnTheScreen()
+    expect(soltar).toHaveBeenCalledTimes(1)
+
+    await fireEvent.press(escolha)
+    expect(screen.queryByLabelText('Buscar pessoa')).toBeNull()
+    expect(soltar).toHaveBeenCalledTimes(1)
   })
 
   it('não soma espaço ao da tela de entrar, que já cede o dela', async () => {
