@@ -5,6 +5,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { ADMIN, DIRETOR, SEM_GOOGLE, erro, simularApi, type Chamada } from './test/api'
 
+// Os fluxos daqui são longos: com a máquina cheia, a espera do `user-event` a cada tecla os levava ao limite
+// de 5 s.
+const SEM_ESPERA = { delay: null }
+
 function abrir(caminho: string) {
   return render(
     <MemoryRouter initialEntries={[caminho]}>
@@ -201,7 +205,7 @@ describe('pedir gasto e acompanhamento do caixa nas aprovações', () => {
       'GET /aprovacoes/solicitacoes/sol-99/historico/': [],
       'GET /financeiro/caixa/': CAIXA,
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup(SEM_ESPERA)
 
     abrir('/gastos/novo')
 
@@ -287,7 +291,7 @@ describe('pedir gasto e acompanhamento do caixa nas aprovações', () => {
       'GET /aprovacoes/solicitacoes/sol-88/historico/': [],
       'POST /aprovacoes/solicitacoes/sol-88/reenviar/': { id: 'sol-88', situacao: 'EM_ANALISE' },
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup(SEM_ESPERA)
 
     abrir('/solicitacoes/sol-88')
 
@@ -350,7 +354,7 @@ describe('painel de saídas, filas e estornos', () => {
         tem_mais: false,
       },
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup(SEM_ESPERA)
 
     abrir('/saidas')
 
@@ -381,7 +385,7 @@ describe('detalhe da saída e todas as ações do fluxo M7', () => {
       ],
       'POST /aprovacoes/solicitacoes/sol-s-1/cancelar/': { id: 'sol-s-1', situacao: 'CANCELADA' },
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup(SEM_ESPERA)
 
     abrir('/saidas/s-1')
 
@@ -456,7 +460,7 @@ describe('detalhe da saída e todas as ações do fluxo M7', () => {
       'POST /financeiro/saidas/s-5/liquidar/': saidaDetalhe('s-5', { situacao: 'LIQUIDADA' }),
       'POST /financeiro/saidas/s-5/estornar/': [201, { id: 'est-2', registro: saidaDetalhe('s-5', { situacao: 'ESTORNADA' }) }],
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup(SEM_ESPERA)
 
     abrir('/saidas/s-5')
 
@@ -599,7 +603,7 @@ describe('estorno de entradas e cobranças', () => {
         },
       ],
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup(SEM_ESPERA)
 
     abrir('/entradas')
 
@@ -700,7 +704,7 @@ describe('estorno de entradas e cobranças', () => {
         },
       ],
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup(SEM_ESPERA)
 
     const { unmount } = abrir('/cobrancas/cob-9')
 
@@ -730,7 +734,7 @@ describe('estorno de entradas e cobranças', () => {
       'GET /financeiro/referencias-gastos/': REFS_GASTOS,
       'POST /financeiro/gastos/': erro(422, 'APROVADOR_INVALIDO'),
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup(SEM_ESPERA)
 
     abrir('/gastos/novo')
     await user.type(await screen.findByLabelText('Descrição geral'), 'Teste')
@@ -786,7 +790,7 @@ describe('estorno de entradas e cobranças', () => {
       'GET /financeiro/estornos/?antes=est-1&limite=20': { itens: [est2], tem_mais: false },
       'GET /financeiro/estornos/?alvo_tipo=SAIDA&limite=20': { itens: [est2], tem_mais: false },
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup(SEM_ESPERA)
 
     const { unmount } = abrir('/saidas')
 
@@ -892,7 +896,7 @@ describe('estorno de entradas e cobranças', () => {
       'GET /financeiro/saidas/inexistente/': erro(404, 'NOT_FOUND'),
       'GET /financeiro/saidas/inexistente/historico/': erro(404, 'NOT_FOUND'),
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup(SEM_ESPERA)
 
     const { unmount } = abrir('/saidas/s-det')
 
@@ -1011,7 +1015,7 @@ describe('estorno de entradas e cobranças', () => {
       'GET /financeiro/caixa/': CAIXA,
       'POST /aprovacoes/solicitacoes/sol-89/editar/': { id: 'sol-89', situacao: 'EM_ANALISE' },
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup(SEM_ESPERA)
 
     const { unmount } = abrir('/gastos/novo')
     await user.click(await screen.findByRole('button', { name: 'Adicionar item' }))
@@ -1074,7 +1078,7 @@ describe('Apresentação e variantes de ação em saídas', () => {
       'GET /financeiro/saidas/sa-1/historico/': [],
       'GET /aprovacoes/motivos/?tipo_de_decisao=financeiro.estorno': [],
     })
-    const user = userEvent.setup()
+    const user = userEvent.setup(SEM_ESPERA)
 
     abrir('/saidas/sa-1')
 
