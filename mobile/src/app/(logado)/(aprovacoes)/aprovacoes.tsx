@@ -98,6 +98,12 @@ function Pendencias({ fila }: { fila: ReturnType<typeof useFila> }) {
       keyExtractor={(item) => item.id}
       contentContainerStyle={estilos.lista}
       refreshControl={<RefreshControl refreshing={fila.isRefetching} onRefresh={() => void fila.refetch()} />}
+      ListHeaderComponent={
+        // O que está na tela pode estar velho.
+        fila.isError ? (
+          <FalhaDaLista mensagem={mensagemDoErro(fila.error)} aoTentar={() => void fila.refetch()} />
+        ) : undefined
+      }
       ListEmptyComponent={
         <ListaVazia texto={TEXTOS.nadaParaDecidir} orientacao={TEXTOS.orientacoes.pendencias} />
       }

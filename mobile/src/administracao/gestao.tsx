@@ -91,8 +91,6 @@ export function ListaDaGestao<Item>(props: PropsDaLista<Item>) {
         }
       >
         {children}
-        {/* Sem nada recebido, quem mostra a falha é a própria lista. */}
-        {consulta.isError && consulta.data && <EsperaDaConsulta consulta={consulta} />}
       </ListaEmCartao>
     </Moldura>
   )

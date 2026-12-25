@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
+import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Campo, Secao, Texto } from '@/ui'
+import { Botao, Campo, Confirmacao, Secao, Texto } from '@/ui'
 
 import { useComentar } from './comandos'
 import { useComentarios, type Comunicado } from './consultas'
@@ -21,16 +22,20 @@ export function ComentariosDoComunicado({ comunicado }: { comunicado: Comunicado
   const comentar = useComentar(comunicado.id)
   const [texto, definirTexto] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
+  // Com mais páginas por carregar, o comentário novo não aparece na lista: sem isto, parece que não foi.
+  const [comentou, definirComentou] = useState(false)
   const campos = errosPorCampo(erro)
-  usePerguntarAntesDeDescartar(texto !== '' && !comentar.isPending)
+  usePerguntarAntesDeDescartar(texto !== '' && !comentar.isPending, { avulso: true })
   const temErroDeCampo = Object.keys(campos).length > 0
   const comentarios = lista.data?.pages.flatMap((pagina) => pagina.itens) ?? []
 
   async function enviar() {
     definirErro(null)
+    definirComentou(false)
     try {
       await comentar.mutateAsync(texto)
       definirTexto('')
+      definirComentou(true)
     } catch (falha) {
       definirErro(falha)
     }
@@ -38,7 +43,9 @@ export function ComentariosDoComunicado({ comunicado }: { comunicado: Comunicado
 
   return (
     <Secao titulo={TEXTOS.comentariosTitulo}>
-      {lista.isError && !lista.data && <Texto variante="erro">{mensagemDoErro(lista.error)}</Texto>}
+      {lista.isError && !lista.isFetchNextPageError && (
+        <FalhaDaArea erro={lista.error} aoTentar={() => void lista.refetch()} />
+      )}
       {lista.data && comentarios.length === 0 && <Texto>{TEXTOS.nenhumComentario}</Texto>}
       {comentarios.map((comentario) => (
         <ItemDoComentario key={comentario.id} comunicadoId={comunicado.id} comentario={comentario} />
@@ -65,6 +72,7 @@ export function ComentariosDoComunicado({ comunicado }: { comunicado: Comunicado
             testID="comunicado-campo-comentario"
           />
           {erro !== null && !temErroDeCampo && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
+          {comentou && <Confirmacao texto={TEXTOS.comentarioPublicado} />}
           <Botao
             rotulo={TEXTOS.comentar}
             aoTocar={() => void enviar()}

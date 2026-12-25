@@ -71,6 +71,8 @@ export function ListaEmCartao<Item>(props: Props<Item>) {
   const { orientacao, filtrada = false } = props
   const { testID, testIDDeMais } = props
   const conectado = useConectado()
+  // A atualização que falhou com itens na tela: eles continuam, mas podem estar velhos.
+  const desatualizada = Boolean(itens) && consulta.isError && !consulta.isFetchNextPageError
   const lista = useRef<FlatList<Item>>(null)
   const rolar = useCallback(
     (alto: number) => lista.current?.scrollToOffset({ offset: alto, animated: false }),
@@ -100,8 +102,14 @@ export function ListaEmCartao<Item>(props: Props<Item>) {
           />
         }
         ListHeaderComponent={
-          children || consulta.isFetchNextPageError ? (
+          children || desatualizada ? (
             <View style={[estilos.cabecalho, !separados && estilos.antesDoCartao]}>
+              {desatualizada && (
+                <FalhaDaLista
+                  mensagem={textoDoErro(consulta.error)}
+                  aoTentar={() => void consulta.refetch()}
+                />
+              )}
               {children}
               {busca !== undefined && (
                 <ResultadoDaBusca
@@ -110,7 +118,6 @@ export function ListaEmCartao<Item>(props: Props<Item>) {
                   temMais={consulta.hasNextPage}
                 />
               )}
-              {consulta.isFetchNextPageError && <Texto variante="erro">{textoDoErro(consulta.error)}</Texto>}
             </View>
           ) : undefined
         }
@@ -130,7 +137,10 @@ export function ListaEmCartao<Item>(props: Props<Item>) {
         }
         ListFooterComponent={
           consulta.hasNextPage ? (
-            <View style={!separados && estilos.depoisDoCartao}>
+            <View style={[estilos.rodape, !separados && estilos.depoisDoCartao]}>
+              {consulta.isFetchNextPageError && (
+                <Texto variante="erro">{textoDoErro(consulta.error)}</Texto>
+              )}
               <Botao
                 rotulo={TEXTOS.carregarMais}
                 variante="secundario"
@@ -155,5 +165,6 @@ const estilos = StyleSheet.create({
   separados: { gap: 14 },
   cabecalho: { gap: 14 },
   antesDoCartao: { marginBottom: 14 },
+  rodape: { gap: 8 },
   depoisDoCartao: { marginTop: 14 },
 })
