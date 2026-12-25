@@ -306,6 +306,8 @@ export interface FiltrosLancamentos {
   tipo?: TipoDeLancamento
   estado?: EstadoDoLancamento
   categoria_id?: string
+  /** Na descrição e na contraparte (pessoa, setor ou origem). */
+  busca?: string
   antes?: string
 }
 
@@ -329,6 +331,8 @@ export interface FiltrosCobrancas {
   de?: string
   ate?: string
   inadimplentes?: boolean
+  /** Na descrição. */
+  busca?: string
   antes?: string
 }
 
@@ -337,6 +341,8 @@ export interface FiltrosEntradas {
   categoria_id?: string
   de?: string
   ate?: string
+  /** Na origem. O resumo não aceita. */
+  busca?: string
   antes?: string
 }
 
@@ -416,6 +422,8 @@ export interface FiltrosSaidas {
   pendentes_envio?: boolean
   pendentes_prestacao?: boolean
   atrasadas?: boolean
+  /** Na descrição. */
+  busca?: string
   antes?: string
 }
 

@@ -8,6 +8,7 @@ import {
   type SaidaItem,
   type VisaoDoCaixa,
 } from '../api/financeiro'
+import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataEHora, reais } from '../formatos'
 import { ALVO_DO_ESTORNO, SITUACAO_DA_SAIDA, mensagemDoErro } from '../mensagens'
@@ -50,6 +51,7 @@ interface FiltrosDaTela {
   solicitante_id?: string
   de?: string
   ate?: string
+  busca?: string
   /** O filtro da lista de estornos, no fim da tela. */
   alvo_tipo?: string
 }
@@ -64,6 +66,7 @@ function filtrosDaUrl(parametros: URLSearchParams): FiltrosDaTela {
     ...ler.ids('categoria_id', 'setor_id', 'solicitante_id'),
     ...ler.dias('de', 'ate'),
     ...ler.codigo('alvo_tipo', ALVO_DO_ESTORNO),
+    ...ler.busca(),
   }
 }
 
@@ -73,7 +76,7 @@ export function Saidas() {
   const [refs, definirRefs] = useState<ReferenciasGastos | null>(null)
   // O dashboard abre esta tela já na fila pedida (por exemplo, `?fila=prestacao`).
   const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
-  const { fila = 'todas', situacao, categoria_id, setor_id, solicitante_id, de, ate } = filtros
+  const { fila = 'todas', situacao, categoria_id, setor_id, solicitante_id, de, ate, busca } = filtros
   const alvoEstorno = filtros.alvo_tipo ?? ''
   // Trocar o alvo dos estornos não refaz a consulta das saídas.
   const consulta = useMemo<FiltrosSaidas>(
@@ -87,11 +90,13 @@ export function Saidas() {
       pendentes_envio: fila === 'envio',
       pendentes_prestacao: fila === 'prestacao',
       atrasadas: fila === 'atrasadas',
+      busca,
     }),
-    [situacao, categoria_id, setor_id, solicitante_id, de, ate, fila],
+    [situacao, categoria_id, setor_id, solicitante_id, de, ate, fila, busca],
   )
   const [itens, definirItens] = useState<SaidaItem[]>([])
   const [temMais, definirTemMais] = useState(false)
+  const [carregada, definirCarregada] = useState(false)
 
   const [estornos, definirEstornos] = useState<EstornoItem[]>([])
   const [temMaisEstornos, definirTemMaisEstornos] = useState(false)
@@ -114,12 +119,14 @@ export function Saidas() {
         if (!vivo) return
         definirItens(pag.itens)
         definirTemMais(pag.tem_mais)
+        definirCarregada(true)
       })
       .catch((falha) => vivo && definirErro(falha))
     return () => {
       vivo = false
       // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
       definirTemMais(false)
+      definirCarregada(false)
     }
   }, [consulta])
 
@@ -180,6 +187,7 @@ export function Saidas() {
     definirFiltros({ ...filtros, fila: nova === 'todas' ? undefined : nova })
 
   const ativos = [
+    filtros.busca,
     filtros.situacao,
     filtros.categoria_id,
     filtros.setor_id,
@@ -201,6 +209,11 @@ export function Saidas() {
       <Opcoes rotulo="Filas operacionais" opcoes={FILAS} valor={fila} aoEscolher={escolherFila} />
 
       <BarraDeFiltros rotulo="Filtrar saídas" ativos={ativos}>
+        <BuscaDaLista
+          rotulo="Buscar por descrição"
+          valor={filtros.busca}
+          aoBuscar={(busca) => definirFiltros({ ...filtros, busca })}
+        />
         <Selecao
           rotulo="Situação"
           value={filtros.situacao ?? ''}
@@ -265,9 +278,14 @@ export function Saidas() {
         />
       </BarraDeFiltros>
 
-      {itens.length === 0 ? (
-        <EstadoVazio>Nenhuma saída encontrada.</EstadoVazio>
-      ) : (
+      <ResultadoDaBusca
+        busca={filtros.busca}
+        quantos={itens.length}
+        temMais={temMais}
+        pronta={carregada}
+        vazio="Nenhuma saída encontrada."
+      />
+      {itens.length > 0 && (
         <Tabela>
           <TabelaDados aria-label="Saídas e gastos">
             <CabecalhoDaTabela>

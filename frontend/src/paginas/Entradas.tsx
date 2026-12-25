@@ -11,6 +11,7 @@ import {
   type FiltrosEntradas,
   type ResumoEntradas,
 } from '../api/financeiro'
+import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais, valorParaApi } from '../formatos'
 import { SITUACAO_DA_ENTRADA, errosPorCampo, mensagemDoErro } from '../mensagens'
@@ -122,6 +123,7 @@ function filtrosDaUrl(parametros: URLSearchParams): FiltrosDaTela {
     ...ler.codigo('situacao', SITUACAO_DA_ENTRADA),
     ...ler.ids('categoria_id', 'entrada'),
     ...ler.dias('de', 'ate'),
+    ...ler.busca(),
   }
 }
 
@@ -141,6 +143,7 @@ export function Entradas() {
   const [categorias, definirCategorias] = useState<Categoria[]>([])
   const [itens, definirItens] = useState<Entrada[]>([])
   const [temMais, definirTemMais] = useState(false)
+  const [carregada, definirCarregada] = useState(false)
   const [resumo, definirResumo] = useState<ResumoEntradas | null>(null)
   const [decidindo, definirDecidindo] = useState<{ id: string; acao: AcaoEntrada } | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
@@ -185,12 +188,14 @@ export function Entradas() {
           ),
         )
         definirTemMais(pagina.tem_mais)
+        definirCarregada(true)
       })
       .catch((falha) => vivo && definirErro(falha))
     return () => {
       vivo = false
       // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
       definirTemMais(false)
+      definirCarregada(false)
     }
   }, [filtros, recarga, carregarResumo, pedir])
 
@@ -254,7 +259,13 @@ export function Entradas() {
   useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
 
   const campos = errosPorCampo(erro)
-  const ativos = [filtros.situacao, filtros.categoria_id, filtros.de, filtros.ate].filter(Boolean).length
+  const ativos = [
+    filtros.busca,
+    filtros.situacao,
+    filtros.categoria_id,
+    filtros.de,
+    filtros.ate,
+  ].filter(Boolean).length
 
   return (
     <Pagina titulo="Entradas sem devedor">
@@ -268,6 +279,11 @@ export function Entradas() {
       )}
 
       <BarraDeFiltros rotulo="Filtrar entradas" ativos={ativos}>
+        <BuscaDaLista
+          rotulo="Buscar por origem"
+          valor={filtros.busca}
+          aoBuscar={(busca) => filtrar({ busca })}
+        />
         <Selecao
           rotulo="Situação"
           value={filtros.situacao ?? ''}
@@ -305,6 +321,12 @@ export function Entradas() {
           aoMudar={(ate) => filtrar({ ate: ate || undefined })}
         />
       </BarraDeFiltros>
+      <ResultadoDaBusca
+        busca={filtros.entrada ? undefined : filtros.busca}
+        quantos={itens.length}
+        temMais={temMais}
+        pronta={carregada}
+      />
 
       {filtros.entrada && (
         <div className="grupo-opcoes">

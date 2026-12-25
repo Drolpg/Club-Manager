@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { eventos, type CategoriaDeEvento, type EventoDaLista, type FiltrosDoHistorico } from '../api/eventos'
+import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta } from '../formatos'
 import { SITUACAO_DO_EVENTO, mensagemDoErro } from '../mensagens'
@@ -12,7 +13,6 @@ import {
   CelulaDaTabela,
   ColunaDaTabela,
   CorpoDaTabela,
-  EstadoVazio,
   LinhaDaTabela,
   SeloDeSituacao,
   Tabela,
@@ -28,6 +28,7 @@ function filtrosDaUrl(parametros: URLSearchParams): FiltrosDoHistorico {
     ...ler.codigo('situacao', SITUACAO_DO_EVENTO),
     ...ler.ids('categoria_id'),
     ...ler.dias('de', 'ate'),
+    ...ler.busca(),
   }
 }
 
@@ -36,6 +37,7 @@ export function HistoricoDeEventos() {
   const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
   const [itens, definirItens] = useState<EventoDaLista[]>([])
   const [temMais, definirTemMais] = useState(false)
+  const [carregada, definirCarregada] = useState(false)
   const [categorias, definirCategorias] = useState<CategoriaDeEvento[]>([])
   const [erro, definirErro] = useState<unknown>(null)
 
@@ -54,12 +56,14 @@ export function HistoricoDeEventos() {
         if (!vivo) return
         definirItens(pagina.itens)
         definirTemMais(pagina.tem_mais)
+        definirCarregada(true)
       })
       .catch((e: unknown) => vivo && definirErro(e))
     return () => {
       vivo = false
       // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
       definirTemMais(false)
+      definirCarregada(false)
     }
   }, [filtros])
 
@@ -79,11 +83,22 @@ export function HistoricoDeEventos() {
   }
   useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
 
-  const ativos = [filtros.situacao, filtros.categoria_id, filtros.de, filtros.ate].filter(Boolean).length
+  const ativos = [
+    filtros.busca,
+    filtros.situacao,
+    filtros.categoria_id,
+    filtros.de,
+    filtros.ate,
+  ].filter(Boolean).length
 
   return (
     <Pagina titulo="Histórico de eventos">
       <BarraDeFiltros ativos={ativos}>
+        <BuscaDaLista
+          rotulo="Buscar por título ou local"
+          valor={filtros.busca}
+          aoBuscar={(busca) => definirFiltros({ ...filtros, busca })}
+        />
         <Selecao
           rotulo="Situação"
           value={filtros.situacao ?? ''}
@@ -122,9 +137,14 @@ export function HistoricoDeEventos() {
         />
       </BarraDeFiltros>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {itens.length === 0 ? (
-        <EstadoVazio>Nenhum evento encontrado.</EstadoVazio>
-      ) : (
+      <ResultadoDaBusca
+        busca={filtros.busca}
+        quantos={itens.length}
+        temMais={temMais}
+        pronta={carregada}
+        vazio="Nenhum evento encontrado."
+      />
+      {itens.length > 0 && (
         <Tabela>
           <TabelaDados aria-label="Histórico de eventos">
             <CabecalhoDaTabela>

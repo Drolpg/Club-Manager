@@ -108,6 +108,8 @@ export interface FiltrosDaLista {
   tipo?: string
   situacao?: string
   minhas?: boolean
+  /** No resumo da versão atual. */
+  busca?: string
   antes?: string
 }
 
@@ -141,6 +143,7 @@ function consultaDaLista(filtros: FiltrosDaLista): string {
   if (filtros.tipo) parametros.set('tipo', filtros.tipo)
   if (filtros.situacao) parametros.set('situacao', filtros.situacao)
   if (filtros.minhas) parametros.set('minhas', '1')
+  if (filtros.busca) parametros.set('busca', filtros.busca)
   if (filtros.antes) parametros.set('antes', filtros.antes)
   parametros.set('limite', String(POR_PAGINA))
   return parametros.toString()

@@ -9,6 +9,7 @@ import {
   type FiltrosCobrancas,
   type PessoaFinanceira,
 } from '../api/financeiro'
+import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
 import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais, valorParaApi } from '../formatos'
 import { SITUACAO_DA_COBRANCA, errosPorCampo, mensagemDoErro } from '../mensagens'
@@ -21,7 +22,6 @@ import {
   CelulaDaTabela,
   ColunaDaTabela,
   CorpoDaTabela,
-  EstadoVazio,
   LinhaDaTabela,
   SeloDeSituacao,
   Tabela,
@@ -241,6 +241,7 @@ function filtrosDaUrl(parametros: URLSearchParams): FiltrosCobrancas {
     ...ler.ids('categoria_id', 'devedor_id'),
     ...ler.dias('de', 'ate'),
     ...ler.marcados('inadimplentes'),
+    ...ler.busca(),
   }
 }
 
@@ -294,6 +295,7 @@ export function Cobrancas() {
       vivo = false
       // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
       definirTemMais(false)
+      definirCarregada(false)
     }
   }, [filtros, recarga])
 
@@ -324,11 +326,17 @@ export function Cobrancas() {
     filtros.de,
     filtros.ate,
     filtros.inadimplentes,
+    filtros.busca,
   ].filter(Boolean).length
 
   return (
     <Pagina titulo="Cobranças">
       <BarraDeFiltros rotulo="Filtrar cobranças" ativos={ativos}>
+        <BuscaDaLista
+          rotulo="Buscar por descrição"
+          valor={filtros.busca}
+          aoBuscar={(busca) => definirFiltros({ ...filtros, busca })}
+        />
         <Selecao
           rotulo="Situação"
           value={filtros.situacao ?? ''}
@@ -388,7 +396,13 @@ export function Cobrancas() {
         </FalhaComNovaTentativa>
       )}
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {carregada && itens.length === 0 && <EstadoVazio>Nenhuma cobrança encontrada.</EstadoVazio>}
+      <ResultadoDaBusca
+        busca={filtros.busca}
+        quantos={itens.length}
+        temMais={temMais}
+        pronta={carregada}
+        vazio="Nenhuma cobrança encontrada."
+      />
       {itens.length > 0 && (
         <Tabela>
           <TabelaDados aria-label="Cobranças">

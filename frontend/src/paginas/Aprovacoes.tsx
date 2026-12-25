@@ -7,6 +7,7 @@ import {
   type TipoDeSolicitacao,
   type Versao,
 } from '../api/aprovacoes'
+import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
 import { Alerta, Pagina, Selecao } from '../componentes'
 import { financeiro, isConteudoGasto, type VisaoDoCaixa } from '../api/financeiro'
 import { useDetalhe } from '../useDetalhe'
@@ -63,6 +64,7 @@ interface Filtros {
   tipo?: string
   situacao?: string
   minhas?: boolean
+  busca?: string
 }
 
 // Os tipos vêm da API: o que ela não conhece sai do filtro quando a lista deles chega.
@@ -72,6 +74,7 @@ function filtrosDaUrl(parametros: URLSearchParams): Filtros {
     ...ler.texto('tipo', 80),
     ...ler.codigo('situacao', SITUACAO_DA_SOLICITACAO),
     ...ler.marcados('minhas'),
+    ...ler.busca(),
   }
 }
 
@@ -113,6 +116,7 @@ export function ListaDeSolicitacoes() {
       vivo = false
       // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
       definirTemMais(false)
+      definirCarregada(false)
     }
   }, [filtros])
 
@@ -132,11 +136,16 @@ export function ListaDeSolicitacoes() {
   }
   useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
 
-  const ativos = (filtros.tipo ? 1 : 0) + (filtros.situacao ? 1 : 0) + (filtros.minhas ? 1 : 0)
+  const ativos = [filtros.busca, filtros.tipo, filtros.situacao, filtros.minhas].filter(Boolean).length
 
   return (
     <Pagina titulo="Solicitações">
       <BarraDeFiltros ativos={ativos}>
+        <BuscaDaLista
+          rotulo="Buscar por resumo"
+          valor={filtros.busca}
+          aoBuscar={(busca) => definirFiltros({ ...filtros, busca })}
+        />
         <Selecao rotulo="Tipo" value={filtros.tipo ?? ''} aoMudar={(tipo) => definirFiltros({ ...filtros, tipo })}>
           <option value="">Todos</option>
           {tipos.map((tipo) => (
@@ -167,7 +176,13 @@ export function ListaDeSolicitacoes() {
         </label>
       </BarraDeFiltros>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {carregada && itens.length === 0 && <EstadoVazio>Nenhuma solicitação encontrada.</EstadoVazio>}
+      <ResultadoDaBusca
+        busca={filtros.busca}
+        quantos={itens.length}
+        temMais={temMais}
+        pronta={carregada}
+        vazio="Nenhuma solicitação encontrada."
+      />
       {itens.length > 0 && (
         <Tabela>
           <TabelaDados aria-label="Solicitações">

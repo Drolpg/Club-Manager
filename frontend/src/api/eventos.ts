@@ -121,6 +121,8 @@ export interface FiltrosDoHistorico {
   categoria_id?: string
   de?: string
   ate?: string
+  /** No título e no local. */
+  busca?: string
   antes?: string
 }
 

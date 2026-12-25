@@ -8,6 +8,7 @@ import {
   type Lancamento,
   type TipoDeLancamento,
 } from '../api/financeiro'
+import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
 import { dataCurta, reais } from '../formatos'
 import { ESTADO_DO_LANCAMENTO, TIPO_DE_LANCAMENTO, mensagemDoErro } from '../mensagens'
@@ -19,7 +20,6 @@ import {
   CelulaDaTabela,
   ColunaDaTabela,
   CorpoDaTabela,
-  EstadoVazio,
   LinhaDaTabela,
   Opcoes,
   SeloDeSituacao,
@@ -67,6 +67,7 @@ function filtrosDaUrl(parametros: URLSearchParams): FiltrosLancamentos {
       ESTADO_DO_LANCAMENTO as Record<EstadoDoLancamento, string>,
     ),
     ...ler.ids('categoria_id'),
+    ...ler.busca(),
   }
 }
 
@@ -105,13 +106,14 @@ export function Lancamentos() {
         definirItens(pagina.itens)
         definirTemMais(pagina.tem_mais)
         definirErro(null)
+        definirCarregada(true)
       })
       .catch((falha) => vivo && definirErro(falha))
-      .finally(() => vivo && definirCarregada(true))
     return () => {
       vivo = false
       // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
       definirTemMais(false)
+      definirCarregada(false)
     }
   }, [filtros])
 
@@ -138,15 +140,21 @@ export function Lancamentos() {
   const mudar = (campo: keyof FiltrosLancamentos) => (valor: string) =>
     definirRascunho((atual) => ({ ...atual, [campo]: valor || undefined }))
 
-  // O tipo vale na hora; o que está digitado nos outros filtros continua esperando o "Filtrar".
-  function escolherTipo(tipo: TipoDeLancamento | '') {
-    const novos = { ...filtros, tipo: tipo || undefined }
+  // O tipo e a busca valem na hora; o que está digitado nos outros filtros continua esperando o "Filtrar".
+  function aplicarJa(mudanca: Pick<FiltrosLancamentos, 'tipo' | 'busca'>) {
+    const novos = { ...filtros, ...mudanca }
     definirPartida(novos)
     definirFiltros(novos)
-    mudar('tipo')(tipo)
+    definirRascunho((atual) => ({ ...atual, ...mudanca }))
   }
 
-  const ativos = [filtros.de, filtros.ate, filtros.estado, filtros.categoria_id].filter(Boolean).length
+  const ativos = [
+    filtros.busca,
+    filtros.de,
+    filtros.ate,
+    filtros.estado,
+    filtros.categoria_id,
+  ].filter(Boolean).length
 
   return (
     <Pagina
@@ -156,11 +164,16 @@ export function Lancamentos() {
           rotulo="Tipo de lançamento"
           opcoes={OPCOES_DE_TIPO}
           valor={filtros.tipo ?? ''}
-          aoEscolher={escolherTipo}
+          aoEscolher={(tipo) => aplicarJa({ tipo: tipo || undefined })}
         />
       }
     >
       <BarraDeFiltros ativos={ativos} aoEnviar={filtrar}>
+        <BuscaDaLista
+          rotulo="Buscar por descrição, pessoa, setor ou origem"
+          valor={filtros.busca}
+          aoBuscar={(busca) => aplicarJa({ busca })}
+        />
         <Campo rotulo="De" type="date" value={rascunho.de ?? ''} aoMudar={mudar('de')} />
         <Campo rotulo="Até" type="date" value={rascunho.ate ?? ''} aoMudar={mudar('ate')} />
         <Selecao rotulo="Estado" value={rascunho.estado ?? ''} aoMudar={mudar('estado')}>
@@ -186,7 +199,13 @@ export function Lancamentos() {
 
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
 
-      {carregada && !itens.length && !erro && <EstadoVazio>Nenhum lançamento com esses filtros.</EstadoVazio>}
+      <ResultadoDaBusca
+        busca={filtros.busca}
+        quantos={itens.length}
+        temMais={temMais}
+        pronta={carregada}
+        vazio="Nenhum lançamento com esses filtros."
+      />
       {itens.length > 0 && (
         <Tabela>
           <TabelaDados aria-label="Lançamentos">
