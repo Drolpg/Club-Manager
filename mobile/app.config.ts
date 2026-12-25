@@ -75,6 +75,7 @@ export default function configuracaoDoApp(): ExpoConfig {
       '@react-native-google-signin/google-signin',
       './plugins/cmake-do-sdk',
       './plugins/escrita-sem-repeticao',
+      './plugins/fonte-sem-recriar',
       // O canal padrão recebe o aviso que pede ação: o servidor manda `pedem_acao`, que o app troca por este
       // (src/notificacoes/sistema.ts).
       [
