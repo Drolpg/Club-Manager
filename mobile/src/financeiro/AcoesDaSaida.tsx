@@ -69,6 +69,8 @@ export function useAcoesDaSaida({
 }) {
   const conectado = useConectado()
   const antesDeFechar = useAntesDeFecharAcao()
+  // A prestação que a pessoa conferiu foi trocada por outra, e a API recusou a decisão.
+  const [trocado, definirTrocado] = useState<string | null>(null)
   const acoes = detalhe.acoes.filter(eAcaoDaSaida)
   const [escolhida, definirAberta] = useState<AcaoDaSaida | null>(null)
   const [foto, definirFoto] = useState<FotoRecuperada | null>(null)
@@ -104,10 +106,14 @@ export function useAcoesDaSaida({
           trocar(null)
           aoConcluir(texto)
         }}
+        aoLerOutro={(mensagem) => {
+          trocar(null)
+          definirTrocado(mensagem)
+        }}
       />
     ),
     chaveDoFormulario: aberta,
-    naoValeMais: naoValeMais ? TEXTOS.acaoDoItemNaoValeMais : null,
+    naoValeMais: naoValeMais ? TEXTOS.acaoDoItemNaoValeMais : trocado,
     linhas: acoesEmLinhas(
       acoes.map((acao) => ({
         acao,
@@ -118,6 +124,7 @@ export function useAcoesDaSaida({
           if (acao === aberta) return
           antesDeFechar(() => {
             aoAbrir()
+            definirTrocado(null)
             trocar(acao)
           })
         },

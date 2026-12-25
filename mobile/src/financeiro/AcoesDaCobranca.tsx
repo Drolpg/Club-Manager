@@ -109,6 +109,8 @@ export function useAcoesDaCobranca({
 }) {
   const conectado = useConectado()
   const antesDeFechar = useAntesDeFecharAcao()
+  // O que a pessoa conferiu foi trocado por outro, e a API recusou a decisão.
+  const [trocado, definirTrocado] = useState<string | null>(null)
   const [escolhida, definirAberta] = useState<string | null>(null)
   const acoes = detalhe.acoes.filter((acao) => ACOES_CONHECIDAS.has(acao))
   const podeRegistrarPagamento = acoes.includes('registrar_pagamento')
@@ -145,14 +147,28 @@ export function useAcoesDaCobranca({
     if (aberta === 'questionar' || aberta === 'justificar_divida') {
       return <FormularioDeTextoDoDevedor key={aberta} acao={aberta} {...comuns} />
     }
-    if (eAcaoDeGestao(aberta)) return <FormularioDeAcao key={aberta} acao={aberta} {...comuns} />
+    if (eAcaoDeGestao(aberta)) {
+      return (
+        <FormularioDeAcao
+          key={aberta}
+          acao={aberta}
+          detalhe={detalhe}
+          aoFechar={fechar}
+          aoConcluir={concluir}
+          aoLerOutro={(mensagem) => {
+            definirAberta(null)
+            definirTrocado(mensagem)
+          }}
+        />
+      )
+    }
     return null
   }
 
   return {
     formulario: formulario(),
     chaveDoFormulario: aberta,
-    naoValeMais: naoValeMais ? TEXTOS.acaoDoItemNaoValeMais : null,
+    naoValeMais: naoValeMais ? TEXTOS.acaoDoItemNaoValeMais : trocado,
     linhas: acoesEmLinhas(
       acoes.map((acao) => ({
         acao,
@@ -163,6 +179,7 @@ export function useAcoesDaCobranca({
           if (acao === aberta) return
           antesDeFechar(() => {
             aoAbrir()
+            definirTrocado(null)
             definirAberta(acao)
           })
         },

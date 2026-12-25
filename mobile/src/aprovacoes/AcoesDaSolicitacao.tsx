@@ -125,6 +125,7 @@ export function FormularioAberto({
           solicitacaoId={detalhe.id}
           versao={gasto}
           foto={foto}
+          cancelaOEnvio={aberta === 'editar' && detalhe.situacao === 'APROVADA'}
           aoFechar={fechar}
           aoConcluir={concluir}
         />

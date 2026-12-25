@@ -20,6 +20,14 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
     'O servidor não respondeu. Pode tentar de novo: se o envio já tiver sido gravado, ele não se repete.',
   ARQUIVO_SUMIU: 'O arquivo escolhido não está mais no aparelho. Escolha o arquivo de novo.',
   UNEXPECTED_RESPONSE: ALGO_DEU_ERRADO,
+  INDISPONIVEL: 'O sistema está indisponível no momento. Tente de novo em alguns minutos.',
+  PAGAMENTO_DESATUALIZADO:
+    'O pagamento que você conferiu foi trocado por outro. Confira o atual antes de decidir.',
+  QUESTIONAMENTO_DESATUALIZADO:
+    'O questionamento que você leu já foi decidido, e há outro no lugar. Leia o atual antes de decidir.',
+  PRESTACAO_DESATUALIZADA:
+    'A prestação que você conferiu foi trocada por outra. Confira a atual antes de decidir.',
+  QUEM_PRESTOU_NAO_LIQUIDA: 'Quem prestou as contas não pode conferi-las nem liquidar a saída.',
   GOOGLE_INDISPONIVEL_NO_APARELHO: 'Não foi possível usar o Google neste aparelho.',
   CONVITE_INVALIDO: 'Convite inválido ou expirado.',
   NOME_DE_USUARIO_EM_USO: 'Este nome de usuário já está em uso.',
@@ -424,6 +432,11 @@ export const TEXTOS = {
   jaConferiAVersao: 'Já conferi a versão atual',
   acaoNaoValeMais:
     'Este pedido mudou depois que você o abriu, e esta ação não vale mais. Veja a situação atual.',
+  emNomeDe: (nome: string) => `Você faz isto em nome de ${nome}, que pediu o gasto.`,
+  dicaDoGastoZero: 'Se o gasto não aconteceu, informe zero.',
+  dicaDoMotivoDoGastoZero: 'Conte por que o gasto não aconteceu.',
+  editarCancelaOEnvio:
+    'O pedido volta para aprovação, e o envio do recurso é cancelado até lá.',
   acaoDoItemNaoValeMais:
     'Este item mudou depois que você o abriu, e esta ação não vale mais. Veja a situação atual.',
   solicitacaoAtualizada: 'Pronto: a solicitação foi atualizada.',
