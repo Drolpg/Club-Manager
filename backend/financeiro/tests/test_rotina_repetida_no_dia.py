@@ -42,6 +42,7 @@ ROTINA = "financeiro.processar_rotina_diaria"
 UMA_VEZ_CADA = {
     "suspensoes_encerradas": 0,
     "recorrencias_geradas": 1,
+    "recorrencias_paradas": 0,
     "lembretes_3_dias": 1,
     "lembretes_vencimento": 1,
     "atrasadas": 2,

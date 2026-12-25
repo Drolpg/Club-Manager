@@ -34,7 +34,8 @@ def _validar_agenda(periodicidade: Periodicidade, dia: int, mes: int | None) -> 
 
 
 def _categoria_entrada_ativa(categoria_id: uuid.UUID) -> CategoriaFinanceira:
-    categoria = CategoriaFinanceira.objects.filter(pk=categoria_id).first()
+    """Trava a categoria até o fim da transação: desativá-la ao mesmo tempo deixaria a recorrência parada."""
+    categoria = CategoriaFinanceira.objects.select_for_update(no_key=True).filter(pk=categoria_id).first()
     if categoria is None:
         raise erro("NOT_FOUND")
     if not categoria.ativa or categoria.natureza != NaturezaCategoria.ENTRADA:
@@ -43,12 +44,14 @@ def _categoria_entrada_ativa(categoria_id: uuid.UUID) -> CategoriaFinanceira:
 
 
 def _chave_pix_ativa(chave_pix_id: uuid.UUID | None) -> ChavePix:
+    """Trava a chave, pelo mesmo motivo da categoria."""
+    chaves = ChavePix.objects.select_for_update(no_key=True)
     if chave_pix_id is None:
-        padrao = ChavePix.objects.filter(ativa=True, padrao=True).first()
+        padrao = chaves.filter(ativa=True, padrao=True).first()
         if padrao is None:
             raise erro("CHAVE_PIX_PADRAO_NAO_CONFIGURADA")
         return padrao
-    chave = ChavePix.objects.filter(pk=chave_pix_id).first()
+    chave = chaves.filter(pk=chave_pix_id).first()
     if chave is None:
         raise erro("NOT_FOUND")
     if not chave.ativa:

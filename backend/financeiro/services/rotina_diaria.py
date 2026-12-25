@@ -1,5 +1,6 @@
 """Rotina diária idempotente de geração de recorrências e monitoramento de cobranças."""
 
+import logging
 from datetime import date, timedelta
 
 from django.db import IntegrityError, transaction
@@ -18,6 +19,8 @@ from financeiro.domain.transicoes import SituacaoCobranca, SituacaoSaida, data_l
 from financeiro.models import Cobranca, Recorrencia, Saida, SituacaoSuspensao, Suspensao
 from financeiro.services import avisos
 from kernel.dinheiro import Dinheiro
+
+logger = logging.getLogger(__name__)
 
 
 def _encerrar_suspensoes_vencidas(hoje: date) -> int:
@@ -81,14 +84,34 @@ def _gerar_para_competencia(rec: Recorrencia, codigo: str, vencimento: date, hoj
         return True
 
 
-def _gerar_cobrancas_recorrentes(hoje: date) -> int:
-    geradas = 0
+def _parada(rec: Recorrencia) -> bool:
+    """A chave Pix ou a categoria foi desativada antes de isso ser recusado: nada é gerado até trocá-la.
+
+    Fica no log a cada passada, só com o identificador, até alguém corrigir a recorrência.
+    """
+    inativas = [
+        nome for nome, item in (("categoria", rec.categoria), ("chave_pix", rec.chave_pix)) if not item.ativa
+    ]
+    if not inativas:
+        return False
+    logger.warning(
+        "financeiro.rotina_diaria.recorrencia_parada recorrencia_id=%s inativas=%s",
+        rec.id,
+        ",".join(inativas),
+    )
+    return True
+
+
+def _gerar_cobrancas_recorrentes(hoje: date) -> tuple[int, int]:
+    """Devolve quantas cobranças gerou e quantas recorrências estão paradas."""
+    geradas = paradas = 0
     recorrencias = Recorrencia.objects.filter(ativa=True).select_related("categoria", "chave_pix")
     for rec in recorrencias:
         devedor = acesso.usuario_por_id(rec.devedor_id)
         if devedor is None or not devedor.ativo:
             continue
-        if not rec.categoria.ativa or not rec.chave_pix.ativa:
+        if _parada(rec):
+            paradas += 1
             continue
         elegiveis = competencias_a_gerar(
             RecorrenciaParaGeracao(
@@ -117,7 +140,7 @@ def _gerar_cobrancas_recorrentes(hoje: date) -> int:
                 continue
             if _gerar_para_competencia(rec, item.codigo, item.vencimento, hoje):
                 geradas += 1
-    return geradas
+    return geradas, paradas
 
 
 def _enviar_lembretes_3_dias(hoje: date) -> int:
@@ -252,9 +275,12 @@ def executar(hoje: date | None = None) -> dict[str, int]:
     """Executa toda a rotina diária financeira de forma idempotente para `hoje`."""
     data_ref = hoje or timezone.localdate()
     lembretes_5, avisos_7 = _lembrar_prestacoes_pendentes(data_ref)
+    suspensoes = _encerrar_suspensoes_vencidas(data_ref)
+    geradas, paradas = _gerar_cobrancas_recorrentes(data_ref)
     return {
-        "suspensoes_encerradas": _encerrar_suspensoes_vencidas(data_ref),
-        "recorrencias_geradas": _gerar_cobrancas_recorrentes(data_ref),
+        "suspensoes_encerradas": suspensoes,
+        "recorrencias_geradas": geradas,
+        "recorrencias_paradas": paradas,
         "lembretes_3_dias": _enviar_lembretes_3_dias(data_ref),
         "lembretes_vencimento": _enviar_lembretes_vencimento(data_ref),
         "atrasadas": _marcar_atrasadas(data_ref),
