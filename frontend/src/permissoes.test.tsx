@@ -649,12 +649,13 @@ describe('convites para quem tem a permissão convites.gerenciar (CA-27)', () =>
     expect(chamou(chamadas, 'GET', '/acesso/convites/')).toBeUndefined()
   })
 
-  it('volta para a página inicial quando as permissões não carregam', async () => {
+  it('oferece tentar de novo, sem mostrar os convites, quando as permissões não carregam', async () => {
     simularApi({ ...COMO_DIRETOR, 'GET /permissoes/minhas/': erro(500, 'INTERNAL_ERROR') })
 
     abrir('/admin/convites')
 
-    expect(await screen.findByText(/aguarda a classificação/i)).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Convites' })).not.toBeInTheDocument()
   })
 
   it('o admin continua abrindo os convites sem consultar as permissões', async () => {
