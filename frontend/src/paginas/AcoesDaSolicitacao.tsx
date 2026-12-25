@@ -447,27 +447,19 @@ export function AcoesDaSolicitacao({
     recarregar,
     doFormulario,
     dialogo,
+    ficarSemResposta,
   } = useAcaoAberta(
     ROTULO,
     buscarDetalhe,
+    detalhe.acoes,
+    ACAO_NAO_VALE_MAIS,
   )
 
-  // O pedido mudou de situação com o formulário aberto: ele não serve mais, e a pessoa precisa saber por quê.
-  const naoValeMais = aberta !== null && !detalhe.acoes.includes(aberta.acao)
-  // Se foi depois de um envio sem resposta, quem mudou o pedido pode ter sido a própria pessoa.
-  const [semResposta, definirSemResposta] = useState<{ vez: number; falha: unknown } | null>(null)
-  const falhaDoEnvio = semResposta?.vez === aberta?.vez ? semResposta?.falha : null
-  const alertas = (
-    <>
-      {naoValeMais && <Alerta>{falhaDoEnvio ? mensagemDoErro(falhaDoEnvio) : ACAO_NAO_VALE_MAIS}</Alerta>}
-      {avisos}
-    </>
-  )
-  if (detalhe.acoes.length === 0) return alertas
+  if (detalhe.acoes.length === 0) return avisos
 
   return (
     <Cartao aria-label="Ações" titulo="Ações">
-      {alertas}
+      {avisos}
       <div className="grupo-opcoes">
         {detalhe.acoes.map((acao) => (
           <Botao
@@ -480,7 +472,7 @@ export function AcoesDaSolicitacao({
           </Botao>
         ))}
       </div>
-      {aberta && !naoValeMais && (
+      {aberta && (
         <FormularioDaAcao
           key={aberta.vez}
           acao={aberta.acao}
@@ -492,7 +484,7 @@ export function AcoesDaSolicitacao({
             concluir(aberta, naTela)
             void recarregar()
           }}
-          aoFicarSemResposta={(falha) => definirSemResposta({ vez: aberta.vez, falha })}
+          aoFicarSemResposta={(falha) => ficarSemResposta(aberta, falha)}
           aoFalharForaDaTela={(falha) => falharForaDaTela(aberta, falha)}
         />
       )}

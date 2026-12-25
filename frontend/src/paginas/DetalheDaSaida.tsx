@@ -36,7 +36,14 @@ import {
   SeloDeSituacao,
   type VarianteDeBotao,
 } from '../ui'
-import { falhaDaAcao, leuOutro, podeJaTerSidoFeita, useAcaoAberta, useNaTela } from '../useAcaoAberta'
+import {
+  falhaDaAcao,
+  ficouSemResposta,
+  leuOutro,
+  podeJaTerSidoFeita,
+  useAcaoAberta,
+  useNaTela,
+} from '../useAcaoAberta'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useDetalhe } from '../useDetalhe'
 import { useMotivosPorTipo } from '../useFinanceiro'
@@ -48,6 +55,9 @@ import { BlocoEstorno, ListaDeItensEditavel, type ItemEditavel } from './apoioSa
 
 /** As ações que a API lista para a saída, mais o cancelamento da solicitação, que é rota das aprovações. */
 type AcaoDoQuadro = AcaoSaida | 'cancelar_solicitacao'
+
+const ACAO_NAO_VALE_MAIS =
+  'Esta saída mudou depois que você a abriu, e esta ação não vale mais. Veja a situação atual.'
 
 const ROTULO_ACAO_SAIDA: Record<AcaoDoQuadro, string> = {
   enviar_recurso: 'Enviar recurso',
@@ -97,6 +107,7 @@ function FormularioAcaoSaida({
   recarregar,
   aoConcluir,
   aoLerOutro,
+  aoFicarSemResposta,
   aoFalharForaDaTela,
   aoFechar,
   avisos,
@@ -108,6 +119,7 @@ function FormularioAcaoSaida({
   aoConcluir: (naTela: boolean) => void
   recarregar: () => Promise<unknown>
   aoLerOutro: (falha: unknown) => void
+  aoFicarSemResposta: (falha: unknown) => void
   aoFalharForaDaTela: (falha: unknown) => void
   aoFechar: () => void
 }) {
@@ -151,6 +163,7 @@ function FormularioAcaoSaida({
       return
     }
     definirErro(null)
+    aoFicarSemResposta(null)
     try {
       switch (acao) {
         case 'enviar_recurso':
@@ -211,6 +224,7 @@ function FormularioAcaoSaida({
         return
       }
       definirErro(falha)
+      if (ficouSemResposta(falha)) aoFicarSemResposta(falha)
       if (podeJaTerSidoFeita(falha)) void recarregar()
     }
   }
@@ -421,6 +435,12 @@ export function DetalheDaSaida() {
   const { id = '' } = useParams()
   const { usuario } = useSessao()
   const { dados, erro, recarregar: buscarDetalhe } = useDetalhe(id, buscarSaida)
+  const podeCancelarPreEnvio =
+    dados?.detalhe.situacao === 'AGUARDANDO_ENVIO' &&
+    dados.detalhe.envios.length === 0 &&
+    usuario?.id === dados.detalhe.solicitante.id
+  const acoes: AcaoDoQuadro[] | null =
+    dados && [...dados.detalhe.acoes, ...(podeCancelarPreEnvio ? ['cancelar_solicitacao' as const] : [])]
   const {
     aberta,
     avisos,
@@ -432,9 +452,12 @@ export function DetalheDaSaida() {
     recarregar,
     doFormulario,
     dialogo,
+    ficarSemResposta,
   } = useAcaoAberta(
     ROTULO_ACAO_SAIDA,
     buscarDetalhe,
+    acoes,
+    ACAO_NAO_VALE_MAIS,
   )
   // Ficam na página, e não no formulário: fechá-lo sem resposta não pode perder a chave. São duas porque o
   // sucesso de uma ação solta as chaves do guardador dela, e a outra pode ainda estar sem resposta.
@@ -451,11 +474,6 @@ export function DetalheDaSaida() {
   }
 
   const { detalhe, historico } = dados
-  const podeCancelarPreEnvio =
-    detalhe.situacao === 'AGUARDANDO_ENVIO' &&
-    detalhe.envios.length === 0 &&
-    usuario?.id === detalhe.solicitante.id
-
   // A conferência só fecha com a sobra devolvida.
   const falta =
     detalhe.situacao === 'EM_CONFERENCIA' && detalhe.total_gasto !== null
@@ -557,6 +575,7 @@ export function DetalheDaSaida() {
                 void recarregar()
               }}
               aoLerOutro={(falha) => fecharDesatualizada(aberta, falha)}
+              aoFicarSemResposta={(falha) => ficarSemResposta(aberta, falha)}
               aoFalharForaDaTela={(falha) => falharForaDaTela(aberta, falha)}
             />
           )}

@@ -123,7 +123,7 @@ const ENTRADA: Caso = {
   detalhe: '/financeiro/entradas/ent-1/',
   envio: '/financeiro/entradas/ent-1/validar/',
   antes: entrada(),
-  depois: entrada({ situacao: 'VALIDADA', acoes: ['estornar'] }),
+  depois: entrada({ situacao: 'VALIDADA', acoes: ['validar'] }),
   rotas: {
     'GET /financeiro/categorias/?natureza=ENTRADA': [MENSALIDADE],
     'GET /financeiro/entradas/resumo/': { total: '0.00', quantidade: 0 },
@@ -175,7 +175,7 @@ const CASOS: Caso[] = [
     detalhe: '/financeiro/cobrancas/c-1/',
     envio: '/financeiro/cobrancas/c-1/isentar/',
     antes: detalheDaCobranca('c-1', { acoes: ['isentar'] }),
-    depois: detalheDaCobranca('c-1', { situacao: 'ISENTA' }),
+    depois: detalheDaCobranca('c-1', { situacao: 'ISENTA', acoes: ['isentar'] }),
     rotas: { 'GET /financeiro/cobrancas/c-1/historico/': [] },
     acao: 'Isentar',
     formulario: 'Isentar',
@@ -189,7 +189,7 @@ const CASOS: Caso[] = [
     detalhe: '/financeiro/saidas/s-1/',
     envio: '/financeiro/saidas/s-1/liquidar/',
     antes: detalheDaSaida('s-1', { situacao: 'EM_CONFERENCIA', acoes: ['liquidar'] }),
-    depois: detalheDaSaida('s-1', { situacao: 'LIQUIDADA' }),
+    depois: detalheDaSaida('s-1', { situacao: 'LIQUIDADA', acoes: ['liquidar'] }),
     rotas: { 'GET /financeiro/saidas/s-1/historico/': [] },
     acao: 'Liquidar',
     formulario: 'Liquidar',
@@ -322,6 +322,9 @@ describe('recusa da API', () => {
 describe('a ação foi feita, e a situação nova não a oferece mais', () => {
   it.each([
     { ...SOLICITACAO, depois: solicitacao({ situacao: 'APROVADA', acoes: [] }) },
+    { ...CASOS[1], depois: detalheDaCobranca('c-1', { situacao: 'ISENTA', acoes: ['estornar'] }) },
+    { ...CASOS[2], depois: detalheDaSaida('s-1', { situacao: 'LIQUIDADA', acoes: ['estornar'] }) },
+    { ...ENTRADA, depois: entrada({ situacao: 'VALIDADA', acoes: ['estornar'] }) },
     { ...EVENTO, depois: evento({ situacao: 'CANCELADO', acoes: [] }) },
     { ...ORCAMENTO, depois: evento({ situacao: 'PUBLICADO', acoes: [] }) },
   ])('$nome: o formulário sai, e a mensagem fica', async (caso) => {
@@ -329,8 +332,25 @@ describe('a ação foi feita, e a situação nova não a oferece mais', () => {
 
     await waitFor(() => expect(screen.queryByRole('form', { name: caso.formulario })).not.toBeInTheDocument())
     expect(screen.getByRole('alert')).toHaveTextContent(SEM_RESPOSTA)
-    expect(screen.getByText(caso.situacao)).toBeInTheDocument()
+    expect(screen.getByText(caso.situacao, { ignore: 'option' })).toBeInTheDocument()
     expect(novasConsultas()).toBe(1)
+  })
+
+  it.each([
+    {
+      ...CASOS[1],
+      depois: detalheDaCobranca('c-1', { situacao: 'PAGA', acoes: ['estornar'] }),
+      oQue: 'Esta cobrança',
+    },
+    { ...CASOS[2], depois: detalheDaSaida('s-1', { situacao: 'ESTORNADA', acoes: [] }), oQue: 'Esta saída' },
+  ])('$nome: recusada porque a situação mudou, o formulário sai e diz isso', async ({ oQue, ...caso }) => {
+    await enviar(caso, () => erro(409, 'RECUSA_DE_TESTE'))
+
+    await waitFor(() => expect(screen.queryByRole('form', { name: caso.formulario })).not.toBeInTheDocument())
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      `${oQue} mudou depois que você a abriu, e esta ação não vale mais. Veja a situação atual.`,
+    )
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('aprovar: recusada na nova tentativa, volta a dizer que a ação não vale mais', async () => {

@@ -10,12 +10,22 @@ import {
 import { Alerta, Campo, Selecao } from '../componentes'
 import { valorParaApi } from '../formatos'
 import { errosPorCampo, errosPorItem, mensagemDoErro } from '../mensagens'
-import { falhaDaAcao, leuOutro, podeJaTerSidoFeita, useAcaoAberta, useNaTela } from '../useAcaoAberta'
+import {
+  falhaDaAcao,
+  ficouSemResposta,
+  leuOutro,
+  podeJaTerSidoFeita,
+  useAcaoAberta,
+  useNaTela,
+} from '../useAcaoAberta'
 import { useMotivosPorTipo, usePessoasParaEscolher } from '../useFinanceiro'
 import type { AvisosDoFormulario } from '../useDescarte'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { AreaDeTexto, FalhaDasPessoas, SeletorDeMotivo, SeletorDePessoa } from './apoioFinanceiro'
 import { Botao, Cartao, type VarianteDeBotao } from '../ui'
+
+const ACAO_NAO_VALE_MAIS =
+  'Esta cobrança mudou depois que você a abriu, e esta ação não vale mais. Veja a situação atual.'
 
 const ROTULO_ACAO: Record<AcaoCobranca, string> = {
   registrar_pagamento: 'Registrar pagamento',
@@ -59,6 +69,7 @@ function FormularioAcao({
   recarregar,
   aoConcluir,
   aoLerOutro,
+  aoFicarSemResposta,
   aoFalharForaDaTela,
   aoFechar,
   avisos,
@@ -69,6 +80,7 @@ function FormularioAcao({
   aoConcluir: (atualizada: CobrancaDetalhe, naTela: boolean) => void
   recarregar: () => Promise<unknown>
   aoLerOutro: (falha: unknown) => void
+  aoFicarSemResposta: (falha: unknown) => void
   aoFalharForaDaTela: (falha: unknown) => void
   aoFechar: () => void
 }) {
@@ -159,6 +171,7 @@ function FormularioAcao({
       return
     }
     definirErro(null)
+    aoFicarSemResposta(null)
     try {
       const atualizada = await executarAcao()
       aoConcluir(atualizada, naTela.current)
@@ -173,6 +186,7 @@ function FormularioAcao({
         return
       }
       definirErro(falha)
+      if (ficouSemResposta(falha)) aoFicarSemResposta(falha)
       if (podeJaTerSidoFeita(falha)) void recarregar()
     }
   }
@@ -348,9 +362,12 @@ export function AcoesDaCobranca({
     recarregar,
     doFormulario,
     dialogo,
+    ficarSemResposta,
   } = useAcaoAberta(
     ROTULO_ACAO,
     buscarDetalhe,
+    detalhe.acoes,
+    ACAO_NAO_VALE_MAIS,
   )
 
   if (detalhe.acoes.length === 0 && !aberta && avisos.length === 0) return null
@@ -376,6 +393,7 @@ export function AcoesDaCobranca({
           acao={aberta.acao}
           detalhe={detalhe}
           aoLerOutro={(falha) => fecharDesatualizada(aberta, falha)}
+          aoFicarSemResposta={(falha) => ficarSemResposta(aberta, falha)}
           avisos={doFormulario}
           aoFechar={fechar}
           recarregar={recarregar}

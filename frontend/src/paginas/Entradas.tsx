@@ -15,6 +15,7 @@ import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
 import { Alerta, Campo, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
 import { dataCurta, reais, valorParaApi } from '../formatos'
 import { SITUACAO_DA_ENTRADA, errosPorCampo, mensagemDoErro, mensagemDosErros } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { tomDaSituacao } from '../situacoes'
 import { BarraDeFiltros, Botao, Cartao, LinhaDeItem, SeloDeSituacao } from '../ui'
 import { falhaDaAcao, ficouSemResposta } from '../useAcaoAberta'
@@ -35,6 +36,9 @@ const TIPO_DECISAO_ENTRADA: Record<AcaoEntrada, string> = {
   rejeitar: TIPO_DECISAO_FINANCEIRO.entrada_rejeitar,
   estornar: TIPO_DECISAO_FINANCEIRO.estornar,
 }
+
+const DECISAO_NAO_VALE_MAIS =
+  'Esta entrada mudou depois que você a abriu, e esta decisão não vale mais. Veja a situação atual.'
 
 const DECISAO_FEITA: Record<AcaoEntrada, string> = {
   validar: 'Entrada validada.',
@@ -60,7 +64,7 @@ function FormularioDecisaoEntrada({
   entradaId: string
   acao: AcaoEntrada
   aoConcluir: () => void
-  aoFicarSemResposta: () => void
+  aoFicarSemResposta: (falha: unknown) => void
   aoFechar: () => void
 }) {
   const motivos = useMotivosPorTipo(TIPO_DECISAO_ENTRADA[acao])
@@ -86,7 +90,7 @@ function FormularioDecisaoEntrada({
     } catch (motivo) {
       const falha = falhaDaAcao(motivo)
       definirErro(falha)
-      if (ficouSemResposta(falha)) aoFicarSemResposta()
+      if (ficouSemResposta(falha)) aoFicarSemResposta(falha)
     }
   }
 
@@ -159,7 +163,12 @@ export function Entradas() {
   const [temMais, definirTemMais] = useState(false)
   const [carregada, definirCarregada] = useState(false)
   const [resumo, definirResumo] = useState<ResumoEntradas | null>(null)
-  const [decidindo, definirDecidindo] = useState<{ id: string; acao: AcaoEntrada } | null>(null)
+  const [decidindo, definirDecidindo] = useState<{
+    id: string
+    acao: AcaoEntrada
+    /** A do envio que caiu: a entrada pode ter mudado por ele. */
+    falha?: unknown
+  } | null>(null)
   // O do formulário não sai quando a lista carrega, e o da lista e o do total saem.
   const [erro, definirErro] = useState<unknown>(null)
   const [registrada, definirRegistrada] = useState(false)
@@ -173,6 +182,7 @@ export function Entradas() {
   const pedir = useOrdemDasRespostas()
   const chave = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
+  const protecao = useProtecao(enviando)
 
   const [categoriaId, definirCategoriaId] = useState('')
   const [valor, definirValor] = useState('')
@@ -265,6 +275,7 @@ export function Entradas() {
       definirComprovante(null)
       definirCampoDeArquivo((atual) => atual + 1)
       definirRegistrada(true)
+      protecao.terminou()
       definirRecarga((r) => r + 1)
     } catch (falha) {
       definirErro(falha)
@@ -302,6 +313,14 @@ export function Entradas() {
     )
   }
   useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
+
+  // Fora da lista ou sem a ação na API, o formulário não serve mais: a tela diz por que ele saiu.
+  const emDecisao = decidindo && itens.find((item) => item.id === decidindo.id)
+  const decisaoCaiu = decidindo !== null && carregada && !emDecisao?.acoes.includes(decidindo.acao)
+  const { terminou: decisaoTerminou } = descarte
+  useEffect(() => {
+    if (decisaoCaiu) decisaoTerminou()
+  }, [decisaoCaiu, decisaoTerminou])
 
   const campos = errosPorCampo(erro)
   const ativos = [
@@ -384,6 +403,14 @@ export function Entradas() {
         </div>
       )}
 
+      <Alerta>
+        {decisaoCaiu &&
+          (emDecisao
+            ? decidindo.falha
+              ? mensagemDoErro(decidindo.falha)
+              : DECISAO_NAO_VALE_MAIS
+            : 'A entrada saiu da lista, e a decisão que estava aberta foi fechada.')}
+      </Alerta>
       <Alerta variante="ok">{decidida && DECISAO_FEITA[decidida]}</Alerta>
       <ul className="lista-limpa">
         {itens.map((item) => (
@@ -452,14 +479,17 @@ export function Entradas() {
               </p>
             )}
             {item.estorno && <BlocoEstorno estorno={item.estorno} />}
-            {decidindo?.id === item.id && (
+            {decidindo?.id === item.id && !decisaoCaiu && (
               <FormularioDecisaoEntrada
                 key={`${item.id}-${decidindo.acao}`}
                 entradaId={item.id}
                 acao={decidindo.acao}
                 avisos={descarte.avisos}
                 aoFechar={() => descarte.antesDeDescartar(() => definirDecidindo(null))}
-                aoFicarSemResposta={() => void atualizarItem(item.id)}
+                aoFicarSemResposta={(falha) => {
+                  definirDecidindo({ ...decidindo, falha })
+                  void atualizarItem(item.id)
+                }}
                 aoConcluir={() => {
                   descarte.terminou()
                   definirDecidida(decidindo.acao)
@@ -482,7 +512,7 @@ export function Entradas() {
       {descarte.dialogo}
       {podeRegistrar && (
         <Cartao>
-          <form aria-label="Registrar entrada" onSubmit={enviar}>
+          <form aria-label="Registrar entrada" onSubmit={enviar} onChange={protecao.aoPreencher}>
             <h2 className="ds-cartao-titulo">Registrar entrada</h2>
             <Selecao
               rotulo="Categoria"

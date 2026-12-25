@@ -356,7 +356,7 @@ describe('cancelar a solicitação, na saída', () => {
 })
 
 describe('ações que somem do detalhe', () => {
-  it('cobrança: o segundo formulário continua, e a API é quem diz se ainda vale', async () => {
+  it('cobrança: o segundo formulário sai, e a tela diz que a ação não vale mais', async () => {
     const [, tela] = TELAS
     const semAcoes = cobranca({ acoes: [] })
     let consultasDoDetalhe = 0
@@ -369,7 +369,10 @@ describe('ações que somem do detalhe', () => {
     await responder()
 
     expect(await screen.findByText(concluida('Questionar'))).toBeInTheDocument()
-    expect(within(formulario('Isentar')).getByLabelText('Justificativa')).toHaveValue('Meu texto')
+    expect(screen.queryByRole('form', { name: 'Isentar' })).not.toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Esta cobrança mudou depois que você a abriu, e esta ação não vale mais. Veja a situação atual.',
+    )
   })
 })
 

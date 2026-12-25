@@ -1,53 +1,36 @@
-import { useCallback, useRef } from 'react'
+import type { FormEvent } from 'react'
+import { PERGUNTA_DO_DESCARTE, useProtecao } from './saidaProtegida'
 import { useConfirmacao } from './useConfirmacao'
 
 /** O que um formulário conta a quem o abriu, para não ser descartado sem perguntar. */
 export interface AvisosDoFormulario {
   /** Ponha no `onChange` do formulário. */
-  aoPreencher: () => void
+  aoPreencher: (evento: FormEvent) => void
   /** Enquanto o envio corre, fechar não perde nada: a resposta aparece no quadro. */
   aoEnviar: (enviando: boolean) => void
 }
 
 /**
  * Pergunta antes de fechar ou trocar um formulário em que a pessoa já mexeu. Intacto, em envio ou já enviado
- * não tem o que perder. É a mesma pergunta do aplicativo.
+ * não tem o que perder. É a mesma pergunta do aplicativo, e a mesma de quando se sai da página.
  */
 export function useDescarte() {
-  const preenchido = useRef(false)
-  const enviando = useRef(false)
+  const { aoPreencher, aoEnviar, terminou, temOQuePerder } = useProtecao()
   const { pedirConfirmacao, dialogo } = useConfirmacao()
-
-  const aoPreencher = useCallback(() => {
-    preenchido.current = true
-  }, [])
-  const aoEnviar = useCallback((agora: boolean) => {
-    enviando.current = agora
-  }, [])
 
   /** Faz `seguir` já, ou depois de a pessoa aceitar perder o que preencheu. */
   function antesDeDescartar(seguir: () => void) {
     const descartar = () => {
-      preenchido.current = false
-      enviando.current = false
+      terminou()
+      aoEnviar(false)
       seguir()
     }
-    if (!preenchido.current || enviando.current) {
+    if (!temOQuePerder()) {
       descartar()
       return
     }
-    pedirConfirmacao({
-      rotulo: 'Descartar',
-      texto: 'Descartar o que você preencheu? Ainda não foi enviado e vai se perder.',
-      perigo: true,
-      acao: async () => descartar(),
-    })
+    pedirConfirmacao({ ...PERGUNTA_DO_DESCARTE, perigo: true, acao: async () => descartar() })
   }
-
-  /** O formulário terminou: não há mais o que perder. */
-  const terminou = useCallback(() => {
-    preenchido.current = false
-  }, [])
 
   return { avisos: { aoPreencher, aoEnviar } as AvisosDoFormulario, antesDeDescartar, terminou, dialogo }
 }

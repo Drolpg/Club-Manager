@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ApiError, recusouOPedido } from './api/client'
 import { Alerta } from './componentes'
 import { mensagemDoErro } from './mensagens'
@@ -72,12 +72,25 @@ function textoDaFalha(acao: string, falha: unknown): string {
 export function useAcaoAberta<A extends string>(
   rotulos: Record<A, string>,
   buscarDetalhe: () => Promise<boolean>,
+  /** As que valem agora, segundo a API; `null` enquanto o detalhe não chegou. */
+  valem: readonly A[] | null,
+  naoValeMais: string,
 ) {
   const [aberta, definirAberta] = useState<AcaoAberta<A> | null>(null)
   const [avisos, definirAvisos] = useState<Aviso[]>([])
   const ultimaVez = useRef(0)
   const ultimoAviso = useRef(0)
   const { avisos: doFormulario, antesDeDescartar, terminou, dialogo } = useDescarte()
+
+  // Depois de um envio sem resposta, quem mudou a situação pode ter sido a própria pessoa.
+  const [semResposta, definirSemResposta] = useState<{ vez: number; falha: unknown } | null>(null)
+  const deixouDeValer = aberta !== null && valem !== null && !valem.includes(aberta.acao)
+  const falhaDoEnvio = semResposta?.vez === aberta?.vez ? semResposta?.falha : null
+
+  // O formulário já saiu da tela: não há mais o que descartar.
+  useEffect(() => {
+    if (deixouDeValer) terminou()
+  }, [deixouDeValer, terminou])
 
   function abrir(acao: A) {
     if (aberta?.acao === acao) return
@@ -127,13 +140,23 @@ export function useAcaoAberta<A extends string>(
     avisar({ texto: textoDaFalha(rotulos[acao], falha), variante: 'erro', pedeConferencia })
   }
 
+  const alertas: ReactNode[] = avisos.map(({ numero, texto, variante }) => (
+    <Alerta key={numero} variante={variante}>
+      {texto}
+    </Alerta>
+  ))
+  if (deixouDeValer) {
+    alertas.unshift(
+      <Alerta key="nao-vale-mais">{falhaDoEnvio ? mensagemDoErro(falhaDoEnvio) : naoValeMais}</Alerta>,
+    )
+  }
+
   return {
-    aberta,
-    avisos: avisos.map(({ numero, texto, variante }) => (
-      <Alerta key={numero} variante={variante}>
-        {texto}
-      </Alerta>
-    )),
+    /** O formulário a mostrar: só enquanto a ação dele vale. */
+    aberta: deixouDeValer ? null : aberta,
+    avisos: alertas,
+    /** A falha do último envio que caiu, ou `null` quando um novo envio começa. */
+    ficarSemResposta: ({ vez }: AcaoAberta<A>, falha: unknown) => definirSemResposta({ vez, falha }),
     abrir,
     fechar: () => antesDeDescartar(() => definirAberta(null)),
     doFormulario,
