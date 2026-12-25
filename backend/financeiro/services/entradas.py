@@ -107,7 +107,6 @@ def registrar(
             "categoria_id": str(categoria.id),
             "valor": str(entrada.valor),
             "data": entrada.data.isoformat(),
-            "origem": entrada.origem,
             "tipo": entrada.tipo,
         },
     )
