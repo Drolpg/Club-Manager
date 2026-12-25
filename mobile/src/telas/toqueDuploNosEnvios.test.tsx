@@ -153,7 +153,8 @@ async function cobrancaEmLote(): Promise<Aberto> {
   await fireEvent.press(await screen.findByTestId(`devedor-${PESSOA_BRUNO.id}`))
   await fireEvent.press(await screen.findByText('Mensalidade'))
   await preencherCobranca()
-  return { falsa, botao: () => screen.getByTestId('lote-enviar') }
+  await fireEvent.press(screen.getByTestId('lote-enviar'))
+  return { falsa, botao: () => screen.getByTestId('lote-confirmar') }
 }
 
 async function entradaNova(): Promise<Aberto> {

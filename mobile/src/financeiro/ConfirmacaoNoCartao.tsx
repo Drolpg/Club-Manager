@@ -4,7 +4,7 @@ import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
 import { Botao, Texto } from '@/ui'
 
-// Confirmação simples dentro do cartão para ações que não se desfazem na API (desativar e encerrar).
+// Confirmação simples na própria tela, para o que não se desfaz na API (desativar, encerrar e criar em lote).
 export function ConfirmacaoNoCartao({
   aviso,
   ocupado,
@@ -18,7 +18,8 @@ export function ConfirmacaoNoCartao({
   aoConfirmar: () => void
   aoFechar: () => void
   prefixo: string
-  doItem: string
+  /** De qual item é, onde os cartões se repetem. */
+  doItem?: string
 }) {
   const conectado = useConectado()
   return (

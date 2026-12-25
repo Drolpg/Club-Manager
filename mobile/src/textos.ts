@@ -552,6 +552,16 @@ export const TEXTOS = {
   todasAsPessoasComCargo: 'Todas as pessoas ativas com cargo',
   campoPessoas: 'Pessoas',
   criarCobranca: 'Criar cobrança',
+  loteDosEscolhidos: (quantas: number, valores: [cada: string, total: string] | null) => {
+    if (quantas === 1) return `Criar 1 cobrança${valores ? ` de ${valores[0]}` : ''}, para a pessoa escolhida.`
+    const deQuanto = valores ? ` de ${valores[0]}` : ''
+    const total = valores ? ` Total: ${valores[1]}.` : ''
+    return `Criar ${quantas} cobranças${deQuanto}, uma para cada pessoa escolhida.${total}`
+  },
+  // A API não diz quantas são: sem o número, o total seria um palpite.
+  loteDeTodos: (cada: string | null) =>
+    `Criar uma cobrança${cada ? ` de ${cada}` : ''} para cada pessoa ativa com cargo. O total depende de ` +
+    'quantas são hoje.',
   criarEmLote: 'Criar em lote',
   dicaData: 'dd/mm/aaaa',
   situacoesDaCobranca: {

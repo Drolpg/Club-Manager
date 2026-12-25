@@ -154,6 +154,7 @@ const FORMULARIOS = [
       await marcar(CATEGORIA_MENSALIDADE.nome)
     },
     enviar: 'Criar em lote',
+    confirmar: 'lote-confirmar',
     rota: `POST ${F}/cobrancas/lote/`,
     aviso: 'Cobranças criadas.',
     ver: 'Ver cobranças',
@@ -197,6 +198,7 @@ describe.each(FORMULARIOS)('$nome', (caso) => {
     await caso.preencher()
     rolar.mockClear()
     await tocar(caso.enviar)
+    if ('confirmar' in caso) await fireEvent.press(screen.getByTestId(caso.confirmar))
     await screen.findByText(caso.aviso)
     return api
   }

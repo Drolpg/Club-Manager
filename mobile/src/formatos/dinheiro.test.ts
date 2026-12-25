@@ -1,4 +1,4 @@
-import { reais, valorParaApi } from './dinheiro'
+import { vezes, reais, valorParaApi } from './dinheiro'
 
 // Espaço não separável entre "R$" e o número, como o Intl do site: o valor não quebra de linha.
 const R = 'R$ '
@@ -43,4 +43,11 @@ describe('valor digitado na forma da API, sem ponto flutuante', () => {
   it.each(['', '   '])('vazio vai como nulo', (digitado) => {
     expect(valorParaApi(digitado)).toBeNull()
   })
+})
+
+it('multiplica em centavos inteiros, sem perder precisão, e não adivinha valor malformado', () => {
+  expect(vezes('120.00', 2)).toBe('240.00')
+  expect(vezes('0.1', 3)).toBe('0.30')
+  expect(vezes('90071992547409.93', 340)).toBe('30624477466119376.20')
+  for (const ruim of ['', '1.500,00', '1.234', '-5', 'abc']) expect(vezes(ruim, 2)).toBeNull()
 })
