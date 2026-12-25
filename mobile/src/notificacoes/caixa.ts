@@ -46,15 +46,21 @@ export function useResumo() {
 }
 
 // Da mais recente para a mais antiga; a página seguinte começa depois da última recebida.
-export function useCaixa() {
+export function useCaixa(soNaoLidas: boolean) {
   const api = useApi()
   return useInfiniteQuery({
-    queryKey: CHAVE_DA_CAIXA,
+    queryKey: [...CHAVE_DA_CAIXA, { soNaoLidas }],
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
       resultado(
         api.logada.GET('/api/v1/notificacoes/', {
-          params: { query: { limite: POR_PAGINA, ...(pageParam ? { antes: pageParam } : {}) } },
+          params: {
+            query: {
+              limite: POR_PAGINA,
+              ...(pageParam ? { antes: pageParam } : {}),
+              ...(soNaoLidas ? { nao_lidas: true } : {}),
+            },
+          },
         }),
       ),
     getNextPageParam: (ultima) => (ultima.tem_mais ? (ultima.itens.at(-1)?.id ?? null) : null),

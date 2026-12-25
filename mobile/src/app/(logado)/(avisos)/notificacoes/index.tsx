@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { router, useFocusEffect } from 'expo-router'
-import { useCallback, useRef } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
@@ -15,6 +15,7 @@ import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import {
   Botao,
+  Interruptor,
   itensDasPaginas,
   LinhaDeItem,
   LinhaDoCartao,
@@ -27,7 +28,8 @@ import {
 export default function Caixa() {
   const cliente = useQueryClient()
   const conectado = useConectado()
-  const caixa = useCaixa()
+  const [soNaoLidas, definirSoNaoLidas] = useState(false)
+  const caixa = useCaixa(soNaoLidas)
   const lerTodas = useLerTodas()
 
   // A caixa carrega ao montar; ao voltar a ela (pela aba ou da notificação aberta), atualiza.
@@ -61,8 +63,17 @@ export default function Caixa() {
             <ItemDaCaixa item={item} desabilitado={!conectado} divisoria={!posicao.primeira} />
           </LinhaDoCartao>
         )}
-        vazio={TEXTOS.caixaVazia}
+        vazio={soNaoLidas ? TEXTOS.nenhumaNaoLida : TEXTOS.caixaVazia}
       >
+        <View style={estilos.linha}>
+          <Texto>{TEXTOS.soNaoLidas}</Texto>
+          <Interruptor
+            rotulo={TEXTOS.soNaoLidas}
+            ligado={soNaoLidas}
+            aoMudar={definirSoNaoLidas}
+            testID="caixa-so-nao-lidas"
+          />
+        </View>
         {caixa.data && (
           <Botao
             rotulo={TEXTOS.marcarTodasComoLidas}
@@ -111,4 +122,5 @@ function ItemDaCaixa({ item, desabilitado, divisoria }: PropsDoItem) {
 const estilos = StyleSheet.create({
   topo: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
   divisoria: { borderTopWidth: 1 },
+  linha: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 })

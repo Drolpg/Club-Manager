@@ -13,9 +13,9 @@ import { mensagemDoErro, TEXTOS } from '@/textos'
 import { Cartao, Destaque, Tela, Texto } from '@/ui'
 
 // Voltar sempre leva à caixa, venha a notificação da caixa ou de um toque no push: assim a aba não fica
-// presa na notificação aberta.
+// presa na notificação aberta. É a mesma caixa de antes, com o filtro que estava ligado, e não outra por cima.
 function voltar() {
-  router.navigate('/notificacoes')
+  router.dismissTo('/notificacoes')
 }
 
 // Abrir pela caixa e abrir pelo push chegam aqui: a tela lê a notificação na API (o que a marca como lida) e
