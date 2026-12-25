@@ -31,6 +31,22 @@ describe('o que falta preencher é dito em linguagem de gente', () => {
     }
   })
 
+  it('no valor vazio do item', async () => {
+    simularApi({
+      ...COMO_ADMIN,
+      'GET /financeiro/referencias-gastos/': REFERENCIAS_DE_GASTOS,
+      'POST /financeiro/gastos/': erro(400, 'VALIDATION_ERROR', 'x', {
+        itens: { 0: { valor: [{ message: 'Um número válido é necessário.', code: 'invalid' }] } },
+      }),
+    })
+    abrir('/gastos/novo')
+    await screen.findByRole('option', { name: 'Transporte' })
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar solicitação' }))
+    expect(await screen.findByText('Informe um valor em reais, como 150,00.')).toHaveClass('erro-de-campo')
+    expect(screen.getByLabelText('Valor do item 1 (R$)')).toBeInvalid()
+    expect(screen.queryByText(/número válido/)).not.toBeInTheDocument()
+  })
+
   it('na proposta de evento', async () => {
     simularApi({
       ...COMO_ADMIN,
@@ -86,6 +102,7 @@ describe('o que falta preencher é dito em linguagem de gente', () => {
       'Informe a data e a hora.',
     ],
     ['Este campo pode não estar em branco.', 'Preencha este campo.'],
+    ['Um número válido é necessário.', 'Informe um valor em reais, como 150,00.'],
     ['Escolha outra data.', 'Escolha outra data.'],
   ])('"%s" vira "%s"', (daApi, naTela) => {
     const falha = new ApiError(400, 'VALIDATION_ERROR', 'x', { campo: [daApi] })

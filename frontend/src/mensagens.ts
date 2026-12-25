@@ -134,6 +134,8 @@ const RECUSA_TECNICA: [RegExp, string][] = [
   [/^Formato inválido para data e hora/, 'Informe a data e a hora.'],
   [/^Formato de data inválido/, 'Informe a data.'],
   [/^Este campo pode não (estar em branco|ser nulo)/, 'Preencha este campo.'],
+  // Todo número decimal que a API recebe é dinheiro, e a recusa é a mesma para o vazio e o malformado.
+  [/^Um número válido é necessário/, 'Informe um valor em reais, como 150,00.'],
 ]
 
 const semTermoTecnico = (texto: string) =>
