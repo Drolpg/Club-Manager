@@ -94,7 +94,7 @@ def mes_pedido(texto: str | None, hoje: date) -> date:
         return _primeiro_dia(hoje)
     encontrado = _FORMATO_DO_MES.fullmatch(texto)
     if encontrado is None:
-        raise mes_invalido("Use o formato AAAA-MM.")
+        raise mes_invalido("Informe um mês válido, no formato mm/aaaa.")
     ano, mes = int(encontrado.group(1)), int(encontrado.group(2))
     try:
         inicio, _ = financeiro.limites_do_mes(ano, mes)

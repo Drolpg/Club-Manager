@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Q, QuerySet, Sum
 from django.utils import timezone
 
 from acesso import public as acesso
@@ -435,20 +435,32 @@ class ResumoEntradasValidadas:
     total: Decimal
 
 
-def resumo_entradas_validadas(
-    *,
-    de: date | None = None,
-    ate: date | None = None,
-    categoria_id: uuid.UUID | None = None,
-) -> ResumoEntradasValidadas:
-    """Consolida quantidade e total apenas de entradas validadas no intervalo."""
-    qs = Entrada.objects.filter(situacao=SituacaoEntrada.VALIDADA.value)
+def entradas_filtradas(
+    *, de: date | None, ate: date | None, categoria_id: uuid.UUID | None, busca: str | None
+) -> QuerySet[Entrada]:
+    """Os filtros comuns à lista de entradas e ao total dela, num lugar só para os dois não divergirem."""
+    qs = Entrada.objects.all()
     if de:
         qs = qs.filter(data__gte=de)
     if ate:
         qs = qs.filter(data__lte=ate)
     if categoria_id:
         qs = qs.filter(categoria_id=categoria_id)
+    if busca:
+        qs = qs.filter(contem(busca, "origem"))
+    return qs
+
+
+def resumo_entradas_validadas(
+    *,
+    de: date | None = None,
+    ate: date | None = None,
+    categoria_id: uuid.UUID | None = None,
+    busca: str | None = None,
+) -> ResumoEntradasValidadas:
+    """Consolida quantidade e total apenas de entradas validadas, com os filtros da lista."""
+    qs = entradas_filtradas(de=de, ate=ate, categoria_id=categoria_id, busca=busca)
+    qs = qs.filter(situacao=SituacaoEntrada.VALIDADA.value)
     agg = qs.aggregate(quantidade=Count("id"), total=Sum("valor"))
     return ResumoEntradasValidadas(
         quantidade=agg["quantidade"] or 0,

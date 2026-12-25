@@ -8,6 +8,7 @@ from enum import StrEnum
 
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _E164_RE = re.compile(r"^\+[1-9]\d{9,14}$")
+_ALGARISMOS = "0123456789"
 
 
 class TipoChavePix(StrEnum):
@@ -63,6 +64,15 @@ def _normalizar_telefone(chave: str) -> str:
     return candidato
 
 
+def _recusar_algarismo_incomum(chave: str) -> None:
+    """Só 0 a 9 valem: `\\d` e `int()` aceitam os de outras escritas, e a chave seria gravada com eles.
+
+    Recusa em vez de converter: a chave decide para onde vai o dinheiro, e quem cadastra confere o que colou.
+    """
+    if any(c.isdigit() and c not in _ALGARISMOS for c in chave):
+        raise ValueError("Use só os algarismos de 0 a 9 na chave Pix.")
+
+
 def normalizar_e_validar_chave(tipo: str, chave: str) -> str:
     """Valida e devolve a chave Pix no formato canônico esperado pelo BR Code."""
     try:
@@ -70,6 +80,7 @@ def normalizar_e_validar_chave(tipo: str, chave: str) -> str:
     except ValueError:
         raise ValueError(f"Tipo de chave Pix inválido: {tipo!r}.") from None
 
+    _recusar_algarismo_incomum(chave)
     valor = chave.strip()
     if tipo_enum == TipoChavePix.EMAIL:
         normalizado = valor.lower()
