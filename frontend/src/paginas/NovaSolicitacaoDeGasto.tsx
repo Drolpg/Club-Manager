@@ -1,10 +1,12 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { financeiro, type ReferenciasGastos } from '../api/financeiro'
+import { useId, useRef, useState, type FormEvent } from 'react'
+import { financeiro } from '../api/financeiro'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { valorParaApi } from '../formatos'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao } from '../ui'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
+import { useOpcoes } from '../useOpcoes'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { useSairDoFormulario } from '../useVoltar'
 import { ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
@@ -14,7 +16,8 @@ export function NovaSolicitacaoDeGasto() {
   const sair = useSairDoFormulario()
   const fileId = useId()
 
-  const [refs, definirRefs] = useState<ReferenciasGastos | null>(null)
+  const listas = useOpcoes(financeiro.referenciasGastos)
+  const refs = listas.dados
   const [descricao, definirDescricao] = useState('')
   const [categoriaId, definirCategoriaId] = useState('')
   const [setorId, definirSetorId] = useState('')
@@ -28,17 +31,6 @@ export function NovaSolicitacaoDeGasto() {
   const chaveDoPedido = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
   const [erro, definirErro] = useState<unknown>(null)
-
-  useEffect(() => {
-    let vivo = true
-    financeiro
-      .referenciasGastos()
-      .then((dados) => vivo && definirRefs(dados))
-      .catch((falha) => vivo && definirErro(falha))
-    return () => {
-      vivo = false
-    }
-  }, [])
 
   async function pedir() {
     definirErro(null)
@@ -75,7 +67,7 @@ export function NovaSolicitacaoDeGasto() {
 
   return (
     <Pagina titulo="Pedir gasto">
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <FalhaDasOpcoes opcoes={listas} />
       <form aria-label="Nova solicitação de gasto" className="formulario-em-partes" onSubmit={enviar}>
         <Cartao tag="div" titulo="O gasto">
           <Campo
@@ -150,6 +142,7 @@ export function NovaSolicitacaoDeGasto() {
             </Selecao>
           )}
         </Cartao>
+        <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
         <div>
           <Botao type="submit" variante="primario" disabled={enviando}>
             Enviar solicitação

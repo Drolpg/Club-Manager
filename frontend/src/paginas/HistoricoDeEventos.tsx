@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { eventos, type CategoriaDeEvento, type EventoDaLista, type FiltrosDoHistorico } from '../api/eventos'
+import { eventos, type EventoDaLista, type FiltrosDoHistorico } from '../api/eventos'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
 import { Alerta, Campo, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
+import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { dataCurta } from '../formatos'
 import { SITUACAO_DO_EVENTO, mensagemDoErro } from '../mensagens'
 import { tomDaSituacao } from '../situacoes'
 import {
   BarraDeFiltros,
-  Botao,
   CabecalhoDaTabela,
   CelulaDaTabela,
   ColunaDaTabela,
@@ -18,9 +18,11 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
 import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useLugarNaLista } from '../useLugarNaLista'
+import { useOpcoes } from '../useOpcoes'
 
 function filtrosDaUrl(parametros: URLSearchParams): FiltrosDoHistorico {
   const ler = lerFiltros(parametros)
@@ -32,21 +34,16 @@ function filtrosDaUrl(parametros: URLSearchParams): FiltrosDoHistorico {
   }
 }
 
+const buscarCategorias = () => eventos.categorias()
+
 /** Todos os eventos, em qualquer situação, com filtros por situação, categoria e período. */
 export function HistoricoDeEventos() {
   const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
   const [itens, definirItens] = useState<EventoDaLista[]>([])
   const [temMais, definirTemMais] = useState(false)
   const [carregada, definirCarregada] = useState(false)
-  const [categorias, definirCategorias] = useState<CategoriaDeEvento[]>([])
+  const categorias = useOpcoes(buscarCategorias)
   const [erro, definirErro] = useState<unknown>(null)
-
-  useEffect(() => {
-    eventos
-      .categorias()
-      .then(definirCategorias)
-      .catch(() => undefined)
-  }, [])
 
   useEffect(() => {
     let vivo = true
@@ -68,7 +65,7 @@ export function HistoricoDeEventos() {
     }
   }, [filtros])
 
-  const { carregando, carregarMais } = useCarregarMais(JSON.stringify(filtros))
+  const { carregando, falha, carregarMais } = useCarregarMais(JSON.stringify(filtros))
 
   function carregarSeguinte() {
     const ultimo = itens.at(-1)
@@ -80,7 +77,6 @@ export function HistoricoDeEventos() {
         definirTemMais(pagina.tem_mais)
         definirErro(null)
       },
-      definirErro,
     )
   }
   useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
@@ -115,7 +111,7 @@ export function HistoricoDeEventos() {
         </Selecao>
         <SelecaoDeFiltro
           rotulo="Categoria"
-          opcoes={categorias}
+          opcoes={categorias.dados}
           valor={filtros.categoria_id}
           aoMudar={(categoria_id) => definirFiltros({ ...filtros, categoria_id })}
         />
@@ -132,6 +128,7 @@ export function HistoricoDeEventos() {
           aoMudar={(ate) => definirFiltros({ ...filtros, ate })}
         />
       </BarraDeFiltros>
+      <FalhaDasOpcoes opcoes={categorias} frase="Não foi possível carregar as categorias." />
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       <ResultadoDaBusca
         busca={filtros.busca}
@@ -177,13 +174,12 @@ export function HistoricoDeEventos() {
           </TabelaDados>
         </Tabela>
       )}
-      {temMais && (
-        <div>
-          <Botao type="button" disabled={carregando} onClick={carregarSeguinte}>
-            Carregar mais
-          </Botao>
-        </div>
-      )}
+      <MaisDaLista
+        temMais={temMais}
+        carregando={carregando}
+        falha={falha}
+        aoCarregar={carregarSeguinte}
+      />
     </Pagina>
   )
 }

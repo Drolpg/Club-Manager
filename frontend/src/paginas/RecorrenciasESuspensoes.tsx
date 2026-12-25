@@ -210,7 +210,7 @@ export function RecorrenciasESuspensoes() {
   const chaveDaSuspensao = useChaveDeEnvio()
 
   const { pedirConfirmacao, dialogo } = useConfirmacao()
-  const [criada, definirCriada] = useState(false)
+  const [criada, definirCriada] = useState<'nova' | 'suspensao' | null>(null)
 
   const pedir = useOrdemDasRespostas()
   const recarregar = useCallback(() => {
@@ -230,13 +230,18 @@ export function RecorrenciasESuspensoes() {
         definirSuspensoes(suss)
         definirErro(null)
       })
-      .catch((falha: unknown) => ehAtual() && definirErro(falha))
+      .catch((falha: unknown) => {
+        if (!ehAtual()) return
+        definirOrigem('')
+        definirErro(falha)
+      })
   }, [filtros, pedir])
 
   useEffect(recarregar, [recarregar])
 
   async function executar(acao: () => Promise<unknown>, deOnde = ''): Promise<boolean> {
     definirErro(null)
+    definirCriada(null)
     definirOrigem(deOnde)
     try {
       await acao()
@@ -249,7 +254,6 @@ export function RecorrenciasESuspensoes() {
   }
 
   async function criarRecorrencia() {
-    definirCriada(false)
     const ok = await executar(
       () => financeiro.criarRecorrencia(chaveDaRecorrencia, {
         devedor_id: devedorId,
@@ -265,7 +269,7 @@ export function RecorrenciasESuspensoes() {
       'nova',
     )
     if (ok) {
-      definirCriada(true)
+      definirCriada('nova')
       definirDescricao('')
       definirValor('')
     }
@@ -283,6 +287,7 @@ export function RecorrenciasESuspensoes() {
       'suspensao',
     )
     if (ok) {
+      definirCriada('suspensao')
       definirJustificativaSus('')
     }
   }
@@ -297,12 +302,14 @@ export function RecorrenciasESuspensoes() {
     void envioDaSuspensao.travar(criarSuspensao)
   }
 
+  const erroDe = (formulario: string) => (erro && origem === formulario ? mensagemDoErro(erro) : null)
+  const noFormulario = origem === 'nova' || origem === 'suspensao'
   const camposDe = (formulario: string) => (origem === formulario ? errosPorCampo(erro) : {})
   const campos: Record<string, string[]> = camposDe('nova')
   const camposDaSuspensao: Record<string, string[]> = camposDe('suspensao')
   return (
     <Pagina titulo="Recorrências e suspensões">
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <Alerta>{erro && !noFormulario ? mensagemDoErro(erro) : null}</Alerta>
 
       <Cartao aria-label="Recorrências" titulo="Recorrências">
         <FiltroDePessoa
@@ -413,12 +420,13 @@ export function RecorrenciasESuspensoes() {
               aoMudar={definirAntecedencia}
               erros={campos.antecedencia_dias}
             />
+            <Alerta>{erroDe('nova')}</Alerta>
             <div>
               <Botao type="submit" variante="primario" disabled={envioDaRecorrencia.enviando}>
                 Criar recorrência
               </Botao>
             </div>
-            <Alerta variante="ok">{criada ? 'Recorrência criada.' : null}</Alerta>
+            <Alerta variante="ok">{criada === 'nova' ? 'Recorrência criada.' : null}</Alerta>
           </form>
         )}
       </Cartao>
@@ -504,11 +512,13 @@ export function RecorrenciasESuspensoes() {
               aoMudar={definirJustificativaSus}
               erros={camposDaSuspensao.justificativa}
             />
+            <Alerta>{erroDe('suspensao')}</Alerta>
             <div>
               <Botao type="submit" variante="primario" disabled={envioDaSuspensao.enviando}>
                 Suspender
               </Botao>
             </div>
+            <Alerta variante="ok">{criada === 'suspensao' ? 'Suspensão criada.' : null}</Alerta>
           </form>
         )}
       </Cartao>

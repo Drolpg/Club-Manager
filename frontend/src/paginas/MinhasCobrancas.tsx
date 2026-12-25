@@ -8,7 +8,6 @@ import { SITUACAO_DA_COBRANCA, mensagemDoErro } from '../mensagens'
 import { tomDaSituacao } from '../situacoes'
 import {
   BarraDeFiltros,
-  Botao,
   CabecalhoDaTabela,
   CelulaDaTabela,
   ColunaDaTabela,
@@ -18,6 +17,7 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
 import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useLugarNaLista } from '../useLugarNaLista'
@@ -60,7 +60,7 @@ export function MinhasCobrancas() {
     }
   }, [filtros])
 
-  const { carregando, carregarMais } = useCarregarMais(JSON.stringify(filtros))
+  const { carregando, falha, carregarMais } = useCarregarMais(JSON.stringify(filtros))
 
   function carregarSeguinte() {
     const ultimo = itens[itens.length - 1]
@@ -71,7 +71,6 @@ export function MinhasCobrancas() {
         definirItens((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
       },
-      definirErro,
     )
   }
   useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
@@ -140,13 +139,12 @@ export function MinhasCobrancas() {
           </TabelaDados>
         </Tabela>
       )}
-      {temMais && (
-        <div>
-          <Botao type="button" disabled={carregando} onClick={carregarSeguinte}>
-            Carregar mais
-          </Botao>
-        </div>
-      )}
+      <MaisDaLista
+        temMais={temMais}
+        carregando={carregando}
+        falha={falha}
+        aoCarregar={carregarSeguinte}
+      />
     </Pagina>
   )
 }

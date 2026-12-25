@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { notificacoes, type Notificacao, type Resumo } from './api/notificacoes'
 import { Alerta } from './componentes'
 import { dataEHora } from './formatos'
+import { MaisDaLista } from './MaisDaLista'
 import { mensagemDoErro } from './mensagens'
 import { useSessao } from './sessao'
 import { Botao } from './ui'
@@ -36,7 +37,8 @@ function Caixa({
   const navegar = useNavigate()
   const { pathname, search } = useLocation()
   const { recarregar } = useSessao()
-  const { itens, temMais, carregando, erro, carregarMais, ler, lerTodas } = useCaixa(aoMudar, soNaoLidas)
+  const { itens, temMais, carregando, carregandoMais, falhaDoMais, erro, carregarMais, ler, lerTodas } =
+    useCaixa(aoMudar, soNaoLidas)
 
   async function abrirItem(item: Notificacao) {
     if (!(await ler(item))) return
@@ -78,11 +80,13 @@ function Caixa({
           </li>
         ))}
       </ul>
-      {temMais && (
-        <Botao type="button" tamanho="pequeno" onClick={carregarMais}>
-          Carregar mais
-        </Botao>
-      )}
+      <MaisDaLista
+        temMais={temMais}
+        carregando={carregandoMais}
+        falha={falhaDoMais}
+        aoCarregar={carregarMais}
+        pequeno
+      />
     </section>
   )
 }

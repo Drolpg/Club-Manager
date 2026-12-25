@@ -1,10 +1,12 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router'
-import { eventos, type Referencias } from '../api/eventos'
+import { eventos } from '../api/eventos'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao } from '../ui'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
+import { useOpcoes } from '../useOpcoes'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { useSairDoFormulario } from '../useVoltar'
 
@@ -35,7 +37,8 @@ export function FormularioDeEvento() {
   const [dados, definirDados] = useState<Dados>(VAZIO)
   const [carregado, definirCarregado] = useState(!editando)
   const [contestado, definirContestado] = useState(false)
-  const [referencias, definirReferencias] = useState<Referencias | null>(null)
+  const listas = useOpcoes(eventos.referencias)
+  const referencias = listas.dados
   const [aprovadorIndicado, definirAprovadorIndicado] = useState('')
   const [justificativa, definirJustificativa] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
@@ -43,13 +46,6 @@ export function FormularioDeEvento() {
   const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
   const idDoCusto = useId()
-
-  useEffect(() => {
-    eventos
-      .referencias()
-      .then(definirReferencias)
-      .catch((e: unknown) => definirErro(e))
-  }, [])
 
   useEffect(() => {
     if (!id) return
@@ -111,6 +107,7 @@ export function FormularioDeEvento() {
           O pedido foi contestado. Ao salvar, o evento volta para a análise.
         </Alerta>
       )}
+      <FalhaDasOpcoes opcoes={listas} />
       <form
         aria-label={editando ? 'Editar evento' : 'Propor evento'}
         className="formulario-em-partes"

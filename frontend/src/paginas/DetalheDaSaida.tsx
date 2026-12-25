@@ -10,10 +10,10 @@ import {
   urlComprovantePrestacaoSaida,
   urlCotacao,
   type AcaoSaida,
-  type ReferenciasGastos,
   type SaidaDetalhe,
 } from '../api/financeiro'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { dataCurta, dataEHora, reais, sobra, valorParaApi } from '../formatos'
 import {
   SITUACAO_DA_ENTRADA,
@@ -40,6 +40,7 @@ import { falhaDaAcao, podeJaTerSidoFeita, useAcaoAberta, useNaTela } from '../us
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useDetalhe } from '../useDetalhe'
 import { useMotivosPorTipo } from '../useFinanceiro'
+import { useOpcoes } from '../useOpcoes'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { AreaDeTexto, SeletorDeMotivo } from './apoioFinanceiro'
 import { BlocoEstorno, ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
@@ -117,7 +118,6 @@ function FormularioAcaoSaida({
   const [motivoId, definirMotivoId] = useState('')
   const [texto, definirTexto] = useState('')
   const [itens, definirItens] = useState<ItemEditavel[]>([{ chave: 1, descricao: '', valor: '' }])
-  const [refs, definirRefs] = useState<ReferenciasGastos | null>(null)
   const [aprovadorId, definirAprovadorId] = useState('')
   const { enviando, travar } = useTravaDeEnvio()
   const [erro, definirErro] = useState<unknown>(null)
@@ -125,17 +125,8 @@ function FormularioAcaoSaida({
   const pedindoComplemento = acao === 'pedir_complemento'
   const naTela = useNaTela()
 
-  useEffect(() => {
-    if (!pedindoComplemento) return
-    let vivo = true
-    financeiro
-      .referenciasGastos()
-      .then((dados) => vivo && definirRefs(dados))
-      .catch((falha) => vivo && definirErro(falha))
-    return () => {
-      vivo = false
-    }
-  }, [pedindoComplemento])
+  const listas = useOpcoes(pedindoComplemento ? financeiro.referenciasGastos : null)
+  const refs = listas.dados
 
   async function executar() {
     if (acao === 'enviar_recurso' && !comprovante) {
@@ -331,6 +322,7 @@ function FormularioAcaoSaida({
             erros={campos.itens}
             erro={erro}
           />
+          <FalhaDasOpcoes opcoes={listas} />
           {refs?.precisa_indicar_aprovador && (
             <Selecao rotulo="Aprovador indicado" value={aprovadorId} aoMudar={definirAprovadorId} required>
               <option value="">Escolha quem vai decidir</option>

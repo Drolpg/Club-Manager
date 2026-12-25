@@ -15,7 +15,6 @@ import { ALVO_DO_ESTORNO, SITUACAO_DA_SAIDA, mensagemDosErros } from '../mensage
 import { tomDaSituacao } from '../situacoes'
 import {
   BarraDeFiltros,
-  Botao,
   CabecalhoDaTabela,
   Cartao,
   CelulaDaTabela,
@@ -29,6 +28,7 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
 import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useLugarNaLista } from '../useLugarNaLista'
@@ -167,7 +167,6 @@ export function Saidas() {
         definirTemMais(pag.tem_mais)
         definirErroDasSaidas(null)
       },
-      definirErroDasSaidas,
     )
   }
 
@@ -189,7 +188,6 @@ export function Saidas() {
         definirTemMaisEstornos(pag.tem_mais)
         definirErroDosEstornos(null)
       },
-      definirErroDosEstornos,
     )
   }
 
@@ -324,13 +322,12 @@ export function Saidas() {
         </Tabela>
       )}
 
-      {temMais && (
-        <div>
-          <Botao type="button" disabled={maisSaidas.carregando} onClick={carregarMaisSaidas}>
-            Carregar mais
-          </Botao>
-        </div>
-      )}
+      <MaisDaLista
+        temMais={temMais}
+        carregando={maisSaidas.carregando}
+        falha={maisSaidas.falha}
+        aoCarregar={carregarMaisSaidas}
+      />
 
       <Cartao aria-label="Estornos registrados" titulo="Estornos registrados">
         <Selecao rotulo="Alvo do estorno" value={alvoEstorno} aoMudar={escolherAlvo}>
@@ -357,13 +354,13 @@ export function Saidas() {
             ))}
           </ul>
         )}
-        {temMaisEstornos && (
-          <div>
-            <Botao type="button" disabled={maisEstornos.carregando} onClick={carregarMaisEstornos}>
-              Carregar mais estornos
-            </Botao>
-          </div>
-        )}
+        <MaisDaLista
+          temMais={temMaisEstornos}
+          carregando={maisEstornos.carregando}
+          falha={maisEstornos.falha}
+          aoCarregar={carregarMaisEstornos}
+          rotulo="Carregar mais estornos"
+        />
       </Cartao>
     </Pagina>
   )

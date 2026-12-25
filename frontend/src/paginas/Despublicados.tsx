@@ -5,6 +5,7 @@ import { Alerta, Pagina } from '../componentes'
 import { dataEHora } from '../formatos'
 import { TIPO_DE_COMUNICADO, mensagemDoErro } from '../mensagens'
 import { Botao, EstadoVazio } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
 import { DocumentosLigados, TextoLivre } from './apoioFeed'
 
@@ -14,7 +15,7 @@ export function Despublicados() {
   const [temMais, definirTemMais] = useState(false)
   const [carregado, definirCarregado] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
-  const { carregando, carregarMais } = useCarregarMais('')
+  const { carregando, falha, carregarMais } = useCarregarMais('')
 
   useEffect(() => {
     let vivo = true
@@ -41,7 +42,6 @@ export function Despublicados() {
         definirItens((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
       },
-      definirErro,
     )
   }
 
@@ -97,13 +97,12 @@ export function Despublicados() {
           )}
         </article>
       ))}
-      {temMais && (
-        <div>
-          <Botao type="button" variante="secundario" disabled={carregando} onClick={carregarSeguinte}>
-            Carregar mais
-          </Botao>
-        </div>
-      )}
+      <MaisDaLista
+        temMais={temMais}
+        carregando={carregando}
+        falha={falha}
+        aoCarregar={carregarSeguinte}
+      />
     </Pagina>
   )
 }

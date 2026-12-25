@@ -9,6 +9,7 @@ import {
 } from '../api/comunicacao'
 import { CampoDeBusca, ResultadoDaBusca } from '../CampoDeBusca'
 import { Alerta, AreaDeTexto, Campo, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
+import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { dataCurta } from '../formatos'
 import { SITUACAO_DO_DOCUMENTO, TIPO_DE_DOCUMENTO, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
@@ -19,9 +20,11 @@ import {
   temPermissao,
   useMinhasDaMoldura,
 } from '../useMinhas'
+import { useOpcoes } from '../useOpcoes'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { BarraDeFiltros, Botao, Cartao } from '../ui'
 import { TextoLivre } from './apoioFeed'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
 import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useLugarNaLista } from '../useLugarNaLista'
@@ -229,6 +232,8 @@ function filtrosDaUrl(parametros: URLSearchParams): FiltrosDeDocumentos {
   }
 }
 
+const buscarCategorias = () => comunicacao.categorias()
+
 /** A aba de documentos, com filtros por categoria, tipo, título e arquivados. */
 export function Documentos() {
   const { usuario } = useSessao()
@@ -237,18 +242,12 @@ export function Documentos() {
   const [itens, definirItens] = useState<Documento[]>([])
   const [temMais, definirTemMais] = useState(false)
   const [carregado, definirCarregado] = useState(false)
-  const [categorias, definirCategorias] = useState<CategoriaDeDocumento[]>([])
+  const asCategorias = useOpcoes(buscarCategorias)
+  const categorias = asCategorias.dados ?? []
   const [erro, definirErro] = useState<unknown>(null)
   const admin = !!usuario?.admin
   const podeEnviar = admin || temPermissao(detalhe, COMUNICACAO_ENVIAR_DOCUMENTOS)
   const podeRegistrarAta = admin || temPermissao(detalhe, COMUNICACAO_REGISTRAR_ATAS)
-
-  useEffect(() => {
-    comunicacao
-      .categorias()
-      .then(definirCategorias)
-      .catch(() => undefined)
-  }, [])
 
   useEffect(() => {
     let vivo = true
@@ -270,7 +269,7 @@ export function Documentos() {
     }
   }, [filtros])
 
-  const { carregando, carregarMais } = useCarregarMais(JSON.stringify(filtros))
+  const { carregando, falha, carregarMais } = useCarregarMais(JSON.stringify(filtros))
 
   function carregarSeguinte() {
     const ultimo = itens.at(-1)
@@ -282,7 +281,6 @@ export function Documentos() {
         definirTemMais(pagina.tem_mais)
         definirErro(null)
       },
-      definirErro,
     )
   }
   useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
@@ -330,6 +328,7 @@ export function Documentos() {
           Arquivados
         </label>
       </BarraDeFiltros>
+      <FalhaDasOpcoes opcoes={asCategorias} frase="Não foi possível carregar as categorias." />
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       <ResultadoDaBusca
         busca={filtros.titulo}
@@ -348,13 +347,12 @@ export function Documentos() {
       {itens.map((documento) => (
         <ItemDoDocumento key={documento.id} documento={documento} />
       ))}
-      {temMais && (
-        <div>
-          <Botao type="button" disabled={carregando} onClick={carregarSeguinte}>
-            Carregar mais
-          </Botao>
-        </div>
-      )}
+      <MaisDaLista
+        temMais={temMais}
+        carregando={carregando}
+        falha={falha}
+        aoCarregar={carregarSeguinte}
+      />
       {(podeEnviar || podeRegistrarAta) && (
         <div className="dash-duas-colunas">
           {podeEnviar && <FormularioDeEnvio categorias={categorias} />}

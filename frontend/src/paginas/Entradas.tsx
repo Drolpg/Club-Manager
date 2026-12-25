@@ -25,6 +25,7 @@ import { useLugarNaLista } from '../useLugarNaLista'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { AreaDeTexto, SeletorDeMotivo } from './apoioFinanceiro'
 import { BlocoEstorno } from './apoioSaidas'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
 
@@ -32,6 +33,12 @@ const TIPO_DECISAO_ENTRADA: Record<AcaoEntrada, string> = {
   validar: TIPO_DECISAO_FINANCEIRO.entrada_validar,
   rejeitar: TIPO_DECISAO_FINANCEIRO.entrada_rejeitar,
   estornar: TIPO_DECISAO_FINANCEIRO.estornar,
+}
+
+const DECISAO_FEITA: Record<AcaoEntrada, string> = {
+  validar: 'Entrada validada.',
+  rejeitar: 'Entrada rejeitada.',
+  estornar: 'Entrada estornada.',
 }
 
 const ROTULO_DECISAO_ENTRADA: Record<AcaoEntrada, string> = {
@@ -150,6 +157,9 @@ export function Entradas() {
   const [decidindo, definirDecidindo] = useState<{ id: string; acao: AcaoEntrada } | null>(null)
   // O do formulário não sai quando a lista carrega, e o da lista e o do total saem.
   const [erro, definirErro] = useState<unknown>(null)
+  const [registrada, definirRegistrada] = useState(false)
+  const [decidida, definirDecidida] = useState<AcaoEntrada | null>(null)
+  const [erroDasCategorias, definirErroDasCategorias] = useState<unknown>(null)
   const [erroDaLista, definirErroDaLista] = useState<unknown>(null)
   const [erroDoTotal, definirErroDoTotal] = useState<unknown>(null)
   const [recarga, definirRecarga] = useState(0)
@@ -189,7 +199,7 @@ export function Entradas() {
   }, [categoria_id, de, ate, busca, recarga, recargaDoTotal])
 
   useEffect(() => {
-    financeiro.categorias({ natureza: 'ENTRADA' }).then(definirCategorias).catch(definirErro)
+    financeiro.categorias({ natureza: 'ENTRADA' }).then(definirCategorias).catch(definirErroDasCategorias)
   }, [])
 
   useEffect(() => {
@@ -233,6 +243,7 @@ export function Entradas() {
 
   async function registrar() {
     definirErro(null)
+    definirRegistrada(false)
     try {
       await financeiro.registrarEntrada(chave, {
         categoria_id: categoriaId,
@@ -247,6 +258,7 @@ export function Entradas() {
       definirEvidencia('')
       definirComprovante(null)
       definirCampoDeArquivo((atual) => atual + 1)
+      definirRegistrada(true)
       definirRecarga((r) => r + 1)
     } catch (falha) {
       definirErro(falha)
@@ -258,7 +270,12 @@ export function Entradas() {
     void travar(registrar)
   }
 
-  const { carregando, carregarMais } = useCarregarMais(JSON.stringify([filtros, recarga]))
+  function abrirDecisao(id: string, acao: AcaoEntrada) {
+    definirDecidida(null)
+    definirDecidindo({ id, acao })
+  }
+
+  const { carregando, falha, carregarMais } = useCarregarMais(JSON.stringify([filtros, recarga]))
 
   function carregarSeguinte() {
     const ultimo = itens[itens.length - 1]
@@ -273,7 +290,6 @@ export function Entradas() {
         definirTemMais(pagina.tem_mais)
         definirErroDaLista(null)
       },
-      definirErroDaLista,
     )
   }
   useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
@@ -289,7 +305,7 @@ export function Entradas() {
 
   return (
     <Pagina titulo="Entradas sem devedor">
-      <Alerta>{mensagemDosErros(erro, erroDaLista, erroDoTotal)}</Alerta>
+      <Alerta>{mensagemDosErros(erroDasCategorias, erroDaLista, erroDoTotal)}</Alerta>
       {resumo && (
         <Cartao>
           <p className="total-da-lista">
@@ -359,6 +375,7 @@ export function Entradas() {
         </div>
       )}
 
+      <Alerta variante="ok">{decidida && DECISAO_FEITA[decidida]}</Alerta>
       <ul className="lista-limpa">
         {itens.map((item) => (
           <li key={item.id} className="ds-cartao">
@@ -393,7 +410,7 @@ export function Entradas() {
                     type="button"
                     variante="primario"
                     tamanho="pequeno"
-                    onClick={() => definirDecidindo({ id: item.id, acao: 'validar' })}
+                    onClick={() => abrirDecisao(item.id, 'validar')}
                   >
                     Validar
                   </Botao>
@@ -403,7 +420,7 @@ export function Entradas() {
                     type="button"
                     variante="perigo"
                     tamanho="pequeno"
-                    onClick={() => definirDecidindo({ id: item.id, acao: 'rejeitar' })}
+                    onClick={() => abrirDecisao(item.id, 'rejeitar')}
                   >
                     Rejeitar
                   </Botao>
@@ -413,7 +430,7 @@ export function Entradas() {
                     type="button"
                     variante="perigo"
                     tamanho="pequeno"
-                    onClick={() => definirDecidindo({ id: item.id, acao: 'estornar' })}
+                    onClick={() => abrirDecisao(item.id, 'estornar')}
                   >
                     Estornar
                   </Botao>
@@ -434,6 +451,7 @@ export function Entradas() {
                 aoFechar={() => definirDecidindo(null)}
                 aoFicarSemResposta={() => void atualizarItem(item.id)}
                 aoConcluir={() => {
+                  definirDecidida(decidindo.acao)
                   definirDecidindo(null)
                   definirRecarga((r) => r + 1)
                 }}
@@ -443,13 +461,12 @@ export function Entradas() {
         ))}
       </ul>
 
-      {temMais && (
-        <div>
-          <Botao type="button" disabled={carregando} onClick={carregarSeguinte}>
-            Carregar mais
-          </Botao>
-        </div>
-      )}
+      <MaisDaLista
+        temMais={temMais}
+        carregando={carregando}
+        falha={falha}
+        aoCarregar={carregarSeguinte}
+      />
 
       {podeRegistrar && (
         <Cartao>
@@ -494,11 +511,13 @@ export function Entradas() {
                 onChange={(e) => definirComprovante(e.target.files?.[0] ?? null)}
               />
             </div>
+            <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
             <div>
               <Botao type="submit" variante="primario" disabled={enviando}>
                 Registrar entrada
               </Botao>
             </div>
+            <Alerta variante="ok">{registrada ? 'Entrada registrada.' : null}</Alerta>
           </form>
         </Cartao>
       )}

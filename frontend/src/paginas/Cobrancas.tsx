@@ -27,6 +27,7 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { usePessoasParaEscolher, usePodeFinanceiro } from '../useFinanceiro'
@@ -318,7 +319,7 @@ export function Cobrancas() {
     }
   }, [filtros, recarga])
 
-  const { carregando, carregarMais } = useCarregarMais(JSON.stringify([filtros, recarga]))
+  const { carregando, falha, carregarMais } = useCarregarMais(JSON.stringify([filtros, recarga]))
 
   function carregarSeguinte() {
     const ultimo = itens[itens.length - 1]
@@ -329,7 +330,6 @@ export function Cobrancas() {
         definirItens((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
       },
-      definirErro,
     )
   }
   useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
@@ -457,13 +457,12 @@ export function Cobrancas() {
           </TabelaDados>
         </Tabela>
       )}
-      {temMais && (
-        <div>
-          <Botao type="button" disabled={carregando} onClick={carregarSeguinte}>
-            Carregar mais
-          </Botao>
-        </div>
-      )}
+      <MaisDaLista
+        temMais={temMais}
+        carregando={carregando}
+        falha={falha}
+        aoCarregar={carregarSeguinte}
+      />
       {podeCriar && (
         <section aria-label="Criar cobranças" className="dash-duas-colunas">
           <Cartao>

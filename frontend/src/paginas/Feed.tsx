@@ -7,7 +7,8 @@ import { dataEHora } from '../formatos'
 import { TIPO_DE_COMUNICADO, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
 import { COMUNICACAO_GERENCIAR, COMUNICACAO_PUBLICAR, temPermissao, useMinhasDaMoldura } from '../useMinhas'
-import { BarraDeFiltros, Botao, LinkBotao } from '../ui'
+import { BarraDeFiltros, LinkBotao } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
 import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useLugarNaLista } from '../useLugarNaLista'
@@ -73,7 +74,7 @@ export function Feed() {
     }
   }, [filtros])
 
-  const { carregando, carregarMais } = useCarregarMais(JSON.stringify(filtros))
+  const { carregando, falha, carregarMais } = useCarregarMais(JSON.stringify(filtros))
 
   function carregarSeguinte() {
     const ultimo = itens.at(-1)
@@ -84,7 +85,6 @@ export function Feed() {
         definirItens((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
       },
-      definirErro,
     )
   }
   useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
@@ -141,13 +141,12 @@ export function Feed() {
       {itens.map((comunicado) => (
         <ItemDoFeed key={comunicado.id} inicial={comunicado} />
       ))}
-      {temMais && (
-        <div>
-          <Botao type="button" disabled={carregando} onClick={carregarSeguinte}>
-            Carregar mais
-          </Botao>
-        </div>
-      )}
+      <MaisDaLista
+        temMais={temMais}
+        carregando={carregando}
+        falha={falha}
+        aoCarregar={carregarSeguinte}
+      />
     </Pagina>
   )
 }

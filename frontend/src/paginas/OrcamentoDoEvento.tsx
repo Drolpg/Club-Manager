@@ -1,11 +1,13 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { eventos, type DetalheDoEvento } from '../api/eventos'
-import { financeiro, type ReferenciasGastos } from '../api/financeiro'
+import { financeiro } from '../api/financeiro'
 import { CampoDeCotacao, useCotacao } from '../CampoDeCotacao'
 import { Alerta, Campo, Selecao } from '../componentes'
+import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { valorParaApi } from '../formatos'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { falhaDaAcao, ficouSemResposta } from '../useAcaoAberta'
+import { useOpcoes } from '../useOpcoes'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { Botao, Cartao } from '../ui'
 import { ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
@@ -21,9 +23,10 @@ export function OrcamentoDoEvento({
   aoConcluir: (novo: DetalheDoEvento) => void
   aoFicarSemResposta: (falha: unknown) => void
 }) {
-  const [referencias, definirReferencias] = useState<ReferenciasGastos | null>(null)
+  const listas = useOpcoes(financeiro.referenciasGastos)
+  const referencias = listas.dados
   const [descricao, definirDescricao] = useState(`Orçamento: ${evento.titulo}`)
-  const [categoria, definirCategoria] = useState('')
+  const [escolhida, definirEscolhida] = useState('')
   const [setor, definirSetor] = useState('')
   const [itens, definirItens] = useState<ItemEditavel[]>([{ chave: 1, descricao: '', valor: '' }])
   const [aprovador, definirAprovador] = useState('')
@@ -32,16 +35,9 @@ export function OrcamentoDoEvento({
   const { enviando, travar } = useTravaDeEnvio()
   const campos = errosPorCampo(erro)
 
-  useEffect(() => {
-    financeiro
-      .referenciasGastos()
-      .then((dados) => {
-        definirReferencias(dados)
-        const deEventos = dados.categorias_saida.find((c) => c.nome === 'Eventos') ?? dados.categorias_saida[0]
-        if (deEventos) definirCategoria(deEventos.id)
-      })
-      .catch((e: unknown) => definirErro(e))
-  }, [])
+  const deSaida = referencias?.categorias_saida ?? []
+  const sugerida = deSaida.find((c) => c.nome === 'Eventos') ?? deSaida[0]
+  const categoria = escolhida || (sugerida?.id ?? '')
 
   async function abrir() {
     definirErro(null)
@@ -72,6 +68,7 @@ export function OrcamentoDoEvento({
     <Cartao>
       <form aria-label="Abrir orçamento" onSubmit={enviar}>
         <h2 className="ds-cartao-titulo">Abrir orçamento</h2>
+        <FalhaDasOpcoes opcoes={listas} />
         <Campo
           rotulo="Descrição do orçamento"
           value={descricao}
@@ -81,10 +78,10 @@ export function OrcamentoDoEvento({
         <Selecao
           rotulo="Categoria de saída"
           value={categoria}
-          aoMudar={definirCategoria}
+          aoMudar={definirEscolhida}
           erros={campos.categoria_id}
         >
-          {referencias?.categorias_saida.map((c) => (
+          {deSaida.map((c) => (
             <option key={c.id} value={c.id}>
               {c.nome}
             </option>

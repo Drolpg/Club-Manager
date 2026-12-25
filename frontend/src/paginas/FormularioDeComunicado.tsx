@@ -5,6 +5,7 @@ import { CampoDeBusca } from '../CampoDeBusca'
 import { Alerta, AreaDeTexto, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { TIPO_DE_COMUNICADO, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
@@ -80,7 +81,7 @@ export function FormularioDeComunicado() {
       .catch((e: unknown) => definirErro(e))
   }, [id])
 
-  const { carregando, carregarMais } = useCarregarMais(busca)
+  const { carregando, falha, carregarMais } = useCarregarMais(busca)
 
   function maisDocumentos() {
     const ultimo = vigentes.at(-1)
@@ -91,7 +92,6 @@ export function FormularioDeComunicado() {
         definirVigentes((atuais) => [...atuais, ...pagina.itens])
         definirTemMaisDocumentos(pagina.tem_mais)
       },
-      definirErro,
     )
   }
 
@@ -175,13 +175,14 @@ export function FormularioDeComunicado() {
                 {opcao.arquivado ? `${opcao.titulo} (arquivado)` : opcao.titulo}
               </label>
             ))}
-            {temMaisDocumentos && (
-              <div>
-                <Botao type="button" tamanho="pequeno" disabled={carregando} onClick={maisDocumentos}>
-                  Mais documentos
-                </Botao>
-              </div>
-            )}
+            <MaisDaLista
+              temMais={temMaisDocumentos}
+              carregando={carregando}
+              falha={falha}
+              aoCarregar={maisDocumentos}
+              rotulo="Mais documentos"
+              pequeno
+            />
             {falhaDosDocumentos ? (
               <FalhaComNovaTentativa aoTentar={() => definirTentativa((atual) => atual + 1)}>
                 {mensagemDoErro(falhaDosDocumentos)}

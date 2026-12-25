@@ -18,6 +18,7 @@ import {
   mensagemDoErro,
 } from '../mensagens'
 import { Botao, Cartao, EstadoVazio } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
 import { AparelhosDoApp } from './AparelhosDoApp'
@@ -172,7 +173,6 @@ export function Perfil() {
           const itens = [...atual.cobrancas.itens, ...pagina.itens]
           return { ...atual, cobrancas: { itens, tem_mais: pagina.tem_mais } }
         }),
-      definirErro,
     )
   }
 
@@ -187,7 +187,6 @@ export function Perfil() {
           const itens = [...atual.eventos.itens, ...pagina.itens]
           return { ...atual, eventos: { itens, tem_mais: pagina.tem_mais } }
         }),
-      definirErro,
     )
   }
 
@@ -224,13 +223,13 @@ export function Perfil() {
             ))}
           </ul>
         )}
-        {perfil.cobrancas.tem_mais && (
-          <div>
-            <Botao type="button" disabled={maisCobrancas.carregando} onClick={carregarCobrancas}>
-              Carregar mais cobranças
-            </Botao>
-          </div>
-        )}
+        <MaisDaLista
+          temMais={perfil.cobrancas.tem_mais}
+          carregando={maisCobrancas.carregando}
+          falha={maisCobrancas.falha}
+          aoCarregar={carregarCobrancas}
+          rotulo="Carregar mais cobranças"
+        />
       </Cartao>
 
       <Cartao aria-label="Eventos relacionados" titulo="Eventos relacionados">
@@ -243,13 +242,13 @@ export function Perfil() {
             ))}
           </ul>
         )}
-        {perfil.eventos.tem_mais && (
-          <div>
-            <Botao type="button" disabled={maisEventos.carregando} onClick={carregarEventos}>
-              Carregar mais eventos
-            </Botao>
-          </div>
-        )}
+        <MaisDaLista
+          temMais={perfil.eventos.tem_mais}
+          carregando={maisEventos.carregando}
+          falha={maisEventos.falha}
+          aoCarregar={carregarEventos}
+          rotulo="Carregar mais eventos"
+        />
       </Cartao>
 
       {proprio && <AparelhosDoApp />}

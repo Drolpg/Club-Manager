@@ -14,6 +14,7 @@ import { dataEHora } from '../formatos'
 import { ROTULO_DA_REACAO, TIPO_DE_COMUNICADO, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
 import { Botao, Cartao, LinkBotao, SeloDeSituacao } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
@@ -171,7 +172,7 @@ function ItemDoComentario({
 }
 
 function Comentarios({ comunicado }: { comunicado: Comunicado }) {
-  const { carregando, carregarMais } = useCarregarMais(comunicado.id)
+  const { carregando, falha, carregarMais } = useCarregarMais(comunicado.id)
   const [itens, definirItens] = useState<Comentario[]>([])
   const [temMais, definirTemMais] = useState(false)
   // Os que a pessoa acabou de mandar ficam no fim: não servem de ponto de partida para a página seguinte.
@@ -226,7 +227,6 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
         definirEnviados((atuais) => atuais.filter((id) => !daPagina.has(id)))
         definirTemMais(pagina.tem_mais)
       },
-      definirErro,
     )
   }
 
@@ -262,13 +262,13 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
           <ItemDoComentario key={item.id} comentario={item} aoMudar={substituir} />
         ))}
       </ul>
-      {temMais && (
-        <div>
-          <Botao type="button" variante="secundario" disabled={carregando} onClick={carregarSeguinte}>
-            Carregar mais comentários
-          </Botao>
-        </div>
-      )}
+      <MaisDaLista
+        temMais={temMais}
+        carregando={carregando}
+        falha={falha}
+        aoCarregar={carregarSeguinte}
+        rotulo="Carregar mais comentários"
+      />
       {comunicado.acoes.includes('comentar') && (
         <form aria-label="Novo comentário" onSubmit={enviar}>
           <AreaDeTexto rotulo="Seu comentário" value={texto} erros={campos.texto} aoMudar={definirTexto} />

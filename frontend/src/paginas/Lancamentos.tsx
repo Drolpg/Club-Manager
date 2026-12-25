@@ -1,8 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import {
   financeiro,
-  type Categoria,
   type EstadoDoLancamento,
   type FiltrosLancamentos,
   type Lancamento,
@@ -10,6 +9,7 @@ import {
 } from '../api/financeiro'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
 import { Alerta, Campo, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
+import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { dataCurta, reais } from '../formatos'
 import { useSessao } from '../sessao'
 import { ESTADO_DO_LANCAMENTO, TIPO_DE_LANCAMENTO, mensagemDoErro } from '../mensagens'
@@ -27,9 +27,11 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
 import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useLugarNaLista } from '../useLugarNaLista'
+import { useOpcoes } from '../useOpcoes'
 
 const DETALHE: Record<TipoDeLancamento, string> = {
   COBRANCA: '/cobrancas',
@@ -81,7 +83,6 @@ export function Lancamentos() {
     definirPartida(filtros)
     definirRascunho(filtros)
   }
-  const [categorias, definirCategorias] = useState<Categoria[]>([])
   const [itens, definirItens] = useState<Lancamento[]>([])
   const [temMais, definirTemMais] = useState(false)
   const [carregada, definirCarregada] = useState(false)
@@ -89,12 +90,9 @@ export function Lancamentos() {
 
   // As desativadas são só do admin: a API recusa o pedido de quem não é.
   const ehAdmin = !!usuario?.admin
-  useEffect(() => {
-    financeiro
-      .categorias(ehAdmin ? { todas: true } : {})
-      .then(definirCategorias)
-      .catch(() => definirCategorias([]))
-  }, [ehAdmin])
+  const categorias = useOpcoes(
+    useCallback(() => financeiro.categorias(ehAdmin ? { todas: true } : {}), [ehAdmin]),
+  )
 
   useEffect(() => {
     let vivo = true
@@ -121,7 +119,7 @@ export function Lancamentos() {
     definirFiltros({ ...rascunho })
   }
 
-  const { carregando, carregarMais } = useCarregarMais(JSON.stringify(filtros))
+  const { carregando, falha, carregarMais } = useCarregarMais(JSON.stringify(filtros))
 
   function carregarSeguinte() {
     const ultimo = itens[itens.length - 1]
@@ -131,7 +129,6 @@ export function Lancamentos() {
         definirItens((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
       },
-      definirErro,
     )
   }
   useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
@@ -187,7 +184,7 @@ export function Lancamentos() {
         </Selecao>
         <SelecaoDeFiltro
           rotulo="Categoria"
-          opcoes={categorias.map((c) => (c.ativa ? c : { ...c, nome: `${c.nome} (desativada)` }))}
+          opcoes={categorias.dados?.map((c) => (c.ativa ? c : { ...c, nome: `${c.nome} (desativada)` }))}
           valor={rascunho.categoria_id}
           aoMudar={mudar('categoria_id')}
         />
@@ -196,6 +193,7 @@ export function Lancamentos() {
         </Botao>
       </BarraDeFiltros>
 
+      <FalhaDasOpcoes opcoes={categorias} frase="Não foi possível carregar as categorias." />
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
 
       <ResultadoDaBusca
@@ -262,13 +260,12 @@ export function Lancamentos() {
           </TabelaDados>
         </Tabela>
       )}
-      {temMais && (
-        <div>
-          <Botao type="button" disabled={carregando} onClick={carregarSeguinte}>
-            Carregar mais
-          </Botao>
-        </div>
-      )}
+      <MaisDaLista
+        temMais={temMais}
+        carregando={carregando}
+        falha={falha}
+        aoCarregar={carregarSeguinte}
+      />
     </Pagina>
   )
 }

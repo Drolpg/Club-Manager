@@ -4,7 +4,6 @@ import {
   aprovacoes,
   type ItemDaLista,
   type RegistroDoHistorico,
-  type TipoDeSolicitacao,
   type Versao,
 } from '../api/aprovacoes'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
@@ -16,6 +15,7 @@ import { AcoesDaSolicitacao } from './AcoesDaSolicitacao'
 import { ConteudoDoEvento } from './ConteudoDoEvento'
 import { EventoContestado } from './EventoContestado'
 import { CartoesDoCaixa, DetalhesConteudoGasto } from './apoioSaidas'
+import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { dataEHora, reais } from '../formatos'
 import {
   DECISAO_DA_SOLICITACAO,
@@ -26,7 +26,6 @@ import {
 import { tomDaSituacao } from '../situacoes'
 import {
   BarraDeFiltros,
-  Botao,
   CabecalhoDaTabela,
   Cartao,
   CelulaDaTabela,
@@ -41,9 +40,11 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
 import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useLugarNaLista } from '../useLugarNaLista'
+import { useOpcoes } from '../useOpcoes'
 
 function quando(texto: string): string {
   return dataEHora.format(new Date(texto))
@@ -84,18 +85,12 @@ function filtrosDaUrl(parametros: URLSearchParams): Filtros {
 /** Todas as solicitações, da mais recente para a mais antiga, com filtros. */
 export function ListaDeSolicitacoes() {
   const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
-  const [tipos, definirTipos] = useState<TipoDeSolicitacao[]>([])
+  const osTipos = useOpcoes(aprovacoes.tipos)
+  const tipos = osTipos.dados ?? []
   const [itens, definirItens] = useState<ItemDaLista[]>([])
   const [temMais, definirTemMais] = useState(false)
   const [carregada, definirCarregada] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
-
-  useEffect(() => {
-    aprovacoes
-      .tipos()
-      .then(definirTipos)
-      .catch(() => undefined)
-  }, [])
 
   const tipoDesconhecido =
     !!filtros.tipo && tipos.length > 0 && !tipos.some((tipo) => tipo.codigo === filtros.tipo)
@@ -123,7 +118,7 @@ export function ListaDeSolicitacoes() {
     }
   }, [filtros])
 
-  const { carregando, carregarMais } = useCarregarMais(JSON.stringify(filtros))
+  const { carregando, falha, carregarMais } = useCarregarMais(JSON.stringify(filtros))
 
   function carregarSeguinte() {
     const ultima = itens.at(-1)
@@ -134,7 +129,6 @@ export function ListaDeSolicitacoes() {
         definirItens((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
       },
-      definirErro,
     )
   }
   useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
@@ -182,6 +176,7 @@ export function ListaDeSolicitacoes() {
           Só as minhas
         </label>
       </BarraDeFiltros>
+      <FalhaDasOpcoes opcoes={osTipos} frase="Não foi possível carregar os tipos de solicitação." />
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       <ResultadoDaBusca
         busca={filtros.busca}
@@ -234,13 +229,12 @@ export function ListaDeSolicitacoes() {
           </TabelaDados>
         </Tabela>
       )}
-      {temMais && (
-        <div>
-          <Botao type="button" disabled={carregando} onClick={carregarSeguinte}>
-            Carregar mais
-          </Botao>
-        </div>
-      )}
+      <MaisDaLista
+        temMais={temMais}
+        carregando={carregando}
+        falha={falha}
+        aoCarregar={carregarSeguinte}
+      />
     </Pagina>
   )
 }
@@ -425,6 +419,7 @@ export function DetalheDeSolicitacao() {
   const { id = '' } = useParams()
   const { dados, erro, recarregar } = useDetalhe(id, buscarSolicitacao)
   const [caixa, definirCaixa] = useState<VisaoDoCaixa | null>(null)
+  const [caixaFalhou, definirCaixaFalhou] = useState(false)
 
   // `dados` muda a cada recarga: o caixa vem de novo com ela.
   useEffect(() => {
@@ -432,8 +427,12 @@ export function DetalheDeSolicitacao() {
     let vivo = true
     financeiro
       .caixa()
-      .then((atual) => vivo && definirCaixa(atual))
-      .catch(() => undefined)
+      .then((atual) => {
+        if (!vivo) return
+        definirCaixa(atual)
+        definirCaixaFalhou(false)
+      })
+      .catch(() => vivo && definirCaixaFalhou(true))
     return () => {
       vivo = false
     }
@@ -472,8 +471,13 @@ export function DetalheDeSolicitacao() {
         </dl>
       </Destaque>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {caixa && detalhe.tipo === 'financeiro.gasto' && detalhe.situacao === 'EM_ANALISE' && (
-        <CartoesDoCaixa caixa={caixa} />
+      {detalhe.tipo === 'financeiro.gasto' && detalhe.situacao === 'EM_ANALISE' && (
+        <>
+          {caixa && <CartoesDoCaixa caixa={caixa} />}
+          <Alerta variante="aviso">
+            {caixaFalhou ? 'Não foi possível carregar a visão do caixa.' : null}
+          </Alerta>
+        </>
       )}
       {detalhe.tipo === 'eventos.evento' &&
         detalhe.situacao === 'CONTESTADA' &&

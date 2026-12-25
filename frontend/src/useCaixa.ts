@@ -45,7 +45,6 @@ export function useCaixa(aoMudar: () => void, soNaoLidas: boolean) {
         definirItens((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
       },
-      definirErro,
     )
   }
 
@@ -88,5 +87,15 @@ export function useCaixa(aoMudar: () => void, soNaoLidas: boolean) {
     }
   }, [aoMudar])
 
-  return { itens, temMais, carregando, erro, carregarMais, ler, lerTodas }
+  return {
+    itens,
+    temMais,
+    carregando,
+    carregandoMais: mais.carregando,
+    falhaDoMais: mais.falha,
+    erro,
+    carregarMais,
+    ler,
+    lerTodas,
+  }
 }

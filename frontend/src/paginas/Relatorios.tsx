@@ -23,6 +23,7 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
@@ -161,7 +162,6 @@ export function Relatorios() {
         definirPedidos((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
       },
-      definirErro,
     )
   }
 
@@ -327,13 +327,12 @@ export function Relatorios() {
           </TabelaDados>
         </Tabela>
       )}
-      {temMais && (
-        <div className="grupo-botoes">
-          <Botao disabled={maisPedidos.carregando} onClick={carregarMais}>
-            Carregar mais
-          </Botao>
-        </div>
-      )}
+      <MaisDaLista
+        temMais={!!temMais}
+        carregando={maisPedidos.carregando}
+        falha={maisPedidos.falha}
+        aoCarregar={carregarMais}
+      />
     </Pagina>
   )
 }
