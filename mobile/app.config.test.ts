@@ -46,7 +46,6 @@ describe('configuração do app', () => {
       'android.permission.READ_EXTERNAL_STORAGE',
       'android.permission.READ_MEDIA_IMAGES',
       'android.permission.SYSTEM_ALERT_WINDOW',
-      'android.permission.USE_FINGERPRINT',
       'android.permission.VIBRATE',
       'android.permission.WRITE_EXTERNAL_STORAGE',
       'com.anddoes.launcher.permission.UPDATE_COUNT',
@@ -70,6 +69,8 @@ describe('configuração do app', () => {
       'me.everything.badger.permission.BADGE_COUNT_READ',
       'me.everything.badger.permission.BADGE_COUNT_WRITE',
     ])
+    // No Android 7 e 8 é ela que deixa conferir a digital; sem ela, a confirmação das ações sensíveis falha.
+    expect(config.android?.blockedPermissions).not.toContain('android.permission.USE_FINGERPRINT')
     expect(JSON.stringify(config.android?.permissions ?? [])).not.toMatch(/LOCATION|ACCOUNTS|CONTACTS/)
   })
 

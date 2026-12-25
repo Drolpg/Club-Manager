@@ -11,6 +11,7 @@ import { parteDoComprovante, type ComprovanteEscolhido } from '@/arquivos/compro
 import { useChaveDeEnvio } from '@/envio/useChaveDeEnvio'
 
 import { aoRecusarAcessoFinanceiro, chaveDoDetalheCobranca, chaveDoDetalheEntrada } from './consultas'
+import { leuOutro } from './decisaoSobreOLido'
 
 type Esquemas = components['schemas']
 
@@ -113,11 +114,12 @@ export function useComandoDaCobranca(id: string) {
       }
     },
     onSuccess: () => atualizarCobrancas(cliente),
-    onError: (erro) => {
+    onError: async (erro) => {
       aoRecusarAcessoFinanceiro(cliente, erro)
-      if (erro instanceof ErroDaApi && erro.status === 422) {
-        void cliente.invalidateQueries({ queryKey: chaveDoDetalheCobranca(id) })
-      }
+      const queryKey = chaveDoDetalheCobranca(id)
+      if (erro instanceof ErroDaApi && erro.status === 422) void cliente.invalidateQueries({ queryKey })
+      // O comando só termina, e fecha a decisão, com o item novo já na tela.
+      if (leuOutro(erro)) await cliente.invalidateQueries({ queryKey })
     },
   })
 }

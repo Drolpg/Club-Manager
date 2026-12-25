@@ -2,7 +2,7 @@
 // e mostra.
 import createClient from 'openapi-fetch'
 
-import { erroDaResposta, erroDeRede, ErroDaApi } from './erros'
+import { erroDaResposta, erroDeRede, ErroDaApi, escritaSemResposta, podeTerSidoGravada } from './erros'
 import type { paths } from './esquema'
 
 export type ClienteDaApi = ReturnType<typeof createClient<paths>>
@@ -44,6 +44,9 @@ export function criarClientes(opcoes: OpcoesDosClientes): { aberta: ClienteDaApi
       }
       if (response.status === 401) opcoes.aoNaoAutenticado()
       return undefined
+    },
+    onError({ request, error }) {
+      return request.method !== 'GET' && podeTerSidoGravada(error) ? escritaSemResposta() : undefined
     },
   })
   return { aberta, logada }

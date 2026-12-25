@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { EnvioConfirmado } from '@/envio/EnvioConfirmado'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
+import { ConfirmacaoNoCartao } from '@/financeiro/ConfirmacaoNoCartao'
 import { useCriarLote } from '@/financeiro/comandos'
 import { useCategoriasEntrada, usePessoasEscolha } from '@/financeiro/consultas'
 import { mensagemDoErroDaCobranca } from '@/financeiro/erros'
@@ -12,7 +13,7 @@ import { EstadoDaLista } from '@/financeiro/EstadoDaLista'
 import { SeletorDePessoas } from '@/financeiro/SeletorDePessoas'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { dataParaApi } from '@/formatos/data'
-import { valorParaApi } from '@/formatos/dinheiro'
+import { reais, valorParaApi, vezes } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, TEXTOS } from '@/textos'
 import { ALVO_MINIMO, Botao, Campo, CampoDeEscolha, Cartao, Interruptor, Secao, Tela, Texto } from '@/ui'
@@ -33,6 +34,17 @@ export default function CobrancaEmLoteTela() {
   const rolagem = useRef<ComponentRef<typeof ScrollView>>(null)
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
+
+  // O lote que a pessoa pediu para conferir: mudou alguma coisa, a confirmação deixa de valer.
+  const [aConferir, definirAConferir] = useState<string | null>(null)
+  const lote = JSON.stringify([
+    todosComCargo,
+    devedorIds,
+    categoriaId,
+    descricao,
+    valorTexto,
+    vencimentoTexto,
+  ])
 
   const campos = errosPorCampo(erroEnvio)
   const preenchido =
@@ -56,6 +68,7 @@ export default function CobrancaEmLoteTela() {
         limite_de_inadimplencia: 30,
       })
       definirAviso(TEXTOS.cobrancasCriadas)
+      definirAConferir(null)
       definirTodosComCargo(false)
       definirDevedorIds([])
       definirCategoriaId(null)
@@ -64,8 +77,16 @@ export default function CobrancaEmLoteTela() {
       definirVencimentoTexto('')
     } catch (erro) {
       definirErroEnvio(erro)
+      definirAConferir(null)
     }
   }
+
+  const cadaUma = valorParaApi(valorTexto) ?? ''
+  const total = vezes(cadaUma, devedorIds.length)
+  // Sem um valor na forma da API não há o que mostrar: ela o recusa no campo.
+  const resumo = todosComCargo
+    ? TEXTOS.loteDeTodos(total === null ? null : reais(cadaUma))
+    : TEXTOS.loteDosEscolhidos(devedorIds.length, total === null ? null : [reais(cadaUma), reais(total)])
 
   const podeEnviar =
     conectado && !criarLote.isPending && Boolean(categoriaId) && (todosComCargo || devedorIds.length > 0)
@@ -159,12 +180,22 @@ export default function CobrancaEmLoteTela() {
 
         {erroEnvio !== null && <Texto variante="erro">{mensagemDoErroDaCobranca(erroEnvio)}</Texto>}
 
-        <Botao
-          rotulo={TEXTOS.criarEmLote}
-          aoTocar={() => void travar(enviar)}
-          desabilitado={!podeEnviar}
-          testID="lote-enviar"
-        />
+        {aConferir === lote ? (
+          <ConfirmacaoNoCartao
+            aviso={resumo}
+            ocupado={!podeEnviar}
+            aoConfirmar={() => void travar(enviar)}
+            aoFechar={() => definirAConferir(null)}
+            prefixo="lote"
+          />
+        ) : (
+          <Botao
+            rotulo={TEXTOS.criarEmLote}
+            aoTocar={() => definirAConferir(lote)}
+            desabilitado={!podeEnviar}
+            testID="lote-enviar"
+          />
+        )}
       </ScrollView>
     </Tela>
   )

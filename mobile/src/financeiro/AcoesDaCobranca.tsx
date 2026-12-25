@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
-import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
+import { useAntesDeFecharAcao, usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, TEXTOS } from '@/textos'
 import { acoesEmLinhas, Botao, Campo, Secao, Texto } from '@/ui'
@@ -99,13 +99,18 @@ const PERIGO: readonly string[] = ['rejeitar_pagamento', 'cancelar', 'estornar']
 export function useAcoesDaCobranca({
   detalhe,
   fotoPendente,
+  aoAbrir,
   aoConcluir,
 }: {
   detalhe: DetalheDaCobranca
   fotoPendente: FotoPendenteInicial | null
+  aoAbrir: () => void
   aoConcluir: () => void
 }) {
   const conectado = useConectado()
+  const antesDeFechar = useAntesDeFecharAcao()
+  // O que a pessoa conferiu foi trocado por outro, e a API recusou a decisão.
+  const [trocado, definirTrocado] = useState<string | null>(null)
   const [escolhida, definirAberta] = useState<string | null>(null)
   const acoes = detalhe.acoes.filter((acao) => ACOES_CONHECIDAS.has(acao))
   const podeRegistrarPagamento = acoes.includes('registrar_pagamento')
@@ -116,10 +121,12 @@ export function useAcoesDaCobranca({
     }
   }, [fotoPendente, podeRegistrarPagamento])
 
-  const aberta = acoes.length > 0 ? escolhida : null
-  const fechar = () => definirAberta(null)
+  // A cobrança mudou com o formulário aberto: ele não serve mais, e a pessoa precisa saber por quê.
+  const naoValeMais = escolhida !== null && !acoes.includes(escolhida)
+  const aberta = naoValeMais ? null : escolhida
+  const fechar = () => antesDeFechar(() => definirAberta(null))
   const concluir = () => {
-    fechar()
+    definirAberta(null)
     aoConcluir()
   }
 
@@ -140,19 +147,42 @@ export function useAcoesDaCobranca({
     if (aberta === 'questionar' || aberta === 'justificar_divida') {
       return <FormularioDeTextoDoDevedor key={aberta} acao={aberta} {...comuns} />
     }
-    if (eAcaoDeGestao(aberta)) return <FormularioDeAcao key={aberta} acao={aberta} {...comuns} />
+    if (eAcaoDeGestao(aberta)) {
+      return (
+        <FormularioDeAcao
+          key={aberta}
+          acao={aberta}
+          detalhe={detalhe}
+          aoFechar={fechar}
+          aoConcluir={concluir}
+          aoLerOutro={(mensagem) => {
+            definirAberta(null)
+            definirTrocado(mensagem)
+          }}
+        />
+      )
+    }
     return null
   }
 
   return {
     formulario: formulario(),
     chaveDoFormulario: aberta,
+    naoValeMais: naoValeMais ? TEXTOS.acaoDoItemNaoValeMais : trocado,
     linhas: acoesEmLinhas(
       acoes.map((acao) => ({
         acao,
         rotulo: textoDaAcaoDaCobranca(acao),
         variante: PRINCIPAIS.includes(acao) ? 'principal' : PERIGO.includes(acao) ? 'perigo' : 'secundario',
-        aoTocar: () => definirAberta(acao),
+        aoTocar: () => {
+          // O formulário já está aberto: tocar de novo não é trocar de ação.
+          if (acao === aberta) return
+          antesDeFechar(() => {
+            aoAbrir()
+            definirTrocado(null)
+            definirAberta(acao)
+          })
+        },
         desabilitado: !conectado && acao !== 'registrar_pagamento',
         testID: `acao-cobranca-${acao}`,
       })),

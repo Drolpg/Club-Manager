@@ -23,7 +23,6 @@ import {
   FalhaDaLista,
   ListaCarregando,
   Tela,
-  Texto,
 } from '@/ui'
 
 // O detalhe do comunicado (RF-167): tudo vem da API; as ações, só pelo `acoes` (RNF-16).
@@ -89,19 +88,15 @@ function Aberto({ comunicado, detalhe, aviso, aoAvisar }: PropsDoAberto) {
         void cliente.invalidateQueries({ queryKey: chaveDosComentariosDoComunicado(comunicado.id) })
       }}
       destaque={
-        <>
-          <DestaqueDoDetalhe
-            testID="destaque-do-comunicado"
-            titulo={comunicado.titulo}
-            detalhes={[linhaDoComunicado(comunicado)]}
-          />
-          {aviso && (
-            <Texto variante="forte" testID="comunicado-aviso">
-              {aviso}
-            </Texto>
-          )}
-        </>
+        <DestaqueDoDetalhe
+          testID="destaque-do-comunicado"
+          titulo={comunicado.titulo}
+          detalhes={[linhaDoComunicado(comunicado)]}
+        />
       }
+      falha={detalhe.isError ? mensagemDoErro(detalhe.error) : null}
+      aviso={aviso}
+      testIDDoAviso="comunicado-aviso"
       {...acoes}
     >
       <CabecalhoDoComunicado comunicado={comunicado} />

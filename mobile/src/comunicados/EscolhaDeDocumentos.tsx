@@ -5,7 +5,7 @@ import { SEM_FILTROS_DE_DOCUMENTOS, tituloDigitado, useDocumentos } from '@/docu
 import { textoDaSituacaoDoDocumento } from '@/documentos/rotulos'
 import { EstadoDaLista } from '@/financeiro/EstadoDaLista'
 import { useConectado } from '@/rede/conexao'
-import { TEXTOS } from '@/textos'
+import { mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, CampoDeBusca, ItemDeEscolha, Secao, Texto, useBuscaDigitada } from '@/ui'
 
 interface DocumentoDaEscolha {
@@ -88,6 +88,7 @@ export function EscolhaDeDocumentos({
       ) : (
         documentos.length === 0 && <Texto>{TEXTOS.nenhumDocumentoVigenteNaAba}</Texto>
       )}
+      {lista.isFetchNextPageError && <Texto variante="erro">{mensagemDoErro(lista.error)}</Texto>}
       {lista.hasNextPage && (
         <Botao
           rotulo={TEXTOS.carregarMaisDocumentos}

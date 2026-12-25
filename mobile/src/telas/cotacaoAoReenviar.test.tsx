@@ -239,6 +239,7 @@ it('fechar o formulário apaga a cópia dele, e não a de outro', async () => {
   arquivosEnvioEstado.gravados.set(deOutro, 'outro' as never)
 
   await tocar('Fechar')
+  await fireEvent.press(await screen.findByTestId('descarte-confirmar'))
 
   await waitFor(() => expect(enviosNoCache()).toEqual([deOutro]))
 })

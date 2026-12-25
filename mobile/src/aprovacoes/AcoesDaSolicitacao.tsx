@@ -1,12 +1,11 @@
-import { useIsFocused } from 'expo-router'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { AccessibilityInfo } from 'react-native'
+import { useEffect, useState } from 'react'
 
+import { useAntesDeFecharAcao } from '@/envio/descarte'
 import { FormularioDaVersaoDoGasto } from '@/financeiro/FormularioDaVersaoDoGasto'
 import { useFotoRecuperada, type FotoRecuperada } from '@/financeiro/fotoRecuperada'
 import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
-import { Cartao, Texto, type AcaoDaBarra } from '@/ui'
+import { Cartao, type AcaoDaBarra } from '@/ui'
 
 import { ACOES_NO_APP, ACOES_NO_SITE, type Acao, type AcaoDaVersao } from './comandos'
 import type { Detalhe } from './consultas'
@@ -43,8 +42,9 @@ function emLinhas(botoes: AcaoComBotao[]): AcaoComBotao[][] {
  * conhece não ganha botão. Reenviar e editar ganham o formulário quando a versão atual tem a forma do gasto
  * (reconhecida pela forma, não pelo tipo); para outro conteúdo, o texto leva ao site.
  */
-export function useAcoesDaSolicitacao(detalhe: Detalhe) {
+export function useAcoesDaSolicitacao(detalhe: Detalhe, aoAbrir: () => void) {
   const conectado = useConectado()
+  const antesDeFechar = useAntesDeFecharAcao()
   const [aberta, definirAberta] = useState<AcaoComBotao | null>(null)
   const atual = detalhe.versoes.find((versao) => versao.numero === detalhe.numero_da_versao_atual)
   const gasto = versaoEditavelDoGasto(atual?.conteudo)
@@ -68,17 +68,6 @@ export function useAcoesDaSolicitacao(detalhe: Detalhe) {
   }
   // O pedido mudou de situação com o formulário aberto: ele não serve mais, e a pessoa precisa saber por quê.
   const naoValeMais = aberta !== null && !detalhe.acoes.includes(aberta)
-  // O anúncio não depende de o texto estar à vista, como dependeria a região viva, desligada no aviso para
-  // ele não ser dito duas vezes. Com a pessoa em outra tela, espera ela voltar.
-  const emFoco = useIsFocused()
-  const anunciado = useRef(false)
-  useLayoutEffect(() => {
-    if (!naoValeMais) anunciado.current = false
-    else if (emFoco && !anunciado.current) {
-      anunciado.current = true
-      AccessibilityInfo.announceForAccessibility(TEXTOS.acaoNaoValeMais)
-    }
-  }, [naoValeMais, emFoco])
   const noFormulario = naoValeMais ? null : aberta
   return {
     detalhe,
@@ -88,17 +77,25 @@ export function useAcoesDaSolicitacao(detalhe: Detalhe) {
         acao,
         rotulo: TEXTOS.acoesDaSolicitacao[acao] ?? TEXTOS.acoesDaVersaoDoGasto[acao] ?? acao,
         variante: acao === 'aprovar' ? 'principal' : PERIGO.includes(acao) ? 'perigo' : 'secundario',
-        aoTocar: () => trocar(acao),
+        aoTocar: () => {
+          // O formulário já está aberto: tocar de novo não é trocar de ação.
+          if (acao === aberta) return
+          antesDeFechar(() => {
+            aoAbrir()
+            trocar(acao)
+          })
+        },
         desabilitado: !conectado,
         testID: `acao-${acao}`,
       })),
     ),
     noSite: gasto === null && detalhe.acoes.some(eAcaoDaVersao),
-    naoValeMais,
+    naoValeMais: naoValeMais ? TEXTOS.acaoNaoValeMais : null,
     /** A ação do formulário que está na tela. */
     aberta: noFormulario,
     foto,
-    fechar: () => trocar(null),
+    fechar: () => antesDeFechar(() => trocar(null)),
+    concluir: () => trocar(null),
   }
 }
 
@@ -111,18 +108,11 @@ export function FormularioAberto({
   acoes: Acoes
   aoConcluir: (acao: string) => void
 }) {
-  const { aberta, detalhe, foto, gasto, naoValeMais, fechar } = acoes
-  if (naoValeMais) {
-    return (
-      <Texto variante="erro" accessibilityRole="alert" accessibilityLiveRegion="none">
-        {TEXTOS.acaoNaoValeMais}
-      </Texto>
-    )
-  }
+  const { aberta, detalhe, foto, gasto, fechar } = acoes
   if (!aberta) return null
 
   const concluir = () => {
-    fechar()
+    acoes.concluir()
     aoConcluir(aberta)
   }
 
@@ -135,6 +125,7 @@ export function FormularioAberto({
           solicitacaoId={detalhe.id}
           versao={gasto}
           foto={foto}
+          cancelaOEnvio={aberta === 'editar' && detalhe.situacao === 'APROVADA'}
           aoFechar={fechar}
           aoConcluir={concluir}
         />

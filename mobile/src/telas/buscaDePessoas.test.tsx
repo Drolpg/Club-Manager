@@ -130,6 +130,7 @@ describe('busca local nos seletores e filtros de pessoas (RNF-16, RNF-21)', () =
     await fireEvent.changeText(screen.getByLabelText('Valor (R$)'), '50,00')
     await fireEvent.changeText(screen.getByLabelText('Vencimento'), '10/01/2027')
     await fireEvent.press(screen.getByRole('button', { name: 'Criar em lote' }))
+    await fireEvent.press(screen.getByTestId('lote-confirmar'))
 
     await waitFor(() => expect(falsa.pedidos.some((p) => p.rota === CRIAR_LOTE)).toBe(true))
     expect(falsa.pedidos.find((p) => p.rota === CRIAR_LOTE)?.corpo).toMatchObject({

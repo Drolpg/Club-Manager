@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
+import { useAntesDeFecharAcao } from '@/envio/descarte'
 import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
 import { acoesEmLinhas, Texto } from '@/ui'
@@ -32,6 +33,7 @@ export function useAcoesDoDocumento({
   aoConcluir: (texto: string) => void
 }) {
   const conectado = useConectado()
+  const antesDeFechar = useAntesDeFecharAcao()
   const arquivar = useArquivar(documento.id)
   const desarquivar = useDesarquivar(documento.id)
   const [erroDireto, definirErroDireto] = useState<unknown>(null)
@@ -52,11 +54,12 @@ export function useAcoesDoDocumento({
   const enviando = aberta === 'nova_versao' && acoes.includes('nova_versao')
   return {
     chaveDoFormulario: enviando ? 'nova_versao' : null,
+    naoValeMais: aberta !== null && !enviando ? TEXTOS.acaoDoItemNaoValeMais : null,
     formulario: enviando && (
       <FormularioDeNovaVersao
         documentoId={documento.id}
         fotoRecuperada={fotoRecuperada}
-        aoFechar={() => aoAbrir(null)}
+        aoFechar={() => antesDeFechar(() => aoAbrir(null))}
         aoConcluir={(texto) => {
           aoAbrir(null)
           aoConcluir(texto)
@@ -69,10 +72,11 @@ export function useAcoesDoDocumento({
         rotulo: TEXTOS.acoesDoDocumento[acao] ?? acao,
         aoTocar: () => {
           if (acao === 'nova_versao') {
+            if (enviando) return
             definirErroDireto(null)
             aoAbrir('nova_versao')
           } else {
-            void executarDireta(acao)
+            antesDeFechar(() => void executarDireta(acao))
           }
         },
         desabilitado: acao === 'nova_versao' ? pendente : !conectado || pendente,

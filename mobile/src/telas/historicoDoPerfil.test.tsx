@@ -61,7 +61,7 @@ describe('histórico de pagamentos no perfil (RF-167, RF-100)', () => {
     for (const texto of [
       'Paga · R$\u00a01.234,50 · vence em 10/12/2026',
       'Comprovante · 02/12/2026 · Rejeitado',
-      'Em mãos · 05/12/2026 · Validado',
+      'Em mão · 05/12/2026 · Validado',
       'Aberta · R$\u00a030,00 · vence em 10/12/2026',
     ]) {
       expect(screen.getByText(texto, { normalizer: (bruto) => bruto })).toBeOnTheScreen()

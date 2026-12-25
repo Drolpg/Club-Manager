@@ -219,6 +219,7 @@ describe('escolha entre muitas pessoas', () => {
     await fireEvent.press(screen.getByText('Mensalidade'))
     await fireEvent.changeText(screen.getByLabelText('Descrição'), 'Rateio')
     await fireEvent.press(screen.getByRole('button', { name: 'Criar em lote' }))
+    await fireEvent.press(screen.getByTestId('lote-confirmar'))
     await waitFor(() => expect(falsa.pedidos.some(({ rota }) => rota === CRIAR_LOTE)).toBe(true))
     expect(falsa.pedidos.find(({ rota }) => rota === CRIAR_LOTE)?.corpo).toMatchObject({
       devedor_ids: [pessoas[98]!.id, pessoas[60]!.id],

@@ -8,6 +8,7 @@ import { errosPorCampo, TEXTOS } from '@/textos'
 import { Campo, Secao } from '@/ui'
 
 import { useComandoDaSaida } from './comandosDeSaidas'
+import { EmNomeDe } from './EmNomeDe'
 import { EscolhaDeComprovante, useEscolhaDoComprovante } from './EscolhaDeComprovante'
 import { LIMITE_TEXTO, Rodape, type PropsDoFormulario } from './FormulariosDeEnvioEPrestacao'
 import { textoDaAcaoDaSaida } from './rotulos'
@@ -51,6 +52,7 @@ export function FormularioDeDevolucaoDaSobra({
 
   return (
     <Secao titulo={textoDaAcaoDaSaida('devolver_sobra')}>
+      <EmNomeDe solicitante={detalhe.solicitante} />
       <Campo
         rotulo={TEXTOS.campoValorDevolvido}
         valor={valor}

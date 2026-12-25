@@ -10,7 +10,7 @@ import {
   useHistoricoDaEntrada,
   type ItemDeEntrada,
 } from '@/financeiro/consultas'
-import { ListaDeHistorico } from '@/financeiro/ListaDeHistorico'
+import { HistoricoDoDetalhe } from '@/financeiro/ListaDeHistorico'
 import {
   textoDaAcaoNoHistoricoEntrada,
   textoDaSituacaoDaEntrada,
@@ -112,7 +112,10 @@ interface PropsDaAberta {
 
 function Aberta({ dados, detalhe, historico }: PropsDaAberta) {
   const [atualizada, definirAtualizada] = useState(false)
-  const acoes = useAcoesDaEntrada(dados, () => definirAtualizada(true))
+  const acoes = useAcoesDaEntrada(dados, {
+    aoAbrir: () => definirAtualizada(false),
+    aoConcluir: () => definirAtualizada(true),
+  })
   const devolucao = dados.tipo === 'DEVOLUCAO'
   return (
     <DetalheComAcoes
@@ -122,22 +125,21 @@ function Aberta({ dados, detalhe, historico }: PropsDaAberta) {
         void detalhe.refetch()
         void historico.refetch()
       }}
+      falha={detalhe.isError ? mensagemDoErro(detalhe.error) : null}
       destaque={
-        <>
-          <DestaqueDoDetalhe
-            testID="cabecalho-da-entrada"
-            selos={[
-              {
-                texto: textoDaSituacaoDaEntrada(dados.situacao),
-                tom: tomDaSituacaoDaEntrada(dados.situacao),
-              },
-            ]}
-            titulo={devolucao ? TEXTOS.entradaDevolucaoTitulo : TEXTOS.entradaTitulo}
-            valor={reais(dados.valor)}
-          />
-          {atualizada && <Texto variante="forte">{TEXTOS.entradaAtualizada}</Texto>}
-        </>
+        <DestaqueDoDetalhe
+          testID="cabecalho-da-entrada"
+          selos={[
+            {
+              texto: textoDaSituacaoDaEntrada(dados.situacao),
+              tom: tomDaSituacaoDaEntrada(dados.situacao),
+            },
+          ]}
+          titulo={devolucao ? TEXTOS.entradaDevolucaoTitulo : TEXTOS.entradaTitulo}
+          valor={reais(dados.valor)}
+        />
       }
+      aviso={atualizada ? TEXTOS.entradaAtualizada : null}
       {...acoes}
       testIDDaBarra="acoes-da-entrada"
     >
@@ -163,13 +165,11 @@ function Aberta({ dados, detalhe, historico }: PropsDaAberta) {
         <Decisao entrada={dados} />
       </Cartao>
       <Estorno entrada={dados} />
-      {historico.data && (
-        <ListaDeHistorico
-          registros={historico.data}
-          textoDaAcao={textoDaAcaoNoHistoricoEntrada}
-          testID="historico-da-entrada"
-        />
-      )}
+      <HistoricoDoDetalhe
+        consulta={historico}
+        textoDaAcao={textoDaAcaoNoHistoricoEntrada}
+        testID="historico-da-entrada"
+      />
     </DetalheComAcoes>
   )
 }

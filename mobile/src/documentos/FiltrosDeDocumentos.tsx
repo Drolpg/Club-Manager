@@ -93,6 +93,7 @@ export function FiltrosDeDocumentos({
               />
             ))}
             <ItemDeEscolha
+              papel="checkbox"
               rotulo={TEXTOS.filtroArquivados}
               escolhido={filtros.arquivados}
               aoEscolher={() => aoMudar({ ...filtros, arquivados: !filtros.arquivados })}

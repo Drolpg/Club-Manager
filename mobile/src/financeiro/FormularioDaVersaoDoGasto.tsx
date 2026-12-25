@@ -32,6 +32,7 @@ export function FormularioDaVersaoDoGasto({
   solicitacaoId,
   versao,
   foto = null,
+  cancelaOEnvio,
   aoFechar,
   aoConcluir,
 }: {
@@ -40,6 +41,8 @@ export function FormularioDaVersaoDoGasto({
   versao: VersaoEditavelDoGasto
   /** A foto da cotação que o Android devolveu depois de encerrar o app. */
   foto?: FotoRecuperada | null
+  /** O gasto já foi aprovado: a edição o tira de quem envia o recurso. */
+  cancelaOEnvio: boolean
   aoFechar: () => void
   aoConcluir: () => void
 }) {
@@ -105,6 +108,7 @@ export function FormularioDaVersaoDoGasto({
 
   return (
     <Secao titulo={TEXTOS.acoesDaVersaoDoGasto[acao] ?? acao}>
+      {cancelaOEnvio && <Texto variante="forte">{TEXTOS.editarCancelaOEnvio}</Texto>}
       {referencias.data ? (
         <CamposDoGasto
           uso={doComplemento ? 'versao_do_complemento' : 'versao'}

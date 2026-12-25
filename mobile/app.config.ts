@@ -30,14 +30,13 @@ export default function configuracaoDoApp(): ExpoConfig {
       allowBackup: false,
       ...(arquivoDoFirebase ? { googleServicesFile: arquivoDoFirebase } : {}),
       // Permissões que o modelo do projeto nativo e as bibliotecas trazem e que nenhuma tela usa. A biometria
-      // fica liberada para a confirmação nas ações sensíveis (ADR-027); a de digital, obsoleta desde o
-      // Android 9, continua bloqueada. Localização e contas nunca.
+      // fica liberada para a confirmação nas ações sensíveis (ADR-027), e também a de digital, que é a que
+      // vale no Android 7 e 8. Localização e contas nunca.
       blockedPermissions: [
         'android.permission.READ_EXTERNAL_STORAGE',
         'android.permission.WRITE_EXTERNAL_STORAGE',
         'android.permission.SYSTEM_ALERT_WINDOW',
         'android.permission.VIBRATE',
-        'android.permission.USE_FINGERPRINT',
         // Trazida pela biblioteca de bloqueio de captura só para o aviso de captura, que o app não usa.
         'android.permission.READ_MEDIA_IMAGES',
         // Selo no ícone de fabricantes, da biblioteca de selos que as notificações trazem: o app não usa
@@ -76,6 +75,8 @@ export default function configuracaoDoApp(): ExpoConfig {
       '@react-native-google-signin/google-signin',
       './plugins/cmake-do-sdk',
       './plugins/escrita-sem-repeticao',
+      './plugins/fonte-sem-recriar',
+      './plugins/aviso-ja-aberto',
       // O canal padrão recebe o aviso que pede ação: o servidor manda `pedem_acao`, que o app troca por este
       // (src/notificacoes/sistema.ts).
       [

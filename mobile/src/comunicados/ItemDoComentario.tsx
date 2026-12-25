@@ -54,7 +54,7 @@ export function ItemDoComentario({
   const acoes = comentario.acoes.filter((acao) => ACOES_DO_COMENTARIO.includes(acao))
   const pendente = editar.isPending || ocultar.isPending || reexibir.isPending
   const mudado = forma === 'editar' ? texto !== comentario.texto : forma === 'ocultar' && motivo !== ''
-  usePerguntarAntesDeDescartar(mudado && !pendente)
+  usePerguntarAntesDeDescartar(mudado && !pendente, { avulso: true })
 
   async function executar(comando: () => Promise<unknown>, concluir: () => void = () => undefined) {
     definirErro(null)

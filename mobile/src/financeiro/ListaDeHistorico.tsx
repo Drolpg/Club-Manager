@@ -1,3 +1,4 @@
+import type { UseQueryResult } from '@tanstack/react-query'
 import { StyleSheet, View } from 'react-native'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
@@ -6,6 +7,7 @@ import { TEXTOS } from '@/textos'
 import { Cartao, Texto } from '@/ui'
 
 import type { RegistroDoHistorico } from './consultas'
+import { FalhaDaArea } from './FalhaDaArea'
 import { ordenarHistoricoMaisRecente } from './historico'
 
 type Registro = Pick<RegistroDoHistorico, 'acao' | 'ator' | 'justificativa' | 'criado_em'>
@@ -70,6 +72,30 @@ export function ListaDeHistorico({
       ) : (
         <LinhasDoHistorico registros={ordenarHistoricoMaisRecente(registros)} textoDaAcao={textoDaAcao} />
       )}
+    </Cartao>
+  )
+}
+
+/** O histórico num detalhe. Uma falha só dele não esconde o item, mas não fica calada. */
+export function HistoricoDoDetalhe({
+  consulta,
+  textoDaAcao,
+  testID,
+}: {
+  consulta: Pick<UseQueryResult<Registro[]>, 'data' | 'isError' | 'error' | 'refetch'>
+  textoDaAcao: (acao: string) => string
+  testID: string
+}) {
+  if (consulta.data) {
+    return <ListaDeHistorico registros={consulta.data} textoDaAcao={textoDaAcao} testID={testID} />
+  }
+  if (!consulta.isError) return null
+  return (
+    <Cartao testID={testID}>
+      <Texto variante="subtitulo" accessibilityRole="header">
+        {TEXTOS.historicoTitulo}
+      </Texto>
+      <FalhaDaArea erro={consulta.error} aoTentar={() => void consulta.refetch()} />
     </Cartao>
   )
 }

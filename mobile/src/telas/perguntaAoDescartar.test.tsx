@@ -213,7 +213,7 @@ describe.each([
   })
 })
 
-it('o formulário de ação aberto num detalhe também pergunta; fechado, não', async () => {
+it('o formulário de ação aberto num detalhe também pergunta, no "Voltar" e no "Fechar"', async () => {
   await abrir(`/cobranca/${ID_DA_COBRANCA}`)
   await fireEvent.press(await screen.findByTestId('acao-cobranca-questionar'))
   await digitar('Justificativa', 'Já paguei em mãos')
@@ -223,6 +223,7 @@ it('o formulário de ação aberto num detalhe também pergunta; fechado, não',
   await responder('Continuar preenchendo')
 
   await fireEvent.press(screen.getByTestId('acao-fechar-questionar'))
+  await fireEvent.press(await screen.findByTestId('descarte-confirmar'))
   await voltar()
   await em('/')
 })

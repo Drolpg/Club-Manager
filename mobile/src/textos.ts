@@ -18,8 +18,19 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   NETWORK_ERROR: SEM_SERVIDOR,
   ENVIO_SEM_RESPOSTA:
     'O servidor não respondeu. Pode tentar de novo: se o envio já tiver sido gravado, ele não se repete.',
+  ESCRITA_SEM_RESPOSTA:
+    'O servidor não respondeu, e o que você enviou pode ter sido gravado. Atualize a tela e confira antes ' +
+    'de tentar de novo.',
   ARQUIVO_SUMIU: 'O arquivo escolhido não está mais no aparelho. Escolha o arquivo de novo.',
   UNEXPECTED_RESPONSE: ALGO_DEU_ERRADO,
+  INDISPONIVEL: 'O sistema está indisponível no momento. Tente de novo em alguns minutos.',
+  PAGAMENTO_DESATUALIZADO:
+    'O pagamento que você conferiu foi trocado por outro. Confira o atual antes de decidir.',
+  QUESTIONAMENTO_DESATUALIZADO:
+    'O questionamento que você leu já foi decidido, e há outro no lugar. Leia o atual antes de decidir.',
+  PRESTACAO_DESATUALIZADA:
+    'A prestação que você conferiu foi trocada por outra. Confira a atual antes de decidir.',
+  QUEM_PRESTOU_NAO_LIQUIDA: 'Quem prestou as contas não pode conferi-las nem liquidar a saída.',
   GOOGLE_INDISPONIVEL_NO_APARELHO: 'Não foi possível usar o Google neste aparelho.',
   CONVITE_INVALIDO: 'Convite inválido ou expirado.',
   NOME_DE_USUARIO_EM_USO: 'Este nome de usuário já está em uso.',
@@ -188,6 +199,11 @@ export const TEXTOS = {
   descartarTexto: 'O que está nesta tela ainda não foi enviado e vai se perder.',
   continuarPreenchendo: 'Continuar preenchendo',
   descartar: 'Descartar',
+  pedidoNaoEnviado: 'O pedido não foi enviado',
+  saiuAntesDeEnviar:
+    'Você saiu enquanto a cotação ainda era enviada, e o pedido foi cancelado. Se ainda quiser, preencha ' +
+    'de novo.',
+  entendi: 'Entendi',
   escudoDoClube: 'Escudo do clube',
   mostrarSenha: 'Mostrar senha',
   ocultarSenha: 'Ocultar senha',
@@ -419,6 +435,13 @@ export const TEXTOS = {
   jaConferiAVersao: 'Já conferi a versão atual',
   acaoNaoValeMais:
     'Este pedido mudou depois que você o abriu, e esta ação não vale mais. Veja a situação atual.',
+  emNomeDe: (nome: string) => `Você faz isto em nome de ${nome}, que pediu o gasto.`,
+  dicaDoGastoZero: 'Se o gasto não aconteceu, informe zero.',
+  dicaDoMotivoDoGastoZero: 'Conte por que o gasto não aconteceu.',
+  editarCancelaOEnvio:
+    'O pedido volta para aprovação, e o envio do recurso é cancelado até lá.',
+  acaoDoItemNaoValeMais:
+    'Este item mudou depois que você o abriu, e esta ação não vale mais. Veja a situação atual.',
   solicitacaoAtualizada: 'Pronto: a solicitação foi atualizada.',
   proximaPendencia: 'Próxima pendência',
   voltarAsPendencias: 'Voltar às pendências',
@@ -532,6 +555,16 @@ export const TEXTOS = {
   todasAsPessoasComCargo: 'Todas as pessoas ativas com cargo',
   campoPessoas: 'Pessoas',
   criarCobranca: 'Criar cobrança',
+  loteDosEscolhidos: (quantas: number, valores: [cada: string, total: string] | null) => {
+    const deQuanto = valores ? ` de ${valores[0]}` : ''
+    if (quantas === 1) return `Criar 1 cobrança${deQuanto}, para a pessoa escolhida.`
+    const total = valores ? ` Total: ${valores[1]}.` : ''
+    return `Criar ${quantas} cobranças${deQuanto}, uma para cada pessoa escolhida.${total}`
+  },
+  // A API não diz quantas são: sem o número, o total seria um palpite.
+  loteDeTodos: (cada: string | null) =>
+    `Criar uma cobrança${cada ? ` de ${cada}` : ''} para cada pessoa ativa com cargo. O total depende de ` +
+    'quantas são hoje.',
   criarEmLote: 'Criar em lote',
   dicaData: 'dd/mm/aaaa',
   situacoesDaCobranca: {
@@ -1173,7 +1206,7 @@ export const TEXTOS = {
     linhaDaCobranca: (situacao: string, valor: string, vencimento: string) =>
       `${situacao} · ${valor} · vence em ${vencimento}`,
     linhaDoPagamento: (forma: string, data: string, situacao: string) => `${forma} · ${data} · ${situacao}`,
-    formas: { COMPROVANTE: 'Comprovante', EM_MAO: 'Em mãos' } as Record<string, string>,
+    formas: { COMPROVANTE: 'Comprovante', EM_MAO: 'Em mão' } as Record<string, string>,
     abrirCobranca: 'Abrir cobrança',
     carregarMaisCobrancas: 'Carregar mais cobranças',
     nenhumaCobranca: 'Nenhuma cobrança.',
@@ -1229,6 +1262,8 @@ export const TEXTOS = {
       'guardar uma cópia, que o Club Manager não apaga.',
   },
   itemNaLista: 'Pronto: o novo item está na lista.',
+  alteracaoSalva: 'Pronto: a alteração foi salva.',
+  comentarioPublicado: 'Pronto: o comentário foi publicado.',
   // Administração no app (RF-169). Rótulos de situação e de histórico como no site.
   catalogos: {
     motivos: {
