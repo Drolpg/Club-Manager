@@ -1240,6 +1240,14 @@ class Cotacao(models.Model):
         raise NaoPodeApagar("Cotações não são apagadas.")
 
 
+def exigir_justificativa_da_prestacao(valor: Decimal, *, descricao: str, tem_comprovante: bool) -> None:
+    """Todo gasto pede o comprovante ou um texto; o gasto zero, que não tem comprovante, pede o texto."""
+    if valor == 0 and not descricao:
+        raise erro_validacao("descricao", "Conte por que o gasto não aconteceu.")
+    if not descricao and not tem_comprovante:
+        raise erro_validacao("comprovante", "Anexe o comprovante ou descreva a despesa realizada.")
+
+
 class Saida(models.Model):
     """Aggregate root da execução financeira de um gasto aprovado (INV-SAI-01..09)."""
 
@@ -1493,11 +1501,10 @@ class Saida(models.Model):
         if por_id != self.solicitante_id:
             raise erro("SO_O_SOLICITANTE")
         self._exigir_transicao(ComandoSaida.PRESTAR_CONTAS, "NAO_AGUARDA_PRESTACAO")
-        if valor.quantia <= 0:
-            raise erro("VALOR_INVALIDO")
         limpa = descricao.strip()
-        if not limpa and comprovante is None:
-            raise erro_validacao("comprovante", "Anexe o comprovante ou descreva a despesa realizada.")
+        exigir_justificativa_da_prestacao(
+            valor.quantia, descricao=limpa, tem_comprovante=comprovante is not None
+        )
         if self.prestacao_vigente() is not None:
             raise erro("NAO_AGUARDA_PRESTACAO")
         prestacao = PrestacaoDeContas.objects.create(
@@ -1825,8 +1832,12 @@ class PrestacaoDeContas(models.Model):
                 name="prestacao_vigente_unica_por_saida",
             ),
             models.CheckConstraint(
-                condition=models.Q(valor__gt=Decimal("0.00")),
-                name="prestacao_valor_positivo",
+                condition=models.Q(valor__gte=Decimal("0.00")),
+                name="prestacao_valor_nao_negativo",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(valor__gt=Decimal("0.00")) | ~models.Q(descricao=""),
+                name="prestacao_zero_exige_descricao",
             ),
             models.CheckConstraint(
                 condition=~models.Q(descricao="") | ~models.Q(comprovante_chave=""),

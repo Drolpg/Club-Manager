@@ -24,6 +24,7 @@ from financeiro.models import (
     Saida,
     SituacaoComplemento,
     TipoEntrada,
+    exigir_justificativa_da_prestacao,
 )
 from financeiro.services import autorizacao, avisos, consulta, entradas, gastos
 from financeiro.services.datas import exigir_data_nao_futura
@@ -183,16 +184,17 @@ def prestar_contas(
     descricao: str = "",
     arquivo: Any = None,
 ) -> dict[str, Any]:
-    """Registra a prestação de contas do solicitante e coloca a saída em conferência (CA-12, CA-13)."""
+    """Registra a prestação de contas do solicitante e coloca a saída em conferência (CA-12, CA-13).
+
+    Zero é o gasto que não aconteceu: o recurso inteiro volta como devolução, e a saída fecha.
+    """
     saida = _buscar_saida_bloqueada(ator_id, saida_id)
     autorizacao.exigir_comando_saida(saida, ator_id, ComandoSaida.PRESTAR_CONTAS)
     if saida.situacao != SituacaoSaida.RECURSO_ENVIADO.value:
         raise erro("NAO_AGUARDA_PRESTACAO")
-    if valor.quantia <= 0:
-        raise erro("VALOR_INVALIDO")
     limpa = descricao.strip()
-    if not limpa and arquivo is None:
-        raise erro_validacao("comprovante", "Anexe o comprovante ou descreva a despesa realizada.")
+    # Antes de gravar o arquivo: o modelo confere de novo, mas ele já teria ficado no disco.
+    exigir_justificativa_da_prestacao(valor.quantia, descricao=limpa, tem_comprovante=arquivo is not None)
 
     anexo: AnexoSalvo | None = None
     if arquivo is not None:

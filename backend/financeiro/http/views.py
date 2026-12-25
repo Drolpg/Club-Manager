@@ -136,11 +136,15 @@ def _validar(serializer: type[Any], dados: Any) -> dict[str, Any]:
     return dict(entrada.validated_data)
 
 
-def _dinheiro_positivo(valor: Any) -> Dinheiro:
+def _dinheiro(valor: Any) -> Dinheiro:
     try:
-        dinheiro = Dinheiro(valor)
+        return Dinheiro(valor)
     except ValueError:
         raise erro("VALOR_INVALIDO") from None
+
+
+def _dinheiro_positivo(valor: Any) -> Dinheiro:
+    dinheiro = _dinheiro(valor)
     if dinheiro.quantia <= 0:
         raise erro("VALOR_INVALIDO")
     return dinheiro
@@ -1186,7 +1190,7 @@ class SaidaPrestacoesView(APIView):
         item = saidas.prestar_contas(
             _ator_id(request),
             saida_id,
-            valor=_dinheiro_positivo(dados["valor"]),
+            valor=_dinheiro(dados["valor"]),
             descricao=dados["descricao"],
             arquivo=dados.get("comprovante"),
         )
