@@ -41,6 +41,7 @@ import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useDetalhe } from '../useDetalhe'
 import { useMotivosPorTipo } from '../useFinanceiro'
 import { useOpcoes } from '../useOpcoes'
+import type { AvisosDoFormulario } from '../useDescarte'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { AreaDeTexto, SeletorDeMotivo } from './apoioFinanceiro'
 import { BlocoEstorno, ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
@@ -97,7 +98,9 @@ function FormularioAcaoSaida({
   aoConcluir,
   aoFalharForaDaTela,
   aoFechar,
+  avisos,
 }: {
+  avisos: AvisosDoFormulario
   acao: AcaoDoQuadro
   detalhe: SaidaDetalhe
   chave: GuardadorDeChave
@@ -120,6 +123,8 @@ function FormularioAcaoSaida({
   const [itens, definirItens] = useState<ItemEditavel[]>([{ chave: 1, descricao: '', valor: '' }])
   const [aprovadorId, definirAprovadorId] = useState('')
   const { enviando, travar } = useTravaDeEnvio()
+  const { aoEnviar } = avisos
+  useEffect(() => aoEnviar(enviando), [aoEnviar, enviando])
   const [erro, definirErro] = useState<unknown>(null)
   const campos = errosPorCampo(erro)
   const pedindoComplemento = acao === 'pedir_complemento'
@@ -196,7 +201,7 @@ function FormularioAcaoSaida({
   }
 
   return (
-    <form aria-label={ROTULO_ACAO_SAIDA[acao]} onSubmit={confirmar}>
+    <form aria-label={ROTULO_ACAO_SAIDA[acao]} onSubmit={confirmar} onChange={avisos.aoPreencher}>
       <h3>{ROTULO_ACAO_SAIDA[acao]}</h3>
 
       {acao === 'enviar_recurso' && (
@@ -387,7 +392,17 @@ export function DetalheDaSaida() {
   const { id = '' } = useParams()
   const { usuario } = useSessao()
   const { dados, erro, recarregar: buscarDetalhe } = useDetalhe(id, buscarSaida)
-  const { aberta, avisos, abrir, fechar, concluir, falharForaDaTela, recarregar } = useAcaoAberta(
+  const {
+    aberta,
+    avisos,
+    abrir,
+    fechar,
+    concluir,
+    falharForaDaTela,
+    recarregar,
+    doFormulario,
+    dialogo,
+  } = useAcaoAberta(
     ROTULO_ACAO_SAIDA,
     buscarDetalhe,
   )
@@ -504,6 +519,7 @@ export function DetalheDaSaida() {
               acao={aberta.acao}
               detalhe={detalhe}
               chave={aberta.acao === 'pedir_complemento' ? chaveDoComplemento : chaveDaDevolucao}
+              avisos={doFormulario}
               aoFechar={fechar}
               recarregar={recarregar}
               aoConcluir={(naTela) => {
@@ -513,6 +529,7 @@ export function DetalheDaSaida() {
               aoFalharForaDaTela={(falha) => falharForaDaTela(aberta, falha)}
             />
           )}
+          {dialogo}
         </Cartao>
       )}
 

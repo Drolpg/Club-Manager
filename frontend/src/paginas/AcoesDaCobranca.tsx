@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import {
   TIPO_DECISAO_FINANCEIRO,
   financeiro,
@@ -12,6 +12,7 @@ import { valorParaApi } from '../formatos'
 import { errosPorCampo, errosPorItem, mensagemDoErro } from '../mensagens'
 import { falhaDaAcao, podeJaTerSidoFeita, useAcaoAberta, useNaTela } from '../useAcaoAberta'
 import { useMotivosPorTipo, usePessoasParaEscolher } from '../useFinanceiro'
+import type { AvisosDoFormulario } from '../useDescarte'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { AreaDeTexto, FalhaDasPessoas, SeletorDeMotivo, SeletorDePessoa } from './apoioFinanceiro'
 import { Botao, Cartao, type VarianteDeBotao } from '../ui'
@@ -59,7 +60,9 @@ function FormularioAcao({
   aoConcluir,
   aoFalharForaDaTela,
   aoFechar,
+  avisos,
 }: {
+  avisos: AvisosDoFormulario
   acao: AcaoCobranca
   cobrancaId: string
   aoConcluir: (atualizada: CobrancaDetalhe, naTela: boolean) => void
@@ -83,6 +86,8 @@ function FormularioAcao({
   const [proxId, definirProxId] = useState(2)
 
   const { enviando, travar } = useTravaDeEnvio()
+  const { aoEnviar } = avisos
+  useEffect(() => aoEnviar(enviando), [aoEnviar, enviando])
   const [erro, definirErro] = useState<unknown>(null)
   const campos = errosPorCampo(erro)
   const errosDasParcelas = errosPorItem(erro, 'parcelas')
@@ -166,7 +171,7 @@ function FormularioAcao({
 
   const precisaMotivo = acao in TIPO_DECISAO_FINANCEIRO
   return (
-    <form aria-label={ROTULO_ACAO[acao]} onSubmit={confirmar}>
+    <form aria-label={ROTULO_ACAO[acao]} onSubmit={confirmar} onChange={avisos.aoPreencher}>
       <h3>{ROTULO_ACAO[acao]}</h3>
       {acao === 'registrar_pagamento' && (
         <>
@@ -319,7 +324,17 @@ export function AcoesDaCobranca({
   aoAtualizar: (atualizada: CobrancaDetalhe) => void
   buscarDetalhe: () => Promise<boolean>
 }) {
-  const { aberta, avisos, abrir, fechar, concluir, falharForaDaTela, recarregar } = useAcaoAberta(
+  const {
+    aberta,
+    avisos,
+    abrir,
+    fechar,
+    concluir,
+    falharForaDaTela,
+    recarregar,
+    doFormulario,
+    dialogo,
+  } = useAcaoAberta(
     ROTULO_ACAO,
     buscarDetalhe,
   )
@@ -346,6 +361,7 @@ export function AcoesDaCobranca({
           key={aberta.vez}
           acao={aberta.acao}
           cobrancaId={detalhe.id}
+          avisos={doFormulario}
           aoFechar={fechar}
           recarregar={recarregar}
           aoConcluir={(atualizada, naTela) => {
@@ -356,6 +372,7 @@ export function AcoesDaCobranca({
           aoFalharForaDaTela={(falha) => falharForaDaTela(aberta, falha)}
         />
       )}
+      {dialogo}
     </Cartao>
   )
 }

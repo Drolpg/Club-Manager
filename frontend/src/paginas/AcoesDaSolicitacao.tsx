@@ -19,6 +19,7 @@ import {
   useNaTela,
 } from '../useAcaoAberta'
 import { useMotivosPorTipo } from '../useFinanceiro'
+import type { AvisosDoFormulario } from '../useDescarte'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { SeletorDeMotivo } from './apoioFinanceiro'
 import { ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
@@ -106,7 +107,9 @@ function FormularioDaAcao({
   aoFicarSemResposta,
   aoFalharForaDaTela,
   aoFechar,
+  avisos,
 }: {
+  avisos: AvisosDoFormulario
   acao: Acao
   detalhe: DetalheDaSolicitacao
   recarregar: () => Promise<unknown>
@@ -151,6 +154,8 @@ function FormularioDaAcao({
   const cotacao = useCotacao(gastoInicial?.cotacao_id)
   const [erro, definirErro] = useState<unknown>(null)
   const { enviando, travar } = useTravaDeEnvio()
+  const { aoEnviar } = avisos
+  useEffect(() => aoEnviar(enviando), [aoEnviar, enviando])
   const campos = errosPorCampo(erro)
   const naTela = useNaTela()
 
@@ -373,7 +378,7 @@ function FormularioDaAcao({
     VARIANTE_DA_ACAO[acao] === 'perigo' ? 'perigo' : 'primario'
 
   return (
-    <form aria-label={ROTULO[acao]} onSubmit={confirmar}>
+    <form aria-label={ROTULO[acao]} onSubmit={confirmar} onChange={avisos.aoPreencher}>
       <h3>{ROTULO[acao]}</h3>
       {camposDaAcao}
       {mudou ? (
@@ -415,7 +420,17 @@ export function AcoesDaSolicitacao({
   detalhe: DetalheDaSolicitacao
   buscarDetalhe: () => Promise<boolean>
 }) {
-  const { aberta, avisos, abrir, fechar, concluir, falharForaDaTela, recarregar } = useAcaoAberta(
+  const {
+    aberta,
+    avisos,
+    abrir,
+    fechar,
+    concluir,
+    falharForaDaTela,
+    recarregar,
+    doFormulario,
+    dialogo,
+  } = useAcaoAberta(
     ROTULO,
     buscarDetalhe,
   )
@@ -454,6 +469,7 @@ export function AcoesDaSolicitacao({
           acao={aberta.acao}
           detalhe={detalhe}
           recarregar={recarregar}
+          avisos={doFormulario}
           aoFechar={fechar}
           aoConcluir={(naTela) => {
             concluir(aberta, naTela)
@@ -463,6 +479,7 @@ export function AcoesDaSolicitacao({
           aoFalharForaDaTela={(falha) => falharForaDaTela(aberta, falha)}
         />
       )}
+      {dialogo}
     </Cartao>
   )
 }

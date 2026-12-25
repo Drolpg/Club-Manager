@@ -22,6 +22,7 @@ import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useMotivosPorTipo, usePodeFinanceiro } from '../useFinanceiro'
 import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useLugarNaLista } from '../useLugarNaLista'
+import { useDescarte, type AvisosDoFormulario } from '../useDescarte'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { AreaDeTexto, SeletorDeMotivo } from './apoioFinanceiro'
 import { BlocoEstorno } from './apoioSaidas'
@@ -53,7 +54,9 @@ function FormularioDecisaoEntrada({
   aoConcluir,
   aoFicarSemResposta,
   aoFechar,
+  avisos,
 }: {
+  avisos: AvisosDoFormulario
   entradaId: string
   acao: AcaoEntrada
   aoConcluir: () => void
@@ -65,6 +68,8 @@ function FormularioDecisaoEntrada({
   const [texto, definirTexto] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
   const { enviando, travar } = useTravaDeEnvio()
+  const { aoEnviar } = avisos
+  useEffect(() => aoEnviar(enviando), [aoEnviar, enviando])
   const campos = errosPorCampo(erro)
 
   async function decidir() {
@@ -93,7 +98,7 @@ function FormularioDecisaoEntrada({
   const varianteConfirmar = acao === 'validar' ? 'primario' : 'perigo'
 
   return (
-    <form aria-label={ROTULO_DECISAO_ENTRADA[acao]} onSubmit={confirmar}>
+    <form aria-label={ROTULO_DECISAO_ENTRADA[acao]} onSubmit={confirmar} onChange={avisos.aoPreencher}>
       <SeletorDeMotivo
         motivos={motivos}
         valor={motivoId}
@@ -159,6 +164,7 @@ export function Entradas() {
   const [erro, definirErro] = useState<unknown>(null)
   const [registrada, definirRegistrada] = useState(false)
   const [decidida, definirDecidida] = useState<AcaoEntrada | null>(null)
+  const descarte = useDescarte()
   const [erroDasCategorias, definirErroDasCategorias] = useState<unknown>(null)
   const [erroDaLista, definirErroDaLista] = useState<unknown>(null)
   const [erroDoTotal, definirErroDoTotal] = useState<unknown>(null)
@@ -271,8 +277,11 @@ export function Entradas() {
   }
 
   function abrirDecisao(id: string, acao: AcaoEntrada) {
-    definirDecidida(null)
-    definirDecidindo({ id, acao })
+    if (decidindo?.id === id && decidindo.acao === acao) return
+    descarte.antesDeDescartar(() => {
+      definirDecidida(null)
+      definirDecidindo({ id, acao })
+    })
   }
 
   const { carregando, falha, carregarMais } = useCarregarMais(JSON.stringify([filtros, recarga]))
@@ -448,9 +457,11 @@ export function Entradas() {
                 key={`${item.id}-${decidindo.acao}`}
                 entradaId={item.id}
                 acao={decidindo.acao}
-                aoFechar={() => definirDecidindo(null)}
+                avisos={descarte.avisos}
+                aoFechar={() => descarte.antesDeDescartar(() => definirDecidindo(null))}
                 aoFicarSemResposta={() => void atualizarItem(item.id)}
                 aoConcluir={() => {
+                  descarte.terminou()
                   definirDecidida(decidindo.acao)
                   definirDecidindo(null)
                   definirRecarga((r) => r + 1)
@@ -468,6 +479,7 @@ export function Entradas() {
         aoCarregar={carregarSeguinte}
       />
 
+      {descarte.dialogo}
       {podeRegistrar && (
         <Cartao>
           <form aria-label="Registrar entrada" onSubmit={enviar}>

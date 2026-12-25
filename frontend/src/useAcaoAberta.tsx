@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ApiError, recusouOPedido } from './api/client'
 import { Alerta } from './componentes'
 import { mensagemDoErro } from './mensagens'
+import { useDescarte } from './useDescarte'
 
 /** `vez` distingue cada abertura: a mesma ação reaberta é outro formulário. */
 interface AcaoAberta<A extends string> {
@@ -69,9 +70,14 @@ export function useAcaoAberta<A extends string>(
   const [avisos, definirAvisos] = useState<Aviso[]>([])
   const ultimaVez = useRef(0)
   const ultimoAviso = useRef(0)
+  const { avisos: doFormulario, antesDeDescartar, terminou, dialogo } = useDescarte()
 
   function abrir(acao: A) {
     if (aberta?.acao === acao) return
+    antesDeDescartar(() => abrirJa(acao))
+  }
+
+  function abrirJa(acao: A) {
     ultimaVez.current += 1
     definirAberta({ acao, vez: ultimaVez.current })
     definirAvisos((atuais) => atuais.filter((aviso) => aviso.pedeConferencia))
@@ -94,7 +100,8 @@ export function useAcaoAberta<A extends string>(
 
   function concluir({ acao, vez }: AcaoAberta<A>, naTela: boolean) {
     definirAberta((atual) => (atual?.vez === vez ? null : atual))
-    if (naTela) return
+    // Só o próprio formulário terminou: o que foi aberto depois dele continua com o que perder.
+    if (naTela) terminou()
     avisar({ texto: `A ação "${rotulos[acao]}" foi concluída.`, variante: 'ok', pedeConferencia: false })
   }
 
@@ -113,7 +120,9 @@ export function useAcaoAberta<A extends string>(
       </Alerta>
     )),
     abrir,
-    fechar: () => definirAberta(null),
+    fechar: () => antesDeDescartar(() => definirAberta(null)),
+    doFormulario,
+    dialogo,
     concluir,
     falharForaDaTela,
     recarregar,

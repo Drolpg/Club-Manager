@@ -205,13 +205,13 @@ describe('queda com outro formulário aberto', () => {
 })
 
 describe('resposta com o próprio formulário aberto', () => {
-  it.each(TELAS)('$nome: o sucesso fecha, sem aviso', async (tela) => {
+  it.each(TELAS)('$nome: o sucesso fecha, e a tela diz qual ação foi concluída', async (tela) => {
     const { responder } = await confirmarSemResposta(tela)
 
     await responder()
 
     await waitFor(() => expect(screen.queryByRole('form', { name: tela.primeira })).not.toBeInTheDocument())
-    expect(screen.queryByText(concluida(tela.primeira))).not.toBeInTheDocument()
+    expect(screen.getByText(concluida(tela.primeira))).toHaveAttribute('role', 'status')
   })
 
   it.each(TELAS)('$nome: a falha fica no formulário, e clicar de novo na ação não o apaga', async (tela) => {
