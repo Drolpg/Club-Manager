@@ -11,6 +11,12 @@ export interface Usuario {
   tem_cargo: boolean
 }
 
+export interface FiltrosDeUsuarios {
+  /** No nome, no nome de usuário e no e-mail. */
+  busca?: string
+  situacao?: Usuario['situacao']
+}
+
 export interface Convite {
   id: string
   situacao: 'ATIVO' | 'USADO' | 'EXPIRADO' | 'REVOGADO'
@@ -94,7 +100,12 @@ export const acesso = {
   encerrarSessoesDoAplicativo: (usuarioId?: string) =>
     apiPost<{ encerradas: number }>(`${sessoesDe(usuarioId)}/encerrar-todas/`),
 
-  usuarios: () => apiGet<Usuario[]>(`${base}/usuarios/`),
+  usuarios: ({ busca, situacao }: FiltrosDeUsuarios = {}) => {
+    const parametros = new URLSearchParams()
+    if (busca) parametros.set('busca', busca)
+    if (situacao) parametros.set('situacao', situacao)
+    return apiGet<Usuario[]>(`${base}/usuarios/${parametros.size ? `?${parametros}` : ''}`)
+  },
   acaoDeUsuario: (id: string, acao: AcaoDeUsuario) => apiPost<Usuario>(`${base}/usuarios/${id}/${acao}/`),
   historicoDeUsuario: (id: string) => apiGet<RegistroDoHistorico[]>(`${base}/usuarios/${id}/historico/`),
 }

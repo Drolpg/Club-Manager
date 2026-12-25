@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { comunicacao, type Comunicado } from '../api/comunicacao'
-import { Alerta, Pagina } from '../componentes'
+import { comunicacao, type Comunicado, type FiltrosDoFeed, type TipoDeComunicado } from '../api/comunicacao'
+import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
+import { Alerta, Pagina, Selecao } from '../componentes'
 import { dataEHora } from '../formatos'
 import { TIPO_DE_COMUNICADO, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
 import { COMUNICACAO_GERENCIAR, COMUNICACAO_PUBLICAR, temPermissao, useMinhasDaMoldura } from '../useMinhas'
-import { Botao, EstadoVazio, LinkBotao } from '../ui'
+import { BarraDeFiltros, Botao, LinkBotao } from '../ui'
 import { useCarregarMais } from '../useCarregarMais'
+import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useLugarNaLista } from '../useLugarNaLista'
 import { DocumentosLigados, Reacoes, Rodape, TextoLivre } from './apoioFeed'
 
@@ -31,10 +33,19 @@ export function ItemDoFeed({ inicial }: { inicial: Comunicado }) {
   )
 }
 
+function filtrosDaUrl(parametros: URLSearchParams): FiltrosDoFeed {
+  const ler = lerFiltros(parametros)
+  return {
+    ...ler.busca(),
+    ...ler.codigo<'tipo', TipoDeComunicado>('tipo', TIPO_DE_COMUNICADO as Record<TipoDeComunicado, string>),
+  }
+}
+
 /** CA-01 e CA-02: os fixados no topo (só na primeira página) e os demais, do mais novo ao mais antigo. */
 export function Feed() {
   const { usuario } = useSessao()
   const { detalhe } = useMinhasDaMoldura()
+  const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
   const [fixados, definirFixados] = useState<Comunicado[]>([])
   const [itens, definirItens] = useState<Comunicado[]>([])
   const [temMais, definirTemMais] = useState(false)
@@ -44,27 +55,31 @@ export function Feed() {
   useEffect(() => {
     let vivo = true
     comunicacao
-      .feed()
+      .feed(filtros)
       .then((pagina) => {
         if (!vivo) return
         definirFixados(pagina.fixados)
         definirItens(pagina.itens)
         definirTemMais(pagina.tem_mais)
+        definirErro(null)
         definirCarregado(true)
       })
       .catch((e: unknown) => vivo && definirErro(e))
     return () => {
       vivo = false
+      // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
+      definirTemMais(false)
+      definirCarregado(false)
     }
-  }, [])
+  }, [filtros])
 
-  const { carregando, carregarMais } = useCarregarMais('')
+  const { carregando, carregarMais } = useCarregarMais(JSON.stringify(filtros))
 
   function carregarSeguinte() {
     const ultimo = itens.at(-1)
     if (!ultimo) return
     carregarMais(
-      () => comunicacao.feed(ultimo.id),
+      () => comunicacao.feed(filtros, ultimo.id),
       (pagina) => {
         definirItens((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
@@ -85,7 +100,33 @@ export function Feed() {
       titulo="Feed"
       acoes={veDespublicados ? <LinkBotao to="/feed/despublicados">Despublicados</LinkBotao> : undefined}
     >
+      <BarraDeFiltros ativos={[filtros.busca, filtros.tipo].filter(Boolean).length}>
+        <BuscaDaLista
+          rotulo="Buscar por título ou texto"
+          valor={filtros.busca}
+          aoBuscar={(busca) => definirFiltros({ ...filtros, busca })}
+        />
+        <Selecao
+          rotulo="Tipo"
+          value={filtros.tipo ?? ''}
+          aoMudar={(tipo) => definirFiltros({ ...filtros, tipo: (tipo || undefined) as TipoDeComunicado })}
+        >
+          <option value="">Todos</option>
+          {Object.entries(TIPO_DE_COMUNICADO).map(([codigo, rotulo]) => (
+            <option key={codigo} value={codigo}>
+              {rotulo}
+            </option>
+          ))}
+        </Selecao>
+      </BarraDeFiltros>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <ResultadoDaBusca
+        busca={filtros.busca}
+        quantos={fixados.length + itens.length}
+        temMais={temMais}
+        pronta={carregado}
+        vazio={filtros.tipo ? 'Nenhum comunicado deste tipo.' : 'Nenhum comunicado publicado ainda.'}
+      />
       {fixados.length > 0 && (
         <section aria-label="Fixados" className="pilha">
           <h2>Fixados</h2>
@@ -97,9 +138,6 @@ export function Feed() {
       {itens.map((comunicado) => (
         <ItemDoFeed key={comunicado.id} inicial={comunicado} />
       ))}
-      {carregado && fixados.length + itens.length === 0 && (
-        <EstadoVazio>Nenhum comunicado publicado ainda.</EstadoVazio>
-      )}
       {temMais && (
         <div>
           <Botao type="button" disabled={carregando} onClick={carregarSeguinte}>
