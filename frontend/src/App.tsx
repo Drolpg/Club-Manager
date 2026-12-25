@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
-import { Navigate, Route, Routes, useParams } from 'react-router'
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router'
 import { CadastroPorConvite, Entrar, RecuperarSenha, RedefinirSenha, VerificarEmail } from './paginas/Acesso'
 import { Moldura } from './Moldura'
 import { Convites, Usuarios } from './paginas/Admin'
@@ -38,11 +38,18 @@ import { ProvedorDeMarca } from './marca'
 import { ProvedorDeSessao, useSessao } from './sessao'
 import { CONVITES_GERENCIAR, MARCA_GERENCIAR, temPermissao, useMinhas } from './useMinhas'
 
+/** Quem não entrou vai à tela de entrar, que o traz de volta a este endereço. Quem saiu começa do Início. */
+function ParaEntrar() {
+  const { saiu } = useSessao()
+  const { pathname, search, hash } = useLocation()
+  return <Navigate to="/entrar" replace state={saiu ? null : { destino: pathname + search + hash }} />
+}
+
 // O site só decide o que mostrar. Quem pode o quê é sempre conferido pela API (RNF-01).
 function Protegida({ soAdmin = false, children }: { soAdmin?: boolean; children: ReactNode }) {
   const { usuario } = useSessao()
   if (usuario === undefined) return <p className="pagina">Carregando…</p>
-  if (usuario === null) return <Navigate to="/entrar" replace />
+  if (usuario === null) return <ParaEntrar />
   if (soAdmin && !usuario.admin) return <Navigate to="/" replace />
   return children
 }
@@ -52,7 +59,7 @@ function ProtegidaDeConvites({ children }: { children: ReactNode }) {
   const { usuario } = useSessao()
   const { detalhe, carregando } = useMinhas(!!usuario && !usuario.admin)
   if (usuario === undefined || carregando) return <p className="pagina">Carregando…</p>
-  if (usuario === null) return <Navigate to="/entrar" replace />
+  if (usuario === null) return <ParaEntrar />
   if (!usuario.admin && !temPermissao(detalhe, CONVITES_GERENCIAR)) return <Navigate to="/" replace />
   return children
 }
@@ -62,7 +69,7 @@ function ProtegidaDeMarca({ children }: { children: ReactNode }) {
   const { usuario } = useSessao()
   const { detalhe, carregando } = useMinhas(!!usuario && !usuario.admin)
   if (usuario === undefined || carregando) return <p className="pagina">Carregando…</p>
-  if (usuario === null) return <Navigate to="/entrar" replace />
+  if (usuario === null) return <ParaEntrar />
   if (!usuario.admin && !temPermissao(detalhe, MARCA_GERENCIAR)) return <Navigate to="/" replace />
   return children
 }
@@ -71,7 +78,7 @@ function ProtegidaDeMarca({ children }: { children: ReactNode }) {
 function ProtegidaDeGestao({ children }: { children: ReactNode }) {
   const { usuario } = useSessao()
   if (usuario === undefined) return <p className="pagina">Carregando…</p>
-  if (usuario === null) return <Navigate to="/entrar" replace />
+  if (usuario === null) return <ParaEntrar />
   if (!usuario.admin && !usuario.tem_cargo) return <Navigate to="/" replace />
   return children
 }

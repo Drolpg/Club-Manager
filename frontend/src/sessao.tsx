@@ -7,6 +7,8 @@ interface Sessao {
   usuario: Usuario | null | undefined
   googleClientId: string | null
   definirUsuario: (usuario: Usuario | null) => void
+  /** A pessoa saiu porque quis: quem entrar depois não herda o endereço em que ela estava. */
+  saiu: boolean
   /** Encerra a sessão na API. Se ela não confirmar, rejeita e a pessoa continua logada. */
   sair: () => Promise<void>
   /** Sobe a cada `recarregar`. Quem depende de dados do usuário (como as permissões) refaz a consulta. */
@@ -19,6 +21,7 @@ const Contexto = createContext<Sessao | null>(null)
 
 export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const [usuario, definirUsuario] = useState<Usuario | null | undefined>(undefined)
+  const [saiu, definirSaiu] = useState(false)
   const [googleClientId, definirGoogleClientId] = useState<string | null>(null)
   const [versao, definirVersao] = useState(0)
 
@@ -38,6 +41,11 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const entrou = useCallback((novo: Usuario | null) => {
+    definirUsuario(novo)
+    definirSaiu(false)
+  }, [])
+
   const sair = useCallback(async () => {
     try {
       await acesso.sair()
@@ -46,6 +54,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
       if (!(falha instanceof ApiError && falha.status === 401)) throw falha
     }
     definirUsuario(null)
+    definirSaiu(true)
   }, [])
 
   const recarregar = useCallback(async () => {
@@ -60,8 +69,8 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   }, [])
 
   const valor = useMemo(
-    () => ({ usuario, googleClientId, definirUsuario, sair, versao, recarregar }),
-    [usuario, googleClientId, sair, versao, recarregar],
+    () => ({ usuario, googleClientId, definirUsuario: entrou, saiu, sair, versao, recarregar }),
+    [usuario, googleClientId, entrou, saiu, sair, versao, recarregar],
   )
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>
 }

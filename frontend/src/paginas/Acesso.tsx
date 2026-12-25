@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { acesso } from '../api/acesso'
 import { ApiError } from '../api/client'
 import {
@@ -10,6 +10,7 @@ import {
   FalhaComNovaTentativa,
   Pagina,
 } from '../componentes'
+import { destinoInterno } from '../destino'
 import { useMarcaOpcional } from '../marca'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
@@ -31,6 +32,7 @@ export function Entrar() {
   const contextoMarca = useMarcaOpcional()
   const marca = contextoMarca?.marca
   const navegar = useNavigate()
+  const destino = destinoInterno((useLocation().state as { destino?: unknown } | null)?.destino)
   const [identificador, definirIdentificador] = useState('')
   const [senha, definirSenha] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
@@ -43,7 +45,8 @@ export function Entrar() {
     definirReenvioFalhou(false)
     try {
       definirUsuario((await pedido).usuario)
-      navegar('/')
+      // Troca a tela de entrar pelo destino: "Voltar" não traz a pessoa de volta a ela.
+      navegar(destino, { replace: true })
     } catch (falha) {
       definirErro(falha)
     }
