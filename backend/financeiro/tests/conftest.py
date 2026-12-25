@@ -32,7 +32,8 @@ def novo_diretor(
     admin: bool = False,
     situacao: Situacao = Situacao.ATIVO,
 ) -> Usuario:
-    sufixo = uuid.uuid4().hex[:8]
+    # Só algarismos: com letras, o nome às vezes se parecia com a senha de teste, que era recusada.
+    sufixo = f"{uuid.uuid4().int % 10**8:08d}"
     ident = f"{prefixo}_{sufixo}"[:20]
     if admin:
         return criar_admin(ident)
