@@ -21,7 +21,6 @@ function quantosAtivos(filtros: FiltrosLancamentos): number {
     filtros.categoriaId,
     filtros.de.trim(),
     filtros.ate.trim(),
-    filtros.busca,
   ].filter(Boolean).length
 }
 

@@ -20,7 +20,7 @@ export function FiltrosDeUsuarios({
   const [busca, definirBusca] = useBuscaDigitada(filtros.busca, (nova) =>
     aoMudar({ ...filtros, busca: nova }),
   )
-  const ativos = [filtros.situacao, filtros.busca].filter(Boolean).length
+  const ativos = filtros.situacao ? 1 : 0
   return (
     <>
       <CampoDeBusca

@@ -14,7 +14,7 @@ import { SEM_FILTROS, SITUACOES, useTipos, type Filtros as Escolhas } from './co
 import { textoDaSituacao } from './rotulos'
 
 function quantosAtivos(filtros: Escolhas): number {
-  return [filtros.tipo, filtros.situacao, filtros.minhas, filtros.busca].filter(Boolean).length
+  return [filtros.tipo, filtros.situacao, filtros.minhas].filter(Boolean).length
 }
 
 // A busca fica à vista; tipo, situação e "Só as minhas", no painel. Cada mudança troca a

@@ -64,8 +64,7 @@ function quantosAtivosGestao(filtros: FiltrosCobrancasGestao): number {
     (filtros.categoriaId ? 1 : 0) +
     (filtros.de.trim() ? 1 : 0) +
     (filtros.ate.trim() ? 1 : 0) +
-    (filtros.inadimplentes ? 1 : 0) +
-    (filtros.busca ? 1 : 0)
+    (filtros.inadimplentes ? 1 : 0)
   )
 }
 

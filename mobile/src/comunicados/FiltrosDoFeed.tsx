@@ -17,7 +17,7 @@ export function FiltrosDoFeed({
   const [busca, definirBusca] = useBuscaDigitada(filtros.busca, (nova) =>
     aoMudar({ ...filtros, busca: nova }),
   )
-  const ativos = [filtros.tipo, filtros.busca].filter(Boolean).length
+  const ativos = filtros.tipo ? 1 : 0
   return (
     <>
       <CampoDeBusca

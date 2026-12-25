@@ -17,8 +17,7 @@ function quantosAtivos(filtros: FiltrosEventos): number {
     (filtros.situacao ? 1 : 0) +
     (filtros.categoriaId ? 1 : 0) +
     (filtros.de.trim() ? 1 : 0) +
-    (filtros.ate.trim() ? 1 : 0) +
-    (filtros.busca ? 1 : 0)
+    (filtros.ate.trim() ? 1 : 0)
   )
 }
 

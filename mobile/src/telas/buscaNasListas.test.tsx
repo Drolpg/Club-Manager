@@ -219,6 +219,19 @@ describe.each(LISTAS)('$nome', (lista) => {
     expect(await screen.findByText('Nada encontrado para “Trave”.')).toBeOnTheScreen()
     expect(screen.getByLabelText(lista.rotulo)).toHaveDisplayValue('Trave')
   })
+
+  it('o texto da busca não conta como filtro, mas "Limpar filtros" o apaga', async () => {
+    await abrir(lista)
+    await screen.findByText('Rede do gol')
+
+    await digitar(lista.rotulo, 'Bola')
+    await screen.findByText('1 resultado para “Bola”.')
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Filtros' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Limpar filtros' }))
+    expect(await screen.findByText('Rede do gol')).toBeOnTheScreen()
+    expect(screen.getByLabelText(lista.rotulo)).toHaveDisplayValue('')
+  })
 })
 
 it('em Entradas, o total do alto acompanha a busca', async () => {
