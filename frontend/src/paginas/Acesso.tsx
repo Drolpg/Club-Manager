@@ -441,6 +441,18 @@ export function RedefinirSenha() {
       </Pagina>
     )
   }
+  if (erro instanceof ApiError && erro.code === 'LINK_INVALIDO') {
+    return (
+      <Pagina titulo="Nova senha">
+        <Cartao className="cartao-acesso">
+          <Alerta>{mensagemDoErro(erro)}</Alerta>
+          <p>
+            <Link to="/recuperar-senha">Pedir outro link</Link>
+          </p>
+        </Cartao>
+      </Pagina>
+    )
+  }
   return (
     <Pagina titulo="Nova senha">
       <Cartao className="cartao-acesso">
