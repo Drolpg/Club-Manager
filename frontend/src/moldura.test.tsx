@@ -18,6 +18,7 @@ function abrir(caminho = '/') {
 }
 
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
   localStorage.removeItem('cm_tema')
 })
@@ -173,9 +174,16 @@ describe('Menu no desenho do modelo', () => {
 
   it('a faixa do alto só ganha fundo depois de rolar', async () => {
     simularApi({ 'GET /acesso/sessao/': { usuario: ADMIN }, ...SEM_GOOGLE, ...RESUMO })
+    const ouvir = vi.spyOn(window, 'addEventListener')
     abrir('/perfil')
+    // A moldura é montada de novo quando a sessão chega: só conta o ouvinte ligado daqui em diante.
+    ouvir.mockClear()
     const faixa = await screen.findByRole('banner')
     expect(faixa).not.toHaveClass('rolado')
+    // O React mostra a faixa antes de ligar o ouvinte: rolar nesse intervalo não chegaria a ele.
+    await waitFor(() =>
+      expect(ouvir).toHaveBeenCalledWith('scroll', expect.any(Function), expect.anything()),
+    )
     act(() => {
       vi.stubGlobal('scrollY', 40)
       window.dispatchEvent(new Event('scroll'))
