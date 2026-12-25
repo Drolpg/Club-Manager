@@ -12,6 +12,7 @@ import {
   recorrencia,
 } from './test/dados'
 import { abrirComEndereco } from './test/navegar'
+import { segurar } from './test/segurar'
 
 const ID = '0c1f2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b'
 const PERIODO = 'de=2026-11-01&ate=2026-11-30'
@@ -191,6 +192,52 @@ describe('abrir um item e voltar', () => {
     expect(chamadas.filter((c) => `GET ${c.caminho}` === segunda)).toHaveLength(2)
   })
 
+  it('quem rola durante a retomada fica onde está', async () => {
+    simularApi({
+      ...ROTAS,
+      'GET /financeiro/cobrancas/?limite=20': { itens: [cobranca('x1')], tem_mais: true },
+      'GET /financeiro/cobrancas/?antes=x1&limite=20': { itens: [cobranca('x2')], tem_mais: false },
+      'GET /financeiro/cobrancas/x1/': detalheDaCobranca('x1'),
+      'GET /financeiro/cobrancas/x1/historico/': [],
+    })
+    const rolar = vi.fn()
+    vi.stubGlobal('scrollTo', rolar)
+    const user = userEvent.setup()
+    abrirComEndereco('/cobrancas')
+    await user.click(await screen.findByRole('button', { name: 'Carregar mais' }))
+    await screen.findByRole('link', { name: 'Mensalidade x2' })
+    vi.stubGlobal('scrollY', 640)
+    fireEvent.scroll(window)
+    await user.click(screen.getByRole('link', { name: 'Mensalidade x1' }))
+    const pagina = segurar('GET /financeiro/cobrancas/?antes=x1&limite=20')
+    await user.click(await screen.findByRole('link', { name: 'Voltar' }))
+    await screen.findByRole('link', { name: 'Mensalidade x1' })
+    fireEvent.wheel(window)
+    pagina.soltar()
+    expect(await screen.findByRole('link', { name: 'Mensalidade x2' })).toBeInTheDocument()
+    expect(rolar).not.toHaveBeenCalled()
+  })
+
+  it('só na lista a rolagem ao voltar deixa de ser do navegador', async () => {
+    simularApi({
+      ...ROTAS,
+      'GET /financeiro/cobrancas/?limite=20': { itens: [cobranca('x1')], tem_mais: true },
+      'GET /financeiro/cobrancas/?antes=x1&limite=20': { itens: [cobranca('x2')], tem_mais: false },
+      'GET /financeiro/cobrancas/x1/': detalheDaCobranca('x1'),
+      'GET /financeiro/cobrancas/x1/historico/': [],
+    })
+    abrirComEndereco('/cobrancas')
+    const item = await screen.findByRole('link', { name: 'Mensalidade x1' })
+    fireEvent.scroll(window)
+    expect(window.history.scrollRestoration).toBe('manual')
+    await userEvent.click(screen.getByRole('button', { name: 'Carregar mais' }))
+    await screen.findByRole('link', { name: 'Mensalidade x2' })
+    expect(window.history.scrollRestoration).toBe('manual')
+    await userEvent.click(item)
+    await screen.findByRole('heading', { level: 1, name: 'Mensalidade x1' })
+    expect(window.history.scrollRestoration).toBe('auto')
+  })
+
   it('pelo menu, a lista abre sem filtro', async () => {
     simularApi({ ...ROTAS, 'GET /financeiro/cobrancas/?limite=20': VAZIA })
     const user = userEvent.setup()
@@ -200,6 +247,31 @@ describe('abrir um item e voltar', () => {
     await user.click(screen.getByRole('link', { name: 'Cobranças' }))
     expect(endereco()).toBe('/cobrancas')
     expect(screen.getByLabelText('Situação')).toHaveValue('')
+  })
+})
+
+describe('valor do endereço que não está nas opções', () => {
+  it.each([
+    ['/cobrancas', 'Filtrar por pessoa', 'devedor_id'],
+    ['/cobrancas', 'Categoria', 'categoria_id'],
+    ['/recorrencias', 'Filtrar por pessoa', 'devedor_id'],
+    ['/entradas', 'Categoria', 'categoria_id'],
+    ['/saidas', 'Categoria', 'categoria_id'],
+    ['/saidas', 'Setor', 'setor_id'],
+    ['/saidas', 'Solicitante', 'solicitante_id'],
+    ['/lancamentos', 'Categoria', 'categoria_id'],
+    ['/eventos/historico', 'Categoria', 'categoria_id'],
+    ['/documentos', 'Categoria', 'categoria_id'],
+  ])('%s, %s: aparece e pode ser tirado', async (caminho, rotulo, parametro) => {
+    simularApi(ROTAS)
+    const endereco = abrirComEndereco(`${caminho}?${parametro}=${ID}`)
+    // O mesmo rótulo existe nos formulários da página; o filtro vem primeiro.
+    const campo = (await screen.findAllByLabelText(rotulo))[0]
+    expect(campo).toHaveDisplayValue('Fora da lista')
+    await userEvent.selectOptions(campo, '')
+    if (caminho === '/lancamentos') await clicar('button', 'Filtrar')(userEvent.setup())
+    await waitFor(() => expect(endereco()).toBe(caminho))
+    expect(within(campo).queryByRole('option', { name: 'Fora da lista' })).not.toBeInTheDocument()
   })
 })
 
