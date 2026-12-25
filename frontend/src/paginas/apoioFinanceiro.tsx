@@ -1,5 +1,6 @@
-import { useId } from 'react'
-import { FalhaComNovaTentativa, Selecao, SelecaoDeFiltro } from '../componentes'
+import { useId, useState } from 'react'
+import { correspondeBusca } from '../busca'
+import { Campo, FalhaComNovaTentativa, Selecao, SelecaoDeFiltro } from '../componentes'
 import type { PessoaFinanceira } from '../api/financeiro'
 import type { MotivosDoTipo, PessoasParaEscolher } from '../useFinanceiro'
 
@@ -123,7 +124,7 @@ export function FiltroDePessoa({
   )
 }
 
-/** Várias pessoas, pelo nome. */
+/** Várias pessoas, pelo nome. A busca só esconde: quem já foi escolhido continua escolhido. */
 export function SeletorDePessoas({
   rotulo,
   pessoas,
@@ -137,6 +138,9 @@ export function SeletorDePessoas({
   aoMudar: (ids: string[]) => void
   erros?: string[]
 }) {
+  const [busca, definirBusca] = useState('')
+  const achadas = pessoas?.filter((pessoa) => correspondeBusca(pessoa.nome, busca))
+
   function alternar(id: string, marcada: boolean) {
     aoMudar(marcada ? [...selecionadas, id] : selecionadas.filter((outro) => outro !== id))
   }
@@ -144,8 +148,20 @@ export function SeletorDePessoas({
   return (
     <fieldset>
       <legend>{rotulo}</legend>
+      {!!pessoas?.length && (
+        <Campo
+          rotulo="Buscar pessoa"
+          type="search"
+          value={busca}
+          aoMudar={definirBusca}
+          onKeyDown={(evento) => {
+            // Enter aqui é buscar, e a busca já aconteceu: não envia o formulário em volta.
+            if (evento.key === 'Enter') evento.preventDefault()
+          }}
+        />
+      )}
       <div className="grupo-opcoes">
-        {pessoas?.map((pessoa) => (
+        {achadas?.map((pessoa) => (
           <label key={pessoa.id} className="opcao">
             <input
               type="checkbox"
@@ -157,8 +173,13 @@ export function SeletorDePessoas({
         ))}
       </div>
       {pessoas?.length === 0 && <p className="ajuda">{NENHUMA_PESSOA}</p>}
-      {!!pessoas?.length && selecionadas.length === 0 && (
-        <p className="ajuda">Escolha ao menos uma pessoa.</p>
+      {!!pessoas?.length && achadas?.length === 0 && <p className="ajuda">Nenhuma pessoa com esse nome.</p>}
+      {!!pessoas?.length && (
+        <p className="ajuda" role="status">
+          {selecionadas.length === 0
+            ? 'Escolha ao menos uma pessoa.'
+            : `${selecionadas.length} ${selecionadas.length === 1 ? 'pessoa escolhida' : 'pessoas escolhidas'}.`}
+        </p>
       )}
       {erros?.map((erro) => (
         <p key={erro} className="erro-de-campo">
