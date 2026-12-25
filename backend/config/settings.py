@@ -237,6 +237,13 @@ CELERY_TASK_PUBLISH_RETRY_POLICY = {
 }
 # Em segundos. Sem eles, conectar ou publicar num Redis que não responde espera sem prazo.
 CELERY_BROKER_TRANSPORT_OPTIONS = {"socket_connect_timeout": 0.5, "socket_timeout": 2}
+# O worker é um só. Sem prioridade, a pessoa que pediu para trocar a senha esperava atrás do aviso a toda a
+# diretoria. No Redis, o número menor sai antes; a tarefa que não está aqui, como a do link, vale zero.
+CELERY_TASK_ROUTES = {
+    "relatorios.gerar_relatorio": {"priority": 3},
+    "notificacoes.enviar_email": {"priority": 6},
+    "notificacoes.enviar_push": {"priority": 6},
+}
 
 
 def _starttls_da_url(parsed: ParseResult) -> bool:
