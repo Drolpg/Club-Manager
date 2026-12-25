@@ -141,7 +141,7 @@ function ItemDeEvento({ evento }: { evento: EventoDoPerfil }) {
   )
 }
 
-/** CA-01 a CA-07: o próprio perfil (`/perfil`) ou, só para o admin, o de outro (`.../:id/perfil`). */
+/** O próprio perfil (`/perfil`) ou, só para o admin, o de outro (`.../:id/perfil`). */
 export function Perfil() {
   const { id } = useParams()
   const proprio = id === undefined

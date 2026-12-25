@@ -1,5 +1,5 @@
 // Chamadas da API de comunicação (`/api/v1/comunicacao/`). O site só chama e mostra: quem pode o quê vem em
-// `acoes`, e o texto livre é mostrado como texto (R9).
+// `acoes`, e o texto livre é mostrado como texto.
 
 import type { GuardadorDeChave } from './chaveDeEnvio'
 import { apiGet, apiPost, apiPostComChave, apiPostDeMudanca, apiPostFormComChave } from './client'

@@ -9,7 +9,7 @@ import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { useSairDoFormulario } from '../useVoltar'
 import { ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
 
-/** Formulário estruturado para abrir solicitação de gasto no motor de aprovações (CA-01, CA-02, CA-04). */
+/** Formulário estruturado para abrir solicitação de gasto no motor de aprovações. */
 export function NovaSolicitacaoDeGasto() {
   const sair = useSairDoFormulario()
   const fileId = useId()

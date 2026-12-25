@@ -45,7 +45,7 @@ function horaDe(inicio: string): string {
   return inicio.slice(11, 16)
 }
 
-/** CA-11: a grade do mês com os eventos publicados e realizados; clicar no card abre o detalhe. */
+/** A grade do mês com os eventos publicados e realizados; clicar no card abre o detalhe. */
 export function Calendario() {
   const [hoje] = useState(() => new Date())
   // Sem mês no endereço, o corrente.

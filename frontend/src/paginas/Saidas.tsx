@@ -70,7 +70,7 @@ function filtrosDaUrl(parametros: URLSearchParams): FiltrosDaTela {
   }
 }
 
-/** Painel operacional de saídas financeiras, visão do caixa, filas e consulta de estornos (CA-30, CA-31). */
+/** Painel operacional de saídas financeiras, visão do caixa, filas e consulta de estornos. */
 export function Saidas() {
   const [caixa, definirCaixa] = useState<VisaoDoCaixa | null>(null)
   const [refs, definirRefs] = useState<ReferenciasGastos | null>(null)

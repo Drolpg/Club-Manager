@@ -18,7 +18,7 @@ import { SeloDeSituacao } from '../ui'
 const ENDERECO = /(https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)\]])/
 
 /**
- * Texto de comunicado ou comentário: sempre como texto do React, com as quebras de linha (R9, CA-31). Os
+ * Texto de comunicado ou comentário: sempre como texto do React, com as quebras de linha. Os
  * endereços viram links.
  */
 export function TextoLivre({ texto }: { texto: string }) {

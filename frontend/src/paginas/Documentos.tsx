@@ -29,7 +29,7 @@ import { useLugarNaLista } from '../useLugarNaLista'
 const TAMANHO_DO_TITULO = 120
 const TIPOS_DE_ARQUIVO = '.pdf,.png,.jpg,.jpeg,.webp'
 
-/** O documento fica visível a todos os diretores com cargo (Q3): o aviso vem antes do campo de arquivo. */
+/** O documento fica visível a todos os diretores com cargo: o aviso vem antes do campo de arquivo. */
 function AvisoDeDadoPessoal() {
   return (
     <p className="aviso-de-dado-pessoal">
@@ -229,7 +229,7 @@ function filtrosDaUrl(parametros: URLSearchParams): FiltrosDeDocumentos {
   }
 }
 
-/** CA-23: a aba de documentos, com filtros por categoria, tipo, título e arquivados. */
+/** A aba de documentos, com filtros por categoria, tipo, título e arquivados. */
 export function Documentos() {
   const { usuario } = useSessao()
   const { detalhe } = useMinhasDaMoldura()

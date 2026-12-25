@@ -85,7 +85,7 @@ function LinhaDoMotivo({ motivo, executar }: { motivo: Motivo; executar: Executa
 }
 
 /**
- * Os motivos de decisão, por tipo de decisão (CA-29 a CA-31). Só o admin chega aqui; a API confere de novo.
+ * Os motivos de decisão, por tipo de decisão. Só o admin chega aqui; a API confere de novo.
  * Um motivo desativado some das opções, mas continua nas decisões antigas, que guardam o texto delas.
  */
 export function MotivosDeDecisao() {

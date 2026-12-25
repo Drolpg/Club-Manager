@@ -31,7 +31,7 @@ function nomes(pessoas: Pessoa[]): string {
   return pessoas.length ? pessoas.map((p) => p.nome).join(', ') : 'ninguém'
 }
 
-/** As decisões e os motivos vêm da rota do motor; o site não repete a regra (spec técnica do M8, CA-12). */
+/** As decisões e os motivos vêm da rota do motor; o site não repete a regra. */
 function Solicitacao({ titulo, id, versao }: { titulo: string; id: string; versao: number }) {
   const [detalhe, definirDetalhe] = useState<DetalheDaSolicitacao | null>(null)
 
@@ -148,7 +148,7 @@ function FormularioComTexto({
   )
 }
 
-/** CA-12: dados, proponente, solicitações com decisões e motivos, orçamento, presenças e histórico. As ações
+/** Dados, proponente, solicitações com decisões e motivos, orçamento, presenças e histórico. As ações
  * são só as que vierem em `acoes`; a API confere de novo cada uma. */
 export function DetalheDoEvento() {
   const { id = '' } = useParams()

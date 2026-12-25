@@ -41,7 +41,7 @@ function filtrosDaUrl(parametros: URLSearchParams): FiltrosDoFeed {
   }
 }
 
-/** CA-01 e CA-02: os fixados no topo (só na primeira página) e os demais, do mais novo ao mais antigo. */
+/** Os fixados no topo (só na primeira página) e os demais, do mais novo ao mais antigo. */
 export function Feed() {
   const { usuario } = useSessao()
   const { detalhe } = useMinhasDaMoldura()

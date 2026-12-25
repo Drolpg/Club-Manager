@@ -32,7 +32,7 @@ function filtrosDaUrl(parametros: URLSearchParams): FiltrosDoHistorico {
   }
 }
 
-/** CA-26: todos os eventos, em qualquer situação, com filtros por situação, categoria e período. */
+/** Todos os eventos, em qualquer situação, com filtros por situação, categoria e período. */
 export function HistoricoDeEventos() {
   const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
   const [itens, definirItens] = useState<EventoDaLista[]>([])

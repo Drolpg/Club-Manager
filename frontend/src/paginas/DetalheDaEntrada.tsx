@@ -11,7 +11,7 @@ import { BlocoEstorno } from './apoioSaidas'
 const VOLTAR = { para: '/entradas', texto: 'Voltar às entradas' }
 
 /**
- * O detalhe de uma entrada, só de leitura (D9): os dados, o comprovante para quem pode vê-lo e o histórico. É
+ * O detalhe de uma entrada, só de leitura: os dados, o comprovante para quem pode vê-lo e o histórico. É
  * o destino da lista de lançamentos; validar, rejeitar e estornar continuam na tela de entradas. A regra de
  * quem vê o comprovante é da API: o link só aparece quando ela diz que o comprovante está disponível.
  */

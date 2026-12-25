@@ -40,7 +40,7 @@ interface Rascunho {
 
 const VAZIO: Rascunho = { mes: '', de: '', ate: '', soPendentes: false }
 
-/** Os parâmetros que a API espera, pela forma do tipo; quem valida é a API (CA-03). */
+/** Os parâmetros que a API espera, pela forma do tipo; quem valida é a API. */
 function parametrosDe(forma: FormaDosParametros, rascunho: Rascunho): Record<string, unknown> {
   if (forma === 'NENHUM') return {}
   if (forma === 'MESES') return { de: rascunho.de, ate: rascunho.ate }

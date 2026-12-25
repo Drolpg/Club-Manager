@@ -82,7 +82,7 @@ function Linha({
   )
 }
 
-/** CA-28: só o admin mantém as categorias de documento; usada, é desativada, nunca apagada (RN-018). */
+/** Só o admin mantém as categorias de documento; usada, é desativada, nunca apagada (RN-018). */
 export function CategoriasDeDocumento() {
   const [categorias, definirCategorias] = useState<CategoriaDeDocumento[]>([])
   const [nova, definirNova] = useState('')

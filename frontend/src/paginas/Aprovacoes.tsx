@@ -81,7 +81,7 @@ function filtrosDaUrl(parametros: URLSearchParams): Filtros {
   }
 }
 
-/** Todas as solicitações, da mais recente para a mais antiga, com filtros (CA-27). */
+/** Todas as solicitações, da mais recente para a mais antiga, com filtros. */
 export function ListaDeSolicitacoes() {
   const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
   const [tipos, definirTipos] = useState<TipoDeSolicitacao[]>([])
@@ -245,7 +245,7 @@ export function ListaDeSolicitacoes() {
   )
 }
 
-/** O que quem está logado pode decidir, da que espera há mais tempo (CA-26). */
+/** O que quem está logado pode decidir, da que espera há mais tempo. */
 export function FilaDePendencias() {
   const [itens, definirItens] = useState<ItemDaLista[] | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
@@ -420,7 +420,7 @@ const buscarSolicitacao = async (id: string) => {
   return { detalhe, historico }
 }
 
-/** Todas as versões, as decisões, a indicação e o histórico de uma solicitação (CA-28). */
+/** Todas as versões, as decisões, a indicação e o histórico de uma solicitação. */
 export function DetalheDeSolicitacao() {
   const { id = '' } = useParams()
   const { dados, erro, recarregar } = useDetalhe(id, buscarSolicitacao)

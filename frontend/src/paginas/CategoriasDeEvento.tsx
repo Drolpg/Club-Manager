@@ -75,7 +75,7 @@ function Linha({
   )
 }
 
-/** CA-01: só o admin mantém as categorias de evento; usada, é desativada, nunca apagada (RN-018). */
+/** Só o admin mantém as categorias de evento; usada, é desativada, nunca apagada (RN-018). */
 export function CategoriasDeEvento() {
   const [categorias, definirCategorias] = useState<CategoriaDeEvento[]>([])
   const [nova, definirNova] = useState('')

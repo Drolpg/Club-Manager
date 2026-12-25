@@ -73,7 +73,7 @@ function NovaVersao({ id, aoConcluir }: { id: string; aoConcluir: (novo: Detalhe
 
 const VOLTAR = { para: '/documentos', texto: 'Voltar aos documentos' }
 
-/** CA-24 a CA-26: dados, versões (baixar cada uma), comunicados que o indexam e as ações de `acoes`. */
+/** Dados, versões (baixar cada uma), comunicados que o indexam e as ações de `acoes`. */
 export function DetalheDoDocumento() {
   const { id = '' } = useParams()
   const [documento, definirDocumento] = useState<DetalheDoDocumento | null>(null)
