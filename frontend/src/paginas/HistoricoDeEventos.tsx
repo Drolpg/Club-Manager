@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { eventos, type CategoriaDeEvento, type EventoDaLista, type FiltrosDoHistorico } from '../api/eventos'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
-import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { Alerta, Campo, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
 import { dataCurta } from '../formatos'
 import { SITUACAO_DO_EVENTO, mensagemDoErro } from '../mensagens'
 import { tomDaSituacao } from '../situacoes'
@@ -57,6 +57,7 @@ export function HistoricoDeEventos() {
         definirItens(pagina.itens)
         definirTemMais(pagina.tem_mais)
         definirCarregada(true)
+        definirErro(null)
       })
       .catch((e: unknown) => vivo && definirErro(e))
     return () => {
@@ -77,6 +78,7 @@ export function HistoricoDeEventos() {
       (pagina) => {
         definirItens((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
+        definirErro(null)
       },
       definirErro,
     )
@@ -111,18 +113,12 @@ export function HistoricoDeEventos() {
             </option>
           ))}
         </Selecao>
-        <Selecao
+        <SelecaoDeFiltro
           rotulo="Categoria"
-          value={filtros.categoria_id ?? ''}
+          opcoes={categorias}
+          valor={filtros.categoria_id}
           aoMudar={(categoria_id) => definirFiltros({ ...filtros, categoria_id })}
-        >
-          <option value="">Todas</option>
-          {categorias.map((categoria) => (
-            <option key={categoria.id} value={categoria.id}>
-              {categoria.nome}
-            </option>
-          ))}
-        </Selecao>
+        />
         <Campo
           rotulo="De"
           type="date"

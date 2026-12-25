@@ -112,6 +112,11 @@ export function mensagemDoErro(erro: unknown): string {
   return 'Algo deu errado. Tente de novo.'
 }
 
+/** O aviso de uma tela que carrega mais de uma coisa: cada texto uma vez, e `null` se nada falhou. */
+export function mensagemDosErros(...erros: unknown[]): string | null {
+  return [...new Set(erros.filter(Boolean).map(mensagemDoErro))].join(' ') || null
+}
+
 function objeto(valor: unknown): Record<string, unknown> | null {
   return typeof valor === 'object' && valor !== null ? (valor as Record<string, unknown>) : null
 }

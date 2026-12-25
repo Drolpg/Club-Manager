@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import {
   PERM_ENTRADAS_REGISTRAR,
@@ -12,9 +12,9 @@ import {
   type ResumoEntradas,
 } from '../api/financeiro'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
-import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { Alerta, Campo, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
 import { dataCurta, reais, valorParaApi } from '../formatos'
-import { SITUACAO_DA_ENTRADA, errosPorCampo, mensagemDoErro } from '../mensagens'
+import { SITUACAO_DA_ENTRADA, errosPorCampo, mensagemDoErro, mensagemDosErros } from '../mensagens'
 import { tomDaSituacao } from '../situacoes'
 import { BarraDeFiltros, Botao, Cartao, LinhaDeItem, SeloDeSituacao } from '../ui'
 import { falhaDaAcao, ficouSemResposta } from '../useAcaoAberta'
@@ -112,7 +112,9 @@ function FormularioDecisaoEntrada({
   )
 }
 
-/** Os filtros da lista ou, no lugar deles, uma entrada só: é como se chega aqui para validar uma devolução. */
+/**
+ * Os filtros da lista ou, no lugar deles, uma entrada só: é como se chega aqui para validar uma devolução.
+ */
 interface FiltrosDaTela extends FiltrosEntradas {
   entrada?: string
 }
@@ -146,10 +148,13 @@ export function Entradas() {
   const [carregada, definirCarregada] = useState(false)
   const [resumo, definirResumo] = useState<ResumoEntradas | null>(null)
   const [decidindo, definirDecidindo] = useState<{ id: string; acao: AcaoEntrada } | null>(null)
+  // O do formulário não sai quando a lista carrega, e o da lista e o do total saem.
   const [erro, definirErro] = useState<unknown>(null)
+  const [erroDaLista, definirErroDaLista] = useState<unknown>(null)
+  const [erroDoTotal, definirErroDoTotal] = useState<unknown>(null)
   const [recarga, definirRecarga] = useState(0)
+  const [recargaDoTotal, definirRecargaDoTotal] = useState(0)
   const pedir = useOrdemDasRespostas()
-  const pedirResumo = useOrdemDasRespostas()
   const chave = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
 
@@ -162,14 +167,26 @@ export function Entradas() {
   // O navegador guarda o nome do arquivo no campo: só um campo novo o esvazia depois de registrar.
   const [campoDeArquivo, definirCampoDeArquivo] = useState(0)
 
-  const carregarResumo = useCallback(() => {
-    const { categoria_id, de, ate, busca } = filtros
-    const ehAtual = pedirResumo()
+  const { categoria_id, de, ate, busca } = filtros
+  useEffect(() => {
+    // Só vale a resposta do pedido mais novo: outra traria o total de outro filtro.
+    let vivo = true
     financeiro
       .resumoEntradas({ categoria_id, de, ate, busca })
-      .then((novo) => ehAtual() && definirResumo(novo))
-      .catch((falha) => ehAtual() && definirErro(falha))
-  }, [filtros, pedirResumo])
+      .then((novo) => {
+        if (!vivo) return
+        definirResumo(novo)
+        definirErroDoTotal(null)
+      })
+      .catch((falha) => {
+        if (!vivo) return
+        definirResumo(null)
+        definirErroDoTotal(falha)
+      })
+    return () => {
+      vivo = false
+    }
+  }, [categoria_id, de, ate, busca, recarga, recargaDoTotal])
 
   useEffect(() => {
     financeiro.categorias({ natureza: 'ENTRADA' }).then(definirCategorias).catch(definirErro)
@@ -177,7 +194,6 @@ export function Entradas() {
 
   useEffect(() => {
     let vivo = true
-    carregarResumo()
     const ehAtual = pedir()
     buscarEntradas(filtros)
       .then((pagina) => {
@@ -191,15 +207,16 @@ export function Entradas() {
         )
         definirTemMais(pagina.tem_mais)
         definirCarregada(true)
+        definirErroDaLista(null)
       })
-      .catch((falha) => vivo && definirErro(falha))
+      .catch((falha) => vivo && definirErroDaLista(falha))
     return () => {
       vivo = false
       // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
       definirTemMais(false)
       definirCarregada(false)
     }
-  }, [filtros, recarga, carregarResumo, pedir])
+  }, [filtros, recarga, pedir])
 
   /** Troca só o item: a lista recarregada poderia vir sem ele, e o formulário aberto nele se perderia. */
   async function atualizarItem(id: string) {
@@ -208,9 +225,9 @@ export function Entradas() {
       const atual = await financeiro.entrada(id)
       if (!ehAtual(id)) return
       definirItens((atuais) => atuais.map((item) => (item.id === id ? atual : item)))
-      carregarResumo()
+      definirRecargaDoTotal((r) => r + 1)
     } catch (falha) {
-      definirErro(falha)
+      definirErroDaLista(falha)
     }
   }
 
@@ -254,8 +271,9 @@ export function Entradas() {
         pagina.itens.forEach((item) => ehAtual(item.id))
         definirItens((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
+        definirErroDaLista(null)
       },
-      definirErro,
+      definirErroDaLista,
     )
   }
   useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
@@ -271,7 +289,7 @@ export function Entradas() {
 
   return (
     <Pagina titulo="Entradas sem devedor">
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <Alerta>{mensagemDosErros(erro, erroDaLista, erroDoTotal)}</Alerta>
       {resumo && (
         <Cartao>
           <p className="total-da-lista">
@@ -298,18 +316,12 @@ export function Entradas() {
             </option>
           ))}
         </Selecao>
-        <Selecao
+        <SelecaoDeFiltro
           rotulo="Categoria"
-          value={filtros.categoria_id ?? ''}
-          aoMudar={(categoria_id) => filtrar({ categoria_id: categoria_id || undefined })}
-        >
-          <option value="">Todas</option>
-          {categorias.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nome}
-            </option>
-          ))}
-        </Selecao>
+          opcoes={categorias}
+          valor={filtros.categoria_id}
+          aoMudar={(categoria_id) => filtrar({ categoria_id })}
+        />
         <Campo
           rotulo="De"
           type="date"

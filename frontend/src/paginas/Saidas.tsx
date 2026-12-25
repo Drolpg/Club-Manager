@@ -9,9 +9,9 @@ import {
   type VisaoDoCaixa,
 } from '../api/financeiro'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
-import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { Alerta, Campo, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
 import { dataEHora, reais } from '../formatos'
-import { ALVO_DO_ESTORNO, SITUACAO_DA_SAIDA, mensagemDoErro } from '../mensagens'
+import { ALVO_DO_ESTORNO, SITUACAO_DA_SAIDA, mensagemDosErros } from '../mensagens'
 import { tomDaSituacao } from '../situacoes'
 import {
   BarraDeFiltros,
@@ -100,7 +100,9 @@ export function Saidas() {
 
   const [estornos, definirEstornos] = useState<EstornoItem[]>([])
   const [temMaisEstornos, definirTemMaisEstornos] = useState(false)
-  const [erro, definirErro] = useState<unknown>(null)
+  const [erroDoCaixa, definirErroDoCaixa] = useState<unknown>(null)
+  const [erroDasSaidas, definirErroDasSaidas] = useState<unknown>(null)
+  const [erroDosEstornos, definirErroDosEstornos] = useState<unknown>(null)
 
   useEffect(() => {
     Promise.all([financeiro.caixa(), financeiro.referenciasGastos()])
@@ -108,7 +110,7 @@ export function Saidas() {
         definirCaixa(cx)
         definirRefs(rf)
       })
-      .catch(definirErro)
+      .catch(definirErroDoCaixa)
   }, [])
 
   useEffect(() => {
@@ -120,8 +122,9 @@ export function Saidas() {
         definirItens(pag.itens)
         definirTemMais(pag.tem_mais)
         definirCarregada(true)
+        definirErroDasSaidas(null)
       })
-      .catch((falha) => vivo && definirErro(falha))
+      .catch((falha) => vivo && definirErroDasSaidas(falha))
     return () => {
       vivo = false
       // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
@@ -138,8 +141,9 @@ export function Saidas() {
         if (!vivo) return
         definirEstornos(pag.itens)
         definirTemMaisEstornos(pag.tem_mais)
+        definirErroDosEstornos(null)
       })
-      .catch((falha) => vivo && definirErro(falha))
+      .catch((falha) => vivo && definirErroDosEstornos(falha))
     return () => {
       vivo = false
       // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
@@ -158,8 +162,9 @@ export function Saidas() {
       (pag) => {
         definirItens((atuais) => [...atuais, ...pag.itens])
         definirTemMais(pag.tem_mais)
+        definirErroDasSaidas(null)
       },
-      definirErro,
+      definirErroDasSaidas,
     )
   }
 
@@ -178,8 +183,9 @@ export function Saidas() {
       (pag) => {
         definirEstornos((atuais) => [...atuais, ...pag.itens])
         definirTemMaisEstornos(pag.tem_mais)
+        definirErroDosEstornos(null)
       },
-      definirErro,
+      definirErroDosEstornos,
     )
   }
 
@@ -203,7 +209,7 @@ export function Saidas() {
       titulo="Saídas e gastos"
       acoes={<LinkBotao to="/gastos/novo" variante="primario">Pedir gasto</LinkBotao>}
     >
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <Alerta>{mensagemDosErros(erroDoCaixa, erroDasSaidas, erroDosEstornos)}</Alerta>
       {caixa && <CartoesDoCaixa caixa={caixa} emDestaque />}
 
       <Opcoes rotulo="Filas operacionais" opcoes={FILAS} valor={fila} aoEscolher={escolherFila} />
@@ -226,44 +232,26 @@ export function Saidas() {
             </option>
           ))}
         </Selecao>
-        <Selecao
+        <SelecaoDeFiltro
           rotulo="Categoria"
-          value={filtros.categoria_id ?? ''}
-          aoMudar={(categoria_id) => definirFiltros({ ...filtros, categoria_id: categoria_id || undefined })}
-        >
-          <option value="">Todas</option>
-          {(refs?.categorias_saida ?? []).map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nome}
-            </option>
-          ))}
-        </Selecao>
-        <Selecao
+          opcoes={refs?.categorias_saida}
+          valor={filtros.categoria_id}
+          aoMudar={(categoria_id) => definirFiltros({ ...filtros, categoria_id })}
+        />
+        <SelecaoDeFiltro
           rotulo="Setor"
-          value={filtros.setor_id ?? ''}
-          aoMudar={(setor_id) => definirFiltros({ ...filtros, setor_id: setor_id || undefined })}
-        >
-          <option value="">Todos</option>
-          {(refs?.setores ?? []).map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.nome}
-            </option>
-          ))}
-        </Selecao>
-        <Selecao
+          todos="Todos"
+          opcoes={refs?.setores}
+          valor={filtros.setor_id}
+          aoMudar={(setor_id) => definirFiltros({ ...filtros, setor_id })}
+        />
+        <SelecaoDeFiltro
           rotulo="Solicitante"
-          value={filtros.solicitante_id ?? ''}
-          aoMudar={(solicitante_id) =>
-            definirFiltros({ ...filtros, solicitante_id: solicitante_id || undefined })
-          }
-        >
-          <option value="">Todos</option>
-          {(refs?.diretores_ativos ?? []).map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.nome}
-            </option>
-          ))}
-        </Selecao>
+          todos="Todos"
+          opcoes={refs?.diretores_ativos}
+          valor={filtros.solicitante_id}
+          aoMudar={(solicitante_id) => definirFiltros({ ...filtros, solicitante_id })}
+        />
         <Campo
           rotulo="De"
           type="date"

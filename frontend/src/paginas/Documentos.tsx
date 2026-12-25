@@ -8,7 +8,7 @@ import {
   type FiltrosDeDocumentos,
 } from '../api/comunicacao'
 import { CampoDeBusca, ResultadoDaBusca } from '../CampoDeBusca'
-import { Alerta, AreaDeTexto, Campo, Pagina, Selecao } from '../componentes'
+import { Alerta, AreaDeTexto, Campo, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
 import { dataCurta } from '../formatos'
 import { SITUACAO_DO_DOCUMENTO, TIPO_DE_DOCUMENTO, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
@@ -259,6 +259,7 @@ export function Documentos() {
         definirItens(pagina.itens)
         definirTemMais(pagina.tem_mais)
         definirCarregado(true)
+        definirErro(null)
       })
       .catch((e: unknown) => vivo && definirErro(e))
     return () => {
@@ -279,6 +280,7 @@ export function Documentos() {
       (pagina) => {
         definirItens((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
+        definirErro(null)
       },
       definirErro,
     )
@@ -295,18 +297,12 @@ export function Documentos() {
   return (
     <Pagina titulo="Documentos">
       <BarraDeFiltros ativos={ativos}>
-        <Selecao
+        <SelecaoDeFiltro
           rotulo="Categoria"
-          value={filtros.categoria_id ?? ''}
+          opcoes={categorias}
+          valor={filtros.categoria_id}
           aoMudar={(categoria_id) => definirFiltros({ ...filtros, categoria_id })}
-        >
-          <option value="">Todas</option>
-          {categorias.map((categoria) => (
-            <option key={categoria.id} value={categoria.id}>
-              {categoria.nome}
-            </option>
-          ))}
-        </Selecao>
+        />
         <Selecao
           rotulo="Tipo"
           value={filtros.tipo ?? ''}
