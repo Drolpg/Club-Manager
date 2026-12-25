@@ -1,17 +1,23 @@
 """Validação, gravação opaca e entrega segura de anexos via STORAGES["default"] (ADR-014, CA-20)."""
 
+import logging
 import os
 import re
 import uuid
+from collections.abc import Callable
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
-from django.http import HttpResponse
+from django.db import connection, transaction
+from django.http import HttpRequest, HttpResponse
 
 from kernel.errors import BusinessError
+
+logger = logging.getLogger(__name__)
 
 TAMANHO_MAXIMO_ANEXO = 5 * 1024 * 1024
 
@@ -41,6 +47,52 @@ class AnexoSalvo:
     nome: str
     mime: str
     tamanho: int
+
+
+# As chaves gravadas nesta requisição cuja transação não foi confirmada. Fora de uma requisição, nenhuma.
+_sem_dono: ContextVar[set[str] | None] = ContextVar("anexos_sem_dono", default=None)
+
+
+def guardar(chave: str, conteudo: bytes) -> str:
+    """Grava o arquivo e devolve a chave. Se a transação for desfeita, ele sai no fim da requisição.
+
+    Chame dentro da transação que cria o registro: é a confirmação dela que dá um dono ao arquivo.
+    """
+    salva = default_storage.save(chave, ContentFile(conteudo))
+    sem_dono = _sem_dono.get()
+    if sem_dono is not None:
+        sem_dono.add(salva)
+        transaction.on_commit(lambda: sem_dono.discard(salva))
+    return salva
+
+
+class DescartarAnexosSemDono:
+    """Apaga o arquivo que um pedido recusado depois já gravou: cada recusa deixava até 5 MB no disco."""
+
+    def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
+        self.get_response = get_response
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        gravadas: set[str] = set()
+        token = _sem_dono.set(gravadas)
+        try:
+            resposta = self.get_response(request)
+        finally:
+            _sem_dono.reset(token)
+        # Na dúvida, o arquivo fica: um erro 500 pode ser a queda do banco logo depois de confirmar, e, com
+        # uma transação ainda aberta por fora (nos testes), não se sabe se ela será confirmada.
+        if resposta.status_code < 500 and not connection.in_atomic_block:
+            _apagar(gravadas)
+        return resposta
+
+
+def _apagar(chaves: set[str]) -> None:
+    for chave in chaves:
+        try:
+            default_storage.delete(chave)
+        except OSError:
+            # Só a pasta: a resposta já está pronta, e um arquivo a mais no disco não a muda.
+            logger.exception("Um arquivo sem dono não foi apagado de %s", chave.split("/", 1)[0])
 
 
 def _erro_anexo(mensagem: str, campo: str) -> BusinessError:
@@ -122,7 +174,7 @@ def validar_e_salvar_anexo(
     ext = _MIME_PARA_EXT[mime_real]
     nome_sanitizado = _sanitizar_nome(nome_original, ext)
     chave = f"{contexto}/{uuid.uuid7()}.{ext}"
-    chave_salva = default_storage.save(chave, ContentFile(conteudo))
+    chave_salva = guardar(chave, conteudo)
     return AnexoSalvo(chave=chave_salva, nome=nome_sanitizado, mime=mime_real, tamanho=len(conteudo))
 
 

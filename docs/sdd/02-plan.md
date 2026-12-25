@@ -110,9 +110,11 @@ referência entre módulos por ID, sem chave estrangeira.
   permissão e só então soma a condição. O nome de uma pessoa é de `acesso`: os lançamentos o procuram por
   `acesso.public.ids_por_nome`. `backend/gunicorn.conf.py` tira a consulta da URL e a página de origem do log
   de acesso.
-- **Depois do commit.** E-mail e trabalho pesado são agendados por `kernel/fila.py`, o único lugar que usa
-  `transaction.on_commit`; a tarefa recebe só IDs, nunca um token. Com a fila fora do ar, a operação já
-  gravada não vira erro: o agendamento tem prazo curto, a falha vai para o log só com o nome da tarefa e, na
+- **Depois do commit.** E-mail e trabalho pesado são agendados por `kernel/fila.py`, o único lugar, além da
+  guarda do anexo (`kernel/anexos.py`), que usa `transaction.on_commit`; a tarefa recebe só IDs, nunca um
+  token. O link de acesso sai antes dos relatórios e dos avisos (`CELERY_TASK_ROUTES`). O anexo de um pedido
+  recusado depois de gravado é apagado no fim da requisição. Com a fila fora do ar, a operação já gravada
+  não vira erro: o agendamento tem prazo curto, a falha vai para o log só com o nome da tarefa e, na
   mesma transação, as seguintes que uma varredura repõe (`reposta=True`) são puladas, com aviso no log; as
   outras continuam sendo tentadas. Quem repõe é cada módulo: uma varredura, uma rotina ou a própria pessoa,
   pedindo de novo.
