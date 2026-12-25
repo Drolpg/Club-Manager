@@ -438,6 +438,9 @@ e as parcelas da renegociação, os motivos vêm pela posição, a partir de zer
 também dizem o campo em `details`. No período dos relatórios e no mês do dashboard e do calendário, o
 motivo cita o formato que a pessoa digita (`dd/mm/aaaa` e `mm/aaaa`), e não o da API.
 
+Um gasto tem até 100 itens, e uma renegociação, até 60 parcelas. A soma deles respeita o limite de um valor,
+R$ 9.999.999.999,99. Acima disso, a recusa é `VALIDATION_ERROR` em `itens` ou em `parcelas`.
+
 | Código | HTTP | Quando |
 | --- | --- | --- |
 | `NOT_AUTHENTICATED` | 401 | Rota protegida sem sessão |
@@ -804,10 +807,10 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-066` | Implementado | `backend/financeiro/tests/test_parte5_inadimplencia.py` (CA-35) |
 | `RF-067` | Implementado | `backend/financeiro/tests/test_parte5_inadimplencia.py` (CA-36) |
 | `RF-068` | Implementado | `backend/financeiro/tests/test_parte5_inadimplencia.py` (CA-37), `backend/financeiro/tests/test_textos_dos_avisos.py` (perdão, renegociação e dívida mantida em português) |
-| `RF-069` | Implementado | `backend/financeiro/tests/test_parte5_inadimplencia.py` (CA-38 e CA-39), `backend/financeiro/tests/test_recusa_por_item.py`, `backend/financeiro/tests/test_forma_da_recusa_por_item.py` (a parcela recusada) |
+| `RF-069` | Implementado | `backend/financeiro/tests/test_parte5_inadimplencia.py` (CA-38 e CA-39), `backend/financeiro/tests/test_recusa_por_item.py`, `backend/financeiro/tests/test_forma_da_recusa_por_item.py` (a parcela recusada), `backend/financeiro/tests/test_soma_acima_do_limite.py` (até 60 parcelas, e a soma no limite de um valor) |
 | `RF-070` | Implementado | `backend/financeiro/tests/test_parte5_inadimplencia.py` (CA-40 e CA-41) |
 | `RF-071, RF-072` | Implementado | `backend/financeiro/tests/test_parte6_entradas_e_public.py` (CA-42 a CA-45), `backend/financeiro/tests/test_textos_dos_avisos.py` (o aviso abre a entrada certa) |
-| `RF-073` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-01 a CA-07), `backend/financeiro/tests/test_parte10_saidas_http.py` (itens e cotação), `backend/financeiro/tests/test_recusa_por_item.py`, `backend/financeiro/tests/test_forma_da_recusa_por_item.py` (o item recusado); app: `mobile/src/errosPorCampo.test.ts` |
+| `RF-073` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-01 a CA-07), `backend/financeiro/tests/test_parte10_saidas_http.py` (itens e cotação), `backend/financeiro/tests/test_recusa_por_item.py`, `backend/financeiro/tests/test_forma_da_recusa_por_item.py` (o item recusado); app: `mobile/src/errosPorCampo.test.ts`, `backend/financeiro/tests/test_soma_acima_do_limite.py` (até 100 itens, e a soma no limite de um valor) |
 | `RF-074` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-01 a CA-07), `backend/financeiro/tests/test_versao_lida_do_gasto.py` (a saída nasce com o valor aprovado, que passa a comprometido) |
 | `RF-076` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-12 a CA-15), `backend/financeiro/tests/test_parte10_saidas_http.py` (com comprovante ou só com a justificativa em texto) |
 | `RF-077` | Implementado | `backend/financeiro/tests/test_parte13_pendencias.py` (CA-08: aguardando, em atraso e em conferência), `backend/financeiro/tests/test_parte9_estornos_e_caixa.py` (CA-30 e CA-31: filtros das saídas sem envio e atrasadas); `backend/financeiro/tests/test_parte10_saidas_http.py` (filtro das saídas por prestação pendente) |
