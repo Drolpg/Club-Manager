@@ -173,7 +173,7 @@ export function DetalheDoDocumento() {
       </Cartao>
 
       {documento.comunicados.length > 0 && (
-        <Cartao aria-label="Comunicados que indexam" titulo="Comunicados que indexam">
+        <Cartao aria-label="Comunicados com este documento" titulo="Comunicados com este documento">
           <ul className="lista-limpa">
             {documento.comunicados.map((comunicado) => (
               <li key={comunicado.id} className="lista-item-linha">

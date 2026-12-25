@@ -24,7 +24,7 @@ const TEXTO: Record<string, string> = {
   ACESSO_TOTAL_SO_PARA_USUARIO: 'O acesso total só pode ser concedido a uma pessoa.',
   CONCESSAO_JA_REVOGADA: 'Esta concessão já foi revogada.',
   PERMISSION_DENIED: 'Você não tem permissão para fazer isso.',
-  NOT_FOUND: 'Não encontrado.',
+  NOT_FOUND: 'Não encontrado. Confira o link ou volte à tela anterior.',
   PEDIDOS_EM_ANDAMENTO:
     'Você já tem três relatórios na fila ou sendo gerados. Espere um terminar para pedir outro.',
   RELATORIO_NAO_DISPONIVEL: 'O arquivo deste relatório não está disponível. Peça de novo.',
@@ -39,7 +39,8 @@ const TEXTO: Record<string, string> = {
   CHAVE_PIX_JA_CADASTRADA:
     'Esta chave Pix já está cadastrada. Veja na lista: se estiver ativa, marque-a como padrão para usá-la; ' +
     'se estiver inativa, reative-a.',
-  CHAVE_PIX_PADRAO_NAO_CONFIGURADA: 'Configure uma chave Pix padrão antes de gerar cobranças.',
+  CHAVE_PIX_PADRAO_NAO_CONFIGURADA: 
+    'Falta a chave Pix padrão do clube. Um admin a cadastra em Configuração financeira.',
   SO_O_DEVEDOR: 'Só o devedor da cobrança pode executar esta ação.',
   DEVEDOR_NAO_VALIDA: 'O devedor não pode validar nem rejeitar o próprio pagamento.',
   DEVEDOR_NAO_DECIDE: 'O devedor não pode decidir a própria cobrança.',
@@ -191,7 +192,7 @@ export function descreverOrigem(origem: { tipo: string; nome: string | null }): 
     case 'SETOR':
       return `pelo setor ${origem.nome}`
     case 'INDIVIDUAL':
-      return 'concedida a ele'
+      return 'concedida diretamente'
     case 'ACESSO_TOTAL':
       return 'pelo acesso total'
     default:

@@ -146,7 +146,7 @@ export function FormularioDeComunicado() {
         </Cartao>
         <Cartao tag="div">
           <fieldset>
-            <legend>Documentos da aba</legend>
+            <legend>Documentos já enviados</legend>
             <CampoDeBusca
               rotulo="Buscar documento pelo título"
               valor={busca}

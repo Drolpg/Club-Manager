@@ -45,7 +45,7 @@ describe('formulários longos: cartões com título por assunto e o envio no fim
       caminho: '/feed/novo',
       nome: 'Publicar comunicado',
       partes: ['O comunicado'],
-      grupo: 'Documentos da aba',
+      grupo: 'Documentos já enviados',
       envio: 'Publicar',
     },
   ])('$nome', async ({ caminho, nome, partes, grupo, envio }) => {

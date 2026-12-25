@@ -395,7 +395,7 @@ describe('usuário', () => {
 
     expect(await screen.findByRole('heading', { name: 'Bia Diretora' })).toBeInTheDocument()
     expect(
-      screen.getByText('pelo cargo Tesoureiro; pelo setor Financeiro; concedida a ele', { exact: false }),
+      screen.getByText('pelo cargo Tesoureiro; pelo setor Financeiro; concedida diretamente', { exact: false }),
     ).toBeInTheDocument()
     expect(screen.getByLabelText('Cargo')).toHaveValue('ca-1')
     expect(screen.getByRole('checkbox', { name: 'Financeiro' })).toBeChecked()

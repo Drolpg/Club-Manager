@@ -281,7 +281,7 @@ function FormularioAcaoSaida({
             erros={campos.data}
           />
           <AreaDeTexto
-            rotulo="Evidência em texto"
+            rotulo="Explicação por escrito"
             valor={descricao}
             aoMudar={definirDescricao}
             erros={campos.evidencia_texto}

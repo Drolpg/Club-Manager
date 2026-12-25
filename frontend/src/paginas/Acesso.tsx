@@ -116,7 +116,7 @@ export function Entrar() {
             </FalhaComNovaTentativa>
           )}
           {reenviado && (
-            <p>Se a conta aguarda verificação, enviamos outro link para o e-mail dela.</p>
+            <p>Se o seu usuário aguarda verificação, enviamos outro link para o e-mail dele.</p>
           )}
           <Botao type="submit" variante="primario" bloco>
             Entrar

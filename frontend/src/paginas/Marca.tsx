@@ -190,7 +190,7 @@ function PreviaDosTemas({
   return (
     <Cartao
       titulo="Pré-visualização nos três temas"
-      subtitulo="Confira a aparência dos componentes e eventuais ajustes automáticos de contraste WCAG AA."
+      subtitulo="Confira a aparência dos componentes e os ajustes de cor feitos para o texto ficar legível."
     >
       <div
         className="seletor-tema"
@@ -255,7 +255,7 @@ function PreviaDosTemas({
       {avisos.length > 0 && (
         <div className="aviso" aria-label="Avisos de contraste">
           <p>
-            <strong>Ajustes automáticos de contraste WCAG AA (&ge; 4.5:1):</strong>
+            <strong>Cores ajustadas para o texto ficar legível:</strong>
           </p>
           <ul className="lista">
             {avisos.map((aviso) => (

@@ -677,7 +677,7 @@ describe('entradas sem devedor', () => {
     await user.type(within(formEnt).getByLabelText('Valor (R$)'), '300.00')
     await user.type(within(formEnt).getByLabelText('Data'), '2026-11-14')
     await user.type(within(formEnt).getByLabelText('Origem'), 'Rifa do jogo')
-    await user.type(within(formEnt).getByLabelText('Evidência em texto'), 'Recibo')
+    await user.type(within(formEnt).getByLabelText('Explicação por escrito'), 'Recibo')
     await user.click(within(formEnt).getByRole('button', { name: 'Registrar entrada' }))
     expect(chamadas.find((c) => c.caminho === '/financeiro/entradas/' && c.metodo === 'POST')?.corpo).toMatchObject({
       origem: 'Rifa do jogo',

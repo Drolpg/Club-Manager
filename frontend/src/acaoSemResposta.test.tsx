@@ -362,7 +362,7 @@ describe('ação com chave que ficou sem resposta', () => {
     acao: 'Devolver sobra',
     formulario: 'Devolver sobra',
     confirmar: 'Confirmar',
-    campo: 'Evidência em texto',
+    campo: 'Explicação por escrito',
     situacao: 'Em conferência',
   }
 

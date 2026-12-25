@@ -507,7 +507,7 @@ describe('detalhe da saída e todas as ações do fluxo M7', () => {
     await user.click(screen.getByRole('button', { name: 'Devolver sobra' }))
     const fSob = screen.getByRole('form', { name: 'Devolver sobra' })
     await user.type(within(fSob).getByLabelText('Valor devolvido (R$)'), '20.00')
-    await user.type(within(fSob).getByLabelText('Evidência em texto'), 'Pix troco')
+    await user.type(within(fSob).getByLabelText('Explicação por escrito'), 'Pix troco')
     await user.click(within(fSob).getByRole('button', { name: 'Confirmar' }))
     expect(chamadas.find((c) => c.caminho === '/financeiro/saidas/s-5/devolucoes/')?.corpo).toMatchObject({
       valor: '20.00',
@@ -947,7 +947,7 @@ describe('estorno de entradas e cobranças', () => {
     const fSob = screen.getByRole('form', { name: 'Devolver sobra' })
     await user.type(within(fSob).getByLabelText('Valor devolvido (R$)'), '20.00')
     await user.type(within(fSob).getByLabelText('Data (opcional)'), '2026-11-15')
-    await user.type(within(fSob).getByLabelText('Evidência em texto'), 'Pix com anexo')
+    await user.type(within(fSob).getByLabelText('Explicação por escrito'), 'Pix com anexo')
     await user.upload(
       within(fSob).getByLabelText('Comprovante (opcional)'),
       new File(['%PDF'], 'sobra.pdf', { type: 'application/pdf' }),

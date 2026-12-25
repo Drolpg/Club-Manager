@@ -474,7 +474,7 @@ export function Entradas() {
             <Campo rotulo="Data" type="date" value={data} aoMudar={definirData} erros={campos.data} />
             <Campo rotulo="Origem" value={origem} aoMudar={definirOrigem} erros={campos.origem} />
             <Campo
-              rotulo="Evidência em texto"
+              rotulo="Explicação por escrito"
               value={evidencia}
               aoMudar={definirEvidencia}
               erros={campos.evidencia_texto}
