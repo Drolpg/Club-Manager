@@ -2,6 +2,7 @@
 
 import uuid
 from io import BytesIO
+from unittest import mock
 
 import pytest
 from django.core.exceptions import ValidationError
@@ -347,3 +348,18 @@ def test_ca18_marca_para_pdf_e_fallback_quando_arquivo_ausente(admin: apoio.Usua
             escudo_id=uuid.uuid7(),
         )
     assert erro_inexistente.value.status == 400
+
+
+def test_imagem_grande_demais_e_recusada_sem_mudar_os_avisos_do_processo(
+    recwarn: pytest.WarningsRecorder,
+) -> None:
+    """A API atende vários pedidos ao mesmo tempo no mesmo processo, e o filtro de avisos é um só."""
+    buffer = BytesIO()
+    Image.new("1", (4200, 4000)).save(buffer, "PNG")
+
+    with mock.patch("warnings.catch_warnings") as filtro, pytest.raises(BusinessError) as recusa:
+        servico_ativos.validar_imagem_em_memoria(buffer.getvalue(), tipo=TipoDeAtivo.ESCUDO)
+
+    assert "limites seguros" in str(recusa.value.details)
+    filtro.assert_not_called()
+    assert len(recwarn) == 1
