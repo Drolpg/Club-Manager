@@ -56,13 +56,14 @@ export function HistoricoDePagamentos({
       {itens.map((cobranca) => (
         <Cobranca key={cobranca.id} cobranca={cobranca} />
       ))}
-      <PaginasSeguintes
-        rotulo={TEXTOS.perfil.carregarMaisCobrancas}
-        temMais={temMais}
-        erro={erro}
-        carregando={carregando}
-        aoCarregar={carregarMais}
-      />
+      {temMais && (
+        <PaginasSeguintes
+          rotulo={TEXTOS.perfil.carregarMaisCobrancas}
+          erro={erro}
+          carregando={carregando}
+          aoCarregar={carregarMais}
+        />
+      )}
     </Secao>
   )
 }

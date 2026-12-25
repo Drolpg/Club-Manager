@@ -19,7 +19,6 @@ export function MeusRelatorios({ lista }: { lista: ReturnType<typeof usePedidos>
         {lista.hasNextPage && (
           <PaginasSeguintes
             rotulo={TEXTOS.carregarMais}
-            temMais
             erro={lista.isFetchNextPageError ? lista.error : null}
             carregando={lista.isFetchingNextPage}
             aoCarregar={() => void lista.fetchNextPage()}
