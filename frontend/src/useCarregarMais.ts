@@ -3,8 +3,8 @@ import { useTravaDeEnvio } from './useTravaDeEnvio'
 
 /**
  * O "Carregar mais" de uma lista com filtros. O clique duplo pede a página uma vez só, e a página que chega
- * depois de a `consulta` mudar (filtro, fila ou recarga) é descartada: é de outra lista. A `falha` é a do último
- * pedido desta consulta, para o `MaisDaLista` mostrar junto do botão.
+ * depois de a `consulta` mudar (filtro, fila ou recarga) é descartada: é de outra lista. A `falha` é a do
+ * último pedido desta consulta, para o `MaisDaLista` mostrar junto do botão.
  */
 export function useCarregarMais(consulta: string) {
   const { enviando, travar } = useTravaDeEnvio()

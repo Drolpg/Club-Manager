@@ -14,7 +14,8 @@ import {
   evento,
 } from './test/dados'
 
-// O resultado de um envio aparece junto do botão que o mandou, e a lista de opções que faltou dá para pedir de novo.
+// O resultado de um envio aparece junto do botão que o mandou. A lista
+// de opções que faltou dá para pedir de novo.
 
 const RECUSA = 'Não deu para gravar.'
 const recusar = () => erro(409, 'FALHA_DE_TESTE', RECUSA)
@@ -212,7 +213,8 @@ describe('listas dos formulários que não carregaram', () => {
     simularApi({
       ...COMO_ADMIN,
       'GET /comunicacao/documentos/': VAZIA,
-      'GET /comunicacao/categorias/': () => (falha ? recusar() : [{ id: 'cat-1', nome: 'Regras', ativa: true }]),
+      'GET /comunicacao/categorias/': () =>
+        falha ? recusar() : [{ id: 'cat-1', nome: 'Regras', ativa: true }],
     })
     abrir('/documentos')
     await screen.findByText('Não foi possível carregar as categorias.')

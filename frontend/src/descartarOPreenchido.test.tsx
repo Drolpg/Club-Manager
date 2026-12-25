@@ -132,7 +132,8 @@ describe('formulário preenchido', () => {
     await abrirAcao(caso)
     await userEvent.type(form(caso.formulario).getByLabelText(caso.campo), 'Meu texto')
     await userEvent.click(form(caso.formulario).getByRole('button', { name: 'Fechar' }))
-    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Descartar' }))
+    const dialogo = within(await screen.findByRole('dialog'))
+    await userEvent.click(dialogo.getByRole('button', { name: 'Descartar' }))
     await waitFor(() => expect(screen.queryByRole('form', { name: caso.formulario })).not.toBeInTheDocument())
   })
 

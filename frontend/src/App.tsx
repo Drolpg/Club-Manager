@@ -72,7 +72,8 @@ function Protegida({ soAdmin = false, children }: { soAdmin?: boolean; children:
   return children
 }
 
-// Do admin e de quem tem a permissão, como convites e identidade visual. A API confere de novo em cada chamada.
+// Do admin e de quem tem a permissão, como convites e identidade visual. A API confere de novo a cada chamada
+// das telas.
 function ProtegidaPorPermissao({ permissao, children }: { permissao: string; children: ReactNode }) {
   const { usuario } = useSessao()
   const { detalhe, carregando, erro, tentarDeNovo } = useMinhas(!!usuario && !usuario.admin)

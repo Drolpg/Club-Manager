@@ -176,7 +176,11 @@ describe('evento', () => {
   }
 
   it('diz o que não carregou, com o caminho para cada solicitação', async () => {
-    simularApi({ ...ROTAS, 'GET /eventos/ev-1/historico/': falhar, 'GET /financeiro/saidas/?evento_id=ev-1': falhar })
+    simularApi({
+      ...ROTAS,
+      'GET /eventos/ev-1/historico/': falhar,
+      'GET /financeiro/saidas/?evento_id=ev-1': falhar,
+    })
     abrir('/eventos/ev-1')
     const doEvento = within(await screen.findByRole('region', { name: 'Solicitação do evento' }))
     expect(await doEvento.findByText('Não foi possível carregar a solicitação.')).toBeInTheDocument()
@@ -213,7 +217,9 @@ describe('evento', () => {
     await userEvent.type(formulario.getByLabelText('Motivo do cancelamento'), 'Chuva')
     await userEvent.dblClick(formulario.getByRole('button', { name: 'Cancelar evento' }))
     envio.soltar()
-    await waitFor(() => expect(screen.queryByRole('form', { name: 'Cancelar evento' })).not.toBeInTheDocument())
+    await waitFor(() =>
+      expect(screen.queryByRole('form', { name: 'Cancelar evento' })).not.toBeInTheDocument(),
+    )
     expect(chamadas.filter((c) => c.metodo === 'POST')).toHaveLength(1)
   })
 })

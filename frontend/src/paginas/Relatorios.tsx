@@ -263,7 +263,9 @@ export function Relatorios() {
       <Alerta variante="ok">{aviso || null}</Alerta>
 
       <h2>Meus relatórios</h2>
-      {temMais !== null && !pedidos.length && <EstadoVazio>Você ainda não pediu nenhum relatório.</EstadoVazio>}
+      {temMais !== null && !pedidos.length && (
+        <EstadoVazio>Você ainda não pediu nenhum relatório.</EstadoVazio>
+      )}
       {pedidos.length > 0 && (
         <Tabela>
           <TabelaDados aria-label="Meus relatórios">

@@ -178,7 +178,9 @@ export function SeletorDePessoas({
         <p className="ajuda" role="status">
           {selecionadas.length === 0
             ? 'Escolha ao menos uma pessoa.'
-            : `${selecionadas.length} ${selecionadas.length === 1 ? 'pessoa escolhida' : 'pessoas escolhidas'}.`}
+            : selecionadas.length === 1
+              ? '1 pessoa escolhida.'
+              : `${selecionadas.length} pessoas escolhidas.`}
         </p>
       )}
       {erros?.map((erro) => (

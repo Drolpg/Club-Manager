@@ -33,7 +33,7 @@ interface Sessao {
 
 const Contexto = createContext<Sessao | null>(null)
 
-/** Só a própria API diz que não há sessão. Rede fora, erro do servidor e recusa de um proxy não provam nada. */
+/** Só a própria API diz que não há sessão. Rede fora, erro do servidor e recusa de proxy não provam nada. */
 function semSessao(falha: unknown): boolean {
   return falha instanceof ApiError && falha.status === 401 && falha.code === 'NOT_AUTHENTICATED'
 }
