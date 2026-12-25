@@ -748,6 +748,7 @@ class Cobranca(models.Model):
         *,
         decisao: DecisaoQuestionamento,
         por_id: uuid.UUID,
+        questionamento_id: uuid.UUID | None = None,
         motivo_id: uuid.UUID,
         motivo_texto: str,
         texto: str,
@@ -760,6 +761,8 @@ class Cobranca(models.Model):
         q = self.questionamentos.filter(situacao=SituacaoQuestionamento.ABERTO).first()
         if q is None:
             raise erro("SEM_QUESTIONAMENTO_ABERTO")
+        if questionamento_id is not None and questionamento_id != q.id:
+            raise erro("QUESTIONAMENTO_DESATUALIZADO")
 
         q.situacao = SituacaoQuestionamento.DECIDIDO
         q.decisao = decisao.value
