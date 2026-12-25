@@ -172,7 +172,6 @@ export function CamposDoEvento({
           aoEscolher={estado.definirAprovadorId}
           prefixo="evento"
           emCartao
-          recolhe
         />
       )}
       {modo === 'editar' && (
