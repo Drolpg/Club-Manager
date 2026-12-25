@@ -9,7 +9,7 @@ import {
   type TipoDeLancamento,
 } from '../api/financeiro'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
-import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { Alerta, Campo, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
 import { dataCurta, reais } from '../formatos'
 import { ESTADO_DO_LANCAMENTO, TIPO_DE_LANCAMENTO, mensagemDoErro } from '../mensagens'
 import { tomDaSituacao } from '../situacoes'
@@ -137,7 +137,7 @@ export function Lancamentos() {
   }
   useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
 
-  const mudar = (campo: keyof FiltrosLancamentos) => (valor: string) =>
+  const mudar = (campo: keyof FiltrosLancamentos) => (valor?: string) =>
     definirRascunho((atual) => ({ ...atual, [campo]: valor || undefined }))
 
   // O tipo e a busca valem na hora; o que está digitado nos outros filtros continua esperando o "Filtrar".
@@ -184,14 +184,12 @@ export function Lancamentos() {
             </option>
           ))}
         </Selecao>
-        <Selecao rotulo="Categoria" value={rascunho.categoria_id ?? ''} aoMudar={mudar('categoria_id')}>
-          <option value="">Todas</option>
-          {categorias.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.ativa ? c.nome : `${c.nome} (desativada)`}
-            </option>
-          ))}
-        </Selecao>
+        <SelecaoDeFiltro
+          rotulo="Categoria"
+          opcoes={categorias.map((c) => (c.ativa ? c : { ...c, nome: `${c.nome} (desativada)` }))}
+          valor={rascunho.categoria_id}
+          aoMudar={mudar('categoria_id')}
+        />
         <Botao type="submit" variante="primario">
           Filtrar
         </Botao>

@@ -10,7 +10,7 @@ import {
   type PessoaFinanceira,
 } from '../api/financeiro'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
-import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
+import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
 import { dataCurta, reais, valorParaApi } from '../formatos'
 import { SITUACAO_DA_COBRANCA, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { tomDaSituacao } from '../situacoes'
@@ -349,20 +349,12 @@ export function Cobrancas() {
             </option>
           ))}
         </Selecao>
-        <Selecao
+        <SelecaoDeFiltro
           rotulo="Categoria"
-          value={filtros.categoria_id ?? ''}
-          aoMudar={(categoria_id) =>
-            definirFiltros({ ...filtros, categoria_id: categoria_id || undefined })
-          }
-        >
-          <option value="">Todas</option>
-          {categorias.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nome}
-            </option>
-          ))}
-        </Selecao>
+          opcoes={categorias}
+          valor={filtros.categoria_id}
+          aoMudar={(categoria_id) => definirFiltros({ ...filtros, categoria_id })}
+        />
         <FiltroDePessoa
           pessoas={pessoas.itens}
           valor={filtros.devedor_id}

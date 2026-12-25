@@ -11,7 +11,9 @@ import { Link, useNavigate } from 'react-router'
 import { Botao } from './ui'
 import { useTemVolta } from './useVoltar'
 
-/** Volta à tela de onde a pessoa veio, com o filtro dela; quem chegou direto pelo link vai ao destino dado. */
+/**
+ * Volta à tela de onde a pessoa veio, com o filtro dela; quem chegou direto pelo link vai ao destino dado.
+ */
 function LinkDeVoltar({ para, texto }: { para: string; texto: string }) {
   const navegar = useNavigate()
   const temVolta = useTemVolta()
@@ -152,6 +154,36 @@ export function Selecao({ rotulo, aoMudar, children, ...resto }: SelecaoProps) {
         {children}
       </select>
     </div>
+  )
+}
+
+/**
+ * Um filtro por item cadastrado. O endereço pode trazer um que saiu das opções: ele aparece como "Fora da
+ * lista", e não como se nada estivesse filtrado, para a pessoa ver e poder tirar.
+ */
+export function SelecaoDeFiltro({
+  rotulo,
+  todos = 'Todas',
+  opcoes,
+  valor = '',
+  aoMudar,
+}: {
+  rotulo: string
+  todos?: string
+  opcoes: { id: string; nome: string }[] | null | undefined
+  valor?: string
+  aoMudar: (id: string | undefined) => void
+}) {
+  return (
+    <Selecao rotulo={rotulo} value={valor} aoMudar={(id) => aoMudar(id || undefined)}>
+      <option value="">{todos}</option>
+      {valor && !opcoes?.some((opcao) => opcao.id === valor) && <option value={valor}>Fora da lista</option>}
+      {opcoes?.map((opcao) => (
+        <option key={opcao.id} value={opcao.id}>
+          {opcao.nome}
+        </option>
+      ))}
+    </Selecao>
   )
 }
 

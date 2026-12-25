@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { FalhaComNovaTentativa, Selecao } from '../componentes'
+import { FalhaComNovaTentativa, Selecao, SelecaoDeFiltro } from '../componentes'
 import type { PessoaFinanceira } from '../api/financeiro'
 import type { MotivosDoTipo, PessoasParaEscolher } from '../useFinanceiro'
 
@@ -119,14 +119,7 @@ export function FiltroDePessoa({
   aoMudar: (id: string | undefined) => void
 }) {
   return (
-    <Selecao rotulo="Filtrar por pessoa" value={valor ?? ''} aoMudar={(id) => aoMudar(id || undefined)}>
-      <option value="">Todas</option>
-      {pessoas?.map((pessoa) => (
-        <option key={pessoa.id} value={pessoa.id}>
-          {pessoa.nome}
-        </option>
-      ))}
-    </Selecao>
+    <SelecaoDeFiltro rotulo="Filtrar por pessoa" opcoes={pessoas} valor={valor} aoMudar={aoMudar} />
   )
 }
 
