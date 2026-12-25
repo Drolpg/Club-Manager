@@ -34,6 +34,7 @@ export function FormularioDeEvento() {
   const sair = useSairDoFormulario()
   const [dados, definirDados] = useState<Dados>(VAZIO)
   const [carregado, definirCarregado] = useState(!editando)
+  const [contestado, definirContestado] = useState(false)
   const [referencias, definirReferencias] = useState<Referencias | null>(null)
   const [aprovadorIndicado, definirAprovadorIndicado] = useState('')
   const [justificativa, definirJustificativa] = useState('')
@@ -63,6 +64,7 @@ export function FormularioDeEvento() {
           categoria_id: evento.categoria_id,
           envolve_custo: evento.envolve_custo,
         })
+        definirContestado(evento.solicitacao_do_evento.situacao === 'CONTESTADA')
         definirCarregado(true)
       })
       .catch((e: unknown) => definirErro(e))
@@ -104,6 +106,11 @@ export function FormularioDeEvento() {
 
   return (
     <Pagina titulo={editando ? 'Editar evento' : 'Propor evento'}>
+      {contestado && (
+        <Alerta variante="aviso">
+          O pedido foi contestado. Ao salvar, o evento volta para a análise.
+        </Alerta>
+      )}
       <form
         aria-label={editando ? 'Editar evento' : 'Propor evento'}
         className="formulario-em-partes"

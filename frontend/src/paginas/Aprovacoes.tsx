@@ -14,6 +14,7 @@ import { financeiro, isConteudoGasto, type VisaoDoCaixa } from '../api/financeir
 import { useDetalhe } from '../useDetalhe'
 import { AcoesDaSolicitacao } from './AcoesDaSolicitacao'
 import { ConteudoDoEvento } from './ConteudoDoEvento'
+import { EventoContestado } from './EventoContestado'
 import { CartoesDoCaixa, DetalhesConteudoGasto } from './apoioSaidas'
 import { dataEHora, reais } from '../formatos'
 import {
@@ -474,6 +475,9 @@ export function DetalheDeSolicitacao() {
       {caixa && detalhe.tipo === 'financeiro.gasto' && detalhe.situacao === 'EM_ANALISE' && (
         <CartoesDoCaixa caixa={caixa} />
       )}
+      {detalhe.tipo === 'eventos.evento' &&
+        detalhe.situacao === 'CONTESTADA' &&
+        isConteudoDeEvento(atual?.conteudo) && <EventoContestado eventoId={atual.conteudo.evento_id} />}
       <AcoesDaSolicitacao detalhe={detalhe} buscarDetalhe={recarregar} />
       <h2>Versões</h2>
       {[...detalhe.versoes].reverse().map((versao) => (

@@ -24,6 +24,7 @@ import {
 import { tomDaSituacao } from '../situacoes'
 import { Botao, Cartao, Destaque, LinkBotao, Medida, SeloDeSituacao, type VarianteDeBotao } from '../ui'
 import { falhaDaAcao, ficouSemResposta } from '../useAcaoAberta'
+import { CorrigirEvento } from './EventoContestado'
 import { OrcamentoDoEvento } from './OrcamentoDoEvento'
 
 function nomes(pessoas: Pessoa[]): string {
@@ -225,6 +226,9 @@ export function DetalheDoEvento() {
           <Medida rotulo="Envolve custo" valor={evento.envolve_custo ? 'Sim' : 'Não'} />
         </dl>
       </Destaque>
+      {evento.solicitacao_do_evento.situacao === 'CONTESTADA' && pode('editar') && (
+        <CorrigirEvento eventoId={evento.id} />
+      )}
       <Cartao titulo="Sobre o evento">
         {evento.descricao && <p>{evento.descricao}</p>}
         <p>Proposto por {evento.proponente.nome}</p>
