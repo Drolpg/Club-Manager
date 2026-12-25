@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { notificacoes, type Notificacao, type Resumo } from './api/notificacoes'
 import { Alerta } from './componentes'
 import { mensagemDoErro } from './mensagens'
@@ -33,6 +33,7 @@ function Caixa({
   aoFiltrar: (soNaoLidas: boolean) => void
 }) {
   const navegar = useNavigate()
+  const { pathname, search } = useLocation()
   const { recarregar } = useSessao()
   const { itens, temMais, carregando, erro, carregarMais, ler, lerTodas } = useCaixa(aoMudar, soNaoLidas)
 
@@ -41,7 +42,9 @@ function Caixa({
     // A notificação pode dizer que algo mudou para o usuário (cargo, papel, permissão): atualiza o que o site sabe.
     void recarregar()
     aoFechar()
-    if (caminhoDoSite(item.caminho)) void navegar(item.caminho)
+    if (!caminhoDoSite(item.caminho)) return
+    // A tela que já está aberta não entra de novo no histórico: "Voltar" levaria a ela mesma.
+    void navegar(item.caminho, { replace: item.caminho === pathname + search })
   }
 
   return (

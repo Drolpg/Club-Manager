@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { simularApi } from './test/api'
@@ -7,6 +7,8 @@ import {
   BIA,
   COMO_ADMIN,
   REFERENCIAS_DE_GASTOS,
+  avisoPara,
+  cobranca,
   detalheDaCobranca,
   detalheDaSaida,
   evento,
@@ -146,14 +148,64 @@ describe('quem chega direto pelo link volta à lista do item', () => {
   })
 })
 
+describe('trocar o endereço da primeira tela não cria uma volta que não existe', () => {
+  const usuarios = { ...ROTAS, 'GET /acesso/usuarios/': [], 'GET /acesso/usuarios/?busca=bia': [] }
+
+  it('depois de buscar', async () => {
+    simularApi(usuarios)
+    const endereco = abrirComEndereco('/admin/usuarios')
+    await userEvent.type(await screen.findByLabelText('Buscar por nome, usuário ou e-mail'), 'bia{Enter}')
+    await screen.findByText('Nada encontrado para “bia”.')
+    await userEvent.click(voltar())
+    await waitFor(() => expect(endereco()).toBe('/'))
+  })
+
+  it('depois de filtrar', async () => {
+    simularApi(usuarios)
+    const endereco = abrirComEndereco('/admin/usuarios')
+    await userEvent.selectOptions(await screen.findByLabelText('Situação'), 'INATIVO')
+    await waitFor(() => expect(endereco()).toBe('/admin/usuarios?situacao=INATIVO'))
+    await userEvent.click(voltar())
+    await waitFor(() => expect(endereco()).toBe('/'))
+  })
+
+  it.each([
+    ['/admin/usuarios', 'Usuários'],
+    ['/admin/convites', 'Convites'],
+    ['/preferencias', 'Preferências'],
+  ])('depois de clicar no próprio item do menu: %s', async (caminho, item) => {
+    simularApi(usuarios)
+    const endereco = abrirComEndereco(caminho)
+    await userEvent.click(await screen.findByRole('link', { name: item }))
+    await userEvent.click(voltar())
+    await waitFor(() => expect(endereco()).toBe('/'))
+  })
+})
+
 describe('quem veio de outra tela volta para ela', () => {
+  it('o aviso do sino sobre o item já aberto não pede dois "Voltar"', async () => {
+    simularApi({
+      ...ROTAS,
+      ...avisoPara('/cobrancas/x1'),
+      'GET /financeiro/cobrancas/?limite=20': { itens: [cobranca('x1')], tem_mais: false },
+    })
+    const endereco = abrirComEndereco('/cobrancas')
+    await userEvent.click(await screen.findByRole('link', { name: 'Mensalidade x1' }))
+    await titulo('Mensalidade x1')
+    await userEvent.click(screen.getByRole('button', { name: /^Notificações/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /Aviso do sino/ }))
+    await waitFor(() => expect(screen.queryByText('Aviso do sino')).not.toBeInTheDocument())
+    await userEvent.click(voltar())
+    await waitFor(() => expect(endereco()).toBe('/cobrancas'))
+  })
+
   it('da saída, a solicitação volta à saída', async () => {
     simularApi(ROTAS)
     const endereco = abrirComEndereco('/saidas/s-1')
     await titulo('Fretamento s-1')
     await userEvent.click(screen.getByRole('link', { name: 'Ver a solicitação' }))
     await userEvent.click(await screen.findByRole('link', { name: 'Voltar' }))
-    expect(endereco()).toBe('/saidas/s-1')
+    await waitFor(() => expect(endereco()).toBe('/saidas/s-1'))
   })
 
   it('depois de publicar, "Voltar" não reabre o formulário', async () => {
@@ -166,7 +218,7 @@ describe('quem veio de outra tela volta para ela', () => {
     await user.click(formulario.getByRole('button', { name: 'Publicar' }))
     await titulo('Aviso n1')
     await user.click(voltar())
-    expect(endereco()).toBe('/feed')
+    await waitFor(() => expect(endereco()).toBe('/feed'))
   })
 
   it('o formulário aberto direto pelo link deixa a volta para a lista', async () => {
@@ -187,7 +239,7 @@ describe('quem veio de outra tela volta para ela', () => {
     await titulo('Jogo')
     expect(endereco()).toBe('/eventos/ev-1')
     await user.click(voltar())
-    expect(endereco()).toBe('/eventos/historico')
+    await waitFor(() => expect(endereco()).toBe('/eventos/historico'))
   })
 })
 
