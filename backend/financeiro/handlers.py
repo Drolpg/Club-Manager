@@ -31,7 +31,7 @@ _RECUSA_DEPOIS_DO_ENVIO = {
 
 
 def ao_desativar_usuario(evento: acesso.UsuarioDesativado) -> None:
-    """Encerra suspensões vigentes e avisa o financeiro sem apagar cobranças do diretor."""
+    """Encerra suspensões vigentes e avisa o financeiro das cobranças e das saídas que ficaram abertas."""
     # Com trava: a rotina diária também encerra a suspensão, quando o período acaba.
     suspensoes = Suspensao.objects.select_for_update().filter(
         diretor_id=evento.usuario_id, situacao=SituacaoSuspensao.VIGENTE
@@ -60,6 +60,17 @@ def ao_desativar_usuario(evento: acesso.UsuarioDesativado) -> None:
             evento.desativado_em,
             cobrancas_abertas,
         )
+
+    saidas_abertas = Saida.objects.filter(
+        solicitante_id=evento.usuario_id,
+        situacao__in=(
+            SituacaoSaida.AGUARDANDO_ENVIO,
+            SituacaoSaida.RECURSO_ENVIADO,
+            SituacaoSaida.EM_CONFERENCIA,
+        ),
+    ).count()
+    if saidas_abertas > 0:
+        avisos.diretor_desativado_com_saidas(evento.usuario_id, evento.desativado_em, saidas_abertas)
 
 
 def _complemento_do_pedido(mudanca: aprovacoes.MudancaDeSolicitacao) -> Complemento | None:

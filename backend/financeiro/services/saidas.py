@@ -44,6 +44,11 @@ def _buscar_saida_bloqueada(ator_id: uuid.UUID, saida_id: uuid.UUID) -> Saida:
     return saida
 
 
+def _em_nome_de(saida: Saida, ator_id: uuid.UUID) -> dict[str, str]:
+    """No histórico, a marca de que outra pessoa agiu pelo solicitante desativado."""
+    return {} if ator_id == saida.solicitante_id else {"em_nome_de": str(saida.solicitante_id)}
+
+
 def _resolver_categoria_devolucao(categoria_id: uuid.UUID | None) -> CategoriaFinanceira:
     if categoria_id is not None:
         cat = CategoriaFinanceira.objects.filter(pk=categoria_id).first()
@@ -186,6 +191,8 @@ def prestar_contas(
 ) -> dict[str, Any]:
     """Registra a prestação de contas do solicitante e coloca a saída em conferência (CA-12, CA-13).
 
+    Se ele foi desativado, quem liquida presta contas por ele, e outra pessoa confere.
+
     Zero é o gasto que não aconteceu: o recurso inteiro volta como devolução, e a saída fecha.
     """
     saida = _buscar_saida_bloqueada(ator_id, saida_id)
@@ -205,13 +212,18 @@ def prestar_contas(
         descricao=limpa,
         comprovante=anexo,
         por_id=ator_id,
+        solicitante_ativo=autorizacao.solicitante_ativo(saida),
     )
     auditoria.registrar(
         ator_id=ator_id,
         acao="PRESTACAO_REGISTRADA",
         item_tipo="saida",
         item_id=saida.id,
-        dados={"prestacao_id": str(prestacao.id), "valor": str(prestacao.valor)},
+        dados={
+            "prestacao_id": str(prestacao.id),
+            "valor": str(prestacao.valor),
+            **_em_nome_de(saida, ator_id),
+        },
     )
     avisos.prestacao_registrada(saida, prestacao)
     return consulta.detalhe_saida(ator_id, saida.id)
@@ -346,7 +358,11 @@ def devolver_sobra(
         acao="DEVOLUCAO_REGISTRADA",
         item_tipo="saida",
         item_id=saida.id,
-        dados={"entrada_id": str(entrada.id), "valor": str(entrada.valor)},
+        dados={
+            "entrada_id": str(entrada.id),
+            "valor": str(entrada.valor),
+            **_em_nome_de(saida, ator_id),
+        },
     )
     avisos.entrada_registrada(entrada)
     return entradas.serializar_entrada(entrada, ator_id=ator_id, usuario=usuario)

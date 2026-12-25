@@ -56,6 +56,10 @@ _MENSAGENS: dict[str, tuple[int, str]] = {
     "COBRANCA_JA_GERADA": (422, "A cobrança desta recorrência já foi gerada para esta competência."),
     "SO_O_SOLICITANTE": (403, "Apenas o solicitante da saída pode executar esta ação."),
     "SOLICITANTE_NAO_LIQUIDA": (403, "O solicitante não pode liquidar a própria saída."),
+    "QUEM_PRESTOU_NAO_LIQUIDA": (
+        403,
+        "Quem prestou as contas não pode conferi-las nem liquidar a saída.",
+    ),
     "NAO_AGUARDA_ENVIO": (422, "Esta saída não aguarda envio de recurso no momento."),
     "VALOR_ACIMA_DO_APROVADO": (422, "O valor informado ultrapassa o limite aprovado para esta saída."),
     "NAO_AGUARDA_PRESTACAO": (422, "Esta saída não está aguardando prestação de contas."),
