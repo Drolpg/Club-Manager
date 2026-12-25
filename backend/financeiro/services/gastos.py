@@ -212,11 +212,7 @@ def abrir_solicitacao(
 
 
 def _pessoas_por_ids(ids: set[uuid.UUID]) -> list[dict[str, Any]]:
-    lista: list[dict[str, Any]] = []
-    for uid in ids:
-        usuario = acesso.usuario_por_id(uid)
-        if usuario is not None and usuario.ativo:
-            lista.append({"id": usuario.id, "nome": usuario.nome})
+    lista = [{"id": u.id, "nome": u.nome} for u in acesso.usuarios_por_ids(ids).values() if u.ativo]
     return sorted(lista, key=lambda item: str(item["nome"]).lower())
 
 
