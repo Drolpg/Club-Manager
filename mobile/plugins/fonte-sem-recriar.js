@@ -1,6 +1,8 @@
 // Mudar o tamanho da letra do sistema com o app aberto recria a tela, e o que a pessoa digitou se perde. Com
 // `fontScale` declarado, o Android avisa o React Native, que redesenha com a letra nova sem recriar nada.
-const { withAndroidManifest } = require('expo/config-plugins')
+const { withAndroidManifest, withMainActivity } = require('expo/config-plugins')
+
+const { comLetraAvisada } = require('./main-activity')
 
 function comFonteSemRecriar(manifesto) {
   const telas = (manifesto.manifest.application ?? []).flatMap(({ activity }) => activity ?? [])
@@ -20,8 +22,14 @@ function comFonteSemRecriar(manifesto) {
 }
 
 module.exports = (config) =>
-  withAndroidManifest(config, (configuracao) => {
-    configuracao.modResults = comFonteSemRecriar(configuracao.modResults)
-    return configuracao
-  })
+  withMainActivity(
+    withAndroidManifest(config, (configuracao) => {
+      configuracao.modResults = comFonteSemRecriar(configuracao.modResults)
+      return configuracao
+    }),
+    (configuracao) => {
+      configuracao.modResults.contents = comLetraAvisada(configuracao.modResults.contents)
+      return configuracao
+    },
+  )
 module.exports.comFonteSemRecriar = comFonteSemRecriar
