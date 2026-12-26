@@ -2,7 +2,14 @@
 // e mostra.
 import createClient from 'openapi-fetch'
 
-import { erroDaResposta, erroDeRede, ErroDaApi, escritaSemResposta, podeTerSidoGravada } from './erros'
+import {
+  erroDaResposta,
+  erroDeRede,
+  ErroDaApi,
+  escritaSemResposta,
+  podeTerSidoGravada,
+  temEnvelope,
+} from './erros'
 import type { paths } from './esquema'
 
 export type ClienteDaApi = ReturnType<typeof createClient<paths>>
@@ -12,6 +19,34 @@ export interface OpcoesDosClientes {
   lerToken: () => string | null
   aoNaoAutenticado: () => void
   fetch?: (pedido: Request) => Promise<Response>
+}
+
+function lerJson(texto: string): unknown {
+  try {
+    return JSON.parse(texto)
+  } catch {
+    return undefined
+  }
+}
+
+// Lê a resposta de uma escrita até o fim. Cortada no meio, em 5xx sem o envelope (a do proxy) ou em 2xx que
+// não é JSON, ela não diz se a API gravou.
+async function respostaDaEscrita(resposta: Response): Promise<Response | undefined> {
+  if (resposta.status === 204) return undefined
+  let texto: string
+  try {
+    texto = await resposta.text()
+  } catch {
+    throw escritaSemResposta()
+  }
+  const corpo = lerJson(texto)
+  const desconhecida = resposta.ok
+    ? texto !== '' && corpo === undefined
+    : resposta.status >= 500 && !temEnvelope(corpo)
+  if (desconhecida) throw escritaSemResposta()
+  const { status, statusText, headers } = resposta
+  // O corpo só se lê uma vez: quem vem depois recebe uma cópia.
+  return new Response(texto || null, { status, statusText, headers })
 }
 
 // Duas instâncias: a aberta nunca manda o token (com o token, a API decide só por ele, e um token vencido
@@ -27,8 +62,8 @@ export function criarClientes(opcoes: OpcoesDosClientes): { aberta: ClienteDaApi
   const aberta = createClient<paths>(base)
   const logada = createClient<paths>(base)
   const tokenDoPedido = new WeakMap<Request, string | null>()
-  // Os intermediários não devolvem nada: o pedido muda no lugar e a resposta segue como veio. No aparelho, a
-  // resposta do fetch do Expo não é instância do Response global, e o openapi-fetch recusa devolvê-la.
+  // O pedido muda no lugar, e a resposta da leitura segue como veio. No aparelho, a resposta do fetch do Expo
+  // não é instância do Response global, e o openapi-fetch recusa devolvê-la: a da escrita vai numa cópia.
   logada.use({
     onRequest({ request }) {
       const token = opcoes.lerToken()
@@ -43,7 +78,7 @@ export function criarClientes(opcoes: OpcoesDosClientes): { aberta: ClienteDaApi
         throw new ErroDaApi(0, 'SESSAO_TROCADA', 'A sessão mudou durante o pedido.')
       }
       if (response.status === 401) opcoes.aoNaoAutenticado()
-      return undefined
+      return request.method === 'GET' ? undefined : respostaDaEscrita(response)
     },
     onError({ request, error }) {
       return request.method !== 'GET' && podeTerSidoGravada(error) ? escritaSemResposta() : undefined

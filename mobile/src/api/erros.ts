@@ -22,6 +22,11 @@ function envelope(corpo: unknown): { code: string; message: string; details: unk
   return { code: String(code), message: String(message), details: details ?? null }
 }
 
+/** Se quem respondeu foi a API, e não um proxy no caminho. */
+export function temEnvelope(corpo: unknown): boolean {
+  return envelope(corpo) !== null
+}
+
 export function erroDaResposta(status: number, corpo: unknown): ErroDaApi {
   const conteudo = envelope(corpo)
   if (!conteudo) {
@@ -34,14 +39,28 @@ export function erroDeRede(): ErroDaApi {
   return new ErroDaApi(0, 'NETWORK_ERROR', 'Não foi possível falar com a API.')
 }
 
-// O pedido chegou a sair, e a resposta não veio. Na falha ao conectar, nada saiu do aparelho.
-const SEM_RESPOSTA = /time[d ]*out|unexpected end of stream|connection (reset|abort)|broken pipe/i
-const SEM_CONEXAO = /failed to connect|unable to resolve host/i
+// O fetch do Expo põe isto na frente da falha do cliente HTTP do sistema. O que falha antes, no próprio app
+// (o arquivo que sumiu, por exemplo), não leva a frase.
+const FALHA_DO_SISTEMA = /^fetch failed: /
+// As falhas de antes de o pedido sair: endereço, conexão e certificado. Só elas são listadas, porque as de
+// depois são muitas e mudam com a versão do cliente: na dúvida, o app avisa.
+const NAO_SAIU = new RegExp(
+  [
+    'ConnectException',
+    'NoRouteToHostException',
+    'UnknownHostException',
+    'UnknownServiceException',
+    'SSLHandshakeException',
+    'SSLPeerUnverifiedException',
+    'failed to connect to',
+  ].join('|'),
+  'i',
+)
 
 /** Se uma escrita que falhou com este erro pode, mesmo assim, ter sido gravada. */
 export function podeTerSidoGravada(erro: unknown): boolean {
   const texto = erro instanceof Error ? erro.message : String(erro)
-  return SEM_RESPOSTA.test(texto) && !SEM_CONEXAO.test(texto)
+  return FALHA_DO_SISTEMA.test(texto) && !NAO_SAIU.test(texto)
 }
 
 /** A escrita sem chave que ficou sem resposta: ninguém sabe se foi gravada, e repetir pode duplicar. */

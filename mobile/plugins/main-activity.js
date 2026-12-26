@@ -1,17 +1,19 @@
-// Acrescenta à MainActivity.kt gerada o esquecimento do aviso que já foi aberto.
+// Acrescenta à MainActivity.kt gerada o esquecimento do aviso e do link que já foram abertos.
 const INICIO = '// @aviso-ja-aberto inicio'
 const FIM = '// @aviso-ja-aberto fim'
 
-// Precisa valer antes dela: é ao criar a tela que as notificações leem a intenção.
+// Precisa valer antes dela: é ao criar a tela que as notificações e o expo-linking leem a intenção.
 const REFERENCIA = /^[ \t]*super\.onCreate\(null\)[ \t\r]*$/gm
 
 const TRECHO = `    ${INICIO}
-    // Quando o Android encerra o app e a pessoa volta a ele, a tela recebe de novo a intenção que a criou. Se
-    // foi o toque num aviso, ele já foi aberto: sem os dados dele, o app abre no Início.
+    // Quando o Android encerra o app e a pessoa volta a ele, a tela recebe de novo a intenção que a criou. O
+    // aviso ou o link dela já foi aberto: sem os dados dele, o app abre no Início. Um toque novo chega
+    // depois, em outra intenção.
     val pelosRecentes =
       (intent?.flags ?: 0) and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
     if (savedInstanceState != null || pelosRecentes) {
       intent?.replaceExtras(null as Bundle?)
+      intent?.data = null
     }
     ${FIM}
 `
@@ -25,7 +27,7 @@ function comAvisoAbertoUmaVez(conteudo) {
     throw new Error(
       `MainActivity.kt: esperava uma linha "super.onCreate(null)" e achei ${achadas}. ` +
         'O arquivo gerado pelo Expo mudou: ajuste mobile/plugins/main-activity.js. ' +
-        'Sem isso, voltar ao app pelos recentes abre de novo o último aviso tocado.',
+        'Sem isso, voltar ao app pelos recentes abre de novo o último aviso ou link tocado.',
     )
   }
   return original.replace(REFERENCIA, (linha) => TRECHO + linha)
