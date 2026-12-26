@@ -12,7 +12,7 @@ import {
   type AcaoSaida,
   type SaidaDetalhe,
 } from '../api/financeiro'
-import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { Alerta, Campo, CargaDoItem, Pagina, Selecao } from '../componentes'
 import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { dataCurta, dataEHora, reais, sobra, valorParaApi } from '../formatos'
 import {
@@ -435,7 +435,7 @@ const buscarSaida = async (id: string) => {
 export function DetalheDaSaida() {
   const { id = '' } = useParams()
   const { usuario } = useSessao()
-  const { dados, erro, recarregar: buscarDetalhe } = useDetalhe(id, buscarSaida)
+  const { dados, erro, recarregar: buscarDetalhe, tentarDeNovo } = useDetalhe(id, buscarSaida)
   const podeCancelarPreEnvio =
     dados?.detalhe.situacao === 'AGUARDANDO_ENVIO' &&
     dados.detalhe.envios.length === 0 &&
@@ -468,8 +468,7 @@ export function DetalheDaSaida() {
   if (!dados) {
     return (
       <Pagina titulo="Saída" voltar={{ para: '/saidas', texto: 'Voltar às saídas' }}>
-        <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-        {!erro && <p>Carregando…</p>}
+        <CargaDoItem falha={erro} aoTentar={tentarDeNovo} />
       </Pagina>
     )
   }

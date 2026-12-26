@@ -2,7 +2,15 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router'
 import { comunicacao, type Documento } from '../api/comunicacao'
 import { CampoDeBusca } from '../CampoDeBusca'
-import { Alerta, AreaDeTexto, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
+import {
+  Alerta,
+  AreaDeTexto,
+  Campo,
+  CargaDoItem,
+  FalhaComNovaTentativa,
+  Pagina,
+  Selecao,
+} from '../componentes'
 import { TIPO_DE_COMUNICADO, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao } from '../ui'
@@ -11,6 +19,7 @@ import { useCarregarMais } from '../useCarregarMais'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { useSairDoFormulario } from '../useVoltar'
+import { useErroDaLista } from '../useErroDaLista'
 
 interface Opcao {
   id: string
@@ -35,9 +44,9 @@ export function FormularioDeComunicado() {
   const [temMaisDocumentos, definirTemMaisDocumentos] = useState(false)
   const [documentosLidos, definirDocumentosLidos] = useState(false)
   const [falhaDosDocumentos, definirFalhaDosDocumentos] = useState<unknown>(null)
-  const [tentativa, definirTentativa] = useState(0)
+  const [tentativaDosDocumentos, tentarOsDocumentos] = useState(0)
   const [carregado, definirCarregado] = useState(!editando)
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
   const { enviando, travar } = useTravaDeEnvio()
   const protecao = useProtecao(enviando)
   const chave = useChaveDeEnvio()
@@ -60,7 +69,7 @@ export function FormularioDeComunicado() {
       definirDocumentosLidos(false)
       definirFalhaDosDocumentos(null)
     }
-  }, [busca, tentativa])
+  }, [busca, tentativaDosDocumentos])
 
   useEffect(() => {
     if (!id) return
@@ -81,7 +90,7 @@ export function FormularioDeComunicado() {
         definirCarregado(true)
       })
       .catch((e: unknown) => definirErro(e))
-  }, [id])
+  }, [id, tentativa, definirErro])
 
   const { carregando, falha, carregarMais } = useCarregarMais(busca)
 
@@ -128,8 +137,11 @@ export function FormularioDeComunicado() {
 
   const nome = editando ? 'Editar comunicado' : 'Publicar comunicado'
   if (!carregado) {
-    const conteudo = erro ? <Alerta>{mensagemDoErro(erro)}</Alerta> : <p>Carregando…</p>
-    return <Pagina titulo={nome}>{conteudo}</Pagina>
+    return (
+      <Pagina titulo={nome}>
+        <CargaDoItem falha={erro} aoTentar={tentarDeNovo} />
+      </Pagina>
+    )
   }
 
   return (
@@ -192,7 +204,7 @@ export function FormularioDeComunicado() {
               pequeno
             />
             {falhaDosDocumentos ? (
-              <FalhaComNovaTentativa aoTentar={() => definirTentativa((atual) => atual + 1)}>
+              <FalhaComNovaTentativa aoTentar={() => tentarOsDocumentos((atual) => atual + 1)}>
                 {mensagemDoErro(falhaDosDocumentos)}
               </FalhaComNovaTentativa>
             ) : null}

@@ -1,14 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { notificacoes, type Preferencias as DadosDePreferencias } from '../api/notificacoes'
-import { Alerta, Pagina } from '../componentes'
+import { Alerta, CargaDoItem, Pagina } from '../componentes'
 import { mensagemDoErro } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao } from '../ui'
+import { useErroDaLista } from '../useErroDaLista'
 
 /** Como o usuário quer ser alertado (RF-030). Nenhuma chave desliga o registro da notificação. */
 export function Preferencias() {
   const [preferencias, definirPreferencias] = useState<DadosDePreferencias | null>(null)
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
   const [salvo, definirSalvo] = useState(false)
   const [salvando, definirSalvando] = useState(false)
   const protecao = useProtecao(salvando)
@@ -22,7 +23,7 @@ export function Preferencias() {
     return () => {
       ativo = false
     }
-  }, [])
+  }, [tentativa, definirErro])
 
   function alterar(campo: keyof DadosDePreferencias, valor: boolean) {
     if (!preferencias) return
@@ -49,8 +50,11 @@ export function Preferencias() {
 
   return (
     <Pagina titulo="Preferências de alerta" voltar={{ para: '/', texto: 'Voltar' }}>
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {!preferencias && !erro && <p>Carregando…</p>}
+      {preferencias ? (
+        <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      ) : (
+        <CargaDoItem falha={erro} aoTentar={tentarDeNovo} />
+      )}
       {preferencias && (
         <Cartao titulo="Como avisar você">
           <form onSubmit={(evento) => void salvar(evento)} onChange={protecao.aoPreencher}>

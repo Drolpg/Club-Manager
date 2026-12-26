@@ -9,7 +9,7 @@ import {
   type Pessoa,
   type TipoDeReacao,
 } from '../api/comunicacao'
-import { Alerta, AreaDeTexto, Campo, FalhaComNovaTentativa, Pagina } from '../componentes'
+import { Alerta, AreaDeTexto, Campo, CargaDoItem, FalhaComNovaTentativa, Pagina } from '../componentes'
 import { dataEHora } from '../formatos'
 import { ROTULO_DA_REACAO, TIPO_DE_COMUNICADO, errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
@@ -19,6 +19,7 @@ import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
+import { useErroDaLista } from '../useErroDaLista'
 import { DocumentosLigados, Reacoes, TextoLivre } from './apoioFeed'
 
 function QuemReagiu({ comunicado }: { comunicado: Comunicado }) {
@@ -298,7 +299,7 @@ export function DetalheDoComunicado() {
   const [comunicado, definirComunicado] = useState<Comunicado | null>(null)
   const [motivo, definirMotivo] = useState('')
   const protecao = useProtecao()
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
   const campos = errosPorCampo(erro)
 
   useEffect(() => {
@@ -310,20 +311,20 @@ export function DetalheDoComunicado() {
     return () => {
       vivo = false
     }
-  }, [id])
+  }, [id, tentativa, definirErro])
 
   if (!comunicado) {
     // A API não diz se ele foi retirado ou se nunca existiu.
     const retirado = erro instanceof ApiError && erro.code === 'NOT_FOUND'
-    const conteudo = erro ? (
-      <Alerta>
-        {mensagemDoErro(erro)}
-        {retirado && ' Este comunicado pode ter sido retirado do ar.'}
-      </Alerta>
-    ) : (
-      <p>Carregando…</p>
+    return (
+      <Pagina titulo="Comunicado" voltar={VOLTAR}>
+        <CargaDoItem
+          falha={erro}
+          aoTentar={tentarDeNovo}
+          complemento={retirado ? 'Este comunicado pode ter sido retirado do ar.' : undefined}
+        />
+      </Pagina>
     )
-    return <Pagina titulo="Comunicado" voltar={VOLTAR}>{conteudo}</Pagina>
   }
 
   const pode = (acao: string) => comunicado.acoes.includes(acao as never)

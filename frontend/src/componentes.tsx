@@ -8,6 +8,8 @@ import {
   type TextareaHTMLAttributes,
 } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { ApiError, recusouOPedido } from './api/client'
+import { mensagemDoErro } from './mensagens'
 import { Botao } from './ui'
 import { useTemVolta } from './useVoltar'
 
@@ -94,6 +96,27 @@ export function FalhaComNovaTentativa({ children, aoTentar }: { children: ReactN
       </Botao>
     </div>
   )
+}
+
+/** A API disse que o item não existe ou não é para esta pessoa: pedir de novo daria a mesma resposta. */
+const naoAdiantaTentar = (falha: unknown) =>
+  recusouOPedido(falha) && falha instanceof ApiError && [403, 404].includes(falha.status)
+
+/** O lugar do item que ainda não chegou: a espera ou a falha da primeira carga, com a nova tentativa. */
+export function CargaDoItem({
+  falha,
+  aoTentar,
+  complemento,
+}: {
+  falha: unknown
+  aoTentar: () => void
+  /** O que a tela sabe da falha, além da mensagem. */
+  complemento?: string
+}) {
+  if (!falha) return <p>Carregando…</p>
+  const texto = [mensagemDoErro(falha), complemento].filter(Boolean).join(' ')
+  if (naoAdiantaTentar(falha)) return <Alerta>{texto}</Alerta>
+  return <FalhaComNovaTentativa aoTentar={aoTentar}>{texto}</FalhaComNovaTentativa>
 }
 
 function ErrosDoCampo({ id, erros }: { id: string; erros?: string[] }) {

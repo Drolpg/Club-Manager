@@ -1,6 +1,6 @@
 import { useParams } from 'react-router'
 import { financeiro, urlReciboCobranca } from '../api/financeiro'
-import { Alerta, Pagina } from '../componentes'
+import { Alerta, CargaDoItem, Pagina } from '../componentes'
 import { dataCurta, dataEHora, reais } from '../formatos'
 import { SITUACAO_DA_COBRANCA, mensagemDoErro, rotuloDaAcaoFinanceira } from '../mensagens'
 import { useSessao } from '../sessao'
@@ -26,13 +26,12 @@ const AS_DO_CLUBE = { para: '/cobrancas', texto: 'Voltar às cobranças' }
 export function DetalheDaCobranca() {
   const { id = '' } = useParams()
   const { usuario } = useSessao()
-  const { dados, erro, recarregar, mostrar } = useDetalhe(id, buscarCobranca)
+  const { dados, erro, recarregar, tentarDeNovo, mostrar } = useDetalhe(id, buscarCobranca)
 
   if (!dados) {
     return (
       <Pagina titulo="Cobrança" voltar={AS_MINHAS}>
-        <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-        {!erro && <p>Carregando…</p>}
+        <CargaDoItem falha={erro} aoTentar={tentarDeNovo} />
       </Pagina>
     )
   }

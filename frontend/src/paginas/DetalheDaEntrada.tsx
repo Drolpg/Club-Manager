@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { financeiro, urlComprovanteEntrada, type Entrada, type HistoricoFinanceiro } from '../api/financeiro'
-import { Alerta, Pagina } from '../componentes'
+import { CargaDoItem, Pagina } from '../componentes'
 import { dataCurta, dataEHora, reais } from '../formatos'
-import { SITUACAO_DA_ENTRADA, mensagemDoErro, rotuloDaAcaoFinanceira } from '../mensagens'
+import { SITUACAO_DA_ENTRADA, rotuloDaAcaoFinanceira } from '../mensagens'
 import { tomDaSituacao } from '../situacoes'
 import { Cartao, Destaque, ListaDeDetalhes, Medida, SeloDeSituacao } from '../ui'
+import { useErroDaLista } from '../useErroDaLista'
 import { BlocoEstorno } from './apoioSaidas'
 
 const VOLTAR = { para: '/entradas', texto: 'Voltar às entradas' }
@@ -19,7 +20,7 @@ export function DetalheDaEntrada() {
   const { id = '' } = useParams()
   const [entrada, definirEntrada] = useState<Entrada | null>(null)
   const [historico, definirHistorico] = useState<HistoricoFinanceiro[]>([])
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
 
   useEffect(() => {
     let vivo = true
@@ -33,16 +34,16 @@ export function DetalheDaEntrada() {
     return () => {
       vivo = false
     }
-  }, [id])
+  }, [id, tentativa, definirErro])
 
-  if (erro) {
+  if (!entrada && !erro) return <p className="pagina">Carregando…</p>
+  if (!entrada) {
     return (
       <Pagina titulo="Entrada" voltar={VOLTAR}>
-        <Alerta>{mensagemDoErro(erro)}</Alerta>
+        <CargaDoItem falha={erro} aoTentar={tentarDeNovo} />
       </Pagina>
     )
   }
-  if (!entrada) return <p className="pagina">Carregando…</p>
 
   const decidido =
     entrada.decidido_por && entrada.decidido_em

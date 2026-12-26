@@ -7,7 +7,7 @@ import {
   type Versao,
 } from '../api/aprovacoes'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
-import { Alerta, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
+import { Alerta, CargaDoItem, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { isConteudoDeEvento } from '../api/eventos'
 import { financeiro, isConteudoGasto, type VisaoDoCaixa } from '../api/financeiro'
 import { useDetalhe } from '../useDetalhe'
@@ -419,7 +419,7 @@ const buscarSolicitacao = async (id: string) => {
 /** Todas as versões, as decisões, a indicação e o histórico de uma solicitação. */
 export function DetalheDeSolicitacao() {
   const { id = '' } = useParams()
-  const { dados, erro, recarregar } = useDetalhe(id, buscarSolicitacao)
+  const { dados, erro, recarregar, tentarDeNovo } = useDetalhe(id, buscarSolicitacao)
   const [caixa, definirCaixa] = useState<VisaoDoCaixa | null>(null)
   const [caixaFalhou, definirCaixaFalhou] = useState(false)
 
@@ -443,8 +443,7 @@ export function DetalheDeSolicitacao() {
   if (!dados) {
     return (
       <Pagina titulo="Solicitação" voltar={{ para: '/solicitacoes', texto: 'Voltar às solicitações' }}>
-        <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-        {!erro && <p>Carregando…</p>}
+        <CargaDoItem falha={erro} aoTentar={tentarDeNovo} />
       </Pagina>
     )
   }

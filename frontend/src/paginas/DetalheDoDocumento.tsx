@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { comunicacao, enderecoDoArquivo, type DetalheDoDocumento } from '../api/comunicacao'
-import { Alerta, Campo, Pagina } from '../componentes'
+import { Alerta, Campo, CargaDoItem, Pagina } from '../componentes'
 import { dataCurta, dataEHora } from '../formatos'
 import {
   SITUACAO_DA_VERSAO,
@@ -14,6 +14,7 @@ import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao, Destaque, Medida, SeloDeSituacao } from '../ui'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
+import { useErroDaLista } from '../useErroDaLista'
 import { TextoLivre } from './apoioFeed'
 
 function NovaVersao({ id, aoConcluir }: { id: string; aoConcluir: (novo: DetalheDoDocumento) => void }) {
@@ -88,7 +89,7 @@ const VOLTAR = { para: '/documentos', texto: 'Voltar aos documentos' }
 export function DetalheDoDocumento() {
   const { id = '' } = useParams()
   const [documento, definirDocumento] = useState<DetalheDoDocumento | null>(null)
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
 
   useEffect(() => {
     let vivo = true
@@ -99,11 +100,14 @@ export function DetalheDoDocumento() {
     return () => {
       vivo = false
     }
-  }, [id])
+  }, [id, tentativa, definirErro])
 
   if (!documento) {
-    const conteudo = erro ? <Alerta>{mensagemDoErro(erro)}</Alerta> : <p>Carregando…</p>
-    return <Pagina titulo="Documento" voltar={VOLTAR}>{conteudo}</Pagina>
+    return (
+      <Pagina titulo="Documento" voltar={VOLTAR}>
+        <CargaDoItem falha={erro} aoTentar={tentarDeNovo} />
+      </Pagina>
+    )
   }
 
   const pode = (acao: string) => documento.acoes.includes(acao as never)

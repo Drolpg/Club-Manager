@@ -11,7 +11,7 @@ import {
   type TipoDeAlvo,
   type TipoDeItem,
 } from '../api/permissoes'
-import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
+import { Alerta, Campo, CargaDoItem, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { DA_CLASSIFICACAO, DA_PERMISSAO, DO_ITEM } from '../confirmacoes'
 import { dataEHora } from '../formatos'
 import {
@@ -514,6 +514,11 @@ export function UsuarioDetalhe() {
   }, [id])
   useEffect(recarregar, [recarregar])
 
+  function tentarDeNovo() {
+    definirErro(null)
+    recarregar()
+  }
+
   async function executar(acao: () => Promise<unknown>) {
     definirErro(null)
     try {
@@ -555,7 +560,11 @@ export function UsuarioDetalhe() {
       voltar={{ para: '/admin/usuarios', texto: 'Voltar' }}
       acoes={<LinkBotao to={`/admin/usuarios/${id}/perfil`}>Ver perfil</LinkBotao>}
     >
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      {dados ? (
+        <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      ) : (
+        <CargaDoItem falha={erro} aoTentar={tentarDeNovo} />
+      )}
       {dados && (
         <>
           <div className="grupo-botoes">

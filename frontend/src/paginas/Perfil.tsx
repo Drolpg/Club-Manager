@@ -8,7 +8,7 @@ import {
   type EventoDoPerfil,
   type Perfil as PerfilCompleto,
 } from '../api/relatorios'
-import { Alerta, Campo, Pagina } from '../componentes'
+import { Alerta, Campo, CargaDoItem, Pagina } from '../componentes'
 import { dataCurta, dataEHora, reais } from '../formatos'
 import {
   SITUACAO_DA_COBRANCA,
@@ -22,6 +22,7 @@ import { Botao, Cartao, EstadoVazio } from '../ui'
 import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
+import { useErroDaLista } from '../useErroDaLista'
 import { AparelhosDoApp } from './AparelhosDoApp'
 
 const FORMA_DO_PAGAMENTO: Record<string, string> = { COMPROVANTE: 'Comprovante', EM_MAO: 'Em mão' }
@@ -154,7 +155,7 @@ export function Perfil() {
   const { id } = useParams()
   const proprio = id === undefined
   const [perfil, definirPerfil] = useState<PerfilCompleto | null>(null)
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
   const maisCobrancas = useCarregarMais(id ?? '')
   const maisEventos = useCarregarMais(id ?? '')
 
@@ -167,7 +168,7 @@ export function Perfil() {
     return () => {
       vivo = false
     }
-  }, [id])
+  }, [id, tentativa, definirErro])
 
   function carregarCobrancas() {
     const ultima = perfil?.cobrancas.itens.at(-1)
@@ -198,8 +199,11 @@ export function Perfil() {
   }
 
   if (!perfil) {
-    const conteudo = erro ? <Alerta>{mensagemDoErro(erro)}</Alerta> : <p>Carregando…</p>
-    return <Pagina titulo={proprio ? 'Meu perfil' : 'Perfil do usuário'}>{conteudo}</Pagina>
+    return (
+      <Pagina titulo={proprio ? 'Meu perfil' : 'Perfil do usuário'}>
+        <CargaDoItem falha={erro} aoTentar={tentarDeNovo} />
+      </Pagina>
+    )
   }
 
   // A caixa só vem no próprio perfil: se ela não veio, quem olha é o admin vendo outra pessoa.

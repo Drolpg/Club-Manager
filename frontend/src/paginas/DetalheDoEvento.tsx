@@ -10,7 +10,7 @@ import {
   type Resposta,
   type SaidaDoEvento,
 } from '../api/eventos'
-import { Alerta, Campo, Pagina } from '../componentes'
+import { Alerta, Campo, CargaDoItem, Pagina } from '../componentes'
 import { dataCurta, dataEHora, reais } from '../formatos'
 import {
   DECISAO_DA_SOLICITACAO,
@@ -26,6 +26,7 @@ import { tomDaSituacao } from '../situacoes'
 import { Botao, Cartao, Destaque, LinkBotao, Medida, SeloDeSituacao, type VarianteDeBotao } from '../ui'
 import { falhaDaAcao, ficouSemResposta } from '../useAcaoAberta'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
+import { useErroDaLista } from '../useErroDaLista'
 import { CorrigirEvento } from './EventoContestado'
 import { OrcamentoDoEvento } from './OrcamentoDoEvento'
 
@@ -189,7 +190,7 @@ export function DetalheDoEvento() {
   const [evento, definirEvento] = useState<DetalheDoEvento | null>(null)
   const [registros, definirRegistros] = useState<RegistroDoHistorico[]>([])
   const [historicoFalhou, definirHistoricoFalhou] = useState(false)
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
   const [erroDaPresenca, definirErroDaPresenca] = useState<unknown>(null)
   const [versao, definirVersao] = useState(0)
   const [semResposta, definirSemResposta] = useState<{ acao: AcaoDoEvento; falha: unknown } | null>(null)
@@ -215,12 +216,12 @@ export function DetalheDoEvento() {
     return () => {
       vivo = false
     }
-  }, [id, versao])
+  }, [id, versao, tentativa, definirErro])
 
   if (!evento) {
     return (
       <Pagina titulo="Evento" voltar={{ para: '/eventos', texto: 'Voltar ao calendário' }}>
-        {erro ? <Alerta>{mensagemDoErro(erro)}</Alerta> : <p>Carregando…</p>}
+        <CargaDoItem falha={erro} aoTentar={tentarDeNovo} />
       </Pagina>
     )
   }

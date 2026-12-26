@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router'
 import { eventos } from '../api/eventos'
-import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { Alerta, Campo, CargaDoItem, Pagina, Selecao } from '../componentes'
 import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
@@ -10,6 +10,7 @@ import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useOpcoes } from '../useOpcoes'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { useSairDoFormulario } from '../useVoltar'
+import { useErroDaLista } from '../useErroDaLista'
 
 interface Dados {
   titulo: string
@@ -42,7 +43,7 @@ export function FormularioDeEvento() {
   const referencias = listas.dados
   const [aprovadorIndicado, definirAprovadorIndicado] = useState('')
   const [justificativa, definirJustificativa] = useState('')
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
   const { enviando, travar } = useTravaDeEnvio()
   const protecao = useProtecao(enviando)
   const chave = useChaveDeEnvio()
@@ -66,7 +67,7 @@ export function FormularioDeEvento() {
         definirCarregado(true)
       })
       .catch((e: unknown) => definirErro(e))
-  }, [id])
+  }, [id, tentativa, definirErro])
 
   function mudar<K extends keyof Dados>(campo: K, valor: Dados[K]) {
     definirDados({ ...dados, [campo]: valor })
@@ -98,7 +99,7 @@ export function FormularioDeEvento() {
   if (!carregado) {
     return (
       <Pagina titulo="Editar evento">
-        {erro ? <Alerta>{mensagemDoErro(erro)}</Alerta> : <p>Carregando…</p>}
+        <CargaDoItem falha={erro} aoTentar={tentarDeNovo} />
       </Pagina>
     )
   }
