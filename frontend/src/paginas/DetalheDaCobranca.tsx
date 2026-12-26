@@ -9,7 +9,7 @@ import { useDetalhe } from '../useDetalhe'
 import { AcoesDaCobranca } from './AcoesDaCobranca'
 import { CartaoPix } from './CartaoPix'
 import { SecoesDaCobranca } from './SecoesDaCobranca'
-import { Cartao, Destaque, Medida, SeloDeSituacao } from '../ui'
+import { Cartao, ComInformacao, Destaque, Medida, SeloDeSituacao } from '../ui'
 
 const buscarCobranca = async (id: string) => {
   const [detalhe, historico] = await Promise.all([
@@ -48,9 +48,11 @@ export function DetalheDaCobranca() {
         rotulo="Valor"
         valor={reais(detalhe.valor)}
         selos={
-          <SeloDeSituacao tom={tomDaSituacao(detalhe.situacao)}>
-            {SITUACAO_DA_COBRANCA[detalhe.situacao] ?? detalhe.situacao}
-          </SeloDeSituacao>
+          <ComInformacao sobre={detalhe.situacao === 'EM_VALIDACAO' ? 'emValidacao' : undefined}>
+            <SeloDeSituacao tom={tomDaSituacao(detalhe.situacao)}>
+              {SITUACAO_DA_COBRANCA[detalhe.situacao] ?? detalhe.situacao}
+            </SeloDeSituacao>
+          </ComInformacao>
         }
       >
         <dl className="ds-destaque-medidas">

@@ -17,6 +17,7 @@ export {
   IconeSetaDireita,
   IconeSetaEsquerda,
 } from './Icones'
+export { ComInformacao, Informacao } from './Informacao'
 export { LinhaDeItem } from './LinhaDeItem'
 export { LinkBotao } from './LinkBotao'
 export { ListaDeDetalhes, type ItemDeDetalhe } from './ListaDeDetalhes'

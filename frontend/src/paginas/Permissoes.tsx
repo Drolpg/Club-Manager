@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 import { acesso, type RegistroDoHistorico, type Usuario } from '../api/acesso'
 import {
   ACESSO_TOTAL,
+  AUTO_APROVAR,
   permissoes,
   type Concessao,
   type DetalheDoUsuario,
@@ -22,6 +23,7 @@ import {
   ColunaDaTabela,
   CorpoDaTabela,
   EstadoVazio,
+  Informacao,
   LinhaDaTabela,
   LinkBotao,
   SeloDeSituacao,
@@ -329,6 +331,7 @@ export function Permissoes() {
                   {dados.catalogo.map((p) => (
                     <li key={p.codigo}>
                       <strong>{p.nome}</strong>: {p.descricao}
+                      {p.codigo === AUTO_APROVAR && <Informacao sobre="autoAprovacao" />}
                     </li>
                   ))}
                 </ul>
@@ -485,6 +488,7 @@ export function UsuarioDetalhe() {
   const [erro, definirErro] = useState<unknown>(null)
   // O que a pessoa escolheu e a recarga não pode desfazer. Sem escolha, vale o que veio da API.
   const [escolha, definirEscolha] = useState<Classificacao | null>(null)
+  const idDosSetores = useId()
   const escolhaSalva = useRef<Classificacao | null>(null)
   const [salva, definirSalva] = useState(false)
   const protecao = useProtecao()
@@ -589,6 +593,7 @@ export function UsuarioDetalhe() {
                 <form onSubmit={classificar} onChange={protecao.aoPreencher} className="pilha">
                   <Selecao
                     rotulo="Cargo"
+                    explicacao="cargo"
                     value={cargoId}
                     aoMudar={(cargo) => definirEscolha({ cargoId: cargo, setorIds })}
                   >
@@ -601,8 +606,11 @@ export function UsuarioDetalhe() {
                         </option>
                       ))}
                   </Selecao>
-                  <fieldset disabled={!cargoId}>
-                    <legend>Setores</legend>
+                  <fieldset disabled={!cargoId} aria-labelledby={idDosSetores}>
+                    <legend>
+                      <span id={idDosSetores}>Setores</span>
+                      <Informacao sobre="setor" />
+                    </legend>
                     <div className="grupo-opcoes">
                       {/* O inativo só aparece para quem ainda o tem: sem isso, não haveria como tirá-lo. */}
                       {dados.setores
@@ -652,7 +660,10 @@ export function UsuarioDetalhe() {
                   ))}
                 </ul>
               )}
-              <p>Acesso total: {dados.acessoTotal ? 'concedido' : 'não concedido'}.</p>
+              <p>
+                Acesso total: {dados.acessoTotal ? 'concedido' : 'não concedido'}.
+                <Informacao sobre="acessoTotal" />
+              </p>
               <div className="grupo-botoes">
                 {dados.acessoTotal ? (
                   <Botao

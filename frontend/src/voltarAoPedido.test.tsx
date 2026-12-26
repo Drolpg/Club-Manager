@@ -88,7 +88,8 @@ describe('depois de entrar, a pessoa volta ao endereço pedido', () => {
     await screen.findByRole('heading', { level: 1, name: 'Mensalidade x1' })
     await userEvent.click(screen.getByRole('button', { name: 'Sair' }))
     await waitFor(() => expect(endereco()).toBe('/entrar'))
-    expect(JSON.stringify(window.history.state)).not.toContain('x1')
+    // O endereço inteiro: a chave que o roteador sorteia pode trazer "x1" por acaso.
+    expect(JSON.stringify(window.history.state)).not.toContain('/cobrancas/x1')
     await entrarComSenha()
     await waitFor(() => expect(endereco()).toBe('/'))
   })

@@ -14,6 +14,24 @@ export function hoje(): string {
   return [agora.getFullYear(), doisDigitos(agora.getMonth() + 1), doisDigitos(agora.getDate())].join('-')
 }
 
+/** O instante de agora em "2026-11-27T19:30", na hora de quem lê. */
+export function agora(): string {
+  const [horas, minutos] = [new Date().getHours(), new Date().getMinutes()]
+  return `${hoje()}T${String(horas).padStart(2, '0')}:${String(minutos).padStart(2, '0')}`
+}
+
+// Dia ou mês com o ano completo: ao digitar "2026", o campo passa por "0002", "0020" e "0202".
+const COMPLETO = /^[1-9]\d{3}-\d{2}(-\d{2})?$/
+
+/** O aviso de que o período está invertido, ou nada. Só compara o que já está completo. */
+export function avisoDoPeriodo(
+  de = '',
+  ate = '',
+  frase = 'O fim do período vem antes do início.',
+): string | undefined {
+  return COMPLETO.test(de) && COMPLETO.test(ate) && de > ate ? frase : undefined
+}
+
 const soODia = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' })
 
 /** O dia de um instante da API em "27/11/2026", na hora de quem lê. */
@@ -29,6 +47,11 @@ const nomeDoMes = new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'U
 function comMaiuscula(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1)
 }
+
+/** De "Janeiro" a "Dezembro". */
+export const MESES = Array.from({ length: 12 }, (_, mes) =>
+  comMaiuscula(nomeDoMes.format(new Date(Date.UTC(2026, mes, 1)))),
+)
 
 /** Um instante da API em "05/12, 19:00", na hora de quem lê. */
 export function diaEHora(instante: string): string {

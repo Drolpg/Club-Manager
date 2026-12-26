@@ -111,7 +111,8 @@ describe('Relatórios', () => {
     abrir()
 
     await escolher('EXTRATO')
-    await userEvent.type(screen.getByLabelText('Mês'), '2026-10')
+    await userEvent.selectOptions(screen.getByLabelText('Mês'), 'Outubro')
+    await userEvent.selectOptions(screen.getByLabelText('Mês: ano'), '2026')
     await userEvent.click(screen.getByRole('button', { name: 'Pedir' }))
 
     expect(await screen.findByText(/Pedido na fila/)).toBeInTheDocument()
@@ -146,8 +147,10 @@ describe('Relatórios', () => {
     abrir()
 
     await escolher('FLUXO_DE_CAIXA')
-    await userEvent.type(screen.getByLabelText('Do mês'), '2026-09')
-    await userEvent.type(screen.getByLabelText('Até o mês'), '2026-11')
+    await userEvent.selectOptions(screen.getByLabelText('Do mês'), 'Setembro')
+    await userEvent.selectOptions(screen.getByLabelText('Do mês: ano'), '2026')
+    await userEvent.selectOptions(screen.getByLabelText('Até o mês'), 'Novembro')
+    await userEvent.selectOptions(screen.getByLabelText('Até o mês: ano'), '2026')
     await userEvent.click(screen.getByRole('button', { name: 'Pedir' }))
     await screen.findByText(/Pedido na fila/)
     await userEvent.selectOptions(screen.getByLabelText('Relatório'), 'INADIMPLENCIA')
@@ -172,7 +175,7 @@ describe('Relatórios', () => {
     abrir()
 
     await escolher('EXTRATO')
-    await userEvent.type(screen.getByLabelText('Mês'), '2026-12')
+    await userEvent.selectOptions(screen.getByLabelText('Mês'), 'Janeiro')
     const pedir = screen.getByRole('button', { name: 'Pedir' })
     await userEvent.click(pedir)
     expect(await screen.findByText('Escolha o mês corrente ou um anterior.')).toBeInTheDocument()

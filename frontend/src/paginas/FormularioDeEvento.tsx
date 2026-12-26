@@ -1,7 +1,9 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router'
 import { eventos } from '../api/eventos'
+import { CampoDeData } from '../CampoDeData'
 import { Alerta, Campo, CargaDoItem, Pagina, Selecao } from '../componentes'
+import { agora } from '../formatos'
 import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
@@ -49,6 +51,8 @@ export function FormularioDeEvento() {
   const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
   const idDoCusto = useId()
+  // Fixo: se o limite mudasse a cada minuto, o navegador refaria o campo no meio da digitação.
+  const [aoAbrir] = useState(agora)
 
   useEffect(() => {
     if (!id) return
@@ -146,9 +150,10 @@ export function FormularioDeEvento() {
           </Selecao>
         </Cartao>
         <Cartao tag="div" titulo="Quando e onde">
-          <Campo
+          <CampoDeData
             rotulo="Data e hora"
-            type="datetime-local"
+            comHora
+            min={aoAbrir}
             value={dados.inicio}
             erros={campos.inicio}
             aoMudar={(v) => mudar('inicio', v)}
@@ -169,7 +174,12 @@ export function FormularioDeEvento() {
             O evento só é publicado depois que o orçamento, pedido na tela do evento, também for aprovado.
           </p>
           {!editando && referencias?.precisa_indicar_aprovador && (
-            <Selecao rotulo="Aprovador indicado" value={aprovadorIndicado} aoMudar={definirAprovadorIndicado}>
+            <Selecao
+              rotulo="Aprovador indicado"
+              explicacao="aprovadorIndicado"
+              value={aprovadorIndicado}
+              aoMudar={definirAprovadorIndicado}
+            >
               <option value="">Escolha quem vai decidir</option>
               {referencias.aprovadores_elegiveis.map((pessoa) => (
                 <option key={pessoa.id} value={pessoa.id}>

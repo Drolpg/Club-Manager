@@ -12,6 +12,7 @@ const TRACOS = {
   cima: 'M7 17 17 7M9 7h8v8',
   escudo: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
   grafico: 'M5 20V11M12 20V5M19 20v-6',
+  info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 11v5M12 8h.01',
   megafone: 'M4 10v4h3l9 5V5l-9 5zM19 9v6',
   pessoas:
     'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 15c2 .5 3 2.5 3 5',

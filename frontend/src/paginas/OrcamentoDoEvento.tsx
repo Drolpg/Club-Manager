@@ -109,6 +109,7 @@ export function OrcamentoDoEvento({
         {referencias?.precisa_indicar_aprovador && (
           <Selecao
             rotulo="Aprovador indicado"
+            explicacao="aprovadorIndicado"
             value={aprovador}
             aoMudar={definirAprovador}
             required

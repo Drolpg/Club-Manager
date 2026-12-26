@@ -138,6 +138,7 @@ export function NovaSolicitacaoDeGasto() {
           {refs?.precisa_indicar_aprovador && (
             <Selecao
               rotulo="Aprovador indicado"
+              explicacao="aprovadorIndicado"
               value={aprovadorId}
               aoMudar={definirAprovadorId}
               required

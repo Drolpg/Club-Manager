@@ -8,6 +8,7 @@ import {
   type FiltrosDeDocumentos,
 } from '../api/comunicacao'
 import { CampoDeBusca, ResultadoDaBusca } from '../CampoDeBusca'
+import { CampoDeData } from '../CampoDeData'
 import {
   Alerta,
   AreaDeTexto,
@@ -18,7 +19,7 @@ import {
   SelecaoDeFiltro,
 } from '../componentes'
 import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
-import { dataCurta } from '../formatos'
+import { dataCurta, hoje } from '../formatos'
 import {
   SITUACAO_DO_DOCUMENTO,
   TIPO_DE_DOCUMENTO,
@@ -198,9 +199,9 @@ function FormularioDeAta() {
           erros={campos.descricao}
           aoMudar={definirDescricao}
         />
-        <Campo
+        <CampoDeData
           rotulo="Data da reunião"
-          type="date"
+          max={hoje()}
           value={data}
           erros={campos.data_da_reuniao}
           aoMudar={definirData}

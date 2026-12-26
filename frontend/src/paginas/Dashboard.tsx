@@ -17,6 +17,7 @@ import {
   mesPorExtenso,
   porcentagem,
   reais,
+  somarCentavos,
 } from '../formatos'
 import { mensagemDoErro } from '../mensagens'
 import { useSessao } from '../sessao'
@@ -27,6 +28,7 @@ import {
   Cartao,
   Destaque,
   EstadoVazio,
+  Informacao,
   LinhaDeItem,
   LinkBotao,
   Medida,
@@ -99,39 +101,103 @@ function MinhasCobrancas({ minhas }: { minhas: MinhasCobrancasDoPainel }) {
   )
 }
 
+/** O sinal da conta: o desenho para quem vê e a palavra para quem ouve. */
+function Sinal({ de, lido }: { de: string; lido: string }) {
+  return (
+    <>
+      <span aria-hidden="true" className="conta-sinal">
+        {de}
+      </span>
+      <span className="so-leitor">{lido} </span>
+    </>
+  )
+}
+
+/** O que foi registrado e ainda não entrou no saldo, com o caminho para conferir. */
+function EsperandoValidacao({ pendencias }: { pendencias: DashboardCompleto['hoje']['pendencias_de_validacao'] }) {
+  const { pagamentos, entradas } = pendencias
+  if (!pagamentos.quantidade && !entradas.quantidade) return null
+  return (
+    <dl className="conta-do-saldo conta-do-saldo--espera">
+      <div>
+        <dt>
+          Esperando validação
+          <Informacao sobre="esperandoValidacao" />
+        </dt>
+        <dd>{reais(somarCentavos([pagamentos.total, entradas.total]))}</dd>
+        <dd className="conta-links">
+          {pagamentos.quantidade > 0 && (
+            <Link to="/cobrancas?situacao=EM_VALIDACAO">
+              {contagem(pagamentos.quantidade, 'pagamento', 'pagamentos')} a conferir
+            </Link>
+          )}
+          {entradas.quantidade > 0 && (
+            <Link to="/entradas?situacao=EM_VALIDACAO">
+              {contagem(entradas.quantidade, 'entrada', 'entradas')} a conferir
+            </Link>
+          )}
+        </dd>
+      </div>
+    </dl>
+  )
+}
+
 function DestaqueDoSaldo({ painel }: { painel: DashboardCompleto }) {
   const { hoje, mes, meses, do_mes: doMes } = painel
   const { proporcao } = hoje
   // Sem o acumulado de hoje na API, vale o do mês corrente; em outro mês não há nenhum.
   const acumulado = hoje.saldo_acumulado ?? (mes === meses.ate ? doMes.saldo_acumulado : undefined)
+  const temConta = acumulado !== undefined
   const partes = proporcao && {
     livre: porcentagem(proporcao.saldo_livre),
     comprometido: porcentagem(proporcao.comprometido),
   }
   return (
-    <Destaque
-      rotulo="Saldo livre hoje"
-      valor={reais(hoje.saldo_livre)}
-      tom={Number(hoje.saldo_livre) < 0 ? 'erro' : 'padrao'}
-    >
-      {proporcao && partes && (
-        <BarraProporcional
-          ariaLabel={`${partes.livre} livre e ${partes.comprometido} comprometido`}
-          segmentos={[
-            { tom: 'marca', percentual: proporcao.saldo_livre / 10 },
-            { tom: 'aviso', percentual: proporcao.comprometido / 10 },
-          ]}
-        />
-      )}
-      <dl className="ds-destaque-medidas">
-        <Medida
-          rotulo="Comprometido"
-          valor={reais(hoje.comprometido)}
-          tom={Number(hoje.comprometido) > 0 ? 'aviso' : 'padrao'}
-        />
-        {acumulado !== undefined && <Medida rotulo="Saldo acumulado" valor={reais(acumulado)} />}
-      </dl>
-    </Destaque>
+    <div role="group" aria-label="Saldo de hoje">
+      <Destaque
+        antes={
+          <dl className="conta-do-saldo">
+            {temConta && (
+              <div>
+                <dt>
+                  Saldo acumulado
+                  <Informacao sobre="saldoAcumulado" />
+                </dt>
+                <dd>{reais(acumulado)}</dd>
+              </div>
+            )}
+            <div>
+              <dt>
+                {temConta && <Sinal de="−" lido="menos" />}
+                Comprometido
+                <Informacao sobre="comprometido" />
+              </dt>
+              <dd>{reais(hoje.comprometido)}</dd>
+            </div>
+          </dl>
+        }
+        rotulo={
+          <>
+            {temConta && <Sinal de="=" lido="igual a" />}
+            Saldo livre hoje
+          </>
+        }
+        explicacao="saldoLivre"
+        valor={reais(hoje.saldo_livre)}
+        tom={Number(hoje.saldo_livre) < 0 ? 'erro' : 'padrao'}
+      >
+        {proporcao && partes && (
+          <BarraProporcional
+            ariaLabel={`${partes.livre} livre e ${partes.comprometido} comprometido`}
+            segmentos={[
+              { tom: 'marca', percentual: proporcao.saldo_livre / 10 },
+              { tom: 'aviso', percentual: proporcao.comprometido / 10 },
+            ]}
+          />
+        )}
+        <EsperandoValidacao pendencias={hoje.pendencias_de_validacao} />
+      </Destaque>
+    </div>
   )
 }
 
@@ -199,7 +265,12 @@ function PrecisaDeAtencao({ hoje }: { hoje: DashboardCompleto['hoje'] }) {
         <LinhaDeItem
           icone="alerta"
           tom={inadimplencia.cobrancas > 0 ? 'erro' : 'padrao'}
-          titulo="Inadimplência"
+          titulo={
+            <>
+              Inadimplência
+              <Informacao sobre="inadimplencia" />
+            </>
+          }
           detalhe={`${contagem(inadimplencia.cobrancas, 'cobrança', 'cobranças')}, ${contagem(
             inadimplencia.devedores,
             'devedor',
@@ -235,8 +306,20 @@ function NumerosDoMes({ painel }: { painel: DashboardCompleto }) {
           />
         )}
         <dl className="mes-valores">
-          <Medida grande rotulo="Entradas" valor={reais(doMes.entradas)} tom="ok" />
-          <Medida grande rotulo="Saídas" valor={reais(doMes.saidas)} tom="erro" />
+          <Medida
+            grande
+            rotulo="Entradas"
+            explicacao="entradasDoMes"
+            valor={reais(doMes.entradas)}
+            tom="ok"
+          />
+          <Medida
+            grande
+            rotulo="Saídas"
+            explicacao="saidasDoMes"
+            valor={reais(doMes.saidas)}
+            tom="erro"
+          />
         </dl>
       </div>
       <dl className="mes-resumo">

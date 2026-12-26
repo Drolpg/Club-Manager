@@ -45,6 +45,7 @@ export interface DetalheDoUsuario {
 
 /** A permissão especial que dá todas as permissões do catálogo, menos as que ficam fora dela. */
 export const ACESSO_TOTAL = 'acesso.total'
+export const AUTO_APROVAR = 'solicitacoes.auto_aprovar'
 
 const base = '/permissoes'
 
