@@ -4806,7 +4806,6 @@ export interface components {
         };
         EventosReferencias: {
             categorias: components["schemas"]["ItemSimples"][];
-            aprovadores_eventos: components["schemas"]["EventosPessoa"][];
             precisa_indicar_aprovador: boolean;
             aprovadores_elegiveis: components["schemas"]["EventosPessoa"][];
         };
@@ -5579,7 +5578,6 @@ export interface components {
             categorias_saida: components["schemas"]["ReferenciaItem"][];
             categorias_entrada: components["schemas"]["ReferenciaItem"][];
             setores: components["schemas"]["ReferenciaItem"][];
-            aprovadores_gastos: components["schemas"]["FinanceiroPessoa"][];
             diretores_ativos: components["schemas"]["FinanceiroPessoa"][];
             precisa_indicar_aprovador: boolean;
             aprovadores_elegiveis: components["schemas"]["FinanceiroPessoa"][];
