@@ -29,6 +29,7 @@ function ResumoDeEntradas({ resumo }: { resumo: ReturnType<typeof useResumoEntra
         <Destaque
           testID="entradas-resumo"
           rotulo={TEXTOS.totalValidado(resumo.data.quantidade)}
+          informacao={TEXTOS.explicacoes.campos.totalValidado}
           valor={reais(resumo.data.total)}
         />
         {erro}

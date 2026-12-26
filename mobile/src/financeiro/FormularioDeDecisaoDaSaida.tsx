@@ -71,7 +71,10 @@ function FormularioDeDecisaoDaSaida({
   }
 
   return (
-    <Secao titulo={textoDaAcaoDaSaida(acao)}>
+    <Secao
+      titulo={textoDaAcaoDaSaida(acao)}
+      informacao={estorno ? TEXTOS.explicacoes.campos.estornarGasto : undefined}
+    >
       <View style={estilos.grupo}>
         <Texto variante="forte">{TEXTOS.campoMotivo}</Texto>
         {motivos.isError ? (

@@ -146,6 +146,7 @@ export default function NovaCobrancaTela() {
           />
           <Campo
             rotulo={TEXTOS.campoLimiteInadimplencia}
+            informacao={TEXTOS.explicacoes.campos.limiteDeInadimplencia}
             valor={limiteTexto}
             aoMudar={definirLimiteTexto}
             keyboardType="number-pad"

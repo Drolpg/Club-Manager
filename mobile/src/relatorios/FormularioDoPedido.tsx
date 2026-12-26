@@ -4,7 +4,15 @@ import { StyleSheet, View } from 'react-native'
 import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, CampoDeData, CamposDoPeriodo, ItemDeEscolha, Secao, Texto } from '@/ui'
+import {
+  Botao,
+  CampoDeData,
+  CamposDoPeriodo,
+  ComInformacao,
+  ItemDeEscolha,
+  Secao,
+  Texto,
+} from '@/ui'
 
 import { usePedir, useTipos, type TipoDeRelatorio } from './consultas'
 import { corpoDoPedido, formaConhecida, RASCUNHO_VAZIO, type Rascunho } from './corpoDoPedido'
@@ -62,12 +70,17 @@ function Formulario({ tipos }: { tipos: TipoDeRelatorio[] }) {
       <View>
         <Texto variante="forte">{textos.relatorio}</Texto>
         {tipos.map((item) => (
-          <ItemDeEscolha
+          <ComInformacao
             key={item.codigo}
-            rotulo={item.nome}
-            escolhido={item.codigo === tipo.codigo}
-            aoEscolher={() => escolherTipo(item.codigo)}
-          />
+            informacao={TEXTOS.explicacoes.relatorios[item.codigo]}
+            linhaInteira
+          >
+            <ItemDeEscolha
+              rotulo={item.nome}
+              escolhido={item.codigo === tipo.codigo}
+              aoEscolher={() => escolherTipo(item.codigo)}
+            />
+          </ComInformacao>
         ))}
         <Erros lista={erros.tipo} />
       </View>

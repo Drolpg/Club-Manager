@@ -194,6 +194,7 @@ export default function NovaEntradaTela() {
           />
           <Campo
             rotulo={TEXTOS.campoOrigem}
+            informacao={TEXTOS.explicacoes.campos.origem}
             valor={origem}
             aoMudar={definirOrigem}
             maxLength={150}
@@ -202,6 +203,7 @@ export default function NovaEntradaTela() {
           />
           <Campo
             rotulo={TEXTOS.campoEvidenciaTexto}
+            informacao={TEXTOS.explicacoes.campos.evidencia}
             dica={TEXTOS.dicaDaEvidencia}
             valor={evidencia}
             aoMudar={definirEvidencia}

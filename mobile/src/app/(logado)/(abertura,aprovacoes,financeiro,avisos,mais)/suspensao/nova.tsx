@@ -122,7 +122,7 @@ export default function NovaSuspensaoTela() {
           </CampoDeEscolha>
         )}
 
-        <Secao titulo={TEXTOS.periodoEMotivo}>
+        <Secao titulo={TEXTOS.periodoEMotivo} informacao={TEXTOS.explicacoes.campos.suspensao}>
           <CamposDoPeriodo
             de={{
               rotulo: TEXTOS.campoInicio,

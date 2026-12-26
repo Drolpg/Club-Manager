@@ -51,7 +51,7 @@ export function FormularioDeDevolucaoDaSobra({
   }
 
   return (
-    <Secao titulo={textoDaAcaoDaSaida('devolver_sobra')}>
+    <Secao titulo={textoDaAcaoDaSaida('devolver_sobra')} informacao={TEXTOS.explicacoes.campos.sobra}>
       <EmNomeDe solicitante={detalhe.solicitante} />
       <Campo
         rotulo={TEXTOS.campoValorDevolvido}
@@ -72,6 +72,7 @@ export function FormularioDeDevolucaoDaSobra({
       />
       <Campo
         rotulo={TEXTOS.campoEvidenciaTexto}
+        informacao={TEXTOS.explicacoes.campos.evidencia}
         dica={TEXTOS.dicaDaEvidencia}
         valor={evidencia}
         aoMudar={definirEvidencia}

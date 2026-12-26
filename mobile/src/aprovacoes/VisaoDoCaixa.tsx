@@ -14,7 +14,11 @@ export function VisaoDoCaixa({ visao }: { visao: Visao }) {
       <Secao titulo={TEXTOS.visaoDoCaixa}>
         <Linha rotulo={TEXTOS.entradasValidadas} valor={reais(visao.total_entradas_validadas)} />
         <Linha rotulo={TEXTOS.saidasLiquidadas} valor={reais(visao.total_saidas_liquidadas)} />
-        <Linha rotulo={TEXTOS.comprometido} valor={reais(visao.total_comprometido)} />
+        <Linha
+          rotulo={TEXTOS.comprometido}
+          valor={reais(visao.total_comprometido)}
+          informacao={TEXTOS.explicacoes.campos.comprometido}
+        />
       </Secao>
     </View>
   )
