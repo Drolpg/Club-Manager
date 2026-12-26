@@ -1372,6 +1372,8 @@ export const TEXTOS = {
     saidas: 'Saídas',
     resultado: 'Resultado',
     saldoAcumulado: 'Saldo acumulado',
+    ateHoje: 'Até hoje',
+    noFimDoMes: 'No fim do mês',
     aReceberNoMes: 'A receber no mês',
     cobrancas: (n: number) => (n === 1 ? '1 cobrança' : `${n} cobranças`),
     verLancamentos: 'Ver os lançamentos do mês',

@@ -178,7 +178,7 @@ function LinhaDeNumero({ rotulo, informacao, detalhe, valor }: PropsDaLinha) {
 // Os números e a proporção do mês, como a API os manda: o app não soma, compara nem escolhe cor (RNF-16).
 export function NumerosDoMes({ painel }: { painel: DadosDoPainelCompleto }) {
   const veLancamentos = useVeLancamentos()
-  const { mes, do_mes: doMes } = painel
+  const { mes, meses, do_mes: doMes } = painel
   return (
     <View testID="numeros-do-mes" style={estilos.bloco}>
       <Secao titulo={TEXTOS.painel.numerosDoMes} tipo="linhas">
@@ -186,6 +186,8 @@ export function NumerosDoMes({ painel }: { painel: DadosDoPainelCompleto }) {
         <LinhaDeNumero
           rotulo={TEXTOS.painel.saldoAcumulado}
           informacao={TEXTOS.explicacoes.campos.saldoAcumulado}
+          // O do destaque é sempre o de hoje: num mês que passou, os dois diferem.
+          detalhe={mes === meses.ate ? TEXTOS.painel.ateHoje : TEXTOS.painel.noFimDoMes}
           valor={reais(doMes.saldo_acumulado)}
         />
         <LinhaDeNumero
