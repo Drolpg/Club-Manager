@@ -1,4 +1,5 @@
-import { apiDelete, apiGet, apiPost } from './client'
+import type { GuardadorDeChave } from './chaveDeEnvio'
+import { apiDelete, apiGet, apiPost, apiPostComChave, consultarSessao } from './client'
 
 export interface Usuario {
   id: string
@@ -8,6 +9,12 @@ export interface Usuario {
   admin: boolean
   situacao: 'AGUARDANDO_VERIFICACAO' | 'ATIVO' | 'INATIVO'
   tem_cargo: boolean
+}
+
+export interface FiltrosDeUsuarios {
+  /** No nome, no nome de usuário e no e-mail. */
+  busca?: string
+  situacao?: Usuario['situacao']
 }
 
 export interface Convite {
@@ -33,7 +40,23 @@ export interface DadosDeCadastro {
   senha: string
 }
 
+export interface RegistroDoHistorico {
+  acao: string
+  ator: { id: string; nome: string } | null
+  justificativa: string
+  criado_em: string
+}
+
 export type AcaoDeUsuario = 'desativar' | 'reativar' | 'tornar-admin' | 'remover-admin'
+
+export interface SessaoDoAplicativo {
+  id: string
+  plataforma: 'ANDROID' | 'IOS'
+  modelo: string
+  criada_em: string
+  ultimo_uso_em: string
+  atual: boolean
+}
 
 interface Sessao {
   usuario: Usuario | null
@@ -41,9 +64,13 @@ interface Sessao {
 
 const base = '/acesso'
 
+/** As sessões do aplicativo: as próprias ou, com o ID, as de outro usuário (só o admin). */
+const sessoesDe = (usuarioId?: string) =>
+  `${base}${usuarioId ? `/usuarios/${usuarioId}` : ''}/sessoes-do-aplicativo`
+
 export const acesso = {
   configuracao: () => apiGet<{ google_client_id: string | null }>(`${base}/configuracao/`),
-  sessao: () => apiGet<Sessao>(`${base}/sessao/`),
+  sessao: () => consultarSessao<Sessao>(),
   entrar: (identificador: string, senha: string) => apiPost<Sessao>(`${base}/sessao/`, { identificador, senha }),
   entrarComGoogle: (credencial: string) => apiPost<Sessao>(`${base}/sessao/google/`, { credencial }),
   sair: () => apiDelete<null>(`${base}/sessao/`),
@@ -60,10 +87,25 @@ export const acesso = {
   redefinirSenha: (token: string, senha: string) => apiPost<null>(`${base}/senhas/redefinir/`, { token, senha }),
 
   convites: () => apiGet<Convite[]>(`${base}/convites/`),
-  gerarConvite: () => apiPost<ConviteGerado>(`${base}/convites/`),
+  gerarConvite: (chave: GuardadorDeChave) => apiPostComChave<ConviteGerado>(chave, `${base}/convites/`),
   regenerarConvite: (id: string) => apiPost<ConviteGerado>(`${base}/convites/${id}/regenerar/`),
   revogarConvite: (id: string) => apiPost<Convite>(`${base}/convites/${id}/revogar/`),
 
-  usuarios: () => apiGet<Usuario[]>(`${base}/usuarios/`),
+  alterarTelefone: (telefone: string) =>
+    apiPost<{ telefone: string }>(`${base}/telefone/`, { telefone }),
+
+  sessoesDoAplicativo: (usuarioId?: string) => apiGet<SessaoDoAplicativo[]>(`${sessoesDe(usuarioId)}/`),
+  encerrarSessaoDoAplicativo: (sessaoId: string, usuarioId?: string) =>
+    apiPost<null>(`${sessoesDe(usuarioId)}/${sessaoId}/encerrar/`),
+  encerrarSessoesDoAplicativo: (usuarioId?: string) =>
+    apiPost<{ encerradas: number }>(`${sessoesDe(usuarioId)}/encerrar-todas/`),
+
+  usuarios: ({ busca, situacao }: FiltrosDeUsuarios = {}) => {
+    const parametros = new URLSearchParams()
+    if (busca) parametros.set('busca', busca)
+    if (situacao) parametros.set('situacao', situacao)
+    return apiGet<Usuario[]>(`${base}/usuarios/${parametros.size ? `?${parametros}` : ''}`)
+  },
   acaoDeUsuario: (id: string, acao: AcaoDeUsuario) => apiPost<Usuario>(`${base}/usuarios/${id}/${acao}/`),
+  historicoDeUsuario: (id: string) => apiGet<RegistroDoHistorico[]>(`${base}/usuarios/${id}/historico/`),
 }

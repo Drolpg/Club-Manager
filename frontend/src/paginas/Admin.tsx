@@ -1,84 +1,168 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link } from 'react-router'
-import { acesso, type AcaoDeUsuario, type Convite, type ConviteGerado, type Usuario } from '../api/acesso'
-import { Alerta, Pagina } from '../componentes'
-import { SITUACAO_DO_CONVITE, SITUACAO_DO_USUARIO, mensagemDoErro } from '../mensagens'
+import {
+  acesso,
+  type AcaoDeUsuario,
+  type Convite,
+  type ConviteGerado,
+  type FiltrosDeUsuarios,
+  type Usuario,
+} from '../api/acesso'
+import { ApiError } from '../api/client'
+import { CampoParaCopiar } from '../CampoParaCopiar'
+import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
+import { Alerta, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
+import { DO_CONVITE, DO_USUARIO } from '../confirmacoes'
+import { dataEHora } from '../formatos'
+import { SITUACAO_DO_CONVITE, SITUACAO_DO_USUARIO, mensagemDoErro, mensagemDosErros } from '../mensagens'
 import { useSessao } from '../sessao'
-
-const dataEHora = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
-
-function useLista<T>(carregar: () => Promise<T[]>) {
-  const [itens, definirItens] = useState<T[]>([])
-  const [erro, definirErro] = useState<unknown>(null)
-  const recarregar = useCallback(() => {
-    carregar().then(definirItens).catch(definirErro)
-  }, [carregar])
-  useEffect(recarregar, [recarregar])
-  return { itens, erro, definirErro, recarregar }
-}
+import { tomDaSituacao } from '../situacoes'
+import {
+  BarraDeFiltros,
+  Botao,
+  CabecalhoDaTabela,
+  Cartao,
+  CelulaDaTabela,
+  ColunaDaTabela,
+  CorpoDaTabela,
+  LinhaDaTabela,
+  SeloDeSituacao,
+  Tabela,
+  TabelaDados,
+} from '../ui'
+import { useChaveDeEnvio } from '../useChaveDeEnvio'
+import { useConfirmacao } from '../useConfirmacao'
+import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
+import { useLista } from '../useLista'
+import { useLugarNaLista } from '../useLugarNaLista'
+import { useTravaDeEnvio } from '../useTravaDeEnvio'
 
 export function Convites() {
-  const { itens, erro, definirErro, recarregar } = useLista<Convite>(acesso.convites)
+  const { itens, erro, definirErro, recarregar, erroDaCarga, tentarDeNovo } =
+    useLista<Convite>(acesso.convites)
+  const chave = useChaveDeEnvio()
   const [link, definirLink] = useState<string | null>(null)
+  const { enviando, travar } = useTravaDeEnvio()
+  const { pedirConfirmacao, dialogo } = useConfirmacao()
 
-  async function executar(acao: () => Promise<Convite | ConviteGerado>) {
-    definirErro(null)
-    try {
-      const resultado = await acao()
-      // Só gerar e regenerar devolvem o link.
-      definirLink('link' in resultado ? resultado.link : null)
-      recarregar()
-    } catch (falha) {
-      definirErro(falha)
-    }
+  function executar(acao: () => Promise<Convite | ConviteGerado>) {
+    return travar(async () => {
+      definirErro(null)
+      try {
+        const resultado = await acao()
+        // Só gerar e regenerar devolvem o link.
+        definirLink('link' in resultado ? resultado.link : null)
+        recarregar()
+      } catch (falha) {
+        definirErro(falha)
+        // O convite do envio que ficou sem resposta existe, mas a lista na tela é a de antes dele.
+        if (falha instanceof ApiError && falha.code === 'ENVIO_JA_REGISTRADO') recarregar()
+      }
+    })
   }
 
   return (
-    <Pagina titulo="Convites">
-      <Link to="/">Voltar</Link>
-      <button type="button" onClick={() => void executar(acesso.gerarConvite)}>
-        Gerar convite
-      </button>
+    <Pagina
+      titulo="Convites"
+      voltar={{ para: '/', texto: 'Voltar' }}
+      acoes={
+        <Botao
+          type="button"
+          variante="primario"
+          disabled={enviando}
+          onClick={() => void executar(() => acesso.gerarConvite(chave))}
+        >
+          Gerar convite
+        </Botao>
+      }
+    >
       {link && (
-        <section className="aviso">
-          <p>Copie o link e envie ao convidado. Ele só aparece agora, vale 24 horas e serve para um cadastro.</p>
-          <input readOnly value={link} aria-label="Link do convite" onFocus={(evento) => evento.target.select()} />
-        </section>
+        <Cartao className="aviso">
+          <p>
+            Copie o link e envie ao convidado. Ele só aparece agora, vale 24 horas e serve para um
+            cadastro.
+          </p>
+          <CampoParaCopiar
+            key={link}
+            rotulo="Link do convite"
+            valor={link}
+            botao="Copiar link"
+            copiado="Link copiado."
+          />
+        </Cartao>
       )}
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erroDaCarga)}</FalhaComNovaTentativa>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      <table>
-        <thead>
-          <tr>
-            <th>Situação</th>
-            <th>Gerado por</th>
-            <th>Gerado em</th>
-            <th>Expira em</th>
-            <th>Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          {itens.map((convite) => (
-            <tr key={convite.id}>
-              <td>{SITUACAO_DO_CONVITE[convite.situacao]}</td>
-              <td>{convite.gerado_por.nome}</td>
-              <td>{dataEHora.format(new Date(convite.gerado_em))}</td>
-              <td>{dataEHora.format(new Date(convite.expira_em))}</td>
-              <td>
-                {convite.situacao === 'ATIVO' && (
-                  <button type="button" onClick={() => void executar(() => acesso.revogarConvite(convite.id))}>
-                    Revogar
-                  </button>
-                )}
-                {(convite.situacao === 'ATIVO' || convite.situacao === 'EXPIRADO') && (
-                  <button type="button" onClick={() => void executar(() => acesso.regenerarConvite(convite.id))}>
-                    Regenerar
-                  </button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <Tabela>
+        <TabelaDados aria-label="Convites">
+          <CabecalhoDaTabela>
+            <LinhaDaTabela>
+              <ColunaDaTabela>Situação</ColunaDaTabela>
+              <ColunaDaTabela>Gerado por</ColunaDaTabela>
+              <ColunaDaTabela>Gerado em</ColunaDaTabela>
+              <ColunaDaTabela>Expira em</ColunaDaTabela>
+              <ColunaDaTabela>Ações</ColunaDaTabela>
+            </LinhaDaTabela>
+          </CabecalhoDaTabela>
+          <CorpoDaTabela>
+            {itens.map((convite) => (
+              <LinhaDaTabela key={convite.id}>
+                <CelulaDaTabela rotulo="Situação" principal>
+                  <SeloDeSituacao tom={tomDaSituacao(convite.situacao)}>
+                    {SITUACAO_DO_CONVITE[convite.situacao]}
+                  </SeloDeSituacao>
+                </CelulaDaTabela>
+                <CelulaDaTabela rotulo="Gerado por">{convite.gerado_por.nome}</CelulaDaTabela>
+                <CelulaDaTabela rotulo="Gerado em" className="col-data">
+                  {dataEHora.format(new Date(convite.gerado_em))}
+                </CelulaDaTabela>
+                <CelulaDaTabela rotulo="Expira em" className="col-data">
+                  {dataEHora.format(new Date(convite.expira_em))}
+                </CelulaDaTabela>
+                <CelulaDaTabela rotulo="Ações">
+                  <div className="grupo-opcoes">
+                    {convite.situacao === 'ATIVO' && (
+                      <Botao
+                        type="button"
+                        variante="perigo"
+                        tamanho="pequeno"
+                        disabled={enviando}
+                        onClick={() =>
+                          pedirConfirmacao({
+                            rotulo: 'Revogar',
+                            texto: DO_CONVITE.revogar,
+                            perigo: true,
+                            acao: () => executar(() => acesso.revogarConvite(convite.id)),
+                          })
+                        }
+                      >
+                        Revogar
+                      </Botao>
+                    )}
+                    {(convite.situacao === 'ATIVO' || convite.situacao === 'EXPIRADO') && (
+                      <Botao
+                        type="button"
+                        tamanho="pequeno"
+                        disabled={enviando}
+                        onClick={() =>
+                          pedirConfirmacao({
+                            rotulo: 'Regenerar',
+                            texto: DO_CONVITE.regenerar,
+                            acao: () => executar(() => acesso.regenerarConvite(convite.id)),
+                          })
+                        }
+                      >
+                        Regenerar
+                      </Botao>
+                    )}
+                  </div>
+                </CelulaDaTabela>
+              </LinhaDaTabela>
+            ))}
+          </CorpoDaTabela>
+        </TabelaDados>
+      </Tabela>
+      {dialogo}
     </Pagina>
   )
 }
@@ -90,15 +174,42 @@ const ROTULO_DA_ACAO: Record<AcaoDeUsuario, string> = {
   'remover-admin': 'Tirar o papel de admin',
 }
 
+const tiraAcesso = (acao: AcaoDeUsuario) => acao === 'desativar' || acao === 'remover-admin'
+
 function acoesPara(usuario: Usuario): AcaoDeUsuario[] {
   if (usuario.situacao === 'INATIVO') return ['reativar']
   if (usuario.situacao !== 'ATIVO') return []
   return ['desativar', usuario.admin ? 'remover-admin' : 'tornar-admin']
 }
 
+/** A lista de usuários vem inteira, sem páginas. */
+const NADA_A_CARREGAR = () => {}
+
+/** Pode ter nome ou e-mail: não vai para a URL, que fica no histórico do navegador. */
+const NA_MEMORIA = ['busca'] as const
+
+function filtrosDaUrl(parametros: URLSearchParams): FiltrosDeUsuarios {
+  return {
+    ...lerFiltros(parametros).codigo<'situacao', Usuario['situacao']>(
+      'situacao',
+      SITUACAO_DO_USUARIO as Record<Usuario['situacao'], string>,
+    ),
+  }
+}
+
 export function Usuarios() {
   const { usuario: eu } = useSessao()
-  const { itens, erro, definirErro, recarregar } = useLista<Usuario>(acesso.usuarios)
+  const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl, NA_MEMORIA)
+  const carregar = useCallback(() => acesso.usuarios(filtros), [filtros])
+  const { itens, pronta, erro, definirErro, recarregar, erroDaCarga, tentarDeNovo } =
+    useLista<Usuario>(carregar)
+  const { pedirConfirmacao, dialogo } = useConfirmacao()
+  useLugarNaLista({
+    itens: itens.length,
+    temMais: false,
+    carregando: false,
+    carregarSeguinte: NADA_A_CARREGAR,
+  })
 
   async function executar(usuario: Usuario, acao: AcaoDeUsuario) {
     definirErro(null)
@@ -111,41 +222,101 @@ export function Usuarios() {
   }
 
   return (
-    <Pagina titulo="Usuários">
-      <Link to="/">Voltar</Link>
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      <table>
-        <thead>
-          <tr>
-            <th>Nome</th>
-            <th>Nome de usuário</th>
-            <th>Situação</th>
-            <th>Papel</th>
-            <th>Cargo</th>
-            <th>Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          {itens.map((usuario) => (
-            <tr key={usuario.id}>
-              <td>{usuario.nome}</td>
-              <td>{usuario.nome_de_usuario}</td>
-              <td>{SITUACAO_DO_USUARIO[usuario.situacao]}</td>
-              <td>{usuario.admin ? 'Admin' : 'Diretor'}</td>
-              <td>{usuario.tem_cargo ? 'Com cargo' : 'Sem cargo'}</td>
-              <td>
-                {/* Ninguém desativa a si mesmo nem tira o próprio papel; a API recusa de qualquer jeito. */}
-                {usuario.id !== eu?.id &&
-                  acoesPara(usuario).map((acao) => (
-                    <button key={acao} type="button" onClick={() => void executar(usuario, acao)}>
-                      {ROTULO_DA_ACAO[acao]}
-                    </button>
-                  ))}
-              </td>
-            </tr>
+    <Pagina titulo="Usuários" voltar={{ para: '/', texto: 'Voltar' }}>
+      <BarraDeFiltros ativos={[filtros.busca, filtros.situacao].filter(Boolean).length}>
+        <BuscaDaLista
+          rotulo="Buscar por nome, usuário ou e-mail"
+          valor={filtros.busca}
+          aoBuscar={(busca) => definirFiltros({ ...filtros, busca })}
+        />
+        <Selecao
+          rotulo="Situação"
+          value={filtros.situacao ?? ''}
+          aoMudar={(situacao) =>
+            definirFiltros({
+              ...filtros,
+              situacao: (situacao || undefined) as Usuario['situacao'] | undefined,
+            })
+          }
+        >
+          <option value="">Todas</option>
+          {Object.entries(SITUACAO_DO_USUARIO).map(([codigo, rotulo]) => (
+            <option key={codigo} value={codigo}>
+              {rotulo}
+            </option>
           ))}
-        </tbody>
-      </table>
+        </Selecao>
+      </BarraDeFiltros>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erroDaCarga)}</FalhaComNovaTentativa>
+      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <ResultadoDaBusca
+        busca={filtros.busca}
+        quantos={itens.length}
+        pronta={pronta}
+        vazio="Nenhum usuário encontrado."
+        filtros={filtros}
+        aoLimpar={() => definirFiltros({})}
+        orientacao="Quem aceita um convite aparece aqui. Para começar, gere um em Convites."
+      />
+      <Tabela>
+        <TabelaDados aria-label="Usuários">
+          <CabecalhoDaTabela>
+            <LinhaDaTabela>
+              <ColunaDaTabela>Nome</ColunaDaTabela>
+              <ColunaDaTabela>Nome de usuário</ColunaDaTabela>
+              <ColunaDaTabela>Situação</ColunaDaTabela>
+              <ColunaDaTabela>Papel</ColunaDaTabela>
+              <ColunaDaTabela>Cargo</ColunaDaTabela>
+              <ColunaDaTabela>Ações</ColunaDaTabela>
+            </LinhaDaTabela>
+          </CabecalhoDaTabela>
+          <CorpoDaTabela>
+            {itens.map((usuario) => (
+              <LinhaDaTabela key={usuario.id}>
+                <CelulaDaTabela rotulo="Nome" principal>
+                  <Link to={`/admin/usuarios/${usuario.id}`}>{usuario.nome}</Link>
+                </CelulaDaTabela>
+                <CelulaDaTabela rotulo="Nome de usuário">{usuario.nome_de_usuario}</CelulaDaTabela>
+                <CelulaDaTabela rotulo="Situação">
+                  <SeloDeSituacao tom={usuario.situacao === 'ATIVO' ? 'ok' : 'neutro'}>
+                    {SITUACAO_DO_USUARIO[usuario.situacao]}
+                  </SeloDeSituacao>
+                </CelulaDaTabela>
+                <CelulaDaTabela rotulo="Papel">{usuario.admin ? 'Admin' : 'Diretor'}</CelulaDaTabela>
+                <CelulaDaTabela rotulo="Cargo">
+                  {usuario.tem_cargo ? 'Com cargo' : 'Sem cargo'}
+                </CelulaDaTabela>
+                <CelulaDaTabela rotulo="Ações">
+                  <div className="grupo-opcoes">
+                    {/* Ninguém desativa a si mesmo nem tira o próprio papel;
+                        a API recusa de qualquer jeito. */}
+                    {usuario.id !== eu?.id &&
+                      acoesPara(usuario).map((acao) => (
+                        <Botao
+                          key={acao}
+                          type="button"
+                          variante={tiraAcesso(acao) ? 'perigo' : 'secundario'}
+                          tamanho="pequeno"
+                          onClick={() =>
+                            pedirConfirmacao({
+                              rotulo: ROTULO_DA_ACAO[acao],
+                              texto: DO_USUARIO[acao](usuario.nome),
+                              perigo: tiraAcesso(acao),
+                              acao: () => executar(usuario, acao),
+                            })
+                          }
+                        >
+                          {ROTULO_DA_ACAO[acao]}
+                        </Botao>
+                      ))}
+                  </div>
+                </CelulaDaTabela>
+              </LinhaDaTabela>
+            ))}
+          </CorpoDaTabela>
+        </TabelaDados>
+      </Tabela>
+      {dialogo}
     </Pagina>
   )
 }

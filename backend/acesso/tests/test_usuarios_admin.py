@@ -1,4 +1,8 @@
+from collections.abc import Iterator
+from typing import Any
+
 import pytest
+from django.urls import URLPattern, URLResolver, get_resolver
 from rest_framework.test import APIClient
 
 from acesso import public
@@ -39,6 +43,9 @@ def test_ca27_lista_mostra_situacao_papel_e_cargo(client_admin: APIClient, admin
         "admin": False,
         "situacao": "ATIVO",
         "tem_cargo": False,
+        "papel": "DIRETOR",
+        "com_cargo": False,
+        "acoes": ["desativar", "tornar_admin"],
     }
     assert por_nome["caio"]["situacao"] == "AGUARDANDO_VERIFICACAO"
     assert por_nome["dani"]["situacao"] == "INATIVO"
@@ -200,3 +207,28 @@ def test_api_publica_do_modulo_entrega_dados_sem_expor_o_modelo(admin: Usuario, 
     assert not isinstance(info, Usuario)
     assert [a.id for a in admins] == [admin.id]
     assert public.usuario_por_id(admin.id).admin is True  # type: ignore[union-attr]
+
+
+def _rotas(padroes: list[Any], prefixo: str = "") -> Iterator[tuple[str, URLPattern]]:
+    for padrao in padroes:
+        if isinstance(padrao, URLResolver):
+            yield from _rotas(padrao.url_patterns, f"{prefixo}{padrao.pattern}")
+        else:
+            yield f"{prefixo}{padrao.pattern}", padrao
+
+
+def test_nenhuma_rota_da_api_apaga_usuario(client_admin: APIClient, diretor: Usuario) -> None:
+    # As duas únicas rotas com DELETE são as de sair: encerram a sessão de quem pede (RN-004).
+    com_delete = {
+        rota
+        for rota, padrao in _rotas(get_resolver().url_patterns)
+        if hasattr(getattr(padrao.callback, "view_class", padrao.callback), "delete")
+    }
+    assert com_delete == {"api/v1/acesso/sessao/", "api/v1/acesso/app/sessao/"}
+
+    alvo = f"{URL}{diretor.id}/"
+    respostas = [client_admin.delete(rota) for rota in (URL, alvo, *(f"{alvo}{acao}/" for acao in ACOES))]
+
+    assert [r.status_code for r in respostas] == [405, 404, 405, 405, 405, 405]
+    diretor.refresh_from_db()
+    assert diretor.situacao == Situacao.ATIVO

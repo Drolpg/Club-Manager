@@ -1,0 +1,6 @@
+{
+  "rules": {
+    "no-console": "error"
+  },
+  "ignorePatterns": ["src/api/esquema.ts", "android/**", "ios/**", ".expo/**", "coverage/**"]
+}

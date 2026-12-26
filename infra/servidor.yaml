@@ -1,0 +1,423 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Servidor unico do Club Manager: instancia, IP fixo, rede, bucket das copias, papeis e o documento que
+  publica uma versao. Os segredos ficam no Parameter Store e nunca passam por este modelo.
+
+Parameters:
+  Projeto:
+    Type: String
+    Default: club-manager
+    AllowedPattern: "^[a-z][a-z0-9-]{2,30}$"
+  ImagemDoSistema:
+    Type: AWS::EC2::Image::Id
+    Description: Amazon Linux 2023 arm64. Fixada, porque trocar a imagem troca o servidor e apaga o disco.
+  RedePadrao:
+    Type: AWS::EC2::VPC::Id
+    Description: A rede padrao da conta nesta regiao, onde a instancia nasce. O subir.sh a descobre.
+  TipoDaInstancia:
+    Type: String
+    Default: t4g.small
+    AllowedValues: [t4g.small, t4g.medium]
+  TamanhoDoDisco:
+    Type: Number
+    Default: 20
+    MinValue: 10
+    MaxValue: 50
+  Endereco:
+    Type: String
+    AllowedPattern: "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+    Description: Nome publico do site, sem https e sem barra.
+  Repositorio:
+    Type: String
+    AllowedPattern: "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+    Description: dono/repositorio no GitHub.
+  Registro:
+    Type: String
+    AllowedPattern: "^ghcr\\.io/[a-z0-9-]+$"
+    Description: Onde ficam as imagens.
+  BranchDePublicacao:
+    Type: String
+    Default: main
+    AllowedPattern: "^[A-Za-z0-9_-]+$"
+    Description: O servidor so publica commits que estejam nesta branch.
+  AmbienteDoGithub:
+    Type: String
+    Default: producao
+    AllowedPattern: "^[a-z0-9-]+$"
+  AssuntoDoOidc:
+    Type: String
+    Default: ""
+    AllowedPattern: "^(repo:[^*?]+:environment:[^*?]+)?$"
+    Description: >-
+      O "sub" exato que o GitHub envia, se o repositorio usar o formato com IDs. Vazio usa o formato
+      repo:dono/repositorio:environment:ambiente.
+  ProvedorOidcExistente:
+    Type: String
+    Default: ""
+    Description: ARN do provedor OIDC do GitHub, se a conta ja tiver um (so pode haver um por conta).
+  VersaoDoCompose:
+    Type: String
+    AllowedPattern: "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+  Sha256DoCompose:
+    Type: String
+    AllowedPattern: "^[0-9a-f]{64}$"
+    Description: Do arquivo docker-compose-linux-aarch64, na pagina da versao.
+  DiasDasCopias:
+    Type: Number
+    Default: 14
+    MinValue: 7
+    MaxValue: 90
+
+Conditions:
+  CriarProvedorOidc: !Equals [!Ref ProvedorOidcExistente, ""]
+  AssuntoPadrao: !Equals [!Ref AssuntoDoOidc, ""]
+
+Resources:
+  # --- Rede -------------------------------------------------------------------------------------------------
+  Rede:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Site em 80 e 443. Sem porta de administracao.
+      VpcId: !Ref RedePadrao
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: Redireciona e valida}
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: Site e API}
+      SecurityGroupEgress:
+        - {IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: AWS e GHCR e Google}
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: Pacotes do sistema}
+        - {IpProtocol: tcp, FromPort: 465, ToPort: 465, CidrIp: 0.0.0.0/0, Description: E-mail com TLS}
+        - {IpProtocol: tcp, FromPort: 587, ToPort: 587, CidrIp: 0.0.0.0/0, Description: E-mail com STARTTLS}
+      Tags:
+        - {Key: Name, Value: !Ref Projeto}
+        - {Key: Projeto, Value: !Ref Projeto}
+
+  IpFixo:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+      InstanceId: !Ref Servidor
+      Tags:
+        - {Key: Name, Value: !Ref Projeto}
+        - {Key: Projeto, Value: !Ref Projeto}
+
+  # --- Cópias -----------------------------------------------------------------------------------------------
+  # Fica quando a pilha é apagada: apagar as cópias é um passo à parte, no roteiro de desmontar.
+  Copias:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ObjectOwnership: BucketOwnerEnforced}]
+      # Com versões, o servidor não consegue destruir uma cópia nem gravando por cima.
+      VersioningConfiguration: {Status: Enabled}
+      LifecycleConfiguration:
+        Rules:
+          - Id: expirar-copias
+            Status: Enabled
+            Prefix: backups/
+            ExpirationInDays: !Ref DiasDasCopias
+            NoncurrentVersionExpiration: {NoncurrentDays: !Ref DiasDasCopias}
+            AbortIncompleteMultipartUpload: {DaysAfterInitiation: 1}
+      Tags:
+        - {Key: Name, Value: !Ref Projeto}
+        - {Key: Projeto, Value: !Ref Projeto}
+
+  PoliticaDasCopias:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Copias
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          # O "*" aqui só nega: ninguém acessa o bucket sem TLS.
+          - Sid: SoComTls
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource: [!GetAtt Copias.Arn, !Sub "${Copias.Arn}/*"]
+            Condition: {Bool: {"aws:SecureTransport": "false"}}
+
+  # --- Servidor ---------------------------------------------------------------------------------------------
+  PapelDoServidor:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ec2.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        # Escrita à mão no lugar da AmazonSSMManagedInstanceCore, que lê qualquer parâmetro da conta.
+        - PolicyName: administracao-remota
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              # Canal do Session Manager e do Run Command. Estas ações não aceitam recurso específico.
+              - Sid: Canal
+                Effect: Allow
+                Action:
+                  - ssmmessages:CreateControlChannel
+                  - ssmmessages:CreateDataChannel
+                  - ssmmessages:OpenControlChannel
+                  - ssmmessages:OpenDataChannel
+                Resource: "*"
+              # O ID da instância só existe depois do papel; por isso, as instâncias desta conta e região.
+              - Sid: Presenca
+                Effect: Allow
+                Action: ssm:UpdateInstanceInformation
+                Resource: !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
+        - PolicyName: parametros-do-projeto
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: LerParametros
+                Effect: Allow
+                Action: ssm:GetParameters
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Projeto}/config/*"
+                  - !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${Projeto}/segredos/*"
+        - PolicyName: copias
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: GravarELer
+                Effect: Allow
+                Action: [s3:PutObject, s3:GetObject]
+                Resource: !Sub "${Copias.Arn}/backups/*"
+              - Sid: Listar
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt Copias.Arn
+                Condition: {StringLike: {"s3:prefix": "backups/*"}}
+      Tags:
+        - {Key: Name, Value: !Ref Projeto}
+        - {Key: Projeto, Value: !Ref Projeto}
+
+  PerfilDoServidor:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref PapelDoServidor]
+
+  Servidor:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref ImagemDoSistema
+      InstanceType: !Ref TipoDaInstancia
+      IamInstanceProfile: !Ref PerfilDoServidor
+      SecurityGroupIds: [!GetAtt Rede.GroupId]
+      # "standard" nunca cobra CPU excedente: esgotada a cota, o servidor só fica mais lento.
+      CreditSpecification: {CPUCredits: standard}
+      DisableApiTermination: true
+      # Um salto: os contêineres não alcançam as credenciais do papel.
+      MetadataOptions: {HttpTokens: required, HttpPutResponseHopLimit: 1, HttpEndpoint: enabled}
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs: {VolumeType: gp3, VolumeSize: !Ref TamanhoDoDisco, Encrypted: true, DeleteOnTermination: true}
+      PropagateTagsToVolumeOnCreation: true
+      Tags:
+        - {Key: Name, Value: !Ref Projeto}
+        - {Key: Projeto, Value: !Ref Projeto}
+      # Roda só na primeira vez que o servidor liga. O que pode mudar depois fica nos parâmetros de config.
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -euo pipefail
+          # O IP fixo troca o endereco da maquina durante o preparo: uma conexao pode cair no meio.
+          for _ in 1 2 3 4 5; do dnf install -y docker git jq && break; sleep 15; done
+          command -v docker git jq
+
+          dd if=/dev/zero of=/swapfile bs=1M count=1024 status=none
+          chmod 600 /swapfile
+          mkswap /swapfile
+          swapon /swapfile
+          echo '/swapfile none swap sw 0 0' >> /etc/fstab
+
+          plugins=/usr/local/lib/docker/cli-plugins
+          mkdir -p $plugins
+          curl -fsSL --retry 5 --retry-all-errors -o $plugins/docker-compose \
+            https://github.com/docker/compose/releases/download/v${VersaoDoCompose}/docker-compose-linux-aarch64
+          echo "${Sha256DoCompose}  $plugins/docker-compose" | sha256sum --check
+          chmod 755 $plugins/docker-compose
+          systemctl enable --now docker
+
+          install -d -m 700 /opt/club-manager /opt/club-manager/versoes
+          git init --quiet --bare /opt/club-manager/fonte.git
+          printf 'PROJETO=%s\nexport AWS_DEFAULT_REGION=%s\n' '${Projeto}' '${AWS::Region}' \
+            > /etc/club-manager.conf
+
+          cat > /etc/systemd/system/club-manager-copia.service <<'FIM'
+          [Unit]
+          Description=Copia diaria do banco e dos anexos
+          After=docker.service network-online.target
+          Wants=network-online.target
+          ConditionPathExists=/opt/club-manager/atual
+          OnFailure=club-manager-aviso.service
+          [Service]
+          Type=oneshot
+          ExecStart=/bin/bash /opt/club-manager/atual/infra/servidor/copiar.sh
+          FIM
+          cat > /etc/systemd/system/club-manager-aviso.service <<'FIM'
+          [Unit]
+          Description=Avisa por e-mail que a copia diaria falhou
+          [Service]
+          Type=oneshot
+          ExecStart=/bin/bash /opt/club-manager/atual/infra/servidor/avisar.sh
+          FIM
+          # Fora das rotinas do sistema: 02h45, 03h, 06h15, 06h30 e o minuto 20 de cada hora.
+          cat > /etc/systemd/system/club-manager-copia.timer <<'FIM'
+          [Unit]
+          Description=Agenda da copia diaria
+          [Timer]
+          OnCalendar=*-*-* 04:40:00 America/Sao_Paulo
+          Persistent=true
+          [Install]
+          WantedBy=timers.target
+          FIM
+          systemctl daemon-reload
+          systemctl enable --now club-manager-copia.timer
+          touch /opt/club-manager/pronto
+
+  # --- Configuração que não é segredo, lida a cada publicação -------------------------------------------------
+  ConfigEndereco:
+    Type: AWS::SSM::Parameter
+    Properties: {Type: String, Name: !Sub "/${Projeto}/config/endereco", Value: !Ref Endereco}
+  ConfigRegistro:
+    Type: AWS::SSM::Parameter
+    Properties: {Type: String, Name: !Sub "/${Projeto}/config/registro", Value: !Ref Registro}
+  ConfigBucket:
+    Type: AWS::SSM::Parameter
+    Properties: {Type: String, Name: !Sub "/${Projeto}/config/bucket", Value: !Ref Copias}
+
+  # --- Publicação -------------------------------------------------------------------------------------------
+  # O único comando que o CI consegue rodar: recebe um SHA e o resumo das duas imagens, e mais nada. O commit
+  # precisa estar na branch de publicação, porque o GitHub também entrega, pelo mesmo repositório, commits que
+  # só existem em forks. O CI pode pedir uma versão antiga deste documento: o subir.sh apaga as anteriores.
+  DocumentoDePublicacao:
+    Type: AWS::SSM::Document
+    Properties:
+      Name: !Sub "${Projeto}-publicar"
+      DocumentType: Command
+      DocumentFormat: YAML
+      TargetType: /AWS::EC2::Instance
+      UpdateMethod: NewVersion
+      Content:
+        schemaVersion: "2.2"
+        description: Publica uma versao do Club Manager.
+        parameters:
+          Sha:
+            type: String
+            description: SHA do commit, com 40 caracteres.
+            allowedPattern: "^[0-9a-f]{40}$"
+          ResumoDaApi:
+            type: String
+            description: Resumo da imagem da API, ou "guardado" para voltar a uma versao ja publicada.
+            allowedPattern: "^(sha256:[0-9a-f]{64}|guardado)$"
+          ResumoDoSite:
+            type: String
+            description: Resumo da imagem do site, ou "guardado".
+            allowedPattern: "^(sha256:[0-9a-f]{64}|guardado)$"
+        mainSteps:
+          - action: aws:runShellScript
+            name: publicar
+            inputs:
+              timeoutSeconds: "1500"
+              runCommand:
+                - !Sub |
+                  #!/bin/bash
+                  set -euo pipefail
+                  export HOME=/root
+                  SHA='{{ Sha }}'
+                  RAIZ=/opt/club-manager
+                  [ -e $RAIZ/pronto ] || { echo 'O servidor ainda esta se preparando.'; exit 1; }
+                  export GIT_DIR=$RAIZ/fonte.git
+                  git fetch --quiet --no-tags 'https://github.com/${Repositorio}.git' \
+                    '+refs/heads/${BranchDePublicacao}:refs/heads/${BranchDePublicacao}'
+                  git merge-base --is-ancestor $SHA 'refs/heads/${BranchDePublicacao}' \
+                    || { echo 'O commit nao esta na branch de publicacao.'; exit 1; }
+                  mkdir -p $RAIZ/versoes/$SHA
+                  git archive $SHA compose.yaml compose.prod.yaml infra/servidor \
+                    | tar -x -C $RAIZ/versoes/$SHA
+                  unset GIT_DIR
+                  bash $RAIZ/versoes/$SHA/infra/servidor/publicar.sh \
+                    $SHA '{{ ResumoDaApi }}' '{{ ResumoDoSite }}'
+      Tags:
+        - {Key: Name, Value: !Ref Projeto}
+        - {Key: Projeto, Value: !Ref Projeto}
+
+  ProvedorDoGithub:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CriarProvedorOidc
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  PapelDoCi:
+    Type: AWS::IAM::Role
+    Properties:
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If [CriarProvedorOidc, !Ref ProvedorDoGithub, !Ref ProvedorOidcExistente]
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": !If
+                  - AssuntoPadrao
+                  - !Sub "repo:${Repositorio}:environment:${AmbienteDoGithub}"
+                  - !Ref AssuntoDoOidc
+              # O "sub" não traz a branch nem a tag. Sem isto, só a trava do ambiente no GitHub as limitaria. A
+              # tag publica; a branch, só para voltar atrás. O documento exige que o commit esteja na branch.
+              StringLike:
+                "token.actions.githubusercontent.com:ref":
+                  - !Sub "refs/heads/${BranchDePublicacao}"
+                  - "refs/tags/v*"
+      Policies:
+        - PolicyName: publicar
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: SoEsteDocumentoNesteServidor
+                Effect: Allow
+                Action: ssm:SendCommand
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:document/${DocumentoDePublicacao}"
+                  - !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/${Servidor}"
+              # Só leitura do resultado. A ação não aceita recurso específico; a região fica travada.
+              - Sid: LerResultado
+                Effect: Allow
+                Action: ssm:GetCommandInvocation
+                Resource: "*"
+                Condition: {StringEquals: {"aws:RequestedRegion": !Ref "AWS::Region"}}
+      Tags:
+        - {Key: Name, Value: !Ref Projeto}
+        - {Key: Projeto, Value: !Ref Projeto}
+
+Outputs:
+  Documento:
+    Description: Usado pelo subir.sh para apagar as versoes antigas.
+    Value: !Ref DocumentoDePublicacao
+  Ip:
+    Description: Aponte o endereco para este IP.
+    Value: !Ref IpFixo
+  Instancia:
+    Description: Segredo AWS_INSTANCIA do ambiente do GitHub.
+    Value: !Ref Servidor
+  PapelDoCi:
+    Description: Segredo AWS_PAPEL do ambiente do GitHub.
+    Value: !GetAtt PapelDoCi.Arn
+  BucketDasCopias:
+    Value: !Ref Copias

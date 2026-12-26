@@ -1,12 +1,27 @@
 name: backend
 
-# Roda só quando o backend muda, para caber no plano gratuito (RNF-04).
+# Roda só quando o backend muda, para caber no plano gratuito (RNF-04). Os arquivos da infraestrutura entram
+# porque `backend/tests/test_infraestrutura.py` e o job `infra` os conferem. Também é chamado antes de publicar
+# (deploy.yml).
 on:
   push:
     branches: [main, dev]
-    paths: ["backend/**", ".github/workflows/backend.yml"]
+    paths:
+      - "backend/**"
+      - "frontend/Caddyfile"
+      - ".github/workflows/backend.yml"
+      - ".github/workflows/deploy.yml"
+      - "compose*.yaml"
+      - "infra/**"
   pull_request:
-    paths: ["backend/**", ".github/workflows/backend.yml"]
+    paths:
+      - "backend/**"
+      - "frontend/Caddyfile"
+      - ".github/workflows/backend.yml"
+      - ".github/workflows/deploy.yml"
+      - "compose*.yaml"
+      - "infra/**"
+  workflow_call:
 
 concurrency:
   group: backend-${{ github.ref }}
@@ -18,7 +33,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: backend
@@ -49,4 +64,17 @@ jobs:
       - name: Formato, lint, tipos, fronteiras, migrações e testes
         run: uv run poe verify
       - name: Vulnerabilidades nas dependências
-        run: uv run pip-audit
+        run: uv run poe audit
+
+  # Com contêineres de verdade: a cópia com o banco em uso e o teto de envio no proxy.
+  infra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Sintaxe dos roteiros
+        run: for roteiro in infra/*.sh infra/servidor/*.sh infra/testes/*.sh; do bash -n "$roteiro"; done
+      - name: Cópia e contagem no mesmo retrato do banco
+        run: bash infra/testes/copia.sh
+      - name: Tamanho máximo do envio
+        run: bash infra/testes/corpo.sh

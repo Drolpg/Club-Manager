@@ -1,0 +1,14 @@
+# Gerados (geração nativa contínua: o projeto nativo sai do app.config.ts)
+node_modules/
+android/
+ios/
+.expo/
+coverage/
+expo-env.d.ts
+
+# Chaves e arquivos de configuração do Google ou de assinatura: nunca no git (repositório público)
+google-services.json
+GoogleService-Info.plist
+*.keystore
+*.jks
+.env*

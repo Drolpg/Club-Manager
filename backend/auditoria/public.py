@@ -1,10 +1,11 @@
 """API pública do módulo `auditoria`.
 
 É o único arquivo deste módulo que outros módulos podem importar
-(docs/architecture/project-structure.md).
+(docs/sdd/02-plan.md).
 """
 
 import uuid
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -51,16 +52,22 @@ def registrar(
 
 def historico_do_item(item_tipo: str, item_id: uuid.UUID) -> list[Registro]:
     """Os registros de um item, do mais antigo para o mais novo."""
-    registros = RegistroDeAuditoria.objects.filter(item_tipo=item_tipo, item_id=item_id)
-    return [
-        Registro(
-            ator_id=r.ator_id,
-            acao=r.acao,
-            item_tipo=r.item_tipo,
-            item_id=r.item_id,
-            justificativa=r.justificativa,
-            dados=r.dados,
-            criado_em=r.criado_em,
-        )
-        for r in registros
-    ]
+    return [_registro(r) for r in RegistroDeAuditoria.objects.filter(item_tipo=item_tipo, item_id=item_id)]
+
+
+def historico_dos_tipos(item_tipos: Collection[str]) -> list[Registro]:
+    """Os registros de todos os itens desses tipos, do mais novo para o mais antigo, numa consulta só."""
+    registros = RegistroDeAuditoria.objects.filter(item_tipo__in=item_tipos)
+    return [_registro(r) for r in registros.order_by("-criado_em", "-id")]
+
+
+def _registro(modelo: RegistroDeAuditoria) -> Registro:
+    return Registro(
+        ator_id=modelo.ator_id,
+        acao=modelo.acao,
+        item_tipo=modelo.item_tipo,
+        item_id=modelo.item_id,
+        justificativa=modelo.justificativa,
+        dados=modelo.dados,
+        criado_em=modelo.criado_em,
+    )

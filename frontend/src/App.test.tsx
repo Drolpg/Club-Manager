@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { ADMIN, DIRETOR, SEM_GOOGLE, erro, simularApi } from './test/api'
+import { confirmarNoDialogo } from './test/confirmar'
 
 function abrir(caminho: string) {
   return render(
@@ -109,7 +110,7 @@ describe('página inicial', () => {
   })
 
   it('o diretor que abre uma tela de admin volta para a página inicial', async () => {
-    simularApi(COMO_DIRETOR)
+    simularApi({ ...COMO_DIRETOR, 'GET /permissoes/minhas/': { cargo: null, setores: [], permissoes: [] } })
 
     abrir('/admin/convites')
 
@@ -284,6 +285,7 @@ describe('administração', () => {
     abrir('/admin/convites')
 
     await userEvent.click(await screen.findByRole('button', { name: 'Revogar' }))
+    await confirmarNoDialogo(userEvent, 'Revogar')
 
     await waitFor(() => expect(chamadas.some((c) => c.caminho === '/acesso/convites/c-1/revogar/')).toBe(true))
   })
@@ -300,6 +302,7 @@ describe('administração', () => {
     expect(within(linha).getByText('Sem cargo')).toBeInTheDocument()
 
     await userEvent.click(within(linha).getByRole('button', { name: 'Desativar' }))
+    await confirmarNoDialogo(userEvent, 'Desativar')
 
     await waitFor(() => expect(chamadas.some((c) => c.caminho === '/acesso/usuarios/u-1/desativar/')).toBe(true))
   })
@@ -314,6 +317,7 @@ describe('administração', () => {
     const linha = (await screen.findByText('Bia Diretora')).closest('tr')!
 
     await userEvent.click(within(linha).getByRole('button', { name: 'Tirar o papel de admin' }))
+    await confirmarNoDialogo(userEvent, 'Tirar o papel de admin')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Esta ação precisa ser feita por outro admin.')
   })
@@ -340,13 +344,14 @@ describe('Google', () => {
 
   it('entra com a credencial devolvida pelo Google', async () => {
     let aoReceber: (resposta: { credential: string }) => void = () => {}
+    const renderButton = vi.fn()
     vi.stubGlobal('google', {
       accounts: {
         id: {
           initialize: (opcoes: { callback: typeof aoReceber }) => {
             aoReceber = opcoes.callback
           },
-          renderButton: vi.fn(),
+          renderButton,
         },
       },
     })
@@ -357,13 +362,47 @@ describe('Google', () => {
     })
     abrir('/entrar')
     await screen.findByTestId('botao-google')
+    // A `div` aparece antes de o site entregar ao Google a função que recebe a credencial.
+    await waitFor(() => expect(renderButton).toHaveBeenCalled())
 
     aoReceber({ credential: 'credencial-do-google' })
 
     expect(await screen.findByText(/aguarda a classificação/i)).toBeInTheDocument()
-    expect(chamadas.at(-1)).toMatchObject({
+    // Depois do login a moldura monta o sino, que consulta o resumo: o POST não é mais a última chamada.
+    expect(chamadas.find((c) => c.metodo === 'POST')).toMatchObject({
       caminho: '/acesso/sessao/google/',
       corpo: { credencial: 'credencial-do-google' },
     })
+  })
+})
+
+describe('Tela de entrada', () => {
+  it('exibe os textos do catálogo em /entrar e oculta "ou" sem Google configurado', async () => {
+    simularApi({
+      'GET /acesso/sessao/': erro(401, 'NAO_AUTENTICADO'),
+      ...SEM_GOOGLE,
+    })
+
+    abrir('/entrar')
+
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
+    expect(
+      screen.getByText('Governança financeira, aprovações e calendário da diretoria.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Acesso restrito a diretores convidados')).toBeInTheDocument()
+    expect(screen.getByText('Use seu nome de usuário ou e-mail cadastrado.')).toBeInTheDocument()
+    expect(screen.queryByText('ou')).not.toBeInTheDocument()
+  })
+
+  it('exibe o divisor "ou" em /entrar quando google_client_id está presente', async () => {
+    simularApi({
+      'GET /acesso/sessao/': erro(401, 'NAO_AUTENTICADO'),
+      'GET /acesso/configuracao/': { google_client_id: 'google-client-teste' },
+    })
+
+    abrir('/entrar')
+
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
+    expect(await screen.findByText('ou')).toBeInTheDocument()
   })
 })

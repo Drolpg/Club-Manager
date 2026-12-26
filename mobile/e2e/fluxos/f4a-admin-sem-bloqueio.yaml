@@ -1,0 +1,16 @@
+# Ação sensível do admin sem bloqueio de tela no aparelho: o app recusa e nada muda (ADR-027).
+appId: app.clubmanager
+---
+- runFlow: ../subfluxos/abrir-desativacao-do-alvo.yaml
+- extendedWaitUntil:
+    visible: "Configure um bloqueio de tela para fazer isto."
+    timeout: 30000
+# Continua ativo: o botão de desativar segue lá e o de reativar não apareceu.
+# Espera folgada: numa tela pesada (o QR code do Pix são centenas de nós), cada leitura demora.
+- scrollUntilVisible:
+    element:
+      id: usuario-desativar
+    direction: DOWN
+    timeout: 60000
+- assertNotVisible:
+    id: usuario-reativar

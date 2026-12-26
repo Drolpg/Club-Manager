@@ -1,0 +1,126 @@
+name: mobile-e2e
+
+# Ponta a ponta do app no emulador, contra a API do compose (RNF-19, ADR-028). Roda só na dev e à mão,
+# porque o build nativo mais o emulador passam do tempo que caberia nos pull requests (RNF-20). Sem segredo
+# do repositório: as senhas são sorteadas em cada execução e morrem com o runner.
+on:
+  push:
+    branches: [dev]
+    paths: ["mobile/**", "backend/openapi.yaml", ".github/workflows/mobile-e2e.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/mobile-build.yml
+    with:
+      arquiteturas: x86_64
+
+  e2e:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MAESTRO_CLI_NO_ANALYTICS: "true"
+      EXPO_NO_DEV_MENU: "1"
+      EXPO_NO_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/download-artifact@v8
+        with:
+          name: app-debug-apk
+          path: apk
+      - name: Instalar dependências do app
+        working-directory: mobile
+        run: npm ci
+      - name: Sortear os segredos da execução
+        run: |
+          for nome in POSTGRES_PASSWORD DJANGO_SECRET_KEY E2E_SENHA_ADMIN E2E_SENHA_APROVADOR \
+            E2E_SENHA_DIRETOR E2E_SENHA_ALVO; do
+            valor=$(openssl rand -hex 24)
+            echo "::add-mask::$valor"
+            echo "$nome=$valor" >> "$GITHUB_ENV"
+          done
+          pin=$(shuf -i 100000-999999 -n1)
+          echo "::add-mask::$pin"
+          echo "E2E_PIN=$pin" >> "$GITHUB_ENV"
+      - name: Subir a API e o banco
+        run: docker compose up -d --build --wait api
+      - name: Criar os dados de teste
+        run: >-
+          docker compose exec -T -e SEMENTE_E2E=1 -e E2E_SENHA_ADMIN -e E2E_SENHA_APROVADOR
+          -e E2E_SENHA_DIRETOR -e E2E_SENHA_ALVO api python - < backend/scripts/semente_e2e.py
+      # O pacote da versão fixada, da página de releases oficial, conferido antes de abrir: nada de script
+      # remoto. Ao trocar a versão, trocar também o SHA-256.
+      - name: Instalar o Maestro
+        env:
+          MAESTRO_VERSION: 2.14.0
+          MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
+        run: |
+          cd "$RUNNER_TEMP"
+          releases=https://github.com/mobile-dev-inc/Maestro/releases/download
+          curl -fsSL -o maestro.zip "$releases/cli-$MAESTRO_VERSION/maestro.zip"
+          echo "$MAESTRO_SHA256  maestro.zip" | sha256sum --check
+          unzip -q maestro.zip
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+      - name: Subir o Metro
+        working-directory: mobile
+        run: |
+          nohup npx expo start --dev-client --port 8081 > "$RUNNER_TEMP/metro.log" 2>&1 &
+          for _ in $(seq 60); do
+            curl -fsS http://127.0.0.1:8081/status 2>/dev/null | grep -q packager-status:running && exit 0
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/metro.log"
+          exit 1
+      - name: Habilitar o KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # Sem cache do emulador: restaurar os 4 GB levava mais do que criar um novo.
+      - name: Rodar os fluxos
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          APK: ${{ github.workspace }}/apk/app-debug.apk
+          E2E_SAIDA: ${{ runner.temp }}/relatorios
+        with:
+          api-level: "37.0"
+          target: google_apis_playstore
+          arch: x86_64
+          profile: medium_phone
+          # No fuso do clube: em UTC, depois das 21h o app sugere a data de amanhã, e a API a recusa.
+          emulator-options: >-
+            -timezone America/Sao_Paulo
+            -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash mobile/e2e/rodar.sh
+      # Só o JUnit e, na falha, as capturas: os registros de depuração do Maestro trazem a senha digitada.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: e2e-relatorio
+          path: ${{ runner.temp }}/relatorios/*.xml
+          retention-days: 3
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-capturas
+          path: ~/.maestro/tests/**/screenshots/*.png
+          retention-days: 3

@@ -1,35 +1,209 @@
-import { useEffect, useId, useRef, type InputHTMLAttributes, type ReactNode } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type Ref,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react'
+import { Link, useNavigate } from 'react-router'
+import { ApiError, recusouOPedido } from './api/client'
+import type { NomeDaExplicacao } from './explicacoes'
+import { mensagemDoErro } from './mensagens'
+import { Botao, ComInformacao } from './ui'
+import { useTemVolta } from './useVoltar'
 
-export function Pagina({ titulo, children }: { titulo: string; children: ReactNode }) {
+/**
+ * Volta à tela de onde a pessoa veio, com o filtro dela; quem chegou direto pelo link vai ao destino dado.
+ */
+function LinkDeVoltar({ para, texto }: { para: string; texto: string }) {
+  const navegar = useNavigate()
+  const temVolta = useTemVolta()
+  return (
+    <Link
+      to={para}
+      className="pagina-voltar"
+      onClick={(evento) => {
+        // Com Ctrl ou parecido, o navegador abre o destino em outra aba.
+        if (!temVolta || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return
+        evento.preventDefault()
+        void navegar(-1)
+      }}
+    >
+      {temVolta ? 'Voltar' : texto}
+    </Link>
+  )
+}
+
+export function Pagina({
+  titulo,
+  subtitulo,
+  voltar,
+  acoes,
+  children,
+}: {
+  titulo: string
+  subtitulo?: string
+  /** O caminho de volta, acima do título, para quem não veio de outra tela do site. */
+  voltar?: { para: string; texto: string }
+  acoes?: ReactNode
+  children: ReactNode
+}) {
   return (
     <main className="pagina">
-      <h1>{titulo}</h1>
+      <div className="pagina-cabecalho">
+        <div>
+          {voltar && <LinkDeVoltar {...voltar} />}
+          <h1>{titulo}</h1>
+          {subtitulo && <p className="pagina-subtitulo">{subtitulo}</p>}
+        </div>
+        {acoes && <div className="pagina-acoes">{acoes}</div>}
+      </div>
       {children}
     </main>
   )
 }
 
-export function Alerta({ children }: { children: ReactNode }) {
+export type VarianteDeAlerta = 'erro' | 'ok' | 'aviso' | 'info'
+
+export function Alerta({
+  variante = 'erro',
+  children,
+}: {
+  variante?: VarianteDeAlerta
+  children: ReactNode
+}) {
   if (!children) return null
+  const papel = variante === 'erro' ? 'alert' : 'status'
   return (
-    <p role="alert" className="alerta">
+    <p role={papel} className={`alerta alerta--${variante}`}>
       {children}
     </p>
   )
 }
 
+/**
+ * O que falhou e o botão para repetir: a lista que não carregou não pode parecer vazia. Sem texto, nada
+ * falhou, e nada aparece.
+ */
+export function FalhaComNovaTentativa({ children, aoTentar }: { children: ReactNode; aoTentar: () => void }) {
+  if (!children) return null
+  return (
+    <div className="grupo-opcoes">
+      <Alerta>{children}</Alerta>
+      <Botao type="button" tamanho="pequeno" onClick={aoTentar}>
+        Tentar de novo
+      </Botao>
+    </div>
+  )
+}
+
+/** A API disse que o item não existe ou não é para esta pessoa: pedir de novo daria a mesma resposta. */
+const naoAdiantaTentar = (falha: unknown) =>
+  recusouOPedido(falha) && falha instanceof ApiError && [403, 404].includes(falha.status)
+
+/** O lugar do item que ainda não chegou: a espera ou a falha da primeira carga, com a nova tentativa. */
+export function CargaDoItem({
+  falha,
+  aoTentar,
+  complemento,
+}: {
+  falha: unknown
+  aoTentar: () => void
+  /** O que a tela sabe da falha, além da mensagem. */
+  complemento?: string
+}) {
+  if (!falha) return <p>Carregando…</p>
+  const texto = [mensagemDoErro(falha), complemento].filter(Boolean).join(' ')
+  if (naoAdiantaTentar(falha)) return <Alerta>{texto}</Alerta>
+  return <FalhaComNovaTentativa aoTentar={aoTentar}>{texto}</FalhaComNovaTentativa>
+}
+
+/** O que há de errado no campo: o aviso do site, na hora, e a recusa da API. A frase igual sai uma vez. */
+export function MensagensDoCampo({
+  id,
+  aviso,
+  erros = [],
+}: {
+  id: string
+  aviso?: string
+  erros?: string[]
+}) {
+  if (!aviso && !erros.length) return null
+  return (
+    <div id={id}>
+      {aviso && (
+        <p role="alert" className="erro-de-campo">
+          {aviso}
+        </p>
+      )}
+      {erros.filter((erro) => erro !== aviso).map((erro) => (
+        <p key={erro} className="erro-de-campo">
+          {erro}
+        </p>
+      ))}
+    </div>
+  )
+}
+
 interface CampoProps extends InputHTMLAttributes<HTMLInputElement> {
+  ref?: Ref<HTMLInputElement>
+  rotulo: string
+  explicacao?: NomeDaExplicacao
+  /** O que a pessoa precisa saber antes de preencher. */
+  dica?: string
+  /** O que a tela já vê de errado, antes do envio. */
+  aviso?: string
+  erros?: string[]
+  aoMudar: (valor: string) => void
+}
+
+export function Campo({ rotulo, explicacao, dica, aviso, erros, aoMudar, ...resto }: CampoProps) {
+  const id = useId()
+  const comProblema = !!aviso || !!erros?.length
+  const descricao = [dica && `${id}-dica`, comProblema && `${id}-erros`].filter(Boolean).join(' ')
+  return (
+    <div className="campo">
+      <ComInformacao sobre={explicacao}>
+        <label htmlFor={id}>{rotulo}</label>
+      </ComInformacao>
+      <input
+        id={id}
+        onChange={(evento) => aoMudar(evento.target.value)}
+        aria-invalid={comProblema}
+        aria-describedby={descricao || undefined}
+        {...resto}
+      />
+      {dica && (
+        <p id={`${id}-dica`} className="ajuda">
+          {dica}
+        </p>
+      )}
+      <MensagensDoCampo id={`${id}-erros`} aviso={aviso} erros={erros} />
+    </div>
+  )
+}
+
+interface AreaDeTextoProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   rotulo: string
   erros?: string[]
   aoMudar: (valor: string) => void
 }
 
-export function Campo({ rotulo, erros, aoMudar, ...resto }: CampoProps) {
+export function AreaDeTexto({ rotulo, erros, aoMudar, ...resto }: AreaDeTextoProps) {
   const id = useId()
   return (
     <div className="campo">
       <label htmlFor={id}>{rotulo}</label>
-      <input id={id} onChange={(evento) => aoMudar(evento.target.value)} aria-invalid={!!erros?.length} {...resto} />
+      <textarea
+        id={id}
+        rows={4}
+        onChange={(evento) => aoMudar(evento.target.value)}
+        aria-invalid={!!erros?.length}
+        {...resto}
+      />
       {erros?.map((erro) => (
         <p key={erro} className="erro-de-campo">
           {erro}
@@ -39,7 +213,65 @@ export function Campo({ rotulo, erros, aoMudar, ...resto }: CampoProps) {
   )
 }
 
-/** Texto aprovado em docs/security/lgpd.md. */
+interface SelecaoProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'onChange'> {
+  rotulo: string
+  explicacao?: NomeDaExplicacao
+  erros?: string[]
+  aoMudar: (valor: string) => void
+}
+
+export function Selecao({ rotulo, explicacao, erros, aoMudar, children, ...resto }: SelecaoProps) {
+  const id = useId()
+  return (
+    <div className="campo">
+      <ComInformacao sobre={explicacao}>
+        <label htmlFor={id}>{rotulo}</label>
+      </ComInformacao>
+      <select
+        id={id}
+        onChange={(evento) => aoMudar(evento.target.value)}
+        aria-invalid={!!erros?.length}
+        aria-describedby={erros?.length ? `${id}-erros` : undefined}
+        {...resto}
+      >
+        {children}
+      </select>
+      <MensagensDoCampo id={`${id}-erros`} erros={erros} />
+    </div>
+  )
+}
+
+/**
+ * Um filtro por item cadastrado. O endereço pode trazer um que saiu das opções: ele aparece como "Fora da
+ * lista", e não como se nada estivesse filtrado, para a pessoa ver e poder tirar.
+ */
+export function SelecaoDeFiltro({
+  rotulo,
+  todos = 'Todas',
+  opcoes,
+  valor = '',
+  aoMudar,
+}: {
+  rotulo: string
+  todos?: string
+  opcoes: { id: string; nome: string }[] | null | undefined
+  valor?: string
+  aoMudar: (id: string | undefined) => void
+}) {
+  return (
+    <Selecao rotulo={rotulo} value={valor} aoMudar={(id) => aoMudar(id || undefined)}>
+      <option value="">{todos}</option>
+      {valor && !opcoes?.some((opcao) => opcao.id === valor) && <option value={valor}>Fora da lista</option>}
+      {opcoes?.map((opcao) => (
+        <option key={opcao.id} value={opcao.id}>
+          {opcao.nome}
+        </option>
+      ))}
+    </Selecao>
+  )
+}
+
+/** Texto aprovado em docs/sdd/04-seguranca.md. */
 export function AvisoDePrivacidade() {
   return (
     <section className="aviso">
@@ -48,6 +280,15 @@ export function AvisoDePrivacidade() {
         Para você participar da gestão do clube, guardamos seu nome, nome de usuário, e-mail e telefone. Eles são
         usados para identificar você nas decisões e nos registros financeiros, para o login e para avisos do
         sistema.
+      </p>
+      <p>
+        Se você usar o aplicativo no celular, guardamos também o modelo e o sistema do aparelho e quando ele foi
+        usado pela última vez, para você ou o administrador poderem encerrar o acesso de um aparelho perdido.
+      </p>
+      <p>
+        Se você permitir as notificações do aplicativo, guardamos o endereço de entrega do seu celular enquanto
+        você estiver conectado nele. Os avisos passam pelo serviço de notificações do Google, só com um título e
+        um texto curtos, sem valores nem nomes.
       </p>
       <p>
         Os outros diretores veem seu nome nas decisões e nos registros. Seu perfil completo só é visto por você e
