@@ -352,6 +352,7 @@ function FormularioDaAcao({
             <ListaDeItensEditavel
               itens={gastoItens}
               aoMudar={definirGastoItens}
+              mexeu={avisos.mexeu}
               erros={campos.itens}
               erro={erro}
             />

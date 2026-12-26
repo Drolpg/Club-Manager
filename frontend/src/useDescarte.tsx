@@ -6,6 +6,8 @@ import { useConfirmacao } from './useConfirmacao'
 export interface AvisosDoFormulario {
   /** Ponha no `onChange` do formulário. */
   aoPreencher: (evento: FormEvent) => void
+  /** Para a mudança feita por botão, que não dispara o `onChange`. */
+  mexeu: () => void
   /** Enquanto o envio corre, fechar não perde nada: a resposta aparece no quadro. */
   aoEnviar: (enviando: boolean) => void
 }
@@ -15,7 +17,7 @@ export interface AvisosDoFormulario {
  * não tem o que perder. É a mesma pergunta do aplicativo, e a mesma de quando se sai da página.
  */
 export function useDescarte() {
-  const { aoPreencher, aoEnviar, terminou, temOQuePerder } = useProtecao()
+  const { aoPreencher, mexeu, aoEnviar, terminou, temOQuePerder } = useProtecao()
   const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   /** Faz `seguir` já, ou depois de a pessoa aceitar perder o que preencheu. */
@@ -32,5 +34,5 @@ export function useDescarte() {
     pedirConfirmacao({ ...PERGUNTA_DO_DESCARTE, perigo: true, acao: async () => descartar() })
   }
 
-  return { avisos: { aoPreencher, aoEnviar } as AvisosDoFormulario, antesDeDescartar, terminou, dialogo }
+  return { avisos: { aoPreencher, mexeu, aoEnviar } as AvisosDoFormulario, antesDeDescartar, terminou, dialogo }
 }

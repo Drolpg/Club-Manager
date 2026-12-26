@@ -359,6 +359,7 @@ function EdicaoDaMarca() {
   }
 
   function desvincularSlot(slot: DefinicaoDeSlot) {
+    protecao.mexeu()
     definirAtivosPendentes((atual) => ({ ...atual, [slot.chave]: null }))
     definirPreviasLocais((atual) => ({ ...atual, [slot.chave]: null }))
     definirMensagem(`${slot.rotulo} marcado para remoção ao salvar.`)
@@ -547,12 +548,14 @@ function EdicaoDaMarca() {
         titulo="Restaurar padrão neutro"
         subtitulo="Volta nome, cores e tema padrão ao neutro e desvincula os ativos sem apagar registros."
       >
-        <Campo
-          rotulo="Justificativa da restauração (opcional)"
-          value={justificativa}
-          aoMudar={definirJustificativa}
-          maxLength={500}
-        />
+        <div onChange={protecao.aoPreencher}>
+          <Campo
+            rotulo="Justificativa da restauração (opcional)"
+            value={justificativa}
+            aoMudar={definirJustificativa}
+            maxLength={500}
+          />
+        </div>
         <div className="marca-acoes-barra">
           <Botao
             variante="perigo"

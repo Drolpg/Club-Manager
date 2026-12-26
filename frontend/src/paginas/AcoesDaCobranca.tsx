@@ -296,6 +296,7 @@ function FormularioAcao({
             type="button"
             tamanho="pequeno"
             onClick={() => {
+              avisos.mexeu()
               definirParcelas((atuais) => [...atuais, { id: proxId, valor: '', vencimento: '' }])
               definirProxId((n) => n + 1)
             }}

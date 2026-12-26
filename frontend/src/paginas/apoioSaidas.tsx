@@ -130,11 +130,14 @@ export function DetalhesConteudoGasto({ conteudo }: { conteudo: ConteudoGasto })
 export function ListaDeItensEditavel({
   itens,
   aoMudar,
+  mexeu,
   erros,
   erro = null,
 }: {
   itens: ItemEditavel[]
   aoMudar: (novos: ItemEditavel[]) => void
+  /** Pôr ou tirar um item é por botão, que o `onChange` do formulário não vê. */
+  mexeu: () => void
   erros?: string[]
   /** A recusa do último envio: cada item mostra os motivos dele, pela posição. */
   erro?: unknown
@@ -181,6 +184,7 @@ export function ListaDeItensEditavel({
               tamanho="pequeno"
               onClick={() => {
                 definirErroSemPosicao(erro)
+                mexeu()
                 aoMudar(itens.filter((it) => it.chave !== item.chave))
               }}
             >
@@ -192,7 +196,10 @@ export function ListaDeItensEditavel({
       <Botao
         type="button"
         tamanho="pequeno"
-        onClick={() => aoMudar([...itens, { chave: proximo, descricao: '', valor: '' }])}
+        onClick={() => {
+          mexeu()
+          aoMudar([...itens, { chave: proximo, descricao: '', valor: '' }])
+        }}
       >
         Adicionar item
       </Botao>

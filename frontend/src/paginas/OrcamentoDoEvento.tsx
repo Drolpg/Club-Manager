@@ -101,6 +101,7 @@ export function OrcamentoDoEvento({
         <ListaDeItensEditavel
           itens={itens}
           aoMudar={definirItens}
+          mexeu={protecao.mexeu}
           erros={campos.itens}
           erro={erro}
         />

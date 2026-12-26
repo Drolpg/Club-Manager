@@ -268,6 +268,7 @@ export function CadastroPorConvite() {
           <BotaoGoogle
             clientId={googleClientId}
             aoReceber={(recebida) => {
+              protecao.mexeu()
               definirCredencial(recebida)
               definirDados((atual) => ({ ...atual, nome: atual.nome || nomeNaCredencial(recebida) }))
             }}
