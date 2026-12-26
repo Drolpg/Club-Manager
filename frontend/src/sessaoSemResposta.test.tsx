@@ -1,7 +1,8 @@
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DIRETOR, erro, simularApi } from './test/api'
+import { MARCA_PADRAO_NEUTRA } from './api/marca'
+import { DIRETOR, erro, simularApi, type Chamada } from './test/api'
 import { COMO_ADMIN } from './test/dados'
 import { abrirComEndereco } from './test/navegar'
 import { segurar } from './test/segurar'
@@ -155,5 +156,93 @@ describe('as permissões que não vieram', () => {
     })
     const endereco = abrirComEndereco('/admin/convites')
     await waitFor(() => expect(endereco()).toBe('/'))
+  })
+})
+
+describe('a marca do clube depois da queda', () => {
+  const MARCA = 'GET /marca/'
+  const DO_CLUBE = { ...MARCA_PADRAO_NEUTRA, nome_do_clube: 'Clube do Bairro' }
+  const lidas = (chamadas: Chamada[]) => chamadas.filter((c) => c.caminho === '/marca/').length
+  const gravacoes = (chamadas: Chamada[]) => chamadas.filter((c) => c.metodo !== 'GET')
+
+  afterEach(() => {
+    document.title = 'Club Manager'
+  })
+
+  it.each([
+    ['a queda', semRede],
+    ['o 503', () => [503, 'fora do ar']],
+  ])('volta com "Tentar de novo" depois de %s, sem gravar nada', async (_quando, falha) => {
+    let falhar = true
+    const chamadas = simularApi({
+      ...COMO_ADMIN,
+      ...PREFERENCIAS,
+      [SESSAO]: () => (falhar ? falha() : { usuario: DIRETOR }),
+      [MARCA]: () => (falhar ? falha() : DO_CLUBE),
+    })
+    abrirComEndereco('/preferencias')
+    const tentar = await screen.findByRole('button', { name: 'Tentar de novo' })
+    expect(document.title).toBe('Club Manager')
+
+    falhar = false
+    await userEvent.click(tentar)
+
+    expect(await screen.findByLabelText('Aviso na tela')).toBeInTheDocument()
+    await waitFor(() => expect(document.title).toBe('Clube do Bairro'))
+    expect(screen.getAllByText('Clube do Bairro').length).toBeGreaterThan(0)
+    expect(gravacoes(chamadas)).toEqual([])
+  })
+
+  it('volta também quando o que faltava eram as permissões', async () => {
+    let falhar = true
+    simularApi({
+      ...COMO_ADMIN,
+      [SESSAO]: { usuario: { ...DIRETOR, tem_cargo: true } },
+      'GET /permissoes/minhas/': () =>
+        falhar ? erro(500, 'INTERNAL_ERROR') : { cargo: null, setores: [], permissoes: [] },
+      [MARCA]: () => (falhar ? erro(500, 'INTERNAL_ERROR') : DO_CLUBE),
+    })
+    abrirComEndereco('/admin/convites')
+    const tentar = await screen.findByRole('button', { name: 'Tentar de novo' })
+    falhar = false
+    await userEvent.click(tentar)
+    await waitFor(() => expect(document.title).toBe('Clube do Bairro'))
+  })
+
+  it('a que já tinha chegado não é pedida de novo', async () => {
+    let falhar = true
+    const chamadas = simularApi({
+      ...COMO_ADMIN,
+      ...PREFERENCIAS,
+      [SESSAO]: () => (falhar ? semRede() : { usuario: DIRETOR }),
+      [MARCA]: DO_CLUBE,
+    })
+    abrirComEndereco('/preferencias')
+    await waitFor(() => expect(document.title).toBe('Clube do Bairro'))
+    const antes = lidas(chamadas)
+    falhar = false
+    await userEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }))
+    expect(await screen.findByLabelText('Aviso na tela')).toBeInTheDocument()
+    expect(lidas(chamadas)).toBe(antes)
+  })
+
+  it('se ela falha outra vez, a tela da marca segue sem oferecer salvar a neutra', async () => {
+    let falhar = true
+    const chamadas = simularApi({
+      ...COMO_ADMIN,
+      [SESSAO]: () => (falhar ? semRede() : COMO_ADMIN[SESSAO]),
+      [MARCA]: semRede,
+      'GET /marca/historico/': [],
+    })
+    abrirComEndereco('/admin/marca')
+    const tentar = await screen.findByRole('button', { name: 'Tentar de novo' })
+    const antes = lidas(chamadas)
+    falhar = false
+    await userEvent.click(tentar)
+    await screen.findByRole('heading', { name: 'Personalização da marca' })
+    await waitFor(() => expect(lidas(chamadas)).toBe(antes + 1))
+    expect(await screen.findByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Salvar identidade' })).not.toBeInTheDocument()
+    expect(gravacoes(chamadas)).toEqual([])
   })
 })

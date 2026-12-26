@@ -35,7 +35,7 @@ import { Preferencias } from './paginas/Preferencias'
 import { RecorrenciasESuspensoes } from './paginas/RecorrenciasESuspensoes'
 import { Saidas } from './paginas/Saidas'
 import { FalhaComNovaTentativa, Pagina } from './componentes'
-import { ProvedorDeMarca } from './marca'
+import { ProvedorDeMarca, useMarca } from './marca'
 import { mensagemDoErro } from './mensagens'
 import { ProvedorDeSessao, useSessao } from './sessao'
 import { CONVITES_GERENCIAR, MARCA_GERENCIAR, temPermissao, useMinhas } from './useMinhas'
@@ -49,9 +49,15 @@ function ParaEntrar() {
 
 /** A pergunta à API que ficou sem resposta. Não diz que a pessoa saiu, nem mostra dado de ninguém. */
 function SemResposta({ falha, aoTentar }: { falha: unknown; aoTentar: () => void }) {
+  const { lida, lerDeNovo } = useMarca()
+  // A mesma queda pode ter levado a leitura da marca, que ninguém mais repetiria fora da tela dela.
+  function tentar() {
+    if (!lida) lerDeNovo()
+    aoTentar()
+  }
   return (
     <Pagina titulo="Não foi possível abrir esta página">
-      <FalhaComNovaTentativa aoTentar={aoTentar}>{mensagemDoErro(falha)}</FalhaComNovaTentativa>
+      <FalhaComNovaTentativa aoTentar={tentar}>{mensagemDoErro(falha)}</FalhaComNovaTentativa>
     </Pagina>
   )
 }
