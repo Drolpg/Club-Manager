@@ -1,0 +1,64 @@
+# O devedor abre a cobrança da semente, envia o pagamento por entrega em mão e vê a situação mudar (RF-054).
+# Em mão, para não depender do seletor de arquivos do sistema.
+appId: app.clubmanager
+---
+- runFlow:
+    file: ../subfluxos/abrir-app.yaml
+    env:
+      CONTA: a10e.diretor
+      SENHA: ${E2E_SENHA_DIRETOR}
+- tapOn:
+    id: aba-financeiro
+- extendedWaitUntil:
+    visible:
+      id: "cobranca-[0-9a-f-]{36}"
+    timeout: 30000
+- tapOn:
+    id: "cobranca-[0-9a-f-]{36}"
+- extendedWaitUntil:
+    visible:
+      id: detalhe-da-cobranca
+    timeout: 30000
+# Espera folgada: numa tela pesada (o QR code do Pix são centenas de nós), cada leitura demora.
+- scrollUntilVisible:
+    element:
+      id: acao-cobranca-registrar_pagamento
+    direction: DOWN
+    timeout: 60000
+- tapOn:
+    id: acao-cobranca-registrar_pagamento
+- scrollUntilVisible:
+    element:
+      id: pagamento-forma-em-mao
+    direction: DOWN
+    timeout: 60000
+- tapOn:
+    id: pagamento-forma-em-mao
+# Qualquer recebedor serve: são os que a API oferece.
+- scrollUntilVisible:
+    element:
+      id: "recebedor-[0-9a-f-]{36}"
+    direction: DOWN
+    timeout: 60000
+- tapOn:
+    id: "recebedor-[0-9a-f-]{36}"
+    index: 0
+- scrollUntilVisible:
+    element:
+      id: pagamento-confirmar
+    direction: DOWN
+    timeout: 60000
+- tapOn:
+    id: pagamento-confirmar
+- extendedWaitUntil:
+    notVisible:
+      id: pagamento-confirmar
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: situacao-da-cobranca
+    direction: UP
+    timeout: 60000
+- assertVisible:
+    id: situacao-da-cobranca
+    text: "Situação: Em validação"

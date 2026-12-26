@@ -1,0 +1,190 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { router, useLocalSearchParams } from 'expo-router'
+import { useEffect, useState, type ReactNode } from 'react'
+import { StyleSheet, View } from 'react-native'
+
+import { useAoRecusar } from '@/administracao/acoesGerais'
+import { confirmar, useEnvio } from '@/administracao/envio'
+import { EsperaDaConsulta } from '@/administracao/gestao'
+import { chaveDoHistorico, Historico } from '@/administracao/Historico'
+import { rotulosDoUsuario } from '@/administracao/ResumoDoUsuario'
+import { CHAVE_DOS_USUARIOS, useComandosDeUsuario, useUsuarios, type Usuario } from '@/administracao/usuarios'
+import { resultado } from '@/api/cliente'
+import { useApi } from '@/api/ProvedorDaApi'
+import { chaveDosAparelhos } from '@/aparelhos/consultas'
+import { ListaDeAparelhos } from '@/aparelhos/ListaDeAparelhos'
+import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
+import { chaveDoDetalhe } from '@/permissoes/detalheDoUsuario'
+import { CHAVE_DAS_REFERENCIAS } from '@/permissoes/referencias'
+import { SecoesDePermissoesDoUsuario } from '@/permissoes/SecoesDePermissoesDoUsuario'
+import { mensagemDoErro, TEXTOS } from '@/textos'
+import {
+  acoesEmLinhas,
+  Botao,
+  Cartao,
+  DestaqueDoDetalhe,
+  DetalheComAcoes,
+  Linha,
+  Secao,
+  Tela,
+  Texto,
+} from '@/ui'
+
+// Um usuário, aberto da lista ou de um aviso. Não há rota de um só: a tela carrega a lista e procura o ID.
+// O parâmetro é entrada externa: só serve para achar o item.
+export default function TelaDoUsuario() {
+  const { id } = useLocalSearchParams<{ id: string }>()
+  const lista = useUsuarios()
+  const aoRecusar = useAoRecusar()
+  useEffect(() => aoRecusar(lista.error), [aoRecusar, lista.error])
+  const usuario = lista.data?.find((item) => item.id === id)
+
+  return (
+    <Tela>
+      <TopoComVoltar
+        titulo={usuario ? undefined : TEXTOS.administracao.usuarios}
+        testID="usuario-voltar"
+        semHistorico="/mais"
+      />
+      {usuario ? (
+        <DadosDoUsuario
+          usuario={usuario}
+          falha={lista.isError && <EsperaDaConsulta consulta={lista} />}
+          atualizando={lista.isRefetching}
+          aoAtualizar={() => void lista.refetch()}
+        />
+      ) : (
+        <View style={estilos.conteudo}>
+          <EsperaDaConsulta consulta={lista} />
+          {lista.data && !lista.isError && (
+            <Cartao>
+              <Texto variante="erro">{TEXTOS.algoDeuErrado}</Texto>
+            </Cartao>
+          )}
+        </View>
+      )}
+    </Tela>
+  )
+}
+
+const ACOES = ['desativar', 'reativar', 'tornar_admin', 'remover_admin'] as const
+const VARIANTES = {
+  desativar: 'perigo',
+  reativar: 'principal',
+  tornar_admin: 'secundario',
+  remover_admin: 'perigo',
+} as const
+
+interface Props {
+  usuario: Usuario
+  /** A recarga que não deu certo: os dados na tela podem estar velhos. */
+  falha: ReactNode
+  atualizando: boolean
+  aoAtualizar: () => void
+}
+
+function DadosDoUsuario({ usuario, falha, atualizando, aoAtualizar }: Props) {
+  const cliente = useQueryClient()
+  const comandos = useComandosDeUsuario(usuario.id)
+  const api = useApi()
+  const doUsuario = { params: { path: { usuario_id: usuario.id } } }
+  const { enviar, erro, bloqueado } = useEnvio()
+  const [aviso, definirAviso] = useState<string | null>(null)
+  const textos = TEXTOS.administracao
+  const { situacao, tom, papelECargo } = rotulosDoUsuario(usuario)
+
+  // A resposta já traz o usuário como ficou: a tela reflete antes de a lista ser recarregada.
+  async function executar(acao: (typeof ACOES)[number]) {
+    const atualizado = await comandos[acao]()
+    cliente.setQueryData<Usuario[]>(CHAVE_DOS_USUARIOS, (atual) =>
+      atual?.map((item) => (item.id === atualizado.id ? atualizado : item)),
+    )
+    definirAviso(TEXTOS.alteracaoSalva)
+  }
+
+  // A situação e o papel mudam o que se pode fazer com a classificação e quem entra nas referências.
+  // Desativar encerra as sessões no servidor: a lista de aparelhos também é recarregada.
+  function aRecarregar(acao: (typeof ACOES)[number]) {
+    const chaves = [
+      CHAVE_DOS_USUARIOS,
+      chaveDoHistorico(usuario.id),
+      chaveDoDetalhe(usuario.id),
+      CHAVE_DAS_REFERENCIAS,
+    ]
+    return acao === 'desativar' ? [...chaves, chaveDosAparelhos({ usuarioId: usuario.id })] : chaves
+  }
+
+  const botoes = ACOES.filter((acao) => usuario.acoes.includes(acao)).map((acao) => {
+    const { rotulo, confirmacao } = textos.acoesDoUsuario[acao]
+    return {
+      acao,
+      rotulo,
+      variante: VARIANTES[acao],
+      aoTocar: () =>
+        confirmar(
+          rotulo,
+          confirmacao(usuario.nome),
+          () => {
+            definirAviso(null)
+            void enviar(() => executar(acao), aRecarregar(acao))
+          },
+        ),
+      desabilitado: bloqueado,
+      testID: `usuario-${acao}`,
+    }
+  })
+
+  return (
+    <DetalheComAcoes
+      testID="usuario-rolagem"
+      atualizando={atualizando}
+      aoAtualizar={aoAtualizar}
+      destaque={
+        <DestaqueDoDetalhe
+          testID="destaque-do-usuario"
+          selos={[{ texto: situacao, tom }]}
+          titulo={usuario.nome}
+          detalhes={[papelECargo]}
+        />
+      }
+      aviso={aviso}
+      linhas={acoesEmLinhas(botoes)}
+      testIDDaBarra="acoes-do-usuario"
+      // Junto dos botões: a recusa fica à vista de quem acabou de tocar.
+      notaDaBarra={
+        erro !== null && (
+          <Texto variante="erro" accessibilityRole="alert">
+            {mensagemDoErro(erro)}
+          </Texto>
+        )
+      }
+    >
+      {falha}
+      <Secao titulo={textos.cadastro}>
+        <Linha rotulo={TEXTOS.rotuloNomeDeUsuario} valor={usuario.nome_de_usuario} />
+        <Linha rotulo={TEXTOS.rotuloEmail} valor={usuario.email} />
+      </Secao>
+      <SecoesDePermissoesDoUsuario usuarioId={usuario.id} usuarioNome={usuario.nome} />
+      <ListaDeAparelhos
+        titulo={TEXTOS.aparelhos.titulo}
+        dono={{ usuarioId: usuario.id }}
+        nomeDoDono={usuario.nome}
+      />
+      <Botao
+        rotulo={TEXTOS.perfil.verPerfil}
+        variante="secundario"
+        aoTocar={() => router.push({ pathname: '/usuario/[id]/perfil', params: { id: usuario.id } })}
+        testID="usuario-ver-perfil"
+      />
+      <Historico
+        id={usuario.id}
+        consultar={() =>
+          resultado(api.logada.GET('/api/v1/acesso/usuarios/{usuario_id}/historico/', doUsuario))
+        }
+        testID="usuario-historico"
+      />
+    </DetalheComAcoes>
+  )
+}
+
+const estilos = StyleSheet.create({ conteudo: { paddingHorizontal: 16, paddingTop: 4, gap: 14 } })

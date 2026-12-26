@@ -1,12 +1,38 @@
 name: frontend
 
-# Roda só quando o site muda, para caber no plano gratuito (RNF-04).
+# Roda só quando o site muda, para caber no plano gratuito (RNF-04). Os arquivos do backend são os que declaram os
+# códigos de permissão e de decisão: `frontend/src/codigosDaApi.test.ts` os lê e compara com os do site.
+# O `openapi.yaml` diz as rotas protegidas da repetição: `frontend/src/rotasComChave.test.ts` as confere.
 on:
   push:
     branches: [main, dev]
-    paths: ["frontend/**", ".github/workflows/frontend.yml"]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/frontend.yml"
+      - "backend/aprovacoes/tipos.py"
+      - "backend/comunicacao/domain/autorizacao.py"
+      - "backend/eventos/domain/autorizacao.py"
+      - "backend/financeiro/domain/autorizacao.py"
+      - "backend/financeiro/tipos.py"
+      - "backend/marca/apps.py"
+      - "backend/openapi.yaml"
+      - "backend/permissoes/catalogo.py"
+      - "backend/permissoes/domain/resolucao.py"
   pull_request:
-    paths: ["frontend/**", ".github/workflows/frontend.yml"]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/frontend.yml"
+      - "backend/aprovacoes/tipos.py"
+      - "backend/comunicacao/domain/autorizacao.py"
+      - "backend/eventos/domain/autorizacao.py"
+      - "backend/financeiro/domain/autorizacao.py"
+      - "backend/financeiro/tipos.py"
+      - "backend/marca/apps.py"
+      - "backend/openapi.yaml"
+      - "backend/permissoes/catalogo.py"
+      - "backend/permissoes/domain/resolucao.py"
+  # Chamado antes de publicar (deploy.yml).
+  workflow_call:
 
 concurrency:
   group: frontend-${{ github.ref }}

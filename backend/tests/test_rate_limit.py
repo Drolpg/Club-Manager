@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from unittest import mock
 
 import pytest
 from django.core.cache import cache
@@ -38,6 +39,41 @@ def test_reset_zera_a_contagem() -> None:
     rate_limit.reset("login", "bia")
 
     assert not rate_limit.exceeded("login", "bia", limit=3)
+
+
+def test_contar_devolve_o_total_e_descontar_tira_um() -> None:
+    assert [rate_limit.hit("login", "bia", window=60) for _ in range(3)] == [1, 2, 3]
+
+    rate_limit.undo("login", "bia")
+
+    assert rate_limit.hit("login", "bia", window=60) == 3
+
+
+def test_descontar_depois_da_janela_nao_da_tentativa_a_mais() -> None:
+    rate_limit.undo("login", "bia")
+
+    assert rate_limit.hit("login", "bia", window=60) == 1
+
+
+def test_chave_que_vence_no_meio_da_conta_nao_fica_sem_prazo() -> None:
+    """O Redis recria sem prazo a chave que vence entre conferir se ela existe e somar."""
+    chave = rate_limit.cache_key("login", "bia")
+
+    def recriar(valor: int) -> int:
+        cache.set(chave, valor, timeout=None)
+        return valor
+
+    with (
+        mock.patch.object(cache, "add", return_value=False),
+        mock.patch.object(cache, "incr", side_effect=lambda _: recriar(1)),
+        mock.patch.object(cache, "touch", wraps=cache.touch) as prazo,
+    ):
+        assert rate_limit.hit("login", "bia", window=60) == 1
+    prazo.assert_called_once_with(chave, 60)
+
+    with mock.patch.object(cache, "decr", side_effect=lambda _: recriar(-1)):
+        rate_limit.undo("login", "bia")
+    assert cache.get(chave) is None
 
 
 def test_o_identificador_nao_fica_legivel_no_cache() -> None:

@@ -1,8 +1,10 @@
-from django.urls import path
+from django.urls import include, path
 
 from acesso.http import views
 
 urlpatterns = [
+    path("acoes/", views.AcoesGeraisView.as_view(), name="acesso-acoes"),
+    path("app/", include("acesso.http.urls_do_app")),
     path("configuracao/", views.ConfiguracaoView.as_view(), name="acesso-configuracao"),
     path("sessao/", views.SessaoView.as_view(), name="acesso-sessao"),
     path("sessao/google/", views.SessaoGoogleView.as_view(), name="acesso-sessao-google"),
@@ -18,6 +20,11 @@ urlpatterns = [
         views.RevogarConviteView.as_view(),
         name="acesso-convite-revogar",
     ),
+    path(
+        "convites/<uuid:convite_id>/historico/",
+        views.HistoricoDoConviteView.as_view(),
+        name="acesso-convite-historico",
+    ),
     path("cadastros/", views.CadastrosView.as_view(), name="acesso-cadastros"),
     path("cadastros/google/", views.CadastroGoogleView.as_view(), name="acesso-cadastro-google"),
     path("verificacoes/", views.VerificacoesView.as_view(), name="acesso-verificacoes"),
@@ -26,9 +33,45 @@ urlpatterns = [
         views.ReenviarVerificacaoView.as_view(),
         name="acesso-verificacao-reenviar",
     ),
+    path("telefone/", views.TelefoneView.as_view(), name="acesso-telefone"),
     path("senhas/recuperar/", views.RecuperarSenhaView.as_view(), name="acesso-senha-recuperar"),
     path("senhas/redefinir/", views.RedefinirSenhaView.as_view(), name="acesso-senha-redefinir"),
+    path(
+        "sessoes-do-aplicativo/",
+        views.MinhasSessoesDoAplicativoView.as_view(),
+        name="acesso-sessoes-do-aplicativo",
+    ),
+    path(
+        "sessoes-do-aplicativo/encerrar-todas/",
+        views.EncerrarTodasAsMinhasSessoesDoAplicativoView.as_view(),
+        name="acesso-sessoes-do-aplicativo-encerrar-todas",
+    ),
+    path(
+        "sessoes-do-aplicativo/<uuid:sessao_id>/encerrar/",
+        views.EncerrarMinhaSessaoDoAplicativoView.as_view(),
+        name="acesso-sessao-do-aplicativo-encerrar",
+    ),
     path("usuarios/", views.UsuariosView.as_view(), name="acesso-usuarios"),
+    path(
+        "usuarios/<uuid:usuario_id>/sessoes-do-aplicativo/",
+        views.SessoesDoAplicativoDoUsuarioView.as_view(),
+        name="acesso-usuario-sessoes-do-aplicativo",
+    ),
+    path(
+        "usuarios/<uuid:usuario_id>/sessoes-do-aplicativo/encerrar-todas/",
+        views.EncerrarTodasDoUsuarioView.as_view(),
+        name="acesso-usuario-sessoes-do-aplicativo-encerrar-todas",
+    ),
+    path(
+        "usuarios/<uuid:usuario_id>/sessoes-do-aplicativo/<uuid:sessao_id>/encerrar/",
+        views.EncerrarSessaoDoAplicativoDoUsuarioView.as_view(),
+        name="acesso-usuario-sessao-do-aplicativo-encerrar",
+    ),
+    path(
+        "usuarios/<uuid:usuario_id>/historico/",
+        views.HistoricoDoUsuarioView.as_view(),
+        name="acesso-usuario-historico",
+    ),
     *(
         path(
             f"usuarios/<uuid:usuario_id>/{acao}/",

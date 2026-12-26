@@ -1,0 +1,45 @@
+# Entra como admin, abre o usuário alvo da semente e confirma o diálogo de desativar. O que vem depois (a
+# confirmação do aparelho) é de quem chama.
+appId: app.clubmanager
+---
+- runFlow:
+    file: abrir-app.yaml
+    env:
+      CONTA: a10e.admin
+      SENHA: ${E2E_SENHA_ADMIN}
+- tapOn:
+    id: aba-mais
+# Espera folgada: numa tela pesada (o QR code do Pix são centenas de nós), cada leitura demora.
+- scrollUntilVisible:
+    element:
+      id: mais-usuarios
+    direction: DOWN
+    timeout: 60000
+- tapOn:
+    id: mais-usuarios
+- extendedWaitUntil:
+    visible:
+      id: "usuario-[0-9a-f-]{36}"
+    timeout: 30000
+# Pelo nome que a semente deu: a lista tem as quatro contas.
+- scrollUntilVisible:
+    element:
+      text: ".*Teste Alvo.*"
+    direction: DOWN
+    timeout: 60000
+- tapOn:
+    text: ".*Teste Alvo.*"
+- extendedWaitUntil:
+    visible:
+      id: usuario-voltar
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: usuario-desativar
+    direction: DOWN
+    timeout: 60000
+- tapOn:
+    id: usuario-desativar
+# Diálogo do sistema: o título e o botão têm o mesmo texto, então vai pelo botão de confirmar.
+- tapOn:
+    id: "android:id/button1"

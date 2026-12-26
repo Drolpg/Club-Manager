@@ -8,15 +8,20 @@ from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from acesso import public
 from acesso.domain.identificacao import (
     nome_de_usuario_valido,
     normalizar_email,
     normalizar_telefone,
     telefone_valido,
 )
-from acesso.models import Situacao, Usuario
-from acesso.services.autorizacao import exigir_admin
+from acesso.models import MotivoDoEncerramento, Situacao, Usuario
+from acesso.services import sessao as sessao_do_site
+from acesso.services import sessao_do_aplicativo
+from acesso.services.autorizacao import exigir_admin, travar_admin_e_usuarios
 from auditoria import public as auditoria
+from kernel import events
+from kernel.busca import contem
 from kernel.errors import BusinessError
 
 
@@ -115,20 +120,51 @@ def criar_admin(*, nome: str, nome_de_usuario: str, email: str, telefone: str, s
     return usuario
 
 
-def listar(*, ator: Usuario) -> list[Usuario]:
+@transaction.atomic
+def alterar_telefone(*, ator: Usuario, telefone: str) -> Usuario:
+    """O próprio usuário troca o próprio telefone (RF-143). A auditoria não leva o número, antigo ou novo."""
+    if not ator.is_active:
+        raise BusinessError("PERMISSION_DENIED", "Você não tem permissão para fazer isso.", status=403)
+    novo = normalizar_telefone(telefone)
+    if not telefone_valido(novo):
+        raise BusinessError(
+            "VALIDATION_ERROR",
+            "Os dados enviados são inválidos.",
+            status=400,
+            details={"telefone": ["Informe um telefone com 8 a 15 dígitos."]},
+        )
+    usuario = Usuario.objects.select_for_update().get(pk=ator.pk)
+    if usuario.telefone != novo:
+        usuario.telefone = novo
+        usuario.save(update_fields=["telefone"])
+        auditoria.registrar(
+            ator_id=usuario.id, acao="TELEFONE_ALTERADO", item_tipo="usuario", item_id=usuario.id
+        )
+    return usuario
+
+
+def listar(*, ator: Usuario, busca: str | None = None, situacao: str | None = None) -> list[Usuario]:
+    """Todos, por nome. A busca olha só o que a lista mostra: o telefone fica de fora."""
     exigir_admin(ator)
-    return list(Usuario.objects.all())
+    usuarios = Usuario.objects.all()
+    if situacao:
+        usuarios = usuarios.filter(situacao=situacao)
+    if busca:
+        usuarios = usuarios.filter(contem(busca, "nome", "nome_de_usuario", "email"))
+    return list(usuarios)
 
 
-def _alvo(usuario_id: uuid.UUID) -> Usuario:
-    usuario = Usuario.objects.select_for_update().filter(pk=usuario_id).first()
+def _alvo(ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
+    """O alvo travado, com o ator conferido antes e depois da trava."""
+    exigir_admin(ator)
+    usuario = travar_admin_e_usuarios(ator.id, usuario_id).get(usuario_id)
     if usuario is None:
         raise BusinessError("NOT_FOUND", "Usuário não encontrado.", status=404)
     return usuario
 
 
 def _impedir_em_si_mesmo(ator: Usuario, alvo: Usuario) -> None:
-    # Com isto, sempre existe ao menos um admin ativo (RN-024, ACE-R04).
+    # Com isto e o ator conferido depois da trava, sempre existe ao menos um admin ativo (RN-024, ACE-R04).
     if ator.id == alvo.id:
         raise BusinessError("NAO_PODE_ALTERAR_A_SI_MESMO", "Esta ação precisa ser feita por outro admin.")
 
@@ -145,20 +181,24 @@ def _auditar(ator: Usuario, alvo: Usuario, acao: str) -> None:
 @transaction.atomic
 def desativar(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
     """Tira o acesso na hora: a sessão é conferida a cada requisição e só usuário ativo é reconhecido."""
-    exigir_admin(ator)
-    alvo = _alvo(usuario_id)
+    alvo = _alvo(ator, usuario_id)
     _impedir_em_si_mesmo(ator, alvo)
     _exigir_situacao(alvo, Situacao.ATIVO, "USUARIO_NAO_ESTA_ATIVO", "Só usuário ativo pode ser desativado.")
     alvo.desativar()
     alvo.save(update_fields=["situacao"])
     _auditar(ator, alvo, "USUARIO_DESATIVADO")
+    sessao_do_site.encerrar_todas_do_site(alvo.id)
+    # O `is_active` já barra o token; o encerramento explícito deixa o registro e avisa o aparelho (RF-153).
+    sessao_do_aplicativo.encerrar_todas(
+        usuario_id=alvo.id, motivo=MotivoDoEncerramento.USUARIO_DESATIVADO, ator_id=ator.id
+    )
+    events.publish(public.UsuarioDesativado(usuario_id=alvo.id, desativado_em=timezone.now()))
     return alvo
 
 
 @transaction.atomic
 def reativar(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
-    exigir_admin(ator)
-    alvo = _alvo(usuario_id)
+    alvo = _alvo(ator, usuario_id)
     _exigir_situacao(
         alvo, Situacao.INATIVO, "USUARIO_NAO_ESTA_INATIVO", "Só usuário inativo pode ser reativado."
     )
@@ -170,25 +210,25 @@ def reativar(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
 
 @transaction.atomic
 def tornar_admin(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
-    exigir_admin(ator)
-    alvo = _alvo(usuario_id)
+    alvo = _alvo(ator, usuario_id)
     _exigir_situacao(alvo, Situacao.ATIVO, "USUARIO_NAO_ESTA_ATIVO", "Só usuário ativo pode virar admin.")
     if alvo.admin:
         raise BusinessError("USUARIO_JA_E_ADMIN", "Este usuário já é admin.")
     alvo.tornar_admin()
     alvo.save(update_fields=["admin"])
     _auditar(ator, alvo, "PAPEL_DE_ADMIN_DADO")
+    events.publish(public.PapelDeAdminAlterado(usuario_id=alvo.id, admin=True))
     return alvo
 
 
 @transaction.atomic
 def remover_admin(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
-    exigir_admin(ator)
-    alvo = _alvo(usuario_id)
+    alvo = _alvo(ator, usuario_id)
     _impedir_em_si_mesmo(ator, alvo)
     if not alvo.admin:
         raise BusinessError("USUARIO_NAO_E_ADMIN", "Este usuário não é admin.")
     alvo.remover_admin()
     alvo.save(update_fields=["admin"])
     _auditar(ator, alvo, "PAPEL_DE_ADMIN_REMOVIDO")
+    events.publish(public.PapelDeAdminAlterado(usuario_id=alvo.id, admin=False))
     return alvo

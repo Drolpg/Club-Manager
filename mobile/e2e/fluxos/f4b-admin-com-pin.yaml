@@ -1,0 +1,36 @@
+# Com PIN no aparelho: cancelar o pedido do sistema não muda nada; confirmar com o PIN executa a ação
+# (ADR-027). O rodar.sh põe o PIN antes deste arquivo e o tira no fim.
+appId: app.clubmanager
+---
+- runFlow: ../subfluxos/abrir-desativacao-do-alvo.yaml
+# Pedido do sistema, sem testID: vai pelo título que o app informa a ele.
+- extendedWaitUntil:
+    visible: "Confirmar identidade"
+    timeout: 30000
+- pressKey: back
+- extendedWaitUntil:
+    visible: "Confirmação cancelada. A ação não foi executada."
+    timeout: 30000
+# Espera folgada: numa tela pesada (o QR code do Pix são centenas de nós), cada leitura demora.
+- scrollUntilVisible:
+    element:
+      id: usuario-desativar
+    direction: DOWN
+    timeout: 60000
+- assertNotVisible:
+    id: usuario-reativar
+- tapOn:
+    id: usuario-desativar
+- tapOn:
+    id: "android:id/button1"
+- extendedWaitUntil:
+    visible: "Confirmar identidade"
+    timeout: 30000
+- inputText: ${E2E_PIN}
+- pressKey: enter
+- extendedWaitUntil:
+    visible:
+      id: usuario-reativar
+    timeout: 30000
+- assertNotVisible:
+    id: usuario-desativar

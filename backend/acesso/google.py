@@ -4,10 +4,14 @@ O Google só diz quem é a pessoa. A conta, a situação e as permissões são s
 """
 
 from dataclasses import dataclass
+from functools import partial
 from typing import Any, Protocol
 
 from django.conf import settings
 from django.utils.module_loading import import_string
+
+# Em segundos, para conectar e para cada leitura. O padrão da biblioteca é 120, e a API tem só dois processos.
+PRAZO_DO_GOOGLE = 5
 
 
 @dataclass(frozen=True)
@@ -43,7 +47,7 @@ class VerificadorGoogleReal:
 
         if not self.client_id:
             raise CredencialGoogleInvalida
-        transporte = self.transporte or transporte_do_google.Request()
+        transporte = self.transporte or partial(transporte_do_google.Request(), timeout=PRAZO_DO_GOOGLE)
         try:
             # A biblioteca do Google não tem tipos.
             conteudo: dict[str, Any] = id_token.verify_oauth2_token(  # type: ignore[no-untyped-call]

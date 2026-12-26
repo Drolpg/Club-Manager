@@ -5,6 +5,7 @@ from django.conf import settings
 from django.contrib.auth import login, logout
 from django.http import HttpRequest
 from django.http.response import HttpResponseBase
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from drf_spectacular.utils import extend_schema
@@ -15,26 +16,46 @@ from rest_framework.response import Response
 from rest_framework.serializers import Serializer
 from rest_framework.views import APIView
 
-from acesso.http.permissions import EhAdmin, limitar_por_ip
+from acesso import portas
+from acesso.http.permissions import EhAdmin, PodeGerenciarConvites, limitar_por_ip
 from acesso.http.serializers import (
+    AcoesGeraisSerializer,
     CadastroGoogleSerializer,
     CadastroSerializer,
     ConfiguracaoSerializer,
+    ConsultaDeUsuariosSerializer,
     ConviteGeradoSerializer,
     ConviteSerializer,
     CredencialGoogleSerializer,
     EmailSerializer,
+    EncerradasSerializer,
+    HistoricoSerializer,
     IdentificadorSerializer,
     LoginSerializer,
     RedefinirSenhaSerializer,
+    SessaoDoAplicativoSerializer,
     SessaoSerializer,
     SituacaoSerializer,
+    TelefoneSerializer,
     TokenSerializer,
+    UsuarioDoAdminSerializer,
     UsuarioSerializer,
 )
-from acesso.models import Convite, Usuario
-from acesso.services import cadastro, convites, senha, sessao, usuarios
+from acesso.models import Convite, SessaoDoAplicativo, Usuario
+from acesso.services import (
+    autorizacao,
+    cadastro,
+    convites,
+    historico,
+    senha,
+    sessao,
+    sessao_do_aplicativo,
+    usuarios,
+)
 from acesso.services import google as servico_google
+from kernel.contrato import erros_da_rota
+from kernel.http import origem
+from kernel.idempotencia import idempotente
 
 
 def _ator(request: Request) -> Usuario:
@@ -62,13 +83,18 @@ class SessaoView(APIView):
         usuario = request.user if isinstance(request.user, Usuario) else None
         return Response(_sessao(usuario))
 
-    @extend_schema(summary="Entrar com senha", request=LoginSerializer, responses=SessaoSerializer, auth=[])
+    @extend_schema(
+        summary="Entrar com senha",
+        request=LoginSerializer,
+        responses={200: SessaoSerializer, **erros_da_rota(401, 403)},
+        auth=[],
+    )
     @method_decorator(csrf_protect)
     def post(self, request: Request) -> Response:
         limitar_por_ip(request)
         entrada = LoginSerializer(data=request.data)
         entrada.is_valid(raise_exception=True)
-        usuario = sessao.autenticar(**entrada.validated_data)
+        usuario = sessao.autenticar(**entrada.validated_data, origem=origem(request._request))
         # `login` troca a chave da sessão, o que impede fixação de sessão.
         login(request._request, usuario)
         return Response(_sessao(usuario))
@@ -80,27 +106,48 @@ class SessaoView(APIView):
 
 
 def _convite_gerado(convite: Convite, token: str) -> dict[str, object]:
-    dados = dict(ConviteSerializer(convite).data)
+    dados = dict(ConviteSerializer(convite, context={"agora": timezone.now()}).data)
     # O site lê o token do endereço e o envia no corpo; a API nunca recebe o token na URL.
     dados["link"] = f"{settings.SITE_URL}/convite/{token}"
     return dados
 
 
+class AcoesGeraisView(APIView):
+    """O que o usuário pode administrar em `acesso` agora (RF-169, ADR-026)."""
+
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(
+        operation_id="acesso_acoes_gerais",
+        summary="Ações gerais de acesso",
+        description=(
+            "O que quem pergunta pode administrar em acesso agora: `gerenciar_usuarios` e "
+            "`gerenciar_convites`. Quem não tem nenhuma recebe a lista vazia, e não 403. Cada comando "
+            "continua conferido na própria rota."
+        ),
+        responses=AcoesGeraisSerializer,
+    )
+    def get(self, request: Request) -> Response:
+        return Response(AcoesGeraisSerializer({"acoes": autorizacao.acoes_gerais(_ator(request))}).data)
+
+
 class ConvitesView(APIView):
-    permission_classes = (EhAdmin,)
+    permission_classes = (PodeGerenciarConvites,)
 
     @extend_schema(summary="Listar convites", responses=ConviteSerializer(many=True))
     def get(self, request: Request) -> Response:
-        return Response(ConviteSerializer(convites.listar(ator=_ator(request)), many=True).data)
+        lista = convites.listar(ator=_ator(request))
+        return Response(ConviteSerializer(lista, many=True, context={"agora": timezone.now()}).data)
 
     @extend_schema(summary="Gerar convite", request=None, responses={201: ConviteGeradoSerializer})
+    @idempotente(guarda_resposta=False)
     def post(self, request: Request) -> Response:
         convite, token = convites.gerar(ator=_ator(request))
         return Response(_convite_gerado(convite, token), status=201)
 
 
 class RegenerarConviteView(APIView):
-    permission_classes = (EhAdmin,)
+    permission_classes = (PodeGerenciarConvites,)
 
     @extend_schema(summary="Regenerar convite", request=None, responses={201: ConviteGeradoSerializer})
     def post(self, request: Request, convite_id: uuid.UUID) -> Response:
@@ -109,12 +156,12 @@ class RegenerarConviteView(APIView):
 
 
 class RevogarConviteView(APIView):
-    permission_classes = (EhAdmin,)
+    permission_classes = (PodeGerenciarConvites,)
 
     @extend_schema(summary="Revogar convite", request=None, responses=ConviteSerializer)
     def post(self, request: Request, convite_id: uuid.UUID) -> Response:
         convite = convites.revogar(ator=_ator(request), convite_id=convite_id)
-        return Response(ConviteSerializer(convite).data)
+        return Response(ConviteSerializer(convite, context={"agora": timezone.now()}).data)
 
 
 class ConsultarConviteView(APIView):
@@ -122,7 +169,12 @@ class ConsultarConviteView(APIView):
 
     permission_classes = (AllowAny,)
 
-    @extend_schema(summary="Consultar convite", request=TokenSerializer, responses={204: None}, auth=[])
+    @extend_schema(
+        summary="Consultar convite",
+        request=TokenSerializer,
+        responses={204: None, **erros_da_rota(403, 404)},
+        auth=[],
+    )
     @method_decorator(csrf_protect)
     def post(self, request: Request) -> Response:
         limitar_por_ip(request)
@@ -152,7 +204,7 @@ class CadastrosView(RotaAbertaDeEscrita):
     @extend_schema(
         summary="Cadastrar-se pelo convite",
         request=CadastroSerializer,
-        responses={201: SituacaoSerializer},
+        responses={201: SituacaoSerializer, **erros_da_rota(403, 404, 409)},
         auth=[],
     )
     def post(self, request: Request) -> Response:
@@ -161,7 +213,12 @@ class CadastrosView(RotaAbertaDeEscrita):
 
 
 class VerificacoesView(RotaAbertaDeEscrita):
-    @extend_schema(summary="Verificar o e-mail", request=TokenSerializer, responses={204: None}, auth=[])
+    @extend_schema(
+        summary="Verificar o e-mail",
+        request=TokenSerializer,
+        responses={204: None, **erros_da_rota(403)},
+        auth=[],
+    )
     def post(self, request: Request) -> Response:
         cadastro.verificar(token=self.validar(request, TokenSerializer)["token"])
         return Response(status=204)
@@ -172,7 +229,7 @@ class ReenviarVerificacaoView(RotaAbertaDeEscrita):
         summary="Reenviar o link de verificação",
         description="Responde sempre 204, exista a conta ou não.",
         request=IdentificadorSerializer,
-        responses={204: None},
+        responses={204: None, **erros_da_rota(403)},
         auth=[],
     )
     def post(self, request: Request) -> Response:
@@ -186,7 +243,7 @@ class RecuperarSenhaView(RotaAbertaDeEscrita):
         summary="Pedir a recuperação de senha",
         description="Responde sempre 204, exista a conta ou não.",
         request=EmailSerializer,
-        responses={204: None},
+        responses={204: None, **erros_da_rota(403)},
         auth=[],
     )
     def post(self, request: Request) -> Response:
@@ -196,7 +253,10 @@ class RecuperarSenhaView(RotaAbertaDeEscrita):
 
 class RedefinirSenhaView(RotaAbertaDeEscrita):
     @extend_schema(
-        summary="Redefinir a senha", request=RedefinirSenhaSerializer, responses={204: None}, auth=[]
+        summary="Redefinir a senha",
+        request=RedefinirSenhaSerializer,
+        responses={204: None, **erros_da_rota(403)},
+        auth=[],
     )
     def post(self, request: Request) -> Response:
         senha.redefinir(**self.validar(request, RedefinirSenhaSerializer))
@@ -206,9 +266,22 @@ class RedefinirSenhaView(RotaAbertaDeEscrita):
 class UsuariosView(APIView):
     permission_classes = (EhAdmin,)
 
-    @extend_schema(summary="Listar usuários", responses=UsuarioSerializer(many=True))
+    @extend_schema(
+        summary="Listar usuários",
+        description="Por nome. `busca` procura no nome, no nome de usuário e no e-mail.",
+        parameters=[ConsultaDeUsuariosSerializer],
+        responses=UsuarioDoAdminSerializer(many=True),
+    )
     def get(self, request: Request) -> Response:
-        return Response(UsuarioSerializer(usuarios.listar(ator=_ator(request)), many=True).data)
+        ator = _ator(request)
+        filtros = ConsultaDeUsuariosSerializer(data=request.query_params)
+        filtros.is_valid(raise_exception=True)
+        lista = usuarios.listar(ator=ator, **filtros.validated_data)
+        # Uma consulta à porta para a lista inteira, e não uma por usuário.
+        com_cargo = portas.usuarios_com_cargo([u.id for u in lista])
+        return Response(
+            UsuarioDoAdminSerializer(lista, many=True, context={"com_cargo": com_cargo, "ator": ator}).data
+        )
 
 
 _ACOES_DE_USUARIO = {
@@ -225,19 +298,39 @@ class AcaoDeUsuarioView(APIView):
     permission_classes = (EhAdmin,)
     acao = ""
 
-    @extend_schema(request=None, responses=UsuarioSerializer)
+    @extend_schema(request=None, responses=UsuarioDoAdminSerializer)
     def post(self, request: Request, usuario_id: uuid.UUID) -> Response:
-        usuario = _ACOES_DE_USUARIO[self.acao](ator=_ator(request), usuario_id=usuario_id)
-        return Response(UsuarioSerializer(usuario).data)
+        ator = _ator(request)
+        usuario = _ACOES_DE_USUARIO[self.acao](ator=ator, usuario_id=usuario_id)
+        com_cargo = portas.usuarios_com_cargo([usuario.id])
+        return Response(
+            UsuarioDoAdminSerializer(usuario, context={"com_cargo": com_cargo, "ator": ator}).data
+        )
+
+
+class TelefoneView(APIView):
+    """O usuário troca o próprio telefone. A rota não tem `usuario_id`: o alvo é sempre quem está logado."""
+
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(request=TelefoneSerializer, responses=TelefoneSerializer)
+    def post(self, request: Request) -> Response:
+        entrada = TelefoneSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        usuario = usuarios.alterar_telefone(ator=_ator(request), telefone=entrada.validated_data["telefone"])
+        return Response({"telefone": usuario.telefone})
 
 
 class SessaoGoogleView(RotaAbertaDeEscrita):
     @extend_schema(
-        summary="Entrar com o Google", request=CredencialGoogleSerializer, responses=SessaoSerializer, auth=[]
+        summary="Entrar com o Google",
+        request=CredencialGoogleSerializer,
+        responses={200: SessaoSerializer, **erros_da_rota(401, 403)},
+        auth=[],
     )
     def post(self, request: Request) -> Response:
         dados = self.validar(request, CredencialGoogleSerializer)
-        usuario = servico_google.entrar(credencial=dados["credencial"])
+        usuario = servico_google.entrar(servico_google.identificar(dados["credencial"]))
         login(request._request, usuario)
         return Response(_sessao(usuario))
 
@@ -246,11 +339,13 @@ class CadastroGoogleView(RotaAbertaDeEscrita):
     @extend_schema(
         summary="Cadastrar-se pelo convite com o Google",
         request=CadastroGoogleSerializer,
-        responses={201: SessaoSerializer},
+        responses={201: SessaoSerializer, **erros_da_rota(401, 403, 404, 409)},
         auth=[],
     )
     def post(self, request: Request) -> Response:
-        usuario = servico_google.cadastrar(**self.validar(request, CadastroGoogleSerializer))
+        dados = self.validar(request, CadastroGoogleSerializer)
+        identidade = servico_google.identificar(dados.pop("credencial"))
+        usuario = servico_google.cadastrar(identidade, **dados)
         login(request._request, usuario)
         return Response(_sessao(usuario), status=201)
 
@@ -263,3 +358,96 @@ class ConfiguracaoView(APIView):
     @extend_schema(summary="Configuração pública do acesso", responses=ConfiguracaoSerializer, auth=[])
     def get(self, request: Request) -> Response:
         return Response({"google_client_id": settings.GOOGLE_CLIENT_ID or None})
+
+
+class HistoricoDoUsuarioView(APIView):
+    permission_classes = (EhAdmin,)
+
+    @extend_schema(summary="Histórico de um usuário", responses=HistoricoSerializer(many=True))
+    def get(self, request: Request, usuario_id: uuid.UUID) -> Response:
+        registros = historico.do_usuario(ator=_ator(request), usuario_id=usuario_id)
+        return Response(HistoricoSerializer(registros, many=True).data)
+
+
+class HistoricoDoConviteView(APIView):
+    permission_classes = (PodeGerenciarConvites,)
+
+    @extend_schema(summary="Histórico de um convite", responses=HistoricoSerializer(many=True))
+    def get(self, request: Request, convite_id: uuid.UUID) -> Response:
+        registros = historico.do_convite(ator=_ator(request), convite_id=convite_id)
+        return Response(HistoricoSerializer(registros, many=True).data)
+
+
+# Sessões do aplicativo: as próprias (com o token ou o cookie) e as de um usuário, para o admin (ADR-023).
+
+
+def _sessoes(sessoes: list[SessaoDoAplicativo], request: Request) -> list[dict[str, Any]]:
+    # Só a requisição com token tem uma sessão atual; pelo site, nenhuma é marcada.
+    atual = request.auth.id if isinstance(request.auth, SessaoDoAplicativo) else None
+    return list(SessaoDoAplicativoSerializer(sessoes, many=True, context={"atual_id": atual}).data)
+
+
+class MinhasSessoesDoAplicativoView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(summary="Minhas sessões do aplicativo", responses=SessaoDoAplicativoSerializer(many=True))
+    def get(self, request: Request) -> Response:
+        return Response(_sessoes(sessao_do_aplicativo.listar_minhas(ator=_ator(request)), request))
+
+
+class EncerrarMinhaSessaoDoAplicativoView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(
+        summary="Encerrar uma das minhas sessões do aplicativo", request=None, responses={204: None}
+    )
+    def post(self, request: Request, sessao_id: uuid.UUID) -> Response:
+        sessao_do_aplicativo.encerrar_minha(ator=_ator(request), sessao_id=sessao_id)
+        return Response(status=204)
+
+
+class EncerrarTodasAsMinhasSessoesDoAplicativoView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(summary="Sair de todos os aparelhos", request=None, responses=EncerradasSerializer)
+    def post(self, request: Request) -> Response:
+        return Response({"encerradas": sessao_do_aplicativo.encerrar_todas_as_minhas(ator=_ator(request))})
+
+
+class SessoesDoAplicativoDoUsuarioView(APIView):
+    permission_classes = (EhAdmin,)
+
+    @extend_schema(
+        summary="Sessões do aplicativo de um usuário", responses=SessaoDoAplicativoSerializer(many=True)
+    )
+    def get(self, request: Request, usuario_id: uuid.UUID) -> Response:
+        sessoes = sessao_do_aplicativo.listar_do_usuario(ator=_ator(request), usuario_id=usuario_id)
+        return Response(_sessoes(sessoes, request))
+
+
+class EncerrarSessaoDoAplicativoDoUsuarioView(APIView):
+    permission_classes = (EhAdmin,)
+
+    @extend_schema(
+        summary="Encerrar uma sessão do aplicativo de um usuário", request=None, responses={204: None}
+    )
+    def post(self, request: Request, usuario_id: uuid.UUID, sessao_id: uuid.UUID) -> Response:
+        sessao_do_aplicativo.encerrar_do_usuario(
+            ator=_ator(request), usuario_id=usuario_id, sessao_id=sessao_id
+        )
+        return Response(status=204)
+
+
+class EncerrarTodasDoUsuarioView(APIView):
+    permission_classes = (EhAdmin,)
+
+    @extend_schema(
+        summary="Encerrar todas as sessões do aplicativo de um usuário",
+        request=None,
+        responses=EncerradasSerializer,
+    )
+    def post(self, request: Request, usuario_id: uuid.UUID) -> Response:
+        encerradas = sessao_do_aplicativo.encerrar_todas_do_usuario(
+            ator=_ator(request), usuario_id=usuario_id
+        )
+        return Response({"encerradas": encerradas})
