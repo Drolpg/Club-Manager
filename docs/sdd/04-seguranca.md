@@ -8,7 +8,7 @@ seção "Como reproduzir" dele.
 
 | Campo | Valor |
 | --- | --- |
-| Atualizado em | 2026-12-24 |
+| Atualizado em | 2026-12-26 |
 | Diagrama base | [02-plan](02-plan.md), seção Containers |
 | Responsável | o dono do projeto |
 | Escopo desta versão | Marcos M2 a M11b da primeira etapa, A1 a A10 do aplicativo e o código da infraestrutura do M12. Cada marco seguinte acrescenta as ameaças do que entrega |
@@ -101,14 +101,14 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Esquema `clubmanager://` como entrada de token | Nenhuma tela lê parâmetro de rota; tela de token sem o link colado volta a "Abrir um link"; rota inexistente só redireciona, sem mostrar o endereço | Implementada (A4) | `src/telas/esquema.test.tsx` |
 | Token do link, senha ou credencial do Google no aparelho | Só em memória, fora de rota, cache, armazenamento, log e URL; descartados no fim do fluxo | Implementada (A4) | `src/telas/segurancaDoAcesso.test.tsx`, `src/telas/abrirLink.test.tsx` |
 | Token do link no histórico da área de transferência do teclado | O app não lê a área de transferência sozinho nem a limpa (é do usuário e do sistema); o link vale uma vez e por pouco tempo (convite e verificação 24 horas, redefinição 1 hora); o campo do link não tem sugestão nem aprendizado do teclado | Risco aceito pelo dono em 2026-12-08 | Rever se surgir um uso real de leitura automática do link (A11) |
-| Link visível na miniatura de apps recentes do Android | O campo do link é limpo ao perder o foco, e a captura de tela é bloqueada em "Entrar", "Abrir um link", "Cadastro", "Verificação", "Nova senha" e no link de convite gerado (ADR-027) | Implementada (A10); bloqueio de captura conferido no emulador; a miniatura não foi conferida (aparelho físico) | `mobile/src/telas/bloqueioDeCaptura.test.tsx`, `mobile/src/seguranca/captura.test.tsx` |
+| Link visível na miniatura de apps recentes do Android | O campo do link é limpo ao perder o foco, e a captura de tela é bloqueada em "Entrar", "Abrir um link", "Cadastro", "Verificação", "Nova senha" e no link de convite gerado (ADR-027) | Implementada (A10); bloqueio de captura conferido no emulador; no celular, em 2026-12-24, a tela "Entrar" recusou a captura e saiu coberta na miniatura | `mobile/src/telas/bloqueioDeCaptura.test.tsx`, `mobile/src/seguranca/captura.test.tsx` |
 | Respostas da API no cache HTTP em disco do Android | Achado na revisão do A5: o cliente HTTP do sistema gravava as respostas JSON da API (detalhes, caixa, filas, notificações, perfil) num cache em disco que continuava depois de sair. Todo pedido do app passa a levar `Cache-Control: no-store`, e o sistema não grava nem usa a resposta guardada; no A10, a API passou a enviar `Cache-Control: no-store` por padrão em toda resposta sob `/api/` sem diretiva própria (`kernel.cache.SemCacheNaApi`) | Implementada (A5 no app; A10 na API) | `mobile/src/api/semCacheEmDisco.test.ts`; `backend/kernel/tests/test_sem_cache.py` |
 | Cópia heurística de resposta com dado financeiro ou pessoal em cache do navegador ou de intermediário | `Cache-Control: no-store` em toda resposta de `/api/` sem diretiva própria; respostas com diretiva própria mantêm o valor (`private, no-store` em anexos e relatórios; `public, max-age=300` nos ativos públicos da marca, ADR-021) | Implementada (A10) | `backend/kernel/tests/test_sem_cache.py` |
 | Rota nova da API sem diretiva de cache | O middleware `kernel.cache.SemCacheNaApi` cobre toda resposta sob `/api/` por prefixo, sem lista de rotas nem acoplamento a módulos (ADR-001) | Implementada (A10) | `backend/kernel/tests/test_sem_cache.py`, `backend/tests/test_architecture.py` |
 | Uma escrita gravada mais de uma vez com um só toque (seis pedidos de gasto, no emulador) | Quando a conexão cai antes da resposta, o cliente HTTP do Android (OkHttp) reenvia o pedido sozinho, e a API pode já ter gravado. O plugin `mobile/plugins/escrita-sem-repeticao.js` instala, antes de o React Native iniciar, um interceptador que dá um corpo de uso único a tudo o que não é `GET` nem `HEAD`, com um corpo vazio quando não há corpo: o OkHttp não o reenvia depois de começar a mandar, nem nas respostas 307, 308, 408, 421 e 503. A leitura continua com as novas tentativas. Se o arquivo gerado pelo Expo mudar, o `prebuild` falha. Quem envia de novo depois do erro, com o mesmo conteúdo, repete a chave de envio e recebe a resposta original ("A10: envio repetido") | Implementada (A10, Android). Conferida no emulador em 2026-12-23, com a conexão derrubada depois de a API gravar: um toque, um registro, no pedido de gasto, no lote de cobranças e na entrada com PDF. Não conferidos: a queda durante o `DELETE`, a rede real e o iOS. O envio próprio do `expo-file-system` monta o cliente sem a fábrica e escaparia; o app não o usa | `mobile/plugins/escritaSemRepeticao.test.ts` (só o texto gerado); roteiro no emulador |
-| Anexo copiado pelo visualizador do sistema | O app entrega o arquivo ao visualizador por `content://`, com leitura concedida, a partir do cache privado; o visualizador pode oferecer guardar uma cópia (o do Drive oferece "Add to Drive"), e essa cópia foge do controle do app | Risco aceito pelo dono em 2026-12-09; mantido em 2026-12-22 | `src/telas/abrirVersaoDoDocumento.test.tsx` (só no cache, com nome opaco); não conferido em aparelho físico |
-| Relatório copiado pelo visualizador do sistema | O visualizador dá leitura a todos os aplicativos capazes de abrir o tipo, também CSV e ZIP, com dados financeiros e pessoais de várias pessoas; a cópia guardada foge do app e da expiração de 7 dias | Risco aceito pelo dono em 2026-12-19; mantido em 2026-12-22 | Rever se o relatório passar a ser enviado sozinho; `src/telas/segurancaDosRelatorios.test.tsx`; não conferido em aparelho físico |
-| Celular desbloqueado do admin ou de quem gerencia a marca | Ações administrativas (desativar, dar o papel de admin, classificar, conceder acesso total, desativar catálogos, cadastrar, editar e reativar uma chave Pix, trocar a padrão e restaurar a marca) pedem confirmação em diálogo e, em seguida, a biometria ou a credencial de tela do aparelho (ADR-027); sem bloqueio de tela, são recusadas. Sessões revogáveis à distância e auditoria na transação | Implementada (A10); conferida no emulador com biometria simulada e PIN; a biometria real não foi conferida. Controle local: não é prova para o servidor | `mobile/src/telas/confirmacaoForteNasAcoes.test.tsx`, `mobile/src/telas/confirmacaoForteSessao.test.tsx` |
+| Anexo copiado pelo visualizador do sistema | O app entrega o arquivo ao visualizador por `content://`, com leitura concedida, a partir do cache privado; o visualizador pode oferecer guardar uma cópia (o do Drive oferece "Add to Drive"), e essa cópia foge do controle do app | Risco aceito pelo dono em 2026-12-09; mantido em 2026-12-22 e em 2026-12-26 | `src/telas/abrirVersaoDoDocumento.test.tsx` (só no cache, com nome opaco); no celular, os arquivos abriram, mas não se verificou se fica cópia |
+| Relatório copiado pelo visualizador do sistema | O visualizador dá leitura a todos os aplicativos capazes de abrir o tipo, também CSV e ZIP, com dados financeiros e pessoais de várias pessoas; a cópia guardada foge do app e da expiração de 7 dias | Risco aceito pelo dono em 2026-12-19; mantido em 2026-12-22 e em 2026-12-26 | Rever se o relatório passar a ser enviado sozinho; `src/telas/segurancaDosRelatorios.test.tsx`; no celular, PDF e CSV abriram, mas não se verificou se fica cópia |
+| Celular desbloqueado do admin ou de quem gerencia a marca | Ações administrativas (desativar, dar o papel de admin, classificar, conceder acesso total, desativar catálogos, cadastrar, editar e reativar uma chave Pix, trocar a padrão e restaurar a marca) pedem confirmação em diálogo e, em seguida, a biometria ou a credencial de tela do aparelho (ADR-027); sem bloqueio de tela, são recusadas. Sessões revogáveis à distância e auditoria na transação | Implementada (A10); conferida no emulador com biometria simulada e PIN e, no celular, em 2026-12-24, com a digital e o PIN reais. Controle local: não é prova para o servidor | `mobile/src/telas/confirmacaoForteNasAcoes.test.tsx`, `mobile/src/telas/confirmacaoForteSessao.test.tsx` |
 | Clique errado do admin no site: desativar, dar o papel de admin, classificar, conceder acesso total ou trocar a chave Pix sem confirmar | As mesmas ações do app pedem confirmação em diálogo, que diz o efeito. O foco vai para o diálogo, e não para o botão que confirma; Esc e "Cancelar" não enviam. O site não pede senha nem biometria: a sessão aberta num computador destravado continua valendo | Implementada (A10) | `frontend/src/confirmacaoDoAdmin.test.tsx`, `frontend/src/modal.test.tsx` |
 | 17 avisos altos do `npm audit` do app (`plist` abaixo de 5.0.1, 12; `parse5` 7.x, 5) | `plist`, via `simple-plist`, `xcode` e `@expo/config-plugins`: só a geração do projeto nativo do iOS, que o app Android não usa; `parse5`, via `jsdom` e `jest-environment-jsdom`: só o ambiente de teste (a cadeia tinha 4 avisos no dia do aceite; o quinto é da mesma cadeia). Nenhum entra no APK, e as entradas são arquivos do próprio projeto. O passo do CI barra só falhas críticas (`--audit-level=critical`) | Risco aceito pelo dono em 2026-12-22 | Rever na próxima troca de SDK, se um dos dois passar a ir no app, ou se surgir versão corrigida na mesma versão maior; as altas são revistas no início de cada marco (D-67) |
 | 2 avisos altos do `npm audit` em dependência que vai no app (`domutils` e `css-select`, do `react-native-svg`) | Consumo de CPU e estouro de pilha com documento muito aninhado. O trecho vulnerável só é usado por `react-native-svg/css`, que o app não importa; o app desenha formas próprias e não lê SVG de fora | Risco aceito pelo dono em 2026-12-23 | Revisão no início de cada marco; rever também se o app passar a ler SVG de fora |
@@ -498,7 +498,7 @@ STRIDE da seção 1 cobre as ameaças; abaixo, o que a implementação conferiu.
 | Token, senha ou credencial em log ou URL | `no-console` como erro no lint; nenhum `console` no código do app; token só no cabeçalho | Implementada (A2) | `src/telas/seguranca.test.tsx`, `src/api/cliente.test.ts` |
 | Token mandado a uma rota aberta | Cliente das rotas abertas nunca manda o cabeçalho de autorização | Implementada (A2) | `src/api/cliente.test.ts`, `src/marca/marca.test.tsx` |
 | Tráfego sem TLS | Só o manifesto de debug libera HTTP; o manifesto mesclado da release não tem `usesCleartextTraffic` nem `networkSecurityConfig`; fora do pacote de desenvolvimento, `http://` leva a "Configuração inválida" sem nenhuma requisição | Implementada (A2) / release real no A11 | `src/config/configuracao.test.ts`, `src/telas/raiz.test.tsx` |
-| Permissões além do necessário | A release pede só `INTERNET`, `ACCESS_NETWORK_STATE` e `ACCESS_WIFI_STATE` (detecção de rede); armazenamento externo, sobreposição de tela, vibração e biometria bloqueados no `app.config.ts`; nenhuma de localização ou contas. Desde a proteção do aparelho (A10), entram só `USE_BIOMETRIC`, `USE_FINGERPRINT` (a que vale no Android 7 e 8) e `DETECT_SCREEN_CAPTURE`, permissões normais, sem pedido à pessoa; `USE_FINGERPRINT` e `READ_MEDIA_IMAGES` ficam bloqueadas | Implementada (A2; revista no A10) | `app.config.test.ts`, manifesto mesclado da release |
+| Permissões além do necessário | A release pede só `INTERNET`, `ACCESS_NETWORK_STATE` e `ACCESS_WIFI_STATE` (detecção de rede); armazenamento externo, sobreposição de tela, vibração e biometria bloqueados no `app.config.ts`; nenhuma de localização ou contas. Desde a proteção do aparelho (A10), entram só `USE_BIOMETRIC`, `USE_FINGERPRINT` (a que vale no Android 7 e 8) e `DETECT_SCREEN_CAPTURE`, permissões normais, sem pedido à pessoa; `READ_MEDIA_IMAGES` fica bloqueada | Implementada (A2; revista no A10) | `app.config.test.ts`, manifesto mesclado da release |
 | Imagem carregada de outro servidor | Escudo só por URL relativa à API; absoluta ou de outro esquema vale o escudo padrão | Implementada (A2) | `src/marca/marca.test.tsx` |
 | Chave de debug pública e o login do Google | Cliente OAuth Android da chave de debug só no projeto Google de desenvolvimento; produção com outro client id web e a chave de release | Aceita por decisão do dono: cliente da chave de debug só no projeto de desenvolvimento / produção no A11 | README, "O aplicativo (Android)"; tarefa do A11 no `03-tasks.md` |
 | Biblioteca do Google sobre o SDK legado do Google | Gatilho de troca na ADR-022; alternativa: módulo próprio sobre o Credential Manager | Aceita: biblioteca gratuita, com o gatilho de troca da ADR-022 | ADR-022, adendo 1 |
@@ -888,13 +888,30 @@ não lidas na caixa, e a extensão `unaccent` do PostgreSQL (RF-172).
 | Injeção de SQL ou de curinga | O texto vai como parâmetro do ORM; `%`, `_` e a barra são texto | Implementada | `backend/aprovacoes/tests/test_busca.py` |
 | Busca cara, repetida para prender a API | Só com sessão; de 2 a 100 caracteres; página de até 50, menos em Usuários, que não tem página e é só do admin. Com 5 mil linhas por tabela, a busca acrescenta até 65 ms à lista, menos no feed (até 265 ms, quando acha pouco ou nada) | Aceita: o índice do feed fica proposto, para quando houver milhares de comunicados | Medição local, 2026-12-24 |
 
+### A10: dinheiro, sessão e rede na conferência final
+
+Correções de 2026-12-25 e 2026-12-26, achadas na leitura final do código e nas provas com o sistema no ar.
+As do login estão nas ações gerais desta seção ("Bloqueio de conta por terceiro") e na do M12. Os caminhos da
+API são relativos a `backend/`.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Comprovante, questionamento ou prestação trocados com a tela de quem decide aberta | A decisão leva o item que a pessoa leu; se o atual já é outro, a API responde `409`, sem efeito, e o site e o app recarregam e pedem a conferência. Na API o campo é opcional; os dois clientes o mandam | Implementada (A10); conferida no navegador e no emulador | RF-057, RF-058, RF-062, RF-080, RF-081; `financeiro/tests/test_decisao_sobre_o_que_foi_lido.py`, `frontend/src/decisaoSobreOLido.test.tsx`, `mobile/src/telas/contratoNovo.test.tsx` |
+| Quem pediu o gasto validar a devolução da própria sobra, registrada por outra pessoa | Recusado na ação oferecida, no serviço e no modelo, também para o admin | Implementada (A10); conferida com o sistema no ar | RN-012, RF-078; `financeiro/tests/test_devolucao_da_propria_sobra.py` |
+| Devolução validada no meio da liquidação, e a saída fechar sem contar o dinheiro que voltou | Validar a devolução trava a mesma saída que a liquidação trava | Implementada (A10) | RF-078, RF-081; `financeiro/tests/test_validar_devolucao_e_liquidar.py` |
+| Dinheiro preso com quem foi desativado, ou o acerto feito e conferido pela mesma pessoa | Só com o solicitante desativado, quem liquida presta contas e devolve a sobra por ele, com registro de quem fez e em nome de quem; quem prestou não confere nem liquida | Implementada (A10); a ADR-031 está proposta, à espera do dono | RF-012, RF-076, RF-078, RF-081; `financeiro/tests/test_saida_de_solicitante_desativado.py` |
+| Duas abas do site: a que ficou com a pessoa anterior gravar no nome de quem entrou depois | As abas se avisam na entrada e na saída, e cada uma confere a sessão ao voltar; o envio leva o cookie da pessoa da tela e, se outra entrou, não sai do navegador ou é recusado pela API | Implementada (A10) | `frontend/src/contaEmOutraAba.test.tsx` |
+| "Voltar" do navegador mostrar a página de quem saiu | A página guardada sai escondida e é carregada de novo; o proxy manda não guardá-la | Implementada (A10); conferida no navegador, depois de sair e de trocar de conta | `frontend/src/paginaGuardada.test.ts` |
+| Pedido preso sem fim, e a pessoa repetir uma escrita que já valeu | O site desiste em 60 segundos, ou 150 com arquivo; o app, em 15 para conectar e 60 parado. A escrita sem resposta diz que pode ter sido gravada; com chave de envio, a nova tentativa leva a mesma. No app, isso vale também para a conexão desfeita, a resposta cortada e o erro do proxy | Implementada (A10); no app, conferida no emulador com a rede presa e com a resposta perdida depois de gravar; no site, por teste | RNF-23; `frontend/src/prazoDosPedidos.test.tsx`, `mobile/src/api/prazoEstourado.test.tsx`, `mobile/src/api/escritaDesconhecida.test.tsx` |
+| Link de senha, de convite ou de item já usado abrir de novo quando o app volta pelos recentes ou pelo ícone | A tela recriada apaga o endereço e os dados do aviso antes de alguém os ler; um link novo chega por outro caminho e continua abrindo | Implementada (A10); conferida no emulador e, com o ícone, no celular | `mobile/plugins/avisoJaAberto.test.ts` |
+
 ### A10: revisão da fase do app
 
 Leitura dos controles da fase do aplicativo (A1 a A10), um a um, contra o código e os testes. Os caminhos do
 app são relativos a `mobile/`; os da API, a `backend/`. "Conferido no emulador" é o ensaio de 2026-12-23, com
 o app compilado da `dev`. Num celular com Android 14, em 2026-12-24, foram conferidos o push de cobrança, a
-câmera, a galeria, a abertura de arquivos, a digital e o PIN; a letra a 200% e o leitor de tela, não
-(seção 39).
+câmera, a galeria, a abertura de arquivos, a digital e o PIN; em 2026-12-26, a vibração do aviso e a
+navegação. A letra a 200% e o leitor de tela não foram conferidos nele (seção 39).
 
 | Ameaça | Mitigação | Status | Registro |
 | --- | --- | --- | --- |
@@ -912,7 +929,7 @@ câmera, a galeria, a abertura de arquivos, a digital e o PIN; a letra a 200% e 
 | Diálogo aberto agir depois do fim da sessão | O toque no diálogo confere se a sessão é a mesma; se não for, nada pede nem envia | Implementada (A10) | `src/telas/confirmacaoAbertaNoFimDaSessao.test.tsx` |
 | Valor errado, envio repetido ou envio tardio | O ponto decimal não multiplica o valor; a API recusa texto com mais de duas casas; sem rede, a escrita falha na hora; o toque duplo envia uma vez; a nova tentativa com o mesmo conteúdo repete a chave de envio ("A10: envio repetido") | Implementada (A10); valor, toque duplo e queda da rede entre a cotação e o pedido conferidos no emulador | `src/formatos/dinheiroComPonto.test.ts`, `src/telas/escritaDepoisDeDesistir.test.tsx`, `src/telas/toqueDuploNosEnvios.test.tsx`, `src/telas/toqueDuploNosRegistros.test.tsx`, `src/telas/toqueDuploNasEdicoes.test.tsx`, `src/envio/useChaveDeEnvio.test.ts`, `src/telas/envioSemResposta.test.tsx`; `kernel/tests/test_dinheiro_digitado.py` |
 | Link aberto por outro app ou por engano | O app só recebe o próprio esquema; sem sessão, vai à entrada; o segredo de um link não aparece na tela, em pedido, no console nem no armazenamento; endereço sem tela leva ao início, e o mapa de rotas está desligado | Implementada (A10); o domínio de um link não é conferido, porque o app ainda não recebe links do site (A11) | `src/telas/linkDepoisDoPush.test.tsx`, `src/telas/rotasAutomaticas.test.tsx` |
-| Push da conta anterior reaberto na conta seguinte | A API nega o item de outra pessoa, e nada é mostrado | Em aberto (débito D-70): só com o app encerrado pelo sistema | Prova no emulador |
+| Push da conta anterior reaberto na conta seguinte | A API nega o item de outra pessoa, e nada é mostrado | Corrigida em 2026-12-26 para a volta pelos recentes; em aberto, um segundo push tocado com o app encerrado, que pode abrir o item do primeiro (débito D-70) | `plugins/avisoJaAberto.test.ts`; prova no emulador |
 
 Fora da fase: build de release assinado e App Links (A11), HTTPS (M12), iOS e verificação em duas etapas.
 
@@ -2341,7 +2358,7 @@ git grep -nE 'firebase|google-services|BEGIN (RSA |)PRIVATE KEY' -- mobile
 | Saída sem rede | Achado na prova: sem rede, o apagamento não chega ao provedor, e os avisos aceitos nesse período aparecem quando a rede volta (no roteiro, também quando o emulador foi ligado de novo horas depois, dentro da validade de 24 horas). Tratado com a repetição do apagamento e da limpeza da bandeja junto com o encerramento pendente; o resíduo foi aceito pelo dono | `src/sessao/encerramentoPendente.test.tsx`, `src/telas/saidaComPush.test.tsx` |
 | Permissões das bibliotecas novas | Achado: a biblioteca de selos trazida pelas notificações declara 20 permissões de fabricantes, e o `expo-application` declara a de origem da instalação. Tratado com o bloqueio no `app.config.ts`, autorizado pelo dono | `app.config.test.ts`, manifestos mesclados |
 | `RECEIVE_BOOT_COMPLETED` | Aceito: a biblioteca o usa para refazer avisos locais agendados, que o app não usa | Manifesto mesclado da release |
-| Canais sem `VIBRATE` | Os dois canais funcionam sem a permissão de vibração. O que pede ação passou a nascer com ela ligada, sem permissão nova; falta provar no celular | Prova no emulador |
+| Canais sem `VIBRATE` | Os dois canais funcionam sem a permissão de vibração. O que pede ação passou a nascer com ela ligada, sem permissão nova; provado no celular em 2026-12-26 | Prova no emulador e no celular |
 | Biblioteca carregada nos testes e no build sem Firebase | A fronteira só carrega a biblioteca depois de confirmar o push no build | `src/notificacoes/semFirebase.test.tsx` |
 | Aparelho físico e release instalada | Não conferidos nesta feature (A10 e A11) | — |
 | Toque fora do pacote de desenvolvimento | Conferido no emulador, em segundo plano e com o app fechado | — |
@@ -3860,12 +3877,12 @@ npm run verify
 | Campo | Valor |
 | --- | --- |
 | Projeto | Club Manager |
-| Escopo | Correções de dinheiro, corridas, sessão, fila, envio repetido, confirmações no site, links, push e suspensão vencida (PRs #66 a #102, #105 e #108, menos o do novo desenho, #80) e a revisão da fase do app |
-| Data da execução | 2026-12-24 |
+| Escopo | Correções de dinheiro, corridas, sessão, fila, envio repetido, confirmações no site, links, push e suspensão vencida (PRs #66 a #102, #105, #108 e #109), a busca nas listas e a conferência final (PRs #111, #112, #114, #115, #121, #123 e #125 e as correções que entraram com o novo desenho, #80 e #103) e a revisão da fase do app |
+| Data da execução | 2026-12-24, atualizado em 2026-12-26 |
 | Responsável | o dono do projeto |
-| Ferramentas | `uv run poe audit`, `npm audit` e `npx expo install --check`, rodados nesta data; `uv run poe verify` e `npm run verify` pelo CI; leituras de segurança por correção; provas no navegador, no emulador e num celular com Android 14 |
-| Especificação | RF-064, RNF-07, RNF-10, RNF-13, RNF-17, RNF-19, RNF-23; RN-024, RN-025, RN-031; ADR-027, ADR-030; [01-spec](01-spec.md) |
-| Achados aceitos sem correção | D-67, D-69 e os riscos aceitos da fase do app (seção 1). Os débitos D-70, D-71, D-72 e D-75 estão abertos, sem aceite |
+| Ferramentas | `uv run poe audit` e `npx expo install --check`, em 2026-12-24; `npm audit`, nas duas datas; `uv run poe verify` e `npm run verify`; leituras de segurança por correção; provas no navegador, no emulador, com a API no ar e num celular com Android 14 |
+| Especificação | RF-006, RF-057, RF-062, RF-064, RF-076, RF-078, RF-081; RNF-07, RNF-10, RNF-13, RNF-17, RNF-19, RNF-23; RN-012, RN-024, RN-025, RN-031; ADR-027, ADR-030 e, propostas, ADR-031 e ADR-032; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | D-67, D-69 e os riscos aceitos da fase do app (seção 1). Os débitos D-70 (em parte), D-71 e D-75 estão abertos, sem aceite |
 
 ### 1. Contexto e escopo
 
@@ -3904,14 +3921,22 @@ npx expo install --check
 | Link tocado depois de um push abria o item antigo | Média | Visto com o app encerrado pelo sistema | O app abre pelo último link recebido | Item certo em três ordens e três estados do app; restam os casos do D-70 e do D-71 |
 | Recusa sem identificador no log | Baixa | Campo vazio | O registro da recusa leva o ID da resposta | 18 de 18 na prova |
 | Endereço sem tela derrubava o app | Baixa | Queda ao abrir o mapa de rotas | Mapa desligado | Leva ao início ou à entrada, por teste |
+| Decisão sobre um comprovante, um questionamento ou uma prestação já trocados | Média | O item novo era decidido sem ter sido lido | A decisão leva o item lido | `409`, sem efeito, no navegador e no emulador |
+| Solicitante validando a devolução da própria sobra | Média | Possível para quem foi desativado e voltou | Recusa no serviço e no modelo | Recusado, com o sistema no ar |
+| Senhas erradas simultâneas passavam do limite de cinco | Baixa | 16 erradas juntas eram todas conferidas | A tentativa conta antes de a senha ser conferida | Cinco conferidas e as outras barradas, por teste |
+| Aba do site com a conta anterior gravava no nome de quem entrou depois | Média | Possível com duas abas | As abas se avisam e conferem a sessão antes do envio | Fechado por teste |
+| Pedido preso, ou resposta perdida, sem dizer que a escrita podia ter valido | Média | Espera sem fim, ou "não foi possível falar com o servidor" | Prazo nos pedidos e aviso próprio | No emulador, o aviso certo e um só registro com a chave |
+| Conexão reaproveitada depois de fechada pela API | Média | Com a API atendendo vários pedidos por processo, a escrita seguinte do app se perdia | Cada resposta avisa que a conexão fecha | Ponta a ponta do app verde de novo |
+| Link já usado reabria ao voltar pelos recentes | Baixa | Visto no emulador, com o app encerrado pelo sistema | O endereço é apagado na tela que volta | Volta ao "Início" ou à entrada |
 | Suspensão vencida continuava vigente na lista | Baixa | A rotina não a encerrava; nenhuma cobrança ficava retida a mais | A rotina do dia encerra, com trava e auditoria | Encerrada uma vez, também em pedidos simultâneos |
 | SCA do backend (`pip-audit`) | Média | 1 aviso na Pillow, sem versão corrigida (D-69) | O `poe audit` ignora só este código | Nenhum outro aviso em 2026-12-24 |
-| SCA do site (`npm audit`) | — | — | — | Nenhum aviso em 2026-12-24 |
-| SCA do app (`npm audit`) | Alta | 21 moderados e 19 altos em 2026-12-23 | Nenhuma: as versões são as do SDK 58 | 22 moderados e 6 altos em 2026-12-24, nenhum crítico; a cadeia `plist` saiu da lista. Altos: cadeia `parse5` (só testes), `domutils` e `css-select` (`react-native-svg`), já aceitos |
-| Análise estática e testes | Funcional | — | — | Última contagem registrada, no CI de 2026-12-23: backend, 3629 testes e 95,53% de cobertura; site, 639 e 93,75%; app, 2475 e 97,80%. As correções seguintes entraram com os próprios testes, e a contagem não foi refeita |
+| SCA do site (`npm audit`) | — | — | — | Nenhum aviso em 2026-12-24 nem em 2026-12-26 |
+| SCA do app (`npm audit`) | Alta | 21 moderados e 19 altos em 2026-12-23 | Nenhuma: as versões são as do SDK 58 | 22 moderados e 6 altos em 2026-12-24 e em 2026-12-26, nenhum crítico; a cadeia `plist` saiu da lista. Altos: cadeia `parse5` (só testes), `domutils` e `css-select` (`react-native-svg`), já aceitos |
+| Análise estática e testes | Funcional | — | — | CI da `dev` em 2026-12-26 (`f15a93d`), já com o novo desenho: backend, 4167 testes e 96% de cobertura; site, 1647 testes e 98,07% das linhas. App, na verificação completa do mesmo dia: 3447 testes em 383 suítes e 97,9% |
 
-A severidade vem das leituras que acharam cada defeito. A da conta revelada, a do link, a da recusa sem
-identificador e a da suspensão foram dadas neste relatório.
+A severidade vem das leituras que acharam cada defeito. A da conta revelada, as dos links, a da recusa sem
+identificador, a da suspensão, a do item trocado, a das abas, a do pedido preso e a da conexão foram dadas
+neste relatório.
 
 ### 5. Controles verificados e lacunas
 
@@ -3921,15 +3946,15 @@ identificador e a da suspensão foram dadas neste relatório.
 | Sessão encerrada à distância | Pedido seguinte com `401`, volta à entrada, arquivos apagados | Prova no emulador |
 | Digital e PIN reais | Conferidos no celular: cancelar não muda nada, confirmar age, a segunda ação em menos de dois minutos não pede de novo, e depois de sair e entrar pede | Prova no celular, 2026-12-24 |
 | Captura de tela e miniatura | Recusada e coberta, na tela de entrada do celular; as outras telas protegidas, só no emulador | Prova no celular, 2026-12-24 |
-| Push real | Cobrança: chegou em até 5 segundos, com o app em segundo plano e fechado, com texto sem valor nem nome, e o toque abriu o item. Os outros tipos, só no emulador | Prova no celular, 2026-12-24 |
-| Aviso com o celular no silencioso | Chegou sem vibrar, porque os canais do app nasciam sem vibração. Corrigido no código, com teste; falta provar no celular | Prova no celular, 2026-12-24 |
-| Câmera, galeria e visualizador | Cotação por foto, documento em PDF e da galeria, e relatório em PDF e CSV: anexados, enviados e abertos. A cópia que o visualizador pode guardar não foi conferida: o risco segue aceito, a rever pelo dono | Prova no celular, 2026-12-24 |
-| Letra a 200% e leitor de tela no celular | Não conferidos: o sistema do aparelho não permitiu a mudança pelo cabo. A letra a 200% foi conferida no emulador | Item aberto em [03-tasks](03-tasks.md) |
-| Telas "Permissões" e "Usuários" | De 4 a 6 segundos no build de desenvolvimento; a medir no de release | Débito D-61 |
-| Pacotes do Expo | O `--check` aponta correções novas de cinco pacotes, saídas depois da atualização do marco | Débito D-58 |
-| Push e link com o app encerrado | Três casos em aberto; a API nega o item de outra pessoa | Débitos D-70 e D-71 |
+| Push real | Cobrança: chegou em até 5 segundos, com o app em segundo plano e fechado, com texto sem valor nem nome, e o toque abriu o item; de novo em 2026-12-26, com a tela bloqueada. Os outros tipos, só no emulador | Prova no celular, 2026-12-24 e 2026-12-26 |
+| Vibração do aviso que pede ação | Em 2026-12-24, no silencioso, chegou sem vibrar, porque os canais do app nasciam sem vibração. Corrigido: em 2026-12-26 vibrou, com a tela bloqueada e o som ligado. No modo vibrar, a prova não foi repetida | Prova no celular, 2026-12-24 e 2026-12-26 |
+| Câmera, galeria e visualizador | Cotação por foto, documento em PDF e da galeria, e relatório em PDF e CSV: anexados, enviados e abertos. A cópia que o visualizador pode guardar não foi conferida: o risco foi mantido pelo dono em 2026-12-26 | Prova no celular, 2026-12-24 |
+| Letra a 200% e leitor de tela no celular | Não conferidos: o sistema do aparelho não permitiu a mudança pelo cabo. A letra a 200% foi conferida no emulador; do leitor de tela, só o foco. Ficam para a versão de release | Item do A11 em [03-tasks](03-tasks.md) |
+| Telas "Permissões" e "Usuários" | De 4 a 6 segundos no build de desenvolvimento, em 2026-12-24; em 2026-12-26, depois da correção, o dono achou boa a velocidade no celular. A medir no de release | Débito D-61 |
+| Pacotes do Expo | As correções novas de cinco pacotes, saídas depois da atualização do marco, entraram em 2026-12-26 | Débito D-58, resolvido |
+| Push e link com o app encerrado | Dois casos em aberto: o segundo push tocado e o link tocado enquanto o app abre. A API nega o item de outra pessoa | Débitos D-70 e D-71 |
 | Rotas com limite de tentativas e o Redis fora | Corrigido em 2026-12-25: respondem 503, sem deixar tentar sem contar | `backend/tests/test_indisponivel.py` |
-| Chave Pix repetida com algarismos Unicode | Passa pela conferência; só o admin cadastra | Débito D-75 |
+| Chave Pix repetida com algarismos Unicode | Corrigido na API: a chave é recusada, em todos os tipos. Falta conferir se alguma já gravada os tem | Débito D-75 |
 | Dois envios lentos ao mesmo tempo | Corrigido em 2026-12-25: o prazo de 30 segundos do proxy não bastava. Agora o corpo espera no proxy, e a API atende oito pedidos ao mesmo tempo | `infra/testes/corpo.sh`; `backend/tests/test_infraestrutura.py` |
 | iOS e build de release | Fora desta fase: A11 | [03-tasks](03-tasks.md) |
 
@@ -3940,6 +3965,8 @@ identificador e a da suspensão foram dadas neste relatório.
 | Envio repetido | `backend/tests/test_idempotencia.py`, `backend/tests/test_idempotencia_corridas.py`, `backend/tests/test_idempotencia_rotas.py` |
 | Fila fora do ar | `backend/tests/test_fila.py`, `backend/notificacoes/tests/test_fila_fora_do_ar.py` |
 | Suspensão vencida | `backend/financeiro/tests/test_suspensao_vencida.py` |
+| Dinheiro, sessão e rede na conferência final | Seção 1, "A10: dinheiro, sessão e rede na conferência final" |
+| Login | `backend/acesso/tests/test_bloqueio_por_lugar.py`, `backend/acesso/tests/test_senhas_simultaneas.py`, `backend/tests/test_indisponivel.py` |
 | Link e push | `mobile/src/telas/linkDepoisDoPush.test.tsx`, `mobile/src/telas/rotasAutomaticas.test.tsx` |
-| Execuções do CI com as contagens | Backend 51453570021, site 51453569971 e app 51401021652, de 2026-12-23. As da ponta do fechamento aparecem no pull request |
+| Execuções do CI com as contagens | Backend 51453570021, site 51453569971 e app 51401021652, de 2026-12-23. As contagens de 2026-12-26 são da verificação completa local; as execuções da ponta aparecem no pull request |
 | Provas no navegador, no emulador e no celular | Registros guardados fora do git |
