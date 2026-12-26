@@ -12,7 +12,7 @@ from financeiro.domain.autorizacao import (
     avaliar_entrada,
     avaliar_saida,
 )
-from financeiro.domain.saidas import ErroDeRegraSaida, avaliar_liquidacao
+from financeiro.domain.saidas import ErroDeRegraSaida, avaliar_liquidacao, calcular_valor_realizado_saida
 from financeiro.domain.transicoes import (
     ComandoCobranca,
     ComandoEntrada,
@@ -155,6 +155,7 @@ def fatos_saida(saida: Saida, ator_id: uuid.UUID) -> FatosSaida:
     ator_admin, le_gestao, perms = contexto_ator(ator_id)
     prestacao = saida.prestacao_vigente()
     total_enviado = saida.total_enviado()
+    realizado = calcular_valor_realizado_saida(total_enviado, saida.total_devolvido_validado())
     tem_comp_pendente = saida.complemento_aprovado_pendente_envio() is not None
     tem_comp_andamento = saida.complemento_em_andamento() is not None
     tem_dev_pend = saida.devolucoes.filter(situacao=SituacaoEntrada.EM_VALIDACAO.value).exists()
@@ -173,6 +174,7 @@ def fatos_saida(saida: Saida, ator_id: uuid.UUID) -> FatosSaida:
         solicitante_ativo=solicitante_ativo(saida),
         prestou_id=prestacao.registrada_por_id if prestacao is not None else None,
         tem_saldo_para_devolver=total_enviado > saida.total_devolvido_ativo(),
+        tem_valor_para_estornar=realizado > 0,
         diferenca_pendente_acerto=(
             _diferenca_pendente_para_liquidar(saida) if situacao == SituacaoSaida.EM_CONFERENCIA else False
         ),

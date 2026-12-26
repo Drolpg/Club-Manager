@@ -317,6 +317,7 @@ class FatosSaida:
     tem_devolucao_em_validacao: bool = False
     tem_saldo_para_devolver: bool = True
     diferenca_pendente_acerto: bool = False
+    tem_valor_para_estornar: bool = True
     solicitante_ativo: bool = True
     prestou_id: uuid.UUID | None = None
     """Quem registrou a prestação vigente: o solicitante ou, se ele foi desativado, quem a fez por ele."""
@@ -406,6 +407,8 @@ def _acao_saida_habilitada_no_estado(comando: ComandoSaida, fatos: FatosSaida) -
             or fatos.tem_complemento_aprovado_para_enviar
             or fatos.diferenca_pendente_acerto
         )
+    if comando == ComandoSaida.ESTORNAR:
+        return fatos.tem_valor_para_estornar
     return True
 
 
