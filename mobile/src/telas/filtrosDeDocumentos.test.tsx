@@ -67,8 +67,8 @@ describe('filtros da lista de documentos (RF-167, RF-098)', () => {
     const falsa = await abrirComFiltros()
     const antes = listas(falsa).length
 
-    await fireEvent.changeText(screen.getByLabelText('Título'), 'Est')
-    await fireEvent.changeText(screen.getByLabelText('Título'), 'Estatuto')
+    await fireEvent.changeText(screen.getByLabelText('Buscar por título'), 'Est')
+    await fireEvent.changeText(screen.getByLabelText('Buscar por título'), 'Estatuto')
 
     expect(listas(falsa)).toHaveLength(antes)
     await waitFor(() => expect(listas(falsa).at(-1)?.parametros.get('titulo')).toBe('Estatuto'))
@@ -97,6 +97,16 @@ describe('filtros da lista de documentos (RF-167, RF-098)', () => {
       expect(ultima?.has('tipo')).toBe(false)
       expect(ultima?.has('arquivados')).toBe(false)
     })
+  })
+
+  it('o título buscado não conta como filtro', async () => {
+    const falsa = await abrirComFiltros()
+
+    await fireEvent.changeText(screen.getByLabelText('Buscar por título'), 'Estatuto')
+    await waitFor(() => expect(listas(falsa).at(-1)?.parametros.get('titulo')).toBe('Estatuto'))
+
+    expect(screen.getByRole('button', { name: 'Filtros' })).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Limpar filtros' })).toBeEnabled()
   })
 
   it('cada troca de filtro recomeça a lista, sem o cursor da anterior', async () => {

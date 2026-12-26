@@ -43,7 +43,7 @@ describe('erro ao carregar o painel (RF-168)', () => {
       await screen.findByText('Não foi possível carregar o painel: Falhou no servidor.'),
     ).toBeOnTheScreen()
     expect(screen.getByText('Olá, Ana Diretora.')).toBeOnTheScreen()
-    expect(screen.getByRole('header', { name: 'Clube' })).toBeOnTheScreen()
+    expect(screen.getByTestId('atalho-eventos')).toBeOnTheScreen()
 
     api.rotas[PAINEL] = () => json(200, painelCompleto())
     await fireEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }))

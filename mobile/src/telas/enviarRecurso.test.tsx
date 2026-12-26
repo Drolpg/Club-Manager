@@ -190,6 +190,7 @@ describe('enviar recurso (RF-075, RF-128, RF-170)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Tirar foto' }))
     await screen.findByText('Comprovante escolhido: ted.jpg')
     await fireEvent.press(screen.getByRole('button', { name: 'Fechar' }))
+    await fireEvent.press(await screen.findByTestId('descarte-confirmar'))
 
     await waitFor(() => expect(enviosNoCache()).toEqual([]))
     expect(screen.queryByLabelText('Valor enviado (R$)')).toBeNull()

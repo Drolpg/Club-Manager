@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { StyleSheet, View } from 'react-native'
 
 import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
+import { useAntesDeFecharAcao, usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, TEXTOS } from '@/textos'
-import { Botao, Campo, Secao, Texto } from '@/ui'
+import { acoesEmLinhas, Botao, Campo, Secao, Texto } from '@/ui'
 
 import { useComandoDaCobranca } from './comandos'
 import type { DetalheDaCobranca } from './consultas'
@@ -51,6 +51,7 @@ function FormularioDeTextoDoDevedor({
   const [texto, definirTexto] = useState('')
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
   const campos = errosPorCampo(erroEnvio)
+  usePerguntarAntesDeDescartar(texto !== '' && !comando.isPending)
 
   async function confirmar() {
     definirErroEnvio(null)
@@ -90,18 +91,27 @@ function FormularioDeTextoDoDevedor({
   )
 }
 
-// Os botões seguem exatamente `detalhe.acoes`, na ordem da API (RNF-16); um formulário inline aberto por vez.
-export function AcoesDaCobranca({
+const PRINCIPAIS: readonly string[] = ['registrar_pagamento', 'validar_pagamento']
+const PERIGO: readonly string[] = ['rejeitar_pagamento', 'cancelar', 'estornar']
+
+// Os botões seguem exatamente `detalhe.acoes`, na ordem da API (RNF-16); um formulário aberto por vez. A
+// barra e o formulário ficam em lugares diferentes da tela e dividem este estado.
+export function useAcoesDaCobranca({
   detalhe,
-  fotoPendente = null,
+  fotoPendente,
+  aoAbrir,
   aoConcluir,
 }: {
   detalhe: DetalheDaCobranca
-  fotoPendente?: FotoPendenteInicial | null
-  aoConcluir?: () => void
+  fotoPendente: FotoPendenteInicial | null
+  aoAbrir: () => void
+  aoConcluir: () => void
 }) {
   const conectado = useConectado()
-  const [aberta, definirAberta] = useState<string | null>(null)
+  const antesDeFechar = useAntesDeFecharAcao()
+  // O que a pessoa conferiu foi trocado por outro, e a API recusou a decisão.
+  const [trocado, definirTrocado] = useState<string | null>(null)
+  const [escolhida, definirAberta] = useState<string | null>(null)
   const acoes = detalhe.acoes.filter((acao) => ACOES_CONHECIDAS.has(acao))
   const podeRegistrarPagamento = acoes.includes('registrar_pagamento')
 
@@ -111,68 +121,71 @@ export function AcoesDaCobranca({
     }
   }, [fotoPendente, podeRegistrarPagamento])
 
-  if (acoes.length === 0) return null
-
+  // A cobrança mudou com o formulário aberto: ele não serve mais, e a pessoa precisa saber por quê.
+  const naoValeMais = escolhida !== null && !acoes.includes(escolhida)
+  const aberta = naoValeMais ? null : escolhida
+  const fechar = () => antesDeFechar(() => definirAberta(null))
   const concluir = () => {
     definirAberta(null)
-    aoConcluir?.()
+    aoConcluir()
   }
 
-  return (
-    <View testID="acoes-da-cobranca">
-      <Secao titulo={TEXTOS.acoesTitulo}>
-        {acoes.map((acao) => (
-          <Botao
-            key={acao}
-            rotulo={textoDaAcaoDaCobranca(acao)}
-            variante={
-              acao === 'registrar_pagamento' || acao === 'validar_pagamento' ? 'principal' : 'secundario'
-            }
-            aoTocar={() => definirAberta(acao)}
-            desabilitado={!conectado && acao !== 'registrar_pagamento'}
-            testID={`acao-cobranca-${acao}`}
-          />
-        ))}
-      </Secao>
+  function formulario() {
+    if (aberta === 'registrar_pagamento') {
+      return (
+        <FormularioDePagamento
+          key={fotoPendente?.comprovante?.uri ?? fotoPendente?.erro ?? 'registrar_pagamento'}
+          cobrancaId={detalhe.id}
+          comprovanteInicial={fotoPendente?.comprovante ?? null}
+          erroInicial={fotoPendente?.erro ?? null}
+          aoFechar={fechar}
+          aoConcluir={concluir}
+        />
+      )
+    }
+    const comuns = { cobrancaId: detalhe.id, aoFechar: fechar, aoConcluir: concluir }
+    if (aberta === 'questionar' || aberta === 'justificar_divida') {
+      return <FormularioDeTextoDoDevedor key={aberta} acao={aberta} {...comuns} />
+    }
+    if (eAcaoDeGestao(aberta)) {
+      return (
+        <FormularioDeAcao
+          key={aberta}
+          acao={aberta}
+          detalhe={detalhe}
+          aoFechar={fechar}
+          aoConcluir={concluir}
+          aoLerOutro={(mensagem) => {
+            definirAberta(null)
+            definirTrocado(mensagem)
+          }}
+        />
+      )
+    }
+    return null
+  }
 
-      {aberta === 'registrar_pagamento' && (
-        <View style={estilos.formulario}>
-          <FormularioDePagamento
-            key={fotoPendente?.comprovante?.uri ?? fotoPendente?.erro ?? 'registrar_pagamento'}
-            cobrancaId={detalhe.id}
-            comprovanteInicial={fotoPendente?.comprovante ?? null}
-            erroInicial={fotoPendente?.erro ?? null}
-            aoFechar={() => definirAberta(null)}
-            aoConcluir={concluir}
-          />
-        </View>
-      )}
-
-      {(aberta === 'questionar' || aberta === 'justificar_divida') && (
-        <View style={estilos.formulario}>
-          <FormularioDeTextoDoDevedor
-            key={aberta}
-            cobrancaId={detalhe.id}
-            acao={aberta}
-            aoFechar={() => definirAberta(null)}
-            aoConcluir={concluir}
-          />
-        </View>
-      )}
-
-      {eAcaoDeGestao(aberta) && (
-        <View style={estilos.formulario}>
-          <FormularioDeAcao
-            key={aberta}
-            cobrancaId={detalhe.id}
-            acao={aberta}
-            aoFechar={() => definirAberta(null)}
-            aoConcluir={concluir}
-          />
-        </View>
-      )}
-    </View>
-  )
+  return {
+    formulario: formulario(),
+    chaveDoFormulario: aberta,
+    naoValeMais: naoValeMais ? TEXTOS.acaoDoItemNaoValeMais : trocado,
+    linhas: acoesEmLinhas(
+      acoes.map((acao) => ({
+        acao,
+        rotulo: textoDaAcaoDaCobranca(acao),
+        variante: PRINCIPAIS.includes(acao) ? 'principal' : PERIGO.includes(acao) ? 'perigo' : 'secundario',
+        aoTocar: () => {
+          // O formulário já está aberto: tocar de novo não é trocar de ação.
+          if (acao === aberta) return
+          antesDeFechar(() => {
+            aoAbrir()
+            definirTrocado(null)
+            definirAberta(acao)
+          })
+        },
+        desabilitado: !conectado && acao !== 'registrar_pagamento',
+        testID: `acao-cobranca-${acao}`,
+      })),
+    ),
+  }
 }
-
-const estilos = StyleSheet.create({ formulario: { marginTop: 12 } })

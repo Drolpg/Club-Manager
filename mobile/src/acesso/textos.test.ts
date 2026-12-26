@@ -26,7 +26,10 @@ describe('textos do acesso pelo app', () => {
     ['contaGoogleConfirmada', 'Conta Google confirmada. Complete os dados abaixo.'],
     ['irParaEntrada', 'Ir para a entrada'],
     ['reenviarLinkDeVerificacao', 'Reenviar o link de verificação'],
-    ['reenvioFeito', 'Se a conta aguarda verificação, enviamos outro link para o e-mail dela.'],
+    [
+      'reenvioFeito',
+      'Se este usuário ainda precisa verificar o e-mail, enviamos outro link para o endereço cadastrado.',
+    ],
     ['colarLinkDeVerificacao', 'Colar o link de verificação'],
     ['reenviarLink', 'Reenviar o link'],
     ['verificando', 'Verificando…'],
@@ -38,7 +41,7 @@ describe('textos do acesso pelo app', () => {
     ['enviarInstrucoes', 'Enviar instruções'],
     [
       'recuperacaoFeita',
-      'Se houver uma conta com esse e-mail, enviamos as instruções para redefinir a senha.',
+      'Se houver um usuário com esse e-mail, enviamos as instruções para redefinir a senha.',
     ],
     ['colarLinkRecebido', 'Colar o link recebido'],
     ['campoNovaSenha', 'Nova senha'],
@@ -55,7 +58,7 @@ describe('textos do acesso pelo app', () => {
     ['CONVITE_INVALIDO', 'Convite inválido ou expirado.'],
     ['NOME_DE_USUARIO_EM_USO', 'Este nome de usuário já está em uso.'],
     ['EMAIL_EM_USO', 'Este e-mail já está em uso.'],
-    ['CONTA_JA_EXISTE', 'Já existe uma conta com este e-mail. Entre por ela.'],
+    ['CONTA_JA_EXISTE', 'Já existe um usuário com este e-mail. Entre com ele.'],
     ['LINK_INVALIDO', 'Este link é inválido ou venceu.'],
   ])('%s mostra o texto do site', (codigo, texto) => {
     expect(mensagemDoErro(new ErroDaApi(400, codigo, 'mensagem da API'))).toBe(texto)

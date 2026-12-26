@@ -8,6 +8,7 @@ import {
   CATEGORIA_MENSALIDADE,
   CATEGORIA_UNIFORME,
   itemDeCobranca,
+  PESSOA_BRUNO,
   PESSOA_CARLA,
   rotasBaseFinanceiro,
 } from '@/test/financeiroFalso'
@@ -23,6 +24,7 @@ jest.mock('@/notificacoes/sistema', () => jest.requireActual('@/test/notificacoe
 const ACOES = 'GET /api/v1/financeiro/acoes/'
 const COBRANCAS = 'GET /api/v1/financeiro/cobrancas/'
 const CATEGORIAS = 'GET /api/v1/financeiro/categorias/'
+const PESSOAS = 'GET /api/v1/financeiro/pessoas/'
 
 beforeEach(() => {
   limparArmazenamento()
@@ -46,7 +48,7 @@ async function abrirGestao(extras: Record<string, Responder> = {}) {
   await abrirApp(falsa)
   await screen.findByText(/^Olá/)
   await fireEvent.press(await screen.findByRole('tab', { name: 'Financeiro' }))
-  await fireEvent.press(await screen.findByRole('tab', { name: 'Cobranças' }))
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Gestão' }))
   return falsa
 }
 
@@ -127,5 +129,38 @@ describe('Cobranças (gestão)', () => {
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Cobrança em lote' }))
     expect(await screen.findByTestId('lote-cobrancas-voltar')).toBeOnTheScreen()
+  })
+
+  it('filtra pela pessoa com a lista que a API libera, e a busca acha pelo nome', async () => {
+    const falsa = await abrirGestao({ [PESSOAS]: () => json(200, [PESSOA_BRUNO, PESSOA_CARLA]) })
+    await fireEvent.press(screen.getByRole('button', { name: 'Filtros' }))
+    await fireEvent.changeText(await screen.findByLabelText('Buscar pessoa'), 'carla')
+    expect(screen.queryByRole('radio', { name: PESSOA_BRUNO.nome })).toBeNull()
+    await fireEvent.press(screen.getByRole('radio', { name: PESSOA_CARLA.nome }))
+
+    await waitFor(() =>
+      expect(falsa.pedidos.filter((p) => p.rota === COBRANCAS).at(-1)?.parametros.get('devedor_id')).toBe(
+        PESSOA_CARLA.id,
+      ),
+    )
+    expect(falsa.pedidos.find((p) => p.rota === PESSOAS)?.parametros.get('finalidade')).toBe('devedor')
+    expect(screen.getByRole('button', { name: 'Filtros (1)' })).toBeOnTheScreen()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Limpar filtros' }))
+    await waitFor(() =>
+      expect(
+        falsa.pedidos.filter((p) => p.rota === COBRANCAS).at(-1)?.parametros.get('devedor_id'),
+      ).toBeNull(),
+    )
+    expect(screen.getByLabelText('Buscar pessoa')).toHaveDisplayValue('')
+  })
+
+  it('sem pessoas liberadas pela API, o filtro por pessoa não aparece', async () => {
+    const falsa = await abrirGestao({ [PESSOAS]: () => json(200, []) })
+    await fireEvent.press(screen.getByRole('button', { name: 'Filtros' }))
+    await waitFor(() => expect(falsa.pedidos.some((p) => p.rota === PESSOAS)).toBe(true))
+
+    expect(screen.queryByRole('header', { name: 'Pessoa' })).toBeNull()
+    expect(screen.queryByLabelText('Buscar pessoa')).toBeNull()
   })
 })

@@ -2,7 +2,6 @@ import { StyleSheet, View } from 'react-native'
 
 import { nomeLegivelDoAnexo } from '@/arquivos/nomeLegivel'
 import { dataDoInicio } from '@/formatos/data'
-import { useMarca } from '@/marca/ProvedorDeMarca'
 import { TEXTOS } from '@/textos'
 import { Secao, Texto } from '@/ui'
 
@@ -20,14 +19,13 @@ export function SecaoDeVersoes({
   documentoId: string
   versoes: VersaoDoDocumento[]
 }) {
-  const { tema } = useMarca()
   const ordenadas = [...versoes].sort((a, b) => b.numero - a.numero)
   return (
-    <Secao titulo={TEXTOS.versoes}>
+    <Secao titulo={TEXTOS.versoes} tipo="linhas">
       {ordenadas.map((versao) => (
         <View
           key={versao.numero}
-          style={[estilos.versao, { borderColor: tema.borda }]}
+          style={estilos.versao}
           testID={`documento-versao-${versao.numero}`}
         >
           <Texto variante="forte">
@@ -54,6 +52,4 @@ export function SecaoDeVersoes({
   )
 }
 
-const estilos = StyleSheet.create({
-  versao: { gap: 4, paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth },
-})
+const estilos = StyleSheet.create({ versao: { gap: 4, paddingVertical: 12 } })

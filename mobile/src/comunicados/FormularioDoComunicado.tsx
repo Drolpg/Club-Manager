@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native'
 
 import { TEXTOS } from '@/textos'
-import { Campo, ItemDeEscolha, Texto } from '@/ui'
+import { Campo, CampoDeEscolha, Secao } from '@/ui'
 
 import { EscolhaDeDocumentos } from './EscolhaDeDocumentos'
 
@@ -44,41 +44,38 @@ export function FormularioDoComunicado({
   return (
     <View style={estilos.formulario}>
       {modo === 'publicar' && (
-        <View style={estilos.grupo}>
-          <Texto variante="forte">{TEXTOS.campoTipoDeComunicado}</Texto>
-          {TIPOS_DE_COMUNICADO.map((tipo) => (
-            <ItemDeEscolha
-              key={tipo}
-              rotulo={TEXTOS.tiposDeComunicado[tipo] ?? tipo}
-              escolhido={valores.tipo === tipo}
-              aoEscolher={() => aoMudar({ ...valores, tipo })}
-              testID={`comunicado-tipo-${tipo}`}
-            />
-          ))}
-          {(erros.tipo ?? []).map((mensagem) => (
-            <Texto key={mensagem} variante="erro">
-              {mensagem}
-            </Texto>
-          ))}
-        </View>
+        <CampoDeEscolha
+          titulo={TEXTOS.campoTipoDeComunicado}
+          opcoes={TIPOS_DE_COMUNICADO.map((tipo) => ({
+            id: tipo as string,
+            nome: TEXTOS.tiposDeComunicado[tipo] ?? tipo,
+          }))}
+          escolhido={valores.tipo}
+          aoEscolher={(tipo) => aoMudar({ ...valores, tipo })}
+          erros={erros.tipo}
+          prefixo="comunicado-tipo"
+          emCartao
+        />
       )}
-      <Campo
-        rotulo={TEXTOS.campoTituloDoComunicado}
-        valor={valores.titulo}
-        aoMudar={(titulo) => aoMudar({ ...valores, titulo })}
-        maxLength={LIMITE_DO_TITULO}
-        erros={erros.titulo}
-        testID="comunicado-campo-titulo"
-      />
-      <Campo
-        rotulo={TEXTOS.campoTextoDoComunicado}
-        valor={valores.texto}
-        aoMudar={(texto) => aoMudar({ ...valores, texto })}
-        maxLength={LIMITE_DO_TEXTO}
-        multiline
-        erros={erros.texto}
-        testID="comunicado-campo-texto"
-      />
+      <Secao titulo={TEXTOS.conteudoDoComunicado}>
+        <Campo
+          rotulo={TEXTOS.campoTituloDoComunicado}
+          valor={valores.titulo}
+          aoMudar={(titulo) => aoMudar({ ...valores, titulo })}
+          maxLength={LIMITE_DO_TITULO}
+          erros={erros.titulo}
+          testID="comunicado-campo-titulo"
+        />
+        <Campo
+          rotulo={TEXTOS.campoTextoDoComunicado}
+          valor={valores.texto}
+          aoMudar={(texto) => aoMudar({ ...valores, texto })}
+          maxLength={LIMITE_DO_TEXTO}
+          multiline
+          erros={erros.texto}
+          testID="comunicado-campo-texto"
+        />
+      </Secao>
       <EscolhaDeDocumentos
         marcados={valores.documentosIds}
         aoAlternar={alternarDocumento}
@@ -89,7 +86,4 @@ export function FormularioDoComunicado({
   )
 }
 
-const estilos = StyleSheet.create({
-  formulario: { gap: 16 },
-  grupo: { gap: 8 },
-})
+const estilos = StyleSheet.create({ formulario: { gap: 14 } })

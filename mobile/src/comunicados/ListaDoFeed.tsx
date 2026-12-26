@@ -1,77 +1,53 @@
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native'
+import { useState, type ReactNode } from 'react'
+import { StyleSheet, View } from 'react-native'
 
-import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
-import { useConectado } from '@/rede/conexao'
-import { mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Texto } from '@/ui'
+import { mudou } from '@/envio/descarte'
+import { TEXTOS } from '@/textos'
+import { itensDasPaginas, ListaEmCartao, Texto } from '@/ui'
 
-import { useFeed } from './consultas'
+import { usePodePublicarComunicado } from './acoesGerais'
+import { SEM_FILTROS_DO_FEED, useFeed, useTrocarFiltrosDoFeed } from './consultas'
+import { FiltrosDoFeed } from './FiltrosDoFeed'
 import { ItemDoComunicado } from './ItemDoComunicado'
 
 // O feed da diretoria: os fixados primeiro, só da primeira página, e os demais do mais novo para o mais
-// antigo, de 20 em 20 com cursor (RF-096, RF-167, RN-014).
-export function ListaDoFeed() {
-  const conectado = useConectado()
-  const lista = useFeed()
+// antigo, de 20 em 20 com cursor (RF-096, RF-167, RN-014). A busca e o tipo valem para os dois (RF-172).
+export function ListaDoFeed({ children }: { children?: ReactNode }) {
+  const [filtros, definirFiltros] = useState(SEM_FILTROS_DO_FEED)
+  const podePublicar = usePodePublicarComunicado()
+  const lista = useFeed(filtros)
+  const trocarFiltros = useTrocarFiltrosDoFeed(filtros, definirFiltros)
   const fixados = lista.data?.pages[0]?.fixados ?? []
-  const demais = lista.data?.pages.flatMap((pagina) => pagina.itens) ?? []
-
-  if (lista.isError && !lista.data) {
-    return (
-      <View style={estilos.lista}>
-        <FalhaDaArea erro={lista.error} aoTentar={() => void lista.refetch()} />
-      </View>
-    )
-  }
-
-  const cabecalho =
-    fixados.length > 0 || lista.isFetchNextPageError ? (
-      <View style={estilos.cabecalho}>
-        {fixados.length > 0 && (
-          <View style={estilos.fixados}>
-            <Texto variante="subtitulo" accessibilityRole="header">
-              {TEXTOS.fixados}
-            </Texto>
-            {fixados.map((item) => (
-              <ItemDoComunicado key={item.id} item={item} />
-            ))}
-          </View>
-        )}
-        {lista.isFetchNextPageError && <Texto variante="erro">{mensagemDoErro(lista.error)}</Texto>}
-      </View>
-    ) : undefined
-
+  const vazio = filtros.tipo ? TEXTOS.nenhumComunicadoEncontrado : TEXTOS.nenhumComunicadoPublicado
   return (
-    <FlatList
+    <ListaEmCartao
+      separados
+      consulta={lista}
+      itens={itensDasPaginas(lista.data)}
+      chave={(item) => item.id}
+      desenhar={(item) => <ItemDoComunicado item={item} />}
+      vazio={fixados.length === 0 ? vazio : undefined}
+      orientacao={podePublicar ? TEXTOS.orientacoes.publicarComunicado : TEXTOS.orientacoes.feed}
+      filtrada={mudou(filtros, SEM_FILTROS_DO_FEED)}
+      busca={filtros.busca}
+      antesDaLista={fixados.length}
       testID="feed-lista"
-      data={demais}
-      keyExtractor={(item) => item.id}
-      contentContainerStyle={estilos.lista}
-      refreshControl={
-        <RefreshControl refreshing={lista.isRefetching} onRefresh={() => void lista.refetch()} />
-      }
-      ListHeaderComponent={cabecalho}
-      ListEmptyComponent={
-        lista.data && fixados.length === 0 ? <Texto>{TEXTOS.nenhumComunicadoPublicado}</Texto> : undefined
-      }
-      ListFooterComponent={
-        lista.hasNextPage ? (
-          <Botao
-            rotulo={TEXTOS.carregarMais}
-            variante="secundario"
-            aoTocar={() => void lista.fetchNextPage()}
-            desabilitado={!conectado || lista.isFetchingNextPage}
-            testID="feed-carregar-mais"
-          />
-        ) : undefined
-      }
-      renderItem={({ item }) => <ItemDoComunicado item={item} />}
-    />
+      testIDDeMais="feed-carregar-mais"
+    >
+      {children}
+      <FiltrosDoFeed filtros={filtros} aoMudar={trocarFiltros} />
+      {fixados.length > 0 && (
+        <View style={estilos.fixados}>
+          <Texto variante="subtitulo" accessibilityRole="header">
+            {TEXTOS.fixados}
+          </Texto>
+          {fixados.map((item) => (
+            <ItemDoComunicado key={item.id} item={item} />
+          ))}
+        </View>
+      )}
+    </ListaEmCartao>
   )
 }
 
-const estilos = StyleSheet.create({
-  lista: { padding: 24, gap: 12 },
-  cabecalho: { gap: 12 },
-  fixados: { gap: 12 },
-})
+const estilos = StyleSheet.create({ fixados: { gap: 14 } })

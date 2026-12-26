@@ -80,7 +80,7 @@ describe('acessibilidade dos documentos (RNF-21)', () => {
     conferirAlvo(screen.getByTestId('documentos-filtro-tipo-ATA'))
     conferirAlvo(screen.getByTestId('documentos-filtro-arquivados'))
     conferirAlvo(screen.getByTestId('documentos-limpar-filtros'))
-    expect(screen.getByLabelText('Título')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Buscar por título')).toBeOnTheScreen()
   })
 
   it('o detalhe: Voltar, abrir cada versão e as ações têm alvo, papel e rótulo', async () => {

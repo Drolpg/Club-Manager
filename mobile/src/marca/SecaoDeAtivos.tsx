@@ -2,7 +2,7 @@ import { Image, StyleSheet, View } from 'react-native'
 
 import { useApi } from '@/api/ProvedorDaApi'
 import { TEXTOS } from '@/textos'
-import { Botao, Secao, Texto } from '@/ui'
+import { Botao, GrupoDeBotoes, Secao, Texto } from '@/ui'
 
 import {
   SLOTS_DE_MARCA,
@@ -41,7 +41,11 @@ export function SecaoDeAtivos({ vigente, pendentes, bloqueado, aoEnviar, aoRemov
         const fonte = endereco ? { uri: endereco } : chave === 'escudo' ? ESCUDO_PADRAO : null
         const removivel = pendente !== undefined ? pendente !== null : vinculada !== null
         return (
-          <View key={chave} testID={`slot-${chave}`} style={[estilos.slot, { borderColor: tema.borda }]}>
+          <View
+            key={chave}
+            testID={`slot-${chave}`}
+            style={[estilos.slot, { borderColor: tema.cartaoBorda }]}
+          >
             <Texto variante="forte">{rotulo}</Texto>
             <Texto variante="suave">{limite}</Texto>
             {pendente === undefined && fonte && (
@@ -56,22 +60,24 @@ export function SecaoDeAtivos({ vigente, pendentes, bloqueado, aoEnviar, aoRemov
             )}
             {pendente && <Texto>{textos.enviadoNoSlot(pendente.largura, pendente.altura)}</Texto>}
             {pendente === null && <Texto>{textos.remocaoNoSlot}</Texto>}
-            <Botao
-              rotulo={textos.enviar(rotulo)}
-              variante="secundario"
-              aoTocar={() => aoEnviar(item)}
-              desabilitado={bloqueado}
-              testID={`marca-enviar-${chave}`}
-            />
-            {removivel && (
+            <GrupoDeBotoes>
               <Botao
-                rotulo={textos.remover(rotulo)}
+                rotulo={textos.enviar(rotulo)}
                 variante="secundario"
-                aoTocar={() => aoRemover(item)}
+                aoTocar={() => aoEnviar(item)}
                 desabilitado={bloqueado}
-                testID={`marca-remover-${chave}`}
+                testID={`marca-enviar-${chave}`}
               />
-            )}
+              {removivel && (
+                <Botao
+                  rotulo={textos.remover(rotulo)}
+                  variante="perigo"
+                  aoTocar={() => aoRemover(item)}
+                  desabilitado={bloqueado}
+                  testID={`marca-remover-${chave}`}
+                />
+              )}
+            </GrupoDeBotoes>
           </View>
         )
       })}

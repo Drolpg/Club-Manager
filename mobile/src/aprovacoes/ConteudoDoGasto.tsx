@@ -12,6 +12,7 @@ export function ConteudoDoGasto({ gasto, total }: { gasto: Gasto; total: string 
   return (
     <View style={estilos.gasto}>
       <Linha rotulo={TEXTOS.rotuloDescricao} valor={gasto.descricao} />
+      {gasto.cotacao && <AbrirCotacao id={gasto.cotacao.id} nome={gasto.cotacao.nome} />}
       <Linha rotulo={TEXTOS.rotuloCategoria} valor={gasto.categoria} />
       <Linha rotulo={TEXTOS.rotuloSetor} valor={gasto.setor} />
       <Texto variante="suave">{TEXTOS.rotuloItens}</Texto>
@@ -29,13 +30,12 @@ export function ConteudoDoGasto({ gasto, total }: { gasto: Gasto; total: string 
         </Texto>
         <Texto variante="forte">{reais(total)}</Texto>
       </View>
-      {gasto.cotacao && <AbrirCotacao id={gasto.cotacao.id} nome={gasto.cotacao.nome} />}
     </View>
   )
 }
 
 const estilos = StyleSheet.create({
-  gasto: { gap: 8 },
+  gasto: { gap: 12 },
   item: { flexDirection: 'row', gap: 8 },
   descricao: { flex: 1 },
 })

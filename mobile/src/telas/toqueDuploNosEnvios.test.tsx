@@ -153,7 +153,8 @@ async function cobrancaEmLote(): Promise<Aberto> {
   await fireEvent.press(await screen.findByTestId(`devedor-${PESSOA_BRUNO.id}`))
   await fireEvent.press(await screen.findByText('Mensalidade'))
   await preencherCobranca()
-  return { falsa, botao: () => screen.getByTestId('lote-enviar') }
+  await fireEvent.press(screen.getByTestId('lote-enviar'))
+  return { falsa, botao: () => screen.getByTestId('lote-confirmar') }
 }
 
 async function entradaNova(): Promise<Aberto> {
@@ -303,7 +304,7 @@ async function suspensaoNova(): Promise<Aberto> {
     '/suspensao/nova',
   )
   await fireEvent.press(await screen.findByRole('radio', { name: PESSOA_BRUNO.nome }))
-  await escrever('Início', '10/12/2026')
+  await fireEvent.changeText(screen.getByTestId('suspensao-inicio'), '10/12/2026')
   await escrever('Justificativa', 'Viagem a trabalho.')
   return { falsa, botao: () => screen.getByRole('button', { name: 'Suspender' }) }
 }

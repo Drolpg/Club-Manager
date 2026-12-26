@@ -1,23 +1,20 @@
-import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { useApi } from '@/api/ProvedorDaApi'
-import { abrirAnexo, AnexoNaoAbriu, SemVisualizador, vezDosAnexos } from '@/arquivos/anexos'
+import { Comprovante } from '@/arquivos/Comprovante'
 import { dataDaApi } from '@/formatos/data'
 import { reais } from '@/formatos/dinheiro'
 import { dataCurta } from '@/notificacoes/caixa'
-import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
-import { Botao, Secao, Texto } from '@/ui'
+import { Secao, Texto } from '@/ui'
 
 import {
   baixarComprovante,
   type DetalheDaCobranca,
   type PagamentoDaCobranca,
-  type RegistroDoHistorico,
+  type useHistoricoDaCobranca,
 } from './consultas'
 import { mensagemDoErroDaCobranca } from './erros'
-import { ordenarHistoricoMaisRecente } from './historico'
+import { HistoricoDoDetalhe } from './ListaDeHistorico'
 import {
   textoDaAcaoNoHistoricoCobranca,
   textoDaDecisaoDoQuestionamento,
@@ -26,38 +23,12 @@ import {
   textoDaSituacaoDoQuestionamento,
 } from './rotulos'
 
-function erroDoArquivo(erro: unknown): string {
-  if (erro instanceof SemVisualizador) return TEXTOS.semVisualizador
-  if (erro instanceof AnexoNaoAbriu) return TEXTOS.naoAbriuArquivo
-  return mensagemDoErroDaCobranca(erro)
-}
-
 function ItemPagamento({ cobrancaId, pagamento }: { cobrancaId: string; pagamento: PagamentoDaCobranca }) {
-  const api = useApi()
-  const conectado = useConectado()
-  const [abrindo, definirAbrindo] = useState(false)
-  const [erro, definirErro] = useState<string | null>(null)
-
   const forma = textoDaFormaDePagamento(pagamento.forma)
   const data = dataDaApi(pagamento.data_pagamento)
   const situacao = textoDaSituacaoDoPagamento(pagamento.situacao)
   const recebedor = pagamento.recebedor ? TEXTOS.recebedorDoPagamento(pagamento.recebedor.nome) : ''
   const linha = `${TEXTOS.resumoPagamento(forma, data, situacao)}${recebedor}`
-
-  async function abrir() {
-    definirErro(null)
-    definirAbrindo(true)
-    try {
-      // Guardada antes do pedido: se a sessão acabar no meio, o arquivo não é aberto (ADR-025).
-      const vez = vezDosAnexos()
-      const { bytes, tipo } = await baixarComprovante(api, cobrancaId, pagamento.id)
-      await abrirAnexo(bytes, tipo, vez)
-    } catch (falha) {
-      definirErro(erroDoArquivo(falha))
-    } finally {
-      definirAbrindo(false)
-    }
-  }
 
   return (
     <View style={estilos.bloco} testID={`pagamento-${pagamento.id}`}>
@@ -70,15 +41,14 @@ function ItemPagamento({ cobrancaId, pagamento }: { cobrancaId: string; pagament
       )}
       {Boolean(pagamento.decisao_texto) && <Texto variante="suave">{pagamento.decisao_texto}</Texto>}
       {pagamento.comprovante_disponivel && (
-        <Botao
-          rotulo={abrindo ? TEXTOS.abrindoArquivo : TEXTOS.abrirComprovante}
-          variante="secundario"
-          aoTocar={() => void abrir()}
-          desabilitado={!conectado || abrindo}
+        <Comprovante
+          nome={pagamento.comprovante_nome}
+          rotulo={() => TEXTOS.abrirComprovante}
+          baixar={(api) => baixarComprovante(api, cobrancaId, pagamento.id)}
+          textoDoErro={mensagemDoErroDaCobranca}
           testID={`comprovante-${pagamento.id}`}
         />
       )}
-      {erro && <Texto variante="erro">{erro}</Texto>}
     </View>
   )
 }
@@ -88,7 +58,7 @@ export function SecoesDaCobranca({
   historico,
 }: {
   detalhe: DetalheDaCobranca
-  historico: RegistroDoHistorico[] | undefined
+  historico: ReturnType<typeof useHistoricoDaCobranca>
 }) {
   return (
     <View style={estilos.secoes}>
@@ -193,28 +163,16 @@ export function SecoesDaCobranca({
         </Secao>
       )}
 
-      {historico && (
-        <View testID="historico-da-cobranca">
-          <Secao titulo={TEXTOS.historicoTitulo}>
-            {ordenarHistoricoMaisRecente(historico).map((registro, indice) => {
-              const titulo = `${textoDaAcaoNoHistoricoCobranca(registro.acao)} — ${
-                registro.ator?.nome ?? TEXTOS.sistema
-              }`
-              return (
-                <View key={`${registro.acao}-${registro.criado_em}-${indice}`} style={estilos.bloco}>
-                  <Texto>{registro.justificativa ? `${titulo}: ${registro.justificativa}` : titulo}</Texto>
-                  <Texto variante="suave">{dataCurta(registro.criado_em)}</Texto>
-                </View>
-              )
-            })}
-          </Secao>
-        </View>
-      )}
+      <HistoricoDoDetalhe
+        consulta={historico}
+        textoDaAcao={textoDaAcaoNoHistoricoCobranca}
+        testID="historico-da-cobranca"
+      />
     </View>
   )
 }
 
 const estilos = StyleSheet.create({
-  secoes: { gap: 16 },
+  secoes: { gap: 14 },
   bloco: { gap: 4 },
 })

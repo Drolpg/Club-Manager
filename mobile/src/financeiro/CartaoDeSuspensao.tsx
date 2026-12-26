@@ -1,12 +1,10 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { StyleSheet, View } from 'react-native'
 
 import { dataDaApi } from '@/formatos/data'
-import { useMarca } from '@/marca/ProvedorDeMarca'
 import { useConectado } from '@/rede/conexao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Selo, Texto } from '@/ui'
+import { Botao, Cartao, CorpoDoRegistro, GrupoDeBotoes, Texto } from '@/ui'
 
 import { useEncerrarSuspensao } from './comandos'
 import { ConfirmacaoNoCartao } from './ConfirmacaoNoCartao'
@@ -16,7 +14,6 @@ import { textoDaSituacaoDaSuspensao, tomDaSituacaoDaSuspensao } from './rotulos'
 // O nome vem do campo `diretor` da API, mas o rótulo do app é neutro (RNF-12). "Encerrar" só aparece
 // quando está em `item.acoes` (ADR-026).
 export function CartaoDeSuspensao({ item, aoAtualizar }: { item: ItemDeSuspensao; aoAtualizar: () => void }) {
-  const { tema } = useMarca()
   const conectado = useConectado()
   const encerrar = useEncerrarSuspensao(item.id)
   const [confirmando, definirConfirmando] = useState(false)
@@ -25,6 +22,7 @@ export function CartaoDeSuspensao({ item, aoAtualizar }: { item: ItemDeSuspensao
   const periodo = item.fim
     ? TEXTOS.periodoDaSuspensao(dataDaApi(item.inicio), dataDaApi(item.fim))
     : TEXTOS.suspensaoAPartirDe(dataDaApi(item.inicio))
+  const qual = `${item.diretor.nome}, ${periodo}`
 
   async function confirmar() {
     definirErro(null)
@@ -38,23 +36,18 @@ export function CartaoDeSuspensao({ item, aoAtualizar }: { item: ItemDeSuspensao
   }
 
   return (
-    <View
-      testID={`suspensao-${item.id}`}
-      style={[estilos.cartao, { backgroundColor: tema.superficie, borderColor: tema.borda }]}
-    >
-      <Texto variante="forte">{item.diretor.nome}</Texto>
-      <Texto variante="suave">{periodo}</Texto>
-      <Texto>{item.justificativa}</Texto>
-      <Selo
-        texto={situacao}
-        tom={tomDaSituacaoDaSuspensao(item.situacao)}
-        rotulo={TEXTOS.seloDeSituacao(situacao)}
+    <Cartao testID={`suspensao-${item.id}`}>
+      <CorpoDoRegistro
+        titulo={item.diretor.nome}
+        detalhes={[[periodo]]}
+        selos={[{ texto: situacao, tom: tomDaSituacaoDaSuspensao(item.situacao) }]}
       />
-
-      <View style={estilos.botoes}>
+      <Texto>{item.justificativa}</Texto>
+      <GrupoDeBotoes>
         {item.acoes.includes('encerrar') && !confirmando && (
           <Botao
             rotulo={TEXTOS.encerrar}
+            doItem={qual}
             variante="secundario"
             aoTocar={() => definirConfirmando(true)}
             desabilitado={!conectado}
@@ -63,11 +56,12 @@ export function CartaoDeSuspensao({ item, aoAtualizar }: { item: ItemDeSuspensao
         )}
         <Botao
           rotulo={TEXTOS.historicoTitulo}
+          doItem={qual}
           variante="secundario"
           aoTocar={() => router.push({ pathname: '/suspensao/[id]/historico', params: { id: item.id } })}
           testID={`suspensao-historico-${item.id}`}
         />
-      </View>
+      </GrupoDeBotoes>
 
       {confirmando && (
         <ConfirmacaoNoCartao
@@ -76,14 +70,10 @@ export function CartaoDeSuspensao({ item, aoAtualizar }: { item: ItemDeSuspensao
           aoConfirmar={() => void confirmar()}
           aoFechar={() => definirConfirmando(false)}
           prefixo={`suspensao-encerrar-${item.id}`}
+          doItem={qual}
         />
       )}
       {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
-    </View>
+    </Cartao>
   )
 }
-
-const estilos = StyleSheet.create({
-  cartao: { borderWidth: 1, borderRadius: 8, padding: 12, gap: 4 },
-  botoes: { gap: 8, marginTop: 8 },
-})

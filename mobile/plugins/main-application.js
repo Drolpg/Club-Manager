@@ -1,4 +1,6 @@
-// Acrescenta ao MainApplication.kt gerado a fábrica do cliente HTTP em que nenhuma escrita é reenviada.
+// Acrescenta ao MainApplication.kt gerado a fábrica do cliente HTTP em que nenhuma escrita é reenviada e todo
+// pedido tem prazo. O React Native não põe prazo nenhum: com a rede presa, a tela esperaria para sempre. O de
+// leitura e o de escrita contam o tempo parado, e não o total: um arquivo grande que anda não é cortado.
 const INICIO = '// @escrita-sem-repeticao inicio'
 const FIM = '// @escrita-sem-repeticao fim'
 
@@ -9,6 +11,9 @@ const FABRICA = `    ${INICIO}
     com.facebook.react.modules.network.OkHttpClientProvider.setOkHttpClientFactory(
       com.facebook.react.modules.network.OkHttpClientFactory {
         com.facebook.react.modules.network.OkHttpClientProvider.createClientBuilder(this)
+          .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+          .readTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+          .writeTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
           .addInterceptor(EscritaSemRepeticao)
           .build()
       }

@@ -16,7 +16,7 @@ jest.mock('@/sessao/google', () => jest.requireActual('@/test/googleFalso').goog
 const RECUPERAR = 'POST /api/v1/acesso/app/senhas/recuperar/'
 const REDEFINIR = 'POST /api/v1/acesso/app/senhas/redefinir/'
 const RECUPERACAO_FEITA =
-  'Se houver uma conta com esse e-mail, enviamos as instruções para redefinir a senha.'
+  'Se houver um usuário com esse e-mail, enviamos as instruções para redefinir a senha.'
 const SENHA_TROCADA = 'Senha trocada. As sessões abertas foram encerradas.'
 const LINK_INVALIDO = 'Este link é inválido ou venceu.'
 const SEM_SERVIDOR = 'Não foi possível falar com o servidor. Confira a sua conexão.'

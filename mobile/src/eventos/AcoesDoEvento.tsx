@@ -2,10 +2,11 @@ import { router } from 'expo-router'
 import { useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { dataOpcionalParaApi } from '@/formatos/data'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Campo, Secao, Texto } from '@/ui'
+import { acoesEmLinhas, Botao, Campo, Secao, Texto } from '@/ui'
 
 import { useComandoDoEvento, type PedidoDoEvento } from './comandos'
 import type { DetalheDoEvento } from './consultas'
@@ -67,6 +68,7 @@ function FormularioComTexto({
   eventoId,
   aoFechar,
   aoConcluir,
+  preenchido,
   pedido,
   children,
 }: {
@@ -74,10 +76,12 @@ function FormularioComTexto({
   eventoId: string
   aoFechar: () => void
   aoConcluir: (texto: string) => void
+  preenchido: boolean
   pedido: () => PedidoDoEvento
   children: (erros: Record<string, string[]>) => ReactNode
 }) {
   const comando = useComandoDoEvento(eventoId)
+  usePerguntarAntesDeDescartar(preenchido && !comando.isPending)
   const [erro, definirErro] = useState<unknown>(null)
 
   async function confirmar() {
@@ -107,7 +111,12 @@ function FormularioComTexto({
 function Reabrir(props: PropsDoFormulario) {
   const [justificativa, definirJustificativa] = useState('')
   return (
-    <FormularioComTexto acao="reabrir" {...props} pedido={() => ({ acao: 'reabrir', justificativa })}>
+    <FormularioComTexto
+      acao="reabrir"
+      {...props}
+      preenchido={justificativa !== ''}
+      pedido={() => ({ acao: 'reabrir', justificativa })}
+    >
       {(erros) => (
         <Campo
           rotulo={TEXTOS.campoJustificativaDoEvento}
@@ -129,6 +138,7 @@ function ConfirmarRealizacao(props: PropsDoFormulario) {
     <FormularioComTexto
       acao="confirmar_realizacao"
       {...props}
+      preenchido={Boolean(data || motivo)}
       pedido={() => ({ acao: 'confirmar_realizacao', data: dataOpcionalParaApi(data) ?? null, motivo })}
     >
       {(erros) => (
@@ -139,11 +149,13 @@ function ConfirmarRealizacao(props: PropsDoFormulario) {
             aoMudar={definirData}
             keyboardType="numbers-and-punctuation"
             placeholder={TEXTOS.dicaData}
+            dica={TEXTOS.dicaDaDataEmQueAconteceu}
             erros={erros.data}
             testID="evento-campo-data-realizacao"
           />
           <Campo
             rotulo={TEXTOS.campoMotivoDataDiferente}
+            dica={TEXTOS.dicaDoMotivoDataDiferente}
             valor={motivo}
             aoMudar={definirMotivo}
             maxLength={LIMITE_DO_TEXTO}
@@ -159,7 +171,12 @@ function ConfirmarRealizacao(props: PropsDoFormulario) {
 function Cancelar(props: PropsDoFormulario) {
   const [motivo, definirMotivo] = useState('')
   return (
-    <FormularioComTexto acao="cancelar" {...props} pedido={() => ({ acao: 'cancelar', motivo })}>
+    <FormularioComTexto
+      acao="cancelar"
+      {...props}
+      preenchido={motivo !== ''}
+      pedido={() => ({ acao: 'cancelar', motivo })}
+    >
       {(erros) => (
         <Campo
           rotulo={TEXTOS.campoMotivoCancelamento}
@@ -186,54 +203,67 @@ const FORMULARIOS: Partial<Record<AcaoDoEvento, (props: PropsDoFormulario) => Re
   cancelar: Cancelar,
 }
 
+const VARIANTES: Partial<Record<AcaoDoEvento, 'principal' | 'perigo'>> = {
+  confirmar_realizacao: 'principal',
+  cancelar: 'perigo',
+}
+
 // Os botões são exatamente os do campo `acoes` da API, na ordem dela (RNF-16); código desconhecido não ganha
 // botão. Editar abre a tela própria; as outras ações abrem dentro do detalhe, um formulário por vez. A
 // exigência do motivo, a data futura e a situação são conferidas pela API.
-export function AcoesDoEvento({
+export function acoesDoEvento({
   evento,
   aberta,
   aoAbrir,
+  antesDeFechar,
   aoConcluir,
   formularioExtra,
 }: {
   evento: DetalheDoEvento
   aberta: string | null
   aoAbrir: (acao: string | null) => void
+  /** Pergunta antes, se o formulário aberto está preenchido. */
+  antesDeFechar: (acao: () => void) => void
   aoConcluir: (texto: string) => void
-  formularioExtra?: (acao: string) => ReactNode
+  formularioExtra: (acao: string) => ReactNode
 }) {
   const acoes = evento.acoes.filter(eAcaoDoEvento)
-  if (acoes.length === 0) return null
-  const Formulario = aberta ? FORMULARIOS[aberta as AcaoDoEvento] : undefined
-  return (
-    <View style={estilos.acoes} testID="evento-acoes">
-      {acoes.map((acao) => (
-        <Botao
-          key={acao}
-          rotulo={TEXTOS.acoesDoEvento[acao] ?? acao}
-          variante={aberta === acao ? 'principal' : 'secundario'}
-          aoTocar={() =>
-            acao === 'editar'
-              ? router.push({ pathname: '/evento/[id]/editar', params: { id: evento.id } })
-              : aoAbrir(acao)
+  const atual = acoes.find((acao) => acao === aberta) ?? null
+  const Formulario = atual && FORMULARIOS[atual]
+  return {
+    chaveDoFormulario: atual,
+    // O evento mudou com o formulário aberto: ele não serve mais, e a pessoa precisa saber por quê.
+    naoValeMais: aberta !== null && atual === null ? TEXTOS.acaoDoItemNaoValeMais : null,
+    formulario: Formulario ? (
+      <Formulario
+        key={atual}
+        eventoId={evento.id}
+        aoFechar={() => antesDeFechar(() => aoAbrir(null))}
+        aoConcluir={(texto) => {
+          aoAbrir(null)
+          aoConcluir(texto)
+        }}
+      />
+    ) : (
+      atual && formularioExtra(atual)
+    ),
+    linhas: acoesEmLinhas(
+      acoes.map((acao) => ({
+        acao,
+        rotulo: TEXTOS.acoesDoEvento[acao] ?? acao,
+        variante: VARIANTES[acao],
+        aoTocar: () => {
+          if (acao === 'editar') {
+            router.push({ pathname: '/evento/[id]/editar', params: { id: evento.id } })
+          } else if (acao !== atual) {
+            // Com o formulário já aberto, tocar de novo não é trocar de ação.
+            antesDeFechar(() => aoAbrir(acao))
           }
-          testID={`evento-acao-${acao}`}
-        />
-      ))}
-      {aberta && acoes.includes(aberta as AcaoDoEvento) && Formulario && (
-        <Formulario
-          key={aberta}
-          eventoId={evento.id}
-          aoFechar={() => aoAbrir(null)}
-          aoConcluir={(texto) => {
-            aoAbrir(null)
-            aoConcluir(texto)
-          }}
-        />
-      )}
-      {aberta && acoes.includes(aberta as AcaoDoEvento) && !Formulario && formularioExtra?.(aberta)}
-    </View>
-  )
+        },
+        testID: `evento-acao-${acao}`,
+      })),
+    ),
+  }
 }
 
-const estilos = StyleSheet.create({ acoes: { gap: 8 }, rodape: { gap: 8 } })
+const estilos = StyleSheet.create({ rodape: { gap: 8 } })

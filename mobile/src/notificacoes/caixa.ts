@@ -46,15 +46,21 @@ export function useResumo() {
 }
 
 // Da mais recente para a mais antiga; a página seguinte começa depois da última recebida.
-export function useCaixa() {
+export function useCaixa(soNaoLidas: boolean) {
   const api = useApi()
   return useInfiniteQuery({
-    queryKey: CHAVE_DA_CAIXA,
+    queryKey: [...CHAVE_DA_CAIXA, { soNaoLidas }],
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
       resultado(
         api.logada.GET('/api/v1/notificacoes/', {
-          params: { query: { limite: POR_PAGINA, ...(pageParam ? { antes: pageParam } : {}) } },
+          params: {
+            query: {
+              limite: POR_PAGINA,
+              ...(pageParam ? { antes: pageParam } : {}),
+              ...(soNaoLidas ? { nao_lidas: true } : {}),
+            },
+          },
         }),
       ),
     getNextPageParam: (ultima) => (ultima.tem_mais ? (ultima.itens.at(-1)?.id ?? null) : null),
@@ -153,6 +159,16 @@ const dataEHora = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeSty
 /** A data no formato curto do site: dd/mm/aaaa, hh:mm. */
 export function dataCurta(iso: string): string {
   return dataEHora.format(new Date(iso))
+}
+
+/** "24/11/2026, 10:02" vira "24/11, 10:02", para as linhas curtas; a leitura fica com a data inteira. */
+export function semAno(data: string): string {
+  return data.replace(/\/\d{4}/, '')
+}
+
+/** Só o dia e o mês de um instante da API. */
+export function diaCurto(iso: string): string {
+  return semAno(dataCurta(iso)).slice(0, 5)
 }
 
 /** O número da aba: nada com zero, "99+" acima de 99. */

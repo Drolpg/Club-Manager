@@ -1,7 +1,5 @@
-import { StyleSheet, View } from 'react-native'
-
 import { TEXTOS } from '@/textos'
-import { ItemDeEscolha, Texto } from '@/ui'
+import { CampoDeEscolha, GrupoDoFormulario, ItemDeEscolha, MAXIMO_DE_OPCOES_ABERTAS, Texto } from '@/ui'
 
 interface Pessoa {
   id: string
@@ -15,15 +13,39 @@ export function AprovadorIndicado({
   escolhido,
   aoEscolher,
   prefixo,
+  emCartao,
 }: {
   elegiveis: Pessoa[]
   escolhido: string | null
   aoEscolher: (id: string) => void
   prefixo: string
+  emCartao?: boolean
 }) {
+  // Com muitas pessoas, um campo que abre a lista ao toque, com busca, no lugar da lista aberta.
+  if (elegiveis.length > MAXIMO_DE_OPCOES_ABERTAS) {
+    return (
+      <CampoDeEscolha
+        titulo={TEXTOS.campoAprovadorIndicado}
+        opcoes={elegiveis}
+        escolhido={escolhido}
+        aoEscolher={aoEscolher}
+        dica={TEXTOS.escolhaQuemDecide}
+        prefixo={`${prefixo}-aprovador`}
+        busca={{
+          rotulo: TEXTOS.buscarPessoa,
+          vazio: TEXTOS.nenhumaPessoaEncontrada,
+          testID: `${prefixo}-aprovador-busca`,
+        }}
+        emCartao={emCartao}
+      />
+    )
+  }
   return (
-    <View style={estilos.grupo} testID={`${prefixo}-aprovador`}>
-      <Texto variante="forte">{TEXTOS.campoAprovadorIndicado}</Texto>
+    <GrupoDoFormulario
+      titulo={TEXTOS.campoAprovadorIndicado}
+      emCartao={emCartao}
+      testID={`${prefixo}-aprovador`}
+    >
       {elegiveis.length === 0 ? (
         <Texto variante="suave">{TEXTOS.ninguemParaIndicar}</Texto>
       ) : (
@@ -40,8 +62,6 @@ export function AprovadorIndicado({
           ))}
         </>
       )}
-    </View>
+    </GrupoDoFormulario>
   )
 }
-
-const estilos = StyleSheet.create({ grupo: { gap: 8 } })

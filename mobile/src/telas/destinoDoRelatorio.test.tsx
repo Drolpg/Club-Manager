@@ -50,7 +50,7 @@ function criarApi(doAviso: Responder, extras: Record<string, Responder> = {}) {
 async function abrirPelaCaixa(api: ReturnType<typeof criarApi>) {
   await abrirApp(api)
   await screen.findByText(/^Olá/)
-  await fireEvent.press(screen.getByRole('tab', { name: /^Notificações/ }))
+  await fireEvent.press(screen.getByRole('tab', { name: /^Avisos/ }))
   await fireEvent.press(await screen.findByText('Relatório pronto'))
   await screen.findByRole('header', { name: 'Pedido do aviso' })
 }

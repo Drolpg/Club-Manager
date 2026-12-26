@@ -45,4 +45,14 @@ describe('perfil de quem não tem cargo nem lançamento (RF-167)', () => {
     }
     expect(screen.queryByRole('button', { name: 'Tentar de novo' })).toBeNull()
   })
+  it('uma seção vazia não deixa uma divisória solta embaixo do texto', async () => {
+    await abrirApp(apiDoPerfil({ [PERFIL]: () => json(200, perfil({ dados: dadosDoPerfil() })) }))
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Mais' }))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Meu perfil' }))
+    await screen.findByText('Nenhuma cobrança.')
+
+    for (const secao of ['perfil-cobrancas', 'perfil-eventos']) {
+      expect(screen.getByTestId(secao).children).toHaveLength(1)
+    }
+  })
 })

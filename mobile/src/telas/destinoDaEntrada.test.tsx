@@ -46,7 +46,7 @@ describe('destino de notificação para entrada (RF-160)', () => {
     const falsa = criarApi()
     await abrirApp(falsa)
     await screen.findByText(/^Olá/)
-    await fireEvent.press(screen.getByRole('tab', { name: /^Notificações/ }))
+    await fireEvent.press(screen.getByRole('tab', { name: /^Avisos/ }))
     await fireEvent.press(await screen.findByText('Entrada aguardando validação'))
 
     expect(await screen.findByRole('header', { name: 'Entrada' })).toBeOnTheScreen()

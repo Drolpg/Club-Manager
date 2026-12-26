@@ -3,8 +3,9 @@ import { StyleSheet, View } from 'react-native'
 
 import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
 import { nomeLegivelDoAnexo } from '@/arquivos/nomeLegivel'
+import { mudou } from '@/envio/descarte'
 import { errosPorCampo, TEXTOS } from '@/textos'
-import { Campo, ItemDeEscolha, Texto } from '@/ui'
+import { Botao, Campo, CampoDeEscolha, Cartao, ErrosDoCampo, Texto } from '@/ui'
 
 import { AprovadorIndicado } from './AprovadorIndicado'
 import type { useReferenciasDeGastos } from './consultasDeSaidas'
@@ -44,6 +45,8 @@ export interface EstadoDoGasto {
   justificativa: string
   definirJustificativa: (valor: string) => void
   cotacao: EscolhaDoComprovante
+  /** Tem algo que a pessoa pôs e que ainda não foi enviado. */
+  preenchido: boolean
 }
 
 export function useEstadoDoGasto(
@@ -66,6 +69,16 @@ export function useEstadoDoGasto(
   const [aprovadorId, definirAprovadorId] = useState<string | null>(null)
   const [justificativa, definirJustificativa] = useState('')
   const cotacao = useEscolhaDoComprovante(cotacaoInicial, erroDaCotacao)
+  const digitados = {
+    descricao,
+    categoriaId,
+    setorId,
+    // Uma linha a mais, ainda vazia, não é nada a perder.
+    itens: itens.flatMap((item) => (item.descricao || item.valor ? [[item.descricao, item.valor]] : [])),
+    aprovadorId,
+    justificativa,
+  }
+  const [iniciais] = useState(digitados)
   return {
     descricao,
     definirDescricao,
@@ -81,43 +94,8 @@ export function useEstadoDoGasto(
     justificativa,
     definirJustificativa,
     cotacao,
+    preenchido: mudou(digitados, iniciais) || cotacao.comprovante !== null,
   }
-}
-
-function Escolha({
-  titulo,
-  opcoes,
-  escolhido,
-  aoEscolher,
-  erros,
-  prefixo,
-}: {
-  titulo: string
-  opcoes: { id: string; nome: string }[]
-  escolhido: string | null
-  aoEscolher: (id: string) => void
-  erros: string[] | undefined
-  prefixo: string
-}) {
-  return (
-    <View style={estilos.grupo}>
-      <Texto variante="forte">{titulo}</Texto>
-      {opcoes.map((opcao) => (
-        <ItemDeEscolha
-          key={opcao.id}
-          rotulo={opcao.nome}
-          escolhido={escolhido === opcao.id}
-          aoEscolher={() => aoEscolher(opcao.id)}
-          testID={`${prefixo}-${opcao.id}`}
-        />
-      ))}
-      {(erros ?? []).map((erro) => (
-        <Texto key={erro} variante="erro">
-          {erro}
-        </Texto>
-      ))}
-    </View>
-  )
 }
 
 // Os campos do gasto nos seus usos (RF-073, RF-079, RF-086, RF-163). O formulário não soma itens nem total,
@@ -129,7 +107,9 @@ export function CamposDoGasto({
   erro,
   prefixo,
   cotacaoMantida,
+  podeTrocarCotacao = false,
   comJustificativa = false,
+  emCartoes = false,
 }: {
   uso: UsoDoGasto
   estado: EstadoDoGasto
@@ -137,7 +117,11 @@ export function CamposDoGasto({
   erro: unknown
   prefixo: string
   cotacaoMantida?: string | null
+  /** Numa versão nova, trocar a cotação ou anexar a primeira. */
+  podeTrocarCotacao?: boolean
   comJustificativa?: boolean
+  /** Cada parte num cartão, quando o formulário é a tela inteira. */
+  emCartoes?: boolean
 }) {
   const campos = errosPorCampo(erro)
   const comCategoriaESetor = uso === 'gasto' || uso === 'versao' || uso === 'orcamento'
@@ -148,36 +132,43 @@ export function CamposDoGasto({
       : uso === 'orcamento'
         ? TEXTOS.campoDescricaoDoOrcamento
         : TEXTOS.campoDescricaoGeral
+  const errosDaCotacao = [...(campos.arquivo ?? []), ...(campos.cotacao_id ?? [])]
   const ativos = (lista: { id: string; nome: string }[], id: string | null) =>
     id && lista.some((item) => item.id === id) ? id : null
 
+  const descricao = (
+    <Campo
+      rotulo={rotuloDaDescricao}
+      valor={estado.descricao}
+      aoMudar={estado.definirDescricao}
+      maxLength={LIMITE_DESCRICAO}
+      erros={campos.descricao}
+      testID={`${prefixo}-descricao`}
+    />
+  )
+
   return (
-    <View style={estilos.grupo}>
-      <Campo
-        rotulo={rotuloDaDescricao}
-        valor={estado.descricao}
-        aoMudar={estado.definirDescricao}
-        maxLength={LIMITE_DESCRICAO}
-        erros={campos.descricao}
-        testID={`${prefixo}-descricao`}
-      />
+    <View style={emCartoes ? estilos.cartoes : estilos.grupo}>
+      {emCartoes ? <Cartao>{descricao}</Cartao> : descricao}
       {comCategoriaESetor && (
         <>
-          <Escolha
+          <CampoDeEscolha
             titulo={TEXTOS.campoCategoriaDeSaida}
             opcoes={referencias.categorias_saida}
             escolhido={ativos(referencias.categorias_saida, estado.categoriaId)}
             aoEscolher={estado.definirCategoriaId}
             erros={campos.categoria_id}
             prefixo={`${prefixo}-categoria`}
+            emCartao={emCartoes}
           />
-          <Escolha
+          <CampoDeEscolha
             titulo={TEXTOS.campoSetor}
             opcoes={referencias.setores}
             escolhido={ativos(referencias.setores, estado.setorId)}
             aoEscolher={estado.definirSetorId}
             erros={campos.setor_id}
             prefixo={`${prefixo}-setor`}
+            emCartao={emCartoes}
           />
         </>
       )}
@@ -187,19 +178,29 @@ export function CamposDoGasto({
         aoAdicionar={estado.adicionarItem}
         erros={errosDosItens(erro)}
         prefixo={prefixo}
+        emCartao={emCartoes}
       />
       {comCotacao && (
         <EscolhaDeComprovante
           escolha={estado.cotacao}
           rotulo={TEXTOS.campoCotacaoOpcional}
-          erros={[...(campos.arquivo ?? []), ...(campos.cotacao_id ?? [])]}
+          erros={errosDaCotacao}
           prefixo={prefixo}
           textoEscolhido={TEXTOS.cotacaoEscolhida}
+          emCartao={emCartoes}
+        />
+      )}
+      {podeTrocarCotacao && (
+        <CotacaoDaVersaoNova
+          escolha={estado.cotacao}
+          mantida={cotacaoMantida ?? null}
+          erros={errosDaCotacao}
+          prefixo={prefixo}
         />
       )}
       {/* Nulo é "sem cotação"; vazio é cotação sem nome, e a linha continua. */}
-      {!comCotacao && cotacaoMantida != null && (
-        <Texto variante="suave">{TEXTOS.cotacaoMantida(nomeLegivelDoAnexo(cotacaoMantida))}</Texto>
+      {!comCotacao && !podeTrocarCotacao && cotacaoMantida != null && (
+        <CotacaoMantida nome={cotacaoMantida} />
       )}
       {comCotacao && referencias.precisa_indicar_aprovador && (
         <AprovadorIndicado
@@ -207,6 +208,7 @@ export function CamposDoGasto({
           escolhido={estado.aprovadorId}
           aoEscolher={estado.definirAprovadorId}
           prefixo={prefixo}
+          emCartao={emCartoes}
         />
       )}
       {comJustificativa && (
@@ -224,4 +226,58 @@ export function CamposDoGasto({
   )
 }
 
-const estilos = StyleSheet.create({ grupo: { gap: 8 } })
+function CotacaoMantida({ nome }: { nome: string }) {
+  return <Texto variante="suave">{TEXTOS.cotacaoMantida(nomeLegivelDoAnexo(nome))}</Texto>
+}
+
+// A cotação da versão anterior vale até a pessoa escolher outro arquivo: remover a escolha volta a ela.
+function CotacaoDaVersaoNova({
+  escolha,
+  mantida,
+  erros,
+  prefixo,
+}: {
+  escolha: EscolhaDoComprovante
+  mantida: string | null
+  erros: string[]
+  prefixo: string
+}) {
+  const { comprovante, trocando, erroMidia } = escolha
+  const semEscolha = mantida !== null && comprovante === null
+  if (semEscolha && !trocando) {
+    return (
+      <View style={estilos.grupo} testID={`${prefixo}-comprovante`}>
+        <CotacaoMantida nome={mantida} />
+        <Botao
+          rotulo={TEXTOS.trocarCotacao}
+          variante="secundario"
+          aoTocar={escolha.trocar}
+          testID={`${prefixo}-trocar-cotacao`}
+        />
+        <ErrosDoCampo erros={erroMidia ? [erroMidia, ...erros] : erros} />
+      </View>
+    )
+  }
+  return (
+    <View style={estilos.grupo}>
+      {semEscolha && <CotacaoMantida nome={mantida} />}
+      <EscolhaDeComprovante
+        escolha={escolha}
+        rotulo={TEXTOS.campoCotacaoOpcional}
+        erros={erros}
+        prefixo={prefixo}
+        textoEscolhido={TEXTOS.cotacaoEscolhida}
+      />
+      {semEscolha && (
+        <Botao
+          rotulo={TEXTOS.manterCotacao}
+          variante="secundario"
+          aoTocar={escolha.remover}
+          testID={`${prefixo}-manter-cotacao`}
+        />
+      )}
+    </View>
+  )
+}
+
+const estilos = StyleSheet.create({ grupo: { gap: 8 }, cartoes: { gap: 14 } })

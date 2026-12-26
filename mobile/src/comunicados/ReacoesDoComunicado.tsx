@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { useConectado } from '@/rede/conexao'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { ALVO_MINIMO, Texto } from '@/ui'
+import { ALVO_MINIMO, Cartao, Texto } from '@/ui'
 
 import { useReagir } from './comandos'
 import type { Comunicado } from './consultas'
@@ -18,7 +18,7 @@ export function ReacoesDoComunicado({ comunicado }: { comunicado: Comunicado }) 
   const podeReagir = comunicado.acoes.includes('reagir')
 
   return (
-    <View style={estilos.reacoes}>
+    <Cartao>
       <View style={estilos.linha}>
         {REACOES.map((tipo) => {
           const rotulo = TEXTOS.reacaoComContagem(textoDaReacao(tipo), comunicado.reacoes.contagem[tipo] ?? 0)
@@ -55,17 +55,16 @@ export function ReacoesDoComunicado({ comunicado }: { comunicado: Comunicado }) 
         })}
       </View>
       {reagir.isError && <Texto variante="erro">{mensagemDoErro(reagir.error)}</Texto>}
-    </View>
+    </Cartao>
   )
 }
 
 const estilos = StyleSheet.create({
-  reacoes: { gap: 8 },
   linha: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   botao: {
     minHeight: ALVO_MINIMO,
     minWidth: ALVO_MINIMO,
-    borderRadius: 8,
+    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 8,
     alignItems: 'center',

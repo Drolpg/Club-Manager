@@ -32,6 +32,9 @@ export const SEM_FILTROS_DE_DOCUMENTOS: FiltrosDeDocumentos = {
   arquivados: false,
 }
 
+/** O título vai como foi digitado: esta busca da API não pede um mínimo de letras. */
+export const tituloDigitado = (texto: string): string => texto
+
 const SEM_ATUALIZACAO_AUTOMATICA = {
   retry: false,
   staleTime: Infinity,
@@ -109,6 +112,8 @@ export function useTrocarFiltrosDeDocumentos(
       JSON.stringify(['comunicacao', 'documentos', 'lista', { ...filtros, titulo: filtros.titulo.trim() }])
     const atual = chave(atuais)
     cliente.removeQueries({
+      // A mesma lista pode estar aberta em outra aba: a consulta dela fica.
+      type: 'inactive',
       queryKey: ['comunicacao', 'documentos', 'lista'],
       predicate: (consulta) => JSON.stringify(consulta.queryKey) !== atual,
     })

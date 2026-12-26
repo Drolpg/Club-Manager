@@ -32,11 +32,16 @@ const RESUMO = '2 em aberto (R$ 130,00), 1 atrasada (R$ 45,00) e 3 em validaçã
 const PROXIMA = 'Próxima: Mensalidade de dezembro, R$ 30,00, vence em 31/12/2026.'
 
 describe('"Minhas cobranças" no painel (RF-168, RF-103)', () => {
-  it.each([
-    ['completo', painelCompleto()],
-    ['básico', painelBasico()],
-  ])('aparece no painel %s', async (_nome, painel) => {
-    await abrirApp(apiDoPainel(painel))
+  it('aparece no painel básico: a próxima no destaque e o resumo na linha', async () => {
+    await abrirApp(apiDoPainel(painelBasico()))
+
+    expect(await screen.findByText(RESUMO)).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Abrir cobrança' })).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: `Minhas cobranças, ${RESUMO}` })).toBeOnTheScreen()
+  })
+
+  it('aparece no painel completo', async () => {
+    await abrirApp(apiDoPainel(painelCompleto()))
 
     expect(await screen.findByText(RESUMO)).toBeOnTheScreen()
     expect(screen.getByRole('button', { name: PROXIMA })).toBeOnTheScreen()
@@ -56,7 +61,7 @@ describe('"Minhas cobranças" no painel (RF-168, RF-103)', () => {
 
     await fireEvent.press(await screen.findByRole('button', { name: 'Ver minhas cobranças' }))
 
-    expect(await screen.findByRole('tab', { name: 'Minhas cobranças' })).toBeSelected()
+    expect(await screen.findByRole('tab', { name: 'Minhas' })).toBeSelected()
   })
 
   it('sem próxima, só o resumo', async () => {

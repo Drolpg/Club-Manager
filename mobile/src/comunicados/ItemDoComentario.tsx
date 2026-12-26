@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useConectado } from '@/rede/conexao'
 import { useSessao } from '@/sessao/ProvedorDeSessao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Campo, Selo, Texto } from '@/ui'
+import { Botao, Campo, GrupoDeBotoes, Selo, Texto } from '@/ui'
 
 import { useEditarComentario, useOcultarComentario, useReexibirComentario } from './comandos'
 import type { ComentarioDoComunicado } from './consultas'
@@ -52,6 +53,8 @@ export function ItemDoComentario({
   const motivoDaOcultacao = comentario.oculto?.motivo ?? ''
   const acoes = comentario.acoes.filter((acao) => ACOES_DO_COMENTARIO.includes(acao))
   const pendente = editar.isPending || ocultar.isPending || reexibir.isPending
+  const mudado = forma === 'editar' ? texto !== comentario.texto : forma === 'ocultar' && motivo !== ''
+  usePerguntarAntesDeDescartar(mudado && !pendente, { avulso: true })
 
   async function executar(comando: () => Promise<unknown>, concluir: () => void = () => undefined) {
     definirErro(null)
@@ -148,16 +151,19 @@ export function ItemDoComentario({
       ) : (
         forma === null && (
           <View style={estilos.acoes}>
-            {acoes.map((acao) => (
-              <Botao
-                key={acao}
-                rotulo={ROTULO[acao] ?? acao}
-                variante="secundario"
-                aoTocar={() => tocar(acao)}
-                desabilitado={acao === 'editar_comentario' ? pendente : !conectado || pendente}
-                testID={`comentario-${comentario.id}-${SUFIXO[acao]}`}
-              />
-            ))}
+            <GrupoDeBotoes>
+              {acoes.map((acao) => (
+                <Botao
+                  key={acao}
+                  rotulo={ROTULO[acao] ?? acao}
+                  doItem={linhaDoComentario(comentario)}
+                  variante="secundario"
+                  aoTocar={() => tocar(acao)}
+                  desabilitado={acao === 'editar_comentario' ? pendente : !conectado || pendente}
+                  testID={`comentario-${comentario.id}-${SUFIXO[acao]}`}
+                />
+              ))}
+            </GrupoDeBotoes>
             {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
           </View>
         )

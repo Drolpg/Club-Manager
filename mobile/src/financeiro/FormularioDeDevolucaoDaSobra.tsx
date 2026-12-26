@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { dataParaApi } from '@/formatos/data'
 import { valorParaApi } from '@/formatos/dinheiro'
@@ -7,6 +8,7 @@ import { errosPorCampo, TEXTOS } from '@/textos'
 import { Campo, Secao } from '@/ui'
 
 import { useComandoDaSaida } from './comandosDeSaidas'
+import { EmNomeDe } from './EmNomeDe'
 import { EscolhaDeComprovante, useEscolhaDoComprovante } from './EscolhaDeComprovante'
 import { LIMITE_TEXTO, Rodape, type PropsDoFormulario } from './FormulariosDeEnvioEPrestacao'
 import { textoDaAcaoDaSaida } from './rotulos'
@@ -28,6 +30,8 @@ export function FormularioDeDevolucaoDaSobra({
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
+  const preenchido = Boolean(valor || data || evidencia || escolha.comprovante)
+  usePerguntarAntesDeDescartar(preenchido && !comando.isPending)
 
   async function confirmar() {
     definirErroEnvio(null)
@@ -48,6 +52,7 @@ export function FormularioDeDevolucaoDaSobra({
 
   return (
     <Secao titulo={textoDaAcaoDaSaida('devolver_sobra')}>
+      <EmNomeDe solicitante={detalhe.solicitante} />
       <Campo
         rotulo={TEXTOS.campoValorDevolvido}
         valor={valor}
@@ -67,6 +72,7 @@ export function FormularioDeDevolucaoDaSobra({
       />
       <Campo
         rotulo={TEXTOS.campoEvidenciaTexto}
+        dica={TEXTOS.dicaDaEvidencia}
         valor={evidencia}
         aoMudar={definirEvidencia}
         multiline

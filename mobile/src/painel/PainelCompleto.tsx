@@ -1,22 +1,29 @@
+import type { ReactNode } from 'react'
+
 import { BlocoDeHoje } from './BlocoDeHoje'
-import { BlocoDoMes } from './BlocoDoMes'
+import { EntradasESaidas, NumerosDoMes, TrocaDeMes } from './BlocoDoMes'
 import type { DadosDoPainelCompleto } from './consultas'
+import { DestaqueDoSaldo } from './DestaqueDoSaldo'
 import { MinhasCobrancas } from './MinhasCobrancas'
-import { ProximosEventos } from './ProximosEventos'
 import { UltimosComunicados } from './UltimosComunicados'
 
 export function PainelCompleto({
   painel,
   aoTrocarMes,
+  atalhos,
 }: {
   painel: DadosDoPainelCompleto
   aoTrocarMes: (mes: string) => void
+  atalhos: ReactNode
 }) {
   return (
     <>
-      <BlocoDoMes painel={painel} aoTrocarMes={aoTrocarMes} />
-      <BlocoDeHoje hoje={painel.hoje} />
-      <ProximosEventos eventos={painel.proximos_eventos} />
+      <DestaqueDoSaldo painel={painel} />
+      {atalhos}
+      <EntradasESaidas painel={painel} />
+      <TrocaDeMes painel={painel} aoTrocarMes={aoTrocarMes} />
+      <BlocoDeHoje painel={painel} />
+      <NumerosDoMes painel={painel} />
       <UltimosComunicados comunicados={painel.ultimos_comunicados} />
       <MinhasCobrancas cobrancas={painel.minhas_cobrancas} />
     </>

@@ -186,6 +186,7 @@ describe('cotação do pedido de gasto (RF-170, RNF-17)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Tirar foto' }))
     await screen.findByText('Cotação escolhida: orcamento.jpg')
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }))
+    await fireEvent.press(await screen.findByTestId('descarte-confirmar'))
     await waitFor(() => expect(enviosNoCache()).toEqual([]))
 
     const doFormulario = falsa.fetch.mock.calls

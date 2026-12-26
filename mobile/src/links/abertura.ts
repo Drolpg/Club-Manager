@@ -1,6 +1,7 @@
 // O link que abre o app no Android. A tarefa recriada depois de o sistema encerrar o app volta com a intenção
-// que a criou, e o roteador só lê o link dela. O que a pessoa acabou de tocar chega em seguida, antes de o
-// React Native estar pronto, e é descartado por ele; o expo-linking o guarda até alguém limpar.
+// que a criou, já sem o link antigo (plugins/main-activity.js), e o roteador só lê o link dela. O que a
+// pessoa acabou de tocar chega em seguida, antes de o React Native estar pronto, e é descartado por ele; o
+// expo-linking o guarda até alguém limpar.
 import * as Linking from 'expo-linking'
 
 let maisNovoQueAIntencao: Promise<boolean> = Promise.resolve(false)

@@ -10,7 +10,7 @@ import { useConectado } from '@/rede/conexao'
 import { useBloqueioDeCaptura } from '@/seguranca/captura'
 import { useSessao } from '@/sessao/ProvedorDeSessao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Campo, Escudo, Tela, Texto } from '@/ui'
+import { Botao, Campo, EscudoNoQuadro, Tela, Texto } from '@/ui'
 
 export default function Entrar() {
   useBloqueioDeCaptura('entrar')
@@ -48,12 +48,14 @@ export default function Entrar() {
   const faltaVerificar = erro instanceof ErroDaApi && erro.codigo === 'EMAIL_NAO_VERIFICADO'
 
   return (
-    <Tela>
+    <Tela semBarra>
       <KeyboardAvoidingView behavior="height" style={estilos.flex}>
         <ScrollView contentContainerStyle={estilos.conteudo} keyboardShouldPersistTaps="handled">
           <View style={estilos.marca}>
-            <Escudo tamanho={72} />
-            <Texto variante="destaque">{nomeDoClube}</Texto>
+            <EscudoNoQuadro testID="entrada-escudo" />
+            <Texto variante="titulo" style={estilos.nome}>
+              {nomeDoClube}
+            </Texto>
             <Texto variante="suave">{TEXTOS.acessoSoPorConvite}</Texto>
           </View>
           {aviso && (
@@ -104,32 +106,33 @@ export default function Entrar() {
             testID="entrada-botao-entrar"
           />
           {googleDisponivel && (
-            <>
-              <Texto variante="suave" style={estilos.divisor}>
-                {TEXTOS.divisor}
-              </Texto>
-              <Botao
-                rotulo={TEXTOS.botaoGoogle}
-                variante="secundario"
-                aoTocar={() => void tentar(entrarComGoogle)}
-                desabilitado={bloqueado}
-                testID="entrada-botao-google"
-              />
-            </>
+            <Botao
+              rotulo={TEXTOS.botaoGoogle}
+              variante="secundario"
+              aoTocar={() => void tentar(entrarComGoogle)}
+              desabilitado={bloqueado}
+              testID="entrada-botao-google"
+            />
           )}
           {/* Não falam com a API: ficam ativos sem rede. */}
-          <Botao
-            rotulo={TEXTOS.esqueciASenha}
-            variante="secundario"
-            aoTocar={() => router.push('/recuperar-senha')}
-            testID="entrada-botao-esqueci"
-          />
-          <Botao
-            rotulo={TEXTOS.tenhoUmConvite}
-            variante="secundario"
-            aoTocar={() => router.push('/abrir-link')}
-            testID="entrada-botao-convite"
-          />
+          <View style={estilos.links} testID="entrada-links">
+            <View>
+              <Botao
+                rotulo={TEXTOS.esqueciASenha}
+                variante="link"
+                aoTocar={() => router.push('/recuperar-senha')}
+                testID="entrada-botao-esqueci"
+              />
+            </View>
+            <View>
+              <Botao
+                rotulo={TEXTOS.tenhoUmConvite}
+                variante="link"
+                aoTocar={() => router.push('/abrir-link')}
+                testID="entrada-botao-convite"
+              />
+            </View>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </Tela>
@@ -138,8 +141,9 @@ export default function Entrar() {
 
 const estilos = StyleSheet.create({
   flex: { flex: 1 },
-  conteudo: { padding: 24, gap: 16 },
-  marca: { alignItems: 'center', gap: 8, paddingVertical: 16 },
-  grupo: { gap: 4 },
-  divisor: { textAlign: 'center' },
+  conteudo: { paddingVertical: 30, paddingHorizontal: 24, gap: 16 },
+  marca: { alignItems: 'center', gap: 10 },
+  nome: { fontSize: 26, letterSpacing: -0.39, textAlign: 'center' },
+  grupo: { marginTop: 8, gap: 4 },
+  links: { alignItems: 'center' },
 })

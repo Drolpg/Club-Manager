@@ -43,7 +43,7 @@ describe('build sem o Firebase', () => {
     await fireEvent.press(screen.getByRole('tab', { name: 'Mais' }))
     expect(await screen.findByText('O push não está disponível nesta versão do app.')).toBeOnTheScreen()
     expect(await screen.findByRole('switch', { name: 'Push no celular' })).toBeOnTheScreen()
-    await fireEvent.press(screen.getByRole('tab', { name: /^Notificações/ }))
+    await fireEvent.press(screen.getByRole('tab', { name: /^Avisos/ }))
     expect(await screen.findByText('Papel de administrador')).toBeOnTheScreen()
     await waitFor(() => expect(api.pedidos.some((pedido) => pedido.rota.endsWith('/aparelhos/'))).toBe(false))
   })

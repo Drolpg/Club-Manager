@@ -120,7 +120,7 @@ describe('textos das aprovações no app', () => {
 
   it.each([
     ['PERMISSION_DENIED', 'Você não tem permissão para fazer isso.'],
-    ['NOT_FOUND', 'Não encontrado.'],
+    ['NOT_FOUND', 'Não encontrado. Volte e abra o item pela lista, ou confira o link.'],
     ['APROVADOR_INVALIDO', 'Escolha outro diretor ativo com cargo como aprovador indicado.'],
   ])('%s mostra o texto do site', (codigo, texto) => {
     expect(mensagemDoErro(new ErroDaApi(403, codigo, 'mensagem da API'))).toBe(texto)

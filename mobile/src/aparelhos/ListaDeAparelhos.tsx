@@ -4,10 +4,10 @@ import { StyleSheet, View } from 'react-native'
 import { useAoRecusar } from '@/administracao/acoesGerais'
 import { dataEHora } from '@/administracao/datas'
 import { confirmar, confirmarSimples, useEnvio } from '@/administracao/envio'
-import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
+import { ItensDaGestao, LinhaDaGestao } from '@/administracao/gestao'
 import { useSessao } from '@/sessao/ProvedorDeSessao'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Selo, Texto } from '@/ui'
+import { Botao, Texto } from '@/ui'
 
 import {
   chaveDosAparelhos,
@@ -20,7 +20,15 @@ import {
 // As sessões ativas do aplicativo, com o encerramento de uma ou de todas. Encerrar a sessão em uso tira a
 // pessoa do app, como "Sair" (RF-151, RF-152). "nomeDoDono" só existe na lista de um usuário. Encerrar as
 // próprias sessões é como "Sair"; as de outra pessoa pedem a confirmação do aparelho (ADR-027).
-export function ListaDeAparelhos({ dono, nomeDoDono }: { dono: DonoDosAparelhos; nomeDoDono?: string }) {
+export function ListaDeAparelhos({
+  titulo,
+  dono,
+  nomeDoDono,
+}: {
+  titulo?: string
+  dono: DonoDosAparelhos
+  nomeDoDono?: string
+}) {
   const consulta = useAparelhos(dono)
   const comandos = useComandosDeAparelho(dono)
   const { sair, sairDesteAparelho } = useSessao()
@@ -59,33 +67,47 @@ export function ListaDeAparelhos({ dono, nomeDoDono }: { dono: DonoDosAparelhos;
 
   return (
     <View style={estilos.lista}>
-      {consulta.isLoading && <Texto variante="suave">{TEXTOS.carregando}</Texto>}
-      {consulta.isError && <FalhaDaArea erro={consulta.error} aoTentar={() => void consulta.refetch()} />}
+      {titulo !== undefined && (
+        <Texto variante="subtitulo" accessibilityRole="header">
+          {titulo}
+        </Texto>
+      )}
       {erro !== null && (
         <Texto variante="erro" accessibilityRole="alert">
           {mensagemDoErro(erro)}
         </Texto>
       )}
-      {consulta.data?.length === 0 && <Texto>{textos.nenhum}</Texto>}
-      {consulta.data?.map((aparelho) => (
-        <View key={aparelho.id} style={estilos.aparelho}>
-          <Texto variante="forte">{`${aparelho.modelo} · ${textos.plataforma(aparelho.plataforma)}`}</Texto>
-          {aparelho.atual && <Selo texto={textos.esteAparelho} tom="ok" />}
-          <Texto variante="suave">{textos.entrouEm(dataEHora(aparelho.criada_em))}</Texto>
-          <Texto variante="suave">{textos.ultimoUsoEm(dataEHora(aparelho.ultimo_uso_em))}</Texto>
-          <Botao
-            rotulo={textos.encerrar}
-            variante="secundario"
-            aoTocar={() => encerrar(aparelho)}
-            desabilitado={bloqueado}
-            testID={`aparelho-encerrar-${aparelho.id}`}
+      <ItensDaGestao
+        consulta={consulta}
+        vazio={textos.nenhum}
+        testID="aparelhos-lista"
+        desenhar={(aparelho) => (
+          <LinhaDaGestao
+            key={aparelho.id}
+            testID={`aparelho-${aparelho.id}`}
+            icone="phone-portrait-outline"
+            titulo={`${aparelho.modelo} · ${textos.plataforma(aparelho.plataforma)}`}
+            selos={aparelho.atual ? [{ texto: textos.esteAparelho, tom: 'ok' }] : []}
+            detalhes={[
+              textos.entrouEm(dataEHora(aparelho.criada_em)),
+              textos.ultimoUsoEm(dataEHora(aparelho.ultimo_uso_em)),
+            ]}
+            acoes={[
+              {
+                rotulo: textos.encerrar,
+                visivel: true,
+                aoTocar: () => encerrar(aparelho),
+                desabilitado: bloqueado,
+                testID: `aparelho-encerrar-${aparelho.id}`,
+              },
+            ]}
           />
-        </View>
-      ))}
+        )}
+      />
       {(consulta.data?.length ?? 0) > 0 && (
         <Botao
           rotulo={rotuloDeTodas}
-          variante="secundario"
+          variante="perigo"
           aoTocar={encerrarTodas}
           desabilitado={bloqueado}
           testID="aparelhos-encerrar-todas"
@@ -95,4 +117,4 @@ export function ListaDeAparelhos({ dono, nomeDoDono }: { dono: DonoDosAparelhos;
   )
 }
 
-const estilos = StyleSheet.create({ lista: { gap: 16 }, aparelho: { gap: 4 } })
+const estilos = StyleSheet.create({ lista: { gap: 10 } })

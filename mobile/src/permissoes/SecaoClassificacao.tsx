@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react'
 import { confirmar, useEnvio } from '@/administracao/envio'
 import { chaveDoHistorico } from '@/administracao/Historico'
 import { CHAVE_DOS_USUARIOS } from '@/administracao/usuarios'
+import { mudou, usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, ItemDeEscolha, Secao, Texto } from '@/ui'
+import { Botao, Confirmacao, ItemDeEscolha, Secao, Texto } from '@/ui'
 
 import { useAoRecusarDePermissoes } from './acoesGerais'
 import { chaveDoDetalhe, CLASSIFICAR, useComandosDoDetalhe, type Detalhe } from './detalheDoUsuario'
@@ -25,7 +26,8 @@ export function SecaoClassificacao({ usuarioId, usuarioNome, detalhe }: Props) {
   const referencias = useReferenciasDePermissoes(pode)
   const comandos = useComandosDoDetalhe(usuarioId)
   const aoRecusar = useAoRecusarDePermissoes()
-  const { enviar, erro, bloqueado } = useEnvio(aoRecusar)
+  const { enviar, erro, ocupado, bloqueado } = useEnvio(aoRecusar)
+  const [salva, definirSalva] = useState(false)
   const textos = TEXTOS.permissoes
 
   useEffect(() => aoRecusar(referencias.error), [aoRecusar, referencias.error])
@@ -33,9 +35,11 @@ export function SecaoClassificacao({ usuarioId, usuarioNome, detalhe }: Props) {
   function salvar(cargoId: string | null, setorIds: string[]) {
     const confirmacao = cargoId ? textos.confirmarClassificar : textos.confirmarTirarCargo
     confirmar(textos.salvarClassificacao, confirmacao(usuarioNome), () => {
+      definirSalva(false)
       void enviar(async () => {
         const atualizado = await comandos.classificar(cargoId, setorIds)
         cliente.setQueryData(chaveDoDetalhe(usuarioId), atualizado)
+        definirSalva(true)
       }, [
         chaveDoDetalhe(usuarioId),
         // Uma recusa costuma vir de um cargo ou setor desativado há pouco: as opções são recarregadas.
@@ -61,10 +65,12 @@ export function SecaoClassificacao({ usuarioId, usuarioNome, detalhe }: Props) {
           cargos={referencias.data.cargos}
           setores={referencias.data.setores}
           erro={erro}
+          ocupado={ocupado}
           bloqueado={bloqueado}
           aoSalvar={salvar}
         />
       )}
+      {salva && <Confirmacao texto={TEXTOS.alteracaoSalva} />}
     </Secao>
   )
 }
@@ -79,15 +85,23 @@ interface PropsDoFormulario {
   cargos: Opcao[]
   setores: Opcao[]
   erro: unknown
+  ocupado: boolean
   bloqueado: boolean
   aoSalvar: (cargoId: string | null, setorIds: string[]) => void
 }
 
-function Formulario({ detalhe, cargos, setores, erro, bloqueado, aoSalvar }: PropsDoFormulario) {
+function Formulario(props: PropsDoFormulario) {
+  const { detalhe, cargos, setores, erro, ocupado, bloqueado, aoSalvar } = props
   const [cargoId, definirCargoId] = useState(detalhe.cargo?.id ?? null)
   const [setorIds, definirSetorIds] = useState(() => detalhe.setores.map((setor) => setor.id))
   const textos = TEXTOS.permissoes
   const atual = detalhe.cargo
+  const classificacao = (cargo: string | null, dele: string[]) => ({ cargo, setores: [...dele].sort() })
+  const mudada = mudou(
+    classificacao(cargoId, setorIds),
+    classificacao(atual?.id ?? null, detalhe.setores.map((setor) => setor.id)),
+  )
+  usePerguntarAntesDeDescartar(mudada && !ocupado)
   // Um cargo desativado não vem nas referências: aparece mesmo assim, para o admin ver e trocar.
   const opcoesDeCargo =
     atual && !atual.ativo

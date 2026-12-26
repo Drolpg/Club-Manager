@@ -40,7 +40,7 @@ function apiComCaixa(itens: ItemDaCaixa[], extras: Record<string, Responder> = {
 async function abrirPelaCaixa(api: ReturnType<typeof apiFalsa>, titulo: string) {
   await abrirApp(api)
   await screen.findByText(/^Olá/)
-  await fireEvent.press(screen.getByRole('tab', { name: /^Notificações/ }))
+  await fireEvent.press(screen.getByRole('tab', { name: /^Avisos/ }))
   await fireEvent.press(await screen.findByText(titulo))
 }
 

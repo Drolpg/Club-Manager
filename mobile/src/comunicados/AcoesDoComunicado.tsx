@@ -1,10 +1,10 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { StyleSheet, View } from 'react-native'
 
+import { useAntesDeFecharAcao, usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Campo, Secao, Texto } from '@/ui'
+import { acoesEmLinhas, Campo, Secao, Texto } from '@/ui'
 
 import { useDesafixar, useDespublicar, useFixar, useRepublicar } from './comandos'
 import type { Comunicado } from './consultas'
@@ -28,7 +28,7 @@ const LIMITE_DO_MOTIVO = 500
 
 // "Editar comunicado" abre a tela de edição; "Fixar", "Desafixar" e "Republicar" enviam na hora (são
 // reversíveis); "Despublicar" abre o motivo dentro do detalhe, um formulário por vez.
-export function AcoesDoComunicado({
+export function useAcoesDoComunicado({
   comunicado,
   aberta,
   aoAbrir,
@@ -40,14 +40,13 @@ export function AcoesDoComunicado({
   aoConcluir: (texto: string) => void
 }) {
   const conectado = useConectado()
+  const antesDeFechar = useAntesDeFecharAcao()
   const fixar = useFixar(comunicado.id)
   const desafixar = useDesafixar(comunicado.id)
   const republicar = useRepublicar(comunicado.id)
   const [erroDireto, definirErroDireto] = useState<unknown>(null)
   const pendente = fixar.isPending || desafixar.isPending || republicar.isPending
   const acoes = comunicado.acoes.filter(eAcaoDoComunicado)
-
-  if (acoes.length === 0 && erroDireto === null) return null
 
   async function executarDireta(acao: AcaoDireta) {
     definirErroDireto(null)
@@ -70,37 +69,37 @@ export function AcoesDoComunicado({
       definirErroDireto(null)
       aoAbrir('despublicar')
     } else {
-      void executarDireta(acao as AcaoDireta)
+      antesDeFechar(() => void executarDireta(acao as AcaoDireta))
     }
   }
 
-  return (
-    <View style={estilos.acoes}>
-      {acoes.map((acao) => (
-        <Botao
-          key={acao}
-          rotulo={TEXTOS.acoesDoComunicado[acao] ?? acao}
-          variante={aberta === acao ? 'principal' : 'secundario'}
-          desabilitado={
-            acao === 'editar_comunicado' || acao === 'despublicar' ? false : !conectado || pendente
-          }
-          aoTocar={() => tocar(acao)}
-          testID={`comunicado-acao-${acao}`}
-        />
-      ))}
-      {erroDireto !== null && <Texto variante="erro">{mensagemDoErro(erroDireto)}</Texto>}
-      {aberta === 'despublicar' && acoes.includes('despublicar') && (
-        <FormularioDeDespublicacao
-          comunicadoId={comunicado.id}
-          aoFechar={() => aoAbrir(null)}
-          aoConcluir={(texto) => {
-            aoAbrir(null)
-            aoConcluir(texto)
-          }}
-        />
-      )}
-    </View>
-  )
+  const despublicando = aberta === 'despublicar' && acoes.includes('despublicar')
+  return {
+    chaveDoFormulario: despublicando ? 'despublicar' : null,
+    naoValeMais: aberta !== null && !despublicando ? TEXTOS.acaoDoItemNaoValeMais : null,
+    formulario: despublicando && (
+      <FormularioDeDespublicacao
+        comunicadoId={comunicado.id}
+        aoFechar={() => antesDeFechar(() => aoAbrir(null))}
+        aoConcluir={(texto) => {
+          aoAbrir(null)
+          aoConcluir(texto)
+        }}
+      />
+    ),
+    linhas: acoesEmLinhas(
+      acoes.map((acao) => ({
+        acao,
+        rotulo: TEXTOS.acoesDoComunicado[acao] ?? acao,
+        variante: acao === 'despublicar' ? ('perigo' as const) : undefined,
+        aoTocar: () => tocar(acao),
+        desabilitado:
+          acao === 'editar_comunicado' || acao === 'despublicar' ? false : !conectado || pendente,
+        testID: `comunicado-acao-${acao}`,
+      })),
+    ),
+    notaDaBarra: erroDireto !== null && <Texto variante="erro">{mensagemDoErro(erroDireto)}</Texto>,
+  }
 }
 
 function FormularioDeDespublicacao({
@@ -116,6 +115,7 @@ function FormularioDeDespublicacao({
   const [motivo, definirMotivo] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
   const campos = errosPorCampo(erro)
+  usePerguntarAntesDeDescartar(motivo !== '' && !despublicar.isPending)
 
   async function confirmar() {
     definirErro(null)
@@ -148,5 +148,3 @@ function FormularioDeDespublicacao({
     </Secao>
   )
 }
-
-const estilos = StyleSheet.create({ acoes: { gap: 8 } })

@@ -10,7 +10,9 @@ import { dataOpcionalParaApi } from '@/formatos/data'
 
 import { CHAVE_DAS_ACOES_DO_FINANCEIRO } from './acoesGerais'
 
-export type ItemDeCobranca = components['schemas']['CobrancaItem']
+/** As datas do pagamento vêm só nas do próprio devedor, e a API de antes não as manda. */
+export type ItemDeCobranca = components['schemas']['CobrancaItem'] &
+  Partial<Pick<components['schemas']['MinhaCobrancaItem'], 'pagamento_registrado_em' | 'data_pagamento'>>
 export type DetalheDaCobranca = components['schemas']['CobrancaDetalhe']
 export type CategoriaEntrada = components['schemas']['FinanceiroCategoria']
 export type ChavePix = components['schemas']['ChavePix']
@@ -40,20 +42,30 @@ export interface FiltrosMinhasCobrancas {
 
 export interface FiltrosCobrancasGestao {
   situacao: SituacaoDaCobranca | null
+  pessoaId: string | null
   categoriaId: string | null
   de: string
   ate: string
   inadimplentes: boolean
+  busca: string
+}
+
+/** Uma área da aba Financeiro: a tela guarda os filtros, para eles continuarem ao trocar de opção. */
+export interface PropsDaArea<Filtros> {
+  filtros: Filtros
+  aoFiltrar: (novos: Filtros) => void
 }
 
 export const SEM_FILTROS_MINHAS: FiltrosMinhasCobrancas = { situacao: null }
 
 export const SEM_FILTROS_GESTAO: FiltrosCobrancasGestao = {
   situacao: null,
+  pessoaId: null,
   categoriaId: null,
   de: '',
   ate: '',
   inadimplentes: false,
+  busca: '',
 }
 
 export const SEM_ATUALIZACAO_AUTOMATICA = {
@@ -124,10 +136,12 @@ export function useCobrancas(filtros: FiltrosCobrancasGestao) {
                 limite: POR_PAGINA,
                 ...(pageParam ? { antes: pageParam } : {}),
                 ...(filtros.situacao ? { situacao: filtros.situacao } : {}),
+                ...(filtros.pessoaId ? { devedor_id: filtros.pessoaId } : {}),
                 ...(filtros.categoriaId ? { categoria_id: filtros.categoriaId } : {}),
                 ...(de ? { de } : {}),
                 ...(ate ? { ate } : {}),
                 ...(filtros.inadimplentes ? { inadimplentes: true } : {}),
+                ...(filtros.busca ? { busca: filtros.busca } : {}),
               },
             },
           }),
@@ -332,9 +346,16 @@ export interface FiltrosEntradas {
   categoriaId: string | null
   de: string
   ate: string
+  busca: string
 }
 
-export const SEM_FILTROS_ENTRADAS: FiltrosEntradas = { situacao: null, categoriaId: null, de: '', ate: '' }
+export const SEM_FILTROS_ENTRADAS: FiltrosEntradas = {
+  situacao: null,
+  categoriaId: null,
+  de: '',
+  ate: '',
+  busca: '',
+}
 
 function filtrosDeEntradasParaApi(filtros: FiltrosEntradas) {
   return { ...filtros, de: dataOpcionalParaApi(filtros.de), ate: dataOpcionalParaApi(filtros.ate) }
@@ -360,6 +381,7 @@ export function useEntradas(filtros: FiltrosEntradas) {
                 ...(paraApi.categoriaId ? { categoria_id: paraApi.categoriaId } : {}),
                 ...(paraApi.de ? { de: paraApi.de } : {}),
                 ...(paraApi.ate ? { ate: paraApi.ate } : {}),
+                ...(paraApi.busca ? { busca: paraApi.busca } : {}),
               },
             },
           }),
@@ -370,13 +392,14 @@ export function useEntradas(filtros: FiltrosEntradas) {
   })
 }
 
-// O resumo consolida só as entradas validadas, então a situação escolhida na lista não vai para ele.
+// O resumo consolida só as entradas validadas, então a situação escolhida na lista não vai para ele. A busca
+// vai: o total é o do que a lista mostra.
 export function useResumoEntradas(filtros: FiltrosEntradas) {
   const api = useApi()
   const cliente = useQueryClient()
-  const { categoriaId, de, ate } = filtrosDeEntradasParaApi(filtros)
+  const { categoriaId, de, ate, busca } = filtrosDeEntradasParaApi(filtros)
   return useQuery({
-    queryKey: ['financeiro', 'entradas-resumo', { categoriaId, de, ate }],
+    queryKey: ['financeiro', 'entradas-resumo', { categoriaId, de, ate, busca }],
     queryFn: () =>
       daAreaFinanceira(
         cliente,
@@ -387,6 +410,7 @@ export function useResumoEntradas(filtros: FiltrosEntradas) {
                 ...(categoriaId ? { categoria_id: categoriaId } : {}),
                 ...(de ? { de } : {}),
                 ...(ate ? { ate } : {}),
+                ...(busca ? { busca } : {}),
               },
             },
           }),
@@ -403,9 +427,13 @@ export function useTrocarFiltrosEntradas(
   const cliente = useQueryClient()
   // Lista e resumo recomeçam a cada troca de filtro; só a consulta em tela fica até a nova chegar.
   return (novos) => {
-    const { categoriaId, de, ate } = filtrosDeEntradasParaApi(atuais)
+    const { categoriaId, de, ate, busca } = filtrosDeEntradasParaApi(atuais)
     const listaAtual = JSON.stringify(['financeiro', 'entradas', filtrosDeEntradasParaApi(atuais)])
-    const resumoAtual = JSON.stringify(['financeiro', 'entradas-resumo', { categoriaId, de, ate }])
+    const resumoAtual = JSON.stringify([
+      'financeiro',
+      'entradas-resumo',
+      { categoriaId, de, ate, busca },
+    ])
     for (const [prefixo, atual] of [
       ['entradas', listaAtual],
       ['entradas-resumo', resumoAtual],

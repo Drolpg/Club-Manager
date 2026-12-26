@@ -18,8 +18,6 @@ jest.mock('expo-secure-store', () => jest.requireActual('@/test/armazenamentoFal
 jest.mock('@/sessao/google', () => jest.requireActual('@/test/googleFalso').googleFalso)
 jest.mock('@/notificacoes/sistema', () => jest.requireActual('@/test/notificacoesFalsas').sistemaFalso)
 
-const DATA_CURTA = /\d{2}\/\d{2}\/\d{4}, \d{2}:\d{2}$/
-
 beforeEach(() => {
   limparArmazenamento()
   limparNotificacoes()
@@ -35,7 +33,7 @@ describe('pendências', () => {
     const antiga = itemDaLista({ resumo: 'Bolas de treino', valor: '1500.00' })
     const recente = itemDaLista({ resumo: 'Uniformes', valor: null, tipo_nome: 'Evento' })
     await abrirAprovacoes(apiDasAprovacoes({ [FILA]: () => json(200, [antiga, recente]) }))
-    expect(await screen.findByText('2 em análise')).toBeOnTheScreen()
+    expect(await screen.findByText('Pendências · 2')).toBeOnTheScreen()
     expect(screen.getByRole('header', { name: 'Aprovações' })).toBeOnTheScreen()
     expect(screen.getByRole('tab', { name: 'Pendências', selected: true })).toBeOnTheScreen()
     const itens = within(screen.getByTestId('aprovacoes-fila')).getAllByRole('button')
@@ -43,7 +41,7 @@ describe('pendências', () => {
     expect(within(itens[0]!).getByText('R$ 1.500,00')).toBeOnTheScreen()
     expect(within(itens[0]!).getByText('Pedido de teste')).toBeOnTheScreen()
     expect(within(itens[0]!).getByText('Bruno Solicitante')).toBeOnTheScreen()
-    expect(within(itens[0]!).getByText(/^Aguardando desde /)).toHaveTextContent(DATA_CURTA)
+    expect(within(itens[0]!).getByText(/^(hoje|há \d+ dias?)$/)).toBeOnTheScreen()
     expect(within(itens[1]!).getByText('Uniformes')).toBeOnTheScreen()
     expect(within(itens[1]!).queryByText(/^R\$/)).toBeNull()
   })
@@ -51,7 +49,7 @@ describe('pendências', () => {
   it('fila vazia mostra que não há nada para decidir', async () => {
     await abrirAprovacoes(apiDasAprovacoes())
     expect(await screen.findByText('Nada para decidir agora.')).toBeOnTheScreen()
-    expect(screen.getByText('0 em análise')).toBeOnTheScreen()
+    expect(screen.getByText('Pendências · 0')).toBeOnTheScreen()
   })
 
   it('puxar para baixo consulta a fila de novo', async () => {

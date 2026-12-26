@@ -1,12 +1,12 @@
 import { router } from 'expo-router'
+import { StyleSheet } from 'react-native'
 
 import { useVeFeed } from '@/comunicados/acoesGerais'
 import { dataDoInicio, horaDoInicio } from '@/formatos/data'
 import { TEXTOS } from '@/textos'
-import { Botao, Secao, Texto } from '@/ui'
+import { Botao, LinhaDeItem, Secao, Texto } from '@/ui'
 
 import type { DadosDoPainelCompleto } from './consultas'
-import { ItemDoPainel } from './ItemDoPainel'
 
 export function UltimosComunicados({
   comunicados,
@@ -15,10 +15,13 @@ export function UltimosComunicados({
 }) {
   const veFeed = useVeFeed()
   return (
-    <Secao titulo={TEXTOS.painel.ultimosComunicados}>
-      {comunicados.length === 0 && <Texto>{TEXTOS.painel.nenhumComunicado}</Texto>}
+    <Secao titulo={TEXTOS.painel.ultimosComunicados} tipo="linhas">
+      {comunicados.length === 0 && (
+        <Texto style={estilos.vazio}>{TEXTOS.painel.nenhumComunicado}</Texto>
+      )}
       {comunicados.map((comunicado) => (
-        <ItemDoPainel
+        <LinhaDeItem
+          icone="megaphone-outline"
           key={comunicado.id}
           titulo={comunicado.titulo}
           detalhe={TEXTOS.painel.comunicadoEm(
@@ -30,8 +33,10 @@ export function UltimosComunicados({
         />
       ))}
       {veFeed && (
-        <Botao rotulo={TEXTOS.painel.verFeed} variante="secundario" aoTocar={() => router.push('/feed')} />
+        <Botao rotulo={TEXTOS.painel.verFeed} variante="link" aoTocar={() => router.push('/feed')} />
       )}
     </Secao>
   )
 }
+
+const estilos = StyleSheet.create({ vazio: { paddingVertical: 12 } })

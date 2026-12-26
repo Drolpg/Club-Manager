@@ -23,6 +23,23 @@ export interface Tema {
   textoSobreAcento: string
   superficieDestaque: string
   textoDestaque: string
+  destaqueFundo: string
+  destaqueLuz: string
+  destaqueTexto: string
+  destaqueTextoSuave: string
+  destaqueAviso: string
+  destaqueAcao: string
+  destaqueTextoSobreAcao: string
+  destaqueOk: string
+  destaqueErro: string
+  destaqueBorda: string
+  destaqueFilete: string
+  telaFundo: string
+  telaLuz: string
+  telaLuzSuave: string
+  cartaoFundo: string
+  cartaoSutil: string
+  cartaoBorda: string
 }
 
 // "hover" não existe no toque: a cor vira a do botão pressionado.
@@ -47,6 +64,23 @@ const DA_API: Record<keyof Tema, string> = {
   textoSobreAcento: '--texto-sobre-acento',
   superficieDestaque: '--marca-superficie-destaque',
   textoDestaque: '--marca-texto-destaque',
+  destaqueFundo: '--destaque-fundo',
+  destaqueLuz: '--destaque-luz',
+  destaqueTexto: '--destaque-texto',
+  destaqueTextoSuave: '--destaque-texto-suave',
+  destaqueAviso: '--destaque-aviso',
+  destaqueAcao: '--destaque-acao',
+  destaqueTextoSobreAcao: '--destaque-texto-sobre-acao',
+  destaqueOk: '--destaque-ok',
+  destaqueErro: '--destaque-erro',
+  destaqueBorda: '--destaque-borda',
+  destaqueFilete: '--destaque-filete',
+  telaFundo: '--tela-fundo',
+  telaLuz: '--tela-luz',
+  telaLuzSuave: '--tela-luz-suave',
+  cartaoFundo: '--cartao-fundo',
+  cartaoSutil: '--cartao-sutil',
+  cartaoBorda: '--cartao-borda',
 }
 
 const COR = /^#[0-9A-Fa-f]{6}$/
@@ -67,9 +101,9 @@ export function estiloDaBarra(nome: NomeDoTema): 'light' | 'dark' {
 
 // Os nomes de família são os dos arquivos embutidos pelo plugin do expo-font.
 export const FONTES = {
-  titulo: 'PlusJakartaSans_700Bold',
-  tituloMedio: 'PlusJakartaSans_500Medium',
+  titulo: 'Outfit_600SemiBold',
   texto: 'Inter_400Regular',
   textoForte: 'Inter_600SemiBold',
   textoNegrito: 'Inter_700Bold',
+  valor: 'Outfit_500Medium',
 } as const

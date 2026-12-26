@@ -1,66 +1,48 @@
-import { useState } from 'react'
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native'
+import type { ReactNode } from 'react'
 
-import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
-import { useConectado } from '@/rede/conexao'
-import { mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Texto } from '@/ui'
+import { mudou } from '@/envio/descarte'
+import { TEXTOS } from '@/textos'
+import { itensDasPaginas, ListaEmCartao } from '@/ui'
 
-import { SEM_FILTROS_EVENTOS, useEventos, useTrocarFiltrosEventos, type FiltrosEventos } from './consultas'
+import { usePodeProporEvento } from './acoesGerais'
+import {
+  SEM_FILTROS_EVENTOS,
+  useEventos,
+  useTrocarFiltrosEventos,
+  type FiltrosEventos,
+} from './consultas'
 import { FiltrosDeEventos } from './FiltrosDeEventos'
 import { ItemDoEvento } from './ItemDoEvento'
 
 // Todos os eventos, em qualquer situação, do mais novo para o mais antigo (RF-090; RN-021).
-export function TodosOsEventos() {
-  const conectado = useConectado()
-  const [filtros, definirFiltros] = useState<FiltrosEventos>(SEM_FILTROS_EVENTOS)
+export function TodosOsEventos({
+  filtros,
+  aoFiltrar,
+  children,
+}: {
+  filtros: FiltrosEventos
+  aoFiltrar: (novos: FiltrosEventos) => void
+  children?: ReactNode
+}) {
+  const podePropor = usePodeProporEvento()
   const lista = useEventos(filtros)
-  const trocarFiltros = useTrocarFiltrosEventos(filtros, definirFiltros)
-  const itens = lista.data?.pages.flatMap((pagina) => pagina.itens) ?? []
-  const cabecalho = (
-    <View style={estilos.cabecalho}>
-      <FiltrosDeEventos filtros={filtros} aoMudar={trocarFiltros} />
-      {lista.isFetchNextPageError && <Texto variante="erro">{mensagemDoErro(lista.error)}</Texto>}
-    </View>
-  )
-
-  if (lista.isError && !lista.data) {
-    return (
-      <View style={estilos.lista}>
-        {cabecalho}
-        <FalhaDaArea erro={lista.error} aoTentar={() => void lista.refetch()} />
-      </View>
-    )
-  }
-
+  const trocarFiltros = useTrocarFiltrosEventos(filtros, aoFiltrar)
   return (
-    <FlatList
+    <ListaEmCartao
+      separados
+      consulta={lista}
+      itens={itensDasPaginas(lista.data)}
+      chave={(item) => item.id}
+      desenhar={(item) => <ItemDoEvento item={item} modo="lista" />}
+      vazio={TEXTOS.nenhumEventoEncontrado}
+      orientacao={podePropor ? TEXTOS.orientacoes.proporEvento : TEXTOS.orientacoes.eventos}
+      filtrada={mudou(filtros, SEM_FILTROS_EVENTOS)}
+      busca={filtros.busca}
       testID="eventos-lista"
-      data={itens}
-      keyExtractor={(item) => item.id}
-      contentContainerStyle={estilos.lista}
-      refreshControl={
-        <RefreshControl refreshing={lista.isRefetching} onRefresh={() => void lista.refetch()} />
-      }
-      ListHeaderComponent={cabecalho}
-      ListEmptyComponent={lista.data ? <Texto>{TEXTOS.nenhumEventoEncontrado}</Texto> : undefined}
-      ListFooterComponent={
-        lista.hasNextPage ? (
-          <Botao
-            rotulo={TEXTOS.carregarMais}
-            variante="secundario"
-            aoTocar={() => void lista.fetchNextPage()}
-            desabilitado={!conectado || lista.isFetchingNextPage}
-            testID="eventos-carregar-mais"
-          />
-        ) : undefined
-      }
-      renderItem={({ item }) => <ItemDoEvento item={item} modo="lista" />}
-    />
+      testIDDeMais="eventos-carregar-mais"
+    >
+      {children}
+      <FiltrosDeEventos filtros={filtros} aoMudar={trocarFiltros} />
+    </ListaEmCartao>
   )
 }
-
-const estilos = StyleSheet.create({
-  lista: { padding: 24, gap: 12 },
-  cabecalho: { gap: 8, marginBottom: 4 },
-})

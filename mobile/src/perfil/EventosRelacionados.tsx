@@ -1,10 +1,10 @@
 import { router } from 'expo-router'
+import { StyleSheet } from 'react-native'
 
 import { textoDaSituacaoDoEvento } from '@/eventos/rotulos'
 import { dataDoInicio, horaDoInicio } from '@/formatos/data'
-import { ItemDoPainel } from '@/painel/ItemDoPainel'
 import { TEXTOS } from '@/textos'
-import { Secao, Texto } from '@/ui'
+import { LinhaDeItem, Secao, Texto } from '@/ui'
 
 import { useEventosDoPerfil, type EventoDoPerfil, type PerfilDe } from './consultas'
 import { PaginasSeguintes } from './PaginasSeguintes'
@@ -29,23 +29,27 @@ export function EventosRelacionados({
 }) {
   const { itens, temMais, erro, carregando, carregarMais } = useEventosDoPerfil(de, primeira)
   return (
-    <Secao titulo={TEXTOS.perfil.eventosRelacionados}>
-      {itens.length === 0 && <Texto>{TEXTOS.perfil.nenhumEvento}</Texto>}
+    <Secao titulo={TEXTOS.perfil.eventosRelacionados} tipo="linhas" testID="perfil-eventos">
+      {itens.length === 0 && <Texto style={estilos.vazio}>{TEXTOS.perfil.nenhumEvento}</Texto>}
       {itens.map((evento) => (
-        <ItemDoPainel
+        <LinhaDeItem
           key={evento.id}
+          icone="calendar-outline"
           titulo={evento.titulo}
           detalhe={linhaDoEvento(evento)}
           aoTocar={() => router.push({ pathname: '/evento/[id]', params: { id: evento.id } })}
         />
       ))}
-      <PaginasSeguintes
-        rotulo={TEXTOS.perfil.carregarMaisEventos}
-        temMais={temMais}
-        erro={erro}
-        carregando={carregando}
-        aoCarregar={carregarMais}
-      />
+      {temMais && (
+        <PaginasSeguintes
+          rotulo={TEXTOS.perfil.carregarMaisEventos}
+          erro={erro}
+          carregando={carregando}
+          aoCarregar={carregarMais}
+        />
+      )}
     </Secao>
   )
 }
+
+const estilos = StyleSheet.create({ vazio: { paddingVertical: 12 } })

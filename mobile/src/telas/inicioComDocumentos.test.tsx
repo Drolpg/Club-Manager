@@ -42,8 +42,8 @@ describe('entrada "Documentos" na seção "Clube" do Início (RF-167, ADR-026)',
 
     await screen.findByRole('button', { name: 'Documentos' })
 
-    const botoes = screen.getAllByTestId(/^inicio-(eventos|documentos)$/).map((b) => b.props.testID)
-    expect(botoes).toEqual(['inicio-eventos', 'inicio-documentos'])
+    const botoes = screen.getAllByTestId(/^atalho-(eventos|documentos)$/).map((b) => b.props.testID)
+    expect(botoes).toEqual(['atalho-eventos', 'atalho-documentos'])
   })
 
   it('sem ver_documentos, o botão não aparece, mesmo com as outras ações da comunicação', async () => {

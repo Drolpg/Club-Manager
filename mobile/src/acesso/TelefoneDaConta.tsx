@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native'
 import { useApi } from '@/api/ProvedorDaApi'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Campo, Linha, Texto } from '@/ui'
+import { Botao, Campo, Confirmacao, Linha, Texto } from '@/ui'
 
 import { guardarTelefone, trocarTelefone, usePerfil } from './telefone'
 
@@ -104,7 +104,7 @@ export function TelefoneDaConta() {
       ) : (
         <Linha rotulo={TEXTOS.campoTelefone} valor={numero ?? ''} />
       )}
-      {atualizado && <Texto accessibilityRole="alert">{TEXTOS.telefoneAtualizado}</Texto>}
+      {atualizado && <Confirmacao texto={TEXTOS.telefoneAtualizado} accessibilityRole="alert" />}
       <Botao
         rotulo={TEXTOS.trocarTelefone}
         variante="secundario"

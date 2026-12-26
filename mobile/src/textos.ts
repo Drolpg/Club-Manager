@@ -18,19 +18,31 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   NETWORK_ERROR: SEM_SERVIDOR,
   ENVIO_SEM_RESPOSTA:
     'O servidor não respondeu. Pode tentar de novo: se o envio já tiver sido gravado, ele não se repete.',
+  ESCRITA_SEM_RESPOSTA:
+    'O servidor não respondeu, e o que você enviou pode ter sido gravado. Atualize a tela e confira antes ' +
+    'de tentar de novo.',
+  ARQUIVO_SUMIU: 'O arquivo escolhido não está mais no aparelho. Escolha o arquivo de novo.',
   UNEXPECTED_RESPONSE: ALGO_DEU_ERRADO,
+  INDISPONIVEL: 'O sistema está indisponível no momento. Tente de novo em alguns minutos.',
+  PAGAMENTO_DESATUALIZADO:
+    'O pagamento que você conferiu foi trocado por outro. Confira o atual antes de decidir.',
+  QUESTIONAMENTO_DESATUALIZADO:
+    'O questionamento que você leu já foi decidido, e há outro no lugar. Leia o atual antes de decidir.',
+  PRESTACAO_DESATUALIZADA:
+    'A prestação que você conferiu foi trocada por outra. Confira a atual antes de decidir.',
+  QUEM_PRESTOU_NAO_LIQUIDA: 'Quem prestou as contas não pode conferi-las nem liquidar a saída.',
   GOOGLE_INDISPONIVEL_NO_APARELHO: 'Não foi possível usar o Google neste aparelho.',
   CONVITE_INVALIDO: 'Convite inválido ou expirado.',
   NOME_DE_USUARIO_EM_USO: 'Este nome de usuário já está em uso.',
   EMAIL_EM_USO: 'Este e-mail já está em uso.',
-  CONTA_JA_EXISTE: 'Já existe uma conta com este e-mail. Entre por ela.',
+  CONTA_JA_EXISTE: 'Já existe um usuário com este e-mail. Entre com ele.',
   // Sem o "Peça outro." da mensagem da API: a tela diz o que fazer.
   LINK_INVALIDO: 'Este link é inválido ou venceu.',
   PERMISSION_DENIED: 'Você não tem permissão para fazer isso.',
   // Usuários: os mesmos textos do site.
   NAO_PODE_ALTERAR_A_SI_MESMO: 'Esta ação precisa ser feita por outro admin.',
   JA_ESTA_ATIVO: 'Este item já está ativo.',
-  NOT_FOUND: 'Não encontrado.',
+  NOT_FOUND: 'Não encontrado. Volte e abra o item pela lista, ou confira o link.',
   // O texto do site para o código da API, com "diretor" (só aparece no envio de uma solicitação).
   APROVADOR_INVALIDO: 'Escolha outro diretor ativo com cargo como aprovador indicado.',
   SO_O_DEVEDOR: 'Só o devedor da cobrança pode executar esta ação.',
@@ -47,7 +59,9 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   CHAVE_PIX_JA_CADASTRADA:
     'Esta chave Pix já está cadastrada. Veja na lista: se estiver ativa, marque-a como padrão para usá-la; ' +
     'se estiver inativa, reative-a.',
-  CHAVE_PIX_PADRAO_NAO_CONFIGURADA: 'Configure uma chave Pix padrão antes de gerar cobranças.',
+  CHAVE_PIX_PADRAO_NAO_CONFIGURADA:
+    'Falta marcar a chave Pix padrão do clube, em “Mais”, “Chaves Pix”. Se essa opção não aparece para ' +
+    'você, peça ao administrador do clube.',
   NAO_ACEITA_PAGAMENTO: 'Esta cobrança não aceita pagamento nesta situação.',
   NAO_ESTA_EM_VALIDACAO: 'Este item não está aguardando validação.',
   NAO_ACEITA_QUESTIONAMENTO: 'Esta cobrança não aceita questionamento agora.',
@@ -127,13 +141,16 @@ export const TEXTOS = {
   tentarDeNovo: 'Tentar de novo',
   canalPedemAcao: 'Pedem sua ação',
   canalInformativos: 'Informativos',
-  abaNotificacoes: 'Notificações',
-  naoLidas: (quantidade: number) => `Notificações, ${quantidade} não lidas`,
-  caixaTitulo: 'Notificações',
+  abaNotificacoes: 'Avisos',
+  naoLidas: (quantidade: number) => `Avisos, ${quantidade} não lidos`,
+  caixaTitulo: 'Avisos',
   marcarTodasComoLidas: 'Marcar todas como lidas',
   seloNova: 'Nova',
   carregarMais: 'Carregar mais',
+  mostrarMais: (faltam: number) => `Mostrar mais (faltam ${faltam})`,
   caixaVazia: 'Nenhuma notificação.',
+  soNaoLidas: 'Só não lidas',
+  nenhumaNaoLida: 'Nenhuma notificação não lida.',
   notificacaoTitulo: 'Notificação',
   itemAindaNaoAbreNoApp: 'Este item ainda não abre no app.',
   voltar: 'Voltar',
@@ -161,7 +178,6 @@ export const TEXTOS = {
   campoSenha: 'Senha',
   botaoEntrar: 'Entrar',
   botaoGoogle: 'Entrar com o Google',
-  divisor: 'ou',
   abaInicio: 'Início',
   abaMais: 'Mais',
   saudacao: (nome: string) => `Olá, ${nome}.`,
@@ -179,6 +195,15 @@ export const TEXTOS = {
   confirmarSaidaTexto: 'Você vai precisar entrar de novo neste aparelho.',
   cancelar: 'Cancelar',
   confirmarSair: 'Sair',
+  descartarTitulo: 'Descartar o que você preencheu?',
+  descartarTexto: 'O que está nesta tela ainda não foi enviado e vai se perder.',
+  continuarPreenchendo: 'Continuar preenchendo',
+  descartar: 'Descartar',
+  pedidoNaoEnviado: 'O pedido não foi enviado',
+  saiuAntesDeEnviar:
+    'Você saiu enquanto a cotação ainda era enviada, e o pedido foi cancelado. Se ainda quiser, preencha ' +
+    'de novo.',
+  entendi: 'Entendi',
   escudoDoClube: 'Escudo do clube',
   mostrarSenha: 'Mostrar senha',
   ocultarSenha: 'Ocultar senha',
@@ -195,6 +220,10 @@ export const TEXTOS = {
   conviteInvalido: MENSAGENS_POR_CODIGO.CONVITE_INVALIDO as string,
   conviteInvalidoAjuda: 'Peça outro convite ao administrador do clube.',
   campoTelefone: 'Telefone',
+  // Os limites são da API, que confere tudo de novo no envio.
+  dicaDoNomeDeUsuario:
+    'De 3 a 30 caracteres, sem espaço nem acento. Vale letra, número, ponto, hífen e sublinhado.',
+  dicaDaSenhaNova: 'Pelo menos 10 caracteres. Não use só números nem uma senha muito comum.',
   cadastrar: 'Cadastrar',
   // O mesmo aviso do site, palavra por palavra (RN-003).
   avisoPrivacidadeTitulo: 'Seus dados no Club Manager',
@@ -222,7 +251,8 @@ export const TEXTOS = {
   contaGoogleConfirmada: 'Conta Google confirmada. Complete os dados abaixo.',
   irParaEntrada: 'Ir para a entrada',
   reenviarLinkDeVerificacao: 'Reenviar o link de verificação',
-  reenvioFeito: 'Se a conta aguarda verificação, enviamos outro link para o e-mail dela.',
+  reenvioFeito:
+    'Se este usuário ainda precisa verificar o e-mail, enviamos outro link para o endereço cadastrado.',
   colarLinkDeVerificacao: 'Colar o link de verificação',
   reenviarLink: 'Reenviar o link',
   verificando: 'Verificando…',
@@ -232,7 +262,7 @@ export const TEXTOS = {
   esqueciASenha: 'Esqueci a senha',
   recuperarTitulo: 'Recuperar a senha',
   enviarInstrucoes: 'Enviar instruções',
-  recuperacaoFeita: 'Se houver uma conta com esse e-mail, enviamos as instruções para redefinir a senha.',
+  recuperacaoFeita: 'Se houver um usuário com esse e-mail, enviamos as instruções para redefinir a senha.',
   colarLinkRecebido: 'Colar o link recebido',
   campoNovaSenha: 'Nova senha',
   trocarASenha: 'Trocar a senha',
@@ -246,7 +276,22 @@ export const TEXTOS = {
   opcaoPendencias: 'Pendências',
   opcaoTodas: 'Todas',
   emAnalise: (quantidade: number) => `${quantidade} em análise`,
+  setorDoPedido: (setor: string) => `Setor: ${setor}`,
   aguardandoDesde: (data: string) => `Aguardando desde ${data}`,
+  haDias: (dias: number) => (dias === 0 ? 'hoje' : dias === 1 ? 'há 1 dia' : `há ${dias} dias`),
+  opcaoComContagem: (opcao: string, quantidade: number) => `${opcao} · ${quantidade}`,
+  analisar: 'Analisar',
+  listaSemRede: 'A lista aparece quando a conexão voltar.',
+  solicitacaoSemRede: 'A solicitação aparece quando a conexão voltar.',
+  linkDeVolta: (destino: string) => `‹ ${destino}`,
+  voltarPara: (destino: string) => `Voltar para ${destino}`,
+  pedidoPor: (tipo: string, nome: string, dia: string) => `${tipo} · pedido por ${nome}, ${dia}`,
+  quemEQuando: (quem: string, quando: string) => `${quem} · ${quando}`,
+  versoesAnteriores: 'Versões anteriores',
+  versaoDeQuem: (numero: number, quem: string, quando: string) => `Versão ${numero} · ${quem} · ${quando}`,
+  anexo: 'Anexo',
+  cotacao: 'Cotação',
+  abrir: 'Abrir',
   nadaParaDecidir: 'Nada para decidir agora.',
   filtros: 'Filtros',
   filtrosAtivos: (quantidade: number) => `Filtros (${quantidade})`,
@@ -256,6 +301,55 @@ export const TEXTOS = {
   filtroTodasAsSituacoes: 'Todas',
   soAsMinhas: 'Só as minhas',
   limparFiltros: 'Limpar filtros',
+  limparBusca: 'Limpar busca',
+  buscaLimpa: 'Busca limpa. Lista atualizada.',
+  nadaEncontradoPara: (busca: string) => `Nada encontrado para “${busca}”.`,
+  // O que fazer com uma lista vazia. Com duas opções, a primeira é de quem pode criar.
+  orientacoes: {
+    limpeOsFiltros: 'Para ver tudo, abra “Filtros” e toque em “Limpar filtros”.',
+    outraBusca: 'Tente outra palavra, ou limpe a busca e os filtros.',
+    outroTitulo: 'Tente outro título, ou limpe a busca.',
+    pendencias: 'O que esperar a sua decisão aparece aqui. As outras solicitações estão em “Todas”.',
+    solicitacoes: 'Envie uma solicitação de gasto ou de evento, e ela aparece aqui.',
+    minhasCobrancas: 'Você não precisa fazer nada: uma cobrança para você aparece aqui.',
+    criarCobranca: 'Toque em “Nova cobrança” para criar a primeira.',
+    cobrancas: 'As cobranças aparecem aqui quando alguém as criar.',
+    registrarEntrada: 'Toque em “Nova entrada” para registrar a primeira.',
+    entradas: 'As entradas aparecem aqui quando alguém as registrar.',
+    pedirGasto: 'Toque em “Pedir gasto”: depois de aprovado, ele vira uma saída.',
+    saidas: 'Um gasto vira uma saída, e aparece aqui, depois de aprovado.',
+    outraFila: 'Nada nesta fila agora. Toque em “Todas” para ver as outras saídas.',
+    lancamentos: 'As cobranças, entradas, saídas e estornos aparecem aqui.',
+    verInativas: 'Para ver também as inativas, abra “Filtros” e escolha “Todas”.',
+    criarRecorrencia: 'Toque em “Nova recorrência” para criar a primeira.',
+    recorrencias: 'As recorrências aparecem aqui quando alguém as criar.',
+    verEncerradas: 'Para ver também as encerradas, abra “Filtros” e escolha “Todas”.',
+    criarSuspensao: 'Toque em “Nova suspensão” para criar a primeira.',
+    suspensoes: 'As suspensões aparecem aqui quando alguém as criar.',
+    estornos: 'Um estorno feito numa cobrança, entrada ou saída aparece aqui.',
+    outrosEstornos: 'Escolha “Todos” para ver os outros estornos.',
+    outroMes: 'Veja outro mês, ou “Todos os eventos”, que mostra também os que ainda não foram publicados.',
+    proporEvento: 'Toque em “Propor evento” para propor o primeiro.',
+    eventos: 'Os eventos aparecem aqui quando alguém os propuser.',
+    enviarDocumento: 'Toque em “Enviar documento” para guardar o primeiro.',
+    documentos: 'Os documentos e as atas aparecem aqui quando alguém os enviar.',
+    publicarComunicado: 'Toque em “Publicar comunicado” para publicar o primeiro.',
+    feed: 'Os comunicados aparecem aqui quando alguém os publicar.',
+    despublicados: 'Um comunicado tirado do feed aparece aqui, e daqui pode voltar.',
+    avisos: 'Quando algo do clube envolver você, o aviso aparece aqui.',
+    avisosJaLidos: 'Desligue “Só não lidas” para ver as que você já leu.',
+    gerarConvite: 'Toque em “Gerar convite” para chamar alguém.',
+  },
+  resultadosDaBusca: (quantos: number, temMais: boolean, busca: string) =>
+    `${temMais ? 'Mais de ' : ''}${quantos} ${quantos === 1 ? 'resultado' : 'resultados'} para “${busca}”.`,
+  buscarPorResumo: 'Buscar por resumo',
+  buscarPorDescricao: 'Buscar por descrição',
+  buscarNosLancamentos: 'Buscar por descrição, pessoa, setor ou origem',
+  buscarPorOrigem: 'Buscar por origem',
+  buscarPorTituloOuLocal: 'Buscar por título ou local',
+  buscarPorTituloOuTexto: 'Buscar por título ou texto',
+  buscarUsuario: 'Buscar por nome, usuário ou e-mail',
+  verResultados: 'Ver resultados',
   atualizadaEm: (data: string) => `Atualizada em ${data}`,
   nenhumaSolicitacao: 'Nenhuma solicitação encontrada.',
   situacoesDaSolicitacao: {
@@ -341,7 +435,16 @@ export const TEXTOS = {
   jaConferiAVersao: 'Já conferi a versão atual',
   acaoNaoValeMais:
     'Este pedido mudou depois que você o abriu, e esta ação não vale mais. Veja a situação atual.',
+  emNomeDe: (nome: string) => `Você faz isto em nome de ${nome}, que pediu o gasto.`,
+  dicaDoGastoZero: 'Se o gasto não aconteceu, informe zero.',
+  dicaDoMotivoDoGastoZero: 'Conte por que o gasto não aconteceu.',
+  editarCancelaOEnvio:
+    'O pedido volta para aprovação, e o envio do recurso é cancelado até lá.',
+  acaoDoItemNaoValeMais:
+    'Este item mudou depois que você o abriu, e esta ação não vale mais. Veja a situação atual.',
   solicitacaoAtualizada: 'Pronto: a solicitação foi atualizada.',
+  proximaPendencia: 'Próxima pendência',
+  voltarAsPendencias: 'Voltar às pendências',
   reenviarOuEditarNoSite: 'Para reenviar ou editar esta solicitação, use o site.',
   abrindoArquivo: 'Abrindo o arquivo…',
   semVisualizador: 'Nenhum app deste aparelho abre este arquivo.',
@@ -349,14 +452,22 @@ export const TEXTOS = {
   // Financeiro — cobranças e pagamentos no app (RF-164, RF-170).
   abaFinanceiro: 'Financeiro',
   financeiroTitulo: 'Financeiro',
-  opcaoMinhasCobrancas: 'Minhas cobranças',
-  opcaoCobrancas: 'Cobranças',
+  opcaoMinhasCobrancas: 'Minhas',
+  opcaoCobrancas: 'Gestão',
   filtroCategoria: 'Categoria',
   filtroTodasAsCategorias: 'Todas',
   filtroDe: 'De',
   filtroAte: 'Até',
   soInadimplentes: 'Só inadimplentes',
   venceEm: (data: string) => `Vence em ${data}`,
+  venceuEm: (data: string) => `Venceu em ${data}`,
+  venceDia: (dia: string) => `vence ${dia}`,
+  venceuDia: (dia: string) => `venceu ${dia}`,
+  enviadoDia: (dia: string) => `enviado ${dia}`,
+  enviadoEm: (data: string) => `Enviado em ${data}`,
+  pagoEm: (data: string) => `Pago em ${data}`,
+  proximaCobranca: (dia: string) => `Próxima cobrança · vence ${dia}`,
+  pagarComPix: 'Pagar com Pix',
   nenhumaCobranca: 'Nenhuma cobrança encontrada.',
   novaCobranca: 'Nova cobrança',
   cobrancaEmLote: 'Cobrança em lote',
@@ -369,6 +480,9 @@ export const TEXTOS = {
   pixCopiaECola: 'Pix copia e cola',
   copiarCodigoPix: 'Copiar código Pix',
   codigoPixCopiado: 'Código Pix copiado.',
+  registreDepoisDoPix:
+    'Depois de pagar, registre o pagamento com o comprovante. Sem o registro, a cobrança continua ' +
+    'sem pagamento.',
   baixarRecibo: 'Baixar recibo (PDF)',
   secaoPagamentos: 'Pagamentos',
   formaComprovante: 'Comprovante',
@@ -382,7 +496,7 @@ export const TEXTOS = {
   justificativaTexto: (texto: string) => `Justificativa: ${texto}`,
   secaoRenegociacao: 'Renegociação',
   valorAcordado: (valor: string, quantidade: number) =>
-    `Valor acordado: ${valor} em ${quantidade} parcela(s)`,
+    `Valor acordado: ${valor} em ${quantidade} ${quantidade === 1 ? 'parcela' : 'parcelas'}`,
   secaoIsencao: 'Isenção',
   secaoCancelamento: 'Cancelamento',
   secaoPerdao: 'Perdão',
@@ -391,6 +505,10 @@ export const TEXTOS = {
   cobrancaAtualizada: 'Pronto: a cobrança foi atualizada.',
   cobrancaCriada: 'Cobrança criada.',
   cobrancasCriadas: 'Cobranças criadas.',
+  verCobranca: 'Ver cobrança',
+  verCobrancas: 'Ver cobranças',
+  criarOutra: 'Criar outra',
+  criarOutras: 'Criar outras',
   comprovanteEscolhido: (nome: string) => `Comprovante escolhido: ${nome}`,
   nomeFotoCamera: 'foto.jpg',
   semPermissaoCamera: 'Sem a permissão da câmera. Escolha da galeria ou um arquivo.',
@@ -423,12 +541,30 @@ export const TEXTOS = {
   campoDescricao: 'Descrição',
   campoValorReais: 'Valor (R$)',
   campoVencimento: 'Vencimento',
+  // Os títulos dos cartões dos formulários longos.
+  dadosDaCobranca: 'Dados da cobrança',
+  dadosDaEntrada: 'Dados da entrada',
+  periodoEMotivo: 'Período e motivo',
+  sobreOEvento: 'Sobre o evento',
+  sobreODocumento: 'Sobre o documento',
+  sobreAAta: 'Sobre a ata',
+  conteudoDoComunicado: 'Conteúdo',
   campoLimiteInadimplencia: 'Limite de inadimplência (dias)',
   campoChavePix: 'Chave Pix',
   chavePadraoDoClube: 'Chave padrão do clube',
   todasAsPessoasComCargo: 'Todas as pessoas ativas com cargo',
   campoPessoas: 'Pessoas',
   criarCobranca: 'Criar cobrança',
+  loteDosEscolhidos: (quantas: number, valores: [cada: string, total: string] | null) => {
+    const deQuanto = valores ? ` de ${valores[0]}` : ''
+    if (quantas === 1) return `Criar 1 cobrança${deQuanto}, para a pessoa escolhida.`
+    const total = valores ? ` Total: ${valores[1]}.` : ''
+    return `Criar ${quantas} cobranças${deQuanto}, uma para cada pessoa escolhida.${total}`
+  },
+  // A API não diz quantas são: sem o número, o total seria um palpite.
+  loteDeTodos: (cada: string | null) =>
+    `Criar uma cobrança${cada ? ` de ${cada}` : ''} para cada pessoa ativa com cargo. O total depende de ` +
+    'quantas são hoje.',
   criarEmLote: 'Criar em lote',
   dicaData: 'dd/mm/aaaa',
   situacoesDaCobranca: {
@@ -492,7 +628,7 @@ export const TEXTOS = {
   opcaoEntradas: 'Entradas',
   opcaoRecorrencias: 'Recorrências',
   opcaoSuspensoes: 'Suspensões',
-  totalValidado: (valor: string, quantidade: number) => `Total validado: ${valor} (${quantidade})`,
+  totalValidado: (quantidade: number) => `Total validado (${quantidade})`,
   novaEntrada: 'Nova entrada',
   nenhumaEntrada: 'Nenhuma entrada encontrada.',
   devolucaoVinculada: 'Devolução vinculada a uma saída',
@@ -507,8 +643,11 @@ export const TEXTOS = {
   campoOrigem: 'Origem',
   campoData: 'Data',
   campoEvidenciaTexto: 'Evidência em texto',
+  dicaDaEvidencia: 'Sem comprovante, explique aqui de onde veio o dinheiro.',
   campoComprovanteOpcional: 'Comprovante (opcional)',
   entradaRegistrada: 'Entrada registrada.',
+  verEntrada: 'Ver entrada',
+  registrarOutra: 'Registrar outra',
   entradaAtualizada: 'Pronto: a entrada foi atualizada.',
   situacoesDaEntrada: {
     EM_VALIDACAO: 'Em validação',
@@ -552,6 +691,7 @@ export const TEXTOS = {
   nenhumRegistro: 'Nenhum registro encontrado.',
   naoEncontrado: MENSAGENS_POR_CODIGO.NOT_FOUND as string,
   recorrenciaCriada: 'Recorrência criada.',
+  verRecorrencias: 'Ver recorrências',
   recorrenciaAtualizada: 'Pronto: a recorrência foi atualizada.',
   periodicidades: {
     MENSAL: 'Mensal',
@@ -577,6 +717,7 @@ export const TEXTOS = {
   suspender: 'Suspender',
   historicoDaSuspensao: 'Histórico da suspensão',
   suspensaoCriada: 'Suspensão criada.',
+  verSuspensoes: 'Ver suspensões',
   suspensaoAtualizada: 'Pronto: a suspensão foi atualizada.',
   situacoesDaSuspensao: {
     VIGENTE: 'Vigente',
@@ -591,7 +732,6 @@ export const TEXTOS = {
   opcaoSaidas: 'Saídas',
   opcaoLancamentos: 'Lançamentos',
   estornosRegistrados: 'Estornos registrados',
-  filas: 'Filas',
   filasDaSaida: {
     todas: 'Todas',
     envio: 'Aguardando envio',
@@ -715,6 +855,7 @@ export const TEXTOS = {
   realizadoValor: (valor: string) => `Realizado: ${valor}`,
   realizadoEm: (data: string) => `Realizado em ${data}`,
   nenhumLancamento: 'Nenhum lançamento com esses filtros.',
+  nenhumLancamentoAinda: 'Nenhum lançamento ainda.',
   // Formulário do gasto: pedir gasto, pedir complemento, reenviar e editar (RF-165, RF-163, RF-035).
   pedirGasto: 'Pedir gasto',
   acoesDaVersaoDoGasto: {
@@ -732,6 +873,8 @@ export const TEXTOS = {
   campoCotacaoOpcional: 'Cotação (opcional)',
   cotacaoEscolhida: (nome: string) => `Cotação escolhida: ${nome}`,
   cotacaoMantida: (nome: string | null) => (nome ? `Cotação mantida: ${nome}` : 'Cotação mantida'),
+  trocarCotacao: 'Trocar cotação',
+  manterCotacao: 'Manter a cotação atual',
   campoAprovadorIndicado: 'Aprovador indicado',
   escolhaQuemDecide: 'Escolha quem vai decidir este pedido.',
   ninguemParaIndicar: 'Ninguém disponível para indicar.',
@@ -742,6 +885,16 @@ export const TEXTOS = {
   confiraOsItens: 'Confira os itens.',
   // Eventos e calendário no app (RF-166, RF-160, RF-035).
   secaoClube: 'Clube',
+  atalhos: { decidir: 'Decidir', cobrancas: 'Cobranças' },
+  destaque: {
+    proximaCobranca: (vencimento: string) => `Sua próxima cobrança · vence ${vencimento}`,
+    abrirCobranca: 'Abrir cobrança',
+    semCobranca: 'Nenhuma cobrança em aberto',
+    emDia: 'Você está em dia',
+    atrasadas: 'Cobranças atrasadas',
+    emAberto: 'Cobranças em aberto',
+    verCobrancas: 'Ver cobranças',
+  },
   inicioEventos: 'Eventos',
   eventosTitulo: 'Eventos',
   proporEvento: 'Propor evento',
@@ -810,6 +963,9 @@ export const TEXTOS = {
   campoJustificativaDoEvento: 'Justificativa',
   campoDataEmQueAconteceu: 'Data em que aconteceu (opcional)',
   campoMotivoDataDiferente: 'Motivo da data diferente',
+  dicaDaDataEmQueAconteceu: 'Sem data, vale a de hoje.',
+  dicaDoMotivoDataDiferente:
+    'Opcional se o evento aconteceu no dia previsto; em outro dia, é obrigatório.',
   campoMotivoCancelamento: 'Motivo do cancelamento',
   editarEventoTitulo: 'Editar evento',
   campoTituloDoEvento: 'Título',
@@ -819,6 +975,9 @@ export const TEXTOS = {
   campoLocal: 'Local',
   campoCategoriaDoEvento: 'Categoria',
   campoEnvolveCusto: 'Envolve custo',
+  dicaDoCusto:
+    'Ligue se o evento vai gastar dinheiro do clube. Depois da proposta, quem aprova eventos ainda abre o ' +
+    'orçamento, e o evento só entra no calendário com os dois aprovados.',
   campoJustificativaSeRecusado: 'Justificativa (obrigatória se recusado)',
   salvarEdicao: 'Salvar edição',
   abrirOrcamento: 'Abrir orçamento',
@@ -878,6 +1037,7 @@ export const TEXTOS = {
   comunicadosQueIndexam: 'Comunicados que indexam',
   nenhumDocumento: 'Nenhum documento encontrado.',
   campoTituloDoDocumento: 'Título',
+  buscarPorTitulo: 'Buscar por título',
   campoCategoriaDoDocumento: 'Categoria',
   campoDataDaReuniao: 'Data da reunião (dd/mm/aaaa)',
   campoArquivo: 'Arquivo',
@@ -956,6 +1116,7 @@ export const TEXTOS = {
   carregarMaisDocumentos: 'Carregar mais documentos',
   publicar: 'Publicar',
   nenhumComunicadoPublicado: 'Nenhum comunicado publicado ainda.',
+  nenhumComunicadoEncontrado: 'Nenhum comunicado encontrado.',
   nenhumComunicadoDespublicado: 'Nenhum comunicado despublicado.',
   comunicadoAtualizado: 'Pronto: o comunicado foi atualizado.',
   // Painel do "Início" (RF-168, RF-102, RF-103). Os valores chegam formatados e as contagens, da API.
@@ -968,25 +1129,31 @@ export const TEXTOS = {
     cobrancas: (n: number) => (n === 1 ? '1 cobrança' : `${n} cobranças`),
     verLancamentos: 'Ver os lançamentos do mês',
     graficoDoMes: 'Entradas e saídas do mês',
-    graficoDoSaldo: 'Composição do saldo',
+    numerosDoMes: 'Números do mês',
+    // O mês curto fica na tela; o leitor de tela recebe o mês por extenso e o valor.
+    emMesCurto: (nome: string, mes: string) => `${nome} em ${mes.slice(0, 3)}.`,
+    noMes: (nome: string, mes: string, valor: string) => `${nome} em ${mes}: ${valor}`,
     hoje: (data: string) => `Hoje, ${data}`,
-    saldoLivre: 'Saldo livre',
-    comprometido: 'Comprometido',
+    saldoLivre: 'Saldo livre hoje',
+    comprometido: (valor: string) => `Comprometido ${valor}`,
+    acumulado: (valor: string) => `Acumulado ${valor}`,
     emValidacao: 'Em validação',
     pagamentosEEntradas: (pagamentos: number, valorDeles: string, entradas: number, valor: string) =>
-      `${pagamentos === 1 ? '1 pagamento' : `${pagamentos} pagamentos`} (${valorDeles}) e ` +
-      `${entradas === 1 ? '1 entrada' : `${entradas} entradas`} (${valor})`,
-    aprovacoes: 'Aprovações',
+      `${pagamentos === 1 ? '1 pagamento' : `${pagamentos} pagamentos`} ${valorDeles} · ` +
+      `${entradas === 1 ? '1 entrada' : `${entradas} entradas`} ${valor}`,
+    fila: 'Na sua fila',
+    toqueParaDecidir: 'toque para decidir',
     naSuaFila: (n: number) => `${n} na sua fila`,
-    emAnaliseNoClube: (tipo: string, n: number) => `${tipo}: ${n} em análise no clube`,
+    emAnalise: (tipos: readonly { nome: string; quantidade: number }[]) =>
+      `${tipos.map(({ nome, quantidade }) => `${nome} ${quantidade}`).join(' · ')} em análise`,
     prestacoes: 'Prestações de contas',
-    aguardandoPrestacao: (n: number) => `${n} aguardando prestação`,
+    aguardandoPrestacao: (n: number) => `${n} aguardando`,
     atrasoEConferencia: (emAtraso: number, emConferencia: number) =>
-      `${emAtraso} em atraso e ${emConferencia} em conferência`,
+      `${emAtraso} em atraso, ${emConferencia} em conferência`,
     inadimplencia: 'Inadimplência',
-    inadimplentes: (cobrancas: number, devedores: number, total: string) =>
+    inadimplentes: (cobrancas: number, devedores: number) =>
       `${cobrancas === 1 ? '1 cobrança' : `${cobrancas} cobranças`} de ` +
-      `${devedores === 1 ? '1 devedor' : `${devedores} devedores`}, ${total}`,
+      `${devedores === 1 ? '1 devedor' : `${devedores} devedores`}`,
     proximosEventos: 'Próximos eventos',
     eventoEm: (data: string, hora: string, categoria: string) => `${data} ${hora} · ${categoria}`,
     nenhumProximoEvento: 'Nenhum evento publicado pela frente.',
@@ -1039,7 +1206,7 @@ export const TEXTOS = {
     linhaDaCobranca: (situacao: string, valor: string, vencimento: string) =>
       `${situacao} · ${valor} · vence em ${vencimento}`,
     linhaDoPagamento: (forma: string, data: string, situacao: string) => `${forma} · ${data} · ${situacao}`,
-    formas: { COMPROVANTE: 'Comprovante', EM_MAO: 'Em mãos' } as Record<string, string>,
+    formas: { COMPROVANTE: 'Comprovante', EM_MAO: 'Em mão' } as Record<string, string>,
     abrirCobranca: 'Abrir cobrança',
     carregarMaisCobrancas: 'Carregar mais cobranças',
     nenhumaCobranca: 'Nenhuma cobrança.',
@@ -1094,6 +1261,9 @@ export const TEXTOS = {
       'O arquivo tem os seus dados pessoais e as suas cobranças. O aplicativo que abrir o arquivo pode ' +
       'guardar uma cópia, que o Club Manager não apaga.',
   },
+  itemNaLista: 'Pronto: o novo item está na lista.',
+  alteracaoSalva: 'Pronto: a alteração foi salva.',
+  comentarioPublicado: 'Pronto: o comentário foi publicado.',
   // Administração no app (RF-169). Rótulos de situação e de histórico como no site.
   catalogos: {
     motivos: {
@@ -1217,7 +1387,7 @@ export const TEXTOS = {
     temaPadrao: 'Tema padrão',
     salvar: 'Salvar identidade',
     salva: 'Identidade salva com sucesso.',
-    avisosDeContraste: 'Ajustes automáticos de contraste WCAG AA (≥ 4,5:1):',
+    avisosDeContraste: 'Cores ajustadas para o texto ficar fácil de ler:',
     avisoDeContraste: (aviso: {
       tema: string
       papel: string
@@ -1291,7 +1461,7 @@ export const TEXTOS = {
     nenhumaConcessao: 'Nenhuma concessão ativa.',
     confirmarConceder: (permissao: string, alvo: string) => `Conceder "${permissao}" a ${alvo}?`,
     confirmarRevogar: (permissao: string) =>
-      `Quem só tinha "${permissao}" por esta concessão deixa de poder no próximo pedido.`,
+      `Quem só tinha "${permissao}" por esta concessão deixa de poder a partir de agora.`,
     nenhumaPermissao: 'Nenhuma permissão.',
     acessoTotalConcedido: 'Acesso total: concedido.',
     acessoTotalNaoConcedido: 'Acesso total: não concedido.',
@@ -1301,12 +1471,12 @@ export const TEXTOS = {
       `${nome} passa a ter todas as permissões do catálogo, menos auto-aprovação e a administração do ` +
       'sistema. A pessoa é notificada.',
     confirmarRevogarAcessoTotal: (nome: string) =>
-      `${nome} perde as permissões vindas do acesso total no próximo pedido e é notificado.`,
+      `${nome} perde agora as permissões vindas do acesso total e recebe uma notificação.`,
     origens: {
       ADMIN: () => 'por ser admin',
       CARGO: (nome: string) => `pelo cargo ${nome}`,
       SETOR: (nome: string) => `pelo setor ${nome}`,
-      INDIVIDUAL: () => 'concedida a ele',
+      INDIVIDUAL: () => 'por concessão individual',
       ACESSO_TOTAL: () => 'pelo acesso total',
     } as Record<string, (nome: string) => string>,
     classificacao: 'Classificação',
@@ -1316,9 +1486,9 @@ export const TEXTOS = {
     salvarClassificacao: 'Salvar classificação',
     soAtivoEClassificado: 'Só usuário ativo pode ser classificado.',
     confirmarClassificar: (nome: string) =>
-      `A classificação de ${nome} passa a valer no próximo pedido e a pessoa é notificada.`,
+      `A classificação de ${nome} passa a valer agora, e a pessoa recebe uma notificação.`,
     confirmarTirarCargo: (nome: string) =>
-      `${nome} fica sem cargo e sem setores, volta ao dashboard básico e é notificado.`,
+      `${nome} fica sem cargo e sem setores, volta ao dashboard básico e recebe uma notificação.`,
     criar: 'Criar',
     ativo: 'Ativo',
     inativo: 'Inativo',
@@ -1396,6 +1566,7 @@ export const TEXTOS = {
     expiraEm: (quando: string) => `Expira em ${quando}`,
     verHistorico: 'Ver histórico',
     nenhumConvite: 'Nenhum convite.',
+    nenhumUsuario: 'Nenhum usuário encontrado.',
     confirmarRegenerar: 'O link atual deixa de funcionar e um novo é criado, com 24 horas.',
     confirmarRevogar: 'O link deixa de funcionar.',
     situacoesDoConvite: {
@@ -1418,6 +1589,11 @@ export const TEXTOS = {
       CONVITE_REVOGADO: 'Convite revogado',
       SESSAO_DO_APLICATIVO_ABERTA: 'Entrou no aplicativo',
       SESSAO_DO_APLICATIVO_ENCERRADA: 'Saiu do aplicativo',
+      CONVITE_USADO: 'Convite usado',
+      CADASTRO_CONCLUIDO: 'Cadastro concluído',
+      SENHA_REDEFINIDA: 'Senha redefinida',
+      TELEFONE_ALTERADO: 'Telefone alterado',
+      PERFIL_CONSULTADO: 'Perfil consultado',
     } as Record<string, string>,
   },
 } as const

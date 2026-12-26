@@ -4,6 +4,7 @@ import { View } from 'react-native'
 
 import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
 import { useMontado } from '@/arquivos/montado'
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { CamposDoGasto, useEstadoDoGasto } from '@/financeiro/CamposDoGasto'
 import { useReferenciasDeGastos } from '@/financeiro/consultasDeSaidas'
@@ -45,6 +46,7 @@ function Campos({
   const [erro, definirErro] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
   const { aplicar } = estado.cotacao
+  usePerguntarAntesDeDescartar(estado.preenchido && !enviando)
 
   useEffect(() => {
     if (fotoRecuperada) aplicar({ tipo: 'ok', comprovante: fotoRecuperada })

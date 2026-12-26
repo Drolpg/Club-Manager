@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 
 import { BarraRepartida } from '@/painel/BarraRepartida'
 import { apiFalsa } from '@/test/apiFalsa'
@@ -41,21 +42,21 @@ async function desenhar(primeira: number, segunda: number) {
   )
 }
 
-const parte = (indice: number) => screen.getByTestId(`grafico-parte-${indice}`, ESCONDIDOS)
+// A largura é a fração da linha que cada parte ocupa.
+const largura = (id: string) =>
+  StyleSheet.flatten(screen.getByTestId(id, ESCONDIDOS).props.style).flexGrow
 
 describe('barra repartida do painel (RF-168, RNF-21)', () => {
   it('a largura de cada parte é o que a API mandou, uma depois da outra', async () => {
     await desenhar(790, 210)
 
-    expect(parte(0).props).toMatchObject({ x: 0, width: 790 })
-    expect(parte(1).props).toMatchObject({ x: 790, width: 210 })
+    expect([largura('grafico-parte-0'), largura('grafico-parte-1')]).toEqual([790, 210])
   })
 
   it('uma série inteira deixa a outra com tamanho zero, e as duas na legenda', async () => {
     await desenhar(1000, 0)
 
-    expect(parte(0).props).toMatchObject({ width: 1000 })
-    expect(parte(1).props).toMatchObject({ width: 0 })
+    expect([largura('grafico-parte-0'), largura('grafico-parte-1')]).toEqual([1000, 0])
     expect(screen.getByText('Entradas')).toBeOnTheScreen()
     expect(screen.getByText('Saídas')).toBeOnTheScreen()
   })
@@ -74,7 +75,6 @@ describe('barra repartida do painel (RF-168, RNF-21)', () => {
 })
 
 describe('os dois gráficos na tela (RF-168)', () => {
-  const largura = (id: string) => screen.getByTestId(id, ESCONDIDOS).props.width
   const desenho = (id: string) => screen.queryByTestId(id, ESCONDIDOS)
 
   beforeEach(() => guardado.set('cm.token', 'cma_guardado'))
@@ -89,7 +89,6 @@ describe('os dois gráficos na tela (RF-168)', () => {
     await abrirApp(apiDoPainel(meses.responder))
 
     expect(await screen.findByText('Entradas e saídas do mês')).toBeOnTheScreen()
-    expect(screen.getByText('Composição do saldo')).toBeOnTheScreen()
     expect([largura('grafico-do-mes-parte-0'), largura('grafico-do-mes-parte-1')]).toEqual([790, 210])
     expect([largura('grafico-do-saldo-parte-0'), largura('grafico-do-saldo-parte-1')]).toEqual([
       837, 163,

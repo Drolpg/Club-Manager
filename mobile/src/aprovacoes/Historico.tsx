@@ -1,28 +1,39 @@
-import { StyleSheet, View } from 'react-native'
-
-import { dataCurta } from '@/notificacoes/caixa'
-import { TEXTOS } from '@/textos'
-import { Secao, Texto } from '@/ui'
+import { LinhasDoHistorico } from '@/financeiro/ListaDeHistorico'
+import { useConectado } from '@/rede/conexao'
+import { mensagemDoErro, TEXTOS } from '@/textos'
+import { Botao, Cartao, Texto } from '@/ui'
 
 import type { RegistroDoHistorico } from './consultas'
 import { textoDaAcaoNoHistorico } from './rotulos'
 
-export function Historico({ registros }: { registros: RegistroDoHistorico[] }) {
-  return (
-    <View testID="historico">
-      <Secao titulo={TEXTOS.historicoTitulo}>
-        {registros.map((registro) => {
-          const quem = `${textoDaAcaoNoHistorico(registro.acao)} — ${registro.ator?.nome ?? TEXTOS.sistema}`
-          return (
-            <View key={`${registro.acao}-${registro.criado_em}`} style={estilos.registro}>
-              <Texto>{registro.justificativa ? `${quem}: ${registro.justificativa}` : quem}</Texto>
-              <Texto variante="suave">{dataCurta(registro.criado_em)}</Texto>
-            </View>
-          )
-        })}
-      </Secao>
-    </View>
-  )
+interface Props {
+  registros: RegistroDoHistorico[] | undefined
+  erro: unknown
+  aoTentar: () => void
 }
 
-const estilos = StyleSheet.create({ registro: { gap: 2 } })
+// Uma falha só do histórico não esconde o pedido.
+export function Historico({ registros, erro, aoTentar }: Props) {
+  const conectado = useConectado()
+  if (!registros && !erro) return null
+  return (
+    <Cartao testID="historico">
+      <Texto variante="subtitulo" accessibilityRole="header">
+        {TEXTOS.historicoTitulo}
+      </Texto>
+      {registros ? (
+        <LinhasDoHistorico registros={registros} textoDaAcao={textoDaAcaoNoHistorico} />
+      ) : (
+        <>
+          <Texto variante="erro">{mensagemDoErro(erro)}</Texto>
+          <Botao
+            rotulo={TEXTOS.tentarDeNovo}
+            variante="secundario"
+            aoTocar={aoTentar}
+            desabilitado={!conectado}
+          />
+        </>
+      )}
+    </Cartao>
+  )
+}

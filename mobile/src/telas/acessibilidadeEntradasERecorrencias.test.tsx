@@ -236,7 +236,8 @@ describe('acessibilidade de recorrências e suspensões (RF-171, RNF-21)', () =>
     await act(async () => router.push('/suspensao/nova'))
     await screen.findByRole('header', { name: 'Nova suspensão' })
     conferirAlvo(screen.getByRole('button', { name: 'Suspender' }))
-    for (const campo of ['Início', 'Fim (opcional)', 'Justificativa']) {
+    expect(screen.getByTestId('suspensao-inicio').props.accessibilityLabel).toBe('Início')
+    for (const campo of ['Fim (opcional)', 'Justificativa']) {
       expect(screen.getByLabelText(campo)).toBeOnTheScreen()
     }
 

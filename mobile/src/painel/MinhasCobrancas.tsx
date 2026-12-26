@@ -1,18 +1,18 @@
 import { router } from 'expo-router'
+import { StyleSheet } from 'react-native'
 
 import { dataDaApi } from '@/formatos/data'
 import { reais } from '@/formatos/dinheiro'
 import { TEXTOS } from '@/textos'
-import { Botao, Secao, Texto } from '@/ui'
+import { Botao, LinhaDeItem, Secao, Texto } from '@/ui'
 
 import type { CobrancasDoPainel } from './consultas'
-import { ItemDoPainel } from './ItemDoPainel'
 
 export function MinhasCobrancas({ cobrancas }: { cobrancas: CobrancasDoPainel }) {
   const { em_aberto: emAberto, atrasadas, em_validacao: emValidacao, proxima } = cobrancas
   return (
-    <Secao titulo={TEXTOS.painel.minhasCobrancas}>
-      <Texto>
+    <Secao titulo={TEXTOS.painel.minhasCobrancas} tipo="linhas">
+      <Texto style={estilos.resumo}>
         {TEXTOS.painel.resumoDasCobrancas(
           emAberto.quantidade,
           reais(emAberto.total),
@@ -22,7 +22,8 @@ export function MinhasCobrancas({ cobrancas }: { cobrancas: CobrancasDoPainel })
         )}
       </Texto>
       {proxima && (
-        <ItemDoPainel
+        <LinhaDeItem
+          icone="wallet-outline"
           titulo={TEXTOS.painel.proximaCobranca(
             proxima.descricao,
             reais(proxima.valor),
@@ -33,9 +34,11 @@ export function MinhasCobrancas({ cobrancas }: { cobrancas: CobrancasDoPainel })
       )}
       <Botao
         rotulo={TEXTOS.painel.verMinhasCobrancas}
-        variante="secundario"
-        aoTocar={() => router.push({ pathname: '/financeiro', params: { opcao: 'minhas' } })}
+        variante="link"
+        aoTocar={() => router.dismissTo({ pathname: '/financeiro', params: { opcao: 'minhas' } })}
       />
     </Secao>
   )
 }
+
+const estilos = StyleSheet.create({ resumo: { paddingVertical: 12 } })

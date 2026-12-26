@@ -81,6 +81,7 @@ from financeiro.http.serializers import (
     PaginaDeLancamentosSerializer,
     PaginaEntradasSerializer,
     PaginaEstornosSerializer,
+    PaginaMinhasCobrancasSerializer,
     PaginaSaidasSerializer,
     PedirComplementoSerializer,
     PessoaSerializer,
@@ -347,7 +348,7 @@ class MinhasCobrancasView(APIView):
     @extend_schema(
         summary="Listar cobranças do próprio usuário",
         parameters=[ConsultaMinhasCobrancasSerializer],
-        responses={200: PaginaCobrancasSerializer, **erros_da_rota(404)},
+        responses={200: PaginaMinhasCobrancasSerializer, **erros_da_rota(404)},
     )
     def get(self, request: Request) -> Response:
         filtros = _validar(ConsultaMinhasCobrancasSerializer, request.query_params)
@@ -357,7 +358,7 @@ class MinhasCobrancasView(APIView):
             antes=filtros.get("antes"),
             limite=filtros["limite"],
         )
-        return Response(PaginaCobrancasSerializer(pagina).data)
+        return Response(PaginaMinhasCobrancasSerializer(pagina).data)
 
 
 class CobrancasView(APIView):

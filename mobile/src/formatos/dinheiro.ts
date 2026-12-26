@@ -46,3 +46,16 @@ export function valorParaEdicao(textoDaApi: string): string {
   const [, sinal, inteiro, decimais = ''] = partes
   return `${sinal}${inteiro},${decimais.padEnd(2, '0')}`
 }
+
+/**
+ * O valor da API tantas vezes, em centavos inteiros: "120.00" duas vezes é "240.00". É a única conta com
+ * dinheiro no app, e só para a pessoa conferir um envio em lote; quem grava os valores é a API. Nulo se o
+ * valor não estiver na forma da API.
+ */
+export function vezes(valor: string, quantas: number): string | null {
+  const partes = /^(\d+)(?:\.(\d{1,2}))?$/.exec(valor)
+  if (!partes) return null
+  const [, inteiro = '', decimais = ''] = partes
+  const total = String(BigInt(inteiro + decimais.padEnd(2, '0')) * BigInt(quantas)).padStart(3, '0')
+  return `${total.slice(0, -2)}.${total.slice(-2)}`
+}

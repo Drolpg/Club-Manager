@@ -11,7 +11,7 @@ import { ProvedorDeNotificacoes, useNotificacoes } from '@/notificacoes/Provedor
 import { ligarConexaoAoCache } from '@/rede/conexao'
 import { ProvedorDeSessao, useSessao } from '@/sessao/ProvedorDeSessao'
 import { TEXTOS } from '@/textos'
-import { Botao, Tela, Texto } from '@/ui'
+import { Botao, MedidaDaLetra, Tela, Texto } from '@/ui'
 
 export default function Raiz() {
   // A configuração é conferida antes de qualquer provedor que fale com a API (RNF-22).
@@ -29,6 +29,7 @@ function App({ endereco }: { endereco: string }) {
   useEffect(() => ligarConexaoAoCache(), [])
   return (
     <ProvedorDaApi endereco={endereco}>
+      <MedidaDaLetra />
       <QueryClientProvider client={cliente}>
         {/* A marca fica acima da sessão: é pública e continua depois da saída. */}
         <ProvedorDeMarca>
@@ -58,66 +59,6 @@ function Navegacao() {
       {/* Fora da sessão, uma rota logada leva à entrada, e não à primeira tela do fluxo de acesso. */}
       <Stack.Protected guard={dentro} redirectTo="/entrar">
         <Stack.Screen name="(logado)" />
-        {/* "Meu perfil" sobre as abas, aberto de "Mais" (RF-167). */}
-        <Stack.Screen name="perfil" />
-        {/* "Meus aparelhos" sobre as abas, aberto de "Mais" (RF-151). */}
-        <Stack.Screen name="aparelhos" />
-        {/* "Relatórios" sobre as abas, aberto de "Mais" ou do aviso de um pedido (RF-168). */}
-        <Stack.Screen name="relatorios" />
-        {/* "Usuários" e "Convites" sobre as abas, abertas de "Mais" (RF-169). */}
-        <Stack.Screen name="usuarios" />
-        <Stack.Screen name="usuario/[id]" />
-        <Stack.Screen name="usuario/[id]/perfil" />
-        <Stack.Screen name="convites" />
-        {/* "Cargos", "Setores" e "Permissões" sobre as abas, abertas de "Mais" (RF-169). */}
-        <Stack.Screen name="cargos" />
-        <Stack.Screen name="setores" />
-        <Stack.Screen name="permissoes" />
-        {/* Os catálogos do clube sobre as abas, abertos de "Mais" (RF-169). */}
-        <Stack.Screen name="motivos" />
-        <Stack.Screen name="categorias-financeiras" />
-        <Stack.Screen name="categorias-de-evento" />
-        <Stack.Screen name="categorias-de-documento" />
-        <Stack.Screen name="chaves-pix" />
-        {/* "Personalização da marca" sobre as abas, aberta de "Mais" (RF-169). */}
-        <Stack.Screen name="marca" />
-        {/* O detalhe de uma solicitação fica sobre as abas: aberto da lista, da caixa ou do push. */}
-        <Stack.Screen name="solicitacao/[id]" />
-        {/* Detalhe e formulários de cobrança ficam sobre as abas, no mesmo padrão de solicitação. */}
-        <Stack.Screen name="cobranca/[id]" />
-        <Stack.Screen name="cobranca/nova" />
-        <Stack.Screen name="cobranca/lote" />
-        {/* Detalhe de entrada sobre as abas: aberto da lista, da caixa ou do push. */}
-        <Stack.Screen name="entrada/[id]" />
-        <Stack.Screen name="entrada/nova" />
-        {/* Detalhe de saída sobre as abas: aberto da lista, de um lançamento, da caixa ou do push. */}
-        <Stack.Screen name="saida/[id]" />
-        {/* Estornos registrados sobre as abas: abertos da área de saídas. */}
-        <Stack.Screen name="estornos" />
-        {/* Pedir gasto sobre as abas: aberto da área de saídas; a solicitação criada toma o lugar dele. */}
-        <Stack.Screen name="gasto/novo" />
-        {/* Eventos (RF-166): a área, o detalhe e os formulários sobre as abas. */}
-        <Stack.Screen name="eventos" />
-        <Stack.Screen name="evento/[id]" />
-        <Stack.Screen name="evento/novo" />
-        <Stack.Screen name="evento/[id]/editar" />
-        {/* Documentos e atas (RF-167): a área, o detalhe e os formulários sobre as abas. */}
-        <Stack.Screen name="documentos" />
-        <Stack.Screen name="documento/[id]" />
-        <Stack.Screen name="documento/novo" />
-        <Stack.Screen name="documento/ata" />
-        {/* Feed e comunicados (RF-167): a área do feed sobre as abas. */}
-        <Stack.Screen name="feed" />
-        <Stack.Screen name="comunicado/[id]" />
-        <Stack.Screen name="comunicado/novo" />
-        <Stack.Screen name="comunicado/[id]/editar" />
-        <Stack.Screen name="despublicados" />
-        {/* Recorrências não têm detalhe na API: criar, editar e histórico ficam sobre as abas. */}
-        <Stack.Screen name="recorrencia/nova" />
-        <Stack.Screen name="recorrencia/[id]/editar" />
-        <Stack.Screen name="recorrencia/[id]/historico" />
-        <Stack.Screen name="suspensao/nova" />
-        <Stack.Screen name="suspensao/[id]/historico" />
       </Stack.Protected>
       <Stack.Protected guard={!dentro}>
         <Stack.Screen name="entrar" />
@@ -127,15 +68,19 @@ function Navegacao() {
   )
 }
 
-// Um toque no push só é aberto com a sessão confirmada, e o fluxo é o mesmo da caixa (RF-160). Fica na raiz,
-// e não nas abas, porque o app aberto por um link começa no detalhe do item, sem elas. No Android, a tarefa
-// recriada depois de o sistema encerrar o app volta com esse link; o toque que chega junto é mais novo.
+// Um toque no push só é aberto com a sessão confirmada, e o fluxo é o mesmo da caixa (RF-160). No Android,
+// a tarefa recriada depois de o sistema encerrar o app volta com o link que a abriu; o toque que chega junto é
+// mais novo.
 function useAbrirToque(dentro: boolean) {
   const { toqueEmEspera, atenderToque } = useNotificacoes()
   useEffect(() => {
     if (!dentro || !toqueEmEspera) return
     atenderToque()
-    router.push({ pathname: '/notificacoes/[id]', params: { id: toqueEmEspera, origem: 'push' } })
+    // Com o app aberto pelo toque, a aba de avisos ainda não existe: ela nasce com a caixa embaixo.
+    router.push(
+      { pathname: '/notificacoes/[id]', params: { id: toqueEmEspera, origem: 'push' } },
+      { withAnchor: true },
+    )
   }, [dentro, toqueEmEspera, atenderToque])
 }
 
@@ -149,7 +94,7 @@ function Abertura() {
 function SemConexao() {
   const { tentarDeNovo } = useSessao()
   return (
-    <Tela>
+    <Tela semBarra>
       <View style={estilos.centro}>
         <Texto variante="titulo" accessibilityRole="header">
           {TEXTOS.semConexaoTitulo}

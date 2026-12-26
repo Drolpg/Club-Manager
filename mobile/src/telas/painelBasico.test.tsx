@@ -48,14 +48,14 @@ describe('painel básico no "Início" (RF-103)', () => {
     expect(screen.queryByText(AVISO)).toBeNull()
   })
 
-  it('"Abrir notificações" leva à aba', async () => {
+  it('a linha de notificações leva à aba', async () => {
     const api = apiDoPainel(painelBasico({ notificacoes_nao_lidas: 1 }), {
       'GET /api/v1/notificacoes/': () => json(200, { itens: [], tem_mais: false }),
     })
     await abrirApp(api)
 
     expect(await screen.findByText('Você tem 1 notificação não lida.')).toBeOnTheScreen()
-    await fireEvent.press(screen.getByRole('button', { name: 'Abrir notificações' }))
+    await fireEvent.press(screen.getByRole('button', { name: /^Avisos,/ }))
 
     expect(screen).toHavePathname('/notificacoes')
   })

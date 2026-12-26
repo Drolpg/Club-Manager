@@ -10,9 +10,10 @@ import {
   type ResultadoDaEscolha,
 } from '@/arquivos/comprovantes'
 import { useMontado } from '@/arquivos/montado'
+import { useQuemPedeAFoto } from '@/arquivos/useQuemPedeAFoto'
 import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
-import { Botao, Texto } from '@/ui'
+import { Botao, GrupoDoFormulario, Texto } from '@/ui'
 
 export interface EscolhaDoComprovante {
   comprovante: ComprovanteEscolhido | null
@@ -91,18 +92,20 @@ export function EscolhaDeComprovante({
   erros,
   prefixo,
   textoEscolhido = TEXTOS.comprovanteEscolhido,
+  emCartao,
 }: {
   escolha: EscolhaDoComprovante
   rotulo: string
   erros: string[] | undefined
   prefixo: string
   textoEscolhido?: (nome: string) => string
+  emCartao?: boolean
 }) {
   const conectado = useConectado()
+  const quemPede = useQuemPedeAFoto()
   const { comprovante } = escolha
   return (
-    <View style={estilos.grupo} testID={`${prefixo}-comprovante`}>
-      <Texto variante="forte">{rotulo}</Texto>
+    <GrupoDoFormulario titulo={rotulo} emCartao={emCartao} testID={`${prefixo}-comprovante`}>
       {comprovante && (
         <View style={estilos.grupo}>
           <Texto>{textoEscolhido(comprovante.nome)}</Texto>
@@ -127,14 +130,14 @@ export function EscolhaDeComprovante({
           <Botao
             rotulo={TEXTOS.tirarFoto}
             variante="secundario"
-            aoTocar={() => void tirarFoto().then(escolha.aplicar)}
+            aoTocar={() => void tirarFoto(quemPede).then(escolha.aplicar)}
             desabilitado={!conectado}
             testID={`${prefixo}-tirar-foto`}
           />
           <Botao
             rotulo={TEXTOS.escolherDaGaleria}
             variante="secundario"
-            aoTocar={() => void escolherDaGaleria().then(escolha.aplicar)}
+            aoTocar={() => void escolherDaGaleria(quemPede).then(escolha.aplicar)}
             desabilitado={!conectado}
             testID={`${prefixo}-galeria`}
           />
@@ -164,7 +167,7 @@ export function EscolhaDeComprovante({
           {erro}
         </Texto>
       ))}
-    </View>
+    </GrupoDoFormulario>
   )
 }
 

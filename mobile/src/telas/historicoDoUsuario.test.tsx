@@ -3,6 +3,7 @@ import { Alert } from 'react-native'
 
 import { erroDaApi, json } from '@/test/apiFalsa'
 import { guardado, limparArmazenamento } from '@/test/armazenamentoFalso'
+import { historicoNaTela } from '@/test/historicoNaTela'
 import { limparNotificacoes } from '@/test/notificacoesFalsas'
 import { definirRede } from '@/test/redeFalsa'
 import {
@@ -72,11 +73,36 @@ describe('histórico do usuário (RF-169)', () => {
 
     await verHistorico()
 
-    expect(await screen.findByText('Desativado — Carla Admin')).toBeOnTheScreen()
+    expect(await screen.findByText('Desativado')).toBeOnTheScreen()
     expect(screen.getByText('12/12/2026 10:30')).toBeOnTheScreen()
-    expect(screen.getByText('Papel de admin dado — Carla Admin')).toBeOnTheScreen()
-    expect(screen.getByText('Admin criado no servidor — Sistema')).toBeOnTheScreen()
+    expect(historicoNaTela('usuario-historico')).toEqual([
+      'Desativado, Carla Admin',
+      'Papel de admin dado, Carla Admin',
+      'Admin criado no servidor, Sistema',
+    ])
     expect(quantos(api, HISTORICO)).toBe(1)
+  })
+
+  it('as ações de cadastro, senha, telefone, consulta e convite têm nome, e não código', async () => {
+    const acoes = [
+      ['CADASTRO_CONCLUIDO', 'Cadastro concluído'],
+      ['SENHA_REDEFINIDA', 'Senha redefinida'],
+      ['TELEFONE_ALTERADO', 'Telefone alterado'],
+      ['PERFIL_CONSULTADO', 'Perfil consultado'],
+      ['CONVITE_USADO', 'Convite usado'],
+    ] as const
+    await abrir({
+      [HISTORICO]: () =>
+        json(
+          200,
+          acoes.map(([codigo], hora) => registro(codigo, 'Carla Admin', `2026-12-12T1${hora}:00:00-03:00`)),
+        ),
+    })
+
+    await verHistorico()
+
+    await screen.findByText('12/12/2026 10:00')
+    expect(historicoNaTela('usuario-historico')).toEqual(acoes.map(([, rotulo]) => `${rotulo}, Carla Admin`))
   })
 
   it('depois de uma ação, o histórico aberto é pedido de novo', async () => {
@@ -85,7 +111,7 @@ describe('histórico do usuário (RF-169)', () => {
     const inativo = usuarioDoAdmin(1, { situacao: 'INATIVO', acoes: ['reativar'] })
     const api = await abrir({ [rota]: () => json(200, inativo) })
     await verHistorico()
-    await screen.findByText('Desativado — Carla Admin')
+    await screen.findByText('Desativado')
 
     api.rotas[USUARIOS] = listaDeUsuarios(inativo)
     await fireEvent.press(screen.getByRole('button', { name: 'Desativar' }))
@@ -101,6 +127,6 @@ describe('histórico do usuário (RF-169)', () => {
     expect(await screen.findByText('Sem histórico agora.')).toBeOnTheScreen()
     api.rotas[HISTORICO] = () => json(200, REGISTROS)
     await fireEvent.press(screen.getAllByRole('button', { name: 'Tentar de novo' }).at(-1)!)
-    expect(await screen.findByText('Desativado — Carla Admin')).toBeOnTheScreen()
+    expect(await screen.findByText('Desativado')).toBeOnTheScreen()
   })
 })

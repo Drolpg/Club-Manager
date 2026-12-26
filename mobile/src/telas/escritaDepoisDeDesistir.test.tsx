@@ -14,6 +14,7 @@ import {
   ORCAMENTO,
   rotasDoDetalheDoEvento,
 } from '@/test/eventosFalsos'
+import { FINS_DA_SESSAO, prepararFimDaSessao } from '@/test/fimDaSessao'
 import { apiFinanceiroFalsa, rotasBaseFinanceiro } from '@/test/financeiroFalso'
 import {
   CATEGORIA_MATERIAL,
@@ -212,5 +213,56 @@ describe('a tela sai enquanto a cotação sobe', () => {
     await esperar()
 
     expect(contar(falsa, COMPLEMENTOS)).toBe(0)
+  })
+})
+
+describe('quem sai enquanto a cotação sobe é avisado de que o pedido não foi', () => {
+  const NAO_FOI = 'O pedido não foi enviado'
+
+  it.each([
+    ['pedir gasto', abrirPedidoDeGasto, 'gasto-enviar', 'gasto-voltar'],
+    [
+      'orçamento do evento',
+      abrirOrcamento,
+      'evento-confirmar-vincular_orcamento',
+      'evento-fechar-vincular_orcamento',
+    ],
+    ['complemento', abrirComplemento, 'saida-confirmar-pedir_complemento', 'saida-fechar-pedir_complemento'],
+  ])('%s', async (_nome, abrir, enviar, sair) => {
+    const cotacao = cotacaoSegurada()
+    await abrir({ [COTACOES]: cotacao.responder })
+    await fireEvent.press(screen.getByTestId(enviar))
+    await esperar()
+    expect(screen.queryByText(NAO_FOI)).toBeNull()
+
+    await fireEvent.press(screen.getByTestId(sair))
+
+    expect(await screen.findByText(NAO_FOI)).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Entendi' }))
+    await cotacao.soltar()
+    await esperar()
+    expect(screen.queryByText(NAO_FOI)).toBeNull()
+  })
+
+  it('sem envio em curso, sair não avisa nada', async () => {
+    await abrirPedidoDeGasto()
+    await fireEvent.press(screen.getByTestId('gasto-voltar'))
+    await fireEvent.press(await screen.findByTestId('descarte-confirmar'))
+    await esperar()
+
+    expect(screen.queryByText(NAO_FOI)).toBeNull()
+  })
+
+  it.each(FINS_DA_SESSAO)('no fim da sessão por $fim, nada cobre a entrada', async ({ encerrar }) => {
+    prepararFimDaSessao()
+    const cotacao = cotacaoSegurada()
+    const falsa = await abrirPedidoDeGasto({ [COTACOES]: cotacao.responder })
+    await fireEvent.press(screen.getByTestId('gasto-enviar'))
+    await esperar()
+
+    await encerrar(falsa)
+    await esperar()
+
+    expect(screen.queryByText(NAO_FOI)).toBeNull()
   })
 })

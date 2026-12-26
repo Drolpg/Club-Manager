@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { valorParaApi } from '@/formatos/dinheiro'
 import { TEXTOS } from '@/textos'
-import { Botao, Campo, Texto } from '@/ui'
+import { Botao, Campo, GrupoDoFormulario, Texto } from '@/ui'
 
 import type { ErrosDosItens } from './errosDoGasto'
 
@@ -38,20 +38,21 @@ export function ItensDoGasto({
   aoAdicionar,
   erros,
   prefixo,
+  emCartao,
 }: {
   itens: ItemDigitado[]
   aoMudar: (itens: ItemDigitado[]) => void
   aoAdicionar: () => void
   erros: ErrosDosItens
   prefixo: string
+  emCartao?: boolean
 }) {
   function atualizar(chave: number, campo: 'descricao' | 'valor', valor: string) {
     aoMudar(itens.map((item) => (item.chave === chave ? { ...item, [campo]: valor } : item)))
   }
 
   return (
-    <View style={estilos.grupo} testID={`${prefixo}-itens`}>
-      <Texto variante="forte">{TEXTOS.itensDoGasto}</Texto>
+    <GrupoDoFormulario titulo={TEXTOS.itensDoGasto} emCartao={emCartao} testID={`${prefixo}-itens`}>
       <ErrosDoCampo erros={erros.lista} />
       {itens.map((item, posicao) => {
         const numero = posicao + 1
@@ -91,7 +92,7 @@ export function ItensDoGasto({
         aoTocar={aoAdicionar}
         testID={`${prefixo}-item-adicionar`}
       />
-    </View>
+    </GrupoDoFormulario>
   )
 }
 

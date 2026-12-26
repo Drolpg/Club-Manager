@@ -1,17 +1,22 @@
 import { router } from 'expo-router'
-import { Pressable, StyleSheet } from 'react-native'
 
 import { dataDaApi } from '@/formatos/data'
 import { reais } from '@/formatos/dinheiro'
-import { useMarca } from '@/marca/ProvedorDeMarca'
 import { TEXTOS } from '@/textos'
-import { ALVO_MINIMO, Selo, Texto } from '@/ui'
+import { LinhaDeRegistro } from '@/ui'
 
 import type { ItemDeEntrada } from './consultas'
 import { textoDaSituacaoDaEntrada, tomDaSituacaoDaEntrada } from './rotulos'
 
-export function ItemDaEntrada({ item }: { item: ItemDeEntrada }) {
-  const { tema } = useMarca()
+export function ItemDaEntrada({
+  item,
+  primeira,
+  ultima,
+}: {
+  item: ItemDeEntrada
+  primeira: boolean
+  ultima: boolean
+}) {
   const situacao = textoDaSituacaoDaEntrada(item.situacao)
   const valor = reais(item.valor)
   const data = dataDaApi(item.data)
@@ -27,34 +32,20 @@ export function ItemDaEntrada({ item }: { item: ItemDeEntrada }) {
   ].join(', ')
 
   return (
-    <Pressable
+    <LinhaDeRegistro
+      id={item.id}
       testID={`entrada-${item.id}`}
-      accessibilityRole="button"
-      accessibilityLabel={rotulo}
-      onPress={() => router.push({ pathname: '/entrada/[id]', params: { id: item.id } })}
-      style={[estilos.item, { backgroundColor: tema.superficie, borderColor: tema.borda }]}
-    >
-      <Texto variante="forte">{item.origem}</Texto>
-      <Texto variante="suave">{item.categoria_nome}</Texto>
-      <Texto>{valor}</Texto>
-      <Texto variante="suave">{data}</Texto>
-      <Selo
-        texto={situacao}
-        tom={tomDaSituacaoDaEntrada(item.situacao)}
-        rotulo={TEXTOS.seloDeSituacao(situacao)}
-      />
-      {devolucao && <Texto variante="suave">{TEXTOS.devolucaoVinculada}</Texto>}
-    </Pressable>
+      primeira={primeira}
+      ultima={ultima}
+      rotulo={rotulo}
+      aoTocar={() => router.push({ pathname: '/entrada/[id]', params: { id: item.id } })}
+      titulo={item.origem}
+      detalhes={[
+        [item.categoria_nome, ' · ', data],
+        ...(devolucao ? [[TEXTOS.devolucaoVinculada]] : []),
+      ]}
+      valor={valor}
+      selos={[{ texto: situacao, tom: tomDaSituacaoDaEntrada(item.situacao) }]}
+    />
   )
 }
-
-const estilos = StyleSheet.create({
-  item: {
-    minHeight: ALVO_MINIMO,
-    minWidth: ALVO_MINIMO,
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 12,
-    gap: 4,
-  },
-})

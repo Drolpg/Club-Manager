@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { useMontado } from '@/arquivos/montado'
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { TEXTOS } from '@/textos'
 import { Secao, Texto } from '@/ui'
@@ -34,6 +35,7 @@ export function FormularioDoComplemento({
   const [enviando, definirEnviando] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
+  usePerguntarAntesDeDescartar(estado.preenchido && !enviando)
 
   async function confirmar() {
     definirErro(null)

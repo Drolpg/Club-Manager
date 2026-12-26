@@ -5,37 +5,40 @@ import { textoDaSituacaoDaCobranca, textoDaSituacaoDoPagamento } from '@/finance
 import { dataDaApi } from '@/formatos/data'
 import { reais } from '@/formatos/dinheiro'
 import { TEXTOS } from '@/textos'
-import { Botao, Secao, Texto } from '@/ui'
+import { Botao, LinhaDeItem, Secao, Texto } from '@/ui'
 
 import { useCobrancasDoPerfil, type CobrancaDoPerfil, type PerfilDe } from './consultas'
 import { PaginasSeguintes } from './PaginasSeguintes'
 
 function Cobranca({ cobranca }: { cobranca: CobrancaDoPerfil }) {
   return (
-    <View style={estilos.cobranca}>
-      <Texto variante="forte">{cobranca.descricao}</Texto>
-      <Texto>
-        {TEXTOS.perfil.linhaDaCobranca(
+    <LinhaDeItem
+      icone="receipt-outline"
+      titulo={cobranca.descricao}
+      detalhe={[
+        TEXTOS.perfil.linhaDaCobranca(
           textoDaSituacaoDaCobranca(cobranca.situacao),
           reais(cobranca.valor),
           dataDaApi(cobranca.vencimento),
-        )}
-      </Texto>
-      {cobranca.pagamentos.map((pagamento, indice) => (
-        <Texto key={indice} variante="suave">
-          {TEXTOS.perfil.linhaDoPagamento(
+        ),
+        ...cobranca.pagamentos.map((pagamento) =>
+          TEXTOS.perfil.linhaDoPagamento(
             TEXTOS.perfil.formas[pagamento.forma] ?? pagamento.forma,
             dataDaApi(pagamento.data_pagamento),
             textoDaSituacaoDoPagamento(pagamento.situacao),
-          )}
-        </Texto>
-      ))}
-      <Botao
-        rotulo={TEXTOS.perfil.abrirCobranca}
-        variante="secundario"
-        aoTocar={() => router.push({ pathname: '/cobranca/[id]', params: { id: cobranca.id } })}
-      />
-    </View>
+          ),
+        ),
+      ]}
+    >
+      <View style={estilos.abrir}>
+        <Botao
+          rotulo={TEXTOS.perfil.abrirCobranca}
+          doItem={`${cobranca.descricao}, ${dataDaApi(cobranca.vencimento)}`}
+          variante="link"
+          aoTocar={() => router.push({ pathname: '/cobranca/[id]', params: { id: cobranca.id } })}
+        />
+      </View>
+    </LinhaDeItem>
   )
 }
 
@@ -48,20 +51,21 @@ export function HistoricoDePagamentos({
 }) {
   const { itens, temMais, erro, carregando, carregarMais } = useCobrancasDoPerfil(de, primeira)
   return (
-    <Secao titulo={TEXTOS.perfil.historico}>
-      {itens.length === 0 && <Texto>{TEXTOS.perfil.nenhumaCobranca}</Texto>}
+    <Secao titulo={TEXTOS.perfil.historico} tipo="linhas" testID="perfil-cobrancas">
+      {itens.length === 0 && <Texto style={estilos.vazio}>{TEXTOS.perfil.nenhumaCobranca}</Texto>}
       {itens.map((cobranca) => (
         <Cobranca key={cobranca.id} cobranca={cobranca} />
       ))}
-      <PaginasSeguintes
-        rotulo={TEXTOS.perfil.carregarMaisCobrancas}
-        temMais={temMais}
-        erro={erro}
-        carregando={carregando}
-        aoCarregar={carregarMais}
-      />
+      {temMais && (
+        <PaginasSeguintes
+          rotulo={TEXTOS.perfil.carregarMaisCobrancas}
+          erro={erro}
+          carregando={carregando}
+          aoCarregar={carregarMais}
+        />
+      )}
     </Secao>
   )
 }
 
-const estilos = StyleSheet.create({ cobranca: { gap: 4 } })
+const estilos = StyleSheet.create({ abrir: { alignItems: 'flex-start' }, vazio: { paddingVertical: 12 } })

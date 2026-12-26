@@ -43,7 +43,7 @@ async function abrirPelaCaixa(itemTipo: string) {
   })
   await abrirApp(api)
   await screen.findByText(/^Olá/)
-  await fireEvent.press(screen.getByRole('tab', { name: /^Notificações/ }))
+  await fireEvent.press(screen.getByRole('tab', { name: /^Avisos/ }))
   await fireEvent.press(await screen.findByText('Aviso sobre usuário'))
   return { api, item }
 }

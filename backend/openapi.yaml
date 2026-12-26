@@ -9914,7 +9914,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginaCobrancas'
+                $ref: '#/components/schemas/PaginaMinhasCobrancas'
           description: ''
         '404':
           content:
@@ -16952,6 +16952,10 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        saldo_acumulado:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
         proporcao:
           oneOf:
           - $ref: '#/components/schemas/ProporcaoDeHoje'
@@ -16972,6 +16976,7 @@ components:
       - pendencias_de_validacao
       - prestacoes_pendentes
       - proporcao
+      - saldo_acumulado
       - saldo_livre
     IdentificadorRequest:
       type: object
@@ -17070,6 +17075,12 @@ components:
           type: string
         solicitante:
           $ref: '#/components/schemas/AprovacoesPessoa'
+        setor_nome:
+          type:
+          - string
+          - 'null'
+          description: O setor do pedido na versão atual; nulo no tipo que não tem
+            setor
         resumo:
           type: string
         valor:
@@ -17083,6 +17094,10 @@ components:
         aguardando_desde:
           type: string
           format: date-time
+        parada:
+          type: boolean
+          description: Em análise há 3 dias ou mais, o prazo do lembrete a quem decide;
+            falso fora de análise
         criada_em:
           type: string
           format: date-time
@@ -17095,7 +17110,9 @@ components:
       - criada_em
       - id
       - numero_da_versao_atual
+      - parada
       - resumo
+      - setor_nome
       - situacao
       - solicitante
       - tipo
@@ -17369,6 +17386,82 @@ components:
       required:
       - ate
       - de
+    MinhaCobrancaItem:
+      type: object
+      description: 'O item da lista do próprio devedor: as datas são do pagamento
+        em validação ou validado.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        devedor:
+          $ref: '#/components/schemas/FinanceiroPessoa'
+        categoria_id:
+          type: string
+          format: uuid
+        categoria_nome:
+          type: string
+        descricao:
+          type: string
+        valor:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        vencimento:
+          type: string
+          format: date
+        situacao:
+          type: string
+        tem_questionamento_aberto:
+          type: boolean
+        tem_convocacao_aberta:
+          type: boolean
+        recorrencia_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        competencia:
+          type: string
+        cobranca_origem_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        criada_em:
+          type: string
+          format: date-time
+        pagamento_registrado_em:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Quando o pagamento foi enviado; nulo sem pagamento ou com ele
+            rejeitado
+        data_pagamento:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: O dia em que foi pago, informado por quem pagou; nulo como
+            o anterior
+      required:
+      - categoria_id
+      - categoria_nome
+      - cobranca_origem_id
+      - competencia
+      - criada_em
+      - data_pagamento
+      - descricao
+      - devedor
+      - id
+      - pagamento_registrado_em
+      - recorrencia_id
+      - situacao
+      - tem_convocacao_aberta
+      - tem_questionamento_aberto
+      - valor
+      - vencimento
     MinhasCobrancas:
       type: object
       properties:
@@ -17960,6 +18053,18 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EventoItem'
+        tem_mais:
+          type: boolean
+      required:
+      - itens
+      - tem_mais
+    PaginaMinhasCobrancas:
+      type: object
+      properties:
+        itens:
+          type: array
+          items:
+            $ref: '#/components/schemas/MinhaCobrancaItem'
         tem_mais:
           type: boolean
       required:

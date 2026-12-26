@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
-import { errosPorCampo, TEXTOS } from '@/textos'
+import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
 import { Campo, ItemDeEscolha, Secao, Texto } from '@/ui'
 
 import { useComandoDaSaida, type PedidoDaSaida } from './comandosDeSaidas'
 import { useMotivosFinanceiro } from './consultas'
+import { leuOutro, prestacaoAConferir, useAoAbrir } from './decisaoSobreOLido'
 import { FalhaDaArea } from './FalhaDaArea'
 import { LIMITE_TEXTO, Rodape, type PropsDoFormulario } from './FormulariosDeEnvioEPrestacao'
 import { textoDaAcaoDaSaida } from './rotulos'
@@ -33,14 +35,17 @@ function FormularioDeDecisaoDaSaida({
   detalhe,
   aoFechar,
   aoConcluir,
+  aoLerOutro,
 }: PropsDoFormulario & { acao: DecisaoDaSaida }) {
   const motivos = useMotivosFinanceiro(TIPOS_DE_DECISAO_DA_SAIDA[acao])
   const comando = useComandoDaSaida(detalhe.id)
+  const prestacaoId = useAoAbrir(prestacaoAConferir(detalhe))
   const [motivoId, definirMotivoId] = useState<string | null>(null)
   const [texto, definirTexto] = useState('')
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
+  usePerguntarAntesDeDescartar(Boolean(motivoId || texto) && !comando.isPending)
   const estorno = acao === 'estornar'
 
   function montarPedido(): PedidoDaSaida | null {
@@ -48,7 +53,7 @@ function FormularioDeDecisaoDaSaida({
     if (acao === 'estornar') {
       return texto.trim() ? { acao, motivoId, justificativa: texto } : null
     }
-    return { acao, motivoId, texto }
+    return { acao, motivoId, texto, prestacaoId }
   }
 
   const pronto = montarPedido()
@@ -60,7 +65,8 @@ function FormularioDeDecisaoDaSaida({
       await comando.mutateAsync(pronto)
       aoConcluir(TEXTOS.saidaAtualizada)
     } catch (erro) {
-      definirErroEnvio(erro)
+      if (leuOutro(erro)) aoLerOutro(mensagemDoErro(erro))
+      else definirErroEnvio(erro)
     }
   }
 

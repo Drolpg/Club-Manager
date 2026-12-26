@@ -1,9 +1,17 @@
 import { useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
-import { useMarca } from '@/marca/ProvedorDeMarca'
 import { TEXTOS } from '@/textos'
-import { ALVO_MINIMO, Campo, ItemDeEscolha, Texto } from '@/ui'
+import {
+  Campo,
+  CampoDeEscolha,
+  ErrosDoCampo,
+  GrupoDoFormulario,
+  ItemDeEscolha,
+  MAXIMO_DE_OPCOES_ABERTAS,
+  OpcoesEmPartes,
+  Texto,
+} from '@/ui'
 import { correspondeBusca } from '@/ui/normalizarBusca'
 
 import type { PessoaEscolha } from './consultas'
@@ -17,6 +25,8 @@ interface PropsUnico {
   aoMudar: (id: string) => void
   erros?: string[]
   testIDPrefixo?: string
+  /** Num cartão com título, nos formulários que tomam a tela. */
+  emCartao?: boolean
 }
 
 interface PropsMultiplo {
@@ -27,20 +37,52 @@ interface PropsMultiplo {
   aoMudar: (ids: string[]) => void
   erros?: string[]
   testIDPrefixo?: string
+  /** Num cartão com título, nos formulários que tomam a tela. */
+  emCartao?: boolean
 }
 
 export type PropsSeletorDePessoas = PropsUnico | PropsMultiplo
 
 export function SeletorDePessoas(props: PropsSeletorDePessoas) {
-  const { tema } = useMarca()
-  const { rotulo, consulta, erros = [], testIDPrefixo = 'pessoa' } = props
+  const { rotulo, consulta, erros, testIDPrefixo = 'pessoa', emCartao = false } = props
   const pessoas = consulta.data
   const [busca, definirBusca] = useState('')
   const filtradas = (pessoas ?? []).filter((pessoa) => correspondeBusca(pessoa.nome, busca))
 
+  // Num formulário longo, a lista do clube inteiro só abre quando a pessoa a procura. A escolha de várias
+  // continua aberta: fechar a cada marca atrapalharia.
+  if (emCartao && props.modo === 'unico' && pessoas && pessoas.length > MAXIMO_DE_OPCOES_ABERTAS) {
+    return (
+      <CampoDeEscolha
+        titulo={rotulo}
+        opcoes={pessoas}
+        escolhido={props.selecionado}
+        aoEscolher={props.aoMudar}
+        dica={TEXTOS.escolhaUmaPessoa}
+        erros={erros}
+        prefixo={testIDPrefixo}
+        busca={{
+          rotulo: TEXTOS.buscarPessoa,
+          vazio: TEXTOS.nenhumaPessoaEncontrada,
+          testID: `${testIDPrefixo}-busca`,
+        }}
+        emCartao
+      />
+    )
+  }
+
+  const marcadas = props.modo === 'unico' ? [props.selecionado] : props.selecionados
+  function alternar(id: string) {
+    if (props.modo === 'unico') return props.aoMudar(id)
+    props.aoMudar(
+      props.selecionados.includes(id)
+        ? props.selecionados.filter((marcada) => marcada !== id)
+        : [...props.selecionados, id],
+    )
+  }
+
   return (
-    <View style={estilos.grupo}>
-      <Texto variante="forte">{rotulo}</Texto>
+    <GrupoDoFormulario titulo={rotulo} emCartao={emCartao}>
       {!pessoas ? (
         <EstadoDaLista consulta={consulta} />
       ) : pessoas.length === 0 ? (
@@ -55,72 +97,30 @@ export function SeletorDePessoas(props: PropsSeletorDePessoas) {
           />
           {filtradas.length === 0 ? (
             <Texto variante="suave">{TEXTOS.nenhumaPessoaEncontrada}</Texto>
-          ) : props.modo === 'unico' ? (
-            <View style={estilos.lista}>
-              {filtradas.map((pessoa) => (
-                <ItemDeEscolha
-                  key={pessoa.id}
-                  rotulo={pessoa.nome}
-                  escolhido={props.selecionado === pessoa.id}
-                  aoEscolher={() => props.aoMudar(pessoa.id)}
-                  testID={`${testIDPrefixo}-${pessoa.id}`}
-                />
-              ))}
-            </View>
           ) : (
             <View style={estilos.lista}>
-              {filtradas.map((pessoa) => {
-                const marcado = props.selecionados.includes(pessoa.id)
-                return (
-                  <Pressable
-                    key={pessoa.id}
-                    testID={`${testIDPrefixo}-${pessoa.id}`}
-                    accessibilityRole="checkbox"
-                    accessibilityLabel={pessoa.nome}
-                    accessibilityState={{ checked: marcado }}
-                    onPress={() => {
-                      const proximos = marcado
-                        ? props.selecionados.filter((item) => item !== pessoa.id)
-                        : [...props.selecionados, pessoa.id]
-                      props.aoMudar(proximos)
-                    }}
-                    style={estilos.checkbox}
-                  >
-                    <View
-                      style={[
-                        estilos.caixa,
-                        {
-                          borderColor: marcado ? tema.marcaAcento : tema.bordaCampo,
-                          backgroundColor: marcado ? tema.marcaAcento : 'transparent',
-                        },
-                      ]}
-                    />
-                    <Texto>{pessoa.nome}</Texto>
-                  </Pressable>
-                )
-              })}
+              <OpcoesEmPartes
+                key={busca}
+                opcoes={filtradas}
+                escolhida={({ id }) => marcadas.includes(id)}
+                desenhar={({ id, nome }) => (
+                  <ItemDeEscolha
+                    key={id}
+                    papel={props.modo === 'unico' ? 'radio' : 'checkbox'}
+                    rotulo={nome}
+                    escolhido={marcadas.includes(id)}
+                    aoEscolher={() => alternar(id)}
+                    testID={`${testIDPrefixo}-${id}`}
+                  />
+                )}
+              />
             </View>
           )}
         </>
       )}
-      {erros.map((erro) => (
-        <Texto key={erro} variante="erro">
-          {erro}
-        </Texto>
-      ))}
-    </View>
+      <ErrosDoCampo erros={erros} />
+    </GrupoDoFormulario>
   )
 }
 
-const estilos = StyleSheet.create({
-  grupo: { gap: 6 },
-  lista: { gap: 2 },
-  checkbox: {
-    minHeight: ALVO_MINIMO,
-    minWidth: ALVO_MINIMO,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  caixa: { width: 20, height: 20, borderRadius: 4, borderWidth: 2 },
-})
+const estilos = StyleSheet.create({ lista: { gap: 2 } })

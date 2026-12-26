@@ -138,6 +138,7 @@ describe('nova versão do documento (RF-139, RF-170, RN-013)', () => {
     await screen.findByText('Arquivo escolhido: estatuto-v3.jpg')
     expect(enviosNoCache()).toHaveLength(1)
     await fireEvent.press(screen.getByTestId('documento-fechar-nova_versao'))
+    await fireEvent.press(await screen.findByTestId('descarte-confirmar'))
     expect(screen.queryByTestId('documento-confirmar-nova_versao')).toBeNull()
     await waitFor(() => expect(enviosNoCache()).toEqual([]))
 

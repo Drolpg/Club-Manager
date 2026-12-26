@@ -7,6 +7,7 @@ import { useMarca } from '@/marca/ProvedorDeMarca'
 import { FONTES } from '@/marca/tema'
 
 import { Texto } from './Texto'
+import { useTecladoAberto } from './useTecladoAberto'
 
 type PropsDoTabs = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0]
 
@@ -15,11 +16,14 @@ export type PropsBarraDeAbas = PropsDoTabs & {
   ocultas?: readonly string[]
 }
 
-const TAMANHO_ICONE = 22
+const TAMANHO_ICONE = 20
 const ALTURA_MINIMA_ABA = 48
+const LARGURA_MINIMA_ABA = 58
+// Até aqui, as cinco abas cabem em 360 dp. Só o rótulo e o selo param de crescer: o alvo e o nome lido, não.
+const CRESCIMENTO_MAXIMO = 1.2
 
-// Barra de abas inferior que preenche a tela em fonte normal e rola horizontalmente quando a fonte
-// ampliada ultrapassa a largura disponível, sem truncar rótulos nem cortar o selo (RF-171, RNF-21).
+// Barra de abas inferior que mostra todas as abas de uma vez, também com a letra a 200%: uma aba fora da
+// tela não avisaria que existe. Numa tela mais estreita que 360 dp ela ainda rola (RF-171, RNF-21).
 export function BarraDeAbas({
   state,
   descriptors,
@@ -30,6 +34,7 @@ export function BarraDeAbas({
 }: PropsBarraDeAbas) {
   const { tema } = useMarca()
   const margemSegura = useSafeAreaInsets()
+  const digitando = useTecladoAberto()
   const baseInferior = insets?.bottom ?? margemSegura.bottom
   const rotaAtivaKey = state.routes[state.index]?.key
 
@@ -39,13 +44,16 @@ export function BarraDeAbas({
     return estiloItem?.display !== 'none'
   })
 
+  // Com o teclado aberto, ela subiria com a tela e tomaria o lugar do campo.
+  if (digitando) return null
+
   return (
     <View
       style={[
         estilos.caixa,
         {
-          backgroundColor: tema.superficie,
-          borderTopColor: tema.borda,
+          backgroundColor: tema.cartaoFundo,
+          borderTopColor: tema.cartaoBorda,
           paddingBottom: baseInferior,
         },
       ]}
@@ -60,7 +68,7 @@ export function BarraDeAbas({
         {rotasVisiveis.map((rota) => {
           const ativa = rota.key === rotaAtivaKey
           const opcoes = descriptors[rota.key]?.options
-          const cor = ativa ? tema.marcaPrimaria : tema.textoSuave
+          const cor = ativa ? tema.textoDestaque : tema.textoSuave
           const rotulo = opcoes?.title ?? rota.name
           const rotuloAcessivel = opcoes?.tabBarAccessibilityLabel ?? rotulo
           const testID = opcoes?.tabBarButtonTestID
@@ -100,13 +108,21 @@ export function BarraDeAbas({
                     testID={testID ? `${testID}-selo` : undefined}
                     style={[estilos.selo, { backgroundColor: tema.erro }]}
                   >
-                    <Texto style={[estilos.textoSelo, { color: tema.textoSobreErro }]}>
+                    <Texto
+                      maxFontSizeMultiplier={CRESCIMENTO_MAXIMO}
+                      style={[estilos.textoSelo, { color: tema.textoSobreErro }]}
+                    >
                       {String(badge)}
                     </Texto>
                   </View>
                 )}
               </View>
-              <Texto style={[estilos.rotulo, { color: cor }]}>{rotulo}</Texto>
+              <Texto
+                maxFontSizeMultiplier={CRESCIMENTO_MAXIMO}
+                style={[estilos.rotulo, ativa && estilos.rotuloDaAtiva, { color: cor }]}
+              >
+                {rotulo}
+              </Texto>
               {/* A aba ativa não depende só da cor (RNF-21); o espaço fica reservado nas outras. */}
               <View style={estilos.lugarDaMarca}>
                 {ativa && (
@@ -125,16 +141,16 @@ export function BarraDeAbas({
 }
 
 const estilos = StyleSheet.create({
-  caixa: { borderTopWidth: StyleSheet.hairlineWidth },
+  caixa: { borderTopWidth: 1 },
   conteudo: { flexGrow: 1, justifyContent: 'space-around', alignItems: 'center' },
   aba: {
     minHeight: ALTURA_MINIMA_ABA,
-    minWidth: ALTURA_MINIMA_ABA,
-    paddingHorizontal: 12,
+    minWidth: LARGURA_MINIMA_ABA,
+    paddingHorizontal: 4,
     paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
+    gap: 3,
   },
   topoAba: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   selo: {
@@ -146,7 +162,8 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
   },
   textoSelo: { fontFamily: FONTES.textoNegrito, fontSize: 12 },
-  rotulo: { fontFamily: FONTES.textoForte, fontSize: 12 },
+  rotulo: { fontFamily: FONTES.texto, fontSize: 12 },
+  rotuloDaAtiva: { fontFamily: FONTES.textoForte },
   lugarDaMarca: { height: 3 },
-  marcaDaAtiva: { width: 20, height: 3, borderRadius: 2 },
+  marcaDaAtiva: { width: 16, height: 3, borderRadius: 3 },
 })

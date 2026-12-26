@@ -77,7 +77,7 @@ async function abrirGestao(extras: Record<string, Responder> = {}) {
   await abrirApp(falsa)
   await screen.findByText(/^Olá/)
   await fireEvent.press(await screen.findByRole('tab', { name: 'Financeiro' }))
-  await fireEvent.press(await screen.findByRole('tab', { name: 'Cobranças' }))
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Gestão' }))
   await screen.findByRole('button', { name: 'Nova cobrança' })
   return falsa
 }
@@ -137,7 +137,7 @@ describe('nova cobrança e cobrança em lote', () => {
     })
   })
 
-  it('mostra erro de campo em nova cobrança e Voltar descarta sem confirmação', async () => {
+  it('mostra erro de campo em nova cobrança e Voltar pergunta antes de descartar', async () => {
     await abrirGestao({
       [CRIAR]: erroDaApi(400, 'VALIDATION_ERROR', 'Confira os campos', {
         vencimento: ['Informe uma data válida.'],
@@ -155,6 +155,7 @@ describe('nova cobrança e cobrança em lote', () => {
     expect(screen.getByLabelText('Descrição').props.value).toBe('Teste erro')
 
     await fireEvent.press(screen.getByTestId('nova-cobranca-voltar'))
+    await fireEvent.press(await screen.findByTestId('descarte-confirmar'))
     expect(await screen.findByRole('button', { name: 'Nova cobrança' })).toBeOnTheScreen()
   })
 
@@ -173,6 +174,11 @@ describe('nova cobrança e cobrança em lote', () => {
 
     const antesLista = falsa.pedidos.filter((p) => p.rota === COBRANCAS).length
     await fireEvent.press(screen.getByRole('button', { name: 'Criar em lote' }))
+    expect(falsa.pedidos.filter((p) => p.rota === CRIAR_LOTE)).toHaveLength(0)
+    expect(
+      screen.getByText(/^Criar 2 cobranças de R\$\s120,00, uma para cada .+\. Total: R\$\s240,00\.$/),
+    ).toBeOnTheScreen()
+    await fireEvent.press(screen.getByTestId('lote-confirmar'))
     expect(await screen.findByText('Cobranças criadas.')).toBeOnTheScreen()
 
     expect(falsa.pedidos.find((p) => p.rota === CRIAR_LOTE)?.corpo).toEqual({
@@ -196,6 +202,10 @@ describe('nova cobrança e cobrança em lote', () => {
     await fireEvent.changeText(screen.getByLabelText('Valor (R$)'), '80,00')
     await fireEvent.changeText(screen.getByLabelText('Vencimento'), '20/01/2027')
     await fireEvent.press(screen.getByRole('button', { name: 'Criar em lote' }))
+    expect(
+      screen.getByText(/^Criar uma cobrança de R\$\s80,00 para cada pessoa ativa com cargo\./),
+    ).toBeOnTheScreen()
+    await fireEvent.press(screen.getByTestId('lote-confirmar'))
 
     await waitFor(() => expect(falsa.pedidos.filter((p) => p.rota === CRIAR_LOTE)).toHaveLength(2))
     expect(falsa.pedidos.filter((p) => p.rota === CRIAR_LOTE)[1]?.corpo).toEqual({
@@ -215,6 +225,24 @@ describe('nova cobrança e cobrança em lote', () => {
     })
   })
 
+  it('mudar o lote depois de pedir a confirmação pede outra', async () => {
+    const falsa = await abrirGestao()
+    await fireEvent.press(screen.getByRole('button', { name: 'Cobrança em lote' }))
+    await fireEvent.press(await screen.findByTestId(`devedor-${PESSOA_BRUNO.id}`))
+    await fireEvent.press(screen.getByText('Mensalidade'))
+    await fireEvent.changeText(screen.getByLabelText('Valor (R$)'), '120,00')
+    await fireEvent.press(screen.getByRole('button', { name: 'Criar em lote' }))
+    expect(screen.getByText(/^Criar 1 cobrança de R\$\s120,00, para a pessoa escolhida\.$/)).toBeOnTheScreen()
+
+    await fireEvent.changeText(screen.getByLabelText('Valor (R$)'), '1200,00')
+    expect(screen.queryByTestId('lote-confirmar')).toBeNull()
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Criar em lote' }))
+    await fireEvent.press(screen.getByTestId('lote-fechar'))
+    expect(screen.queryByTestId('lote-confirmar')).toBeNull()
+    expect(falsa.pedidos.filter((p) => p.rota === CRIAR_LOTE)).toHaveLength(0)
+  })
+
   it('sem rede bloqueia botões de criar e preserva o texto digitado', async () => {
     await abrirGestao()
     await fireEvent.press(screen.getByRole('button', { name: 'Nova cobrança' }))
@@ -230,6 +258,7 @@ describe('nova cobrança e cobrança em lote', () => {
 
     await act(async () => definirRede(true))
     await fireEvent.press(screen.getByTestId('nova-cobranca-voltar'))
+    await fireEvent.press(await screen.findByTestId('descarte-confirmar'))
     await fireEvent.press(await screen.findByRole('button', { name: 'Cobrança em lote' }))
     await fireEvent(
       await screen.findByLabelText('Todas as pessoas ativas com cargo'),

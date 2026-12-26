@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native'
 
@@ -6,7 +7,11 @@ import { FONTES } from '@/marca/tema'
 import { TEXTOS } from '@/textos'
 
 import { ALVO_MINIMO, RAIO_DO_CONTROLE } from './Botao'
+import { Dica } from './Dica'
 import { Texto } from './Texto'
+
+// Um campo é mais alto que o alvo mínimo, para o texto digitado respirar; o alvo do olho é o comum.
+export const ALTURA_DO_CAMPO = 50
 
 interface Props
   extends Pick<
@@ -18,11 +23,16 @@ interface Props
     | 'maxLength'
     | 'multiline'
     | 'placeholder'
+    | 'returnKeyType'
   > {
   rotulo: string
   valor: string
   aoMudar: (valor: string) => void
   segredo?: boolean
+  /** Com ele, um botão dentro da caixa apaga o texto. */
+  aoLimpar?: () => void
+  /** O que o campo pede, dito antes do erro. */
+  dica?: string
   erros?: string[]
   testID?: string
   /** Fica na mesma linha da caixa de texto, em qualquer tamanho de fonte. */
@@ -30,7 +40,8 @@ interface Props
 }
 
 export function Campo(props: Props) {
-  const { rotulo, valor, aoMudar, segredo = false, erros = [], testID, aoLado, ...resto } = props
+  const { rotulo, valor, aoMudar, segredo = false, erros = [], testID, dica, ...outras } = props
+  const { aoLado, aoLimpar, ...resto } = outras
   const { tema } = useMarca()
   const [visivel, definirVisivel] = useState(false)
   const comErro = erros.length > 0
@@ -45,6 +56,7 @@ export function Campo(props: Props) {
         {...resto}
         testID={testID}
         accessibilityLabel={rotulo}
+        accessibilityHint={dica}
         value={valor}
         onChangeText={aoMudar}
         secureTextEntry={segredo && !visivel}
@@ -60,7 +72,17 @@ export function Campo(props: Props) {
           onPress={() => definirVisivel((atual) => !atual)}
           style={estilos.alternar}
         >
-          <Texto variante="suave">{visivel ? '◉' : '◎'}</Texto>
+          <Ionicons name={visivel ? 'eye-off-outline' : 'eye-outline'} size={20} color={tema.textoSuave} />
+        </Pressable>
+      )}
+      {aoLimpar && valor !== '' && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={TEXTOS.limparBusca}
+          onPress={aoLimpar}
+          style={estilos.alternar}
+        >
+          <Ionicons name="close-outline" size={20} color={tema.textoSuave} />
         </Pressable>
       )}
     </View>
@@ -76,6 +98,7 @@ export function Campo(props: Props) {
       ) : (
         caixa
       )}
+      {dica && <Dica texto={dica} />}
       {erros.map((erro) => (
         <Texto key={erro} variante="erro">
           {erro}
@@ -94,8 +117,14 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderRadius: RAIO_DO_CONTROLE,
-    minHeight: ALVO_MINIMO,
+    minHeight: ALTURA_DO_CAMPO,
   },
-  entrada: { flex: 1, minHeight: ALVO_MINIMO, paddingHorizontal: 12, fontFamily: FONTES.texto, fontSize: 16 },
+  entrada: {
+    flex: 1,
+    minHeight: ALTURA_DO_CAMPO,
+    paddingHorizontal: 14,
+    fontFamily: FONTES.texto,
+    fontSize: 16,
+  },
   alternar: { minHeight: ALVO_MINIMO, minWidth: ALVO_MINIMO, alignItems: 'center', justifyContent: 'center' },
 })

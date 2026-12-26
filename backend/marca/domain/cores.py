@@ -288,6 +288,160 @@ def _calibrar_texto_destaque(cor_primaria: str, superficies: tuple[str, ...], te
     return texto_fallback
 
 
+# O redesign: as cores de base, que não dependem do clube. A luz é um gradiente que o cliente desenha do
+# centro até o fundo. O peso de cada luz tem um teto, e só enfraquece quando algum texto sobre ela perderia o
+# AA.
+_TELA_E_CARTAO: dict[str, dict[str, str]] = {
+    "claro": {
+        "--tela-fundo": "#F3F4FA",
+        "--cartao-fundo": "#FFFFFF",
+        "--cartao-sutil": "#EDEFF7",
+        "--cartao-borda": "#E0E3EF",
+    },
+    "escuro": {
+        "--tela-fundo": "#07080D",
+        "--cartao-fundo": "#11131C",
+        "--cartao-sutil": "#1A1D29",
+        "--cartao-borda": "#252938",
+    },
+    "neutro": {
+        "--tela-fundo": "#F4F4F5",
+        "--cartao-fundo": "#FFFFFF",
+        "--cartao-sutil": "#E4E4E7",
+        "--cartao-borda": "#D4D4D8",
+    },
+}
+_LUZ_DA_TELA = {"claro": 0.14, "escuro": 0.42}
+_LUZ_SUAVE_DA_TELA = 0.16
+_LUZ_DO_DESTAQUE = 0.48
+# Quanto de cada luz chega ao ponto mais claro em que há texto ou botão: o centro dela cai fora dessa área.
+_LUZ_NO_TEXTO_DA_TELA = 0.75
+_LUZ_SUAVE_NO_TEXTO_DA_TELA = 0.90
+_LUZ_NO_TEXTO_DO_DESTAQUE = 0.86
+_LUZ_NA_ACAO_DO_DESTAQUE = 0.50
+_CONTRASTE_MINIMO_NAO_TEXTO = 3.0
+# Abaixo disto a luz não se vê: a cor do clube é escura demais, e vale a primária já clareada pelo tema.
+_CONTRASTE_DA_LUZ_VISIVEL = 1.1
+_TEXTOS_DA_TELA = ("--texto", "--texto-suave", "--ok", "--aviso", "--erro")
+
+_DESTAQUE_FUNDO = "#11131C"
+_DESTAQUE_BORDA = "#2C3144"
+_DESTAQUE_OK = "#4FE0A0"
+_DESTAQUE_ERRO = "#FF8595"
+_DESTAQUE_NEUTRO = {
+    "--destaque-fundo": "#27272A",
+    "--destaque-luz": "#27272A",
+    "--destaque-texto": "#F4F4F5",
+    "--destaque-texto-suave": "#D4D4D8",
+    "--destaque-aviso": "#FBBF24",
+    "--destaque-acao": "#F4F4F5",
+    "--destaque-texto-sobre-acao": "#18181B",
+    "--destaque-ok": "#4FE0A0",
+    "--destaque-erro": "#FF8595",
+    "--destaque-borda": "#3F3F46",
+    "--destaque-filete": "#71717A",
+}
+
+
+@dataclass(frozen=True)
+class _Exigencia:
+    """Uma cor que fica sobre a luz, quanto da luz chega até ela e o contraste mínimo."""
+
+    cor: str
+    alcance: float
+    minimo: float = CONTRASTE_MINIMO_AA
+
+
+def _luz_mais_forte(fundo: str, cor: str, teto: float, exigencias: tuple[_Exigencia, ...]) -> str:
+    """O centro da luz com o maior peso, até o teto, que mantém todos os contrastes."""
+    for centesimos in range(round(teto * 100), 0, -1):
+        luz = _misturar_hex(fundo, cor, centesimos / 100)
+        if all(
+            razao_de_contraste(e.cor, _misturar_hex(fundo, luz, e.alcance)) >= e.minimo for e in exigencias
+        ):
+            return luz
+    return fundo
+
+
+def _cor_da_luz(fundo: str, original: str, calibrada: str, teto: float) -> str:
+    acesa = razao_de_contraste(_misturar_hex(fundo, original, teto), fundo) >= _CONTRASTE_DA_LUZ_VISIVEL
+    return original if acesa else calibrada
+
+
+def _derivar_tela(nome_tema: str, base: dict[str, str], primaria: str) -> dict[str, str]:
+    """O fundo, as duas luzes e os cartões. O tema neutro não leva cor do clube: fica sem luz."""
+    tokens = dict(_TELA_E_CARTAO[nome_tema])
+    fundo = tokens["--tela-fundo"]
+    if nome_tema not in _LUZ_DA_TELA:
+        return {**tokens, "--tela-luz": fundo, "--tela-luz-suave": fundo}
+    teto = _LUZ_DA_TELA[nome_tema]
+    calibrada = base["--marca-primaria"]
+
+    def exigir(alcance: float) -> tuple[_Exigencia, ...]:
+        return tuple(_Exigencia(base[texto], alcance) for texto in _TEXTOS_DA_TELA)
+
+    cor = _cor_da_luz(fundo, primaria, calibrada, teto)
+    tokens["--tela-luz"] = _luz_mais_forte(fundo, cor, teto, exigir(_LUZ_NO_TEXTO_DA_TELA))
+    tokens["--tela-luz-suave"] = _luz_mais_forte(
+        fundo, calibrada, _LUZ_SUAVE_DA_TELA, exigir(_LUZ_SUAVE_NO_TEXTO_DA_TELA)
+    )
+    return tokens
+
+
+def _superficies_da_tela(tela: dict[str, str]) -> tuple[str, ...]:
+    """Onde um texto pode cair: os cartões, o fundo e o ponto mais aceso de cada luz."""
+    fundo = tela["--tela-fundo"]
+    return (
+        tela["--cartao-fundo"],
+        tela["--cartao-sutil"],
+        fundo,
+        _misturar_hex(fundo, tela["--tela-luz"], _LUZ_NO_TEXTO_DA_TELA),
+        _misturar_hex(fundo, tela["--tela-luz-suave"], _LUZ_SUAVE_NO_TEXTO_DA_TELA),
+    )
+
+
+def _escolher_acao(primaria: str, calibrada: str) -> tuple[str, str]:
+    """A cor do botão no escuro e a da letra dele: a do clube, cheia, sempre que a letra passa no AA.
+
+    O contraste do botão com o fundo não entra na conta: quem o identifica é o rótulo dentro dele.
+    """
+    texto = _escolher_texto_sobre(primaria)
+    if razao_de_contraste(primaria, texto) >= CONTRASTE_MINIMO_AA:
+        return primaria, texto
+    return calibrada, _escolher_texto_sobre(calibrada)
+
+
+def _derivar_destaque(escuro: dict[str, str], primaria: str) -> dict[str, str]:
+    """Os tokens do destaque, tirados do tema escuro já calibrado. A luz leva a cor do clube como ela é."""
+    fundo, calibrada, suave = _DESTAQUE_FUNDO, escuro["--marca-primaria"], escuro["--texto-suave"]
+    luz = _luz_mais_forte(
+        fundo,
+        _cor_da_luz(fundo, primaria, calibrada, _LUZ_DO_DESTAQUE),
+        _LUZ_DO_DESTAQUE,
+        (
+            _Exigencia(suave, _LUZ_NO_TEXTO_DO_DESTAQUE),
+            _Exigencia(calibrada, _LUZ_NA_ACAO_DO_DESTAQUE, _CONTRASTE_MINIMO_NAO_TEXTO),
+        ),
+    )
+    # Só botão com rótulo usa esta cor. Bordas de estado e ícones ficam com a calibrada, que se vê no fundo.
+    acao, texto_sobre_acao = _escolher_acao(primaria, calibrada)
+    superficies = (fundo, _misturar_hex(fundo, luz, _LUZ_NO_TEXTO_DO_DESTAQUE))
+    brilho = escuro["--marca-texto-destaque"]
+    return {
+        "--destaque-fundo": fundo,
+        "--destaque-luz": luz,
+        "--destaque-texto": escuro["--texto"],
+        "--destaque-texto-suave": suave,
+        "--destaque-aviso": _calibrar_texto_destaque(escuro["--aviso"], superficies, escuro["--texto"]),
+        "--destaque-acao": acao,
+        "--destaque-texto-sobre-acao": texto_sobre_acao,
+        "--destaque-ok": _calibrar_texto_destaque(_DESTAQUE_OK, superficies, escuro["--texto"]),
+        "--destaque-erro": _calibrar_texto_destaque(_DESTAQUE_ERRO, superficies, escuro["--texto"]),
+        "--destaque-borda": _misturar_hex(_DESTAQUE_BORDA, brilho, 0.30),
+        "--destaque-filete": _misturar_hex(fundo, brilho, 0.55),
+    }
+
+
 def derivar_temas(primaria: str, secundaria: str, acento: str) -> TemasDerivados:
     """Deriva os tokens de `claro`, `escuro` e `neutro` garantindo WCAG AA (`>= 4.5:1`)."""
     p_orig = normalizar_hex(primaria)
@@ -348,12 +502,19 @@ def derivar_temas(primaria: str, secundaria: str, acento: str) -> TemasDerivados
         base["--texto-sobre-acento"] = txt_a
         base["--marca-superficie-destaque"] = sup_destaque
         base["--texto-sobre-erro"] = _escolher_texto_sobre(base["--erro"])
+        tela = _derivar_tela(nome_tema, base, p_orig)
+        base.update(tela)
         base["--marca-texto-destaque"] = _calibrar_texto_destaque(
             cor_p,
-            (superficie, base["--superficie-sutil"], sup_destaque),
+            (superficie, base["--superficie-sutil"], sup_destaque, *_superficies_da_tela(tela)),
             base["--texto"],
         )
 
         temas[nome_tema] = base
+
+    destaque = _derivar_destaque(temas["escuro"], p_orig)
+    temas["claro"].update(destaque)
+    temas["escuro"].update(destaque)
+    temas["neutro"].update(_DESTAQUE_NEUTRO)
 
     return TemasDerivados(temas=temas, avisos=tuple(avisos))

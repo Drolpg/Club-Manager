@@ -212,7 +212,7 @@ describe('formulário em que uma lista não chega', () => {
 
 describe('filtro em que a lista não chega', () => {
   it.each([
-    ['cobranças', 'Cobranças', 'cobrancas-filtros', CATEGORIAS, CATEGORIA_MENSALIDADE.nome],
+    ['cobranças', 'Gestão', 'cobrancas-filtros', CATEGORIAS, CATEGORIA_MENSALIDADE.nome],
     ['entradas', 'Entradas', 'entradas-filtros', CATEGORIAS, CATEGORIA_MENSALIDADE.nome],
     ['lançamentos', 'Lançamentos', 'lancamentos-filtros', CATEGORIAS, CATEGORIA_MENSALIDADE.nome],
     ['saídas', 'Saídas', 'saidas-filtros', GASTOS, CATEGORIA_TRANSPORTE.nome],

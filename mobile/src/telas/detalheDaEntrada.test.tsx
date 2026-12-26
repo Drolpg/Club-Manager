@@ -13,6 +13,7 @@ import {
   registroDoHistorico,
   rotasBaseFinanceiro,
 } from '@/test/financeiroFalso'
+import { historicoNaTela } from '@/test/historicoNaTela'
 import { limparNotificacoes } from '@/test/notificacoesFalsas'
 
 jest.mock('@/config/ambiente', () => ({
@@ -180,19 +181,16 @@ describe('detalhe da entrada (RF-071, RF-164)', () => {
         ]),
     })
 
-    await screen.findByText('Entrada estornada — Sistema')
-    const textos = within(screen.getByTestId('historico-da-entrada'))
-      .getAllByText(/ — /)
-      .map((item) => String(item.props.children))
-    expect(textos).toEqual([
-      'Entrada estornada — Sistema',
-      'Entrada validada — Carla Secretaria',
-      'Entrada registrada — Bruno Tesoureiro',
+    await screen.findByText('Entrada estornada')
+    expect(historicoNaTela('historico-da-entrada')).toEqual([
+      'Entrada estornada, Sistema',
+      'Entrada validada, Carla Secretaria',
+      'Entrada registrada, Bruno Tesoureiro',
     ])
   })
 
   it.each([
-    [404, 'NOT_FOUND', 'Não encontrado.'],
+    [404, 'NOT_FOUND', 'Não encontrado. Volte e abra o item pela lista, ou confira o link.'],
     [403, 'PERMISSION_DENIED', 'Você não tem permissão para fazer isso.'],
   ])('em erro %i (%s) mostra só a mensagem da API', async (status, codigo, texto) => {
     const falsa = await abrirDetalhe(entradaFalsa({ id: ID }), { [DETALHE]: erroDaApi(status, codigo) })

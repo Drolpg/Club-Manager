@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { useAntesDeFecharAcao, usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Campo, ItemDeEscolha, Secao, Texto } from '@/ui'
+import { acoesEmLinhas, Botao, Campo, ItemDeEscolha, Secao, Texto } from '@/ui'
 
 import { useComandoDaEntrada, type PedidoDaEntrada } from './comandos'
 import { useMotivosFinanceiro, type ItemDeEntrada } from './consultas'
@@ -52,6 +53,7 @@ function FormularioDaEntrada({
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
+  usePerguntarAntesDeDescartar(Boolean(motivoId || texto) && !comando.isPending)
   const estorno = acao === 'estornar'
 
   function montarPedido(): PedidoDaEntrada | null {
@@ -130,52 +132,53 @@ function FormularioDaEntrada({
   )
 }
 
-// Os botões seguem exatamente `detalhe.acoes`, na ordem da API (RNF-16); um formulário aberto por vez.
-export function AcoesDaEntrada({
-  detalhe,
-  aoConcluir,
-}: {
-  detalhe: ItemDeEntrada
-  aoConcluir: () => void
-}) {
-  const conectado = useConectado()
-  const [aberta, definirAberta] = useState<AcaoDaEntrada | null>(null)
-  const acoes = detalhe.acoes.filter(eAcaoDaEntrada)
-  if (acoes.length === 0) return null
+const VARIANTES = { validar: 'principal', rejeitar: 'perigo', estornar: 'perigo' } as const
 
-  return (
-    <View testID="acoes-da-entrada">
-      <Secao titulo={TEXTOS.acoesTitulo}>
-        {acoes.map((acao) => (
-          <Botao
-            key={acao}
-            rotulo={textoDaAcaoDaEntrada(acao)}
-            variante={acao === 'validar' ? 'principal' : 'secundario'}
-            aoTocar={() => definirAberta(acao)}
-            desabilitado={!conectado}
-            testID={`acao-entrada-${acao}`}
-          />
-        ))}
-      </Secao>
-      {aberta && (
-        <View style={estilos.formulario}>
-          <FormularioDaEntrada
-            key={aberta}
-            entradaId={detalhe.id}
-            acao={aberta}
-            aoFechar={() => definirAberta(null)}
-            aoConcluir={() => {
-              definirAberta(null)
-              aoConcluir()
-            }}
-          />
-        </View>
-      )}
-    </View>
-  )
+// Os botões seguem exatamente `detalhe.acoes`, na ordem da API (RNF-16); um formulário aberto por vez.
+export function useAcoesDaEntrada(
+  detalhe: ItemDeEntrada,
+  { aoAbrir, aoConcluir }: { aoAbrir: () => void; aoConcluir: () => void },
+) {
+  const conectado = useConectado()
+  const antesDeFechar = useAntesDeFecharAcao()
+  const [escolhida, definirAberta] = useState<AcaoDaEntrada | null>(null)
+  const acoes = detalhe.acoes.filter(eAcaoDaEntrada)
+  // A entrada mudou com o formulário aberto: ele não serve mais, e a pessoa precisa saber por quê.
+  const naoValeMais = escolhida !== null && !acoes.includes(escolhida)
+  const aberta = naoValeMais ? null : escolhida
+  return {
+    formulario: aberta && (
+      <FormularioDaEntrada
+        key={aberta}
+        entradaId={detalhe.id}
+        acao={aberta}
+        aoFechar={() => antesDeFechar(() => definirAberta(null))}
+        aoConcluir={() => {
+          definirAberta(null)
+          aoConcluir()
+        }}
+      />
+    ),
+    chaveDoFormulario: aberta,
+    naoValeMais: naoValeMais ? TEXTOS.acaoDoItemNaoValeMais : null,
+    linhas: acoesEmLinhas(
+      acoes.map((acao) => ({
+        acao,
+        rotulo: textoDaAcaoDaEntrada(acao),
+        variante: VARIANTES[acao],
+        aoTocar: () => {
+          // O formulário já está aberto: tocar de novo não é trocar de ação.
+          if (acao === aberta) return
+          antesDeFechar(() => {
+            aoAbrir()
+            definirAberta(acao)
+          })
+        },
+        desabilitado: !conectado,
+        testID: `acao-entrada-${acao}`,
+      })),
+    ),
+  }
 }
 
-const estilos = StyleSheet.create({
-  grupo: { gap: 8 },
-  formulario: { marginTop: 12 },
-})
+const estilos = StyleSheet.create({ grupo: { gap: 8 } })

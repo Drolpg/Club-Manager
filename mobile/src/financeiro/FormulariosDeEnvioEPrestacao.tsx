@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import type { ComprovanteEscolhido } from '@/arquivos/comprovantes'
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { reais, valorParaApi } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
@@ -10,6 +11,7 @@ import { Botao, Campo, Secao, Texto } from '@/ui'
 
 import { useComandoDaSaida } from './comandosDeSaidas'
 import type { DetalheDaSaida } from './consultasDeSaidas'
+import { EmNomeDe } from './EmNomeDe'
 import { EscolhaDeComprovante, useEscolhaDoComprovante } from './EscolhaDeComprovante'
 import { textoDaAcaoDaSaida } from './rotulos'
 
@@ -21,6 +23,8 @@ export interface PropsDoFormulario {
   erroInicial: string | null
   aoFechar: () => void
   aoConcluir: (texto: string) => void
+  /** A prestação que a pessoa leu foi trocada por outra: fecha a decisão com o motivo. */
+  aoLerOutro: (mensagem: string) => void
 }
 
 export function Rodape({
@@ -75,6 +79,7 @@ export function FormularioDeEnvio({
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
+  usePerguntarAntesDeDescartar(Boolean(valor || escolha.comprovante) && !comando.isPending)
   const complemento = detalhe.complemento_a_enviar
 
   async function confirmar() {
@@ -122,7 +127,11 @@ export function FormularioDeEnvio({
   )
 }
 
-// Sem comprovante nem descrição, a API devolve o erro no campo (RNF-16).
+// Zero, com ou sem casas: o gasto que não aconteceu.
+const ZERO = /^0+([.,]0*)?$/
+
+// Sem comprovante nem descrição, a API devolve o erro no campo (RNF-16). O gasto zero não tem comprovante: o
+// motivo é pedido antes do envio.
 export function FormularioDePrestacao({
   detalhe,
   comprovanteInicial,
@@ -137,6 +146,8 @@ export function FormularioDePrestacao({
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
+  const semGasto = ZERO.test(valor.trim())
+  usePerguntarAntesDeDescartar(Boolean(valor || descricao || escolha.comprovante) && !comando.isPending)
 
   async function confirmar() {
     definirErroEnvio(null)
@@ -156,8 +167,10 @@ export function FormularioDePrestacao({
 
   return (
     <Secao titulo={textoDaAcaoDaSaida('prestar_contas')}>
+      <EmNomeDe solicitante={detalhe.solicitante} />
       <Campo
         rotulo={TEXTOS.campoTotalGasto}
+        dica={TEXTOS.dicaDoGastoZero}
         valor={valor}
         aoMudar={definirValor}
         keyboardType="decimal-pad"
@@ -166,6 +179,7 @@ export function FormularioDePrestacao({
       />
       <Campo
         rotulo={TEXTOS.campoDescricaoOuJustificativa}
+        dica={semGasto ? TEXTOS.dicaDoMotivoDoGastoZero : undefined}
         valor={descricao}
         aoMudar={definirDescricao}
         multiline
@@ -181,7 +195,7 @@ export function FormularioDePrestacao({
       />
       <Rodape
         acao="prestar_contas"
-        pronto={Boolean(valor.trim())}
+        pronto={Boolean(valor.trim()) && (!semGasto || Boolean(descricao.trim()))}
         pendente={comando.isPending}
         erro={erroEnvio}
         aoConfirmar={() => void travar(confirmar)}

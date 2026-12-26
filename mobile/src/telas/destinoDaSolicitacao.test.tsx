@@ -52,7 +52,7 @@ function api(extras = {}) {
 async function abrirCaixa(falsa: ReturnType<typeof api>) {
   await abrirApp(falsa)
   await screen.findByText(/^Olá/)
-  await fireEvent.press(screen.getByRole('tab', { name: /^Notificações/ }))
+  await fireEvent.press(screen.getByRole('tab', { name: /^Avisos/ }))
 }
 
 describe('a solicitação aberta pela notificação', () => {

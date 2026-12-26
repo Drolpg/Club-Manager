@@ -26,7 +26,7 @@ function caixaDe(no: No) {
 }
 
 describe('formas dos componentes', () => {
-  it('controles têm raio 14 e o cartão tem raio 22 com 16 de respiro', async () => {
+  it('controles têm raio 14 e o cartão tem raio 22 com 20 de respiro', async () => {
     const { Provedores } = criarProvedores(apiFalsa({ 'GET /api/v1/marca/': marcaDoClube() }))
     await render(
       <Provedores>
@@ -45,6 +45,6 @@ describe('formas dos componentes', () => {
     const cartao = caixaDe(screen.getByText('conteúdo') as unknown as No)
 
     expect([botao.borderRadius, campo.borderRadius, seletor.borderRadius]).toEqual([14, 14, 14])
-    expect(cartao).toMatchObject({ borderRadius: 22, padding: 16 })
+    expect(cartao).toMatchObject({ borderRadius: 22, padding: 20 })
   })
 })

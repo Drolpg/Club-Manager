@@ -12,6 +12,7 @@ import {
   registroDoHistorico,
   rotasBaseFinanceiro,
 } from '@/test/financeiroFalso'
+import { historicoNaTela } from '@/test/historicoNaTela'
 import { limparNotificacoes } from '@/test/notificacoesFalsas'
 import {
   complementoFalso,
@@ -272,20 +273,17 @@ describe('detalhe da saída (RF-165)', () => {
         ]),
     })
 
-    const historico = await screen.findByTestId('historico-da-saida')
-    const linhas = within(historico)
-      .getAllByText(/ — /)
-      .map((linha) => linha.props.children)
-    expect(linhas).toEqual([
-      'Prestação atrasada notificada — Sistema',
-      `Recurso enviado — ${PESSOA_BRUNO.nome}`,
-      `Saída aberta — ${PESSOA_CARLA.nome}`,
+    await screen.findByTestId('historico-da-saida')
+    expect(historicoNaTela('historico-da-saida')).toEqual([
+      'Prestação atrasada notificada, Sistema',
+      `Recurso enviado, ${PESSOA_BRUNO.nome}`,
+      `Saída aberta, ${PESSOA_CARLA.nome}`,
     ])
   })
 
   it.each([
     [403, 'PERMISSION_DENIED', 'Você não tem permissão para fazer isso.'],
-    [404, 'NOT_FOUND', 'Não encontrado.'],
+    [404, 'NOT_FOUND', 'Não encontrado. Volte e abra o item pela lista, ou confira o link.'],
   ])('com %s mostra só o texto do código', async (status, codigo, texto) => {
     await abrirDetalhe(detalheDaSaidaFalso(), { [`GET ${BASE}/`]: erroDaApi(status, codigo) })
 

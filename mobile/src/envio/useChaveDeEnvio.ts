@@ -13,6 +13,9 @@ export interface CabecalhoDaChave {
 /** Sessão, permissão e limite: a API responde antes de olhar a chave. */
 const ANTES_DA_CHAVE = [401, 403, 429]
 
+/** A queda e o prazo estourado: com a chave, tentar de novo não repete o envio. */
+const SEM_RESPOSTA = ['NETWORK_ERROR', 'ESCRITA_SEM_RESPOSTA']
+
 /**
  * A recusa da própria rota, no envelope da API, diz que este conteúdo não foi gravado. Queda, 5xx, resposta
  * sem envelope e o que a API responde antes de olhar a chave não dizem.
@@ -70,10 +73,12 @@ export function useChaveDeEnvio({ soOUltimo = false } = {}) {
         soltar([...anteriores, envio])
         return resposta
       } catch (erro) {
+        // Nada saiu do aparelho: as chaves ficam como estavam.
+        if (erro instanceof ErroDaApi && erro.codigo === 'ARQUIVO_SUMIU') throw erro
         if (foiRecusado(erro)) soltar([envio])
         else if (soOUltimo) soltar(anteriores)
         // Só aqui é verdade que tentar de novo não repete o envio: as outras escritas não têm chave.
-        if (erro instanceof ErroDaApi && erro.codigo === 'NETWORK_ERROR') throw envioSemResposta()
+        if (erro instanceof ErroDaApi && SEM_RESPOSTA.includes(erro.codigo)) throw envioSemResposta()
         throw erro
       } finally {
         envio.emCurso -= 1

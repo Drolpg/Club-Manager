@@ -62,10 +62,11 @@ describe('ações gerais no Início sem pedidos repetidos (ADR-026)', () => {
 
     expect(await screen.findByRole('header', { name: 'Dezembro de 2026' })).toBeOnTheScreen()
     expect(await screen.findByRole('button', { name: '4 na sua fila' })).toBeOnTheScreen()
-    expect(await screen.findByRole('button', { name: '3 aguardando prestação' })).toBeOnTheScreen()
-    expect(await screen.findByTestId('inicio-eventos')).toBeOnTheScreen()
-    expect(await screen.findByTestId('inicio-documentos')).toBeOnTheScreen()
-    expect(await screen.findByTestId('inicio-feed')).toBeOnTheScreen()
+    const prestacoes = /^Prestações de contas, 3 aguardando/
+    expect(await screen.findByRole('button', { name: prestacoes })).toBeOnTheScreen()
+    expect(await screen.findByTestId('atalho-eventos')).toBeOnTheScreen()
+    expect(await screen.findByTestId('atalho-documentos')).toBeOnTheScreen()
+    expect(await screen.findByTestId('atalho-feed')).toBeOnTheScreen()
 
     for (const rota of QUATRO_ROTAS) {
       expect(contar(api, rota)).toBe(1)

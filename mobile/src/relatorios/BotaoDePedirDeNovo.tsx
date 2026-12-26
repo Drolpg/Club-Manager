@@ -3,6 +3,7 @@ import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Texto } from '@/ui'
 
 import { useRepetir, type PedidoDeRelatorio } from './consultas'
+import { qualPedido } from './rotulos'
 
 // Os parâmetros repetidos não têm campo na tela: o motivo que a API deu vai no próprio item.
 function motivos(erro: unknown): string {
@@ -18,6 +19,7 @@ export function BotaoDePedirDeNovo({ pedido }: { pedido: PedidoDeRelatorio }) {
       {pedido.acoes.includes('pedir_de_novo') && (
         <Botao
           rotulo={TEXTOS.relatorios.pedirDeNovo}
+          doItem={qualPedido(pedido)}
           variante="secundario"
           aoTocar={() => repetir.mutate()}
           desabilitado={!conectado || repetir.isPending}

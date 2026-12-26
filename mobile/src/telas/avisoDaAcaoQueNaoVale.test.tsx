@@ -104,6 +104,8 @@ describe('a ação deixa de valer com o formulário aberto', () => {
     const falsa = await abrirEConfirmar([])
 
     await waitFor(() => expect(pedidosDe(falsa, HISTORICO)).toHaveLength(2))
-    expect(await screen.findByText('Cancelada — Bruno Solicitante')).toBeOnTheScreen()
+    const historico = within(screen.getByTestId('historico'))
+    expect(await historico.findByText('Cancelada')).toBeOnTheScreen()
+    expect(historico.getByText(/^Bruno Solicitante · /)).toBeOnTheScreen()
   })
 })

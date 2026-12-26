@@ -1,12 +1,15 @@
-import { useState } from 'react'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { router } from 'expo-router'
+import { useRef, useState, type ComponentRef } from 'react'
+import { ScrollView, StyleSheet } from 'react-native'
 
+import { mudou, usePerguntarAntesDeDescartar } from '@/envio/descarte'
+import { EnvioConfirmado } from '@/envio/EnvioConfirmado'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { dataOpcionalParaApi } from '@/formatos/data'
 import { valorParaApi, valorParaEdicao } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Campo, ItemDeEscolha, Linha, Texto } from '@/ui'
+import { Botao, Campo, CampoDeEscolha, Cartao, Linha, Secao, Texto } from '@/ui'
 
 import { useCriarRecorrencia, useEditarRecorrencia } from './comandos'
 import {
@@ -29,18 +32,6 @@ function inteiroDigitado(texto: string, padrao: number): number {
   const limpo = texto.trim()
   if (!limpo) return padrao
   return /^\d+$/.test(limpo) ? parseInt(limpo, 10) : -1
-}
-
-function ErrosDoCampo({ erros }: { erros: string[] | undefined }) {
-  return (
-    <>
-      {(erros ?? []).map((erro) => (
-        <Texto key={erro} variante="erro">
-          {erro}
-        </Texto>
-      ))}
-    </>
-  )
 }
 
 interface Valores {
@@ -93,13 +84,19 @@ export function FormularioDeRecorrencia({ recorrencia }: { recorrencia?: ItemDeR
   const [pessoaId, definirPessoaId] = useState<string | null>(null)
   const [periodicidade, definirPeriodicidade] = useState<Periodicidade>('MENSAL')
   const [aPartirDe, definirAPartirDe] = useState('')
-  const [valores, definirValores] = useState<Valores>(() =>
+  // Na edição, o que foi salvo passa a ser o ponto de partida.
+  const [iniciais, definirIniciais] = useState<Valores>(() =>
     recorrencia ? valoresDa(recorrencia) : VALORES_INICIAIS,
   )
+  const [valores, definirValores] = useState(iniciais)
   const [aviso, definirAviso] = useState<string | null>(null)
+  const rolagem = useRef<ComponentRef<typeof ScrollView>>(null)
   const [erroEnvio, definirErroEnvio] = useState<unknown>(null)
   const travar = useTravaDeEnvio()
   const campos = errosPorCampo(erroEnvio)
+  const preenchido =
+    mudou(valores, iniciais) || Boolean(pessoaId || aPartirDe) || periodicidade !== 'MENSAL'
+  usePerguntarAntesDeDescartar(preenchido && !enviando)
   const anual = (recorrencia?.periodicidade ?? periodicidade) === 'ANUAL'
 
   function mudar<Campo extends keyof Valores>(campo: Campo, valor: Valores[Campo]) {
@@ -125,6 +122,7 @@ export function FormularioDeRecorrencia({ recorrencia }: { recorrencia?: ItemDeR
     try {
       if (recorrencia) {
         await editar.mutateAsync(comuns())
+        definirIniciais(valores)
         definirAviso(TEXTOS.recorrenciaAtualizada)
         return
       }
@@ -148,17 +146,34 @@ export function FormularioDeRecorrencia({ recorrencia }: { recorrencia?: ItemDeR
   const completo = Boolean(valores.categoriaId) && (editando || Boolean(pessoaId))
 
   return (
-    <ScrollView contentContainerStyle={estilos.conteudo} keyboardShouldPersistTaps="handled">
-      {aviso && <Texto variante="forte">{aviso}</Texto>}
+    <ScrollView
+      ref={rolagem}
+      testID="formulario-de-recorrencia"
+      contentContainerStyle={estilos.conteudo}
+      keyboardShouldPersistTaps="handled"
+    >
+      {aviso && (
+        <EnvioConfirmado
+          texto={aviso}
+          rolagem={rolagem}
+          {...(!recorrencia && {
+            ver: {
+              rotulo: TEXTOS.verRecorrencias,
+              aoTocar: () => router.dismissTo({ pathname: '/financeiro', params: { opcao: 'recorrencias' } }),
+            },
+            outra: { rotulo: TEXTOS.criarOutra, aoTocar: () => definirAviso(null) },
+          })}
+        />
+      )}
 
       {recorrencia ? (
-        <View style={estilos.grupo}>
+        <Cartao>
           <Linha rotulo={TEXTOS.campoPessoa} valor={recorrencia.devedor.nome} />
           <Linha
             rotulo={TEXTOS.campoPeriodicidade}
             valor={textoDaPeriodicidade(recorrencia.periodicidade)}
           />
-        </View>
+        </Cartao>
       ) : (
         <SeletorDePessoas
           modo="unico"
@@ -168,126 +183,121 @@ export function FormularioDeRecorrencia({ recorrencia }: { recorrencia?: ItemDeR
           aoMudar={definirPessoaId}
           erros={campos.devedor_id}
           testIDPrefixo="recorrencia-pessoa"
+          emCartao
         />
       )}
 
-      <View style={estilos.grupo}>
-        <Texto variante="forte">{TEXTOS.campoCategoria}</Texto>
-        {categorias.data && !valores.categoriaId && (
-          <Texto variante="suave">{TEXTOS.escolhaACategoria}</Texto>
-        )}
+      <CampoDeEscolha
+        titulo={TEXTOS.campoCategoria}
+        opcoes={categorias.data ?? []}
+        escolhido={valores.categoriaId}
+        aoEscolher={(id) => mudar('categoriaId', id)}
+        dica={TEXTOS.escolhaACategoria}
+        erros={campos.categoria_id}
+        prefixo="recorrencia-categoria"
+        emCartao
+      >
         <EstadoDaLista consulta={categorias} />
-        {(categorias.data ?? []).map((categoria) => (
-          <ItemDeEscolha
-            key={categoria.id}
-            rotulo={categoria.nome}
-            escolhido={valores.categoriaId === categoria.id}
-            aoEscolher={() => mudar('categoriaId', categoria.id)}
-            testID={`recorrencia-categoria-${categoria.id}`}
-          />
-        ))}
-        <ErrosDoCampo erros={campos.categoria_id} />
-      </View>
+      </CampoDeEscolha>
 
-      <Campo
-        rotulo={TEXTOS.campoDescricao}
-        valor={valores.descricao}
-        aoMudar={(texto) => mudar('descricao', texto)}
-        maxLength={200}
-        erros={campos.descricao}
-        testID="recorrencia-descricao"
-      />
-      <Campo
-        rotulo={TEXTOS.campoValorReais}
-        valor={valores.valor}
-        aoMudar={(texto) => mudar('valor', texto)}
-        keyboardType="decimal-pad"
-        erros={campos.valor}
-        testID="recorrencia-valor"
-      />
+      <Secao titulo={TEXTOS.dadosDaCobranca}>
+        <Campo
+          rotulo={TEXTOS.campoDescricao}
+          valor={valores.descricao}
+          aoMudar={(texto) => mudar('descricao', texto)}
+          maxLength={200}
+          erros={campos.descricao}
+          testID="recorrencia-descricao"
+        />
+        <Campo
+          rotulo={TEXTOS.campoValorReais}
+          valor={valores.valor}
+          aoMudar={(texto) => mudar('valor', texto)}
+          keyboardType="decimal-pad"
+          erros={campos.valor}
+          testID="recorrencia-valor"
+        />
+      </Secao>
 
       {!recorrencia && (
-        <View style={estilos.grupo}>
-          <Texto variante="forte">{TEXTOS.campoPeriodicidade}</Texto>
-          {PERIODICIDADES.map((opcao) => (
-            <ItemDeEscolha
-              key={opcao}
-              rotulo={textoDaPeriodicidade(opcao)}
-              escolhido={periodicidade === opcao}
-              aoEscolher={() => definirPeriodicidade(opcao)}
-              testID={`recorrencia-periodicidade-${opcao}`}
-            />
-          ))}
-          <ErrosDoCampo erros={campos.periodicidade} />
-        </View>
+        <CampoDeEscolha
+          titulo={TEXTOS.campoPeriodicidade}
+          opcoes={PERIODICIDADES.map((opcao) => ({ id: opcao, nome: textoDaPeriodicidade(opcao) }))}
+          escolhido={periodicidade}
+          aoEscolher={definirPeriodicidade}
+          erros={campos.periodicidade}
+          prefixo="recorrencia-periodicidade"
+          emCartao
+        />
       )}
 
-      <Campo
-        rotulo={TEXTOS.campoDiaDoVencimento}
-        valor={valores.dia}
-        aoMudar={(texto) => mudar('dia', texto)}
-        keyboardType="number-pad"
-        erros={campos.dia_vencimento}
-        testID="recorrencia-dia"
-      />
-      {anual && (
+      <Secao titulo={TEXTOS.campoVencimento}>
         <Campo
-          rotulo={TEXTOS.campoMesDoVencimento}
-          valor={valores.mes}
-          aoMudar={(texto) => mudar('mes', texto)}
+          rotulo={TEXTOS.campoDiaDoVencimento}
+          valor={valores.dia}
+          aoMudar={(texto) => mudar('dia', texto)}
           keyboardType="number-pad"
-          erros={campos.mes_vencimento}
-          testID="recorrencia-mes"
+          erros={campos.dia_vencimento}
+          testID="recorrencia-dia"
         />
-      )}
-      <Campo
-        rotulo={TEXTOS.campoAntecedencia}
-        valor={valores.antecedencia}
-        aoMudar={(texto) => mudar('antecedencia', texto)}
-        keyboardType="number-pad"
-        erros={campos.antecedencia_dias}
-        testID="recorrencia-antecedencia"
-      />
-      <Campo
-        rotulo={TEXTOS.campoLimiteInadimplencia}
-        valor={valores.limite}
-        aoMudar={(texto) => mudar('limite', texto)}
-        keyboardType="number-pad"
-        erros={campos.limite_de_inadimplencia}
-        testID="recorrencia-limite"
-      />
-
-      <View style={estilos.grupo}>
-        <Texto variante="forte">{TEXTOS.campoChavePix}</Texto>
-        <ItemDeEscolha
-          rotulo={TEXTOS.chavePadraoDoClube}
-          escolhido={valores.chavePixId === null}
-          aoEscolher={() => mudar('chavePixId', null)}
-          testID="recorrencia-chave-padrao"
-        />
-        <EstadoDaLista consulta={chavesPix} />
-        {(chavesPix.data ?? []).map((chave) => (
-          <ItemDeEscolha
-            key={chave.id}
-            rotulo={TEXTOS.chavePixResumo(chave.chave, chave.nome_recebedor, chave.cidade)}
-            escolhido={valores.chavePixId === chave.id}
-            aoEscolher={() => mudar('chavePixId', chave.id)}
-            testID={`recorrencia-chave-${chave.id}`}
+        {anual && (
+          <Campo
+            rotulo={TEXTOS.campoMesDoVencimento}
+            valor={valores.mes}
+            aoMudar={(texto) => mudar('mes', texto)}
+            keyboardType="number-pad"
+            erros={campos.mes_vencimento}
+            testID="recorrencia-mes"
           />
-        ))}
-        <ErrosDoCampo erros={campos.chave_pix_id} />
-      </View>
+        )}
+        <Campo
+          rotulo={TEXTOS.campoAntecedencia}
+          valor={valores.antecedencia}
+          aoMudar={(texto) => mudar('antecedencia', texto)}
+          keyboardType="number-pad"
+          erros={campos.antecedencia_dias}
+          testID="recorrencia-antecedencia"
+        />
+        <Campo
+          rotulo={TEXTOS.campoLimiteInadimplencia}
+          valor={valores.limite}
+          aoMudar={(texto) => mudar('limite', texto)}
+          keyboardType="number-pad"
+          erros={campos.limite_de_inadimplencia}
+          testID="recorrencia-limite"
+        />
+      </Secao>
+
+      <CampoDeEscolha
+        titulo={TEXTOS.campoChavePix}
+        opcoes={[
+          { id: null, nome: TEXTOS.chavePadraoDoClube, testID: 'recorrencia-chave-padrao' },
+          ...(chavesPix.data ?? []).map(({ id, chave, nome_recebedor, cidade }) => ({
+            id,
+            nome: TEXTOS.chavePixResumo(chave, nome_recebedor, cidade),
+          })),
+        ]}
+        escolhido={valores.chavePixId}
+        aoEscolher={(id) => mudar('chavePixId', id)}
+        erros={campos.chave_pix_id}
+        prefixo="recorrencia-chave"
+        emCartao
+      >
+        <EstadoDaLista consulta={chavesPix} />
+      </CampoDeEscolha>
 
       {!recorrencia && (
-        <Campo
-          rotulo={TEXTOS.campoAPartirDe}
-          valor={aPartirDe}
-          aoMudar={definirAPartirDe}
-          keyboardType="numbers-and-punctuation"
-          placeholder={TEXTOS.dicaData}
-          erros={campos.a_partir_de}
-          testID="recorrencia-a-partir-de"
-        />
+        <Cartao>
+          <Campo
+            rotulo={TEXTOS.campoAPartirDe}
+            valor={aPartirDe}
+            aoMudar={definirAPartirDe}
+            keyboardType="numbers-and-punctuation"
+            placeholder={TEXTOS.dicaData}
+            erros={campos.a_partir_de}
+            testID="recorrencia-a-partir-de"
+          />
+        </Cartao>
       )}
 
       {erroEnvio !== null && <Texto variante="erro">{mensagemDoErro(erroEnvio)}</Texto>}
@@ -303,6 +313,5 @@ export function FormularioDeRecorrencia({ recorrencia }: { recorrencia?: ItemDeR
 }
 
 const estilos = StyleSheet.create({
-  conteudo: { padding: 16, gap: 16, paddingBottom: 32 },
-  grupo: { gap: 6 },
+  conteudo: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 14 },
 })

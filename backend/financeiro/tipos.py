@@ -255,4 +255,5 @@ def registrar_catalogos() -> None:
         preparar=gastos.preparar_solicitacao_de_gasto,
         ao_mudar=handlers.ao_mudar_solicitacao_de_gasto,
         conferir=gastos.conferir_origem,
+        campo_do_setor="setor_nome",
     )

@@ -66,7 +66,7 @@ async function abrirCaixaDeA(falsa: ReturnType<typeof apiFalsa>) {
   guardado.set('cm.token', 'cma_de_A')
   await abrirApp(falsa)
   await screen.findByText(/^Olá/)
-  await fireEvent.press(screen.getByRole('tab', { name: /^Notificações/ }))
+  await fireEvent.press(screen.getByRole('tab', { name: /^Avisos/ }))
   await screen.findByText('Aviso de A')
 }
 
@@ -84,7 +84,7 @@ describe('saída com o push', () => {
     await waitFor(() => expect(sistemaFalso.retirarDaBandeja).toHaveBeenCalledTimes(1))
     expect(sistemaFalso.esquecerToken).toHaveBeenCalledTimes(1)
     expect(screen.queryByText('Aviso de A')).toBeNull()
-    expect(screen.queryByRole('tab', { name: /^Notificações/ })).toBeNull()
+    expect(screen.queryByRole('tab', { name: /^Avisos/ })).toBeNull()
   })
 
   it('a sessão que termina por 401 também limpa a bandeja e esquece o token de push', async () => {
@@ -122,7 +122,7 @@ describe('saída com o push', () => {
     await fireEvent.changeText(screen.getByLabelText('Senha'), 'senha-secreta')
     await fireEvent.press(screen.getByRole('button', { name: 'Entrar' }))
     await screen.findByText('Olá, Bruno.')
-    await fireEvent.press(screen.getByRole('tab', { name: /^Notificações/ }))
+    await fireEvent.press(screen.getByRole('tab', { name: /^Avisos/ }))
     expect(await screen.findByText('Aviso de B')).toBeOnTheScreen()
     expect(screen.queryByText('Aviso de A')).toBeNull()
     const registros = falsa.pedidos.filter((pedido) => pedido.rota === REGISTRO)

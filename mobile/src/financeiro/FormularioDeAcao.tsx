@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import type { components } from '@/api/esquema'
+import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { dataParaApi } from '@/formatos/data'
 import { valorParaApi } from '@/formatos/dinheiro'
@@ -10,7 +11,8 @@ import { errosPorCampo, TEXTOS } from '@/textos'
 import { Botao, Campo, ItemDeEscolha, Secao, Texto } from '@/ui'
 
 import { useComandoDaCobranca, type PedidoDaCobranca } from './comandos'
-import { useMotivosFinanceiro } from './consultas'
+import { useMotivosFinanceiro, type DetalheDaCobranca } from './consultas'
+import { leuOutro, pagamentoAValidar, questionamentoAberto, useAoAbrir } from './decisaoSobreOLido'
 import { mensagemDoErroDaCobranca } from './erros'
 import { FalhaDaArea } from './FalhaDaArea'
 import { textoDaAcaoDaCobranca } from './rotulos'
@@ -51,20 +53,25 @@ function tipoDeDecisaoDaAcao(acao: AcaoDeGestao): string | null {
 // Formulário inline das decisões da gestão (RNF-16): envia exatamente o que foi preenchido, sem somar
 // parcelas nem decidir permissão no app.
 export function FormularioDeAcao({
-  cobrancaId,
+  detalhe,
   acao,
   aoFechar,
   aoConcluir,
+  aoLerOutro,
 }: {
-  cobrancaId: string
+  detalhe: DetalheDaCobranca
   acao: AcaoDeGestao
   aoFechar: () => void
   aoConcluir: () => void
+  /** O que a pessoa leu foi trocado por outro: fecha a decisão com o motivo. */
+  aoLerOutro: (mensagem: string) => void
 }) {
   const conectado = useConectado()
   const tipoDeDecisao = tipoDeDecisaoDaAcao(acao)
   const motivos = useMotivosFinanceiro(tipoDeDecisao)
-  const comando = useComandoDaCobranca(cobrancaId)
+  const comando = useComandoDaCobranca(detalhe.id)
+  const pagamentoId = useAoAbrir(pagamentoAValidar(detalhe))
+  const questionamentoId = useAoAbrir(questionamentoAberto(detalhe))
 
   const [decisao, definirDecisao] = useState<DecisaoQuest | null>(null)
   const [motivoId, definirMotivoId] = useState<string | null>(null)
@@ -76,17 +83,34 @@ export function FormularioDeAcao({
   const travar = useTravaDeEnvio()
 
   const campos = errosPorCampo(erroEnvio)
+  const preenchido =
+    Boolean(decisao || motivoId || texto || justificativa) ||
+    parcelas.some((parcela) => parcela.valor || parcela.vencimento)
+  usePerguntarAntesDeDescartar(preenchido && !comando.isPending)
 
   function montarPedido(): PedidoDaCobranca | null {
     switch (acao) {
       case 'validar_pagamento':
       case 'rejeitar_pagamento':
+        return motivoId
+          ? { acao, corpo: { motivo_id: motivoId, texto, ...(pagamentoId && { pagamento_id: pagamentoId }) } }
+          : null
       case 'cancelar':
       case 'perdoar':
       case 'manter_divida':
         return motivoId ? { acao, corpo: { motivo_id: motivoId, texto } } : null
       case 'decidir_questionamento':
-        return decisao && motivoId ? { acao, corpo: { decisao, motivo_id: motivoId, texto } } : null
+        return decisao && motivoId
+          ? {
+              acao,
+              corpo: {
+                decisao,
+                motivo_id: motivoId,
+                texto,
+                ...(questionamentoId && { questionamento_id: questionamentoId }),
+              },
+            }
+          : null
       case 'isentar':
         return justificativa.trim().length > 0 ? { acao, corpo: { justificativa } } : null
       case 'estornar':
@@ -118,7 +142,8 @@ export function FormularioDeAcao({
       await comando.mutateAsync(pronto)
       aoConcluir()
     } catch (erro) {
-      definirErroEnvio(erro)
+      if (leuOutro(erro)) aoLerOutro(mensagemDoErroDaCobranca(erro))
+      else definirErroEnvio(erro)
     }
   }
 

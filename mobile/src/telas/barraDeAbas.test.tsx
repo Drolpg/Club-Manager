@@ -51,7 +51,7 @@ describe('barra de abas inferior acessível (RF-171, RNF-21)', () => {
       { id: 'aba-inicio', texto: 'Início', rotulo: 'Início' },
       { id: 'aba-aprovacoes', texto: 'Aprovações', rotulo: 'Aprovações' },
       { id: 'aba-financeiro', texto: 'Financeiro', rotulo: 'Financeiro' },
-      { id: 'aba-notificacoes', texto: 'Notificações', rotulo: 'Notificações, 3 não lidas' },
+      { id: 'aba-notificacoes', texto: 'Avisos', rotulo: 'Avisos, 3 não lidos' },
       { id: 'aba-mais', texto: 'Mais', rotulo: 'Mais' },
     ]
 
@@ -81,7 +81,7 @@ describe('barra de abas inferior acessível (RF-171, RNF-21)', () => {
 
   it('oculta Aprovações sem ver_solicitacoes e mostra selo 99+ sem altura fixa acima de 99', async () => {
     await abrirApp(criarApi([], 120))
-    expect(await screen.findByRole('tab', { name: 'Notificações, 120 não lidas' })).toBeOnTheScreen()
+    expect(await screen.findByRole('tab', { name: 'Avisos, 120 não lidos' })).toBeOnTheScreen()
     expect(screen.queryByRole('tab', { name: 'Aprovações' })).toBeNull()
 
     const selo = screen.getByTestId('aba-notificacoes-selo')
@@ -93,6 +93,6 @@ describe('barra de abas inferior acessível (RF-171, RNF-21)', () => {
     await abrirApp(criarApi([], 0))
     expect(await screen.findByText(/^Olá/)).toBeOnTheScreen()
     expect(screen.queryByTestId('aba-notificacoes-selo')).toBeNull()
-    expect(screen.getByRole('tab', { name: 'Notificações' })).toBeOnTheScreen()
+    expect(screen.getByRole('tab', { name: 'Avisos' })).toBeOnTheScreen()
   })
 })

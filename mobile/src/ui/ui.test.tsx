@@ -62,7 +62,7 @@ describe('componentes do app', () => {
     await mostrar(<Texto variante="titulo">Olá</Texto>)
     const texto = await screen.findByText('Olá')
     await waitFor(() => expect(estilo(texto).color).toBe('#052E16'))
-    expect(estilo(texto).fontFamily).toBe('PlusJakartaSans_700Bold')
+    expect(estilo(texto).fontFamily).toBe('Outfit_600SemiBold')
     expect(texto.props.allowFontScaling).not.toBe(false)
   })
 

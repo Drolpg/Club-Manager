@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react'
 import { useFluxo } from '@/acesso/fluxo'
 import { reconhecerLink, ROTA_DO_LINK } from '@/acesso/link'
 import { voltar } from '@/acesso/navegacao'
-import { TelaDoFluxo } from '@/acesso/TelaDoFluxo'
+import { LinkDoFluxo, TelaDoFluxo } from '@/acesso/TelaDoFluxo'
 import { useBloqueioDeCaptura } from '@/seguranca/captura'
 import { TEXTOS } from '@/textos'
 import { Botao, Campo, Texto } from '@/ui'
@@ -42,7 +42,7 @@ export default function AbrirLink() {
 
   return (
     <TelaDoFluxo titulo={TEXTOS.abrirLinkTitulo}>
-      <Texto>{TEXTOS.abrirLinkAjuda}</Texto>
+      <Texto variante="suave">{TEXTOS.abrirLinkAjuda}</Texto>
       {/* Sem correção, sugestão nem preenchimento automático: o teclado não aprende o token (RNF-17). */}
       <Campo
         rotulo={TEXTOS.campoLink}
@@ -62,7 +62,7 @@ export default function AbrirLink() {
         </Texto>
       )}
       <Botao rotulo={TEXTOS.continuar} aoTocar={continuar} testID="abrir-link-continuar" />
-      <Botao rotulo={TEXTOS.voltar} variante="secundario" aoTocar={voltar} testID="abrir-link-voltar" />
+      <LinkDoFluxo rotulo={TEXTOS.voltar} aoTocar={voltar} testID="abrir-link-voltar" />
     </TelaDoFluxo>
   )
 }

@@ -46,7 +46,6 @@ describe('configuração do app', () => {
       'android.permission.READ_EXTERNAL_STORAGE',
       'android.permission.READ_MEDIA_IMAGES',
       'android.permission.SYSTEM_ALERT_WINDOW',
-      'android.permission.USE_FINGERPRINT',
       'android.permission.VIBRATE',
       'android.permission.WRITE_EXTERNAL_STORAGE',
       'com.anddoes.launcher.permission.UPDATE_COUNT',
@@ -70,6 +69,8 @@ describe('configuração do app', () => {
       'me.everything.badger.permission.BADGE_COUNT_READ',
       'me.everything.badger.permission.BADGE_COUNT_WRITE',
     ])
+    // No Android 7 e 8 é ela que deixa conferir a digital; sem ela, a confirmação das ações sensíveis falha.
+    expect(config.android?.blockedPermissions).not.toContain('android.permission.USE_FINGERPRINT')
     expect(JSON.stringify(config.android?.permissions ?? [])).not.toMatch(/LOCATION|ACCOUNTS|CONTACTS/)
   })
 
@@ -87,7 +88,7 @@ describe('configuração do app', () => {
     expect(config.plugins).toContainEqual(['expo-router', { sitemap: false }])
   })
 
-  it('embute as cinco fontes no build pelo plugin do expo-font', () => {
+  it('embute as sete fontes no build pelo plugin do expo-font', () => {
     const plugin = config.plugins?.find((item) => Array.isArray(item) && item[0] === 'expo-font')
     expect(plugin).toBeDefined()
     const { fonts } = (plugin as [string, { fonts: string[] }])[1]
@@ -96,6 +97,8 @@ describe('configuração do app', () => {
       'Inter_400Regular.ttf',
       'Inter_600SemiBold.ttf',
       'Inter_700Bold.ttf',
+      'Outfit_500Medium.ttf',
+      'Outfit_600SemiBold.ttf',
       'PlusJakartaSans_500Medium.ttf',
       'PlusJakartaSans_700Bold.ttf',
     ])

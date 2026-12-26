@@ -51,7 +51,7 @@ function criarApi(detalhe: () => Response = () => json(200, detalheDoComunicado(
 async function abrirPelaCaixa(titulo: string, api = criarApi()) {
   await abrirApp(api)
   await screen.findByText(/^Olá/)
-  await fireEvent.press(screen.getByRole('tab', { name: /^Notificações/ }))
+  await fireEvent.press(screen.getByRole('tab', { name: /^Avisos/ }))
   await fireEvent.press(await screen.findByText(titulo))
 }
 
@@ -85,7 +85,7 @@ describe('destino do comunicado (RF-160)', () => {
   it('um comunicado recusado mostra "Não encontrado."', async () => {
     await abrirPelaCaixa('Novo comunicado', criarApi(erroDaApi(404, 'NOT_FOUND')))
 
-    expect(await screen.findByText('Não encontrado.')).toBeOnTheScreen()
+    expect(await screen.findByText(/^Não encontrado\. Volte/)).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }))
     expect(await screen.findByRole('button', { name: 'Marcar todas como lidas' })).toBeOnTheScreen()
   })

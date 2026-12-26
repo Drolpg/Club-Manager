@@ -2,28 +2,42 @@ import { StyleSheet, View } from 'react-native'
 
 import { dataDaApi, dataDoInicio, horaDoInicio } from '@/formatos/data'
 import { TEXTOS } from '@/textos'
-import { Selo, Texto } from '@/ui'
+import { Cartao, DestaqueDoDetalhe, Texto } from '@/ui'
 
 import type { DetalheDoEvento } from './consultas'
 import { textoDaSituacaoDoEvento, tomDaSituacaoDoEvento } from './rotulos'
 
-// Os dados do evento como a API devolve (o título fica no topo da tela): a data e a hora recortadas do
-// texto, sem conta no app.
-export function CabecalhoDoEvento({ evento }: { evento: DetalheDoEvento }) {
+// O alto do detalhe: a situação, o título, quando e onde. A data e a hora são recortadas do texto da API, sem
+// conta no app.
+export function DestaqueDoEvento({ evento }: { evento: DetalheDoEvento }) {
   const linha = TEXTOS.linhaDoEvento(
     dataDoInicio(evento.inicio),
     horaDoInicio(evento.inicio),
     evento.local,
     evento.categoria_nome,
   )
-  const realizacao = evento.realizacao
-  const cancelamento = evento.cancelamento
   return (
-    <View style={estilos.cabecalho} testID="evento-cabecalho">
-      <Selo texto={textoDaSituacaoDoEvento(evento.situacao)} tom={tomDaSituacaoDoEvento(evento.situacao)} />
-      <Texto>{evento.envolve_custo ? `${linha}${TEXTOS.envolveCustoSufixo}` : linha}</Texto>
-      {evento.descricao ? <Texto>{evento.descricao}</Texto> : null}
-      <Texto variante="suave">{TEXTOS.propostoPor(evento.proponente.nome)}</Texto>
+    <DestaqueDoDetalhe
+      testID="destaque-do-evento"
+      selos={[
+        { texto: textoDaSituacaoDoEvento(evento.situacao), tom: tomDaSituacaoDoEvento(evento.situacao) },
+      ]}
+      titulo={evento.titulo}
+      detalhes={[
+        evento.envolve_custo ? `${linha}${TEXTOS.envolveCustoSufixo}` : linha,
+        TEXTOS.propostoPor(evento.proponente.nome),
+      ]}
+    />
+  )
+}
+
+// A descrição e o fim que o evento teve; sem nada disso, o cartão não existe.
+export function CabecalhoDoEvento({ evento }: { evento: DetalheDoEvento }) {
+  const { descricao, realizacao, cancelamento } = evento
+  if (!descricao && !realizacao && !cancelamento) return null
+  return (
+    <Cartao testID="evento-cabecalho">
+      {descricao ? <Texto>{descricao}</Texto> : null}
       {realizacao && (
         <View style={estilos.bloco}>
           <Texto>
@@ -39,8 +53,8 @@ export function CabecalhoDoEvento({ evento }: { evento: DetalheDoEvento }) {
             : TEXTOS.canceladoPor(cancelamento.por?.nome ?? TEXTOS.sistema, cancelamento.motivo)}
         </Texto>
       )}
-    </View>
+    </Cartao>
   )
 }
 
-const estilos = StyleSheet.create({ cabecalho: { gap: 8 }, bloco: { gap: 4 } })
+const estilos = StyleSheet.create({ bloco: { gap: 4 } })

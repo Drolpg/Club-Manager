@@ -11,6 +11,7 @@ import { useChaveDeEnvio } from '@/envio/useChaveDeEnvio'
 
 import { aoRecusarAcessoFinanceiro } from './consultas'
 import { chaveDoDetalheSaida } from './consultasDeSaidas'
+import { leuOutro } from './decisaoSobreOLido'
 
 export type PedidoDaSaida =
   | {
@@ -27,8 +28,8 @@ export type PedidoDaSaida =
       evidenciaTexto: string
       comprovante: ComprovanteEscolhido | null
     }
-  | { acao: 'devolver_prestacao'; motivoId: string; texto: string }
-  | { acao: 'liquidar'; justificativa: string }
+  | { acao: 'devolver_prestacao'; motivoId: string; texto: string; prestacaoId: string | undefined }
+  | { acao: 'liquidar'; justificativa: string; prestacaoId: string | undefined }
   | { acao: 'estornar'; motivoId: string; justificativa: string }
   | {
       acao: 'pedir_complemento'
@@ -114,14 +115,21 @@ export function useComandoDaSaida(id: string) {
           return resultado(
             api.logada.POST('/api/v1/financeiro/saidas/{saida_id}/devolver-prestacao/', {
               params,
-              body: { motivo_id: pedido.motivoId, texto: pedido.texto },
+              body: {
+                motivo_id: pedido.motivoId,
+                texto: pedido.texto,
+                ...(pedido.prestacaoId && { prestacao_id: pedido.prestacaoId }),
+              },
             }),
           )
         case 'liquidar':
           return resultado(
             api.logada.POST('/api/v1/financeiro/saidas/{saida_id}/liquidar/', {
               params,
-              body: { justificativa: pedido.justificativa },
+              body: {
+                justificativa: pedido.justificativa,
+                ...(pedido.prestacaoId && { prestacao_id: pedido.prestacaoId }),
+              },
             }),
           )
         case 'pedir_complemento':
@@ -154,11 +162,12 @@ export function useComandoDaSaida(id: string) {
       void cliente.invalidateQueries({ queryKey: ['financeiro'] })
       void cliente.invalidateQueries({ queryKey: ['aprovacoes'] })
     },
-    onError: (erro) => {
+    onError: async (erro) => {
       aoRecusarAcessoFinanceiro(cliente, erro)
-      if (erro instanceof ErroDaApi && erro.status === 422) {
-        void cliente.invalidateQueries({ queryKey: chaveDoDetalheSaida(id) })
-      }
+      const queryKey = chaveDoDetalheSaida(id)
+      if (erro instanceof ErroDaApi && erro.status === 422) void cliente.invalidateQueries({ queryKey })
+      // O comando só termina, e fecha a decisão, com o item novo já na tela.
+      if (leuOutro(erro)) await cliente.invalidateQueries({ queryKey })
     },
   })
 }

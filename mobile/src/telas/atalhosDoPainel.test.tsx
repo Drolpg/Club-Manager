@@ -31,20 +31,24 @@ afterEach(() => {
   jest.restoreAllMocks()
 })
 
-const TODAS_DO_FINANCEIRO = ['ver_lancamentos', 'ver_saidas', 'ver_cobrancas']
+const TODAS_DO_FINANCEIRO = ['ver_lancamentos', 'ver_saidas', 'ver_cobrancas', 'ver_entradas']
 
-function api() {
+function api(validacao?: Record<string, unknown>) {
   const consultas: string[] = []
   const lista = (nome: string) => (pedido: Request) => {
     consultas.push(`${nome}${new URL(pedido.url).search}`)
     return json(200, { itens: [], tem_mais: false })
   }
-  const falsa = apiDoPainel(painelCompleto(), {
+  const painel = painelCompleto()
+  if (validacao) painel.hoje.pendencias_de_validacao = validacao as never
+  const falsa = apiDoPainel(painel, {
     [ACOES_DO_FINANCEIRO]: comAcoes(...TODAS_DO_FINANCEIRO),
     [ACOES_DE_APROVACOES]: comAcoes('ver_solicitacoes'),
     'GET /api/v1/financeiro/lancamentos/': lista('lancamentos'),
     'GET /api/v1/financeiro/saidas/': lista('saidas'),
     'GET /api/v1/financeiro/cobrancas/': lista('cobrancas'),
+    'GET /api/v1/financeiro/entradas/': lista('entradas'),
+    'GET /api/v1/financeiro/entradas/resumo/': () => json(200, { quantidade: 0, total: '0.00' }),
     'GET /api/v1/financeiro/categorias/': () => json(200, []),
     'GET /api/v1/financeiro/caixa/': () => json(500, {}),
     'GET /api/v1/aprovacoes/fila/': () => json(200, []),
@@ -55,21 +59,24 @@ function api() {
 
 const escolhida = (nome: string) => screen.findByRole('tab', { name: nome, selected: true })
 const irAoInicio = () => fireEvent.press(screen.getByRole('tab', { name: 'Início' }))
-const atalho = (nome: string) => screen.findByRole('button', { name: nome })
+const atalho = (nome: string | RegExp) => screen.findByRole('button', { name: nome })
+
+const PRESTACOES = /^Prestações de contas,/
+const INADIMPLENCIA = /^Inadimplência,/
 
 const BOTOES = [
   'Ver os lançamentos do mês',
   '4 na sua fila',
-  '3 aguardando prestação',
-  'Inadimplência',
+  PRESTACOES,
+  INADIMPLENCIA,
 ] as const
 
 describe('atalhos do painel (RF-168, ADR-026)', () => {
   it('sem os códigos das ações gerais, o número é só texto', async () => {
     await abrirApp(apiDoPainel())
 
-    expect(await screen.findByText('4 na sua fila')).toBeOnTheScreen()
-    expect(screen.getByText('3 aguardando prestação, 1 em atraso e 2 em conferência')).toBeOnTheScreen()
+    expect(await screen.findByText('Na sua fila')).toBeOnTheScreen()
+    expect(screen.getByText('3 aguardando, 1 em atraso, 2 em conferência')).toBeOnTheScreen()
     expect(screen.getByText('Inadimplência')).toBeOnTheScreen()
     for (const nome of BOTOES) expect(screen.queryByRole('button', { name: nome })).toBeNull()
   })
@@ -78,8 +85,8 @@ describe('atalhos do painel (RF-168, ADR-026)', () => {
     await abrirApp(api().falsa)
 
     for (const nome of BOTOES) expect(await atalho(nome)).toBeOnTheScreen()
-    expect(screen.getByText('1 em atraso e 2 em conferência')).toBeOnTheScreen()
-    expect(screen.getByText('6 cobranças de 2 devedores, R$ 55,00')).toBeOnTheScreen()
+    expect(screen.getByText('3 aguardando, 1 em atraso, 2 em conferência')).toBeOnTheScreen()
+    expect(screen.getByText('6 cobranças de 2 devedores')).toBeOnTheScreen()
   })
 
   it('os lançamentos abrem com o período do mês', async () => {
@@ -99,7 +106,7 @@ describe('atalhos do painel (RF-168, ADR-026)', () => {
     const { falsa, consultas } = api()
     await abrirApp(falsa)
 
-    await fireEvent.press(await atalho('3 aguardando prestação'))
+    await fireEvent.press(await atalho(PRESTACOES))
 
     expect(await escolhida('Saídas')).toBeOnTheScreen()
     await waitFor(() => expect(consultas.some((c) => /^saidas.*pendentes_prestacao=true/.test(c))).toBe(true))
@@ -109,14 +116,14 @@ describe('atalhos do painel (RF-168, ADR-026)', () => {
     const { falsa, consultas } = api()
     await abrirApp(falsa)
 
-    await fireEvent.press(await atalho('Inadimplência'))
+    await fireEvent.press(await atalho(INADIMPLENCIA))
 
-    expect(await escolhida('Cobranças')).toBeOnTheScreen()
+    expect(await escolhida('Gestão')).toBeOnTheScreen()
     await waitFor(() => expect(consultas.some((c) => /^cobrancas.*inadimplentes=true/.test(c))).toBe(true))
 
-    await fireEvent.press(screen.getByRole('tab', { name: 'Minhas cobranças' }))
+    await fireEvent.press(screen.getByRole('tab', { name: 'Minhas' }))
     const antes = consultas.length
-    await fireEvent.press(screen.getByRole('tab', { name: 'Cobranças' }))
+    await fireEvent.press(screen.getByRole('tab', { name: 'Gestão' }))
 
     await waitFor(() => expect(consultas.length).toBeGreaterThan(antes))
     expect(consultas.slice(antes).filter((c) => c.includes('inadimplentes'))).toEqual([])
@@ -136,23 +143,23 @@ describe('atalhos do painel (RF-168, ADR-026)', () => {
   it('voltar à aba não reaplica o atalho', async () => {
     await abrirApp(api().falsa)
 
-    await fireEvent.press(await atalho('3 aguardando prestação'))
+    await fireEvent.press(await atalho(PRESTACOES))
     await escolhida('Saídas')
-    await fireEvent.press(screen.getByRole('tab', { name: 'Minhas cobranças' }))
+    await fireEvent.press(screen.getByRole('tab', { name: 'Minhas' }))
     await irAoInicio()
     await fireEvent.press(screen.getByRole('tab', { name: 'Financeiro' }))
 
-    expect(await escolhida('Minhas cobranças')).toBeOnTheScreen()
+    expect(await escolhida('Minhas')).toBeOnTheScreen()
   })
 
   it('o mesmo atalho tocado de novo é aplicado de novo', async () => {
     await abrirApp(api().falsa)
 
-    await fireEvent.press(await atalho('3 aguardando prestação'))
+    await fireEvent.press(await atalho(PRESTACOES))
     await escolhida('Saídas')
-    await fireEvent.press(screen.getByRole('tab', { name: 'Minhas cobranças' }))
+    await fireEvent.press(screen.getByRole('tab', { name: 'Minhas' }))
     await irAoInicio()
-    await fireEvent.press(await atalho('3 aguardando prestação'))
+    await fireEvent.press(await atalho(PRESTACOES))
 
     expect(await escolhida('Saídas')).toBeOnTheScreen()
   })
@@ -163,7 +170,7 @@ describe('atalhos do painel (RF-168, ADR-026)', () => {
     await screen.findByRole('header', { name: 'Dezembro de 2026' })
 
     await act(async () => router.push({ pathname: '/financeiro', params: { opcao: 'inexistente' } }))
-    expect(await escolhida('Minhas cobranças')).toBeOnTheScreen()
+    expect(await escolhida('Minhas')).toBeOnTheScreen()
 
     await act(async () =>
       router.push({ pathname: '/financeiro', params: { opcao: 'saidas', fila: 'outra' } }),
@@ -171,5 +178,25 @@ describe('atalhos do painel (RF-168, ADR-026)', () => {
     expect(await escolhida('Saídas')).toBeOnTheScreen()
     await waitFor(() => expect(consultas.some((c) => c.startsWith('saidas'))).toBe(true))
     expect(consultas.filter((c) => c.includes('outra'))).toEqual([])
+  })
+
+  it.each([
+    ['com pagamentos', { quantidade: 1, total: '10.00' }, 'Gestão', /^cobrancas.*situacao=EM_VALIDACAO/],
+    ['só com entradas', { quantidade: 0, total: '0.00' }, 'Entradas', /^entradas.*situacao=EM_VALIDACAO/],
+  ])('"Em validação", %s, abre a lista já filtrada', async (_caso, pagamentos, opcao, consulta) => {
+    const { falsa, consultas } = api({ pagamentos, entradas: { quantidade: 2, total: '20.00' } })
+    await abrirApp(falsa)
+
+    await fireEvent.press(await atalho(/^Em validação,/))
+
+    expect(await escolhida(opcao)).toBeOnTheScreen()
+    await waitFor(() => expect(consultas.some((c) => consulta.test(c))).toBe(true))
+  })
+
+  it('"Em validação" é só texto para quem a API não deixa ver as listas', async () => {
+    await abrirApp(apiDoPainel())
+
+    expect(await screen.findByText('Em validação')).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: /^Em validação,/ })).toBeNull()
   })
 })

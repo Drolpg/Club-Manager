@@ -23,7 +23,11 @@ describe('textos e mensagens de erro do financeiro', () => {
     ['RECEBEDOR_INVALIDO', 'Escolha um recebedor ativo que não seja o próprio devedor.'],
     ['CATEGORIA_INATIVA', 'Esta categoria está inativa.'],
     ['CHAVE_PIX_INATIVA', 'Esta chave Pix está inativa.'],
-    ['CHAVE_PIX_PADRAO_NAO_CONFIGURADA', 'Configure uma chave Pix padrão antes de gerar cobranças.'],
+    [
+      'CHAVE_PIX_PADRAO_NAO_CONFIGURADA',
+      'Falta marcar a chave Pix padrão do clube, em “Mais”, “Chaves Pix”. Se essa opção não aparece para ' +
+        'você, peça ao administrador do clube.',
+    ],
     ['NAO_ACEITA_PAGAMENTO', 'Esta cobrança não aceita pagamento nesta situação.'],
     ['NAO_ESTA_EM_VALIDACAO', 'Este item não está aguardando validação.'],
     ['NAO_ACEITA_QUESTIONAMENTO', 'Esta cobrança não aceita questionamento agora.'],
@@ -47,8 +51,8 @@ describe('textos e mensagens de erro do financeiro', () => {
 
   it('expõe os rótulos das situações, formas, ações e os 16 códigos reais do histórico', () => {
     expect(TEXTOS.abaFinanceiro).toBe('Financeiro')
-    expect(TEXTOS.opcaoMinhasCobrancas).toBe('Minhas cobranças')
-    expect(TEXTOS.opcaoCobrancas).toBe('Cobranças')
+    expect(TEXTOS.opcaoMinhasCobrancas).toBe('Minhas')
+    expect(TEXTOS.opcaoCobrancas).toBe('Gestão')
     expect(TEXTOS.cobrancaAtualizada).toBe('Pronto: a cobrança foi atualizada.')
     expect(TEXTOS.codigoPixCopiado).toBe('Código Pix copiado.')
     expect(TEXTOS.semPermissaoCamera).toBe('Sem a permissão da câmera. Escolha da galeria ou um arquivo.')

@@ -6,6 +6,7 @@
 - `registrar_tipo(...)`: um módulo registra um tipo de solicitação ao iniciar, com a permissão de quem decide,
   se tem valor, o `preparar` que valida o conteúdo e o `ao_mudar` que recebe cada `MudancaDeSolicitacao`.
   O `conferir`, opcional, recebe antes o conteúdo como chegou e o ID do pedido (nulo no envio pela rota).
+  O `campo_do_setor`, opcional, diz qual campo do conteúdo tem o nome do setor, para a lista e a fila.
 - `enviar(...)`: o módulo dono abre uma solicitação em processo e recebe o ID (adendo 1 da technical-spec).
 - `iniciar_execucao(solicitacao_id, ator_id=None)` e `encerrar(solicitacao_id, ator_id=None)`: só o módulo
   dono os chama, e não há rota para eles. `ator_id` nulo quando é o sistema.

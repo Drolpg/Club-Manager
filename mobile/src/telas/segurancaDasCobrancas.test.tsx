@@ -102,6 +102,7 @@ describe('segurança e limpeza de comprovantes das cobranças', () => {
     expect(enviosNoCache()).toHaveLength(1)
 
     await fireEvent.press(screen.getByTestId('cobranca-voltar'))
+    await fireEvent.press(await screen.findByTestId('descarte-confirmar'))
     await waitFor(() => expect(enviosNoCache()).toEqual([]))
 
     expect(logSpy).not.toHaveBeenCalled()
