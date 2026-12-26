@@ -929,8 +929,8 @@ faltavam estão aqui. "Por delegação" é a decisão tomada em nome do dono, qu
 | Avisos da conta anterior depois de uma abertura com o token ilegível e sem rede | A falha ao apagar o token de push não é repetida; o próximo login no aparelho desativa o registro antigo, e o aviso não traz valor nem nome | Aceito por delegação em 2026-12-23 | Mudança na abertura sem sessão |
 | Token que sobra quando o armazenamento seguro falha ao apagá-lo | Com o encerramento confirmado, a sessão já acabou na API, e a abertura seguinte recebe `401` | Aceito por delegação em 2026-12-23 | Mudança no armazenamento da sessão |
 | Encerramento pendente perdido quando a leitura dele falha | Se o app também foi fechado no meio da saída, a conta reabre com a sessão; exige duas falhas juntas, e a sessão pode ser encerrada à distância | Aceito por delegação em 2026-12-23 | Mudança no armazenamento da sessão |
-| Registro do push sem resposta segurar os seguintes da mesma sessão | A pessoa fica sem push até sair ou reabrir o app; a caixa continua completa | Aceito por delegação em 2026-12-23 | Prazo nos pedidos do app à API |
-| Conta que entrou ficar sem push quando o login não apaga o pendente da anterior | Exige falha do armazenamento seguro; a volta ao primeiro plano registra de novo | Aceito por delegação em 2026-12-23 | Prazo nos pedidos do app, ou mudança no apagamento do pendente |
+| Registro do push sem resposta segurar os seguintes da mesma sessão | O pedido agora tem prazo (15 s para conectar, 60 s parado): ele termina, a fila segue, e a volta ao primeiro plano tenta de novo. Enquanto isso, a caixa continua completa | Revisto em 2026-12-26: reduzido à espera do prazo | Mudança no prazo dos pedidos ou na fila do registro |
+| Conta que entrou ficar sem push quando o login não apaga o pendente da anterior | Exige falha do armazenamento seguro. Com prazo nos pedidos, a repetição do encerramento sempre termina, e o registro é refeito depois dela e na volta ao primeiro plano | Aceito por delegação em 2026-12-23; revisto em 2026-12-26 e mantido | Mudança no apagamento do pendente |
 
 Os cinco últimos foram vistos por leitura do código e não têm teste do caso.
 
