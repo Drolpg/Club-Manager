@@ -16,7 +16,18 @@ import { dataParaApi } from '@/formatos/data'
 import { reais, valorParaApi, vezes } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, TEXTOS } from '@/textos'
-import { ALVO_MINIMO, Botao, Campo, CampoDeEscolha, Cartao, Interruptor, Secao, Tela, Texto } from '@/ui'
+import {
+  ALVO_MINIMO,
+  Botao,
+  Campo,
+  CampoDeEscolha,
+  Cartao,
+  Interruptor,
+  RolagemDaTela,
+  Secao,
+  Tela,
+  Texto,
+} from '@/ui'
 
 export default function CobrancaEmLoteTela() {
   const conectado = useConectado()
@@ -181,13 +192,15 @@ export default function CobrancaEmLoteTela() {
         {erroEnvio !== null && <Texto variante="erro">{mensagemDoErroDaCobranca(erroEnvio)}</Texto>}
 
         {aConferir === lote ? (
-          <ConfirmacaoNoCartao
-            aviso={resumo}
-            ocupado={!podeEnviar}
-            aoConfirmar={() => void travar(enviar)}
-            aoFechar={() => definirAConferir(null)}
-            prefixo="lote"
-          />
+          <RolagemDaTela value={() => rolagem.current}>
+            <ConfirmacaoNoCartao
+              aviso={resumo}
+              ocupado={!podeEnviar}
+              aoConfirmar={() => void travar(enviar)}
+              aoFechar={() => definirAConferir(null)}
+              prefixo="lote"
+            />
+          </RolagemDaTela>
         ) : (
           <Botao
             rotulo={TEXTOS.criarEmLote}

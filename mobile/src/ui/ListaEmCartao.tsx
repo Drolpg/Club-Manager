@@ -6,6 +6,7 @@ import { mensagemDoErro, TEXTOS } from '@/textos'
 
 import { Botao } from './Botao'
 import { FalhaDaLista, ListaCarregando, ListaVazia } from './EstadosDaLista'
+import { RolagemDaTela } from './mostrarInteiro'
 import { RolarAteOsFiltros } from './PainelDeFiltros'
 import { ResultadoDaBusca } from './ResultadoDaBusca'
 import { Texto } from './Texto'
@@ -78,83 +79,86 @@ export function ListaEmCartao<Item>(props: Props<Item>) {
     (alto: number) => lista.current?.scrollToOffset({ offset: alto, animated: false }),
     [],
   )
+  const rolagem = useCallback(() => lista.current?.getScrollResponder(), [])
   return (
     <RolarAteOsFiltros value={rolar}>
-      <FlatList
-        ref={lista}
-        testID={testID}
-        data={itens ?? []}
-        keyExtractor={chave}
-        contentContainerStyle={[estilos.lista, separados && estilos.separados]}
-        // Quantas telas ficam prontas, contando a que se vê: bastam três antes e três depois. Um cartão pode
-        // guardar uma confirmação aberta, que se perde quando ele sai: para eles vale o padrão, de dez.
-        windowSize={separados ? undefined : TELAS_PRONTAS}
-        removeClippedSubviews={comCampos ? false : undefined}
-        // Com o teclado da busca aberto, o primeiro toque num item já vale.
-        keyboardShouldPersistTaps="handled"
-        refreshControl={
-          <RefreshControl
-            refreshing={consulta.isRefetching}
-            onRefresh={() => {
-              void consulta.refetch()
-              aoAtualizar?.()
-            }}
-          />
-        }
-        ListHeaderComponent={
-          children || desatualizada ? (
-            <View style={[estilos.cabecalho, !separados && estilos.antesDoCartao]}>
-              {desatualizada && (
-                <FalhaDaLista
-                  mensagem={textoDoErro(consulta.error)}
-                  aoTentar={() => void consulta.refetch()}
+      <RolagemDaTela value={rolagem}>
+        <FlatList
+          ref={lista}
+          testID={testID}
+          data={itens ?? []}
+          keyExtractor={chave}
+          contentContainerStyle={[estilos.lista, separados && estilos.separados]}
+          // Quantas telas ficam prontas, contando a que se vê: bastam três antes e três depois. Um cartão
+          // pode guardar uma confirmação aberta, que se perde quando ele sai: para eles vale o padrão, dez.
+          windowSize={separados ? undefined : TELAS_PRONTAS}
+          removeClippedSubviews={comCampos ? false : undefined}
+          // Com o teclado da busca aberto, o primeiro toque num item já vale.
+          keyboardShouldPersistTaps="handled"
+          refreshControl={
+            <RefreshControl
+              refreshing={consulta.isRefetching}
+              onRefresh={() => {
+                void consulta.refetch()
+                aoAtualizar?.()
+              }}
+            />
+          }
+          ListHeaderComponent={
+            children || desatualizada ? (
+              <View style={[estilos.cabecalho, !separados && estilos.antesDoCartao]}>
+                {desatualizada && (
+                  <FalhaDaLista
+                    mensagem={textoDoErro(consulta.error)}
+                    aoTentar={() => void consulta.refetch()}
+                  />
+                )}
+                {children}
+                {busca !== undefined && (
+                  <ResultadoDaBusca
+                    busca={busca}
+                    quantos={itens && itens.length + antesDaLista}
+                    temMais={consulta.hasNextPage}
+                  />
+                )}
+              </View>
+            ) : undefined
+          }
+          ListEmptyComponent={
+            itens ? (
+              vazio === undefined || busca ? undefined : (
+                <ListaVazia
+                  texto={vazio}
+                  orientacao={filtrada ? TEXTOS.orientacoes.limpeOsFiltros : orientacao}
                 />
-              )}
-              {children}
-              {busca !== undefined && (
-                <ResultadoDaBusca
-                  busca={busca}
-                  quantos={itens && itens.length + antesDaLista}
-                  temMais={consulta.hasNextPage}
-                />
-              )}
-            </View>
-          ) : undefined
-        }
-        ListEmptyComponent={
-          itens ? (
-            vazio === undefined || busca ? undefined : (
-              <ListaVazia
-                texto={vazio}
-                orientacao={filtrada ? TEXTOS.orientacoes.limpeOsFiltros : orientacao}
-              />
+              )
+            ) : consulta.isError ? (
+              <FalhaDaLista mensagem={textoDoErro(consulta.error)} aoTentar={() => void consulta.refetch()} />
+            ) : (
+              <ListaCarregando />
             )
-          ) : consulta.isError ? (
-            <FalhaDaLista mensagem={textoDoErro(consulta.error)} aoTentar={() => void consulta.refetch()} />
-          ) : (
-            <ListaCarregando />
-          )
-        }
-        ListFooterComponent={
-          consulta.hasNextPage ? (
-            <View style={[estilos.rodape, !separados && estilos.depoisDoCartao]}>
-              {consulta.isFetchNextPageError && (
-                <Texto variante="erro">{textoDoErro(consulta.error)}</Texto>
-              )}
-              <Botao
-                rotulo={TEXTOS.carregarMais}
-                variante="secundario"
-                aoTocar={() => void consulta.fetchNextPage?.()}
-                desabilitado={!conectado || consulta.isFetchingNextPage}
-                testID={testIDDeMais}
-              />
-            </View>
-          ) : undefined
-        }
-        renderItem={({ item, index }) =>
-          desenhar(item, { primeira: index === 0, ultima: index === (itens?.length ?? 0) - 1 })
-        }
-      />
+          }
+          ListFooterComponent={
+            consulta.hasNextPage ? (
+              <View style={[estilos.rodape, !separados && estilos.depoisDoCartao]}>
+                {consulta.isFetchNextPageError && (
+                  <Texto variante="erro">{textoDoErro(consulta.error)}</Texto>
+                )}
+                <Botao
+                  rotulo={TEXTOS.carregarMais}
+                  variante="secundario"
+                  aoTocar={() => void consulta.fetchNextPage?.()}
+                  desabilitado={!conectado || consulta.isFetchingNextPage}
+                  testID={testIDDeMais}
+                />
+              </View>
+            ) : undefined
+          }
+          renderItem={({ item, index }) =>
+            desenhar(item, { primeira: index === 0, ultima: index === (itens?.length ?? 0) - 1 })
+          }
+        />
+      </RolagemDaTela>
     </RolarAteOsFiltros>
   )
 }
