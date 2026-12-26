@@ -1,17 +1,20 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { aprovacoes, type Motivo, type TipoDeDecisao } from '../api/aprovacoes'
-import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { useState, type FormEvent } from 'react'
+import { aprovacoes, type Motivo } from '../api/aprovacoes'
+import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { DESATIVAR_NO_CATALOGO } from '../confirmacoes'
-import { errosPorCampo, mensagemDoErro } from '../mensagens'
+import { errosPorCampo, mensagemDoErro, mensagemDosErros } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao, EstadoVazio, SeloDeSituacao } from '../ui'
 import { useConfirmacao } from '../useConfirmacao'
 import { useLista } from '../useLista'
+import { useOpcoes } from '../useOpcoes'
 
 type Executar = (acao: () => Promise<unknown>) => Promise<boolean>
 
 function LinhaDoMotivo({ motivo, executar }: { motivo: Motivo; executar: Executar }) {
   const [editando, definirEditando] = useState(false)
   const [texto, definirTexto] = useState(motivo.texto)
+  const protecao = useProtecao(false, editando)
   const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   async function salvar(evento: FormEvent) {
@@ -22,7 +25,11 @@ function LinhaDoMotivo({ motivo, executar }: { motivo: Motivo; executar: Executa
   if (editando) {
     return (
       <li className="lista-item-linha">
-        <form aria-label={`Editar ${motivo.texto}`} onSubmit={(evento) => void salvar(evento)}>
+        <form
+          aria-label={`Editar ${motivo.texto}`}
+          onSubmit={(evento) => void salvar(evento)}
+          onChange={protecao.aoPreencher}
+        >
           <Campo rotulo="Texto do motivo" value={texto} aoMudar={definirTexto} maxLength={200} />
           <div className="grupo-opcoes">
             <Botao type="submit" variante="primario" tamanho="pequeno">
@@ -85,18 +92,30 @@ function LinhaDoMotivo({ motivo, executar }: { motivo: Motivo; executar: Executa
 }
 
 /**
- * Os motivos de decisão, por tipo de decisão (CA-29 a CA-31). Só o admin chega aqui; a API confere de novo.
+ * Os motivos de decisão, por tipo de decisão. Só o admin chega aqui; a API confere de novo.
  * Um motivo desativado some das opções, mas continua nas decisões antigas, que guardam o texto delas.
  */
 export function MotivosDeDecisao() {
-  const [tipos, definirTipos] = useState<TipoDeDecisao[]>([])
+  const osTipos = useOpcoes(aprovacoes.tiposDeDecisao)
+  const tipos = osTipos.dados ?? []
   const [tipoNovo, definirTipoNovo] = useState('')
   const [textoNovo, definirTextoNovo] = useState('')
-  const { itens: motivos, erro, definirErro, recarregar } = useLista<Motivo>(aprovacoes.todosOsMotivos)
+  const protecao = useProtecao()
+  const {
+    itens: motivos,
+    pronta,
+    erro,
+    definirErro,
+    recarregar,
+    erroDaCarga,
+    tentarDeNovo: tentarOsMotivos,
+  } = useLista<Motivo>(aprovacoes.todosOsMotivos)
 
-  useEffect(() => {
-    aprovacoes.tiposDeDecisao().then(definirTipos).catch(definirErro)
-  }, [definirErro])
+  // Os motivos aparecem por tipo: sem os tipos, também não há lista.
+  function tentarDeNovo() {
+    if (osTipos.falha) osTipos.tentarDeNovo()
+    if (erroDaCarga) tentarOsMotivos()
+  }
 
   async function executar(acao: () => Promise<unknown>): Promise<boolean> {
     definirErro(null)
@@ -112,14 +131,20 @@ export function MotivosDeDecisao() {
 
   async function criar(evento: FormEvent) {
     evento.preventDefault()
-    if (await executar(() => aprovacoes.criarMotivo(tipoNovo, textoNovo))) definirTextoNovo('')
+    if (!(await executar(() => aprovacoes.criarMotivo(tipoNovo, textoNovo)))) return
+    definirTextoNovo('')
+    protecao.terminou()
   }
 
   const campos = errosPorCampo(erro)
   return (
     <Pagina titulo="Motivos de decisão">
-      <Cartao>
-        <form aria-label="Cadastrar motivo" onSubmit={(evento) => void criar(evento)}>
+      <Cartao titulo="Cadastrar motivo">
+        <form
+          aria-label="Cadastrar motivo"
+          onSubmit={(evento) => void criar(evento)}
+          onChange={protecao.aoPreencher}
+        >
           <Selecao rotulo="Tipo de decisão" value={tipoNovo} aoMudar={definirTipoNovo}>
             <option value="">Escolha o tipo</option>
             {tipos.map((tipo) => (
@@ -142,14 +167,16 @@ export function MotivosDeDecisao() {
           </div>
         </form>
       </Cartao>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>
+        {mensagemDosErros(osTipos.falha, erroDaCarga)}
+      </FalhaComNovaTentativa>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {tipos.map((tipo) => {
         const doTipo = motivos.filter((m) => m.tipo_de_decisao === tipo.codigo)
         return (
           <Cartao key={tipo.codigo} aria-label={tipo.nome} titulo={tipo.nome}>
-            {doTipo.length === 0 ? (
-              <EstadoVazio>Nenhum motivo cadastrado.</EstadoVazio>
-            ) : (
+            {pronta && doTipo.length === 0 && <EstadoVazio>Nenhum motivo cadastrado.</EstadoVazio>}
+            {doTipo.length > 0 && (
               <ul className="lista-limpa">
                 {doTipo.map((motivo) => (
                   <LinhaDoMotivo key={`${motivo.id}-${motivo.texto}`} motivo={motivo} executar={executar} />

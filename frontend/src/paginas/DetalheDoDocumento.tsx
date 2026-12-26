@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { comunicacao, enderecoDoArquivo, type DetalheDoDocumento } from '../api/comunicacao'
-import { Alerta, Campo, Pagina } from '../componentes'
+import { Alerta, Campo, CargaDoItem, Pagina } from '../componentes'
 import { dataCurta, dataEHora } from '../formatos'
 import {
   SITUACAO_DA_VERSAO,
@@ -10,26 +10,36 @@ import {
   errosPorCampo,
   mensagemDoErro,
 } from '../mensagens'
-import { Botao, Cartao } from '../ui'
+import { useProtecao } from '../saidaProtegida'
+import { Botao, Cartao, Destaque, Medida, SeloDeSituacao } from '../ui'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
+import { useErroDaLista } from '../useErroDaLista'
 import { TextoLivre } from './apoioFeed'
 
 function NovaVersao({ id, aoConcluir }: { id: string; aoConcluir: (novo: DetalheDoDocumento) => void }) {
   const arquivoId = useId()
   const [motivo, definirMotivo] = useState('')
   const [arquivo, definirArquivo] = useState<File | null>(null)
+  // O navegador guarda o nome do arquivo no campo: só um campo novo o esvazia depois do envio.
+  const [campoDeArquivo, definirCampoDeArquivo] = useState(0)
+  const [enviada, definirEnviada] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
   const chave = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
+  const protecao = useProtecao(enviando)
   const campos = errosPorCampo(erro)
 
   async function criar() {
     definirErro(null)
+    definirEnviada(false)
     try {
       aoConcluir(await comunicacao.novaVersao(chave, id, { motivo, arquivo }))
       definirMotivo('')
       definirArquivo(null)
+      definirCampoDeArquivo((atual) => atual + 1)
+      definirEnviada(true)
+      protecao.terminou()
     } catch (e) {
       definirErro(e)
     }
@@ -42,12 +52,13 @@ function NovaVersao({ id, aoConcluir }: { id: string; aoConcluir: (novo: Detalhe
 
   return (
     <Cartao>
-      <form aria-label="Nova versão" onSubmit={enviar}>
-        <h2>Nova versão</h2>
+      <form aria-label="Nova versão" onSubmit={enviar} onChange={protecao.aoPreencher}>
+        <h2 className="ds-cartao-titulo">Nova versão</h2>
         <Campo rotulo="Motivo" value={motivo} erros={campos.motivo} aoMudar={definirMotivo} />
         <div className="campo">
           <label htmlFor={arquivoId}>Arquivo</label>
           <input
+            key={campoDeArquivo}
             id={arquivoId}
             type="file"
             accept=".pdf,.png,.jpg,.jpeg,.webp"
@@ -61,6 +72,7 @@ function NovaVersao({ id, aoConcluir }: { id: string; aoConcluir: (novo: Detalhe
           ))}
         </div>
         <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
+        <Alerta variante="ok">{enviada ? 'Nova versão enviada.' : null}</Alerta>
         <div>
           <Botao type="submit" variante="primario" disabled={enviando}>
             Enviar nova versão
@@ -71,11 +83,13 @@ function NovaVersao({ id, aoConcluir }: { id: string; aoConcluir: (novo: Detalhe
   )
 }
 
-/** CA-24 a CA-26: dados, versões (baixar cada uma), comunicados que o indexam e as ações de `acoes`. */
+const VOLTAR = { para: '/documentos', texto: 'Voltar aos documentos' }
+
+/** Dados, versões (baixar cada uma), comunicados que o indexam e as ações de `acoes`. */
 export function DetalheDoDocumento() {
   const { id = '' } = useParams()
   const [documento, definirDocumento] = useState<DetalheDoDocumento | null>(null)
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
 
   useEffect(() => {
     let vivo = true
@@ -86,11 +100,14 @@ export function DetalheDoDocumento() {
     return () => {
       vivo = false
     }
-  }, [id])
+  }, [id, tentativa, definirErro])
 
   if (!documento) {
-    const conteudo = erro ? <Alerta>{mensagemDoErro(erro)}</Alerta> : <p>Carregando…</p>
-    return <Pagina titulo="Documento">{conteudo}</Pagina>
+    return (
+      <Pagina titulo="Documento" voltar={VOLTAR}>
+        <CargaDoItem falha={erro} aoTentar={tentarDeNovo} />
+      </Pagina>
+    )
   }
 
   const pode = (acao: string) => documento.acoes.includes(acao as never)
@@ -110,13 +127,25 @@ export function DetalheDoDocumento() {
   return (
     <Pagina
       titulo={documento.titulo}
-      acoes={<a href={enderecoDoArquivo(documento.id)}>Baixar a versão vigente</a>}
+      voltar={VOLTAR}
+      acoes={
+        <a className="ds-botao ds-botao--primario" href={enderecoDoArquivo(documento.id)}>
+          Baixar a versão vigente
+        </a>
+      }
     >
-      <Cartao>
-        <p className="ajuda">
-          {TIPO_DE_DOCUMENTO[documento.tipo] ?? documento.tipo} · {origem} · enviado por{' '}
-          {documento.enviado_por.nome} · {SITUACAO_DO_DOCUMENTO[documento.situacao]}
-        </p>
+      <Destaque
+        rotulo={TIPO_DE_DOCUMENTO[documento.tipo] ?? documento.tipo}
+        selos={
+          <SeloDeSituacao tom={documento.situacao === 'VIGENTE' ? 'ok' : 'neutro'}>
+            {SITUACAO_DO_DOCUMENTO[documento.situacao]}
+          </SeloDeSituacao>
+        }
+      >
+        <dl className="ds-destaque-medidas">
+          <Medida rotulo={documento.categoria ? 'Categoria' : 'Origem'} valor={origem} />
+          <Medida rotulo="Enviado por" valor={documento.enviado_por.nome} />
+        </dl>
         {documento.descricao && <TextoLivre texto={documento.descricao} />}
         {(pode('arquivar') || pode('desarquivar')) && (
           <div className="grupo-opcoes">
@@ -140,7 +169,7 @@ export function DetalheDoDocumento() {
             )}
           </div>
         )}
-      </Cartao>
+      </Destaque>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
 
       <Cartao aria-label="Versões" titulo="Versões">
@@ -159,7 +188,7 @@ export function DetalheDoDocumento() {
       </Cartao>
 
       {documento.comunicados.length > 0 && (
-        <Cartao aria-label="Comunicados que indexam" titulo="Comunicados que indexam">
+        <Cartao aria-label="Comunicados com este documento" titulo="Comunicados com este documento">
           <ul className="lista-limpa">
             {documento.comunicados.map((comunicado) => (
               <li key={comunicado.id} className="lista-item-linha">

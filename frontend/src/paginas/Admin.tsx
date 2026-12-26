@@ -1,13 +1,24 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link } from 'react-router'
-import { acesso, type AcaoDeUsuario, type Convite, type ConviteGerado, type Usuario } from '../api/acesso'
+import {
+  acesso,
+  type AcaoDeUsuario,
+  type Convite,
+  type ConviteGerado,
+  type FiltrosDeUsuarios,
+  type Usuario,
+} from '../api/acesso'
 import { ApiError } from '../api/client'
-import { Alerta, Pagina } from '../componentes'
+import { CampoParaCopiar } from '../CampoParaCopiar'
+import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
+import { Alerta, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { DO_CONVITE, DO_USUARIO } from '../confirmacoes'
 import { dataEHora } from '../formatos'
-import { SITUACAO_DO_CONVITE, SITUACAO_DO_USUARIO, mensagemDoErro } from '../mensagens'
+import { SITUACAO_DO_CONVITE, SITUACAO_DO_USUARIO, mensagemDoErro, mensagemDosErros } from '../mensagens'
 import { useSessao } from '../sessao'
+import { tomDaSituacao } from '../situacoes'
 import {
+  BarraDeFiltros,
   Botao,
   CabecalhoDaTabela,
   Cartao,
@@ -21,26 +32,14 @@ import {
 } from '../ui'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useConfirmacao } from '../useConfirmacao'
+import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useLista } from '../useLista'
+import { useLugarNaLista } from '../useLugarNaLista'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 
-function tomDoConvite(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
-  switch (situacao) {
-    case 'ATIVO':
-      return 'ok'
-    case 'USADO':
-      return 'marca'
-    case 'EXPIRADO':
-      return 'aviso'
-    case 'REVOGADO':
-      return 'erro'
-    default:
-      return 'neutro'
-  }
-}
-
 export function Convites() {
-  const { itens, erro, definirErro, recarregar } = useLista<Convite>(acesso.convites)
+  const { itens, erro, definirErro, recarregar, erroDaCarga, tentarDeNovo } =
+    useLista<Convite>(acesso.convites)
   const chave = useChaveDeEnvio()
   const [link, definirLink] = useState<string | null>(null)
   const { enviando, travar } = useTravaDeEnvio()
@@ -65,18 +64,16 @@ export function Convites() {
   return (
     <Pagina
       titulo="Convites"
+      voltar={{ para: '/', texto: 'Voltar' }}
       acoes={
-        <>
-          <Link to="/">Voltar</Link>
-          <Botao
-            type="button"
-            variante="primario"
-            disabled={enviando}
-            onClick={() => void executar(() => acesso.gerarConvite(chave))}
-          >
-            Gerar convite
-          </Botao>
-        </>
+        <Botao
+          type="button"
+          variante="primario"
+          disabled={enviando}
+          onClick={() => void executar(() => acesso.gerarConvite(chave))}
+        >
+          Gerar convite
+        </Botao>
       }
     >
       {link && (
@@ -85,14 +82,16 @@ export function Convites() {
             Copie o link e envie ao convidado. Ele só aparece agora, vale 24 horas e serve para um
             cadastro.
           </p>
-          <input
-            readOnly
-            value={link}
-            aria-label="Link do convite"
-            onFocus={(evento) => evento.target.select()}
+          <CampoParaCopiar
+            key={link}
+            rotulo="Link do convite"
+            valor={link}
+            botao="Copiar link"
+            copiado="Link copiado."
           />
         </Cartao>
       )}
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erroDaCarga)}</FalhaComNovaTentativa>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       <Tabela>
         <TabelaDados aria-label="Convites">
@@ -109,7 +108,7 @@ export function Convites() {
             {itens.map((convite) => (
               <LinhaDaTabela key={convite.id}>
                 <CelulaDaTabela rotulo="Situação" principal>
-                  <SeloDeSituacao tom={tomDoConvite(convite.situacao)}>
+                  <SeloDeSituacao tom={tomDaSituacao(convite.situacao)}>
                     {SITUACAO_DO_CONVITE[convite.situacao]}
                   </SeloDeSituacao>
                 </CelulaDaTabela>
@@ -183,10 +182,34 @@ function acoesPara(usuario: Usuario): AcaoDeUsuario[] {
   return ['desativar', usuario.admin ? 'remover-admin' : 'tornar-admin']
 }
 
+/** A lista de usuários vem inteira, sem páginas. */
+const NADA_A_CARREGAR = () => {}
+
+/** Pode ter nome ou e-mail: não vai para a URL, que fica no histórico do navegador. */
+const NA_MEMORIA = ['busca'] as const
+
+function filtrosDaUrl(parametros: URLSearchParams): FiltrosDeUsuarios {
+  return {
+    ...lerFiltros(parametros).codigo<'situacao', Usuario['situacao']>(
+      'situacao',
+      SITUACAO_DO_USUARIO as Record<Usuario['situacao'], string>,
+    ),
+  }
+}
+
 export function Usuarios() {
   const { usuario: eu } = useSessao()
-  const { itens, erro, definirErro, recarregar } = useLista<Usuario>(acesso.usuarios)
+  const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl, NA_MEMORIA)
+  const carregar = useCallback(() => acesso.usuarios(filtros), [filtros])
+  const { itens, pronta, erro, definirErro, recarregar, erroDaCarga, tentarDeNovo } =
+    useLista<Usuario>(carregar)
   const { pedirConfirmacao, dialogo } = useConfirmacao()
+  useLugarNaLista({
+    itens: itens.length,
+    temMais: false,
+    carregando: false,
+    carregarSeguinte: NADA_A_CARREGAR,
+  })
 
   async function executar(usuario: Usuario, acao: AcaoDeUsuario) {
     definirErro(null)
@@ -199,8 +222,42 @@ export function Usuarios() {
   }
 
   return (
-    <Pagina titulo="Usuários" acoes={<Link to="/">Voltar</Link>}>
+    <Pagina titulo="Usuários" voltar={{ para: '/', texto: 'Voltar' }}>
+      <BarraDeFiltros ativos={[filtros.busca, filtros.situacao].filter(Boolean).length}>
+        <BuscaDaLista
+          rotulo="Buscar por nome, usuário ou e-mail"
+          valor={filtros.busca}
+          aoBuscar={(busca) => definirFiltros({ ...filtros, busca })}
+        />
+        <Selecao
+          rotulo="Situação"
+          value={filtros.situacao ?? ''}
+          aoMudar={(situacao) =>
+            definirFiltros({
+              ...filtros,
+              situacao: (situacao || undefined) as Usuario['situacao'] | undefined,
+            })
+          }
+        >
+          <option value="">Todas</option>
+          {Object.entries(SITUACAO_DO_USUARIO).map(([codigo, rotulo]) => (
+            <option key={codigo} value={codigo}>
+              {rotulo}
+            </option>
+          ))}
+        </Selecao>
+      </BarraDeFiltros>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erroDaCarga)}</FalhaComNovaTentativa>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <ResultadoDaBusca
+        busca={filtros.busca}
+        quantos={itens.length}
+        pronta={pronta}
+        vazio="Nenhum usuário encontrado."
+        filtros={filtros}
+        aoLimpar={() => definirFiltros({})}
+        orientacao="Quem aceita um convite aparece aqui. Para começar, gere um em Convites."
+      />
       <Tabela>
         <TabelaDados aria-label="Usuários">
           <CabecalhoDaTabela>

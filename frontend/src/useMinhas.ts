@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { permissoes, type DetalheDoUsuario } from './api/permissoes'
 
 /** Permissão de gerenciar convites, a mesma do catálogo da API. */
@@ -18,6 +18,7 @@ interface Minhas {
   detalhe: DetalheDoUsuario | null
   erro: unknown
   carregando: boolean
+  tentarDeNovo: () => void
 }
 
 /**
@@ -29,6 +30,7 @@ export function useMinhas(ativo: boolean, versao = 0): Minhas {
   const [detalhe, definirDetalhe] = useState<DetalheDoUsuario | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
   const [concluido, definirConcluido] = useState(false)
+  const [tentativa, definirTentativa] = useState(0)
 
   useEffect(() => {
     if (!ativo) return
@@ -45,9 +47,20 @@ export function useMinhas(ativo: boolean, versao = 0): Minhas {
     return () => {
       vivo = false
     }
-  }, [ativo, versao])
+  }, [ativo, versao, tentativa])
 
-  return { detalhe: ativo ? detalhe : null, erro: ativo ? erro : null, carregando: ativo && !concluido }
+  const tentarDeNovo = useCallback(() => {
+    definirErro(null)
+    definirConcluido(false)
+    definirTentativa((atual) => atual + 1)
+  }, [])
+
+  return {
+    detalhe: ativo ? detalhe : null,
+    erro: ativo ? erro : null,
+    carregando: ativo && !concluido,
+    tentarDeNovo,
+  }
 }
 
 /** A moldura consulta as permissões uma vez, para o menu, e as telas dentro dela reaproveitam a resposta. */

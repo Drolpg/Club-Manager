@@ -6,9 +6,10 @@ import {
   type PedidoDeRelatorio,
   type TipoDeRelatorio,
 } from '../api/relatorios'
-import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { dataCurta, dataEHora } from '../formatos'
-import { SITUACAO_DO_PEDIDO_DE_RELATORIO, errosPorCampo, mensagemDoErro } from '../mensagens'
+import { SITUACAO_DO_PEDIDO_DE_RELATORIO, errosPorCampo, mensagemDosErros } from '../mensagens'
+import { tomDaSituacao } from '../situacoes'
 import {
   Botao,
   CabecalhoDaTabela,
@@ -22,24 +23,12 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
+import { useErroDaLista } from '../useErroDaLista'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
-
-function tomDoPedido(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
-  switch (situacao) {
-    case 'PRONTO':
-      return 'ok'
-    case 'NA_FILA':
-    case 'GERANDO':
-      return 'marca'
-    case 'FALHOU':
-      return 'erro'
-    default:
-      return 'neutro'
-  }
-}
 
 /** Enquanto há pedido na fila ou gerando, a lista é consultada de novo neste intervalo. */
 export const INTERVALO_DOS_PEDIDOS_MS = 3000
@@ -53,7 +42,7 @@ interface Rascunho {
 
 const VAZIO: Rascunho = { mes: '', de: '', ate: '', soPendentes: false }
 
-/** Os parâmetros que a API espera, pela forma do tipo; quem valida é a API (CA-03). */
+/** Os parâmetros que a API espera, pela forma do tipo; quem valida é a API. */
 function parametrosDe(forma: FormaDosParametros, rascunho: Rascunho): Record<string, unknown> {
   if (forma === 'NENHUM') return {}
   if (forma === 'MESES') return { de: rascunho.de, ate: rascunho.ate }
@@ -94,6 +83,9 @@ export function Relatorios() {
   const [formato, definirFormato] = useState('')
   const [rascunho, definirRascunho] = useState<Rascunho>(VAZIO)
   const [erro, definirErro] = useState<unknown>(null)
+  const [erroDaLista, definirErroDaLista] = useState<unknown>(null)
+  const cargaDosTipos = useErroDaLista()
+  const { definirErro: definirErroDosTipos } = cargaDosTipos
   const [aviso, definirAviso] = useState('')
   const [pedidos, definirPedidos] = useState<PedidoDeRelatorio[]>([])
   // `null` até a primeira resposta. Depois, só o "Carregar mais" sabe se há outra página.
@@ -113,8 +105,8 @@ export function Relatorios() {
         definirCodigo(lista[0]?.codigo ?? '')
         definirFormato(lista[0]?.formatos[0] ?? '')
       })
-      .catch(definirErro)
-  }, [])
+      .catch(definirErroDosTipos)
+  }, [cargaDosTipos.tentativa, definirErroDosTipos])
 
   const atualizar = useCallback(() => {
     const ehAtual = pedirLista()
@@ -125,11 +117,20 @@ export function Relatorios() {
         const daPagina = new Set(pagina.itens.map((p) => p.id))
         definirPedidos((atuais) => [...pagina.itens, ...atuais.filter((p) => !daPagina.has(p.id))])
         definirTemMais((atual) => atual ?? pagina.tem_mais)
+        definirErroDaLista(null)
       })
-      .catch((falha: unknown) => ehAtual() && definirErro(falha))
+      .catch((falha: unknown) => ehAtual() && definirErroDaLista(falha))
   }, [pedirLista])
 
   useEffect(atualizar, [atualizar])
+
+  /** Repete só o que falhou: os tipos do formulário, a lista ou os dois. */
+  function tentarDeNovo() {
+    if (cargaDosTipos.erro) cargaDosTipos.tentarDeNovo()
+    if (!erroDaLista) return
+    definirErroDaLista(null)
+    atualizar()
+  }
 
   const andando = pedidos.some(emAndamento)
   useEffect(() => {
@@ -172,7 +173,6 @@ export function Relatorios() {
         definirPedidos((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
       },
-      definirErro,
     )
   }
 
@@ -270,11 +270,16 @@ export function Relatorios() {
         </form>
       </Cartao>
 
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>
+        {mensagemDosErros(cargaDosTipos.erro, erroDaLista)}
+      </FalhaComNovaTentativa>
+      <Alerta>{mensagemDosErros(erro)}</Alerta>
       <Alerta variante="ok">{aviso || null}</Alerta>
 
       <h2>Meus relatórios</h2>
-      {!pedidos.length && <EstadoVazio>Você ainda não pediu nenhum relatório.</EstadoVazio>}
+      {temMais !== null && !pedidos.length && (
+        <EstadoVazio>Você ainda não pediu nenhum relatório.</EstadoVazio>
+      )}
       {pedidos.length > 0 && (
         <Tabela>
           <TabelaDados aria-label="Meus relatórios">
@@ -301,7 +306,7 @@ export function Relatorios() {
                     {dataEHora.format(new Date(p.pedido_em))}
                   </CelulaDaTabela>
                   <CelulaDaTabela rotulo="Situação">
-                    <SeloDeSituacao tom={tomDoPedido(p.situacao)}>
+                    <SeloDeSituacao tom={tomDaSituacao(p.situacao)}>
                       {SITUACAO_DO_PEDIDO_DE_RELATORIO[p.situacao] ?? p.situacao}
                     </SeloDeSituacao>
                   </CelulaDaTabela>
@@ -338,13 +343,12 @@ export function Relatorios() {
           </TabelaDados>
         </Tabela>
       )}
-      {temMais && (
-        <div className="grupo-botoes">
-          <Botao disabled={maisPedidos.carregando} onClick={carregarMais}>
-            Carregar mais
-          </Botao>
-        </div>
-      )}
+      <MaisDaLista
+        temMais={!!temMais}
+        carregando={maisPedidos.carregando}
+        falha={maisPedidos.falha}
+        aoCarregar={carregarMais}
+      />
     </Pagina>
   )
 }

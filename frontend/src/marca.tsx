@@ -53,6 +53,10 @@ function atualizarFavicon(escudoUrl: string | null): void {
 
 interface ContextoDeMarca {
   marca: MarcaConfiguracao
+  /** Falso enquanto `marca` é só a neutra que preenche a espera, e não a do clube. */
+  lida: boolean
+  falhaDaLeitura: unknown
+  lerDeNovo: () => void
   temaAtual: TemaDaMarca
   alterarTemaLocal: (tema: TemaDaMarca) => void
   recarregarMarca: (novaMarca?: MarcaConfiguracao) => Promise<void>
@@ -62,6 +66,9 @@ const Contexto = createContext<ContextoDeMarca | null>(null)
 
 export function ProvedorDeMarca({ children }: { children: ReactNode }) {
   const [marca, definirMarca] = useState<MarcaConfiguracao>(MARCA_PADRAO_NEUTRA)
+  const [lida, definirLida] = useState(false)
+  const [falhaDaLeitura, definirFalhaDaLeitura] = useState<unknown>(null)
+  const [tentativa, definirTentativa] = useState(0)
   const [temaLocal, definirTemaLocal] = useState<TemaDaMarca | null>(() => lerTemaLocal())
 
   useEffect(() => {
@@ -69,22 +76,38 @@ export function ProvedorDeMarca({ children }: { children: ReactNode }) {
     marcaApi
       .obter()
       .then((dados) => {
-        if (ativo) definirMarca(dados)
+        if (!ativo) return
+        definirMarca(dados)
+        definirLida(true)
       })
-      .catch(() => undefined)
+      // As telas seguem com a neutra; só a de personalização precisa saber.
+      .catch((falha: unknown) => ativo && definirFalhaDaLeitura(falha))
     return () => {
       ativo = false
     }
+  }, [tentativa])
+
+  const lerDeNovo = useCallback(() => {
+    definirFalhaDaLeitura(null)
+    definirTentativa((atual) => atual + 1)
   }, [])
 
   const temaAtual: TemaDaMarca = temaLocal ?? marca.tema_padrao
 
   useLayoutEffect(() => {
-    const tokens = marca.temas[temaAtual] ?? MARCA_PADRAO_NEUTRA.temas[temaAtual]
+    // A cor que uma API antiga ainda não manda vem do mesmo tema: a do `:root` é a do claro.
+    const tokens = { ...MARCA_PADRAO_NEUTRA.temas[temaAtual], ...marca.temas[temaAtual] }
     const raiz = document.documentElement
     for (const [chave, valor] of Object.entries(tokens)) {
       raiz.style.setProperty(chave, valor)
     }
+    // O destaque é escuro nos três temas: a cor do clube nele é a calibrada para o escuro. O do neutro não
+    // leva a cor do clube.
+    const noDestaque =
+      temaAtual === 'neutro'
+        ? tokens['--destaque-acao']
+        : (marca.temas.escuro?.['--marca-texto-destaque'] ?? tokens['--destaque-acao'])
+    raiz.style.setProperty('--marca-no-destaque', noDestaque)
     raiz.dataset.tema = temaAtual
     document.title = marca.nome_do_clube || MARCA_PADRAO_NEUTRA.nome_do_clube
     atualizarFavicon(marca.escudo_url)
@@ -109,8 +132,8 @@ export function ProvedorDeMarca({ children }: { children: ReactNode }) {
   }, [])
 
   const valor = useMemo(
-    () => ({ marca, temaAtual, alterarTemaLocal, recarregarMarca }),
-    [marca, temaAtual, alterarTemaLocal, recarregarMarca],
+    () => ({ marca, lida, falhaDaLeitura, lerDeNovo, temaAtual, alterarTemaLocal, recarregarMarca }),
+    [marca, lida, falhaDaLeitura, lerDeNovo, temaAtual, alterarTemaLocal, recarregarMarca],
   )
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>

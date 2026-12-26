@@ -99,11 +99,15 @@ export interface DashboardCompleto {
     resultado: string
     saldo_acumulado: string
     a_receber: QuantidadeETotal
+    /** Em milésimos, somando 1000. Nula quando não há como repartir. */
+    proporcao: { entradas: number; saidas: number } | null
   }
   hoje: {
     data: string
     comprometido: string
     saldo_livre: string
+    /** O de hoje, seja qual for o mês pedido. A API anterior não manda. */
+    saldo_acumulado?: string
     pendencias_de_validacao: { pagamentos: QuantidadeETotal; entradas: QuantidadeETotal }
     pendencias_de_aprovacao: {
       minha_fila: number
@@ -111,6 +115,8 @@ export interface DashboardCompleto {
     }
     prestacoes_pendentes: { aguardando: number; em_atraso: number; em_conferencia: number }
     inadimplencia: { cobrancas: number; devedores: number; total: string }
+    /** Em milésimos, somando 1000. Nula quando não há como repartir. */
+    proporcao: { saldo_livre: number; comprometido: number } | null
   }
   proximos_eventos: { id: string; titulo: string; inicio: string; categoria_nome: string }[]
   ultimos_comunicados: { id: string; tipo: string; titulo: string; publicado_em: string; fixado: boolean }[]

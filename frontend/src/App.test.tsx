@@ -110,7 +110,7 @@ describe('página inicial', () => {
   })
 
   it('o diretor que abre uma tela de admin volta para a página inicial', async () => {
-    simularApi(COMO_DIRETOR)
+    simularApi({ ...COMO_DIRETOR, 'GET /permissoes/minhas/': { cargo: null, setores: [], permissoes: [] } })
 
     abrir('/admin/convites')
 

@@ -1,56 +1,50 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { eventos, type CategoriaDeEvento, type EventoDaLista, type FiltrosDoHistorico } from '../api/eventos'
-import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { eventos, type EventoDaLista, type FiltrosDoHistorico } from '../api/eventos'
+import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
+import { Campo, FalhaComNovaTentativa, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
+import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { dataCurta } from '../formatos'
-import { SITUACAO_DO_EVENTO, mensagemDoErro } from '../mensagens'
+import { SITUACAO_DO_EVENTO, mensagemDosErros } from '../mensagens'
+import { tomDaSituacao } from '../situacoes'
 import {
   BarraDeFiltros,
-  Botao,
   CabecalhoDaTabela,
   CelulaDaTabela,
   ColunaDaTabela,
   CorpoDaTabela,
-  EstadoVazio,
   LinhaDaTabela,
   SeloDeSituacao,
   Tabela,
   TabelaDados,
 } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
+import { useErroDaLista } from '../useErroDaLista'
+import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
+import { useLugarNaLista } from '../useLugarNaLista'
+import { useOpcoes } from '../useOpcoes'
 
-function tomDoEvento(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
-  switch (situacao) {
-    case 'PUBLICADO':
-    case 'REALIZADO':
-      return 'ok'
-    case 'EM_ANALISE':
-      return 'marca'
-    case 'RASCUNHO':
-    case 'CONTESTADO':
-      return 'aviso'
-    case 'CANCELADO':
-    case 'RECUSADO':
-      return 'erro'
-    default:
-      return 'neutro'
+function filtrosDaUrl(parametros: URLSearchParams): FiltrosDoHistorico {
+  const ler = lerFiltros(parametros)
+  return {
+    ...ler.codigo('situacao', SITUACAO_DO_EVENTO),
+    ...ler.ids('categoria_id'),
+    ...ler.dias('de', 'ate'),
+    ...ler.busca(),
   }
 }
 
-/** CA-26: todos os eventos, em qualquer situação, com filtros por situação, categoria e período. */
+const buscarCategorias = () => eventos.categorias()
+
+/** Todos os eventos, em qualquer situação, com filtros por situação, categoria e período. */
 export function HistoricoDeEventos() {
-  const [filtros, definirFiltros] = useState<FiltrosDoHistorico>({})
+  const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
   const [itens, definirItens] = useState<EventoDaLista[]>([])
   const [temMais, definirTemMais] = useState(false)
-  const [categorias, definirCategorias] = useState<CategoriaDeEvento[]>([])
-  const [erro, definirErro] = useState<unknown>(null)
-
-  useEffect(() => {
-    eventos
-      .categorias()
-      .then(definirCategorias)
-      .catch(() => undefined)
-  }, [])
+  const [carregada, definirCarregada] = useState(false)
+  const categorias = useOpcoes(buscarCategorias)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
 
   useEffect(() => {
     let vivo = true
@@ -60,16 +54,19 @@ export function HistoricoDeEventos() {
         if (!vivo) return
         definirItens(pagina.itens)
         definirTemMais(pagina.tem_mais)
+        definirCarregada(true)
+        definirErro(null)
       })
       .catch((e: unknown) => vivo && definirErro(e))
     return () => {
       vivo = false
       // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
       definirTemMais(false)
+      definirCarregada(false)
     }
-  }, [filtros])
+  }, [filtros, tentativa, definirErro])
 
-  const { carregando, carregarMais } = useCarregarMais(JSON.stringify(filtros))
+  const { carregando, falha, carregarMais } = useCarregarMais(JSON.stringify(filtros))
 
   function carregarSeguinte() {
     const ultimo = itens.at(-1)
@@ -79,16 +76,28 @@ export function HistoricoDeEventos() {
       (pagina) => {
         definirItens((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
+        definirErro(null)
       },
-      definirErro,
     )
   }
+  useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
 
-  const ativos = [filtros.situacao, filtros.categoria_id, filtros.de, filtros.ate].filter(Boolean).length
+  const ativos = [
+    filtros.busca,
+    filtros.situacao,
+    filtros.categoria_id,
+    filtros.de,
+    filtros.ate,
+  ].filter(Boolean).length
 
   return (
     <Pagina titulo="Histórico de eventos">
       <BarraDeFiltros ativos={ativos}>
+        <BuscaDaLista
+          rotulo="Buscar por título ou local"
+          valor={filtros.busca}
+          aoBuscar={(busca) => definirFiltros({ ...filtros, busca })}
+        />
         <Selecao
           rotulo="Situação"
           value={filtros.situacao ?? ''}
@@ -101,18 +110,12 @@ export function HistoricoDeEventos() {
             </option>
           ))}
         </Selecao>
-        <Selecao
+        <SelecaoDeFiltro
           rotulo="Categoria"
-          value={filtros.categoria_id ?? ''}
+          opcoes={categorias.dados}
+          valor={filtros.categoria_id}
           aoMudar={(categoria_id) => definirFiltros({ ...filtros, categoria_id })}
-        >
-          <option value="">Todas</option>
-          {categorias.map((categoria) => (
-            <option key={categoria.id} value={categoria.id}>
-              {categoria.nome}
-            </option>
-          ))}
-        </Selecao>
+        />
         <Campo
           rotulo="De"
           type="date"
@@ -126,10 +129,19 @@ export function HistoricoDeEventos() {
           aoMudar={(ate) => definirFiltros({ ...filtros, ate })}
         />
       </BarraDeFiltros>
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {itens.length === 0 ? (
-        <EstadoVazio>Nenhum evento encontrado.</EstadoVazio>
-      ) : (
+      <FalhaDasOpcoes opcoes={categorias} frase="Não foi possível carregar as categorias." />
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erro)}</FalhaComNovaTentativa>
+      <ResultadoDaBusca
+        busca={filtros.busca}
+        quantos={itens.length}
+        temMais={temMais}
+        pronta={carregada}
+        vazio="Nenhum evento encontrado."
+        filtros={filtros}
+        aoLimpar={() => definirFiltros({})}
+        orientacao="Os eventos aparecem aqui depois de propostos."
+      />
+      {itens.length > 0 && (
         <Tabela>
           <TabelaDados aria-label="Histórico de eventos">
             <CabecalhoDaTabela>
@@ -153,7 +165,7 @@ export function HistoricoDeEventos() {
                   <CelulaDaTabela rotulo="Local">{item.local}</CelulaDaTabela>
                   <CelulaDaTabela rotulo="Categoria">{item.categoria_nome}</CelulaDaTabela>
                   <CelulaDaTabela rotulo="Situação">
-                    <SeloDeSituacao tom={tomDoEvento(item.situacao)}>
+                    <SeloDeSituacao tom={tomDaSituacao(item.situacao)}>
                       {SITUACAO_DO_EVENTO[item.situacao] ?? item.situacao}
                     </SeloDeSituacao>
                   </CelulaDaTabela>
@@ -163,13 +175,12 @@ export function HistoricoDeEventos() {
           </TabelaDados>
         </Tabela>
       )}
-      {temMais && (
-        <div>
-          <Botao type="button" disabled={carregando} onClick={carregarSeguinte}>
-            Carregar mais
-          </Botao>
-        </div>
-      )}
+      <MaisDaLista
+        temMais={temMais}
+        carregando={carregando}
+        falha={falha}
+        aoCarregar={carregarSeguinte}
+      />
     </Pagina>
   )
 }

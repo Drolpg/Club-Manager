@@ -1,7 +1,7 @@
 import type { AcaoDeUsuario } from './api/acesso'
 import type { TipoDeItem } from './api/permissoes'
 
-// O que cada ação sensível do admin faz, com as mesmas palavras do aplicativo (`mobile/src/textos.ts`).
+// O que cada ação sensível do admin faz. Ao mudar um texto, veja o do aplicativo (`mobile/src/textos.ts`).
 
 export const DO_USUARIO: Record<AcaoDeUsuario, (nome: string) => string> = {
   desativar: (nome) => `${nome} perde o acesso agora, no site e no app, e sai de todos os aparelhos.`,
@@ -28,19 +28,19 @@ export const DO_ITEM = {
 export const DA_PERMISSAO = {
   conceder: (permissao: string, alvo: string) => `Conceder "${permissao}" a ${alvo}?`,
   revogar: (permissao: string) =>
-    `Quem só tinha "${permissao}" por esta concessão deixa de poder no próximo pedido.`,
+    `Quem só tinha "${permissao}" por esta concessão perde a permissão na hora.`,
   concederAcessoTotal: (nome: string) =>
     `${nome} passa a ter todas as permissões do catálogo, menos auto-aprovação e a administração do ` +
     'sistema. A pessoa é notificada.',
   revogarAcessoTotal: (nome: string) =>
-    `${nome} perde as permissões vindas do acesso total no próximo pedido e é notificado.`,
+    `${nome} perde na hora as permissões vindas do acesso total. A pessoa é notificada.`,
 }
 
 export const DA_CLASSIFICACAO = {
   salvar: (nome: string) =>
-    `A classificação de ${nome} passa a valer no próximo pedido e a pessoa é notificada.`,
+    `A classificação de ${nome} passa a valer na hora. A pessoa é notificada.`,
   tirarCargo: (nome: string) =>
-    `${nome} fica sem cargo e sem setores, volta ao dashboard básico e é notificado.`,
+    `${nome} fica sem cargo e sem setores, volta ao dashboard básico. A pessoa é notificada.`,
 }
 
 export const DESATIVAR_NO_CATALOGO = {

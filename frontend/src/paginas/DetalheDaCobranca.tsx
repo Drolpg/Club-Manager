@@ -1,41 +1,15 @@
-import { useState } from 'react'
-import { Link, useParams } from 'react-router'
-import {
-  financeiro,
-  urlComprovanteCobranca,
-  urlReciboCobranca,
-} from '../api/financeiro'
-import { Alerta, Pagina } from '../componentes'
+import { useParams } from 'react-router'
+import { financeiro, urlReciboCobranca } from '../api/financeiro'
+import { Alerta, CargaDoItem, Pagina } from '../componentes'
 import { dataCurta, dataEHora, reais } from '../formatos'
-import {
-  SITUACAO_DA_COBRANCA,
-  SITUACAO_DO_PAGAMENTO,
-  mensagemDoErro,
-  rotuloDaAcaoFinanceira,
-} from '../mensagens'
+import { SITUACAO_DA_COBRANCA, mensagemDoErro, rotuloDaAcaoFinanceira } from '../mensagens'
+import { useSessao } from '../sessao'
+import { tomDaSituacao } from '../situacoes'
 import { useDetalhe } from '../useDetalhe'
 import { AcoesDaCobranca } from './AcoesDaCobranca'
-import { QrCodePix } from './QrCodePix'
-import { BlocoEstorno } from './apoioSaidas'
-import { Botao, Cartao, ListaDeDetalhes, SeloDeSituacao } from '../ui'
-
-function tomDaCobranca(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
-  switch (situacao) {
-    case 'PAGA':
-      return 'ok'
-    case 'EM_VALIDACAO':
-    case 'EM_ABERTO':
-      return 'marca'
-    case 'ATRASADA':
-    case 'QUESTIONADA':
-      return 'aviso'
-    case 'CANCELADA':
-    case 'ESTORNADA':
-      return 'erro'
-    default:
-      return 'neutro'
-  }
-}
+import { CartaoPix } from './CartaoPix'
+import { SecoesDaCobranca } from './SecoesDaCobranca'
+import { Cartao, Destaque, Medida, SeloDeSituacao } from '../ui'
 
 const buscarCobranca = async (id: string) => {
   const [detalhe, historico] = await Promise.all([
@@ -45,22 +19,19 @@ const buscarCobranca = async (id: string) => {
   return { detalhe, historico }
 }
 
+const AS_MINHAS = { para: '/minhas-cobrancas', texto: 'Voltar às minhas cobranças' }
+const AS_DO_CLUBE = { para: '/cobrancas', texto: 'Voltar às cobranças' }
+
 /** Detalhe da cobrança: Pix copia e cola, QR Code SVG seguro, comprovantes, recibo e ações. */
 export function DetalheDaCobranca() {
   const { id = '' } = useParams()
-  const { dados, erro, recarregar, mostrar } = useDetalhe(id, buscarCobranca)
-  const [copiado, definirCopiado] = useState(false)
-
-  async function copiarPix(codigo: string) {
-    await navigator.clipboard?.writeText(codigo)
-    definirCopiado(true)
-  }
+  const { usuario } = useSessao()
+  const { dados, erro, recarregar, tentarDeNovo, mostrar } = useDetalhe(id, buscarCobranca)
 
   if (!dados) {
     return (
-      <Pagina titulo="Cobrança">
-        <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-        {!erro && <p>Carregando…</p>}
+      <Pagina titulo="Cobrança" voltar={AS_MINHAS}>
+        <CargaDoItem falha={erro} aoTentar={tentarDeNovo} />
       </Pagina>
     )
   }
@@ -69,54 +40,38 @@ export function DetalheDaCobranca() {
   return (
     <Pagina
       titulo={detalhe.descricao}
-      acoes={<Link to="/minhas-cobrancas">Voltar às minhas cobranças</Link>}
+      voltar={detalhe.devedor.id === usuario?.id ? AS_MINHAS : AS_DO_CLUBE}
     >
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
 
-      <Cartao>
-        <ListaDeDetalhes
-          itens={[
-            {
-              rotulo: 'Situação',
-              valor: (
-                <SeloDeSituacao tom={tomDaCobranca(detalhe.situacao)}>
-                  {SITUACAO_DA_COBRANCA[detalhe.situacao] ?? detalhe.situacao}
-                </SeloDeSituacao>
-              ),
-            },
-            { rotulo: 'Devedor', valor: detalhe.devedor.nome },
-            { rotulo: 'Categoria', valor: detalhe.categoria_nome },
-            { rotulo: 'Valor', valor: reais(detalhe.valor) },
-            { rotulo: 'Vencimento', valor: dataCurta(detalhe.vencimento) },
-          ]}
-        />
+      <Destaque
+        rotulo="Valor"
+        valor={reais(detalhe.valor)}
+        selos={
+          <SeloDeSituacao tom={tomDaSituacao(detalhe.situacao)}>
+            {SITUACAO_DA_COBRANCA[detalhe.situacao] ?? detalhe.situacao}
+          </SeloDeSituacao>
+        }
+      >
+        <dl className="ds-destaque-medidas">
+          <Medida rotulo="Devedor" valor={detalhe.devedor.nome} />
+          <Medida rotulo="Categoria" valor={detalhe.categoria_nome} />
+          <Medida rotulo="Vencimento" valor={dataCurta(detalhe.vencimento)} />
+        </dl>
         {detalhe.situacao === 'PAGA' && (
-          <p>
-            <a href={urlReciboCobranca(detalhe.id)} target="_blank" rel="noopener noreferrer">
-              Baixar recibo (PDF)
-            </a>
-          </p>
+          <a
+            className="ds-destaque-link"
+            href={urlReciboCobranca(detalhe.id)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Baixar recibo (PDF)
+          </a>
         )}
-      </Cartao>
+      </Destaque>
 
-      <Cartao aria-label="Pagamento via Pix" titulo="Pix">
-        <p>
-          Chave {detalhe.pix_chave} — {detalhe.pix_nome_recebedor} ({detalhe.pix_cidade})
-        </p>
-        <QrCodePix svg={detalhe.qrcode_svg} />
-        <div className="grupo-opcoes">
-          <input
-            readOnly
-            aria-label="Pix copia e cola"
-            value={detalhe.pix_copia_e_cola}
-            onFocus={(e) => e.target.select()}
-          />
-          <Botao type="button" onClick={() => void copiarPix(detalhe.pix_copia_e_cola)}>
-            Copiar código Pix
-          </Botao>
-          {copiado && <span role="status">Código Pix copiado.</span>}
-        </div>
-      </Cartao>
+      {/* Só quando a API libera o pagamento: fora disso, o código faria pagar de novo. */}
+      {detalhe.acoes.includes('registrar_pagamento') && <CartaoPix detalhe={detalhe} />}
 
       <AcoesDaCobranca
         detalhe={detalhe}
@@ -127,72 +82,11 @@ export function DetalheDaCobranca() {
         buscarDetalhe={recarregar}
       />
 
-      {detalhe.pagamentos.length > 0 && (
-        <Cartao aria-label="Pagamentos" titulo="Pagamentos">
-          <ul className="lista-limpa">
-            {detalhe.pagamentos.map((p) => (
-              <li key={p.id} className="lista-item-linha">
-                <span>
-                  {p.forma === 'EM_MAO' ? 'Em mão' : 'Comprovante'} em {dataCurta(p.data_pagamento)} —{' '}
-                  {SITUACAO_DO_PAGAMENTO[p.situacao] ?? p.situacao}
-                  {p.recebedor && ` (Recebedor: ${p.recebedor.nome})`}
-                </span>
-                {p.comprovante_disponivel && (
-                  <a
-                    href={urlComprovanteCobranca(detalhe.id, p.id)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Abrir comprovante
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
-        </Cartao>
-      )}
-
-      {detalhe.questionamentos.length > 0 && (
-        <Cartao aria-label="Questionamentos" titulo="Questionamentos">
-          <ul className="lista-limpa">
-            {detalhe.questionamentos.map((q) => (
-              <li key={q.id} className="lista-item-linha">
-                <div>
-                  <p>{q.texto}</p>
-                  <p className="lista-item-meta">
-                    {q.situacao}
-                    {q.motivo_texto ? ` — ${q.motivo_texto}` : ''}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Cartao>
-      )}
-
-      {detalhe.convocacao && (
-        <Cartao aria-label="Convocação" titulo="Convocação de inadimplência">
-          <p>Convocado em {dataEHora.format(new Date(detalhe.convocacao.convocado_em))}</p>
-          {detalhe.convocacao.justificativa_do_devedor && (
-            <p>Justificativa: {detalhe.convocacao.justificativa_do_devedor}</p>
-          )}
-        </Cartao>
-      )}
-
-      {detalhe.renegociacao && (
-        <Cartao aria-label="Renegociação" titulo="Renegociação">
-          <p>
-            Valor acordado: {reais(detalhe.renegociacao.valor_acordado)} em{' '}
-            {detalhe.renegociacao.quantidade_parcelas} parcela(s)
-          </p>
-        </Cartao>
-      )}
-
-      {detalhe.estorno && <BlocoEstorno estorno={detalhe.estorno} />}
+      <SecoesDaCobranca detalhe={detalhe} />
 
       <Cartao aria-label="Histórico" titulo="Histórico">
         <ul className="lista-limpa">
-          {historico.map((h) => (
+          {[...historico].reverse().map((h) => (
             <li key={`${h.acao}-${h.criado_em}`} className="lista-item-linha">
               <span>
                 {rotuloDaAcaoFinanceira(h.acao)} — {h.ator?.nome ?? 'Sistema'}

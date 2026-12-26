@@ -105,7 +105,7 @@ describe('edição abandonada', () => {
     const segunda = edicao('Salvar')
     expect(segunda.getByLabelText('Categoria')).toHaveValue('cat-1')
     expect(segunda.getByLabelText('Descrição')).toHaveValue('Mensalidade padrão')
-    expect(segunda.getByLabelText('Valor (R$)')).toHaveValue('100.00')
+    expect(segunda.getByLabelText('Valor (R$)')).toHaveValue('100,00')
     expect(segunda.getByLabelText('Dia do vencimento')).toHaveValue(10)
   })
 

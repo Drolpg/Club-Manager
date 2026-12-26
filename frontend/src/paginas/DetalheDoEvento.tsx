@@ -10,9 +10,10 @@ import {
   type Resposta,
   type SaidaDoEvento,
 } from '../api/eventos'
-import { Alerta, Campo, Pagina } from '../componentes'
+import { Alerta, Campo, CargaDoItem, Pagina } from '../componentes'
 import { dataCurta, dataEHora, reais } from '../formatos'
 import {
+  DECISAO_DA_SOLICITACAO,
   SITUACAO_DA_SAIDA,
   SITUACAO_DA_SOLICITACAO,
   SITUACAO_DO_EVENTO,
@@ -20,27 +21,47 @@ import {
   mensagemDoErro,
   rotuloDaAcaoNoEvento,
 } from '../mensagens'
-import { Botao, Cartao, SeloDeSituacao, type VarianteDeBotao } from '../ui'
+import { useProtecao } from '../saidaProtegida'
+import { tomDaSituacao } from '../situacoes'
+import { Botao, Cartao, Destaque, LinkBotao, Medida, SeloDeSituacao, type VarianteDeBotao } from '../ui'
 import { falhaDaAcao, ficouSemResposta } from '../useAcaoAberta'
+import { useTravaDeEnvio } from '../useTravaDeEnvio'
+import { useErroDaLista } from '../useErroDaLista'
+import { CorrigirEvento } from './EventoContestado'
 import { OrcamentoDoEvento } from './OrcamentoDoEvento'
 
 function nomes(pessoas: Pessoa[]): string {
   return pessoas.length ? pessoas.map((p) => p.nome).join(', ') : 'ninguém'
 }
 
-/** As decisões e os motivos vêm da rota do motor; o site não repete a regra (spec técnica do M8, CA-12). */
+/** As decisões e os motivos vêm da rota do motor; o site não repete a regra. */
 function Solicitacao({ titulo, id, versao }: { titulo: string; id: string; versao: number }) {
   const [detalhe, definirDetalhe] = useState<DetalheDaSolicitacao | null>(null)
+  const [falhou, definirFalhou] = useState(false)
 
   useEffect(() => {
+    let vivo = true
     aprovacoes
       .detalhe(id)
-      .then(definirDetalhe)
-      .catch(() => undefined)
+      .then((lido) => {
+        if (!vivo) return
+        definirDetalhe(lido)
+        definirFalhou(false)
+      })
+      .catch(() => vivo && definirFalhou(true))
+    return () => {
+      vivo = false
+    }
   }, [id, versao])
 
   return (
     <Cartao aria-label={titulo} titulo={titulo}>
+      {falhou && (
+        <>
+          <Alerta>Não foi possível carregar a solicitação.</Alerta>
+          {!detalhe && <Link to={`/solicitacoes/${id}`}>Ver a solicitação</Link>}
+        </>
+      )}
       {detalhe && (
         <>
           <p>
@@ -48,15 +69,16 @@ function Solicitacao({ titulo, id, versao }: { titulo: string; id: string; versa
             <Link to={`/solicitacoes/${id}`}>Ver a solicitação</Link>
           </p>
           <ul className="lista">
-            {detalhe.versoes
-              .filter((versao) => versao.decisao)
-              .map((versao) => (
-                <li key={versao.numero}>
-                  Versão {versao.numero}: {versao.decisao?.tipo.toLowerCase()} por{' '}
-                  {versao.decisao?.aprovador.nome} — {versao.decisao?.motivo_texto}
-                  {versao.decisao?.mensagem ? `. ${versao.decisao.mensagem}` : ''}
-                </li>
-              ))}
+            {detalhe.versoes.map(
+              ({ numero, decisao }) =>
+                decisao && (
+                  <li key={numero}>
+                    Versão {numero}: {DECISAO_DA_SOLICITACAO[decisao.tipo] ?? decisao.tipo} por{' '}
+                    {decisao.aprovador.nome} — {decisao.motivo_texto}
+                    {decisao.mensagem ? `. ${decisao.mensagem}` : ''}
+                  </li>
+                ),
+            )}
           </ul>
         </>
       )}
@@ -66,18 +88,28 @@ function Solicitacao({ titulo, id, versao }: { titulo: string; id: string; versa
 
 function Saida({ eventoId, versao }: { eventoId: string; versao: number }) {
   const [saidas, definirSaidas] = useState<SaidaDoEvento[]>([])
+  const [falhou, definirFalhou] = useState(false)
 
   useEffect(() => {
+    let vivo = true
     eventos
       .saidas(eventoId)
-      .then((pagina) => definirSaidas(pagina.itens))
-      .catch(() => undefined)
+      .then((pagina) => {
+        if (!vivo) return
+        definirSaidas(pagina.itens)
+        definirFalhou(false)
+      })
+      .catch(() => vivo && definirFalhou(true))
+    return () => {
+      vivo = false
+    }
   }, [eventoId, versao])
 
+  if (falhou) return <Alerta>Não foi possível carregar as saídas do orçamento.</Alerta>
   if (saidas.length === 0) return null
 
   return (
-    <Cartao>
+    <Cartao titulo="Saídas do orçamento">
       <ul className="lista">
         {saidas.map((saida) => (
           <li key={saida.id}>
@@ -94,6 +126,7 @@ function Saida({ eventoId, versao }: { eventoId: string; versao: number }) {
 function FormularioComTexto({
   titulo,
   rotulo,
+  dica,
   campo,
   variante = 'secundario',
   aoEnviar,
@@ -102,6 +135,7 @@ function FormularioComTexto({
 }: {
   titulo: string
   rotulo: string
+  dica?: string
   campo: string
   variante?: VarianteDeBotao
   aoEnviar: (texto: string, data: string) => Promise<void>
@@ -111,13 +145,15 @@ function FormularioComTexto({
   const [texto, definirTexto] = useState('')
   const [data, definirData] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
+  const { enviando, travar } = useTravaDeEnvio()
+  const protecao = useProtecao(enviando)
   const campos = errosPorCampo(erro)
 
-  async function enviar(formulario: FormEvent) {
-    formulario.preventDefault()
+  async function executar() {
     definirErro(null)
     try {
       await aoEnviar(texto, data)
+      protecao.terminou()
     } catch (e) {
       const falha = falhaDaAcao(e)
       definirErro(falha)
@@ -125,15 +161,20 @@ function FormularioComTexto({
     }
   }
 
+  function enviar(formulario: FormEvent) {
+    formulario.preventDefault()
+    void travar(executar)
+  }
+
   return (
     <Cartao>
-      <form aria-label={titulo} onSubmit={(formulario) => void enviar(formulario)}>
-        <h3>{titulo}</h3>
+      <form aria-label={titulo} onSubmit={enviar} onChange={protecao.aoPreencher}>
+        <h2 className="ds-cartao-titulo">{titulo}</h2>
         {extra && <Campo rotulo={extra.rotulo} type="date" value={data} aoMudar={definirData} />}
-        <Campo rotulo={rotulo} value={texto} erros={campos[campo]} aoMudar={definirTexto} />
+        <Campo rotulo={rotulo} dica={dica} value={texto} erros={campos[campo]} aoMudar={definirTexto} />
         <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
         <div>
-          <Botao type="submit" variante={variante}>
+          <Botao type="submit" variante={variante} disabled={enviando}>
             {titulo}
           </Botao>
         </div>
@@ -142,13 +183,15 @@ function FormularioComTexto({
   )
 }
 
-/** CA-12: dados, proponente, solicitações com decisões e motivos, orçamento, presenças e histórico. As ações
+/** Dados, proponente, solicitações com decisões e motivos, orçamento, presenças e histórico. As ações
  * são só as que vierem em `acoes`; a API confere de novo cada uma. */
 export function DetalheDoEvento() {
   const { id = '' } = useParams()
   const [evento, definirEvento] = useState<DetalheDoEvento | null>(null)
   const [registros, definirRegistros] = useState<RegistroDoHistorico[]>([])
-  const [erro, definirErro] = useState<unknown>(null)
+  const [historicoFalhou, definirHistoricoFalhou] = useState(false)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
+  const [erroDaPresenca, definirErroDaPresenca] = useState<unknown>(null)
   const [versao, definirVersao] = useState(0)
   const [semResposta, definirSemResposta] = useState<{ acao: AcaoDoEvento; falha: unknown } | null>(null)
 
@@ -156,21 +199,29 @@ export function DetalheDoEvento() {
     let vivo = true
     eventos
       .detalhe(id)
-      .then((dados) => vivo && definirEvento(dados))
+      .then((dados) => {
+        if (!vivo) return
+        definirEvento(dados)
+        definirErro(null)
+      })
       .catch((e: unknown) => vivo && definirErro(e))
     eventos
       .registros(id)
-      .then((dados) => vivo && definirRegistros(dados))
-      .catch(() => undefined)
+      .then((dados) => {
+        if (!vivo) return
+        definirRegistros(dados)
+        definirHistoricoFalhou(false)
+      })
+      .catch(() => vivo && definirHistoricoFalhou(true))
     return () => {
       vivo = false
     }
-  }, [id, versao])
+  }, [id, versao, tentativa, definirErro])
 
   if (!evento) {
     return (
-      <Pagina titulo="Evento">
-        {erro ? <Alerta>{mensagemDoErro(erro)}</Alerta> : <p>Carregando…</p>}
+      <Pagina titulo="Evento" voltar={{ para: '/eventos', texto: 'Voltar ao calendário' }}>
+        <CargaDoItem falha={erro} aoTentar={tentarDeNovo} />
       </Pagina>
     )
   }
@@ -189,30 +240,42 @@ export function DetalheDoEvento() {
   }
 
   async function responder(resposta: Resposta) {
+    definirErroDaPresenca(null)
     try {
       const presencas = await eventos.responder(id, resposta)
       if (evento) definirEvento({ ...evento, presencas })
     } catch (e) {
-      definirErro(e)
+      definirErroDaPresenca(e)
     }
   }
 
   return (
     <Pagina
       titulo={evento.titulo}
-      acoes={pode('editar') ? <Link to={`/eventos/${evento.id}/editar`}>Editar evento</Link> : undefined}
+      voltar={{ para: '/eventos', texto: 'Voltar ao calendário' }}
+      acoes={
+        pode('editar') ? <LinkBotao to={`/eventos/${evento.id}/editar`}>Editar evento</LinkBotao> : undefined
+      }
     >
-      <Cartao>
-        <div className="grupo-opcoes">
-          <SeloDeSituacao tom={evento.situacao === 'CANCELADO' ? 'erro' : 'marca'}>
+      <Destaque
+        rotulo="Data e hora"
+        valor={`${dataCurta(evento.inicio.slice(0, 10))} às ${evento.inicio.slice(11, 16)}`}
+        selos={
+          <SeloDeSituacao tom={tomDaSituacao(evento.situacao)}>
             {SITUACAO_DO_EVENTO[evento.situacao] ?? evento.situacao}
           </SeloDeSituacao>
-          <span className="ajuda">
-            {dataCurta(evento.inicio.slice(0, 10))} às {evento.inicio.slice(11, 16)} · {evento.local} ·{' '}
-            {evento.categoria_nome}
-            {evento.envolve_custo ? ' · envolve custo' : ''}
-          </span>
-        </div>
+        }
+      >
+        <dl className="ds-destaque-medidas">
+          <Medida rotulo="Local" valor={evento.local} />
+          <Medida rotulo="Categoria" valor={evento.categoria_nome} />
+          <Medida rotulo="Envolve custo" valor={evento.envolve_custo ? 'Sim' : 'Não'} />
+        </dl>
+      </Destaque>
+      {evento.solicitacao_do_evento.situacao === 'CONTESTADA' && pode('editar') && (
+        <CorrigirEvento eventoId={evento.id} />
+      )}
+      <Cartao titulo="Sobre o evento">
         {evento.descricao && <p>{evento.descricao}</p>}
         <p>Proposto por {evento.proponente.nome}</p>
         {evento.realizacao && (
@@ -278,6 +341,7 @@ export function DetalheDoEvento() {
               </Botao>
             </div>
           )}
+          <Alerta>{erroDaPresenca ? mensagemDoErro(erroDaPresenca) : null}</Alerta>
         </Cartao>
       )}
 
@@ -295,6 +359,7 @@ export function DetalheDoEvento() {
         <FormularioComTexto
           titulo="Confirmar realização"
           rotulo="Motivo da data diferente"
+          dica="Só é preciso se o evento aconteceu em outra data."
           campo="motivo"
           variante="primario"
           extra={{ rotulo: 'Data em que aconteceu' }}
@@ -314,6 +379,7 @@ export function DetalheDoEvento() {
       )}
 
       <Cartao aria-label="Histórico" titulo="Histórico">
+        <Alerta>{historicoFalhou ? 'Não foi possível carregar o histórico.' : null}</Alerta>
         <ul className="lista-limpa">
           {registros.map((registro, indice) => (
             <li key={`${registro.criado_em}-${indice}`} className="lista-item-linha">

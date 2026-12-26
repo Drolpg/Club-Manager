@@ -24,9 +24,13 @@ export interface ItemEditavel {
 }
 
 /** Cartões consolidados do caixa: entradas validadas, saídas liquidadas e comprometido. */
-export function CartoesDoCaixa({ caixa }: { caixa: VisaoDoCaixa }) {
+export function CartoesDoCaixa({ caixa, emDestaque = false }: { caixa: VisaoDoCaixa; emDestaque?: boolean }) {
   return (
-    <Cartao aria-label="Visão do caixa" titulo="Visão do caixa">
+    <Cartao
+      aria-label="Visão do caixa"
+      titulo="Visão do caixa"
+      className={emDestaque ? 'ds-destaque' : undefined}
+    >
       <div className="hoje-metricas">
         <CartaoMetrica
           rotulo="Entradas validadas"
@@ -71,7 +75,7 @@ export function BlocoEstorno({ estorno }: { estorno: EstornoResumo }) {
 export function DetalhesConteudoGasto({ conteudo }: { conteudo: ConteudoGasto }) {
   const total = somarCentavos(conteudo.itens.map((i) => i.valor))
   return (
-    <div>
+    <div className="pilha">
       <ListaDeDetalhes
         itens={[
           { rotulo: 'Descrição', valor: conteudo.descricao },
@@ -126,11 +130,14 @@ export function DetalhesConteudoGasto({ conteudo }: { conteudo: ConteudoGasto })
 export function ListaDeItensEditavel({
   itens,
   aoMudar,
+  mexeu,
   erros,
   erro = null,
 }: {
   itens: ItemEditavel[]
   aoMudar: (novos: ItemEditavel[]) => void
+  /** Pôr ou tirar um item é por botão, que o `onChange` do formulário não vê. */
+  mexeu: () => void
   erros?: string[]
   /** A recusa do último envio: cada item mostra os motivos dele, pela posição. */
   erro?: unknown
@@ -151,7 +158,7 @@ export function ListaDeItensEditavel({
         </p>
       ))}
       {itens.map((item, idx) => (
-        <div key={item.chave}>
+        <div key={item.chave} className="item-editavel">
           <Campo
             rotulo={`Descrição do item ${idx + 1}`}
             value={item.descricao}
@@ -163,7 +170,7 @@ export function ListaDeItensEditavel({
           <Campo
             rotulo={`Valor do item ${idx + 1} (R$)`}
             inputMode="decimal"
-            placeholder="0.00"
+            placeholder="0,00"
             value={item.valor}
             erros={porItem[idx]?.valor}
             aoMudar={(valor) =>
@@ -177,6 +184,7 @@ export function ListaDeItensEditavel({
               tamanho="pequeno"
               onClick={() => {
                 definirErroSemPosicao(erro)
+                mexeu()
                 aoMudar(itens.filter((it) => it.chave !== item.chave))
               }}
             >
@@ -188,11 +196,14 @@ export function ListaDeItensEditavel({
       <Botao
         type="button"
         tamanho="pequeno"
-        onClick={() => aoMudar([...itens, { chave: proximo, descricao: '', valor: '' }])}
+        onClick={() => {
+          mexeu()
+          aoMudar([...itens, { chave: proximo, descricao: '', valor: '' }])
+        }}
       >
         Adicionar item
       </Botao>
-      <p>Total calculado: {reais(total)}</p>
+      <p className="total-da-lista">Total calculado: {reais(total)}</p>
     </fieldset>
   )
 }

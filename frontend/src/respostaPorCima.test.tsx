@@ -829,7 +829,8 @@ describe('entradas: o detalhe pedido depois de uma queda', () => {
 
     await validar(user, 'e1')
     await waitFor(() => expect(screen.queryByRole('form', { name: 'Validar entrada' })).not.toBeInTheDocument())
-    await validarECair(user, 'e2')
+    // O detalhe pedido na queda já mostra a entrada validada, e o formulário sai.
+    await validar(user, 'e2')
     await esperarValidada('e2')
     await chegar(presa)
 
@@ -861,7 +862,7 @@ describe('entradas: o detalhe pedido depois de uma queda', () => {
     abrir('/entradas')
 
     await validarECair(user, 'e1')
-    await validarECair(user, 'e2')
+    await validar(user, 'e2')
     await esperarValidada('e2')
     await chegar(presa)
 

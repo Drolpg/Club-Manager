@@ -8,19 +8,23 @@ import {
   type Recorrencia,
   type Suspensao,
 } from '../api/financeiro'
-import { Alerta, Campo, Pagina, Selecao } from '../componentes'
-import { dataCurta, reais, valorParaApi } from '../formatos'
+import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
+import { comVirgula, dataCurta, hoje, reais, valorParaApi } from '../formatos'
 import {
   PERIODICIDADE_FINANCEIRA,
   SITUACAO_DA_SUSPENSAO,
   errosPorCampo,
   mensagemDoErro,
+  mensagemDosErros,
 } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
+import { useConfirmacao } from '../useConfirmacao'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { usePessoasParaEscolher, usePodeFinanceiro } from '../useFinanceiro'
+import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
-import { FalhaDasPessoas, SeletorDePessoa } from './apoioFinanceiro'
+import { FalhaDasPessoas, FiltroDePessoa, SeletorDePessoa } from './apoioFinanceiro'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
 
 function LinhaRecorrencia({
@@ -29,6 +33,7 @@ function LinhaRecorrencia({
   podeEditar,
   erros,
   aoEditar,
+  aoDesativar,
   executar,
 }: {
   recorrencia: Recorrencia
@@ -37,19 +42,21 @@ function LinhaRecorrencia({
   /** Os motivos por campo da última tentativa de salvar esta recorrência. */
   erros: Record<string, string[]>
   aoEditar: () => void
+  aoDesativar: () => void
   executar: (acao: () => Promise<unknown>) => Promise<boolean>
 }) {
   const [editando, definirEditando] = useState(false)
   const [categoriaId, definirCategoriaId] = useState(recorrencia.categoria_id)
   const [descricao, definirDescricao] = useState(recorrencia.descricao)
-  const [valor, definirValor] = useState(recorrencia.valor)
+  const [valor, definirValor] = useState(() => comVirgula(recorrencia.valor))
   const [dia, definirDia] = useState(String(recorrencia.dia_vencimento))
+  const protecao = useProtecao(false, editando)
 
   // Sempre do valor atual: o que se abandonou em "Desistir" não pode ser gravado na edição seguinte.
   function editar() {
     definirCategoriaId(recorrencia.categoria_id)
     definirDescricao(recorrencia.descricao)
-    definirValor(recorrencia.valor)
+    definirValor(comVirgula(recorrencia.valor))
     definirDia(String(recorrencia.dia_vencimento))
     aoEditar()
     definirEditando(true)
@@ -75,7 +82,11 @@ function LinhaRecorrencia({
   if (editando) {
     return (
       <li className="lista-item-linha">
-        <form aria-label="Editar recorrência" onSubmit={(e) => void salvar(e)}>
+        <form
+          aria-label="Editar recorrência"
+          onSubmit={(e) => void salvar(e)}
+          onChange={protecao.aoPreencher}
+        >
           <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId}>
             {categorias.map((c) => (
               <option key={c.id} value={c.id}>
@@ -91,6 +102,7 @@ function LinhaRecorrencia({
           />
           <Campo
             rotulo="Valor (R$)"
+            placeholder="0,00"
             inputMode="decimal"
             value={valor}
             aoMudar={definirValor}
@@ -135,7 +147,7 @@ function LinhaRecorrencia({
             type="button"
             variante="perigo"
             tamanho="pequeno"
-            onClick={() => void executar(() => financeiro.desativarRecorrencia(recorrencia.id))}
+            onClick={aoDesativar}
           >
             Desativar
           </Botao>
@@ -145,19 +157,43 @@ function LinhaRecorrencia({
   )
 }
 
+interface Filtros {
+  devedor_id?: string
+  inativas?: boolean
+  diretor_id?: string
+  encerradas?: boolean
+}
+
+function filtrosDaUrl(parametros: URLSearchParams): Filtros {
+  const ler = lerFiltros(parametros)
+  return { ...ler.ids('devedor_id', 'diretor_id'), ...ler.marcados('inativas', 'encerradas') }
+}
+
+const DEIXA_DE_GERAR = 'deixa de gerar cobranças. As já criadas continuam valendo.'
+const DEIXA_DE_IMPEDIR = 'é encerrada agora e não impede mais as próximas cobranças.'
+
+/** A API chama de vigente também a que só começa depois: quem lê precisa saber que ela ainda não vale. */
+function situacaoDaSuspensao({ situacao, inicio }: Suspensao): string {
+  if (situacao === 'VIGENTE' && inicio > hoje()) return 'Ainda não começou'
+  return SITUACAO_DA_SUSPENSAO[situacao] ?? situacao
+}
+
 /** Gestão de recorrências financeiras e suspensões temporárias de cobrança. */
 export function RecorrenciasESuspensoes() {
   const podeCriar = usePodeFinanceiro(PERM_COBRANCAS_CRIAR)
   const podeSuspender = usePodeFinanceiro(PERM_COBRANCAS_SUSPENDER)
-  const devedores = usePessoasParaEscolher(podeCriar ? 'devedor' : null)
+  // Quem só pode suspender filtra pela lista de `diretores`; `filtro` é para quem só consulta.
+  const devedores = usePessoasParaEscolher(podeCriar ? 'devedor' : podeSuspender ? null : 'filtro')
   const diretores = usePessoasParaEscolher(podeSuspender ? 'suspensao' : null)
 
   const [categorias, definirCategorias] = useState<Categoria[]>([])
+  // As de todos, para a escolha da nova suspensão, e as do filtro, para a lista.
   const [recorrencias, definirRecorrencias] = useState<Recorrencia[]>([])
+  const [filtradas, definirFiltradas] = useState<Recorrencia[]>([])
   const [suspensoes, definirSuspensoes] = useState<Suspensao[]>([])
-  const [todasRec, definirTodasRec] = useState(false)
-  const [todasSus, definirTodasSus] = useState(false)
+  const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
   const [erro, definirErro] = useState<unknown>(null)
+  const [erroDaCarga, definirErroDaCarga] = useState<unknown>(null)
   // De qual formulário veio a falha: 'nova' ou o ID da recorrência editada. Só ele marca os campos.
   const [origem, definirOrigem] = useState('')
 
@@ -180,29 +216,44 @@ export function RecorrenciasESuspensoes() {
   const chaveDaRecorrencia = useChaveDeEnvio()
   const envioDaSuspensao = useTravaDeEnvio()
   const chaveDaSuspensao = useChaveDeEnvio()
+  const daRecorrencia = useProtecao(envioDaRecorrencia.enviando)
+  const daSuspensao = useProtecao(envioDaSuspensao.enviando)
+
+  const { pedirConfirmacao, dialogo } = useConfirmacao()
+  const [criada, definirCriada] = useState<'nova' | 'suspensao' | null>(null)
 
   const pedir = useOrdemDasRespostas()
   const recarregar = useCallback(() => {
     const ehAtual = pedir()
+    const { devedor_id, inativas: todas, diretor_id, encerradas } = filtros
     Promise.all([
       financeiro.categorias({ natureza: 'ENTRADA' }),
-      financeiro.recorrencias({ todas: todasRec }),
-      financeiro.suspensoes({ todas: todasSus }),
+      financeiro.recorrencias({ todas }),
+      devedor_id ? financeiro.recorrencias({ devedor_id, todas }) : null,
+      financeiro.suspensoes({ diretor_id, todas: encerradas }),
     ])
-      .then(([cats, recs, suss]) => {
+      .then(([cats, recs, daPessoa, suss]) => {
         if (!ehAtual()) return
         definirCategorias(cats)
         definirRecorrencias(recs)
+        definirFiltradas(daPessoa ?? recs)
         definirSuspensoes(suss)
         definirErro(null)
+        definirErroDaCarga(null)
       })
-      .catch((falha: unknown) => ehAtual() && definirErro(falha))
-  }, [todasRec, todasSus, pedir])
+      .catch((falha: unknown) => ehAtual() && definirErroDaCarga(falha))
+  }, [filtros, pedir])
 
   useEffect(recarregar, [recarregar])
 
+  function tentarDeNovo() {
+    definirErroDaCarga(null)
+    recarregar()
+  }
+
   async function executar(acao: () => Promise<unknown>, deOnde = ''): Promise<boolean> {
     definirErro(null)
+    definirCriada(null)
     definirOrigem(deOnde)
     try {
       await acao()
@@ -230,6 +281,8 @@ export function RecorrenciasESuspensoes() {
       'nova',
     )
     if (ok) {
+      definirCriada('nova')
+      daRecorrencia.terminou()
       definirDescricao('')
       definirValor('')
     }
@@ -244,8 +297,11 @@ export function RecorrenciasESuspensoes() {
         fim: fimSus || null,
         justificativa: justificativaSus,
       }),
+      'suspensao',
     )
     if (ok) {
+      definirCriada('suspensao')
+      daSuspensao.terminou()
       definirJustificativaSus('')
     }
   }
@@ -260,19 +316,33 @@ export function RecorrenciasESuspensoes() {
     void envioDaSuspensao.travar(criarSuspensao)
   }
 
+  const erroDe = (formulario: string) => (erro && origem === formulario ? mensagemDoErro(erro) : null)
+  const noFormulario = origem === 'nova' || origem === 'suspensao'
   const camposDe = (formulario: string) => (origem === formulario ? errosPorCampo(erro) : {})
   const campos: Record<string, string[]> = camposDe('nova')
+  const camposDaSuspensao: Record<string, string[]> = camposDe('suspensao')
   return (
     <Pagina titulo="Recorrências e suspensões">
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erroDaCarga)}</FalhaComNovaTentativa>
+      <Alerta>{erro && !noFormulario ? mensagemDoErro(erro) : null}</Alerta>
 
       <Cartao aria-label="Recorrências" titulo="Recorrências">
+        <FiltroDePessoa
+          pessoas={devedores.itens ?? diretores.itens}
+          valor={filtros.devedor_id}
+          aoMudar={(devedor_id) => definirFiltros({ ...filtros, devedor_id })}
+        />
+        {!podeCriar && <FalhaDasPessoas pessoas={devedores} />}
         <label className="opcao">
-          <input type="checkbox" checked={todasRec} onChange={(e) => definirTodasRec(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={!!filtros.inativas}
+            onChange={(e) => definirFiltros({ ...filtros, inativas: e.target.checked })}
+          />
           Incluir inativas
         </label>
         <ul className="lista-limpa">
-          {recorrencias.map((r) => (
+          {filtradas.map((r) => (
             <LinhaRecorrencia
               key={r.id}
               recorrencia={r}
@@ -280,13 +350,25 @@ export function RecorrenciasESuspensoes() {
               podeEditar={podeCriar}
               erros={camposDe(r.id)}
               aoEditar={() => definirErro(null)}
+              aoDesativar={() =>
+                pedirConfirmacao({
+                  rotulo: 'Desativar',
+                  texto: `"${r.descricao}", de ${r.devedor.nome}, ${DEIXA_DE_GERAR}`,
+                  perigo: true,
+                  acao: () => executar(() => financeiro.desativarRecorrencia(r.id), r.id),
+                })
+              }
               executar={(acao) => executar(acao, r.id)}
             />
           ))}
         </ul>
 
         {podeCriar && (
-          <form aria-label="Nova recorrência" onSubmit={enviarRecorrencia}>
+          <form
+            aria-label="Nova recorrência"
+            onSubmit={enviarRecorrencia}
+            onChange={daRecorrencia.aoPreencher}
+          >
             <h3>Nova recorrência</h3>
             <SeletorDePessoa
               rotulo="Devedor"
@@ -296,7 +378,12 @@ export function RecorrenciasESuspensoes() {
               erros={campos.devedor_id}
             />
             <FalhaDasPessoas pessoas={devedores} />
-            <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId}>
+            <Selecao
+              rotulo="Categoria"
+              value={categoriaId}
+              aoMudar={definirCategoriaId}
+              erros={campos.categoria_id}
+            >
               <option value="">Escolha a categoria</option>
               {categorias.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -312,6 +399,7 @@ export function RecorrenciasESuspensoes() {
             />
             <Campo
               rotulo="Valor (R$)"
+              placeholder="0,00"
               inputMode="decimal"
               value={valor}
               aoMudar={definirValor}
@@ -351,18 +439,29 @@ export function RecorrenciasESuspensoes() {
               aoMudar={definirAntecedencia}
               erros={campos.antecedencia_dias}
             />
+            <Alerta>{erroDe('nova')}</Alerta>
             <div>
               <Botao type="submit" variante="primario" disabled={envioDaRecorrencia.enviando}>
                 Criar recorrência
               </Botao>
             </div>
+            <Alerta variante="ok">{criada === 'nova' ? 'Recorrência criada.' : null}</Alerta>
           </form>
         )}
       </Cartao>
 
       <Cartao aria-label="Suspensões" titulo="Suspensões">
+        <FiltroDePessoa
+          pessoas={diretores.itens ?? devedores.itens}
+          valor={filtros.diretor_id}
+          aoMudar={(diretor_id) => definirFiltros({ ...filtros, diretor_id })}
+        />
         <label className="opcao">
-          <input type="checkbox" checked={todasSus} onChange={(e) => definirTodasSus(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={!!filtros.encerradas}
+            onChange={(e) => definirFiltros({ ...filtros, encerradas: e.target.checked })}
+          />
           Incluir encerradas
         </label>
         <ul className="lista-limpa">
@@ -370,14 +469,21 @@ export function RecorrenciasESuspensoes() {
             <li key={s.id} className="lista-item-linha">
               <span>
                 {s.diretor.nome} — {dataCurta(s.inicio)} a {dataCurta(s.fim)} — {s.justificativa} (
-                {SITUACAO_DA_SUSPENSAO[s.situacao] ?? s.situacao})
+                {situacaoDaSuspensao(s)})
               </span>
               {podeSuspender && s.situacao === 'VIGENTE' && (
                 <Botao
                   type="button"
                   variante="perigo"
                   tamanho="pequeno"
-                  onClick={() => void executar(() => financeiro.encerrarSuspensao(s.id))}
+                  onClick={() =>
+                    pedirConfirmacao({
+                      rotulo: 'Encerrar',
+                      texto: `A suspensão de ${s.diretor.nome} ${DEIXA_DE_IMPEDIR}`,
+                      perigo: true,
+                      acao: () => executar(() => financeiro.encerrarSuspensao(s.id)),
+                    })
+                  }
                 >
                   Encerrar
                 </Botao>
@@ -387,13 +493,14 @@ export function RecorrenciasESuspensoes() {
         </ul>
 
         {podeSuspender && (
-          <form aria-label="Nova suspensão" onSubmit={enviarSuspensao}>
+          <form aria-label="Nova suspensão" onSubmit={enviarSuspensao} onChange={daSuspensao.aoPreencher}>
             <h3>Nova suspensão</h3>
             <SeletorDePessoa
               rotulo="Diretor"
               pessoas={diretores.itens}
               valor={diretorSusId}
               aoMudar={definirDiretorSusId}
+              erros={camposDaSuspensao.diretor_id}
             />
             <FalhaDasPessoas pessoas={diretores} />
             <Selecao rotulo="Recorrência (opcional)" value={recSusId} aoMudar={definirRecSusId}>
@@ -404,17 +511,37 @@ export function RecorrenciasESuspensoes() {
                 </option>
               ))}
             </Selecao>
-            <Campo rotulo="Início" type="date" value={inicioSus} aoMudar={definirInicioSus} />
-            <Campo rotulo="Fim (opcional)" type="date" value={fimSus} aoMudar={definirFimSus} />
-            <Campo rotulo="Justificativa" value={justificativaSus} aoMudar={definirJustificativaSus} />
+            <Campo
+              rotulo="Início"
+              type="date"
+              value={inicioSus}
+              aoMudar={definirInicioSus}
+              erros={camposDaSuspensao.inicio}
+            />
+            <Campo
+              rotulo="Fim (opcional)"
+              type="date"
+              value={fimSus}
+              aoMudar={definirFimSus}
+              erros={camposDaSuspensao.fim}
+            />
+            <Campo
+              rotulo="Justificativa"
+              value={justificativaSus}
+              aoMudar={definirJustificativaSus}
+              erros={camposDaSuspensao.justificativa}
+            />
+            <Alerta>{erroDe('suspensao')}</Alerta>
             <div>
               <Botao type="submit" variante="primario" disabled={envioDaSuspensao.enviando}>
                 Suspender
               </Botao>
             </div>
+            <Alerta variante="ok">{criada === 'suspensao' ? 'Suspensão criada.' : null}</Alerta>
           </form>
         )}
       </Cartao>
+      {dialogo}
     </Pagina>
   )
 }

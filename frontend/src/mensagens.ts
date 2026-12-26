@@ -2,8 +2,10 @@ import { ApiError } from './api/client'
 
 // Texto mostrado para cada código de erro estável da API. Código sem texto próprio usa a mensagem da API.
 const TEXTO: Record<string, string> = {
+  NOT_AUTHENTICATED: 'A sessão acabou. Entre de novo e repita.',
   CREDENCIAIS_INVALIDAS: 'Usuário ou senha inválidos.',
   MUITAS_TENTATIVAS: 'Muitas tentativas. Espere alguns minutos e tente de novo.',
+  INDISPONIVEL: 'O sistema está indisponível no momento. Tente de novo em alguns minutos.',
   EMAIL_NAO_VERIFICADO: 'Falta verificar o seu e-mail para entrar.',
   CONVITE_INVALIDO: 'Convite inválido ou expirado.',
   NOME_DE_USUARIO_EM_USO: 'Este nome de usuário já está em uso.',
@@ -24,11 +26,12 @@ const TEXTO: Record<string, string> = {
   ACESSO_TOTAL_SO_PARA_USUARIO: 'O acesso total só pode ser concedido a uma pessoa.',
   CONCESSAO_JA_REVOGADA: 'Esta concessão já foi revogada.',
   PERMISSION_DENIED: 'Você não tem permissão para fazer isso.',
-  NOT_FOUND: 'Não encontrado.',
+  NOT_FOUND: 'Não encontrado. Confira o link ou volte à tela anterior.',
   PEDIDOS_EM_ANDAMENTO:
     'Você já tem três relatórios na fila ou sendo gerados. Espere um terminar para pedir outro.',
   RELATORIO_NAO_DISPONIVEL: 'O arquivo deste relatório não está disponível. Peça de novo.',
   NETWORK_ERROR: 'Não foi possível falar com o servidor. Confira a sua conexão.',
+  OUTRA_PESSOA: 'Outra conta entrou neste navegador. Nada foi enviado.',
   ENVIO_SEM_RESPOSTA:
     'O servidor não respondeu. Pode tentar de novo: se o envio já tiver sido gravado, ele não se repete.',
   ACAO_SEM_RESPOSTA:
@@ -39,11 +42,18 @@ const TEXTO: Record<string, string> = {
   CHAVE_PIX_JA_CADASTRADA:
     'Esta chave Pix já está cadastrada. Veja na lista: se estiver ativa, marque-a como padrão para usá-la; ' +
     'se estiver inativa, reative-a.',
-  CHAVE_PIX_PADRAO_NAO_CONFIGURADA: 'Configure uma chave Pix padrão antes de gerar cobranças.',
+  CHAVE_PIX_PADRAO_NAO_CONFIGURADA: 
+    'Falta a chave Pix padrão do clube. Um admin a cadastra em Configuração financeira.',
   SO_O_DEVEDOR: 'Só o devedor da cobrança pode executar esta ação.',
   DEVEDOR_NAO_VALIDA: 'O devedor não pode validar nem rejeitar o próprio pagamento.',
+  PAGAMENTO_DESATUALIZADO:
+    'O pagamento que você conferiu foi trocado por outro. Confira o atual antes de decidir.',
+  QUESTIONAMENTO_DESATUALIZADO:
+    'O questionamento que você leu já foi decidido, e há outro no lugar. Leia o atual antes de decidir.',
+  PRESTACAO_DESATUALIZADA:
+    'A prestação que você conferiu foi trocada por outra. Confira a atual antes de decidir.',
   DEVEDOR_NAO_DECIDE: 'O devedor não pode decidir a própria cobrança.',
-  REGISTRADOR_NAO_VALIDA: 'Quem registrou a entrada não pode validá-la.',
+  REGISTRADOR_NAO_VALIDA: 'Quem registrou a entrada não pode validá-la nem rejeitá-la.',
   VALOR_INVALIDO: 'O valor precisa ser maior que zero.',
   VENCIMENTO_NO_PASSADO: 'A data de vencimento não pode estar no passado.',
   PARCELAS_INVALIDAS: 'Informe ao menos uma parcela válida.',
@@ -68,6 +78,7 @@ const TEXTO: Record<string, string> = {
   APROVADOR_INVALIDO: 'Escolha outro diretor ativo com cargo como aprovador indicado.',
   SO_O_SOLICITANTE: 'Só quem solicitou o gasto pode executar esta ação.',
   SOLICITANTE_NAO_LIQUIDA: 'Quem pediu o gasto não pode conferir nem liquidar a própria saída.',
+  QUEM_PRESTOU_NAO_LIQUIDA: 'Quem prestou as contas não pode conferi-las nem liquidar a saída.',
   SAIDA_JA_POSSUI_ENVIO: 'O recurso desta saída já foi enviado.',
   ENVIO_NAO_EXIGE_COMPLEMENTO: 'O envio inicial cobre até o valor aprovado.',
   COMPLEMENTO_NAO_APROVADO: 'Não há complemento aprovado aguardando envio.',
@@ -112,6 +123,11 @@ export function mensagemDoErro(erro: unknown): string {
   return 'Algo deu errado. Tente de novo.'
 }
 
+/** O aviso de uma tela que carrega mais de uma coisa: cada texto uma vez, e `null` se nada falhou. */
+export function mensagemDosErros(...erros: unknown[]): string | null {
+  return [...new Set(erros.filter(Boolean).map(mensagemDoErro))].join(' ') || null
+}
+
 function objeto(valor: unknown): Record<string, unknown> | null {
   return typeof valor === 'object' && valor !== null ? (valor as Record<string, unknown>) : null
 }
@@ -121,14 +137,27 @@ function detalhesDaValidacao(erro: unknown): Record<string, unknown> {
   return objeto(erro.details) ?? {}
 }
 
+// O que a API diz de um campo vazio ou fora do formato, que é técnico, em linguagem de gente.
+const RECUSA_TECNICA: [RegExp, string][] = [
+  [/^Deve ser um UUID válido/, 'Escolha uma opção da lista.'],
+  [/^Formato inválido para data e hora/, 'Informe a data e a hora.'],
+  [/^Formato de data inválido/, 'Informe a data.'],
+  [/^Este campo pode não (estar em branco|ser nulo)/, 'Preencha este campo.'],
+  // Todo número decimal que a API recebe é dinheiro, e a recusa é a mesma para o vazio e o malformado.
+  [/^Um número válido é necessário/, 'Informe um valor em reais, como 150,00.'],
+]
+
+const semTermoTecnico = (texto: string) =>
+  RECUSA_TECNICA.find(([daApi]) => daApi.test(texto))?.[1] ?? texto
+
 function textosPorCampo(detalhes: Record<string, unknown>): Record<string, string[]> {
   const campos: Record<string, string[]> = {}
   for (const [campo, valor] of Object.entries(detalhes)) {
     const textos: string[] = []
     for (const item of Array.isArray(valor) ? valor : [valor]) {
       const motivo = objeto(item)
-      if (!motivo) textos.push(String(item))
-      else if ('message' in motivo) textos.push(String(motivo.message))
+      if (!motivo) textos.push(semTermoTecnico(String(item)))
+      else if ('message' in motivo) textos.push(semTermoTecnico(String(motivo.message)))
       // Objeto sem `message` é o erro de um item da lista: quem o lê é o `errosPorItem`.
     }
     if (textos.length > 0) campos[campo] = textos
@@ -176,7 +205,7 @@ export const SITUACAO_DO_CONVITE: Record<string, string> = {
 
 export const ROTULO_DO_ALVO: Record<string, string> = { CARGO: 'Cargo', SETOR: 'Setor', USUARIO: 'Usuário' }
 
-/** De onde vem uma permissão, em linguagem de gente (CA-25). */
+/** De onde vem uma permissão, em linguagem de gente. */
 export function descreverOrigem(origem: { tipo: string; nome: string | null }): string {
   switch (origem.tipo) {
     case 'ADMIN':
@@ -186,7 +215,7 @@ export function descreverOrigem(origem: { tipo: string; nome: string | null }): 
     case 'SETOR':
       return `pelo setor ${origem.nome}`
     case 'INDIVIDUAL':
-      return 'concedida a ele'
+      return 'concedida diretamente'
     case 'ACESSO_TOTAL':
       return 'pelo acesso total'
     default:
@@ -214,6 +243,11 @@ const ACAO_AUDITADA: Record<string, string> = {
   ADMIN_CRIADO_POR_COMANDO: 'Admin criado no servidor',
   CONVITE_GERADO: 'Convite gerado',
   CONVITE_REVOGADO: 'Convite revogado',
+  CONVITE_USADO: 'Convite usado',
+  CADASTRO_CONCLUIDO: 'Cadastro concluído',
+  SENHA_REDEFINIDA: 'Senha redefinida',
+  TELEFONE_ALTERADO: 'Telefone alterado',
+  PERFIL_CONSULTADO: 'Perfil consultado',
   SESSAO_DO_APLICATIVO_ABERTA: 'Entrou no aplicativo',
   SESSAO_DO_APLICATIVO_ENCERRADA: 'Saiu do aplicativo',
 }
@@ -310,6 +344,23 @@ export const SITUACAO_DO_PAGAMENTO: Record<string, string> = {
   EM_VALIDACAO: 'Em validação',
   VALIDADO: 'Validado',
   REJEITADO: 'Rejeitado',
+}
+
+export const SITUACAO_DO_QUESTIONAMENTO: Record<string, string> = {
+  ABERTO: 'Aberto',
+  DECIDIDO: 'Decidido',
+}
+
+export const DECISAO_DO_QUESTIONAMENTO: Record<string, string> = {
+  MANTER: 'Manter cobrança',
+  ISENTAR: 'Isentar cobrança',
+  CANCELAR: 'Cancelar cobrança',
+}
+
+export const DECISAO_DA_DIVIDA: Record<string, string> = {
+  PERDOAR: 'Dívida perdoada',
+  RENEGOCIAR: 'Dívida renegociada',
+  MANTER: 'Dívida mantida',
 }
 
 export const TIPO_DE_CHAVE_PIX: Record<string, string> = {

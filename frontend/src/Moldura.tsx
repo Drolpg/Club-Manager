@@ -1,19 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router'
-import type { TemaDaMarca } from './api/marca'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import type { SlotDeIcone, TemaDaMarca } from './api/marca'
 import { Alerta } from './componentes'
 import { useMarca } from './marca'
+import { useHaOQuePerder } from './saidaProtegida'
+import { SessaoVencida } from './SessaoVencida'
 import { Sino } from './Sino'
 import { useSessao } from './sessao'
 import {
   Botao,
-  IconeAdministracao,
+  Icone,
   IconeEscudoPadrao,
   IconeFechar,
   IconeMenu,
-  IconeModulo,
-  IconePersonalizacao,
   IconeSetaBaixo,
+  type NomeDeIcone,
 } from './ui'
 import {
   COMUNICACAO_PUBLICAR,
@@ -24,6 +25,8 @@ import {
   temPermissao,
   useMinhas,
 } from './useMinhas'
+import { ProvedorDeFiltros, type FiltrosNaMemoria } from './useFiltroDaUrl'
+import { ProvedorDeLugares, type Lugares } from './useLugarNaLista'
 import { useTravaDeEnvio } from './useTravaDeEnvio'
 
 const ROTULOS_DE_TEMA: ReadonlyArray<{ codigo: TemaDaMarca; rotulo: string }> = [
@@ -32,14 +35,28 @@ const ROTULOS_DE_TEMA: ReadonlyArray<{ codigo: TemaDaMarca; rotulo: string }> = 
   { codigo: 'neutro', rotulo: 'Neutro' },
 ]
 
-function LinkMenu({ to, children }: { to: string; children: string }) {
+/** A mesma largura do CSS em que o menu deixa de ser gaveta. */
+const TELA_LARGA = '(min-width: 960px)'
+
+function LinkMenu({
+  to,
+  icone,
+  modulo,
+  children,
+}: {
+  to: string
+  icone: NomeDeIcone
+  modulo?: SlotDeIcone
+  children: string
+}) {
   return (
     <NavLink
       to={to}
       end={to === '/'}
       className={({ isActive }) => (isActive ? 'menu-link ativo' : 'menu-link')}
     >
-      {children}
+      <Icone nome={icone} slot={modulo} />
+      <span>{children}</span>
     </NavLink>
   )
 }
@@ -51,13 +68,35 @@ function LinkMenu({ to, children }: { to: string; children: string }) {
 export function Moldura() {
   const { usuario, sair, versao } = useSessao()
   const { marca, temaAtual, alterarTemaLocal } = useMarca()
+  const { pathname } = useLocation()
+  const noInicio = pathname === '/'
   // Só quem tem cargo pode ter permissão por cargo ou setor; a mesma resposta serve às telas dentro da moldura.
   const minhas = useMinhas(!!usuario?.tem_cargo, versao)
   const [gavetaAberta, definirGavetaAberta] = useState(false)
   const [temMaisAbaixo, definirTemMaisAbaixo] = useState(false)
+  const [rolado, definirRolado] = useState(false)
   const menusRef = useRef<HTMLDivElement>(null)
+  const botaoMenuRef = useRef<HTMLButtonElement>(null)
+  const botaoFecharRef = useRef<HTMLButtonElement>(null)
+  const conteudoRef = useRef<HTMLDivElement>(null)
+  // Em que tela a pessoa já mexeu num campo: ao entrar de novo, só a que está intacta é carregada outra vez.
+  const telaMexida = useRef('')
+  const [retomada, definirRetomada] = useState(0)
+  const [lugares] = useState<Lugares>(() => new Map())
+  const [filtrosNaMemoria] = useState<FiltrosNaMemoria>(() => new Map())
   const [naoSaiu, definirNaoSaiu] = useState(false)
   const { enviando: saindo, travar } = useTravaDeEnvio()
+
+  const fecharGaveta = () => definirGavetaAberta(false)
+
+  const haOQuePerder = useHaOQuePerder()
+  const voltarDaSessaoVencida = useCallback(
+    (porAqui: boolean) => {
+      if (telaMexida.current !== pathname && !haOQuePerder()) definirRetomada((atual) => atual + 1)
+      if (porAqui) conteudoRef.current?.focus()
+    },
+    [pathname, haOQuePerder],
+  )
 
   function encerrarSessao() {
     void travar(async () => {
@@ -73,11 +112,38 @@ export function Moldura() {
   useEffect(() => {
     if (!gavetaAberta) return
     const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key === 'Escape') definirGavetaAberta(false)
+      if (evento.key === 'Escape') fecharGaveta()
     }
     window.addEventListener('keydown', aoTeclar)
     return () => window.removeEventListener('keydown', aoTeclar)
   }, [gavetaAberta])
+
+  // O foco entra na gaveta aberta e volta ao botão do menu quando ela fecha, já com o conteúdo liberado.
+  useEffect(() => {
+    if (!gavetaAberta) return
+    const botaoMenu = botaoMenuRef.current
+    botaoFecharRef.current?.focus()
+    // Na tela larga o menu é fixo: a gaveta que ficasse aberta deixaria o conteúdo parado.
+    const larga = window.matchMedia?.(TELA_LARGA)
+    const aoAlargar = () => definirGavetaAberta(false)
+    larga?.addEventListener('change', aoAlargar)
+    return () => {
+      larga?.removeEventListener('change', aoAlargar)
+      botaoMenu?.focus()
+    }
+  }, [gavetaAberta])
+
+  // O menu é mais alto que a tela: sem rolar, quem chega por um link não vê o item em que está.
+  useEffect(() => {
+    menusRef.current?.querySelector('.menu-link.ativo')?.scrollIntoView?.({ block: 'nearest' })
+  }, [pathname, usuario?.id, minhas.detalhe])
+
+  useEffect(() => {
+    const aoRolar = () => definirRolado(window.scrollY > 8)
+    aoRolar()
+    window.addEventListener('scroll', aoRolar, { passive: true })
+    return () => window.removeEventListener('scroll', aoRolar)
+  }, [])
 
   useEffect(() => {
     const el = menusRef.current
@@ -103,11 +169,23 @@ export function Moldura() {
   return (
     <ProvedorDeMinhas value={minhas}>
       <div className="shell-autenticado">
+        <a
+          href="#conteudo"
+          className="pular-para-o-conteudo"
+          inert={gavetaAberta}
+          onClick={(evento) => {
+            // Sem mudar o endereço, que é do roteador.
+            evento.preventDefault()
+            conteudoRef.current?.focus()
+          }}
+        >
+          Pular para o conteúdo
+        </a>
         {gavetaAberta && (
           <div
             className="gaveta-fundo"
             aria-hidden="true"
-            onClick={() => definirGavetaAberta(false)}
+            onClick={fecharGaveta}
           />
         )}
         <aside
@@ -118,7 +196,7 @@ export function Moldura() {
             <Link
               to="/"
               className="marca-identidade"
-              onClick={() => definirGavetaAberta(false)}
+              onClick={fecharGaveta}
             >
               {marca.escudo_url ? (
                 <img src={marca.escudo_url} alt="" className="marca-escudo" />
@@ -128,12 +206,13 @@ export function Moldura() {
               <span className="marca-nome">{marca.nome_do_clube}</span>
             </Link>
             <Botao
+              ref={botaoFecharRef}
               type="button"
               variante="fantasma"
               tamanho="pequeno"
               className="botao-fechar-gaveta"
               aria-label="Fechar menu"
-              onClick={() => definirGavetaAberta(false)}
+              onClick={fecharGaveta}
             >
               <IconeFechar />
             </Botao>
@@ -143,111 +222,112 @@ export function Moldura() {
             ref={menusRef}
             className="barra-lateral-menus"
             onClick={(evento) => {
-              if ((evento.target as HTMLElement).closest('a')) definirGavetaAberta(false)
+              if ((evento.target as HTMLElement).closest('a')) fecharGaveta()
             }}
           >
             <div className="grupo-nav">
-              <div className="grupo-nav-titulo">
-                <IconeModulo slot="inicio" />
-                <span>Geral</span>
-              </div>
               <nav aria-label="Início">
-                <LinkMenu to="/">Início</LinkMenu>
-                <LinkMenu to="/relatorios">Relatórios</LinkMenu>
-                <LinkMenu to="/perfil">Meu perfil</LinkMenu>
-                <LinkMenu to="/preferencias">Preferências</LinkMenu>
+                <LinkMenu to="/" icone="casa" modulo="inicio">Início</LinkMenu>
+                <LinkMenu to="/relatorios" icone="grafico" modulo="relatorios">Relatórios</LinkMenu>
+                <LinkMenu to="/perfil" icone="pessoas">Meu perfil</LinkMenu>
+                <LinkMenu to="/preferencias" icone="sino">Preferências</LinkMenu>
               </nav>
             </div>
 
             {!usuario.admin && temPermissao(minhas.detalhe, CONVITES_GERENCIAR) && (
               <div className="grupo-nav">
-                <div className="grupo-nav-titulo">
-                  <span>Convites</span>
-                </div>
+                <p className="grupo-nav-titulo">Convites</p>
                 <nav aria-label="Convites">
-                  <LinkMenu to="/admin/convites">Convites</LinkMenu>
+                  <LinkMenu to="/admin/convites" icone="pessoas">Convites</LinkMenu>
                 </nav>
               </div>
             )}
 
             {usuario.admin && (
               <div className="grupo-nav">
-                <div className="grupo-nav-titulo">
-                  <IconeAdministracao />
-                  <span>Administração</span>
-                </div>
+                <p className="grupo-nav-titulo">Administração</p>
                 <nav aria-label="Administração">
-                  <LinkMenu to="/admin/convites">Convites</LinkMenu>
-                  <LinkMenu to="/admin/usuarios">Usuários</LinkMenu>
-                  <LinkMenu to="/admin/cargos">Cargos</LinkMenu>
-                  <LinkMenu to="/admin/setores">Setores</LinkMenu>
-                  <LinkMenu to="/admin/permissoes">Permissões</LinkMenu>
+                  <LinkMenu to="/admin/convites" icone="pessoas">Convites</LinkMenu>
+                  <LinkMenu to="/admin/usuarios" icone="pessoas">Usuários</LinkMenu>
+                  <LinkMenu to="/admin/cargos" icone="pessoas">Cargos</LinkMenu>
+                  <LinkMenu to="/admin/setores" icone="pessoas">Setores</LinkMenu>
+                  <LinkMenu to="/admin/permissoes" icone="escudo">Permissões</LinkMenu>
                 </nav>
               </div>
             )}
 
             {(usuario.admin || usuario.tem_cargo) && (
               <div className="grupo-nav">
-                <div className="grupo-nav-titulo">
-                  <IconeModulo slot="aprovacoes" />
-                  <span>Aprovações</span>
-                </div>
+                <p className="grupo-nav-titulo">Aprovações</p>
                 <nav aria-label="Aprovações">
-                  <LinkMenu to="/fila">Fila de pendências</LinkMenu>
-                  <LinkMenu to="/solicitacoes">Solicitações</LinkMenu>
-                  {usuario.admin && <LinkMenu to="/admin/motivos">Motivos de decisão</LinkMenu>}
+                  <LinkMenu to="/fila" icone="check" modulo="aprovacoes">Fila de pendências</LinkMenu>
+                  <LinkMenu to="/solicitacoes" icone="recibo" modulo="aprovacoes">
+                    Solicitações
+                  </LinkMenu>
+                  {usuario.admin && (
+                    <LinkMenu to="/admin/motivos" icone="recibo" modulo="aprovacoes">
+                      Motivos de decisão
+                    </LinkMenu>
+                  )}
                 </nav>
               </div>
             )}
 
             <div className="grupo-nav">
-              <div className="grupo-nav-titulo">
-                <IconeModulo slot="financeiro" />
-                <span>Financeiro</span>
-              </div>
+              <p className="grupo-nav-titulo">Financeiro</p>
               <nav aria-label="Financeiro">
-                <LinkMenu to="/minhas-cobrancas">Minhas cobranças</LinkMenu>
+                <LinkMenu to="/minhas-cobrancas" icone="recibo" modulo="financeiro">
+                  Minhas cobranças
+                </LinkMenu>
                 {(usuario.admin || usuario.tem_cargo) && (
                   <>
-                    <LinkMenu to="/lancamentos">Lançamentos</LinkMenu>
-                    <LinkMenu to="/cobrancas">Cobranças</LinkMenu>
-                    <LinkMenu to="/recorrencias">Recorrências</LinkMenu>
-                    <LinkMenu to="/entradas">Entradas</LinkMenu>
+                    <LinkMenu to="/lancamentos" icone="carteira" modulo="financeiro">
+                      Lançamentos
+                    </LinkMenu>
+                    <LinkMenu to="/cobrancas" icone="recibo" modulo="financeiro">Cobranças</LinkMenu>
+                    <LinkMenu to="/recorrencias" icone="relogio" modulo="financeiro">
+                      Recorrências
+                    </LinkMenu>
+                    <LinkMenu to="/entradas" icone="baixo" modulo="financeiro">Entradas</LinkMenu>
                   </>
                 )}
                 {usuario.admin && (
-                  <LinkMenu to="/configuracao/financeiro">Configuração financeira</LinkMenu>
+                  <LinkMenu to="/configuracao/financeiro" icone="carteira" modulo="financeiro">
+                    Configuração financeira
+                  </LinkMenu>
                 )}
               </nav>
             </div>
 
             {(usuario.admin || usuario.tem_cargo) && (
               <div className="grupo-nav">
-                <div className="grupo-nav-titulo">
-                  <IconeModulo slot="relatorios" />
-                  <span>Saídas e gastos</span>
-                </div>
+                <p className="grupo-nav-titulo">Saídas e gastos</p>
                 <nav aria-label="Saídas e gastos">
-                  <LinkMenu to="/saidas">Saídas e gastos</LinkMenu>
-                  <LinkMenu to="/gastos/novo">Pedir gasto</LinkMenu>
+                  <LinkMenu to="/saidas" icone="cima" modulo="financeiro">Saídas e gastos</LinkMenu>
+                  <LinkMenu to="/gastos/novo" icone="recibo" modulo="financeiro">
+                    Pedir gasto
+                  </LinkMenu>
                 </nav>
               </div>
             )}
 
             {(usuario.admin || usuario.tem_cargo) && (
               <div className="grupo-nav">
-                <div className="grupo-nav-titulo">
-                  <IconeModulo slot="eventos" />
-                  <span>Eventos</span>
-                </div>
+                <p className="grupo-nav-titulo">Eventos</p>
                 <nav aria-label="Eventos">
-                  <LinkMenu to="/eventos">Calendário</LinkMenu>
-                  <LinkMenu to="/eventos/historico">Histórico</LinkMenu>
+                  <LinkMenu to="/eventos" icone="calendario" modulo="eventos">Calendário</LinkMenu>
+                  <LinkMenu to="/eventos/historico" icone="relogio" modulo="eventos">
+                    Histórico
+                  </LinkMenu>
                   {(usuario.admin || temPermissao(minhas.detalhe, EVENTOS_PROPOR)) && (
-                    <LinkMenu to="/eventos/novo">Propor evento</LinkMenu>
+                    <LinkMenu to="/eventos/novo" icone="calendario" modulo="eventos">
+                      Propor evento
+                    </LinkMenu>
                   )}
                   {usuario.admin && (
-                    <LinkMenu to="/admin/categorias-de-evento">Categorias de evento</LinkMenu>
+                    <LinkMenu to="/admin/categorias-de-evento" icone="calendario" modulo="eventos">
+                      Categorias de evento
+                    </LinkMenu>
                   )}
                 </nav>
               </div>
@@ -255,18 +335,19 @@ export function Moldura() {
 
             {(usuario.admin || usuario.tem_cargo) && (
               <div className="grupo-nav">
-                <div className="grupo-nav-titulo">
-                  <IconeModulo slot="comunicacao" />
-                  <span>Comunicação</span>
-                </div>
+                <p className="grupo-nav-titulo">Comunicação</p>
                 <nav aria-label="Comunicação">
-                  <LinkMenu to="/feed">Feed</LinkMenu>
-                  <LinkMenu to="/documentos">Documentos</LinkMenu>
+                  <LinkMenu to="/feed" icone="megafone" modulo="comunicacao">Feed</LinkMenu>
+                  <LinkMenu to="/documentos" icone="recibo" modulo="comunicacao">Documentos</LinkMenu>
                   {(usuario.admin || temPermissao(minhas.detalhe, COMUNICACAO_PUBLICAR)) && (
-                    <LinkMenu to="/feed/novo">Publicar comunicado</LinkMenu>
+                    <LinkMenu to="/feed/novo" icone="megafone" modulo="comunicacao">
+                      Publicar comunicado
+                    </LinkMenu>
                   )}
                   {usuario.admin && (
-                    <LinkMenu to="/admin/categorias-de-documento">Categorias de documento</LinkMenu>
+                    <LinkMenu to="/admin/categorias-de-documento" icone="recibo" modulo="comunicacao">
+                      Categorias de documento
+                    </LinkMenu>
                   )}
                 </nav>
               </div>
@@ -274,12 +355,9 @@ export function Moldura() {
 
             {podeGerenciarMarca && (
               <div className="grupo-nav">
-                <div className="grupo-nav-titulo">
-                  <IconePersonalizacao />
-                  <span>Marca</span>
-                </div>
+                <p className="grupo-nav-titulo">Marca</p>
                 <nav aria-label="Personalização">
-                  <LinkMenu to="/admin/marca">Personalização</LinkMenu>
+                  <LinkMenu to="/admin/marca" icone="escudo">Personalização</LinkMenu>
                 </nav>
               </div>
             )}
@@ -310,9 +388,10 @@ export function Moldura() {
           </div>
         </aside>
 
-        <div className="conteudo-principal">
-          <header className="cabecalho">
+        <div className="conteudo-principal" inert={gavetaAberta}>
+          <header className={rolado ? 'cabecalho rolado' : 'cabecalho'}>
             <Botao
+              ref={botaoMenuRef}
               type="button"
               variante="fantasma"
               tamanho="pequeno"
@@ -324,7 +403,8 @@ export function Moldura() {
             >
               <IconeMenu />
             </Botao>
-            <span className="cabecalho-nome">Olá, {usuario.nome}</span>
+            {/* No Início, quem saúda é o título da tela. */}
+            {!noInicio && <span className="cabecalho-nome">Olá, {usuario.nome}</span>}
             <div className="cabecalho-acoes">
               <Sino />
               <Botao
@@ -339,8 +419,24 @@ export function Moldura() {
             </div>
           </header>
           <Alerta>{naoSaiu ? 'Não foi possível sair. Tente de novo.' : null}</Alerta>
-          <Outlet />
+          <ProvedorDeLugares value={lugares}>
+            <ProvedorDeFiltros value={filtrosNaMemoria}>
+              <div
+                ref={conteudoRef}
+                id="conteudo"
+                tabIndex={-1}
+                onChange={() => {
+                  telaMexida.current = pathname
+                }}
+              >
+                <Fragment key={retomada}>
+                  <Outlet />
+                </Fragment>
+              </div>
+            </ProvedorDeFiltros>
+          </ProvedorDeLugares>
         </div>
+        <SessaoVencida aoVoltar={voltarDaSessaoVencida} />
       </div>
     </ProvedorDeMinhas>
   )

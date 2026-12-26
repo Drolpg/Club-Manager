@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { acesso } from '../api/acesso'
 import { ApiError } from '../api/client'
 import {
@@ -10,19 +10,23 @@ import {
   FalhaComNovaTentativa,
   Pagina,
 } from '../componentes'
+import { destinoInterno } from '../destino'
 import { useMarcaOpcional } from '../marca'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { useSessao } from '../sessao'
 import { Botao, Cartao, IconeEscudoPadrao } from '../ui'
 
+const DICA_DA_SENHA = 'Use pelo menos 10 caracteres, e não só números.'
 const PEDIDO_NAO_ENVIADO = 'Não foi possível enviar o pedido. Tente de novo.'
 
 /**
- * O pedido de e-mail só é dado como falho quando a rede caiu ou a API falhou. Toda outra resposta segue com o
- * texto neutro de sempre: mostrá-la poderia revelar se a conta existe.
+ * O pedido de e-mail só é dado como falho quando a rede caiu, a API falhou ou a página está velha. Toda
+ * outra resposta segue com o texto neutro de sempre: mostrá-la poderia revelar se a conta existe.
  */
 function pedidoFalhou(falha: unknown): boolean {
-  return falha instanceof ApiError && (falha.status === 0 || falha.status >= 500)
+  if (!(falha instanceof ApiError)) return false
+  return falha.status === 0 || falha.status >= 500 || falha.code === 'CSRF_FAILED'
 }
 
 export function Entrar() {
@@ -30,6 +34,7 @@ export function Entrar() {
   const contextoMarca = useMarcaOpcional()
   const marca = contextoMarca?.marca
   const navegar = useNavigate()
+  const destino = destinoInterno((useLocation().state as { destino?: unknown } | null)?.destino)
   const [identificador, definirIdentificador] = useState('')
   const [senha, definirSenha] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
@@ -42,7 +47,8 @@ export function Entrar() {
     definirReenvioFalhou(false)
     try {
       definirUsuario((await pedido).usuario)
-      navegar('/')
+      // Troca a tela de entrar pelo destino: "Voltar" não traz a pessoa de volta a ela.
+      navegar(destino, { replace: true })
     } catch (falha) {
       definirErro(falha)
     }
@@ -69,86 +75,72 @@ export function Entrar() {
   const faltaVerificar = erro instanceof ApiError && erro.code === 'EMAIL_NAO_VERIFICADO'
 
   return (
-    <main className="entrar-wrap">
-      <div className="entrar-grade">
-        <section
-          className="entrar-painel-marca"
-          aria-label={marca?.nome_do_clube ?? 'Club Manager'}
-        >
-          <div className="entrar-marca-cabeca">
-            <div className="entrar-escudo-moldura">
-              {marca?.escudo_url ? (
-                <img src={marca.escudo_url} alt="" />
-              ) : (
-                <IconeEscudoPadrao />
-              )}
-            </div>
-            <div>
-              <p className="entrar-clube-nome">{marca?.nome_do_clube ?? 'Club Manager'}</p>
-              <p className="entrar-clube-desc">
-                Governança financeira, aprovações e calendário da diretoria.
-              </p>
-            </div>
-          </div>
-          <div className="entrar-simbolo-rodape">
-            {marca?.simbolo_secundario_url && (
-              <img src={marca.simbolo_secundario_url} alt="" />
-            )}
-            <span>Acesso restrito a diretores convidados</span>
-          </div>
-        </section>
+    <main className="entrar">
+      <section className="entrar-clube" aria-label={marca?.nome_do_clube ?? 'Club Manager'}>
+        <span className="ds-destaque entrar-escudo">
+          {marca?.escudo_url ? <img src={marca.escudo_url} alt="" /> : <IconeEscudoPadrao />}
+        </span>
+        <p className="entrar-nome">{marca?.nome_do_clube ?? 'Club Manager'}</p>
+        <p className="ajuda">Acesso restrito a diretores convidados</p>
+      </section>
 
-        <section className="entrar-painel-form">
-          <div>
-            <h1>Entrar</h1>
-            <p className="entrar-sub">Use seu nome de usuário ou e-mail cadastrado.</p>
-          </div>
-          <form className="entrar-form" onSubmit={enviar}>
-            <Campo
-              rotulo="Nome de usuário ou e-mail"
-              value={identificador}
-              aoMudar={definirIdentificador}
-              autoComplete="username"
-              required
-            />
-            <Campo
-              rotulo="Senha"
-              type="password"
-              value={senha}
-              aoMudar={definirSenha}
-              autoComplete="current-password"
-              required
-            />
-            <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-            {faltaVerificar && (
-              <Botao type="button" onClick={() => void reenviar()}>
-                Reenviar o link de verificação
-              </Botao>
-            )}
-            {reenvioFalhou && (
-              <FalhaComNovaTentativa aoTentar={() => void reenviar()}>{PEDIDO_NAO_ENVIADO}</FalhaComNovaTentativa>
-            )}
-            {reenviado && (
-              <p>Se a conta aguarda verificação, enviamos outro link para o e-mail dela.</p>
-            )}
-            <Botao type="submit" variante="primario" bloco>
-              Entrar
+      <section className="entrar-corpo">
+        <div>
+          <h1>Entrar</h1>
+          <p className="entrar-sub">Use seu nome de usuário ou e-mail cadastrado.</p>
+        </div>
+        <form className="entrar-form" onSubmit={enviar}>
+          <Campo
+            rotulo="Nome de usuário ou e-mail"
+            value={identificador}
+            aoMudar={definirIdentificador}
+            autoComplete="username"
+            required
+          />
+          <Campo
+            rotulo="Senha"
+            type="password"
+            value={senha}
+            aoMudar={definirSenha}
+            autoComplete="current-password"
+            required
+          />
+          <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+          {faltaVerificar && (
+            <Botao type="button" onClick={() => void reenviar()}>
+              Reenviar o link de verificação
             </Botao>
-          </form>
-          {googleClientId && (
-            <>
-              <div className="entrar-divisor">ou</div>
-              <BotaoGoogle
-                clientId={googleClientId}
-                aoReceber={(credencial) => void concluir(acesso.entrarComGoogle(credencial))}
-              />
-            </>
           )}
-          <p className="entrar-rodape">
-            <Link to="/recuperar-senha">Esqueci a senha</Link>
-          </p>
-        </section>
-      </div>
+          {reenvioFalhou && (
+            <FalhaComNovaTentativa aoTentar={() => void reenviar()}>
+              {PEDIDO_NAO_ENVIADO}
+            </FalhaComNovaTentativa>
+          )}
+          {reenviado && (
+            <p>Se o seu usuário aguarda verificação, enviamos outro link para o e-mail dele.</p>
+          )}
+          <Botao type="submit" variante="primario" bloco>
+            Entrar
+          </Botao>
+        </form>
+        {googleClientId && (
+          <>
+            <div className="entrar-divisor">ou</div>
+            <BotaoGoogle
+              clientId={googleClientId}
+              aoReceber={(credencial) => void concluir(acesso.entrarComGoogle(credencial))}
+            />
+          </>
+        )}
+        <p className="entrar-rodape">
+          <Link to="/recuperar-senha">Esqueci a senha</Link>
+        </p>
+      </section>
+
+      <footer className="entrar-pe">
+        {marca?.simbolo_secundario_url && <img src={marca.simbolo_secundario_url} alt="" />}
+        <p className="ajuda">Governança financeira, aprovações e calendário da diretoria.</p>
+      </footer>
     </main>
   )
 }
@@ -163,11 +155,15 @@ function nomeNaCredencial(credencial: string): string {
   }
 }
 
+type SituacaoDoConvite = 'consultando' | 'valido' | 'invalido' | 'falhou' | 'enviado'
+
 export function CadastroPorConvite() {
   const { token = '' } = useParams()
   const { definirUsuario, googleClientId } = useSessao()
   const navegar = useNavigate()
-  const [situacao, definirSituacao] = useState<'consultando' | 'valido' | 'invalido' | 'enviado'>('consultando')
+  const [situacao, definirSituacao] = useState<SituacaoDoConvite>('consultando')
+  const [falhaDaConsulta, definirFalhaDaConsulta] = useState<unknown>(null)
+  const [tentativa, definirTentativa] = useState(0)
   const [credencial, definirCredencial] = useState<string | null>(null)
   const [dados, definirDados] = useState({ nome: '', nome_de_usuario: '', telefone: '', email: '', senha: '' })
   const [erro, definirErro] = useState<unknown>(null)
@@ -177,12 +173,24 @@ export function CadastroPorConvite() {
     acesso
       .consultarConvite(token)
       .then(() => ativo && definirSituacao('valido'))
-      .catch(() => ativo && definirSituacao('invalido'))
+      .catch((falha: unknown) => {
+        if (!ativo) return
+        // Só a API sabe se o convite vale: queda de rede e o resto pedem outra tentativa, não outro convite.
+        const recusado = falha instanceof ApiError && falha.code === 'CONVITE_INVALIDO'
+        definirFalhaDaConsulta(falha)
+        definirSituacao(recusado ? 'invalido' : 'falhou')
+      })
     return () => {
       ativo = false
     }
-  }, [token])
+  }, [token, tentativa])
 
+  function tentarDeNovo() {
+    definirSituacao('consultando')
+    definirTentativa((atual) => atual + 1)
+  }
+
+  const protecao = useProtecao()
   const mudar = (campo: keyof typeof dados) => (valor: string) => definirDados((atual) => ({ ...atual, [campo]: valor }))
 
   async function enviar(evento: FormEvent) {
@@ -192,10 +200,12 @@ export function CadastroPorConvite() {
       if (credencial) {
         const { email: _email, ...semEmail } = dados
         const sessao = await acesso.cadastrarComGoogle({ token, credencial, ...semEmail })
+        protecao.terminou()
         definirUsuario(sessao.usuario)
         navegar('/')
       } else {
         await acesso.cadastrar({ token, ...dados })
+        protecao.terminou()
         definirSituacao('enviado')
       }
     } catch (falha) {
@@ -208,6 +218,18 @@ export function CadastroPorConvite() {
       <Pagina titulo="Cadastro">
         <Cartao className="cartao-acesso">
           <p>Conferindo o convite…</p>
+        </Cartao>
+      </Pagina>
+    )
+  }
+  if (situacao === 'falhou') {
+    return (
+      <Pagina titulo="Cadastro">
+        <Cartao className="cartao-acesso">
+          <p>Não foi possível conferir o convite.</p>
+          <FalhaComNovaTentativa aoTentar={tentarDeNovo}>
+            {mensagemDoErro(falhaDaConsulta)}
+          </FalhaComNovaTentativa>
         </Cartao>
       </Pagina>
     )
@@ -246,16 +268,18 @@ export function CadastroPorConvite() {
           <BotaoGoogle
             clientId={googleClientId}
             aoReceber={(recebida) => {
+              protecao.mexeu()
               definirCredencial(recebida)
               definirDados((atual) => ({ ...atual, nome: atual.nome || nomeNaCredencial(recebida) }))
             }}
           />
         )}
         {credencial && <p>Conta Google confirmada. Complete os dados abaixo.</p>}
-        <form onSubmit={(evento) => void enviar(evento)}>
+        <form onSubmit={(evento) => void enviar(evento)} onChange={protecao.aoPreencher}>
           <Campo rotulo="Nome" value={dados.nome} aoMudar={mudar('nome')} erros={campos.nome} required />
           <Campo
             rotulo="Nome de usuário"
+            dica="De 3 a 30 caracteres: letras sem acento, números, ponto, hífen ou sublinhado."
             value={dados.nome_de_usuario}
             aoMudar={mudar('nome_de_usuario')}
             erros={campos.nome_de_usuario}
@@ -264,6 +288,7 @@ export function CadastroPorConvite() {
           />
           <Campo
             rotulo="Telefone"
+            dica="Com DDD, de 8 a 15 dígitos."
             value={dados.telefone}
             aoMudar={mudar('telefone')}
             erros={campos.telefone}
@@ -281,6 +306,7 @@ export function CadastroPorConvite() {
           )}
           <Campo
             rotulo="Senha"
+            dica={DICA_DA_SENHA}
             type="password"
             value={dados.senha}
             aoMudar={mudar('senha')}
@@ -301,6 +327,7 @@ export function CadastroPorConvite() {
 export function VerificarEmail() {
   const { token = '' } = useParams()
   const [resultado, definirResultado] = useState<'verificando' | 'ok' | unknown>('verificando')
+  const [tentativa, definirTentativa] = useState(0)
 
   useEffect(() => {
     let ativo = true
@@ -311,7 +338,12 @@ export function VerificarEmail() {
     return () => {
       ativo = false
     }
-  }, [token])
+  }, [token, tentativa])
+
+  function tentarDeNovo() {
+    definirResultado('verificando')
+    definirTentativa((atual) => atual + 1)
+  }
 
   if (resultado === 'verificando') {
     return (
@@ -332,13 +364,21 @@ export function VerificarEmail() {
       </Pagina>
     )
   }
+  const recusado = resultado instanceof ApiError && resultado.code === 'LINK_INVALIDO'
   return (
     <Pagina titulo="Verificação">
       <Cartao className="cartao-acesso">
-        <Alerta>{mensagemDoErro(resultado)}</Alerta>
-        <p>
-          Tente <Link to="/entrar">entrar</Link>: a tela oferece o reenvio do link.
-        </p>
+        {recusado ? (
+          <>
+            <Alerta>{mensagemDoErro(resultado)}</Alerta>
+            <p>
+              Se você já usou este link, o e-mail está verificado: tente <Link to="/entrar">entrar</Link>. Se
+              ainda faltar verificar, a tela oferece o reenvio.
+            </p>
+          </>
+        ) : (
+          <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDoErro(resultado)}</FalhaComNovaTentativa>
+        )}
       </Cartao>
     </Pagina>
   )
@@ -365,7 +405,7 @@ export function RecuperarSenha() {
   }
 
   return (
-    <Pagina titulo="Recuperar a senha">
+    <Pagina titulo="Recuperar a senha" voltar={{ para: '/entrar', texto: 'Voltar' }}>
       <Cartao className="cartao-acesso">
         {enviado ? (
           <p>Se houver uma conta com esse e-mail, enviamos as instruções para redefinir a senha.</p>
@@ -378,9 +418,6 @@ export function RecuperarSenha() {
             </Botao>
           </form>
         )}
-        <p className="acesso-rodape">
-          <Link to="/entrar">Voltar</Link>
-        </p>
       </Cartao>
     </Pagina>
   )
@@ -413,12 +450,25 @@ export function RedefinirSenha() {
       </Pagina>
     )
   }
+  if (erro instanceof ApiError && erro.code === 'LINK_INVALIDO') {
+    return (
+      <Pagina titulo="Nova senha">
+        <Cartao className="cartao-acesso">
+          <Alerta>{mensagemDoErro(erro)}</Alerta>
+          <p>
+            <Link to="/recuperar-senha">Pedir outro link</Link>
+          </p>
+        </Cartao>
+      </Pagina>
+    )
+  }
   return (
     <Pagina titulo="Nova senha">
       <Cartao className="cartao-acesso">
         <form onSubmit={(evento) => void enviar(evento)}>
           <Campo
             rotulo="Nova senha"
+            dica={DICA_DA_SENHA}
             type="password"
             value={senha}
             aoMudar={definirSenha}

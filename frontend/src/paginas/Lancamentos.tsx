@@ -1,16 +1,19 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import {
   financeiro,
-  type Categoria,
   type EstadoDoLancamento,
   type FiltrosLancamentos,
   type Lancamento,
   type TipoDeLancamento,
 } from '../api/financeiro'
-import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
+import { Campo, FalhaComNovaTentativa, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
+import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { dataCurta, reais } from '../formatos'
-import { ESTADO_DO_LANCAMENTO, TIPO_DE_LANCAMENTO, mensagemDoErro } from '../mensagens'
+import { useSessao } from '../sessao'
+import { ESTADO_DO_LANCAMENTO, TIPO_DE_LANCAMENTO, mensagemDosErros } from '../mensagens'
+import { tomDaSituacao } from '../situacoes'
 import {
   BarraDeFiltros,
   Botao,
@@ -18,44 +21,18 @@ import {
   CelulaDaTabela,
   ColunaDaTabela,
   CorpoDaTabela,
-  EstadoVazio,
   LinhaDaTabela,
+  Opcoes,
   SeloDeSituacao,
   Tabela,
   TabelaDados,
 } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
-
-type TomDeSituacao = 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca'
-
-function tomDoEstado(estado: string): TomDeSituacao {
-  switch (estado) {
-    case 'PAGA':
-    case 'VALIDADA':
-    case 'LIQUIDADA':
-      return 'ok'
-    case 'EM_VALIDACAO':
-    case 'EM_CONFERENCIA':
-    case 'AGUARDANDO_ENVIO':
-    case 'AGUARDANDO_PRESTACAO':
-      return 'marca'
-    case 'ATRASADA':
-    case 'QUESTIONADA':
-      return 'aviso'
-    case 'CANCELADA':
-    case 'REJEITADA':
-    case 'ESTORNADO':
-    case 'ESTORNADA':
-      return 'erro'
-    default:
-      return 'neutro'
-  }
-}
-
-/** O valor com o sinal na frente do "R$": o estorno chega como "-100.00". */
-function valorComSinal(valor: string): string {
-  return valor.startsWith('-') ? `-${reais(valor.slice(1))}` : reais(valor)
-}
+import { useErroDaLista } from '../useErroDaLista'
+import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
+import { useLugarNaLista } from '../useLugarNaLista'
+import { useOpcoes } from '../useOpcoes'
 
 const DETALHE: Record<TipoDeLancamento, string> = {
   COBRANCA: '/cobrancas',
@@ -63,6 +40,14 @@ const DETALHE: Record<TipoDeLancamento, string> = {
   SAIDA: '/saidas',
   ESTORNO: '',
 }
+
+const OPCOES_DE_TIPO: { valor: TipoDeLancamento | ''; rotulo: string }[] = [
+  { valor: '', rotulo: 'Todos' },
+  { valor: 'COBRANCA', rotulo: 'Cobranças' },
+  { valor: 'ENTRADA', rotulo: 'Entradas' },
+  { valor: 'SAIDA', rotulo: 'Saídas' },
+  { valor: 'ESTORNO', rotulo: 'Estornos' },
+]
 
 /** Para onde o item leva: o detalhe que já existe; a devolução vai à saída, e o estorno ao original. */
 function destino(item: Lancamento): string {
@@ -72,7 +57,17 @@ function destino(item: Lancamento): string {
 }
 
 function filtrosDaUrl(parametros: URLSearchParams): FiltrosLancamentos {
-  return { de: parametros.get('de') ?? undefined, ate: parametros.get('ate') ?? undefined }
+  const ler = lerFiltros(parametros)
+  return {
+    ...ler.dias('de', 'ate'),
+    ...ler.codigo<'tipo', TipoDeLancamento>('tipo', TIPO_DE_LANCAMENTO as Record<TipoDeLancamento, string>),
+    ...ler.codigo<'estado', EstadoDoLancamento>(
+      'estado',
+      ESTADO_DO_LANCAMENTO as Record<EstadoDoLancamento, string>,
+    ),
+    ...ler.ids('categoria_id'),
+    ...ler.busca(),
+  }
 }
 
 /**
@@ -80,21 +75,25 @@ function filtrosDaUrl(parametros: URLSearchParams): FiltrosLancamentos {
  * API filtra, ordena e pagina; o site só mostra e leva ao detalhe que já existe.
  */
 export function Lancamentos() {
-  const [parametros] = useSearchParams()
-  const [rascunho, definirRascunho] = useState<FiltrosLancamentos>(() => filtrosDaUrl(parametros))
-  const [filtros, definirFiltros] = useState<FiltrosLancamentos>(() => filtrosDaUrl(parametros))
-  const [categorias, definirCategorias] = useState<Categoria[]>([])
+  const { usuario } = useSessao()
+  const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
+  // O que está nos campos e ainda espera o "Filtrar". Recomeça quando o filtro muda por fora, como pelo menu.
+  const [rascunho, definirRascunho] = useState(filtros)
+  const [partida, definirPartida] = useState(filtros)
+  if (partida !== filtros) {
+    definirPartida(filtros)
+    definirRascunho(filtros)
+  }
   const [itens, definirItens] = useState<Lancamento[]>([])
   const [temMais, definirTemMais] = useState(false)
   const [carregada, definirCarregada] = useState(false)
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
 
-  useEffect(() => {
-    financeiro
-      .categorias({ todas: true })
-      .then(definirCategorias)
-      .catch(() => definirCategorias([]))
-  }, [])
+  // As desativadas são só do admin: a API recusa o pedido de quem não é.
+  const ehAdmin = !!usuario?.admin
+  const categorias = useOpcoes(
+    useCallback(() => financeiro.categorias(ehAdmin ? { todas: true } : {}), [ehAdmin]),
+  )
 
   useEffect(() => {
     let vivo = true
@@ -105,22 +104,23 @@ export function Lancamentos() {
         definirItens(pagina.itens)
         definirTemMais(pagina.tem_mais)
         definirErro(null)
+        definirCarregada(true)
       })
       .catch((falha) => vivo && definirErro(falha))
-      .finally(() => vivo && definirCarregada(true))
     return () => {
       vivo = false
       // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
       definirTemMais(false)
+      definirCarregada(false)
     }
-  }, [filtros])
+  }, [filtros, tentativa, definirErro])
 
   function filtrar(evento: FormEvent) {
     evento.preventDefault()
     definirFiltros({ ...rascunho })
   }
 
-  const { carregando, carregarMais } = useCarregarMais(JSON.stringify(filtros))
+  const { carregando, falha, carregarMais } = useCarregarMais(JSON.stringify(filtros))
 
   function carregarSeguinte() {
     const ultimo = itens[itens.length - 1]
@@ -130,34 +130,51 @@ export function Lancamentos() {
         definirItens((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
       },
-      definirErro,
     )
   }
+  useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
 
-  const mudar = (campo: keyof FiltrosLancamentos) => (valor: string) =>
+  const mudar = (campo: keyof FiltrosLancamentos) => (valor?: string) =>
     definirRascunho((atual) => ({ ...atual, [campo]: valor || undefined }))
 
+  // O tipo e a busca valem na hora; o que está digitado nos outros filtros continua esperando o "Filtrar".
+  function aplicarJa(mudanca: Pick<FiltrosLancamentos, 'tipo' | 'busca'>) {
+    const novos = { ...filtros, ...mudanca }
+    definirPartida(novos)
+    definirFiltros(novos)
+    definirRascunho((atual) => ({ ...atual, ...mudanca }))
+  }
+
   const ativos = [
+    filtros.busca,
     filtros.de,
     filtros.ate,
-    filtros.tipo,
     filtros.estado,
     filtros.categoria_id,
   ].filter(Boolean).length
 
+  const temFiltro = Object.values(filtros).some(Boolean)
+
   return (
-    <Pagina titulo="Lançamentos">
+    <Pagina
+      titulo="Lançamentos"
+      acoes={
+        <Opcoes
+          rotulo="Tipo de lançamento"
+          opcoes={OPCOES_DE_TIPO}
+          valor={filtros.tipo ?? ''}
+          aoEscolher={(tipo) => aplicarJa({ tipo: tipo || undefined })}
+        />
+      }
+    >
       <BarraDeFiltros ativos={ativos} aoEnviar={filtrar}>
+        <BuscaDaLista
+          rotulo="Buscar por descrição, pessoa, setor ou origem"
+          valor={filtros.busca}
+          aoBuscar={(busca) => aplicarJa({ busca })}
+        />
         <Campo rotulo="De" type="date" value={rascunho.de ?? ''} aoMudar={mudar('de')} />
         <Campo rotulo="Até" type="date" value={rascunho.ate ?? ''} aoMudar={mudar('ate')} />
-        <Selecao rotulo="Tipo" value={rascunho.tipo ?? ''} aoMudar={mudar('tipo')}>
-          <option value="">Todos</option>
-          {(Object.keys(TIPO_DE_LANCAMENTO) as TipoDeLancamento[]).map((tipo) => (
-            <option key={tipo} value={tipo}>
-              {TIPO_DE_LANCAMENTO[tipo]}
-            </option>
-          ))}
-        </Selecao>
         <Selecao rotulo="Estado" value={rascunho.estado ?? ''} aoMudar={mudar('estado')}>
           <option value="">Todos</option>
           {(Object.keys(ESTADO_DO_LANCAMENTO) as EstadoDoLancamento[]).map((estado) => (
@@ -166,22 +183,30 @@ export function Lancamentos() {
             </option>
           ))}
         </Selecao>
-        <Selecao rotulo="Categoria" value={rascunho.categoria_id ?? ''} aoMudar={mudar('categoria_id')}>
-          <option value="">Todas</option>
-          {categorias.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.ativa ? c.nome : `${c.nome} (desativada)`}
-            </option>
-          ))}
-        </Selecao>
+        <SelecaoDeFiltro
+          rotulo="Categoria"
+          opcoes={categorias.dados?.map((c) => (c.ativa ? c : { ...c, nome: `${c.nome} (desativada)` }))}
+          valor={rascunho.categoria_id}
+          aoMudar={mudar('categoria_id')}
+        />
         <Botao type="submit" variante="primario">
           Filtrar
         </Botao>
       </BarraDeFiltros>
 
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <FalhaDasOpcoes opcoes={categorias} frase="Não foi possível carregar as categorias." />
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erro)}</FalhaComNovaTentativa>
 
-      {carregada && !itens.length && !erro && <EstadoVazio>Nenhum lançamento com esses filtros.</EstadoVazio>}
+      <ResultadoDaBusca
+        busca={filtros.busca}
+        quantos={itens.length}
+        temMais={temMais}
+        pronta={carregada}
+        vazio={temFiltro ? 'Nenhum lançamento com esses filtros.' : 'Nenhum lançamento encontrado.'}
+        filtros={filtros}
+        aoLimpar={() => definirFiltros({})}
+        orientacao="As cobranças, as entradas, as saídas e os estornos do clube aparecem aqui."
+      />
       {itens.length > 0 && (
         <Tabela>
           <TabelaDados aria-label="Lançamentos">
@@ -214,7 +239,7 @@ export function Lancamentos() {
                   <CelulaDaTabela rotulo="Contraparte">{item.contraparte}</CelulaDaTabela>
                   <CelulaDaTabela rotulo="Valor" className="col-valor">
                     <span>
-                      {valorComSinal(item.valor)}
+                      {reais(item.valor)}
                       {item.valor_realizado !== null && (
                         <span className="col-valor-detalhe">
                           {` (realizado ${reais(item.valor_realizado)})`}
@@ -223,7 +248,7 @@ export function Lancamentos() {
                     </span>
                   </CelulaDaTabela>
                   <CelulaDaTabela rotulo="Estado">
-                    <SeloDeSituacao tom={tomDoEstado(item.estado)}>
+                    <SeloDeSituacao tom={tomDaSituacao(item.estado)}>
                       {ESTADO_DO_LANCAMENTO[item.estado]}
                     </SeloDeSituacao>
                   </CelulaDaTabela>
@@ -236,13 +261,12 @@ export function Lancamentos() {
           </TabelaDados>
         </Tabela>
       )}
-      {temMais && (
-        <div>
-          <Botao type="button" disabled={carregando} onClick={carregarSeguinte}>
-            Carregar mais
-          </Botao>
-        </div>
-      )}
+      <MaisDaLista
+        temMais={temMais}
+        carregando={carregando}
+        falha={falha}
+        aoCarregar={carregarSeguinte}
+      />
     </Pagina>
   )
 }

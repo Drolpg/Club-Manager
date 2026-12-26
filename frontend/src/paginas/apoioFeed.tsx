@@ -12,10 +12,31 @@ import { Alerta } from '../componentes'
 import { ROTULO_DA_REACAO, mensagemDoErro } from '../mensagens'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
+import { SeloDeSituacao } from '../ui'
 
-/** Texto de comunicado ou comentário: sempre como texto do React, com as quebras de linha (R9, CA-31). */
+// Só http e https: outro esquema, como `javascript:`, continua texto. A pontuação do fim é da frase.
+const ENDERECO = /(https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)\]])/
+
+/**
+ * Texto de comunicado ou comentário: sempre como texto do React, com as quebras de linha. Os
+ * endereços viram links.
+ */
 export function TextoLivre({ texto }: { texto: string }) {
-  return <p className="texto-livre">{texto}</p>
+  return (
+    <p className="texto-livre">
+      {texto.split(ENDERECO).map((parte, posicao) =>
+        // Com um grupo na expressão, o `split` alterna texto e endereço.
+        posicao % 2 === 1 ? (
+          // oxlint-disable-next-line react/no-array-index-key
+          <a key={posicao} href={parte} target="_blank" rel="noopener noreferrer">
+            {parte}
+          </a>
+        ) : (
+          parte
+        ),
+      )}
+    </p>
+  )
 }
 
 export function DocumentosLigados({ documentos }: { documentos: DocumentoDoComunicado[] }) {
@@ -25,7 +46,7 @@ export function DocumentosLigados({ documentos }: { documentos: DocumentoDoComun
       {documentos.map((documento) => (
         <li key={documento.id}>
           <a href={enderecoDoArquivo(documento.id)}>{documento.titulo}</a>{' '}
-          {documento.situacao === 'ARQUIVADO' && <span className="selo">Arquivado</span>}
+          {documento.situacao === 'ARQUIVADO' && <SeloDeSituacao>Arquivado</SeloDeSituacao>}
         </li>
       ))}
     </ul>

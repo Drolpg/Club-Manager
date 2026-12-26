@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router'
 import {
   financeiro,
   type EstornoItem,
@@ -8,12 +8,13 @@ import {
   type SaidaItem,
   type VisaoDoCaixa,
 } from '../api/financeiro'
-import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
+import { Campo, FalhaComNovaTentativa, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
 import { dataEHora, reais } from '../formatos'
-import { ALVO_DO_ESTORNO, SITUACAO_DA_SAIDA, mensagemDoErro } from '../mensagens'
+import { ALVO_DO_ESTORNO, SITUACAO_DA_SAIDA, mensagemDosErros } from '../mensagens'
+import { tomDaSituacao } from '../situacoes'
 import {
   BarraDeFiltros,
-  Botao,
   CabecalhoDaTabela,
   Cartao,
   CelulaDaTabela,
@@ -21,52 +22,92 @@ import {
   CorpoDaTabela,
   EstadoVazio,
   LinhaDaTabela,
+  LinkBotao,
+  Opcoes,
   SeloDeSituacao,
   Tabela,
   TabelaDados,
 } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
+import { useErroDaLista } from '../useErroDaLista'
+import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
+import { useLugarNaLista } from '../useLugarNaLista'
 import { CartoesDoCaixa } from './apoioSaidas'
 
 type FilaRapida = 'todas' | 'envio' | 'prestacao' | 'atrasadas'
 
-const FILAS: FilaRapida[] = ['todas', 'envio', 'prestacao', 'atrasadas']
+const FILAS: { valor: FilaRapida; rotulo: string }[] = [
+  { valor: 'todas', rotulo: 'Todas' },
+  { valor: 'envio', rotulo: 'Aguardando envio' },
+  { valor: 'prestacao', rotulo: 'Prestações pendentes' },
+  { valor: 'atrasadas', rotulo: 'Em atraso' },
+]
 
-function filaDaUrl(valor: string | null): FilaRapida {
-  return FILAS.find((f) => f === valor) ?? 'todas'
+interface FiltrosDaTela {
+  fila?: FilaRapida
+  situacao?: string
+  categoria_id?: string
+  setor_id?: string
+  solicitante_id?: string
+  de?: string
+  ate?: string
+  busca?: string
+  /** O filtro da lista de estornos, no fim da tela. */
+  alvo_tipo?: string
 }
 
-function tomDaSaida(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
-  switch (situacao) {
-    case 'LIQUIDADA':
-      return 'ok'
-    case 'AGUARDANDO_ENVIO':
-    case 'AGUARDANDO_PRESTACAO':
-    case 'EM_CONFERENCIA':
-      return 'marca'
-    case 'CANCELADA':
-    case 'ESTORNADA':
-      return 'erro'
-    default:
-      return 'neutro'
+const NOME_DA_FILA = Object.fromEntries(FILAS.map((f) => [f.valor, f.rotulo])) as Record<FilaRapida, string>
+
+function filtrosDaUrl(parametros: URLSearchParams): FiltrosDaTela {
+  const ler = lerFiltros(parametros)
+  return {
+    ...ler.codigo('fila', NOME_DA_FILA),
+    ...ler.codigo('situacao', SITUACAO_DA_SAIDA),
+    ...ler.ids('categoria_id', 'setor_id', 'solicitante_id'),
+    ...ler.dias('de', 'ate'),
+    ...ler.codigo('alvo_tipo', ALVO_DO_ESTORNO),
+    ...ler.busca(),
   }
 }
 
-/** Painel operacional de saídas financeiras, visão do caixa, filas e consulta de estornos (CA-30, CA-31). */
+/** Painel operacional de saídas financeiras, visão do caixa, filas e consulta de estornos. */
 export function Saidas() {
   const [caixa, definirCaixa] = useState<VisaoDoCaixa | null>(null)
   const [refs, definirRefs] = useState<ReferenciasGastos | null>(null)
-  const [filtros, definirFiltros] = useState<FiltrosSaidas>({})
   // O dashboard abre esta tela já na fila pedida (por exemplo, `?fila=prestacao`).
-  const [parametros] = useSearchParams()
-  const [fila, definirFila] = useState<FilaRapida>(() => filaDaUrl(parametros.get('fila')))
+  const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
+  const { fila = 'todas', situacao, categoria_id, setor_id, solicitante_id, de, ate, busca } = filtros
+  const alvoEstorno = filtros.alvo_tipo ?? ''
+  // Trocar o alvo dos estornos não refaz a consulta das saídas.
+  const consulta = useMemo<FiltrosSaidas>(
+    () => ({
+      situacao,
+      categoria_id,
+      setor_id,
+      solicitante_id,
+      de,
+      ate,
+      pendentes_envio: fila === 'envio',
+      pendentes_prestacao: fila === 'prestacao',
+      atrasadas: fila === 'atrasadas',
+      busca,
+    }),
+    [situacao, categoria_id, setor_id, solicitante_id, de, ate, fila, busca],
+  )
   const [itens, definirItens] = useState<SaidaItem[]>([])
   const [temMais, definirTemMais] = useState(false)
+  const [carregada, definirCarregada] = useState(false)
 
-  const [alvoEstorno, definirAlvoEstorno] = useState('')
   const [estornos, definirEstornos] = useState<EstornoItem[]>([])
   const [temMaisEstornos, definirTemMaisEstornos] = useState(false)
-  const [erro, definirErro] = useState<unknown>(null)
+  const [estornosLidos, definirEstornosLidos] = useState(false)
+  const cargaDoCaixa = useErroDaLista()
+  const cargaDasSaidas = useErroDaLista()
+  const cargaDosEstornos = useErroDaLista()
+  const { erro: erroDoCaixa, definirErro: definirErroDoCaixa } = cargaDoCaixa
+  const { erro: erroDasSaidas, definirErro: definirErroDasSaidas } = cargaDasSaidas
+  const { erro: erroDosEstornos, definirErro: definirErroDosEstornos } = cargaDosEstornos
 
   useEffect(() => {
     Promise.all([financeiro.caixa(), financeiro.referenciasGastos()])
@@ -74,31 +115,28 @@ export function Saidas() {
         definirCaixa(cx)
         definirRefs(rf)
       })
-      .catch(definirErro)
-  }, [])
+      .catch(definirErroDoCaixa)
+  }, [cargaDoCaixa.tentativa, definirErroDoCaixa])
 
   useEffect(() => {
     let vivo = true
-    const consulta: FiltrosSaidas = {
-      ...filtros,
-      pendentes_envio: fila === 'envio' ? true : undefined,
-      pendentes_prestacao: fila === 'prestacao' ? true : undefined,
-      atrasadas: fila === 'atrasadas' ? true : undefined,
-    }
     financeiro
       .saidas(consulta)
       .then((pag) => {
         if (!vivo) return
         definirItens(pag.itens)
         definirTemMais(pag.tem_mais)
+        definirCarregada(true)
+        definirErroDasSaidas(null)
       })
-      .catch((falha) => vivo && definirErro(falha))
+      .catch((falha) => vivo && definirErroDasSaidas(falha))
     return () => {
       vivo = false
       // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
       definirTemMais(false)
+      definirCarregada(false)
     }
-  }, [filtros, fila])
+  }, [consulta, cargaDasSaidas.tentativa, definirErroDasSaidas])
 
   useEffect(() => {
     let vivo = true
@@ -108,37 +146,48 @@ export function Saidas() {
         if (!vivo) return
         definirEstornos(pag.itens)
         definirTemMaisEstornos(pag.tem_mais)
+        definirEstornosLidos(true)
+        definirErroDosEstornos(null)
       })
-      .catch((falha) => vivo && definirErro(falha))
+      .catch((falha) => vivo && definirErroDosEstornos(falha))
     return () => {
       vivo = false
       // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
       definirTemMaisEstornos(false)
+      definirEstornosLidos(false)
     }
-  }, [alvoEstorno])
+  }, [alvoEstorno, cargaDosEstornos.tentativa, definirErroDosEstornos])
 
-  const maisSaidas = useCarregarMais(JSON.stringify([filtros, fila]))
+  /** Um botão só, que repete o que falhou: sem rede, o caixa e as duas listas caem juntos. */
+  function tentarDeNovo() {
+    for (const carga of [cargaDoCaixa, cargaDasSaidas, cargaDosEstornos]) {
+      if (carga.erro) carga.tentarDeNovo()
+    }
+  }
+
+  const maisSaidas = useCarregarMais(JSON.stringify(consulta))
   const maisEstornos = useCarregarMais(alvoEstorno)
 
   function carregarMaisSaidas() {
     const ultimo = itens.at(-1)
     if (!ultimo) return
     maisSaidas.carregarMais(
-      () =>
-        financeiro.saidas({
-          ...filtros,
-          pendentes_envio: fila === 'envio' ? true : undefined,
-          pendentes_prestacao: fila === 'prestacao' ? true : undefined,
-          atrasadas: fila === 'atrasadas' ? true : undefined,
-          antes: ultimo.id,
-        }),
+      () => financeiro.saidas({ ...consulta, antes: ultimo.id }),
       (pag) => {
         definirItens((atuais) => [...atuais, ...pag.itens])
         definirTemMais(pag.tem_mais)
+        definirErroDasSaidas(null)
       },
-      definirErro,
     )
   }
+
+  useLugarNaLista({
+    itens: itens.length,
+    temMais,
+    carregando: maisSaidas.carregando,
+    carregarSeguinte: carregarMaisSaidas,
+    pronta: caixa !== null || erroDoCaixa !== null,
+  })
 
   function carregarMaisEstornos() {
     const ultimo = estornos.at(-1)
@@ -148,12 +197,16 @@ export function Saidas() {
       (pag) => {
         definirEstornos((atuais) => [...atuais, ...pag.itens])
         definirTemMaisEstornos(pag.tem_mais)
+        definirErroDosEstornos(null)
       },
-      definirErro,
     )
   }
 
+  const escolherFila = (nova: FilaRapida) =>
+    definirFiltros({ ...filtros, fila: nova === 'todas' ? undefined : nova })
+
   const ativos = [
+    filtros.busca,
     filtros.situacao,
     filtros.categoria_id,
     filtros.setor_id,
@@ -162,47 +215,26 @@ export function Saidas() {
     filtros.ate,
   ].filter(Boolean).length
 
-  return (
-    <Pagina titulo="Saídas e gastos" acoes={<Link to="/gastos/novo">Pedir gasto</Link>}>
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {caixa && <CartoesDoCaixa caixa={caixa} />}
+  const escolherAlvo = (alvo_tipo: string) => definirFiltros({ ...filtros, alvo_tipo })
 
-      <div role="group" aria-label="Filas operacionais" className="grupo-opcoes">
-        <Botao
-          type="button"
-          tamanho="pequeno"
-          variante={fila === 'todas' ? 'primario' : 'secundario'}
-          onClick={() => definirFila('todas')}
-        >
-          Todas
-        </Botao>
-        <Botao
-          type="button"
-          tamanho="pequeno"
-          variante={fila === 'envio' ? 'primario' : 'secundario'}
-          onClick={() => definirFila('envio')}
-        >
-          Aguardando envio
-        </Botao>
-        <Botao
-          type="button"
-          tamanho="pequeno"
-          variante={fila === 'prestacao' ? 'primario' : 'secundario'}
-          onClick={() => definirFila('prestacao')}
-        >
-          Prestações pendentes
-        </Botao>
-        <Botao
-          type="button"
-          tamanho="pequeno"
-          variante={fila === 'atrasadas' ? 'primario' : 'secundario'}
-          onClick={() => definirFila('atrasadas')}
-        >
-          Em atraso
-        </Botao>
-      </div>
+  return (
+    <Pagina
+      titulo="Saídas e gastos"
+      acoes={<LinkBotao to="/gastos/novo" variante="primario">Pedir gasto</LinkBotao>}
+    >
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>
+        {mensagemDosErros(erroDoCaixa, erroDasSaidas, erroDosEstornos)}
+      </FalhaComNovaTentativa>
+      {caixa && <CartoesDoCaixa caixa={caixa} emDestaque />}
+
+      <Opcoes rotulo="Filas operacionais" opcoes={FILAS} valor={fila} aoEscolher={escolherFila} />
 
       <BarraDeFiltros rotulo="Filtrar saídas" ativos={ativos}>
+        <BuscaDaLista
+          rotulo="Buscar por descrição"
+          valor={filtros.busca}
+          aoBuscar={(busca) => definirFiltros({ ...filtros, busca })}
+        />
         <Selecao
           rotulo="Situação"
           value={filtros.situacao ?? ''}
@@ -215,44 +247,26 @@ export function Saidas() {
             </option>
           ))}
         </Selecao>
-        <Selecao
+        <SelecaoDeFiltro
           rotulo="Categoria"
-          value={filtros.categoria_id ?? ''}
-          aoMudar={(categoria_id) => definirFiltros({ ...filtros, categoria_id: categoria_id || undefined })}
-        >
-          <option value="">Todas</option>
-          {(refs?.categorias_saida ?? []).map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nome}
-            </option>
-          ))}
-        </Selecao>
-        <Selecao
+          opcoes={refs?.categorias_saida}
+          valor={filtros.categoria_id}
+          aoMudar={(categoria_id) => definirFiltros({ ...filtros, categoria_id })}
+        />
+        <SelecaoDeFiltro
           rotulo="Setor"
-          value={filtros.setor_id ?? ''}
-          aoMudar={(setor_id) => definirFiltros({ ...filtros, setor_id: setor_id || undefined })}
-        >
-          <option value="">Todos</option>
-          {(refs?.setores ?? []).map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.nome}
-            </option>
-          ))}
-        </Selecao>
-        <Selecao
+          todos="Todos"
+          opcoes={refs?.setores}
+          valor={filtros.setor_id}
+          aoMudar={(setor_id) => definirFiltros({ ...filtros, setor_id })}
+        />
+        <SelecaoDeFiltro
           rotulo="Solicitante"
-          value={filtros.solicitante_id ?? ''}
-          aoMudar={(solicitante_id) =>
-            definirFiltros({ ...filtros, solicitante_id: solicitante_id || undefined })
-          }
-        >
-          <option value="">Todos</option>
-          {(refs?.diretores_ativos ?? []).map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.nome}
-            </option>
-          ))}
-        </Selecao>
+          todos="Todos"
+          opcoes={refs?.diretores_ativos}
+          valor={filtros.solicitante_id}
+          aoMudar={(solicitante_id) => definirFiltros({ ...filtros, solicitante_id })}
+        />
         <Campo
           rotulo="De"
           type="date"
@@ -267,9 +281,17 @@ export function Saidas() {
         />
       </BarraDeFiltros>
 
-      {itens.length === 0 ? (
-        <EstadoVazio>Nenhuma saída encontrada.</EstadoVazio>
-      ) : (
+      <ResultadoDaBusca
+        busca={filtros.busca}
+        quantos={itens.length}
+        temMais={temMais}
+        pronta={carregada}
+        vazio="Nenhuma saída encontrada."
+        filtros={{ ...filtros, alvo_tipo: undefined }}
+        aoLimpar={() => definirFiltros({ alvo_tipo: filtros.alvo_tipo })}
+        orientacao='Uma saída nasce de um pedido de gasto aprovado. Para começar, use "Pedir gasto".'
+      />
+      {itens.length > 0 && (
         <Tabela>
           <TabelaDados aria-label="Saídas e gastos">
             <CabecalhoDaTabela>
@@ -290,10 +312,10 @@ export function Saidas() {
                   </CelulaDaTabela>
                   <CelulaDaTabela rotulo="Situação">
                     <div className="grupo-opcoes">
-                      <SeloDeSituacao tom={tomDaSaida(item.situacao)}>
+                      <SeloDeSituacao tom={tomDaSituacao(item.situacao)}>
                         {SITUACAO_DA_SAIDA[item.situacao] ?? item.situacao}
                       </SeloDeSituacao>
-                      {item.em_atraso && <SeloDeSituacao tom="aviso">(Em atraso)</SeloDeSituacao>}
+                      {item.em_atraso && <SeloDeSituacao tom="erro">(Em atraso)</SeloDeSituacao>}
                     </div>
                   </CelulaDaTabela>
                   <CelulaDaTabela rotulo="Solicitante">{item.solicitante.nome}</CelulaDaTabela>
@@ -313,16 +335,15 @@ export function Saidas() {
         </Tabela>
       )}
 
-      {temMais && (
-        <div>
-          <Botao type="button" disabled={maisSaidas.carregando} onClick={carregarMaisSaidas}>
-            Carregar mais
-          </Botao>
-        </div>
-      )}
+      <MaisDaLista
+        temMais={temMais}
+        carregando={maisSaidas.carregando}
+        falha={maisSaidas.falha}
+        aoCarregar={carregarMaisSaidas}
+      />
 
       <Cartao aria-label="Estornos registrados" titulo="Estornos registrados">
-        <Selecao rotulo="Alvo do estorno" value={alvoEstorno} aoMudar={definirAlvoEstorno}>
+        <Selecao rotulo="Alvo do estorno" value={alvoEstorno} aoMudar={escolherAlvo}>
           <option value="">Todos</option>
           {Object.entries(ALVO_DO_ESTORNO).map(([codigo, rotulo]) => (
             <option key={codigo} value={codigo}>
@@ -330,9 +351,8 @@ export function Saidas() {
             </option>
           ))}
         </Selecao>
-        {estornos.length === 0 ? (
-          <EstadoVazio>Nenhum estorno registrado.</EstadoVazio>
-        ) : (
+        {estornosLidos && estornos.length === 0 && <EstadoVazio>Nenhum estorno registrado.</EstadoVazio>}
+        {estornos.length > 0 && (
           <ul className="lista-limpa">
             {estornos.map((est) => (
               <li key={est.id} className="lista-item-linha">
@@ -347,13 +367,13 @@ export function Saidas() {
             ))}
           </ul>
         )}
-        {temMaisEstornos && (
-          <div>
-            <Botao type="button" disabled={maisEstornos.carregando} onClick={carregarMaisEstornos}>
-              Carregar mais estornos
-            </Botao>
-          </div>
-        )}
+        <MaisDaLista
+          temMais={temMaisEstornos}
+          carregando={maisEstornos.carregando}
+          falha={maisEstornos.falha}
+          aoCarregar={carregarMaisEstornos}
+          rotulo="Carregar mais estornos"
+        />
       </Cartao>
     </Pagina>
   )

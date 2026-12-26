@@ -10,7 +10,7 @@ import {
   type TemaDaMarca,
   type TipoDeAtivo,
 } from '../api/marca'
-import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { RESTAURAR_MARCA } from '../confirmacoes'
 import { dataEHora } from '../formatos'
 import { useMarca } from '../marca'
@@ -31,6 +31,7 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { useProtecao } from '../saidaProtegida'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useConfirmacao } from '../useConfirmacao'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
@@ -179,18 +180,18 @@ function PreviaDosTemas({
   avisos: AvisoDeContraste[]
 }) {
   const [temaPrevia, definirTemaPrevia] = useState<TemaDaMarca>(marcaBase.tema_padrao)
-  const tokens = marcaBase.temas[temaPrevia] ?? MARCA_PADRAO_NEUTRA.temas[temaPrevia]
+  const tokens = { ...MARCA_PADRAO_NEUTRA.temas[temaPrevia], ...marcaBase.temas[temaPrevia] }
   const estiloPrevia: CSSProperties = {
     ...(tokens as CSSProperties),
-    background: tokens['--fundo'],
+    background: tokens['--tela-fundo'],
     color: tokens['--texto'],
-    borderColor: tokens['--borda'],
+    borderColor: tokens['--cartao-borda'],
   }
 
   return (
     <Cartao
       titulo="Pré-visualização nos três temas"
-      subtitulo="Confira a aparência dos componentes e eventuais ajustes automáticos de contraste WCAG AA."
+      subtitulo="Confira a aparência dos componentes e os ajustes de cor feitos para o texto ficar legível."
     >
       <div
         className="seletor-tema"
@@ -255,7 +256,7 @@ function PreviaDosTemas({
       {avisos.length > 0 && (
         <div className="aviso" aria-label="Avisos de contraste">
           <p>
-            <strong>Ajustes automáticos de contraste WCAG AA (&ge; 4.5:1):</strong>
+            <strong>Cores ajustadas para o texto ficar legível:</strong>
           </p>
           <ul className="lista">
             {avisos.map((aviso) => (
@@ -279,13 +280,30 @@ interface RascunhoDaMarca {
   temaPadrao?: TemaDaMarca
 }
 
+/** Sem a identidade do clube, o formulário traria a neutra, e salvar a gravaria por cima da atual. */
 export function Marca() {
+  const { lida, falhaDaLeitura, lerDeNovo } = useMarca()
+  if (lida) return <EdicaoDaMarca />
+  return (
+    <Pagina titulo="Personalização da marca">
+      {falhaDaLeitura ? (
+        <FalhaComNovaTentativa aoTentar={lerDeNovo}>{mensagemDoErro(falhaDaLeitura)}</FalhaComNovaTentativa>
+      ) : (
+        <p>Carregando…</p>
+      )}
+    </Pagina>
+  )
+}
+
+function EdicaoDaMarca() {
   const { marca, recarregarMarca } = useMarca()
   const [rascunho, definirRascunho] = useState<RascunhoDaMarca>({})
   const [ativosPendentes, definirAtivosPendentes] = useState<Record<string, string | null>>({})
   const [previasLocais, definirPreviasLocais] = useState<Record<string, string | null>>({})
   const [justificativa, definirJustificativa] = useState('')
-  const [historico, definirHistorico] = useState<RegistroHistoricoMarca[]>([])
+  const protecao = useProtecao()
+  const [historico, definirHistorico] = useState<RegistroHistoricoMarca[] | null>(null)
+  const [falhaDoHistorico, definirFalhaDoHistorico] = useState<unknown>(null)
   const [erro, definirErro] = useState<unknown>(null)
   const [mensagem, definirMensagem] = useState<string | null>(null)
   const [ocupado, definirOcupado] = useState(false)
@@ -302,29 +320,23 @@ export function Marca() {
     definirRascunho((atual) => ({ ...atual, ...parcial }))
 
   const pedirHistorico = useOrdemDasRespostas()
-  const carregarHistorico = useCallback(async () => {
+  const carregarHistorico = useCallback((): Promise<void> => {
     const ehAtual = pedirHistorico()
-    try {
-      const itens = await marcaApi.historico()
-      if (ehAtual()) definirHistorico(itens)
-    } catch {
-      // Histórico opcional se ainda não carregou ou em erro transitório.
-    }
+    return marcaApi
+      .historico()
+      .then((itens) => {
+        if (!ehAtual()) return
+        definirHistorico(itens)
+        definirFalhaDoHistorico(null)
+      })
+      .catch((falha: unknown) => {
+        if (ehAtual()) definirFalhaDoHistorico(falha)
+      })
   }, [pedirHistorico])
 
   useEffect(() => {
-    let ativo = true
-    const ehAtual = pedirHistorico()
-    marcaApi
-      .historico()
-      .then((itens) => {
-        if (ativo && ehAtual()) definirHistorico(itens)
-      })
-      .catch(() => undefined)
-    return () => {
-      ativo = false
-    }
-  }, [pedirHistorico])
+    void carregarHistorico()
+  }, [carregarHistorico])
 
   async function enviarArquivo(slot: DefinicaoDeSlot, arquivo: File | undefined) {
     if (!arquivo) return
@@ -347,6 +359,7 @@ export function Marca() {
   }
 
   function desvincularSlot(slot: DefinicaoDeSlot) {
+    protecao.mexeu()
     definirAtivosPendentes((atual) => ({ ...atual, [slot.chave]: null }))
     definirPreviasLocais((atual) => ({ ...atual, [slot.chave]: null }))
     definirMensagem(`${slot.rotulo} marcado para remoção ao salvar.`)
@@ -383,6 +396,7 @@ export function Marca() {
       definirAtivosPendentes({})
       definirPreviasLocais({})
       definirMensagem('Identidade salva com sucesso.')
+      protecao.terminou()
       await carregarHistorico()
     } catch (falha) {
       definirErro(falha)
@@ -403,6 +417,7 @@ export function Marca() {
       definirPreviasLocais({})
       definirJustificativa('')
       definirMensagem('Identidade restaurada para o padrão neutro.')
+      protecao.terminou()
       await carregarHistorico()
     } catch (falha) {
       definirErro(falha)
@@ -424,7 +439,7 @@ export function Marca() {
         titulo="Identidade e cores"
         subtitulo="Configure o nome do clube, a paleta base e o tema padrão."
       >
-        <form onSubmit={(evento) => void salvar(evento)}>
+        <form onSubmit={(evento) => void salvar(evento)} onChange={protecao.aoPreencher}>
           <Campo
             rotulo="Nome do clube"
             value={nome}
@@ -482,7 +497,7 @@ export function Marca() {
           'arquivos substituídos continuam preservados na auditoria.'
         }
       >
-        <div className="marca-slots">
+        <div className="marca-slots" onChange={protecao.aoPreencher}>
           {SLOTS_DE_MARCA.map((slot) => {
             const urlAtual =
               slot.chave in previasLocais ? previasLocais[slot.chave] : urlAtualDoSlot(marca, slot.chave)
@@ -493,7 +508,7 @@ export function Marca() {
                 {urlAtual ? (
                   <img src={urlAtual} alt="" className="marca-slot-previa" />
                 ) : slot.slotIcone ? (
-                  <IconeModulo slot={slot.slotIcone} url={null} />
+                  <IconeModulo slot={slot.slotIcone} soPadrao />
                 ) : (
                   <IconeEscudoPadrao className="marca-escudo-svg" />
                 )}
@@ -533,12 +548,14 @@ export function Marca() {
         titulo="Restaurar padrão neutro"
         subtitulo="Volta nome, cores e tema padrão ao neutro e desvincula os ativos sem apagar registros."
       >
-        <Campo
-          rotulo="Justificativa da restauração (opcional)"
-          value={justificativa}
-          aoMudar={definirJustificativa}
-          maxLength={500}
-        />
+        <div onChange={protecao.aoPreencher}>
+          <Campo
+            rotulo="Justificativa da restauração (opcional)"
+            value={justificativa}
+            aoMudar={definirJustificativa}
+            maxLength={500}
+          />
+        </div>
         <div className="marca-acoes-barra">
           <Botao
             variante="perigo"
@@ -558,9 +575,13 @@ export function Marca() {
       </Cartao>
 
       <Cartao titulo="Histórico da marca">
-        {historico.length === 0 ? (
-          <EstadoVazio>Nenhuma alteração registrada ainda.</EstadoVazio>
-        ) : (
+        {falhaDoHistorico ? (
+          <FalhaComNovaTentativa aoTentar={() => void carregarHistorico()}>
+            {mensagemDoErro(falhaDoHistorico)}
+          </FalhaComNovaTentativa>
+        ) : null}
+        {historico?.length === 0 && <EstadoVazio>Nenhuma alteração registrada ainda.</EstadoVazio>}
+        {!!historico?.length && (
           <Tabela>
             <TabelaDados aria-label="Histórico da marca">
               <CabecalhoDaTabela>

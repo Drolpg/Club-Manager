@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import {
   TIPO_DECISAO_FINANCEIRO,
   financeiro,
@@ -10,11 +10,22 @@ import {
 import { Alerta, Campo, Selecao } from '../componentes'
 import { valorParaApi } from '../formatos'
 import { errosPorCampo, errosPorItem, mensagemDoErro } from '../mensagens'
-import { falhaDaAcao, podeJaTerSidoFeita, useAcaoAberta, useNaTela } from '../useAcaoAberta'
+import {
+  falhaDaAcao,
+  ficouSemResposta,
+  leuOutro,
+  podeJaTerSidoFeita,
+  useAcaoAberta,
+  useNaTela,
+} from '../useAcaoAberta'
 import { useMotivosPorTipo, usePessoasParaEscolher } from '../useFinanceiro'
+import type { AvisosDoFormulario } from '../useDescarte'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { AreaDeTexto, FalhaDasPessoas, SeletorDeMotivo, SeletorDePessoa } from './apoioFinanceiro'
 import { Botao, Cartao, type VarianteDeBotao } from '../ui'
+
+const ACAO_NAO_VALE_MAIS =
+  'Esta cobrança mudou depois que você a abriu, e esta ação não vale mais. Veja a situação atual.'
 
 const ROTULO_ACAO: Record<AcaoCobranca, string> = {
   registrar_pagamento: 'Registrar pagamento',
@@ -54,21 +65,33 @@ interface ParcelaForm {
 
 function FormularioAcao({
   acao,
-  cobrancaId,
+  detalhe,
   recarregar,
   aoConcluir,
+  aoLerOutro,
+  aoFicarSemResposta,
   aoFalharForaDaTela,
   aoFechar,
+  avisos,
 }: {
+  avisos: AvisosDoFormulario
   acao: AcaoCobranca
-  cobrancaId: string
+  detalhe: CobrancaDetalhe
   aoConcluir: (atualizada: CobrancaDetalhe, naTela: boolean) => void
   recarregar: () => Promise<unknown>
+  aoLerOutro: (falha: unknown) => void
+  aoFicarSemResposta: (falha: unknown) => void
   aoFalharForaDaTela: (falha: unknown) => void
   aoFechar: () => void
 }) {
   const motivos = useMotivosPorTipo(TIPO_DECISAO_FINANCEIRO[acao] ?? null)
   const fileId = useId()
+  const cobrancaId = detalhe.id
+  // O que estava na tela ao abrir o formulário, e fica: a recarga por trás dele não troca o que se decide.
+  const [{ pagamento_id, questionamento_id }] = useState(() => ({
+    pagamento_id: detalhe.pagamentos.find((p) => p.situacao === 'EM_VALIDACAO')?.id,
+    questionamento_id: detalhe.questionamentos.find((q) => q.situacao === 'ABERTO')?.id,
+  }))
 
   const [forma, definirForma] = useState<FormaPagamento>('COMPROVANTE')
   const [dataPagamento, definirDataPagamento] = useState('')
@@ -83,6 +106,8 @@ function FormularioAcao({
   const [proxId, definirProxId] = useState(2)
 
   const { enviando, travar } = useTravaDeEnvio()
+  const { aoEnviar } = avisos
+  useEffect(() => aoEnviar(enviando), [aoEnviar, enviando])
   const [erro, definirErro] = useState<unknown>(null)
   const campos = errosPorCampo(erro)
   const errosDasParcelas = errosPorItem(erro, 'parcelas')
@@ -102,13 +127,14 @@ function FormularioAcao({
           comprovante: comprovante as File,
         })
       case 'validar_pagamento':
-        return financeiro.validarPagamento(cobrancaId, { motivo_id: motivoId, texto })
+        return financeiro.validarPagamento(cobrancaId, { pagamento_id, motivo_id: motivoId, texto })
       case 'rejeitar_pagamento':
-        return financeiro.rejeitarPagamento(cobrancaId, { motivo_id: motivoId, texto })
+        return financeiro.rejeitarPagamento(cobrancaId, { pagamento_id, motivo_id: motivoId, texto })
       case 'questionar':
         return financeiro.questionar(cobrancaId, texto)
       case 'decidir_questionamento':
         return financeiro.decidirQuestionamento(cobrancaId, {
+          questionamento_id,
           decisao: decisaoQuest,
           motivo_id: motivoId,
           texto,
@@ -145,6 +171,7 @@ function FormularioAcao({
       return
     }
     definirErro(null)
+    aoFicarSemResposta(null)
     try {
       const atualizada = await executarAcao()
       aoConcluir(atualizada, naTela.current)
@@ -154,7 +181,12 @@ function FormularioAcao({
         aoFalharForaDaTela(falha)
         return
       }
+      if (leuOutro(falha)) {
+        aoLerOutro(falha)
+        return
+      }
       definirErro(falha)
+      if (ficouSemResposta(falha)) aoFicarSemResposta(falha)
       if (podeJaTerSidoFeita(falha)) void recarregar()
     }
   }
@@ -166,7 +198,7 @@ function FormularioAcao({
 
   const precisaMotivo = acao in TIPO_DECISAO_FINANCEIRO
   return (
-    <form aria-label={ROTULO_ACAO[acao]} onSubmit={confirmar}>
+    <form aria-label={ROTULO_ACAO[acao]} onSubmit={confirmar} onChange={avisos.aoPreencher}>
       <h3>{ROTULO_ACAO[acao]}</h3>
       {acao === 'registrar_pagamento' && (
         <>
@@ -232,10 +264,10 @@ function FormularioAcao({
       )}
 
       {acao === 'renegociar' && (
-        <div>
+        <div className="pilha">
           <h4>Parcelas</h4>
           {parcelas.map((p, idx) => (
-            <div key={p.id}>
+            <div key={p.id} className="item-editavel">
               <Campo
                 rotulo={`Valor da parcela ${idx + 1} (R$)`}
                 inputMode="decimal"
@@ -264,6 +296,7 @@ function FormularioAcao({
             type="button"
             tamanho="pequeno"
             onClick={() => {
+              avisos.mexeu()
               definirParcelas((atuais) => [...atuais, { id: proxId, valor: '', vencimento: '' }])
               definirProxId((n) => n + 1)
             }}
@@ -319,9 +352,23 @@ export function AcoesDaCobranca({
   aoAtualizar: (atualizada: CobrancaDetalhe) => void
   buscarDetalhe: () => Promise<boolean>
 }) {
-  const { aberta, avisos, abrir, fechar, concluir, falharForaDaTela, recarregar } = useAcaoAberta(
+  const {
+    aberta,
+    avisos,
+    abrir,
+    fechar,
+    concluir,
+    falharForaDaTela,
+    fecharDesatualizada,
+    recarregar,
+    doFormulario,
+    dialogo,
+    ficarSemResposta,
+  } = useAcaoAberta(
     ROTULO_ACAO,
     buscarDetalhe,
+    detalhe.acoes,
+    ACAO_NAO_VALE_MAIS,
   )
 
   if (detalhe.acoes.length === 0 && !aberta && avisos.length === 0) return null
@@ -345,7 +392,10 @@ export function AcoesDaCobranca({
         <FormularioAcao
           key={aberta.vez}
           acao={aberta.acao}
-          cobrancaId={detalhe.id}
+          detalhe={detalhe}
+          aoLerOutro={(falha) => fecharDesatualizada(aberta, falha)}
+          aoFicarSemResposta={(falha) => ficarSemResposta(aberta, falha)}
+          avisos={doFormulario}
           aoFechar={fechar}
           recarregar={recarregar}
           aoConcluir={(atualizada, naTela) => {
@@ -356,6 +406,7 @@ export function AcoesDaCobranca({
           aoFalharForaDaTela={(falha) => falharForaDaTela(aberta, falha)}
         />
       )}
+      {dialogo}
     </Cartao>
   )
 }

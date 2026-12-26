@@ -1,11 +1,25 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate, useParams } from 'react-router'
-import { comunicacao, type Documento, type DocumentoDoComunicado } from '../api/comunicacao'
-import { Alerta, AreaDeTexto, Campo, Pagina, Selecao } from '../componentes'
+import { useParams } from 'react-router'
+import { comunicacao, type Documento } from '../api/comunicacao'
+import { CampoDeBusca } from '../CampoDeBusca'
+import {
+  Alerta,
+  AreaDeTexto,
+  Campo,
+  CargaDoItem,
+  FalhaComNovaTentativa,
+  Pagina,
+  Selecao,
+} from '../componentes'
 import { TIPO_DE_COMUNICADO, errosPorCampo, mensagemDoErro } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
+import { useCarregarMais } from '../useCarregarMais'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
+import { useSairDoFormulario } from '../useVoltar'
+import { useErroDaLista } from '../useErroDaLista'
 
 interface Opcao {
   id: string
@@ -18,29 +32,44 @@ interface Opcao {
 export function FormularioDeComunicado() {
   const { id } = useParams()
   const editando = id !== undefined
-  const navegar = useNavigate()
+  const sair = useSairDoFormulario()
   const [tipo, definirTipo] = useState('COMUNICADO')
   const [titulo, definirTitulo] = useState('')
   const [texto, definirTexto] = useState('')
   const [escolhidos, definirEscolhidos] = useState<string[]>([])
-  const [ligados, definirLigados] = useState<DocumentoDoComunicado[]>([])
+  // Os que o comunicado já tinha e os escolhidos agora: ficam à vista mesmo fora da busca.
+  const [guardados, definirGuardados] = useState<Opcao[]>([])
+  const [busca, definirBusca] = useState('')
   const [vigentes, definirVigentes] = useState<Documento[]>([])
   const [temMaisDocumentos, definirTemMaisDocumentos] = useState(false)
+  const [documentosLidos, definirDocumentosLidos] = useState(false)
+  const [falhaDosDocumentos, definirFalhaDosDocumentos] = useState<unknown>(null)
+  const [tentativaDosDocumentos, tentarOsDocumentos] = useState(0)
   const [carregado, definirCarregado] = useState(!editando)
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
   const { enviando, travar } = useTravaDeEnvio()
+  const protecao = useProtecao(enviando)
   const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
 
   useEffect(() => {
+    let vivo = true
     comunicacao
-      .documentos()
+      .documentos({ titulo: busca })
       .then((pagina) => {
+        if (!vivo) return
         definirVigentes(pagina.itens)
         definirTemMaisDocumentos(pagina.tem_mais)
+        definirDocumentosLidos(true)
       })
-      .catch((e: unknown) => definirErro(e))
-  }, [])
+      .catch((e: unknown) => vivo && definirFalhaDosDocumentos(e))
+    return () => {
+      vivo = false
+      definirTemMaisDocumentos(false)
+      definirDocumentosLidos(false)
+      definirFalhaDosDocumentos(null)
+    }
+  }, [busca, tentativaDosDocumentos])
 
   useEffect(() => {
     if (!id) return
@@ -50,40 +79,41 @@ export function FormularioDeComunicado() {
         definirTipo(comunicado.tipo)
         definirTitulo(comunicado.titulo)
         definirTexto(comunicado.texto)
-        definirLigados(comunicado.documentos)
+        definirGuardados(
+          comunicado.documentos.map((documento) => ({
+            id: documento.id,
+            titulo: documento.titulo,
+            arquivado: documento.situacao === 'ARQUIVADO',
+          })),
+        )
         definirEscolhidos(comunicado.documentos.map((documento) => documento.id))
         definirCarregado(true)
       })
       .catch((e: unknown) => definirErro(e))
-  }, [id])
+  }, [id, tentativa, definirErro])
 
-  async function maisDocumentos() {
+  const { carregando, falha, carregarMais } = useCarregarMais(busca)
+
+  function maisDocumentos() {
     const ultimo = vigentes.at(-1)
     if (!ultimo) return
-    try {
-      const pagina = await comunicacao.documentos({ antes: ultimo.id })
-      definirVigentes([...vigentes, ...pagina.itens])
-      definirTemMaisDocumentos(pagina.tem_mais)
-    } catch (e) {
-      definirErro(e)
-    }
+    carregarMais(
+      () => comunicacao.documentos({ titulo: busca, antes: ultimo.id }),
+      (pagina) => {
+        definirVigentes((atuais) => [...atuais, ...pagina.itens])
+        definirTemMaisDocumentos(pagina.tem_mais)
+      },
+    )
   }
 
   const opcoes: Opcao[] = [
-    ...ligados
-      .filter((ligado) => !vigentes.some((documento) => documento.id === ligado.id))
-      .map((ligado) => ({
-        id: ligado.id,
-        titulo: ligado.titulo,
-        arquivado: ligado.situacao === 'ARQUIVADO',
-      })),
+    ...guardados.filter((guardado) => !vigentes.some((documento) => documento.id === guardado.id)),
     ...vigentes.map((documento) => ({ id: documento.id, titulo: documento.titulo, arquivado: false })),
   ]
 
-  function alternar(documentoId: string, marcado: boolean) {
-    definirEscolhidos(
-      marcado ? [...escolhidos, documentoId] : escolhidos.filter((outro) => outro !== documentoId),
-    )
+  function alternar(opcao: Opcao, marcado: boolean) {
+    definirEscolhidos(marcado ? [...escolhidos, opcao.id] : escolhidos.filter((outro) => outro !== opcao.id))
+    if (!guardados.some((guardado) => guardado.id === opcao.id)) definirGuardados([...guardados, opcao])
   }
 
   async function salvar() {
@@ -93,7 +123,8 @@ export function FormularioDeComunicado() {
       const salvo = editando
         ? await comunicacao.editar(chave, id, dados)
         : await comunicacao.publicar(chave, { tipo, ...dados })
-      void navegar(`/feed/${salvo.id}`)
+      protecao.terminou()
+      sair(`/feed/${salvo.id}`, editando)
     } catch (e) {
       definirErro(e)
     }
@@ -106,14 +137,22 @@ export function FormularioDeComunicado() {
 
   const nome = editando ? 'Editar comunicado' : 'Publicar comunicado'
   if (!carregado) {
-    const conteudo = erro ? <Alerta>{mensagemDoErro(erro)}</Alerta> : <p>Carregando…</p>
-    return <Pagina titulo={nome}>{conteudo}</Pagina>
+    return (
+      <Pagina titulo={nome}>
+        <CargaDoItem falha={erro} aoTentar={tentarDeNovo} />
+      </Pagina>
+    )
   }
 
   return (
     <Pagina titulo={nome}>
-      <Cartao>
-        <form aria-label={nome} onSubmit={enviar}>
+      <form
+        aria-label={nome}
+        className="formulario-em-partes"
+        onSubmit={enviar}
+        onChange={protecao.aoPreencher}
+      >
+        <Cartao tag="div" titulo="O comunicado">
           {!editando && (
             <Selecao rotulo="Tipo" value={tipo} aoMudar={definirTipo}>
               {Object.entries(TIPO_DE_COMUNICADO).map(([valor, rotulo]) => (
@@ -130,40 +169,59 @@ export function FormularioDeComunicado() {
           ))}
           <Campo rotulo="Título" value={titulo} erros={campos.titulo} aoMudar={definirTitulo} />
           <AreaDeTexto rotulo="Texto" value={texto} erros={campos.texto} aoMudar={definirTexto} />
+        </Cartao>
+        <Cartao tag="div">
           <fieldset>
-            <legend>Documentos da aba</legend>
-            {opcoes.length === 0 && <p className="ajuda">Nenhum documento vigente na aba.</p>}
+            <legend>Documentos já enviados</legend>
+            <CampoDeBusca
+              rotulo="Buscar documento pelo título"
+              valor={busca}
+              maxLength={120}
+              aoBuscar={definirBusca}
+            />
+            {documentosLidos && busca && vigentes.length === 0 && (
+              <p className="ajuda">Nenhum documento vigente com esse título.</p>
+            )}
+            {documentosLidos && !busca && opcoes.length === 0 && (
+              <p className="ajuda">Nenhum documento vigente na aba.</p>
+            )}
             {opcoes.map((opcao) => (
               <label key={opcao.id} className="opcao">
                 <input
                   type="checkbox"
                   checked={escolhidos.includes(opcao.id)}
-                  onChange={(evento) => alternar(opcao.id, evento.target.checked)}
+                  onChange={(evento) => alternar(opcao, evento.target.checked)}
                 />
                 {opcao.arquivado ? `${opcao.titulo} (arquivado)` : opcao.titulo}
               </label>
             ))}
-            {temMaisDocumentos && (
-              <div>
-                <Botao type="button" tamanho="pequeno" onClick={() => void maisDocumentos()}>
-                  Mais documentos
-                </Botao>
-              </div>
-            )}
+            <MaisDaLista
+              temMais={temMaisDocumentos}
+              carregando={carregando}
+              falha={falha}
+              aoCarregar={maisDocumentos}
+              rotulo="Mais documentos"
+              pequeno
+            />
+            {falhaDosDocumentos ? (
+              <FalhaComNovaTentativa aoTentar={() => tentarOsDocumentos((atual) => atual + 1)}>
+                {mensagemDoErro(falhaDosDocumentos)}
+              </FalhaComNovaTentativa>
+            ) : null}
             {campos.documentos_ids?.map((mensagem) => (
               <p key={mensagem} className="erro-de-campo">
                 {mensagem}
               </p>
             ))}
           </fieldset>
-          <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
-          <div>
-            <Botao type="submit" variante="primario" disabled={enviando}>
-              {editando ? 'Salvar edição' : 'Publicar'}
-            </Botao>
-          </div>
-        </form>
-      </Cartao>
+        </Cartao>
+        <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
+        <div>
+          <Botao type="submit" variante="primario" disabled={enviando}>
+            {editando ? 'Salvar edição' : 'Publicar'}
+          </Botao>
+        </div>
+      </form>
     </Pagina>
   )
 }

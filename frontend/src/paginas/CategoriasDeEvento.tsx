@@ -1,10 +1,12 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { eventos, type CategoriaDeEvento } from '../api/eventos'
-import { Alerta, Campo, Pagina } from '../componentes'
+import { Alerta, Campo, FalhaComNovaTentativa, Pagina } from '../componentes'
 import { DESATIVAR_NO_CATALOGO } from '../confirmacoes'
-import { mensagemDoErro } from '../mensagens'
+import { mensagemDoErro, mensagemDosErros } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
 import { useConfirmacao } from '../useConfirmacao'
+import { useErroDaLista } from '../useErroDaLista'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
 
 function Linha({
@@ -19,8 +21,11 @@ function Linha({
   const [nome, definirNome] = useState(categoria.nome)
   const { pedirConfirmacao, dialogo } = useConfirmacao()
   const pedir = useOrdemDasRespostas()
+  const protecao = useProtecao()
+  const formulario = useId()
 
   async function executar(acao: () => Promise<CategoriaDeEvento>) {
+    aoErrar(null)
     const ehAtual = pedir()
     try {
       const nova = await acao()
@@ -30,18 +35,23 @@ function Linha({
     }
   }
 
+  function renomear(evento: FormEvent) {
+    evento.preventDefault()
+    void executar(async () => {
+      const nova = await eventos.editarCategoria(categoria.id, nome)
+      protecao.terminou()
+      return nova
+    })
+  }
+
   return (
     <li aria-label={categoria.nome} className="lista-item-linha">
-      <div className="grupo-opcoes">
+      <form id={formulario} className="grupo-opcoes" onSubmit={renomear} onChange={protecao.aoPreencher}>
         <Campo rotulo={`Nome de ${categoria.nome}`} value={nome} aoMudar={definirNome} />
         {!categoria.ativa && <SeloDeSituacao tom="neutro">Inativa</SeloDeSituacao>}
-      </div>
+      </form>
       <div className="grupo-opcoes">
-        <Botao
-          type="button"
-          tamanho="pequeno"
-          onClick={() => void executar(() => eventos.editarCategoria(categoria.id, nome))}
-        >
+        <Botao type="submit" form={formulario} tamanho="pequeno">
           Renomear
         </Botao>
         {categoria.ativa ? (
@@ -75,11 +85,13 @@ function Linha({
   )
 }
 
-/** CA-01: só o admin mantém as categorias de evento; usada, é desativada, nunca apagada (RN-018). */
+/** Só o admin mantém as categorias de evento; usada, é desativada, nunca apagada (RN-018). */
 export function CategoriasDeEvento() {
   const [categorias, definirCategorias] = useState<CategoriaDeEvento[]>([])
   const [nova, definirNova] = useState('')
+  const protecao = useProtecao()
   const [erro, definirErro] = useState<unknown>(null)
+  const { erro: erroDaCarga, definirErro: definirErroDaCarga, tentativa, tentarDeNovo } = useErroDaLista()
 
   useEffect(() => {
     eventos
@@ -91,8 +103,8 @@ export function CategoriasDeEvento() {
           ...atuais,
         ]),
       )
-      .catch((e: unknown) => definirErro(e))
-  }, [])
+      .catch(definirErroDaCarga)
+  }, [tentativa, definirErroDaCarga])
 
   function substituir(atualizada: CategoriaDeEvento) {
     definirCategorias((atuais) => atuais.map((c) => (c.id === atualizada.id ? atualizada : c)))
@@ -105,6 +117,7 @@ export function CategoriasDeEvento() {
       const criada = await eventos.criarCategoria(nova)
       definirCategorias((atuais) => [...atuais.filter((c) => c.id !== criada.id), criada])
       definirNova('')
+      protecao.terminou()
     } catch (e) {
       definirErro(e)
     }
@@ -112,8 +125,12 @@ export function CategoriasDeEvento() {
 
   return (
     <Pagina titulo="Categorias de evento">
-      <Cartao>
-        <form aria-label="Nova categoria de evento" onSubmit={(formulario) => void criar(formulario)}>
+      <Cartao titulo="Nova categoria de evento">
+        <form
+          aria-label="Nova categoria de evento"
+          onSubmit={(formulario) => void criar(formulario)}
+          onChange={protecao.aoPreencher}
+        >
           <Campo rotulo="Nova categoria" value={nova} aoMudar={definirNova} />
           <div>
             <Botao type="submit" variante="primario">
@@ -122,8 +139,9 @@ export function CategoriasDeEvento() {
           </div>
         </form>
       </Cartao>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erroDaCarga)}</FalhaComNovaTentativa>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      <Cartao>
+      <Cartao titulo="Categorias cadastradas">
         <ul className="lista-limpa">
           {categorias.map((categoria) => (
             <Linha

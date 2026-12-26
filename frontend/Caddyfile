@@ -74,6 +74,10 @@
 			X-Frame-Options DENY
 			Referrer-Policy strict-origin-when-cross-origin
 		}
+		# A página não fica guardada no navegador: o "voltar", depois de sair, mostraria a da conta anterior. Os
+		# arquivos de /assets/ têm hash no nome e seguem guardados.
+		@foraDosArquivos not path /assets/*
+		header @foraDosArquivos Cache-Control no-store
 		root * /srv
 		try_files {path} /index.html
 		file_server

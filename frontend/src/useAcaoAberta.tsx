@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ApiError, recusouOPedido } from './api/client'
 import { Alerta } from './componentes'
 import { mensagemDoErro } from './mensagens'
+import { useDescarte } from './useDescarte'
 
 /** `vez` distingue cada abertura: a mesma ação reaberta é outro formulário. */
 interface AcaoAberta<A extends string> {
@@ -40,6 +41,13 @@ export function podeJaTerSidoFeita(falha: unknown): boolean {
   return recusouOPedido(falha) && falha instanceof ApiError && (falha.status === 409 || falha.status === 422)
 }
 
+const DESATUALIZADOS = ['PAGAMENTO_DESATUALIZADO', 'QUESTIONAMENTO_DESATUALIZADO', 'PRESTACAO_DESATUALIZADA']
+
+/** O que a pessoa conferiu já não é o atual: a decisão não pode ser repetida sem ler o novo. */
+export function leuOutro(falha: unknown): boolean {
+  return falha instanceof ApiError && DESATUALIZADOS.includes(falha.code)
+}
+
 function textoDaFalha(acao: string, falha: unknown): string {
   if (!recusouOPedido(falha)) {
     return (
@@ -64,14 +72,32 @@ function textoDaFalha(acao: string, falha: unknown): string {
 export function useAcaoAberta<A extends string>(
   rotulos: Record<A, string>,
   buscarDetalhe: () => Promise<boolean>,
+  /** As que valem agora, segundo a API; `null` enquanto o detalhe não chegou. */
+  valem: readonly A[] | null,
+  naoValeMais: string,
 ) {
   const [aberta, definirAberta] = useState<AcaoAberta<A> | null>(null)
   const [avisos, definirAvisos] = useState<Aviso[]>([])
   const ultimaVez = useRef(0)
   const ultimoAviso = useRef(0)
+  const { avisos: doFormulario, antesDeDescartar, terminou, dialogo } = useDescarte()
+
+  // Depois de um envio sem resposta, quem mudou a situação pode ter sido a própria pessoa.
+  const [semResposta, definirSemResposta] = useState<{ vez: number; falha: unknown } | null>(null)
+  const deixouDeValer = aberta !== null && valem !== null && !valem.includes(aberta.acao)
+  const falhaDoEnvio = semResposta?.vez === aberta?.vez ? semResposta?.falha : null
+
+  // O formulário já saiu da tela: não há mais o que descartar.
+  useEffect(() => {
+    if (deixouDeValer) terminou()
+  }, [deixouDeValer, terminou])
 
   function abrir(acao: A) {
     if (aberta?.acao === acao) return
+    antesDeDescartar(() => abrirJa(acao))
+  }
+
+  function abrirJa(acao: A) {
     ultimaVez.current += 1
     definirAberta({ acao, vez: ultimaVez.current })
     definirAvisos((atuais) => atuais.filter((aviso) => aviso.pedeConferencia))
@@ -94,8 +120,17 @@ export function useAcaoAberta<A extends string>(
 
   function concluir({ acao, vez }: AcaoAberta<A>, naTela: boolean) {
     definirAberta((atual) => (atual?.vez === vez ? null : atual))
-    if (naTela) return
+    // Só o próprio formulário terminou: o que foi aberto depois dele continua com o que perder.
+    if (naTela) terminou()
     avisar({ texto: `A ação "${rotulos[acao]}" foi concluída.`, variante: 'ok', pedeConferencia: false })
+  }
+
+  /** Fecha a decisão sobre o que já foi trocado, diz por quê e traz o atual. */
+  function fecharDesatualizada({ vez }: AcaoAberta<A>, falha: unknown) {
+    terminou()
+    definirAberta((atual) => (atual?.vez === vez ? null : atual))
+    avisar({ texto: mensagemDoErro(falha), variante: 'erro', pedeConferencia: false })
+    void recarregar()
   }
 
   function falharForaDaTela({ acao }: AcaoAberta<A>, falha: unknown) {
@@ -105,17 +140,30 @@ export function useAcaoAberta<A extends string>(
     avisar({ texto: textoDaFalha(rotulos[acao], falha), variante: 'erro', pedeConferencia })
   }
 
+  const alertas: ReactNode[] = avisos.map(({ numero, texto, variante }) => (
+    <Alerta key={numero} variante={variante}>
+      {texto}
+    </Alerta>
+  ))
+  if (deixouDeValer) {
+    alertas.unshift(
+      <Alerta key="nao-vale-mais">{falhaDoEnvio ? mensagemDoErro(falhaDoEnvio) : naoValeMais}</Alerta>,
+    )
+  }
+
   return {
-    aberta,
-    avisos: avisos.map(({ numero, texto, variante }) => (
-      <Alerta key={numero} variante={variante}>
-        {texto}
-      </Alerta>
-    )),
+    /** O formulário a mostrar: só enquanto a ação dele vale. */
+    aberta: deixouDeValer ? null : aberta,
+    avisos: alertas,
+    /** A falha do último envio que caiu, ou `null` quando um novo envio começa. */
+    ficarSemResposta: ({ vez }: AcaoAberta<A>, falha: unknown) => definirSemResposta({ vez, falha }),
     abrir,
-    fechar: () => definirAberta(null),
+    fechar: () => antesDeDescartar(() => definirAberta(null)),
+    doFormulario,
+    dialogo,
     concluir,
     falharForaDaTela,
+    fecharDesatualizada,
     recarregar,
   }
 }

@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
-import { Navigate, Route, Routes, useParams } from 'react-router'
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router'
 import { CadastroPorConvite, Entrar, RecuperarSenha, RedefinirSenha, VerificarEmail } from './paginas/Acesso'
 import { Moldura } from './Moldura'
 import { Convites, Usuarios } from './paginas/Admin'
@@ -34,44 +34,69 @@ import { Relatorios } from './paginas/Relatorios'
 import { Preferencias } from './paginas/Preferencias'
 import { RecorrenciasESuspensoes } from './paginas/RecorrenciasESuspensoes'
 import { Saidas } from './paginas/Saidas'
-import { ProvedorDeMarca } from './marca'
+import { FalhaComNovaTentativa, Pagina } from './componentes'
+import { ProvedorDeMarca, useMarca } from './marca'
+import { mensagemDoErro } from './mensagens'
 import { ProvedorDeSessao, useSessao } from './sessao'
 import { CONVITES_GERENCIAR, MARCA_GERENCIAR, temPermissao, useMinhas } from './useMinhas'
+
+/** Quem não entrou vai à tela de entrar, que o traz de volta a este endereço. Quem saiu começa do Início. */
+function ParaEntrar() {
+  const { saiu } = useSessao()
+  const { pathname, search, hash } = useLocation()
+  return <Navigate to="/entrar" replace state={saiu ? null : { destino: pathname + search + hash }} />
+}
+
+/** A pergunta à API que ficou sem resposta. Não diz que a pessoa saiu, nem mostra dado de ninguém. */
+function SemResposta({ falha, aoTentar }: { falha: unknown; aoTentar: () => void }) {
+  const { lida, lerDeNovo } = useMarca()
+  // A mesma queda pode ter levado a leitura da marca, que ninguém mais repetiria fora da tela dela.
+  function tentar() {
+    if (!lida) lerDeNovo()
+    aoTentar()
+  }
+  return (
+    <Pagina titulo="Não foi possível abrir esta página">
+      <FalhaComNovaTentativa aoTentar={tentar}>{mensagemDoErro(falha)}</FalhaComNovaTentativa>
+    </Pagina>
+  )
+}
+
+/** Enquanto não se sabe quem está na página. */
+function EsperaDaSessao() {
+  const { falhaDaConsulta, consultarDeNovo } = useSessao()
+  if (falhaDaConsulta) return <SemResposta falha={falhaDaConsulta} aoTentar={consultarDeNovo} />
+  return <p className="pagina">Carregando…</p>
+}
 
 // O site só decide o que mostrar. Quem pode o quê é sempre conferido pela API (RNF-01).
 function Protegida({ soAdmin = false, children }: { soAdmin?: boolean; children: ReactNode }) {
   const { usuario } = useSessao()
-  if (usuario === undefined) return <p className="pagina">Carregando…</p>
-  if (usuario === null) return <Navigate to="/entrar" replace />
+  if (usuario === undefined) return <EsperaDaSessao />
+  if (usuario === null) return <ParaEntrar />
   if (soAdmin && !usuario.admin) return <Navigate to="/" replace />
   return children
 }
 
-// Convites são do admin e de quem tem a permissão `convites.gerenciar`. A API confere de novo em cada chamada.
-function ProtegidaDeConvites({ children }: { children: ReactNode }) {
+// Do admin e de quem tem a permissão, como convites e identidade visual. A API confere de novo a cada chamada
+// das telas.
+function ProtegidaPorPermissao({ permissao, children }: { permissao: string; children: ReactNode }) {
   const { usuario } = useSessao()
-  const { detalhe, carregando } = useMinhas(!!usuario && !usuario.admin)
-  if (usuario === undefined || carregando) return <p className="pagina">Carregando…</p>
-  if (usuario === null) return <Navigate to="/entrar" replace />
-  if (!usuario.admin && !temPermissao(detalhe, CONVITES_GERENCIAR)) return <Navigate to="/" replace />
-  return children
-}
-
-// A identidade visual é do admin e de quem tem `marca.gerenciar`. A API confere de novo em cada chamada.
-function ProtegidaDeMarca({ children }: { children: ReactNode }) {
-  const { usuario } = useSessao()
-  const { detalhe, carregando } = useMinhas(!!usuario && !usuario.admin)
-  if (usuario === undefined || carregando) return <p className="pagina">Carregando…</p>
-  if (usuario === null) return <Navigate to="/entrar" replace />
-  if (!usuario.admin && !temPermissao(detalhe, MARCA_GERENCIAR)) return <Navigate to="/" replace />
+  const { detalhe, carregando, erro, tentarDeNovo } = useMinhas(!!usuario && !usuario.admin)
+  if (usuario === undefined) return <EsperaDaSessao />
+  if (usuario === null) return <ParaEntrar />
+  if (carregando) return <p className="pagina">Carregando…</p>
+  // Sem a resposta, não se sabe se a pessoa pode: mandá-la ao Início diria que não.
+  if (!detalhe && erro) return <SemResposta falha={erro} aoTentar={tentarDeNovo} />
+  if (!usuario.admin && !temPermissao(detalhe, permissao)) return <Navigate to="/" replace />
   return children
 }
 
 // Solicitações são lidas pelo admin e por quem tem cargo (regra 18). A API confere de novo a cada chamada.
 function ProtegidaDeGestao({ children }: { children: ReactNode }) {
   const { usuario } = useSessao()
-  if (usuario === undefined) return <p className="pagina">Carregando…</p>
-  if (usuario === null) return <Navigate to="/entrar" replace />
+  if (usuario === undefined) return <EsperaDaSessao />
+  if (usuario === null) return <ParaEntrar />
   if (!usuario.admin && !usuario.tem_cargo) return <Navigate to="/" replace />
   return children
 }
@@ -81,6 +106,12 @@ function ProtegidaDeGestao({ children }: { children: ReactNode }) {
 function PorId({ children }: { children: ReactNode }) {
   const { id } = useParams()
   return <Fragment key={id}>{children}</Fragment>
+}
+
+/** Outra pessoa, outra moldura: filtro, lugar nas listas e formulário de quem estava antes não ficam. */
+function MolduraDaPessoa() {
+  const { usuario } = useSessao()
+  return <Moldura key={usuario?.id} />
 }
 
 function App() {
@@ -93,7 +124,7 @@ function App() {
         <Route path="/verificar/:token" element={<VerificarEmail />} />
         <Route path="/recuperar-senha" element={<RecuperarSenha />} />
         <Route path="/redefinir-senha/:token" element={<RedefinirSenha />} />
-        <Route element={<Moldura />}>
+        <Route element={<MolduraDaPessoa />}>
           <Route
             path="/"
             element={
@@ -105,9 +136,9 @@ function App() {
           <Route
             path="/admin/convites"
             element={
-              <ProtegidaDeConvites>
+              <ProtegidaPorPermissao permissao={CONVITES_GERENCIAR}>
                 <Convites />
-              </ProtegidaDeConvites>
+              </ProtegidaPorPermissao>
             }
           />
           <Route
@@ -132,7 +163,7 @@ function App() {
             path="/admin/cargos"
             element={
               <Protegida soAdmin>
-                <CargosESetores tipo="cargos" />
+                <CargosESetores key="cargos" tipo="cargos" />
               </Protegida>
             }
           />
@@ -140,7 +171,7 @@ function App() {
             path="/admin/setores"
             element={
               <Protegida soAdmin>
-                <CargosESetores tipo="setores" />
+                <CargosESetores key="setores" tipo="setores" />
               </Protegida>
             }
           />
@@ -439,9 +470,9 @@ function App() {
           <Route
             path="/admin/marca"
             element={
-              <ProtegidaDeMarca>
+              <ProtegidaPorPermissao permissao={MARCA_GERENCIAR}>
                 <Marca />
-              </ProtegidaDeMarca>
+              </ProtegidaPorPermissao>
             }
           />
         </Route>

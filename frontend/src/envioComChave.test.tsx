@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { MARCA_PADRAO_NEUTRA } from './api/marca'
 import { abrir } from './test/abrir'
 import { erro, simularApi, type Chamada } from './test/api'
 import { confirmarNoDialogo } from './test/confirmar'
@@ -195,6 +196,7 @@ describe('a nova tentativa depois da queda', () => {
   it('na imagem da marca, pede para escolher de novo, sem prometer que não se repete', async () => {
     simularApi({
       ...COMO_ADMIN,
+      'GET /marca/': MARCA_PADRAO_NEUTRA,
       'GET /marca/historico/': [],
       'POST /marca/ativos/': caiAntesDe(null),
     })

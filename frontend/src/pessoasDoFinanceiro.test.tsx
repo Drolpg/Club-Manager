@@ -2,8 +2,9 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { abrir } from './test/abrir'
+import { confirmarNoDialogo } from './test/confirmar'
 import { DIRETOR, SEM_GOOGLE, erro, simularApi, type Chamada } from './test/api'
-import { MENSALIDADE, VAZIA, detalheDaCobranca } from './test/dados'
+import { MENSALIDADE, REFERENCIAS_DE_GASTOS, VAZIA, detalheDaCobranca } from './test/dados'
 
 // RF-048 a RF-050, RF-055, RF-064: a pessoa é escolhida pelo nome, na lista que a API dá para aquela finalidade.
 
@@ -101,6 +102,7 @@ async function abrirFormulario(
     ...SEM_GOOGLE,
     'GET /financeiro/categorias/?natureza=ENTRADA': [MENSALIDADE],
     'GET /financeiro/chaves-pix/': [],
+    'GET /financeiro/referencias-gastos/': REFERENCIAS_DE_GASTOS,
     'GET /financeiro/cobrancas/?limite=20': VAZIA,
     'GET /financeiro/recorrencias/': [],
     'GET /financeiro/suspensoes/': [],
@@ -188,6 +190,7 @@ describe('cobrança em lote', () => {
     await user.click(pessoas.getByRole('checkbox', { name: 'Dora Diretora' }))
 
     await user.click(formulario.getByRole('button', { name: 'Criar em lote' }))
+    await confirmarNoDialogo(user, 'Criar em lote')
 
     await waitFor(() => expect(envios(chamadas)).toHaveLength(1))
     expect(envios(chamadas)[0].corpo).toMatchObject({
@@ -206,6 +209,7 @@ describe('cobrança em lote', () => {
     await user.click(formulario.getByLabelText('Todos os diretores ativos com cargo'))
     expect(formulario.queryByRole('group', { name: 'Devedores' })).not.toBeInTheDocument()
     await user.click(botao)
+    await confirmarNoDialogo(user, 'Criar em lote')
 
     await waitFor(() => expect(envios(chamadas)).toHaveLength(1))
     expect(envios(chamadas)[0].corpo).toMatchObject({ devedor_ids: [], todos_ativos_com_cargo: true })

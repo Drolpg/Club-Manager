@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { comunicacao, type Comunicado } from '../api/comunicacao'
-import { Alerta, Pagina } from '../componentes'
+import { Alerta, FalhaComNovaTentativa, Pagina } from '../componentes'
 import { dataEHora } from '../formatos'
-import { TIPO_DE_COMUNICADO, mensagemDoErro } from '../mensagens'
+import { TIPO_DE_COMUNICADO, mensagemDoErro, mensagemDosErros } from '../mensagens'
 import { Botao, EstadoVazio } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
+import { useErroDaLista } from '../useErroDaLista'
 import { DocumentosLigados, TextoLivre } from './apoioFeed'
 
 /** Os despublicados que o ator pode ver, com o motivo, e a ação de republicar (só o que `acoes` autoriza). */
@@ -14,7 +16,8 @@ export function Despublicados() {
   const [temMais, definirTemMais] = useState(false)
   const [carregado, definirCarregado] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
-  const { carregando, carregarMais } = useCarregarMais('')
+  const { erro: erroDaCarga, definirErro: definirErroDaCarga, tentativa, tentarDeNovo } = useErroDaLista()
+  const { carregando, falha, carregarMais } = useCarregarMais('')
 
   useEffect(() => {
     let vivo = true
@@ -26,11 +29,11 @@ export function Despublicados() {
         definirTemMais(pagina.tem_mais)
         definirCarregado(true)
       })
-      .catch((e: unknown) => vivo && definirErro(e))
+      .catch((e: unknown) => vivo && definirErroDaCarga(e))
     return () => {
       vivo = false
     }
-  }, [])
+  }, [tentativa, definirErroDaCarga])
 
   function carregarSeguinte() {
     const ultimo = itens.at(-1)
@@ -41,7 +44,6 @@ export function Despublicados() {
         definirItens((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
       },
-      definirErro,
     )
   }
 
@@ -58,8 +60,9 @@ export function Despublicados() {
   return (
     <Pagina
       titulo="Comunicados despublicados"
-      acoes={<Link to="/feed">Voltar ao feed</Link>}
+      voltar={{ para: '/feed', texto: 'Voltar ao feed' }}
     >
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erroDaCarga)}</FalhaComNovaTentativa>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {carregado && itens.length === 0 && (
         <EstadoVazio>Nenhum comunicado despublicado.</EstadoVazio>
@@ -97,13 +100,12 @@ export function Despublicados() {
           )}
         </article>
       ))}
-      {temMais && (
-        <div>
-          <Botao type="button" variante="secundario" disabled={carregando} onClick={carregarSeguinte}>
-            Carregar mais
-          </Botao>
-        </div>
-      )}
+      <MaisDaLista
+        temMais={temMais}
+        carregando={carregando}
+        falha={falha}
+        aoCarregar={carregarSeguinte}
+      />
     </Pagina>
   )
 }

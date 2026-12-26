@@ -1,5 +1,5 @@
 // Chamadas da API de comunicação (`/api/v1/comunicacao/`). O site só chama e mostra: quem pode o quê vem em
-// `acoes`, e o texto livre é mostrado como texto (R9).
+// `acoes`, e o texto livre é mostrado como texto.
 
 import type { GuardadorDeChave } from './chaveDeEnvio'
 import { apiGet, apiPost, apiPostComChave, apiPostDeMudanca, apiPostFormComChave } from './client'
@@ -67,6 +67,12 @@ export interface Comunicado {
   reacoes: Reacoes
   total_de_comentarios: number
   acoes: AcaoDoComunicado[]
+}
+
+export interface FiltrosDoFeed {
+  /** No título e no texto. Vale também para os fixados. */
+  busca?: string
+  tipo?: TipoDeComunicado
 }
 
 export interface PaginaDoFeed {
@@ -183,7 +189,8 @@ function formulario(campos: Record<string, string | File | null | undefined>): F
 export const comunicacao = {
   referencias: () => apiGet<Referencias>(`${base}/referencias/`),
 
-  feed: (antes?: string) => apiGet<PaginaDoFeed>(`${base}/comunicados/${consulta({ antes })}`),
+  feed: (filtros: FiltrosDoFeed, antes?: string) =>
+    apiGet<PaginaDoFeed>(`${base}/comunicados/${consulta({ ...filtros, antes })}`),
   despublicados: (antes?: string) =>
     apiGet<PaginaDeComunicados>(`${base}/comunicados/despublicados/${consulta({ antes })}`),
   detalhe: (id: string) => apiGet<Comunicado>(`${base}/comunicados/${id}/`),

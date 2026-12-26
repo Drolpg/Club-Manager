@@ -1,20 +1,24 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
-import { financeiro, type ReferenciasGastos } from '../api/financeiro'
+import { useId, useRef, useState, type FormEvent } from 'react'
+import { financeiro } from '../api/financeiro'
 import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { valorParaApi } from '../formatos'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao } from '../ui'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
+import { useOpcoes } from '../useOpcoes'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
+import { useSairDoFormulario } from '../useVoltar'
 import { ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
 
-/** Formulário estruturado para abrir solicitação de gasto no motor de aprovações (CA-01, CA-02, CA-04). */
+/** Formulário estruturado para abrir solicitação de gasto no motor de aprovações. */
 export function NovaSolicitacaoDeGasto() {
-  const navigate = useNavigate()
+  const sair = useSairDoFormulario()
   const fileId = useId()
 
-  const [refs, definirRefs] = useState<ReferenciasGastos | null>(null)
+  const listas = useOpcoes(financeiro.referenciasGastos)
+  const refs = listas.dados
   const [descricao, definirDescricao] = useState('')
   const [categoriaId, definirCategoriaId] = useState('')
   const [setorId, definirSetorId] = useState('')
@@ -27,18 +31,8 @@ export function NovaSolicitacaoDeGasto() {
   const chaveDaCotacao = useChaveDeEnvio()
   const chaveDoPedido = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
+  const protecao = useProtecao(enviando)
   const [erro, definirErro] = useState<unknown>(null)
-
-  useEffect(() => {
-    let vivo = true
-    financeiro
-      .referenciasGastos()
-      .then((dados) => vivo && definirRefs(dados))
-      .catch((falha) => vivo && definirErro(falha))
-    return () => {
-      vivo = false
-    }
-  }, [])
 
   async function pedir() {
     definirErro(null)
@@ -60,7 +54,8 @@ export function NovaSolicitacaoDeGasto() {
         ...(refs?.precisa_indicar_aprovador ? { aprovador_indicado_id: aprovadorId } : {}),
       }
       const criada = await financeiro.abrirGasto(chaveDoPedido, payload)
-      void navigate(`/solicitacoes/${criada.id}`)
+      protecao.terminou()
+      sair(`/solicitacoes/${criada.id}`)
     } catch (falha) {
       definirErro(falha)
     }
@@ -75,16 +70,26 @@ export function NovaSolicitacaoDeGasto() {
 
   return (
     <Pagina titulo="Pedir gasto">
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      <Cartao>
-        <form aria-label="Nova solicitação de gasto" onSubmit={enviar}>
+      <FalhaDasOpcoes opcoes={listas} />
+      <form
+        aria-label="Nova solicitação de gasto"
+        className="formulario-em-partes"
+        onSubmit={enviar}
+        onChange={protecao.aoPreencher}
+      >
+        <Cartao tag="div" titulo="O gasto">
           <Campo
             rotulo="Descrição geral"
             value={descricao}
             aoMudar={definirDescricao}
             erros={campos.descricao}
           />
-          <Selecao rotulo="Categoria de saída" value={categoriaId} aoMudar={definirCategoriaId}>
+          <Selecao
+            rotulo="Categoria de saída"
+            value={categoriaId}
+            aoMudar={definirCategoriaId}
+            erros={campos.categoria_id}
+          >
             <option value="">Escolha a categoria</option>
             {(refs?.categorias_saida ?? []).map((c) => (
               <option key={c.id} value={c.id}>
@@ -92,13 +97,8 @@ export function NovaSolicitacaoDeGasto() {
               </option>
             ))}
           </Selecao>
-          {campos.categoria_id?.map((msg) => (
-            <p key={msg} className="erro-de-campo">
-              {msg}
-            </p>
-          ))}
 
-          <Selecao rotulo="Setor" value={setorId} aoMudar={definirSetorId}>
+          <Selecao rotulo="Setor" value={setorId} aoMudar={definirSetorId} erros={campos.setor_id}>
             <option value="">Escolha o setor</option>
             {(refs?.setores ?? []).map((s) => (
               <option key={s.id} value={s.id}>
@@ -106,19 +106,17 @@ export function NovaSolicitacaoDeGasto() {
               </option>
             ))}
           </Selecao>
-          {campos.setor_id?.map((msg) => (
-            <p key={msg} className="erro-de-campo">
-              {msg}
-            </p>
-          ))}
-
+        </Cartao>
+        <Cartao tag="div">
           <ListaDeItensEditavel
             itens={itens}
             aoMudar={definirItens}
+            mexeu={protecao.mexeu}
             erros={campos.itens}
             erro={erro}
           />
-
+        </Cartao>
+        <Cartao tag="div" titulo="Cotação e aprovação">
           <div className="campo">
             <label htmlFor={fileId}>Cotação (PDF ou imagem, opcional)</label>
             <input
@@ -152,14 +150,14 @@ export function NovaSolicitacaoDeGasto() {
               ))}
             </Selecao>
           )}
-
-          <div>
-            <Botao type="submit" variante="primario" disabled={enviando}>
-              Enviar solicitação
-            </Botao>
-          </div>
-        </form>
-      </Cartao>
+        </Cartao>
+        <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+        <div>
+          <Botao type="submit" variante="primario" disabled={enviando}>
+            Enviar solicitação
+          </Botao>
+        </div>
+      </form>
     </Pagina>
   )
 }

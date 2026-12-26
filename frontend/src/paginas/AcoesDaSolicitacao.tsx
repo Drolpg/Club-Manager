@@ -5,9 +5,10 @@ import {
   type Acao,
   type DetalheDaSolicitacao,
 } from '../api/aprovacoes'
+import { CampoDeCotacao, useCotacao } from '../CampoDeCotacao'
 import { Alerta, Campo, FalhaComNovaTentativa, Selecao } from '../componentes'
 import { financeiro, isConteudoGasto, type ConteudoGasto, type ReferenciasGastos } from '../api/financeiro'
-import { valorParaApi } from '../formatos'
+import { comVirgula, valorParaApi } from '../formatos'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { Botao, Cartao, type VarianteDeBotao } from '../ui'
 import {
@@ -18,6 +19,7 @@ import {
   useNaTela,
 } from '../useAcaoAberta'
 import { useMotivosPorTipo } from '../useFinanceiro'
+import type { AvisosDoFormulario } from '../useDescarte'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { SeletorDeMotivo } from './apoioFinanceiro'
 import { ListaDeItensEditavel, type ItemEditavel } from './apoioSaidas'
@@ -105,7 +107,9 @@ function FormularioDaAcao({
   aoFicarSemResposta,
   aoFalharForaDaTela,
   aoFechar,
+  avisos,
 }: {
+  avisos: AvisosDoFormulario
   acao: Acao
   detalhe: DetalheDaSolicitacao
   recarregar: () => Promise<unknown>
@@ -139,13 +143,19 @@ function FormularioDaAcao({
   const [gastoCat, definirGastoCat] = useState(() => gastoInicial?.categoria_id ?? '')
   const [gastoSetor, definirGastoSetor] = useState(() => gastoInicial?.setor_id ?? '')
   const [gastoItens, definirGastoItens] = useState<ItemEditavel[]>(() =>
-    gastoInicial?.itens.map((it, idx) => ({ chave: idx + 1, descricao: it.descricao, valor: it.valor })) ?? [
+    gastoInicial?.itens.map((it, idx) => ({
+      chave: idx + 1,
+      descricao: it.descricao,
+      valor: comVirgula(it.valor),
+    })) ?? [
       { chave: 1, descricao: '', valor: '' },
     ],
   )
-  const [gastoCotacaoId] = useState<string | null>(() => gastoInicial?.cotacao_id ?? null)
+  const cotacao = useCotacao(gastoInicial?.cotacao_id)
   const [erro, definirErro] = useState<unknown>(null)
   const { enviando, travar } = useTravaDeEnvio()
+  const { aoEnviar } = avisos
+  useEffect(() => aoEnviar(enviando), [aoEnviar, enviando])
   const campos = errosPorCampo(erro)
   const naTela = useNaTela()
 
@@ -166,20 +176,20 @@ function FormularioDaAcao({
     definirTentativa((atual) => atual + 1)
   }
 
-  function conteudoEstruturado(): Record<string, unknown> {
+  async function conteudoEstruturado(): Promise<Record<string, unknown>> {
     const conteudo: Record<string, unknown> = {
       descricao: gastoDesc,
       categoria_id: gastoCat,
       setor_id: gastoSetor,
       itens: gastoItens.map((it) => ({ descricao: it.descricao, valor: valorParaApi(it.valor) })),
-      cotacao_id: gastoCotacaoId,
+      cotacao_id: await cotacao.enviar(),
     }
     // RF-079: o complemento reenviado guarda a saída de origem, para voltar às conferências do `preparar`.
     if (gastoInicial?.saida_origem_id) conteudo.saida_origem_id = gastoInicial.saida_origem_id
     return conteudo
   }
 
-  function corpo(): Record<string, unknown> {
+  async function corpo(): Promise<Record<string, unknown>> {
     switch (acao) {
       case 'aprovar':
       case 'recusar':
@@ -197,9 +207,9 @@ function FormularioDaAcao({
       case 'cancelar':
         return { motivo }
       case 'reenviar':
-        return { conteudo: ehGasto ? conteudoEstruturado() : lerConteudo(conteudo) }
+        return { conteudo: ehGasto ? await conteudoEstruturado() : lerConteudo(conteudo) }
       case 'editar':
-        return { conteudo: ehGasto ? conteudoEstruturado() : lerConteudo(conteudo), justificativa }
+        return { conteudo: ehGasto ? await conteudoEstruturado() : lerConteudo(conteudo), justificativa }
       default:
         return {}
     }
@@ -209,7 +219,7 @@ function FormularioDaAcao({
     definirErro(null)
     aoFicarSemResposta(null)
     try {
-      await aprovacoes.executar(detalhe.id, acao, corpo())
+      await aprovacoes.executar(detalhe.id, acao, await corpo())
       aoConcluir(naTela.current)
     } catch (motivoDaFalha) {
       const falha = falhaDaAcao(motivoDaFalha)
@@ -255,7 +265,7 @@ function FormularioDaAcao({
           <Campo
             rotulo="Teto sugerido (opcional)"
             inputMode="decimal"
-            placeholder="0.00"
+            placeholder="0,00"
             value={teto}
             aoMudar={definirTeto}
             erros={campos.teto_sugerido}
@@ -293,32 +303,63 @@ function FormularioDaAcao({
               aoMudar={definirGastoDesc}
               erros={campos.descricao}
             />
-            <Selecao rotulo="Categoria de saída" value={gastoCat} aoMudar={definirGastoCat}>
-              <option value="">Escolha a categoria</option>
-              {(refsGasto?.categorias_saida ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nome}
-                </option>
-              ))}
-            </Selecao>
-            <Selecao rotulo="Setor" value={gastoSetor} aoMudar={definirGastoSetor}>
-              <option value="">Escolha o setor</option>
-              {(refsGasto?.setores ?? []).map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nome}
-                </option>
-              ))}
-            </Selecao>
-            {refsFalharam && (
-              <FalhaComNovaTentativa aoTentar={buscarReferencias}>
-                Não foi possível carregar as categorias e os setores.
-              </FalhaComNovaTentativa>
+            {gastoInicial?.saida_origem_id ? (
+              <>
+                <p className="ajuda">
+                  {gastoInicial.categoria_nome}, do setor {gastoInicial.setor_nome}, como na saída de origem.
+                </p>
+                {[...(campos.categoria_id ?? []), ...(campos.setor_id ?? [])].map((motivoDaRecusa) => (
+                  <p key={motivoDaRecusa} className="erro-de-campo">
+                    {motivoDaRecusa}
+                  </p>
+                ))}
+              </>
+            ) : (
+              <>
+                <Selecao
+                  rotulo="Categoria de saída"
+                  value={gastoCat}
+                  aoMudar={definirGastoCat}
+                  erros={campos.categoria_id}
+                >
+                  <option value="">Escolha a categoria</option>
+                  {(refsGasto?.categorias_saida ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nome}
+                    </option>
+                  ))}
+                </Selecao>
+                <Selecao
+                  rotulo="Setor"
+                  value={gastoSetor}
+                  aoMudar={definirGastoSetor}
+                  erros={campos.setor_id}
+                >
+                  <option value="">Escolha o setor</option>
+                  {(refsGasto?.setores ?? []).map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.nome}
+                    </option>
+                  ))}
+                </Selecao>
+                {refsFalharam && (
+                  <FalhaComNovaTentativa aoTentar={buscarReferencias}>
+                    Não foi possível carregar as categorias e os setores.
+                  </FalhaComNovaTentativa>
+                )}
+              </>
             )}
             <ListaDeItensEditavel
               itens={gastoItens}
               aoMudar={definirGastoItens}
+              mexeu={avisos.mexeu}
               erros={campos.itens}
               erro={erro}
+            />
+            <CampoDeCotacao
+              atual={gastoInicial?.cotacao_id ? gastoInicial.cotacao_nome || 'a que já está no pedido' : null}
+              aoEscolher={cotacao.escolher}
+              erros={campos.cotacao_id}
             />
           </>
         ) : (
@@ -331,6 +372,11 @@ function FormularioDaAcao({
               onChange={(evento) => definirConteudo(evento.target.value)}
             />
           </div>
+        )}
+        {acao === 'editar' && ehGasto && detalhe.situacao === 'APROVADA' && (
+          <Alerta variante="aviso">
+            O pedido volta para aprovação, e o envio do recurso é cancelado até lá.
+          </Alerta>
         )}
         {acao === 'editar' && (
           <AreaDeTexto
@@ -350,7 +396,7 @@ function FormularioDaAcao({
     VARIANTE_DA_ACAO[acao] === 'perigo' ? 'perigo' : 'primario'
 
   return (
-    <form aria-label={ROTULO[acao]} onSubmit={confirmar}>
+    <form aria-label={ROTULO[acao]} onSubmit={confirmar} onChange={avisos.aoPreencher}>
       <h3>{ROTULO[acao]}</h3>
       {camposDaAcao}
       {mudou ? (
@@ -392,27 +438,29 @@ export function AcoesDaSolicitacao({
   detalhe: DetalheDaSolicitacao
   buscarDetalhe: () => Promise<boolean>
 }) {
-  const { aberta, avisos, abrir, fechar, concluir, falharForaDaTela, recarregar } = useAcaoAberta(
+  const {
+    aberta,
+    avisos,
+    abrir,
+    fechar,
+    concluir,
+    falharForaDaTela,
+    recarregar,
+    doFormulario,
+    dialogo,
+    ficarSemResposta,
+  } = useAcaoAberta(
     ROTULO,
     buscarDetalhe,
+    detalhe.acoes,
+    ACAO_NAO_VALE_MAIS,
   )
 
-  // O pedido mudou de situação com o formulário aberto: ele não serve mais, e a pessoa precisa saber por quê.
-  const naoValeMais = aberta !== null && !detalhe.acoes.includes(aberta.acao)
-  // Se foi depois de um envio sem resposta, quem mudou o pedido pode ter sido a própria pessoa.
-  const [semResposta, definirSemResposta] = useState<{ vez: number; falha: unknown } | null>(null)
-  const falhaDoEnvio = semResposta?.vez === aberta?.vez ? semResposta?.falha : null
-  const alertas = (
-    <>
-      {naoValeMais && <Alerta>{falhaDoEnvio ? mensagemDoErro(falhaDoEnvio) : ACAO_NAO_VALE_MAIS}</Alerta>}
-      {avisos}
-    </>
-  )
-  if (detalhe.acoes.length === 0) return alertas
+  if (detalhe.acoes.length === 0) return avisos
 
   return (
     <Cartao aria-label="Ações" titulo="Ações">
-      {alertas}
+      {avisos}
       <div className="grupo-opcoes">
         {detalhe.acoes.map((acao) => (
           <Botao
@@ -425,21 +473,23 @@ export function AcoesDaSolicitacao({
           </Botao>
         ))}
       </div>
-      {aberta && !naoValeMais && (
+      {aberta && (
         <FormularioDaAcao
           key={aberta.vez}
           acao={aberta.acao}
           detalhe={detalhe}
           recarregar={recarregar}
+          avisos={doFormulario}
           aoFechar={fechar}
           aoConcluir={(naTela) => {
             concluir(aberta, naTela)
             void recarregar()
           }}
-          aoFicarSemResposta={(falha) => definirSemResposta({ vez: aberta.vez, falha })}
+          aoFicarSemResposta={(falha) => ficarSemResposta(aberta, falha)}
           aoFalharForaDaTela={(falha) => falharForaDaTela(aberta, falha)}
         />
       )}
+      {dialogo}
     </Cartao>
   )
 }

@@ -121,6 +121,14 @@ export interface CobrancaItem {
   criada_em: string
 }
 
+/** Na lista do próprio devedor vêm também as datas do pagamento. A API anterior não as manda. */
+export interface MinhaCobrancaItem extends CobrancaItem {
+  /** O instante do envio. */
+  pagamento_registrado_em?: string | null
+  /** O dia que quem pagou informou. */
+  data_pagamento?: string | null
+}
+
 export interface Pagamento {
   id: string
   forma: FormaPagamento
@@ -196,6 +204,11 @@ export interface CobrancaDetalhe extends CobrancaItem {
 
 export interface PaginaCobrancas {
   itens: CobrancaItem[]
+  tem_mais: boolean
+}
+
+export interface PaginaMinhasCobrancas {
+  itens: MinhaCobrancaItem[]
   tem_mais: boolean
 }
 
@@ -293,6 +306,8 @@ export interface FiltrosLancamentos {
   tipo?: TipoDeLancamento
   estado?: EstadoDoLancamento
   categoria_id?: string
+  /** Na descrição e na contraparte (pessoa, setor ou origem). */
+  busca?: string
   antes?: string
 }
 
@@ -316,6 +331,8 @@ export interface FiltrosCobrancas {
   de?: string
   ate?: string
   inadimplentes?: boolean
+  /** Na descrição. */
+  busca?: string
   antes?: string
 }
 
@@ -324,6 +341,8 @@ export interface FiltrosEntradas {
   categoria_id?: string
   de?: string
   ate?: string
+  /** Na origem. */
+  busca?: string
   antes?: string
 }
 
@@ -403,6 +422,8 @@ export interface FiltrosSaidas {
   pendentes_envio?: boolean
   pendentes_prestacao?: boolean
   atrasadas?: boolean
+  /** Na descrição. */
+  busca?: string
   antes?: string
 }
 
@@ -622,7 +643,7 @@ export const financeiro = {
   reativarChavePix: (id: string) => apiPost<ChavePix>(`${base}/chaves-pix/${id}/reativar/`),
 
   minhasCobrancas: (filtros: FiltrosMinhasCobrancas = {}) =>
-    apiGet<PaginaCobrancas>(
+    apiGet<PaginaMinhasCobrancas>(
       `${base}/minhas-cobrancas/${query({ ...filtros, limite: POR_PAGINA })}`,
     ),
   cobrancas: (filtros: FiltrosCobrancas = {}) =>
@@ -665,15 +686,20 @@ export const financeiro = {
     fd.set('comprovante', dados.comprovante)
     return apiPostForm<CobrancaDetalhe>(`${base}/cobrancas/${id}/pagamentos/`, fd)
   },
-  validarPagamento: (id: string, corpo: { motivo_id: string; texto: string }) =>
+  validarPagamento: (id: string, corpo: { pagamento_id?: string; motivo_id: string; texto: string }) =>
     apiPost<CobrancaDetalhe>(`${base}/cobrancas/${id}/validar-pagamento/`, corpo),
-  rejeitarPagamento: (id: string, corpo: { motivo_id: string; texto: string }) =>
+  rejeitarPagamento: (id: string, corpo: { pagamento_id?: string; motivo_id: string; texto: string }) =>
     apiPost<CobrancaDetalhe>(`${base}/cobrancas/${id}/rejeitar-pagamento/`, corpo),
   questionar: (id: string, texto: string) =>
     apiPost<CobrancaDetalhe>(`${base}/cobrancas/${id}/questionar/`, { texto }),
   decidirQuestionamento: (
     id: string,
-    corpo: { decisao: DecisaoQuestionamento; motivo_id: string; texto: string },
+    corpo: {
+      questionamento_id?: string
+      decisao: DecisaoQuestionamento
+      motivo_id: string
+      texto: string
+    },
   ) => apiPost<CobrancaDetalhe>(`${base}/cobrancas/${id}/questionamento/decidir/`, corpo),
   isentar: (id: string, justificativa: string) =>
     apiPost<CobrancaDetalhe>(`${base}/cobrancas/${id}/isentar/`, { justificativa }),
@@ -828,7 +854,7 @@ export const financeiro = {
       descricao: dados.descricao,
     })
   },
-  devolverPrestacao: (id: string, corpo: { motivo_id: string; texto: string }) =>
+  devolverPrestacao: (id: string, corpo: { prestacao_id?: string; motivo_id: string; texto: string }) =>
     apiPost<SaidaDetalhe>(`${base}/saidas/${id}/devolver-prestacao/`, corpo),
   devolverSobra: (
     chave: GuardadorDeChave,
@@ -859,8 +885,8 @@ export const financeiro = {
       aprovador_indicado_id?: string | null
     },
   ) => apiPostComChave<ComplementoCriado>(chave, `${base}/saidas/${id}/complementos/`, dados),
-  liquidarSaida: (id: string, justificativa = '') =>
-    apiPost<SaidaDetalhe>(`${base}/saidas/${id}/liquidar/`, { justificativa }),
+  liquidarSaida: (id: string, corpo: { prestacao_id?: string; justificativa: string }) =>
+    apiPost<SaidaDetalhe>(`${base}/saidas/${id}/liquidar/`, corpo),
 
   estornarSaida: (id: string, corpo: { motivo_id: string; justificativa: string }) =>
     apiPost<EstornoSaidaResposta>(`${base}/saidas/${id}/estornar/`, corpo),

@@ -1,28 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { financeiro, urlComprovanteEntrada, type Entrada, type HistoricoFinanceiro } from '../api/financeiro'
-import { Alerta, Pagina } from '../componentes'
+import { CargaDoItem, Pagina } from '../componentes'
 import { dataCurta, dataEHora, reais } from '../formatos'
-import { SITUACAO_DA_ENTRADA, mensagemDoErro, rotuloDaAcaoFinanceira } from '../mensagens'
-import { Cartao, ListaDeDetalhes, SeloDeSituacao } from '../ui'
+import { SITUACAO_DA_ENTRADA, rotuloDaAcaoFinanceira } from '../mensagens'
+import { tomDaSituacao } from '../situacoes'
+import { Cartao, Destaque, ListaDeDetalhes, Medida, SeloDeSituacao } from '../ui'
+import { useErroDaLista } from '../useErroDaLista'
 import { BlocoEstorno } from './apoioSaidas'
 
-function tomDaEntrada(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
-  switch (situacao) {
-    case 'VALIDADA':
-      return 'ok'
-    case 'EM_VALIDACAO':
-      return 'marca'
-    case 'REJEITADA':
-    case 'ESTORNADA':
-      return 'erro'
-    default:
-      return 'neutro'
-  }
-}
+const VOLTAR = { para: '/entradas', texto: 'Voltar às entradas' }
 
 /**
- * O detalhe de uma entrada, só de leitura (D9): os dados, o comprovante para quem pode vê-lo e o histórico. É
+ * O detalhe de uma entrada, só de leitura: os dados, o comprovante para quem pode vê-lo e o histórico. É
  * o destino da lista de lançamentos; validar, rejeitar e estornar continuam na tela de entradas. A regra de
  * quem vê o comprovante é da API: o link só aparece quando ela diz que o comprovante está disponível.
  */
@@ -30,7 +20,7 @@ export function DetalheDaEntrada() {
   const { id = '' } = useParams()
   const [entrada, definirEntrada] = useState<Entrada | null>(null)
   const [historico, definirHistorico] = useState<HistoricoFinanceiro[]>([])
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
 
   useEffect(() => {
     let vivo = true
@@ -44,16 +34,16 @@ export function DetalheDaEntrada() {
     return () => {
       vivo = false
     }
-  }, [id])
+  }, [id, tentativa, definirErro])
 
-  if (erro) {
+  if (!entrada && !erro) return <p className="pagina">Carregando…</p>
+  if (!entrada) {
     return (
-      <Pagina titulo="Entrada">
-        <Alerta>{mensagemDoErro(erro)}</Alerta>
+      <Pagina titulo="Entrada" voltar={VOLTAR}>
+        <CargaDoItem falha={erro} aoTentar={tentarDeNovo} />
       </Pagina>
     )
   }
-  if (!entrada) return <p className="pagina">Carregando…</p>
 
   const decidido =
     entrada.decidido_por && entrada.decidido_em
@@ -62,22 +52,26 @@ export function DetalheDaEntrada() {
       : ''
 
   return (
-    <Pagina titulo={entrada.tipo === 'DEVOLUCAO' ? 'Entrada: devolução' : 'Entrada'}>
-      <Cartao>
+    <Pagina titulo={entrada.tipo === 'DEVOLUCAO' ? 'Entrada: devolução' : 'Entrada'} voltar={VOLTAR}>
+      <Destaque
+        rotulo="Valor"
+        valor={reais(entrada.valor)}
+        selos={
+          <SeloDeSituacao tom={tomDaSituacao(entrada.situacao)}>
+            {SITUACAO_DA_ENTRADA[entrada.situacao] ?? entrada.situacao}
+          </SeloDeSituacao>
+        }
+      >
+        <dl className="ds-destaque-medidas">
+          <Medida rotulo="Origem" valor={entrada.origem} />
+          <Medida rotulo="Categoria" valor={entrada.categoria_nome} />
+          <Medida rotulo="Data" valor={dataCurta(entrada.data)} />
+        </dl>
+      </Destaque>
+
+      <Cartao titulo="Registro">
         <ListaDeDetalhes
           itens={[
-            { rotulo: 'Origem', valor: entrada.origem },
-            { rotulo: 'Categoria', valor: entrada.categoria_nome },
-            { rotulo: 'Valor', valor: reais(entrada.valor) },
-            { rotulo: 'Data', valor: dataCurta(entrada.data) },
-            {
-              rotulo: 'Situação',
-              valor: (
-                <SeloDeSituacao tom={tomDaEntrada(entrada.situacao)}>
-                  {SITUACAO_DA_ENTRADA[entrada.situacao] ?? entrada.situacao}
-                </SeloDeSituacao>
-              ),
-            },
             { rotulo: 'Evidência', valor: entrada.evidencia_texto || '—' },
             {
               rotulo: 'Registrada por',
@@ -105,7 +99,7 @@ export function DetalheDaEntrada() {
 
       <Cartao aria-label="Histórico" titulo="Histórico">
         <ul className="lista-limpa">
-          {historico.map((h) => (
+          {[...historico].reverse().map((h) => (
             <li key={`${h.acao}-${h.criado_em}`} className="lista-item-linha">
               <span>
                 {rotuloDaAcaoFinanceira(h.acao)} — {h.ator?.nome ?? 'Sistema'}

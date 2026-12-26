@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
 import {
   PERM_COBRANCAS_CRIAR,
   financeiro,
@@ -9,9 +9,12 @@ import {
   type FiltrosCobrancas,
   type PessoaFinanceira,
 } from '../api/financeiro'
-import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
-import { dataCurta, reais, valorParaApi } from '../formatos'
-import { SITUACAO_DA_COBRANCA, errosPorCampo, mensagemDoErro } from '../mensagens'
+import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
+import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
+import { dataCurta, reais, valorParaApi, vezes } from '../formatos'
+import { SITUACAO_DA_COBRANCA, errosPorCampo, mensagemDoErro, mensagemDosErros } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
+import { tomDaSituacao } from '../situacoes'
 import {
   BarraDeFiltros,
   Botao,
@@ -20,35 +23,20 @@ import {
   CelulaDaTabela,
   ColunaDaTabela,
   CorpoDaTabela,
-  EstadoVazio,
   LinhaDaTabela,
   SeloDeSituacao,
   Tabela,
   TabelaDados,
 } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
+import { useConfirmacao } from '../useConfirmacao'
 import { useCarregarMais } from '../useCarregarMais'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { usePessoasParaEscolher, usePodeFinanceiro } from '../useFinanceiro'
+import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
+import { useLugarNaLista } from '../useLugarNaLista'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
-import { SeletorDePessoa, SeletorDePessoas } from './apoioFinanceiro'
-
-function tomDaCobranca(situacao: string): 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca' {
-  switch (situacao) {
-    case 'PAGA':
-      return 'ok'
-    case 'EM_VALIDACAO':
-    case 'EM_ABERTO':
-      return 'marca'
-    case 'ATRASADA':
-    case 'QUESTIONADA':
-      return 'aviso'
-    case 'CANCELADA':
-    case 'ESTORNADA':
-      return 'erro'
-    default:
-      return 'neutro'
-  }
-}
+import { FiltroDePessoa, SeletorDePessoa, SeletorDePessoas } from './apoioFinanceiro'
 
 function FormularioAvulso({
   categorias,
@@ -69,12 +57,15 @@ function FormularioAvulso({
   const [limite, definirLimite] = useState('30')
   const [chavePixId, definirChavePixId] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
+  const [feito, definirFeito] = useState('')
   const chave = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
+  const protecao = useProtecao(enviando)
   const campos = errosPorCampo(erro)
 
   async function criar() {
     definirErro(null)
+    definirFeito('')
     try {
       await financeiro.criarCobranca(chave, {
         devedor_id: devedorId,
@@ -87,6 +78,8 @@ function FormularioAvulso({
       })
       definirDescricao('')
       definirValor('')
+      definirFeito('Cobrança criada.')
+      protecao.terminou()
       aoCriar()
     } catch (falha) {
       definirErro(falha)
@@ -99,8 +92,8 @@ function FormularioAvulso({
   }
 
   return (
-    <form aria-label="Nova cobrança avulsa" onSubmit={enviar}>
-      <h3>Nova cobrança avulsa</h3>
+    <form aria-label="Nova cobrança avulsa" onSubmit={enviar} onChange={protecao.aoPreencher}>
+      <h2 className="ds-cartao-titulo">Nova cobrança avulsa</h2>
       <SeletorDePessoa
         rotulo="Devedor"
         pessoas={pessoas}
@@ -108,7 +101,12 @@ function FormularioAvulso({
         aoMudar={definirDevedorId}
         erros={campos.devedor_id}
       />
-      <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId}>
+      <Selecao
+        rotulo="Categoria"
+        value={categoriaId}
+        aoMudar={definirCategoriaId}
+        erros={campos.categoria_id}
+      >
         <option value="">Escolha a categoria</option>
         {categorias.map((c) => (
           <option key={c.id} value={c.id}>
@@ -120,7 +118,7 @@ function FormularioAvulso({
       <Campo
         rotulo="Valor (R$)"
         inputMode="decimal"
-        placeholder="0.00"
+        placeholder="0,00"
         value={valor}
         aoMudar={definirValor}
         erros={campos.valor}
@@ -142,12 +140,25 @@ function FormularioAvulso({
         ))}
       </Selecao>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <Alerta variante="ok">{feito}</Alerta>
       <div>
         <Botao type="submit" variante="primario" disabled={enviando}>
           Criar cobrança
         </Botao>
       </div>
     </form>
+  )
+}
+
+function textoDoLote(pessoas: number, valor: string, teto: boolean): string {
+  const quantas = `${teto ? 'até ' : ''}${pessoas} ${pessoas === 1 ? 'pessoa' : 'pessoas'}`
+  const total = vezes(valor, pessoas)
+  if (total === null) {
+    return `Vai criar uma cobrança para ${quantas}. O valor digitado não deixa calcular o total: confira-o.`
+  }
+  return (
+    `Vai criar uma cobrança de ${reais(valor)} para ${quantas}. ` +
+    `Total: ${teto ? 'até ' : ''}${reais(total)}.`
   )
 }
 
@@ -167,14 +178,18 @@ function FormularioLote({
   const [valor, definirValor] = useState('')
   const [vencimento, definirVencimento] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
+  const [feito, definirFeito] = useState('')
   const chave = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
+  const protecao = useProtecao(enviando)
   const campos = errosPorCampo(erro)
+  const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   async function criar() {
     definirErro(null)
+    definirFeito('')
     try {
-      await financeiro.criarCobrancasEmLote(chave, {
+      const criadas = await financeiro.criarCobrancasEmLote(chave, {
         devedor_ids: todos ? [] : devedorIds,
         todos_ativos_com_cargo: todos,
         categoria_id: categoriaId,
@@ -185,7 +200,29 @@ function FormularioLote({
       })
       definirDescricao('')
       definirValor('')
+      definirFeito(`Cobranças criadas: ${criadas.length}.`)
+      protecao.terminou()
       aoCriar()
+    } catch (falha) {
+      definirErro(falha)
+    }
+  }
+
+  /** Diz quantas pessoas, quanto cada uma e o total. Só a confirmação envia. */
+  async function conferir() {
+    definirErro(null)
+    definirFeito('')
+    try {
+      // A lista da API junta os admins sem cargo, que o lote não cobra: para "todos", o número é um teto.
+      const pessoasDoLote = todos
+        ? (await financeiro.referenciasGastos()).diretores_ativos.length
+        : devedorIds.length
+      pedirConfirmacao({
+        rotulo: 'Criar em lote',
+        texto: textoDoLote(pessoasDoLote, valorParaApi(valor), todos),
+        // A trava é a do formulário: o botão dele também fica parado durante o envio.
+        acao: () => travar(criar),
+      })
     } catch (falha) {
       definirErro(falha)
     }
@@ -193,71 +230,89 @@ function FormularioLote({
 
   function enviar(evento: FormEvent) {
     evento.preventDefault()
-    void travar(criar)
+    void travar(conferir)
   }
 
   return (
-    <form aria-label="Cobrança em lote" onSubmit={enviar}>
-      <h3>Cobrança em lote</h3>
-      <label className="opcao">
-        <input type="checkbox" checked={todos} onChange={(e) => definirTodos(e.target.checked)} />
-        Todos os diretores ativos com cargo
-      </label>
-      {!todos && (
-        <SeletorDePessoas
-          rotulo="Devedores"
-          pessoas={pessoas}
-          selecionadas={devedorIds}
-          aoMudar={definirDevedorIds}
-          erros={campos.devedor_ids}
-        />
-      )}
-      <Selecao rotulo="Categoria" value={categoriaId} aoMudar={definirCategoriaId}>
-        <option value="">Escolha a categoria</option>
-        {categorias.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.nome}
-          </option>
-        ))}
-      </Selecao>
-      <Campo rotulo="Descrição" value={descricao} aoMudar={definirDescricao} erros={campos.descricao} />
-      <Campo
-        rotulo="Valor (R$)"
-        inputMode="decimal"
-        value={valor}
-        aoMudar={definirValor}
-        erros={campos.valor}
-      />
-      <Campo
-        rotulo="Vencimento"
-        type="date"
-        value={vencimento}
-        aoMudar={definirVencimento}
-        erros={campos.vencimento}
-      />
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      <div>
-        <Botao
-          type="submit"
-          variante="primario"
-          disabled={enviando || (!todos && devedorIds.length === 0)}
+    <>
+      <form aria-label="Cobrança em lote" onSubmit={enviar} onChange={protecao.aoPreencher}>
+        <h2 className="ds-cartao-titulo">Cobrança em lote</h2>
+        <label className="opcao">
+          <input type="checkbox" checked={todos} onChange={(e) => definirTodos(e.target.checked)} />
+          Todos os diretores ativos com cargo
+        </label>
+        {!todos && (
+          <SeletorDePessoas
+            rotulo="Devedores"
+            pessoas={pessoas}
+            selecionadas={devedorIds}
+            aoMudar={definirDevedorIds}
+            erros={campos.devedor_ids}
+          />
+        )}
+        <Selecao
+          rotulo="Categoria"
+          value={categoriaId}
+          aoMudar={definirCategoriaId}
+          erros={campos.categoria_id}
         >
-          Criar em lote
-        </Botao>
-      </div>
-    </form>
+          <option value="">Escolha a categoria</option>
+          {categorias.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nome}
+            </option>
+          ))}
+        </Selecao>
+        <Campo rotulo="Descrição" value={descricao} aoMudar={definirDescricao} erros={campos.descricao} />
+        <Campo
+          rotulo="Valor (R$)"
+          placeholder="0,00"
+          inputMode="decimal"
+          value={valor}
+          aoMudar={definirValor}
+          erros={campos.valor}
+        />
+        <Campo
+          rotulo="Vencimento"
+          type="date"
+          value={vencimento}
+          aoMudar={definirVencimento}
+          erros={campos.vencimento}
+        />
+        <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+        <Alerta variante="ok">{feito}</Alerta>
+        <div>
+          <Botao
+            type="submit"
+            variante="primario"
+            disabled={enviando || (!todos && devedorIds.length === 0)}
+          >
+            Criar em lote
+          </Botao>
+        </div>
+      </form>
+      {dialogo}
+    </>
   )
+}
+
+function filtrosDaUrl(parametros: URLSearchParams): FiltrosCobrancas {
+  const ler = lerFiltros(parametros)
+  return {
+    ...ler.codigo('situacao', SITUACAO_DA_COBRANCA),
+    ...ler.ids('categoria_id', 'devedor_id'),
+    ...ler.dias('de', 'ate'),
+    ...ler.marcados('inadimplentes'),
+    ...ler.busca(),
+  }
 }
 
 /** Lista geral das cobranças do clube para gestão e criação (avulsa e em lote). */
 export function Cobrancas() {
   const podeCriar = usePodeFinanceiro(PERM_COBRANCAS_CRIAR)
-  const pessoas = usePessoasParaEscolher(podeCriar ? 'devedor' : null)
-  // O dashboard abre esta tela já filtrada pelos inadimplentes (`?inadimplentes=1`).
-  const [parametros] = useSearchParams()
-  const [filtros, definirFiltros] = useState<FiltrosCobrancas>(() =>
-    parametros.get('inadimplentes') ? { inadimplentes: true } : {},
-  )
+  const pessoas = usePessoasParaEscolher(podeCriar ? 'devedor' : 'filtro')
+  // O Início abre esta tela já filtrada (`?inadimplentes=1` ou `?situacao=EM_VALIDACAO`).
+  const [filtros, definirFiltros] = useFiltroDaUrl<FiltrosCobrancas>(filtrosDaUrl)
   const [categorias, definirCategorias] = useState<Categoria[]>([])
   const [chaves, definirChaves] = useState<ChavePix[]>([])
   const [listasQueFalharam, definirListasQueFalharam] = useState<string[]>([])
@@ -286,6 +341,11 @@ export function Cobrancas() {
     if (pessoas.falhou) pessoas.tentarDeNovo()
   }
 
+  function tentarALista() {
+    definirErro(null)
+    definirRecarga((r) => r + 1)
+  }
+
   useEffect(() => {
     let vivo = true
     financeiro
@@ -302,10 +362,11 @@ export function Cobrancas() {
       vivo = false
       // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
       definirTemMais(false)
+      definirCarregada(false)
     }
   }, [filtros, recarga])
 
-  const { carregando, carregarMais } = useCarregarMais(JSON.stringify([filtros, recarga]))
+  const { carregando, falha, carregarMais } = useCarregarMais(JSON.stringify([filtros, recarga]))
 
   function carregarSeguinte() {
     const ultimo = itens[itens.length - 1]
@@ -316,9 +377,9 @@ export function Cobrancas() {
         definirItens((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
       },
-      definirErro,
     )
   }
+  useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
 
   // Chaves Pix e diretores só servem aos formulários de criar.
   const faltam = listasQueFalharam.filter((lista) => podeCriar || lista === 'categorias')
@@ -327,14 +388,21 @@ export function Cobrancas() {
   const ativos = [
     filtros.situacao,
     filtros.categoria_id,
+    filtros.devedor_id,
     filtros.de,
     filtros.ate,
     filtros.inadimplentes,
+    filtros.busca,
   ].filter(Boolean).length
 
   return (
     <Pagina titulo="Cobranças">
       <BarraDeFiltros rotulo="Filtrar cobranças" ativos={ativos}>
+        <BuscaDaLista
+          rotulo="Buscar por descrição"
+          valor={filtros.busca}
+          aoBuscar={(busca) => definirFiltros({ ...filtros, busca })}
+        />
         <Selecao
           rotulo="Situação"
           value={filtros.situacao ?? ''}
@@ -347,20 +415,17 @@ export function Cobrancas() {
             </option>
           ))}
         </Selecao>
-        <Selecao
+        <SelecaoDeFiltro
           rotulo="Categoria"
-          value={filtros.categoria_id ?? ''}
-          aoMudar={(categoria_id) =>
-            definirFiltros({ ...filtros, categoria_id: categoria_id || undefined })
-          }
-        >
-          <option value="">Todas</option>
-          {categorias.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nome}
-            </option>
-          ))}
-        </Selecao>
+          opcoes={categorias}
+          valor={filtros.categoria_id}
+          aoMudar={(categoria_id) => definirFiltros({ ...filtros, categoria_id })}
+        />
+        <FiltroDePessoa
+          pessoas={pessoas.itens}
+          valor={filtros.devedor_id}
+          aoMudar={(devedor_id) => definirFiltros({ ...filtros, devedor_id })}
+        />
         <Campo
           rotulo="De"
           type="date"
@@ -388,8 +453,19 @@ export function Cobrancas() {
           {faltam.includes('chaves Pix') && ' Sem as chaves Pix, a cobrança sai com a chave padrão do clube.'}
         </FalhaComNovaTentativa>
       )}
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {carregada && itens.length === 0 && <EstadoVazio>Nenhuma cobrança encontrada.</EstadoVazio>}
+      <FalhaComNovaTentativa aoTentar={tentarALista}>{mensagemDosErros(erro)}</FalhaComNovaTentativa>
+      <ResultadoDaBusca
+        busca={filtros.busca}
+        quantos={itens.length}
+        temMais={temMais}
+        pronta={carregada}
+        vazio="Nenhuma cobrança encontrada."
+        filtros={filtros}
+        aoLimpar={() => definirFiltros({})}
+        orientacao={
+          podeCriar ? 'Crie a primeira nos formulários desta página.' : 'As cobranças do clube aparecem aqui.'
+        }
+      />
       {itens.length > 0 && (
         <Tabela>
           <TabelaDados aria-label="Cobranças">
@@ -418,7 +494,7 @@ export function Cobrancas() {
                     {dataCurta(item.vencimento)}
                   </CelulaDaTabela>
                   <CelulaDaTabela rotulo="Situação">
-                    <SeloDeSituacao tom={tomDaCobranca(item.situacao)}>
+                    <SeloDeSituacao tom={tomDaSituacao(item.situacao)}>
                       {SITUACAO_DA_COBRANCA[item.situacao] ?? item.situacao}
                     </SeloDeSituacao>
                   </CelulaDaTabela>
@@ -428,13 +504,12 @@ export function Cobrancas() {
           </TabelaDados>
         </Tabela>
       )}
-      {temMais && (
-        <div>
-          <Botao type="button" disabled={carregando} onClick={carregarSeguinte}>
-            Carregar mais
-          </Botao>
-        </div>
-      )}
+      <MaisDaLista
+        temMais={temMais}
+        carregando={carregando}
+        falha={falha}
+        aoCarregar={carregarSeguinte}
+      />
       {podeCriar && (
         <section aria-label="Criar cobranças" className="dash-duas-colunas">
           <Cartao>

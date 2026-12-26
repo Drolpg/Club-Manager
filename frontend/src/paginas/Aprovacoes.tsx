@@ -4,86 +4,101 @@ import {
   aprovacoes,
   type ItemDaLista,
   type RegistroDoHistorico,
-  type TipoDeSolicitacao,
   type Versao,
 } from '../api/aprovacoes'
-import { Alerta, Pagina, Selecao } from '../componentes'
+import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
+import { Alerta, CargaDoItem, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
+import { isConteudoDeEvento } from '../api/eventos'
 import { financeiro, isConteudoGasto, type VisaoDoCaixa } from '../api/financeiro'
 import { useDetalhe } from '../useDetalhe'
 import { AcoesDaSolicitacao } from './AcoesDaSolicitacao'
+import { ConteudoDoEvento } from './ConteudoDoEvento'
+import { EventoContestado } from './EventoContestado'
 import { CartoesDoCaixa, DetalhesConteudoGasto } from './apoioSaidas'
+import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { dataEHora, reais } from '../formatos'
 import {
   DECISAO_DA_SOLICITACAO,
   SITUACAO_DA_SOLICITACAO,
   mensagemDoErro,
+  mensagemDosErros,
   rotuloDaAcaoNaSolicitacao,
 } from '../mensagens'
+import { tomDaSituacao } from '../situacoes'
 import {
   BarraDeFiltros,
-  Botao,
   CabecalhoDaTabela,
   Cartao,
   CelulaDaTabela,
   ColunaDaTabela,
   CorpoDaTabela,
+  Destaque,
   EstadoVazio,
   LinhaDaTabela,
   ListaDeDetalhes,
+  Medida,
   SeloDeSituacao,
   Tabela,
   TabelaDados,
 } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
-
-type TomDeSituacao = 'neutro' | 'ok' | 'aviso' | 'erro' | 'marca'
+import { useErroDaLista } from '../useErroDaLista'
+import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
+import { useLugarNaLista } from '../useLugarNaLista'
+import { useOpcoes } from '../useOpcoes'
 
 function quando(texto: string): string {
   return dataEHora.format(new Date(texto))
-}
-
-function tomDaSituacao(situacao: string): TomDeSituacao {
-  switch (situacao) {
-    case 'APROVADA':
-      return 'ok'
-    case 'EM_ANALISE':
-      return 'marca'
-    case 'CONTESTADA':
-      return 'aviso'
-    case 'RECUSADA':
-    case 'CANCELADA':
-    case 'RETIRADA':
-      return 'erro'
-    default:
-      return 'neutro'
-  }
 }
 
 function LinkDaSolicitacao({ item }: { item: ItemDaLista }) {
   return <Link to={`/solicitacoes/${item.id}`}>{item.resumo}</Link>
 }
 
-interface Filtros {
-  tipo: string
-  situacao: string
-  minhas: boolean
+/** Quem pediu e, quando a API manda, o setor do pedido. */
+function solicitanteESetor({ solicitante, setor_nome: setor }: ItemDaLista): string {
+  return setor ? `${solicitante.nome} · ${setor}` : solicitante.nome
 }
 
-/** Todas as solicitações, da mais recente para a mais antiga, com filtros (CA-27). */
+/** O selo diz em texto o que a cor mostra. */
+function SeloDeParada() {
+  return <SeloDeSituacao tom="aviso">Parada</SeloDeSituacao>
+}
+
+interface Filtros {
+  tipo?: string
+  situacao?: string
+  minhas?: boolean
+  busca?: string
+}
+
+// Os tipos vêm da API: o que ela não conhece sai do filtro quando a lista deles chega.
+function filtrosDaUrl(parametros: URLSearchParams): Filtros {
+  const ler = lerFiltros(parametros)
+  return {
+    ...ler.texto('tipo', 80),
+    ...ler.codigo('situacao', SITUACAO_DA_SOLICITACAO),
+    ...ler.marcados('minhas'),
+    ...ler.busca(),
+  }
+}
+
+/** Todas as solicitações, da mais recente para a mais antiga, com filtros. */
 export function ListaDeSolicitacoes() {
-  const [filtros, definirFiltros] = useState<Filtros>({ tipo: '', situacao: '', minhas: false })
-  const [tipos, definirTipos] = useState<TipoDeSolicitacao[]>([])
+  const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
+  const osTipos = useOpcoes(aprovacoes.tipos)
+  const tipos = osTipos.dados ?? []
   const [itens, definirItens] = useState<ItemDaLista[]>([])
   const [temMais, definirTemMais] = useState(false)
   const [carregada, definirCarregada] = useState(false)
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
 
+  const tipoDesconhecido =
+    !!filtros.tipo && tipos.length > 0 && !tipos.some((tipo) => tipo.codigo === filtros.tipo)
   useEffect(() => {
-    aprovacoes
-      .tipos()
-      .then(definirTipos)
-      .catch(() => undefined)
-  }, [])
+    if (tipoDesconhecido) definirFiltros({ ...filtros, tipo: undefined })
+  }, [tipoDesconhecido, filtros, definirFiltros])
 
   useEffect(() => {
     let vivo = true
@@ -101,10 +116,11 @@ export function ListaDeSolicitacoes() {
       vivo = false
       // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
       definirTemMais(false)
+      definirCarregada(false)
     }
-  }, [filtros])
+  }, [filtros, tentativa, definirErro])
 
-  const { carregando, carregarMais } = useCarregarMais(JSON.stringify(filtros))
+  const { carregando, falha, carregarMais } = useCarregarMais(JSON.stringify(filtros))
 
   function carregarSeguinte() {
     const ultima = itens.at(-1)
@@ -115,16 +131,25 @@ export function ListaDeSolicitacoes() {
         definirItens((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
       },
-      definirErro,
     )
   }
+  useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
 
-  const ativos = (filtros.tipo ? 1 : 0) + (filtros.situacao ? 1 : 0) + (filtros.minhas ? 1 : 0)
+  const ativos = [filtros.busca, filtros.tipo, filtros.situacao, filtros.minhas].filter(Boolean).length
 
   return (
     <Pagina titulo="Solicitações">
       <BarraDeFiltros ativos={ativos}>
-        <Selecao rotulo="Tipo" value={filtros.tipo} aoMudar={(tipo) => definirFiltros({ ...filtros, tipo })}>
+        <BuscaDaLista
+          rotulo="Buscar por resumo"
+          valor={filtros.busca}
+          aoBuscar={(busca) => definirFiltros({ ...filtros, busca })}
+        />
+        <Selecao
+          rotulo="Tipo"
+          value={filtros.tipo ?? ''}
+          aoMudar={(tipo) => definirFiltros({ ...filtros, tipo })}
+        >
           <option value="">Todos</option>
           {tipos.map((tipo) => (
             <option key={tipo.codigo} value={tipo.codigo}>
@@ -134,7 +159,7 @@ export function ListaDeSolicitacoes() {
         </Selecao>
         <Selecao
           rotulo="Situação"
-          value={filtros.situacao}
+          value={filtros.situacao ?? ''}
           aoMudar={(situacao) => definirFiltros({ ...filtros, situacao })}
         >
           <option value="">Todas</option>
@@ -147,14 +172,24 @@ export function ListaDeSolicitacoes() {
         <label className="opcao">
           <input
             type="checkbox"
-            checked={filtros.minhas}
+            checked={!!filtros.minhas}
             onChange={(evento) => definirFiltros({ ...filtros, minhas: evento.target.checked })}
           />
           Só as minhas
         </label>
       </BarraDeFiltros>
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {carregada && itens.length === 0 && <EstadoVazio>Nenhuma solicitação encontrada.</EstadoVazio>}
+      <FalhaDasOpcoes opcoes={osTipos} frase="Não foi possível carregar os tipos de solicitação." />
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erro)}</FalhaComNovaTentativa>
+      <ResultadoDaBusca
+        busca={filtros.busca}
+        quantos={itens.length}
+        temMais={temMais}
+        pronta={carregada}
+        vazio="Nenhuma solicitação encontrada."
+        filtros={filtros}
+        aoLimpar={() => definirFiltros({})}
+        orientacao="Os pedidos de gasto e os eventos propostos aparecem aqui."
+      />
       {itens.length > 0 && (
         <Tabela>
           <TabelaDados aria-label="Solicitações">
@@ -176,14 +211,17 @@ export function ListaDeSolicitacoes() {
                   </CelulaDaTabela>
                   <CelulaDaTabela rotulo="Tipo">{item.tipo_nome}</CelulaDaTabela>
                   <CelulaDaTabela rotulo="Situação">
-                    <SeloDeSituacao tom={tomDaSituacao(item.situacao)}>
-                      {SITUACAO_DA_SOLICITACAO[item.situacao] ?? item.situacao}
-                    </SeloDeSituacao>
+                    <div className="grupo-opcoes">
+                      <SeloDeSituacao tom={tomDaSituacao(item.situacao)}>
+                        {SITUACAO_DA_SOLICITACAO[item.situacao] ?? item.situacao}
+                      </SeloDeSituacao>
+                      {item.parada && <SeloDeParada />}
+                    </div>
                   </CelulaDaTabela>
                   <CelulaDaTabela rotulo="Valor" className="col-valor">
                     {reais(item.valor)}
                   </CelulaDaTabela>
-                  <CelulaDaTabela rotulo="Solicitante">{item.solicitante.nome}</CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Solicitante">{solicitanteESetor(item)}</CelulaDaTabela>
                   <CelulaDaTabela rotulo="Atualizada em" className="col-data">
                     {quando(item.atualizada_em)}
                   </CelulaDaTabela>
@@ -193,25 +231,24 @@ export function ListaDeSolicitacoes() {
           </TabelaDados>
         </Tabela>
       )}
-      {temMais && (
-        <div>
-          <Botao type="button" disabled={carregando} onClick={carregarSeguinte}>
-            Carregar mais
-          </Botao>
-        </div>
-      )}
+      <MaisDaLista
+        temMais={temMais}
+        carregando={carregando}
+        falha={falha}
+        aoCarregar={carregarSeguinte}
+      />
     </Pagina>
   )
 }
 
-/** O que quem está logado pode decidir, da que espera há mais tempo (CA-26). */
+/** O que quem está logado pode decidir, da que espera há mais tempo. */
 export function FilaDePendencias() {
   const [itens, definirItens] = useState<ItemDaLista[] | null>(null)
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
 
   useEffect(() => {
     aprovacoes.fila().then(definirItens).catch(definirErro)
-  }, [])
+  }, [tentativa, definirErro])
 
   return (
     <Pagina
@@ -225,7 +262,7 @@ export function FilaDePendencias() {
         ) : undefined
       }
     >
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erro)}</FalhaComNovaTentativa>
       {itens?.length === 0 && <EstadoVazio>Nada para decidir agora.</EstadoVazio>}
       {itens && itens.length > 0 && (
         <Tabela>
@@ -246,12 +283,15 @@ export function FilaDePendencias() {
                     <LinkDaSolicitacao item={item} />
                   </CelulaDaTabela>
                   <CelulaDaTabela rotulo="Tipo">{item.tipo_nome}</CelulaDaTabela>
-                  <CelulaDaTabela rotulo="Solicitante">{item.solicitante.nome}</CelulaDaTabela>
+                  <CelulaDaTabela rotulo="Solicitante">{solicitanteESetor(item)}</CelulaDaTabela>
                   <CelulaDaTabela rotulo="Valor" className="col-valor">
                     {reais(item.valor)}
                   </CelulaDaTabela>
                   <CelulaDaTabela rotulo="Aguardando desde" className="col-data">
-                    {quando(item.aguardando_desde)}
+                    <div className="grupo-opcoes">
+                      {quando(item.aguardando_desde)}
+                      {item.parada && <SeloDeParada />}
+                    </div>
                   </CelulaDaTabela>
                 </LinhaDaTabela>
               ))}
@@ -304,7 +344,7 @@ function DecisaoDaVersao({ versao }: { versao: Versao }) {
   if (!decisao) return <p>Sem decisão ainda.</p>
   const tipo = DECISAO_DA_SOLICITACAO[decisao.tipo] ?? decisao.tipo
   return (
-    <div role="group" aria-label="Decisão">
+    <div role="group" aria-label="Decisão" className="decisao">
       <p>
         {tipo} por {decisao.aprovador.nome} em {quando(decisao.criada_em)}
         {decisao.aprovacao_propria && ' (aprovação própria)'}
@@ -343,6 +383,8 @@ function VersaoDaSolicitacao({
       <h4>Conteúdo</h4>
       {tipo === 'financeiro.gasto' && isConteudoGasto(versao.conteudo) ? (
         <DetalhesConteudoGasto conteudo={versao.conteudo} />
+      ) : tipo === 'eventos.evento' && isConteudoDeEvento(versao.conteudo) ? (
+        <ConteudoDoEvento conteudo={versao.conteudo} />
       ) : (
         <Conteudo valor={versao.conteudo} />
       )}
@@ -374,11 +416,12 @@ const buscarSolicitacao = async (id: string) => {
   return { detalhe, historico }
 }
 
-/** Todas as versões, as decisões, a indicação e o histórico de uma solicitação (CA-28). */
+/** Todas as versões, as decisões, a indicação e o histórico de uma solicitação. */
 export function DetalheDeSolicitacao() {
   const { id = '' } = useParams()
-  const { dados, erro, recarregar } = useDetalhe(id, buscarSolicitacao)
+  const { dados, erro, recarregar, tentarDeNovo } = useDetalhe(id, buscarSolicitacao)
   const [caixa, definirCaixa] = useState<VisaoDoCaixa | null>(null)
+  const [caixaFalhou, definirCaixaFalhou] = useState(false)
 
   // `dados` muda a cada recarga: o caixa vem de novo com ela.
   useEffect(() => {
@@ -386,8 +429,12 @@ export function DetalheDeSolicitacao() {
     let vivo = true
     financeiro
       .caixa()
-      .then((atual) => vivo && definirCaixa(atual))
-      .catch(() => undefined)
+      .then((atual) => {
+        if (!vivo) return
+        definirCaixa(atual)
+        definirCaixaFalhou(false)
+      })
+      .catch(() => vivo && definirCaixaFalhou(true))
     return () => {
       vivo = false
     }
@@ -395,9 +442,8 @@ export function DetalheDeSolicitacao() {
 
   if (!dados) {
     return (
-      <Pagina titulo="Solicitação">
-        <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-        {!erro && <p>Carregando…</p>}
+      <Pagina titulo="Solicitação" voltar={{ para: '/solicitacoes', texto: 'Voltar às solicitações' }}>
+        <CargaDoItem falha={erro} aoTentar={tentarDeNovo} />
       </Pagina>
     )
   }
@@ -407,25 +453,36 @@ export function DetalheDeSolicitacao() {
   return (
     <Pagina
       titulo={atual?.resumo ?? 'Solicitação'}
-      acoes={<Link to="/solicitacoes">Voltar às solicitações</Link>}
+      voltar={{ para: '/solicitacoes', texto: 'Voltar às solicitações' }}
     >
-      <Cartao>
-        <p>{detalhe.tipo_nome}</p>
-        <p>
-          Situação:{' '}
+      <Destaque
+        rotulo={detalhe.tipo_nome}
+        valor={detalhe.tem_valor && atual ? reais(atual.valor) : undefined}
+        selos={
           <SeloDeSituacao tom={tomDaSituacao(detalhe.situacao)}>
             {SITUACAO_DA_SOLICITACAO[detalhe.situacao] ?? detalhe.situacao}
           </SeloDeSituacao>
-        </p>
-        <p>Solicitante: {detalhe.solicitante.nome}</p>
-        {detalhe.aprovador_indicado && (
-          <p>Aprovador indicado: {detalhe.aprovador_indicado.nome}</p>
-        )}
-      </Cartao>
+        }
+      >
+        <dl className="ds-destaque-medidas">
+          <Medida rotulo="Solicitante" valor={detalhe.solicitante.nome} />
+          {detalhe.aprovador_indicado && (
+            <Medida rotulo="Aprovador indicado" valor={detalhe.aprovador_indicado.nome} />
+          )}
+        </dl>
+      </Destaque>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {caixa && detalhe.tipo === 'financeiro.gasto' && detalhe.situacao === 'EM_ANALISE' && (
-        <CartoesDoCaixa caixa={caixa} />
+      {detalhe.tipo === 'financeiro.gasto' && detalhe.situacao === 'EM_ANALISE' && (
+        <>
+          {caixa && <CartoesDoCaixa caixa={caixa} />}
+          <Alerta variante="aviso">
+            {caixaFalhou ? 'Não foi possível carregar a visão do caixa.' : null}
+          </Alerta>
+        </>
       )}
+      {detalhe.tipo === 'eventos.evento' &&
+        detalhe.situacao === 'CONTESTADA' &&
+        isConteudoDeEvento(atual?.conteudo) && <EventoContestado eventoId={atual.conteudo.evento_id} />}
       <AcoesDaSolicitacao detalhe={detalhe} buscarDetalhe={recarregar} />
       <h2>Versões</h2>
       {[...detalhe.versoes].reverse().map((versao) => (

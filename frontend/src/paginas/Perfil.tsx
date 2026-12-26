@@ -8,7 +8,7 @@ import {
   type EventoDoPerfil,
   type Perfil as PerfilCompleto,
 } from '../api/relatorios'
-import { Alerta, Campo, Pagina } from '../componentes'
+import { Alerta, Campo, CargaDoItem, Pagina } from '../componentes'
 import { dataCurta, dataEHora, reais } from '../formatos'
 import {
   SITUACAO_DA_COBRANCA,
@@ -17,12 +17,15 @@ import {
   errosPorCampo,
   mensagemDoErro,
 } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao, EstadoVazio } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
+import { useErroDaLista } from '../useErroDaLista'
 import { AparelhosDoApp } from './AparelhosDoApp'
 
-const FORMA_DO_PAGAMENTO: Record<string, string> = { COMPROVANTE: 'Comprovante', EM_MAO: 'Em mãos' }
+const FORMA_DO_PAGAMENTO: Record<string, string> = { COMPROVANTE: 'Comprovante', EM_MAO: 'Em mão' }
 const PAPEL_NO_EVENTO: Record<string, string> = {
   PROPONENTE: 'Propôs',
   PRESENCA: 'Respondeu à presença',
@@ -40,6 +43,7 @@ function FormularioDoTelefone({
   const [valor, definirValor] = useState(telefone)
   const [erro, definirErro] = useState<unknown>(null)
   const [salvo, definirSalvo] = useState(false)
+  const protecao = useProtecao()
   const pedir = useOrdemDasRespostas()
   const campos = errosPorCampo(erro)
 
@@ -55,13 +59,18 @@ function FormularioDoTelefone({
       definirValor(resposta.telefone)
       aoSalvar(resposta.telefone)
       definirSalvo(true)
+      protecao.terminou()
     } catch (e) {
       if (ehAtual()) definirErro(e)
     }
   }
 
   return (
-    <form aria-label="Telefone" onSubmit={(evento) => void enviar(evento)}>
+    <form
+      aria-label="Telefone"
+      onSubmit={(evento) => void enviar(evento)}
+      onChange={protecao.aoPreencher}
+    >
       <Campo rotulo="Telefone" value={valor} erros={campos.telefone} aoMudar={definirValor} />
       <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
       <Alerta variante="ok">{salvo ? 'Telefone atualizado.' : null}</Alerta>
@@ -141,12 +150,12 @@ function ItemDeEvento({ evento }: { evento: EventoDoPerfil }) {
   )
 }
 
-/** CA-01 a CA-07: o próprio perfil (`/perfil`) ou, só para o admin, o de outro (`.../:id/perfil`). */
+/** O próprio perfil (`/perfil`) ou, só para o admin, o de outro (`.../:id/perfil`). */
 export function Perfil() {
   const { id } = useParams()
   const proprio = id === undefined
   const [perfil, definirPerfil] = useState<PerfilCompleto | null>(null)
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
   const maisCobrancas = useCarregarMais(id ?? '')
   const maisEventos = useCarregarMais(id ?? '')
 
@@ -159,7 +168,7 @@ export function Perfil() {
     return () => {
       vivo = false
     }
-  }, [id])
+  }, [id, tentativa, definirErro])
 
   function carregarCobrancas() {
     const ultima = perfil?.cobrancas.itens.at(-1)
@@ -172,7 +181,6 @@ export function Perfil() {
           const itens = [...atual.cobrancas.itens, ...pagina.itens]
           return { ...atual, cobrancas: { itens, tem_mais: pagina.tem_mais } }
         }),
-      definirErro,
     )
   }
 
@@ -187,13 +195,15 @@ export function Perfil() {
           const itens = [...atual.eventos.itens, ...pagina.itens]
           return { ...atual, eventos: { itens, tem_mais: pagina.tem_mais } }
         }),
-      definirErro,
     )
   }
 
   if (!perfil) {
-    const conteudo = erro ? <Alerta>{mensagemDoErro(erro)}</Alerta> : <p>Carregando…</p>
-    return <Pagina titulo={proprio ? 'Meu perfil' : 'Perfil do usuário'}>{conteudo}</Pagina>
+    return (
+      <Pagina titulo={proprio ? 'Meu perfil' : 'Perfil do usuário'}>
+        <CargaDoItem falha={erro} aoTentar={tentarDeNovo} />
+      </Pagina>
+    )
   }
 
   // A caixa só vem no próprio perfil: se ela não veio, quem olha é o admin vendo outra pessoa.
@@ -224,13 +234,13 @@ export function Perfil() {
             ))}
           </ul>
         )}
-        {perfil.cobrancas.tem_mais && (
-          <div>
-            <Botao type="button" disabled={maisCobrancas.carregando} onClick={carregarCobrancas}>
-              Carregar mais cobranças
-            </Botao>
-          </div>
-        )}
+        <MaisDaLista
+          temMais={perfil.cobrancas.tem_mais}
+          carregando={maisCobrancas.carregando}
+          falha={maisCobrancas.falha}
+          aoCarregar={carregarCobrancas}
+          rotulo="Carregar mais cobranças"
+        />
       </Cartao>
 
       <Cartao aria-label="Eventos relacionados" titulo="Eventos relacionados">
@@ -243,13 +253,13 @@ export function Perfil() {
             ))}
           </ul>
         )}
-        {perfil.eventos.tem_mais && (
-          <div>
-            <Botao type="button" disabled={maisEventos.carregando} onClick={carregarEventos}>
-              Carregar mais eventos
-            </Botao>
-          </div>
-        )}
+        <MaisDaLista
+          temMais={perfil.eventos.tem_mais}
+          carregando={maisEventos.carregando}
+          falha={maisEventos.falha}
+          aoCarregar={carregarEventos}
+          rotulo="Carregar mais eventos"
+        />
       </Cartao>
 
       {proprio && <AparelhosDoApp />}

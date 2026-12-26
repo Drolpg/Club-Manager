@@ -171,6 +171,7 @@ const CASOS: Caso[] = [
     rotas: COBRANCAS,
     envio: '/financeiro/cobrancas/lote/',
     botao: 'Criar em lote',
+    confirma: true,
     pessoa: ['Cobrança em lote', 'caixa'],
   },
   {

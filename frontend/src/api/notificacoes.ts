@@ -35,8 +35,11 @@ export const POR_PAGINA = 20
 export const notificacoes = {
   resumo: () => apiGet<Resumo>(`${base}/resumo/`),
   /** As da caixa, da mais recente para a mais antiga. `antes` é o ID da última já recebida. */
-  caixa: (antes?: string, limite = POR_PAGINA) =>
-    apiGet<PaginaDaCaixa>(`${base}/?limite=${limite}${antes ? `&antes=${encodeURIComponent(antes)}` : ''}`),
+  caixa: (antes?: string, limite = POR_PAGINA, soNaoLidas = false) => {
+    const pagina = antes ? `&antes=${encodeURIComponent(antes)}` : ''
+    const filtro = soNaoLidas ? '&nao_lidas=1' : ''
+    return apiGet<PaginaDaCaixa>(`${base}/?limite=${limite}${pagina}${filtro}`)
+  },
   ler: (id: string) => apiPost<Notificacao>(`${base}/${id}/ler/`),
   lerTodas: () => apiPost<{ marcadas: number }>(`${base}/ler-todas/`),
   preferencias: () => apiGet<Preferencias>(`${base}/preferencias/`),

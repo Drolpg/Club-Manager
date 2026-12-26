@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './api/client'
 import { somarCentavos, valorParaApi } from './formatos'
+import { confirmarNoDialogo } from './test/confirmar'
 import { errosPorCampo, errosPorItem } from './mensagens'
 import { abrir } from './test/abrir'
 import { erro, simularApi } from './test/api'
@@ -138,6 +139,8 @@ interface Caso {
   caminho: string
   rotas: Record<string, unknown>
   antes?: string
+  /** O envio sai do diálogo de confirmação. */
+  confirma?: boolean
   formulario: string
   campo: string
   botao: string
@@ -168,6 +171,7 @@ const CASOS: Caso[] = [
     formulario: 'Cobrança em lote',
     campo: 'Valor (R$)',
     botao: 'Criar em lote',
+    confirma: true,
     pessoa: 'caixa',
     envio: '/financeiro/cobrancas/lote/',
   },
@@ -281,6 +285,7 @@ const CASOS: Caso[] = [
 ]
 
 const MOTIVO = 'Um número válido é necessário.'
+const NA_TELA = 'Informe um valor em reais, como 150,00.'
 
 describe('valor digitado nos formulários', () => {
   it.each(CASOS)('$nome: vai na forma da API, e o campo mostra a recusa', async (caso) => {
@@ -312,8 +317,9 @@ describe('valor digitado nos formulários', () => {
     await waitFor(() => expect(botao).toBeEnabled())
 
     await user.click(botao)
+    if (caso.confirma) await confirmarNoDialogo(user, caso.botao)
 
-    expect(await formulario.findByText(MOTIVO)).toHaveClass('erro-de-campo')
+    expect(await formulario.findByText(NA_TELA)).toHaveClass('erro-de-campo')
     expect(campo).toHaveAttribute('aria-invalid', 'true')
     const corpo = chamadas.find((c) => c.metodo === 'POST' && c.caminho === caso.envio)?.corpo as Record<
       string,
@@ -323,7 +329,7 @@ describe('valor digitado nos formulários', () => {
     expect(enviado.valor).toBe('1500.00')
     expect(screen.queryByText(/\[object Object\]/)).not.toBeInTheDocument()
     // Só o campo do formulário enviado é marcado, mesmo com outro formulário igual na tela.
-    expect(screen.getAllByText(MOTIVO)).toHaveLength(1)
+    expect(screen.getAllByText(NA_TELA)).toHaveLength(1)
   })
 })
 
@@ -359,14 +365,14 @@ describe('lista de itens do gasto', () => {
 
     await user.click(screen.getByRole('button', { name: 'Enviar solicitação' }))
 
-    await screen.findByText(MOTIVO)
+    await screen.findByText(NA_TELA)
     expect(screen.getByLabelText('Valor do item 1 (R$)')).toHaveAttribute('aria-invalid', 'false')
     expect(screen.getByLabelText('Valor do item 2 (R$)')).toHaveAttribute('aria-invalid', 'true')
     await user.click(screen.getByRole('button', { name: 'Remover item 2' }))
-    expect(screen.queryByText(MOTIVO)).not.toBeInTheDocument()
+    expect(screen.queryByText(NA_TELA)).not.toBeInTheDocument()
     // Com um item novo no lugar, a lista volta ao tamanho do envio, mas as posições já são outras.
     await user.click(adicionar)
     expect(screen.getByLabelText('Valor do item 3 (R$)')).toBeInTheDocument()
-    expect(screen.queryByText(MOTIVO)).not.toBeInTheDocument()
+    expect(screen.queryByText(NA_TELA)).not.toBeInTheDocument()
   })
 })

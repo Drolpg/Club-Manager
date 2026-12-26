@@ -258,6 +258,46 @@ const NO_DETALHE = {
   'GET /aprovacoes/solicitacoes/s-1/historico/': HISTORICO,
 }
 
+describe('setor e espera parada', () => {
+  const DADOS_NOVOS = [
+    item('s-1', { setor_nome: 'Esportes', parada: true }),
+    item('s-2', { setor_nome: null, parada: false }),
+  ]
+  // A API de antes não manda nenhum dos dois campos.
+  const DADOS_DE_ANTES = [item('s-1'), item('s-2')]
+
+  async function linhas(caminho: string, itens: unknown[]) {
+    simularApi({
+      ...COM_CARGO,
+      'GET /aprovacoes/tipos/': TIPOS,
+      'GET /aprovacoes/fila/': itens,
+      [`GET ${LISTA}`]: { itens, tem_mais: false },
+    })
+    abrir(caminho)
+    return ['Pedido s-1', 'Pedido s-2'].map(async (nome) =>
+      within((await screen.findByRole('link', { name: nome })).closest('tr') as HTMLElement),
+    )
+  }
+
+  it.each([
+    '/fila',
+    '/solicitacoes',
+  ])('%s mostra o setor do pedido e marca o que está parado', async (caminho) => {
+    const [parada, recente] = await Promise.all(await linhas(caminho, DADOS_NOVOS))
+    expect(parada.getByText('Bia Diretora · Esportes')).toBeInTheDocument()
+    expect(parada.getByText('Parada')).toHaveClass('ds-selo--aviso')
+    expect(recente.getByText('Bia Diretora')).toBeInTheDocument()
+    expect(recente.queryByText('Parada')).not.toBeInTheDocument()
+  })
+
+  it.each(['/fila', '/solicitacoes'])('%s, sem os campos na API, fica como antes', async (caminho) => {
+    for (const linha of await Promise.all(await linhas(caminho, DADOS_DE_ANTES))) {
+      expect(linha.getByText('Bia Diretora')).toBeInTheDocument()
+      expect(linha.queryByText('Parada')).not.toBeInTheDocument()
+    }
+  })
+})
+
 describe('detalhe da solicitação (CA-28)', () => {
   it('mostra o cabeçalho, a indicação e todas as versões, da mais nova para a mais antiga', async () => {
     simularApi({ ...COM_CARGO, ...NO_DETALHE })
@@ -266,8 +306,10 @@ describe('detalhe da solicitação (CA-28)', () => {
 
     expect(await screen.findByRole('heading', { name: 'Bolas oficiais' })).toBeInTheDocument()
     expect(screen.getByText('Em análise')).toBeInTheDocument()
-    expect(screen.getByText('Solicitante: Bia Diretora')).toBeInTheDocument()
-    expect(screen.getByText('Aprovador indicado: Dora Aprovadora')).toBeInTheDocument()
+    expect(screen.getByText('Solicitante').parentElement).toHaveTextContent('SolicitanteBia Diretora')
+    expect(screen.getByText('Aprovador indicado').parentElement).toHaveTextContent(
+      'Aprovador indicadoDora Aprovadora',
+    )
     const versoes = screen.getAllByRole('region', { name: /^Versão / })
     expect(versoes.map((v) => v.getAttribute('aria-label'))).toEqual(['Versão 2', 'Versão 1'])
     expect(within(versoes[0]).getByText('R$ 90,00')).toBeInTheDocument()

@@ -395,7 +395,7 @@ describe('usuário', () => {
 
     expect(await screen.findByRole('heading', { name: 'Bia Diretora' })).toBeInTheDocument()
     expect(
-      screen.getByText('pelo cargo Tesoureiro; pelo setor Financeiro; concedida a ele', { exact: false }),
+      screen.getByText(/pelo cargo Tesoureiro; pelo setor Financeiro; concedida diretamente/),
     ).toBeInTheDocument()
     expect(screen.getByLabelText('Cargo')).toHaveValue('ca-1')
     expect(screen.getByRole('checkbox', { name: 'Financeiro' })).toBeChecked()
@@ -426,6 +426,27 @@ describe('usuário', () => {
       expect(chamou(chamadas, 'PUT', '/permissoes/usuarios/u-1/classificacao/')?.corpo).toEqual({
         cargo_id: 'ca-1',
         setor_ids: ['s-1', 's-2'],
+      }),
+    )
+  })
+
+  it('o setor inativo que a pessoa ainda tem aparece marcado e, desmarcado, sai do envio', async () => {
+    const comInativo = { ...DETALHE, setores: [FINANCEIRO, { id: 's-3', nome: 'Antigo', ativo: false }] }
+    const chamadas = simularApi(rotas(comInativo, { 'PUT /permissoes/usuarios/u-1/classificacao/': DETALHE }))
+    abrir('/admin/usuarios/u-1')
+
+    const inativo = await screen.findByRole('checkbox', { name: 'Antigo (inativo)' })
+    expect(inativo).toBeChecked()
+    await userEvent.click(inativo)
+    // Continua na lista: dá para voltar atrás antes de salvar.
+    expect(inativo).not.toBeChecked()
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar classificação' }))
+    await confirmarNoDialogo(userEvent, 'Salvar classificação')
+
+    await waitFor(() =>
+      expect(chamou(chamadas, 'PUT', '/permissoes/usuarios/u-1/classificacao/')?.corpo).toEqual({
+        cargo_id: 'ca-1',
+        setor_ids: ['s-1'],
       }),
     )
   })
@@ -511,6 +532,13 @@ describe('usuário', () => {
     expect(within(primeira).getByText('Ana Admin')).toBeInTheDocument()
     expect(within(segunda).getByText('Admin criado no servidor')).toBeInTheDocument()
     expect(within(segunda).getByText('Sistema')).toBeInTheDocument()
+  })
+
+  it('a consulta do perfil aparece no histórico com texto, e não com o código', async () => {
+    const consulta = { ...HISTORICO[0], acao: 'PERFIL_CONSULTADO' }
+    simularApi(rotas(DETALHE, { 'GET /acesso/usuarios/u-1/historico/': [consulta] }))
+    abrir('/admin/usuarios/u-1')
+    expect(await screen.findByText('Perfil consultado')).toBeInTheDocument()
   })
 
   it('mostra o erro quando o usuário não existe', async () => {
@@ -621,12 +649,13 @@ describe('convites para quem tem a permissão convites.gerenciar (CA-27)', () =>
     expect(chamou(chamadas, 'GET', '/acesso/convites/')).toBeUndefined()
   })
 
-  it('volta para a página inicial quando as permissões não carregam', async () => {
+  it('oferece tentar de novo, sem mostrar os convites, quando as permissões não carregam', async () => {
     simularApi({ ...COMO_DIRETOR, 'GET /permissoes/minhas/': erro(500, 'INTERNAL_ERROR') })
 
     abrir('/admin/convites')
 
-    expect(await screen.findByText(/aguarda a classificação/i)).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Convites' })).not.toBeInTheDocument()
   })
 
   it('o admin continua abrindo os convites sem consultar as permissões', async () => {

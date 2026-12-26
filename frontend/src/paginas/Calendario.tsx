@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { eventos, type EventoNoCalendario } from '../api/eventos'
-import { Alerta, Pagina } from '../componentes'
-import { mensagemDoErro } from '../mensagens'
+import { FalhaComNovaTentativa, Pagina } from '../componentes'
+import { mensagemDosErros } from '../mensagens'
+import { useErroDaLista } from '../useErroDaLista'
+import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { Botao, EstadoVazio, IconeSetaDireita, IconeSetaEsquerda, SeloDeSituacao } from '../ui'
 
 const MESES = [
@@ -44,30 +46,36 @@ function horaDe(inicio: string): string {
   return inicio.slice(11, 16)
 }
 
-/** CA-11: a grade do mês com os eventos publicados e realizados; clicar no card abre o detalhe. */
+/** A grade do mês com os eventos publicados e realizados; clicar no card abre o detalhe. */
 export function Calendario() {
   const [hoje] = useState(() => new Date())
-  const [mes, definirMes] = useState<Mes>(() => ({
-    ano: hoje.getFullYear(),
-    mes: hoje.getMonth(),
-  }))
-  const [itens, definirItens] = useState<EventoNoCalendario[] | null>(null)
-  const [erro, definirErro] = useState<unknown>(null)
+  // Sem mês no endereço, o corrente.
+  const [filtro, definirFiltro] = useFiltroDaUrl((parametros) => lerFiltros(parametros).mes('mes'))
+  const noMes = filtro.mes ?? chave({ ano: hoje.getFullYear(), mes: hoje.getMonth() })
+  const mes: Mes = { ano: Number(noMes.slice(0, 4)), mes: Number(noMes.slice(5)) - 1 }
+  const [lidos, definirLidos] = useState<{ mes: string; itens: EventoNoCalendario[] } | null>(null)
+  // Os eventos do mês anterior não aparecem na grade do novo.
+  const itens = lidos?.mes === noMes ? lidos.itens : null
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
 
   useEffect(() => {
     let vivo = true
     eventos
-      .calendario(chave(mes))
-      .then((dados) => vivo && definirItens(dados))
+      .calendario(noMes)
+      .then((dados) => {
+        if (!vivo) return
+        definirLidos({ mes: noMes, itens: dados })
+        definirErro(null)
+      })
       .catch((e: unknown) => vivo && definirErro(e))
     return () => {
       vivo = false
+      definirErro(null)
     }
-  }, [mes])
+  }, [noMes, tentativa, definirErro])
 
   function mudarMes(quanto: number) {
-    definirItens(null)
-    definirMes(deslocar(mes, quanto))
+    definirFiltro({ mes: chave(deslocar(mes, quanto)) })
   }
 
   const diasNoMes = new Date(mes.ano, mes.mes + 1, 0).getDate()
@@ -88,9 +96,14 @@ export function Calendario() {
           Próximo mês <IconeSetaDireita />
         </Botao>
       </div>
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erro)}</FalhaComNovaTentativa>
       {itens === null && !erro && <p>Carregando…</p>}
-      {itens?.length === 0 && <EstadoVazio>Nenhum evento neste mês.</EstadoVazio>}
+      {itens?.length === 0 && (
+        <EstadoVazio>
+          <p>Nenhum evento neste mês.</p>
+          <p className="ajuda">Veja outro mês pelos botões acima. Só aparecem os eventos já publicados.</p>
+        </EstadoVazio>
+      )}
       {/* A grade aparece sempre, também vazia ou carregando: o tamanho e os botões não mudam de lugar. */}
       <div
         className="calendario largura-do-calendario"

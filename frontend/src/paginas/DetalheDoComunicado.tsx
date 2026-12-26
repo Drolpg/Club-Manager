@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
+import { ApiError } from '../api/client'
 import {
   comunicacao,
   TIPOS_DE_REACAO,
@@ -8,14 +9,17 @@ import {
   type Pessoa,
   type TipoDeReacao,
 } from '../api/comunicacao'
-import { Alerta, AreaDeTexto, Campo, Pagina } from '../componentes'
+import { Alerta, AreaDeTexto, Campo, CargaDoItem, FalhaComNovaTentativa, Pagina } from '../componentes'
 import { dataEHora } from '../formatos'
 import { ROTULO_DA_REACAO, TIPO_DE_COMUNICADO, errosPorCampo, mensagemDoErro } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { useSessao } from '../sessao'
-import { Botao, Cartao, SeloDeSituacao } from '../ui'
+import { Botao, Cartao, LinkBotao, SeloDeSituacao } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
+import { useErroDaLista } from '../useErroDaLista'
 import { DocumentosLigados, Reacoes, TextoLivre } from './apoioFeed'
 
 function QuemReagiu({ comunicado }: { comunicado: Comunicado }) {
@@ -23,7 +27,7 @@ function QuemReagiu({ comunicado }: { comunicado: Comunicado }) {
   const tipos = TIPOS_DE_REACAO.filter((tipo: TipoDeReacao) => (quem?.[tipo] ?? []).length > 0)
   if (tipos.length === 0) return null
   return (
-    <Cartao aria-label="Quem reagiu">
+    <Cartao aria-label="Quem reagiu" titulo="Quem reagiu">
       {tipos.map((tipo) => (
         <p key={tipo}>
           {ROTULO_DA_REACAO[tipo]}: {(quem?.[tipo] ?? []).map((pessoa: Pessoa) => pessoa.nome).join(', ')}
@@ -46,6 +50,8 @@ function ItemDoComentario({
   const [motivo, definirMotivo] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
   const { enviando, travar } = useTravaDeEnvio()
+  const daEdicao = useProtecao(enviando, editando)
+  const doMotivo = useProtecao(enviando)
   const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
   const oculto = comentario.situacao === 'OCULTO'
@@ -59,6 +65,7 @@ function ItemDoComentario({
         aoMudar(await acao())
         definirEditando(false)
         definirMotivo('')
+        doMotivo.terminou()
       } catch (e) {
         definirErro(e)
       }
@@ -91,7 +98,7 @@ function ItemDoComentario({
         )}
       </p>
       {editando ? (
-        <form aria-label="Edição do comentário" onSubmit={salvar}>
+        <form aria-label="Edição do comentário" onSubmit={salvar} onChange={daEdicao.aoPreencher}>
           <AreaDeTexto rotulo="Editar comentário" value={texto} erros={campos.texto} aoMudar={definirTexto} />
           <div className="grupo-opcoes">
             <Botao type="submit" variante="primario" tamanho="pequeno" disabled={enviando}>
@@ -139,7 +146,7 @@ function ItemDoComentario({
               Ocultar
             </Botao>
           ) : (
-            <form aria-label="Ocultar comentário" onSubmit={ocultar}>
+            <form aria-label="Ocultar comentário" onSubmit={ocultar} onChange={doMotivo.aoPreencher}>
               <Campo
                 rotulo="Motivo da ocultação"
                 value={motivo}
@@ -170,12 +177,18 @@ function ItemDoComentario({
 }
 
 function Comentarios({ comunicado }: { comunicado: Comunicado }) {
-  const { carregando, carregarMais } = useCarregarMais(comunicado.id)
+  const { carregando, falha, carregarMais } = useCarregarMais(comunicado.id)
   const [itens, definirItens] = useState<Comentario[]>([])
   const [temMais, definirTemMais] = useState(false)
+  // Os que a pessoa acabou de mandar ficam no fim: não servem de ponto de partida para a página seguinte.
+  const [enviados, definirEnviados] = useState<string[]>([])
+  const [lidos, definirLidos] = useState(false)
+  const [falhaDaLista, definirFalhaDaLista] = useState<unknown>(null)
+  const [tentativa, definirTentativa] = useState(0)
   const [texto, definirTexto] = useState('')
   const [erro, definirErro] = useState<unknown>(null)
   const { enviando, travar } = useTravaDeEnvio()
+  const protecao = useProtecao(enviando)
   const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
 
@@ -191,27 +204,35 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
           ...atuais,
         ])
         definirTemMais(pagina.tem_mais)
+        definirLidos(true)
       })
-      .catch((e: unknown) => vivo && definirErro(e))
+      .catch((e: unknown) => vivo && definirFalhaDaLista(e))
     return () => {
       vivo = false
     }
-  }, [comunicado.id])
+  }, [comunicado.id, tentativa])
+
+  function tentarDeNovo() {
+    definirFalhaDaLista(null)
+    definirTentativa((atual) => atual + 1)
+  }
 
   function carregarSeguinte() {
-    const ultimo = itens.at(-1)
+    const ultimo = itens.findLast((item) => !enviados.includes(item.id))
     if (!ultimo) return
     carregarMais(
       () => comunicacao.comentarios(comunicado.id, ultimo.id),
       (pagina) => {
-        // Quem comentou durante a espera pode vir também na página: fica uma vez só, no lugar dela.
-        definirItens((atuais) => [
-          ...atuais.filter((atual) => !pagina.itens.some((item) => item.id === atual.id)),
-          ...pagina.itens,
-        ])
+        const daPagina = new Set(pagina.itens.map((item) => item.id))
+        definirItens((atuais) => {
+          const corte = atuais.findIndex((atual) => atual.id === ultimo.id) + 1
+          // O enviado que também vem na página fica uma vez só, no lugar dela.
+          const depois = atuais.slice(corte).filter((atual) => !daPagina.has(atual.id))
+          return [...atuais.slice(0, corte), ...pagina.itens, ...depois]
+        })
+        definirEnviados((atuais) => atuais.filter((id) => !daPagina.has(id)))
         definirTemMais(pagina.tem_mais)
       },
-      definirErro,
     )
   }
 
@@ -220,7 +241,9 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
     try {
       const novo = await comunicacao.comentar(chave, comunicado.id, texto)
       definirItens((atuais) => [...atuais.filter((item) => item.id !== novo.id), novo])
+      definirEnviados((atuais) => [...atuais, novo.id])
       definirTexto('')
+      protecao.terminou()
     } catch (e) {
       definirErro(e)
     }
@@ -237,21 +260,24 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
 
   return (
     <Cartao aria-label="Comentários" titulo="Comentários">
-      {itens.length === 0 && <p className="ajuda">Nenhum comentário ainda.</p>}
-      <ul className="lista">
+      {falhaDaLista ? (
+        <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDoErro(falhaDaLista)}</FalhaComNovaTentativa>
+      ) : null}
+      {lidos && itens.length === 0 && <p className="ajuda">Nenhum comentário ainda.</p>}
+      <ul className="lista-limpa">
         {itens.map((item) => (
           <ItemDoComentario key={item.id} comentario={item} aoMudar={substituir} />
         ))}
       </ul>
-      {temMais && (
-        <div>
-          <Botao type="button" variante="secundario" disabled={carregando} onClick={carregarSeguinte}>
-            Carregar mais comentários
-          </Botao>
-        </div>
-      )}
+      <MaisDaLista
+        temMais={temMais}
+        carregando={carregando}
+        falha={falha}
+        aoCarregar={carregarSeguinte}
+        rotulo="Carregar mais comentários"
+      />
       {comunicado.acoes.includes('comentar') && (
-        <form aria-label="Novo comentário" onSubmit={enviar}>
+        <form aria-label="Novo comentário" onSubmit={enviar} onChange={protecao.aoPreencher}>
           <AreaDeTexto rotulo="Seu comentário" value={texto} erros={campos.texto} aoMudar={definirTexto} />
           <div>
             <Botao type="submit" variante="primario" disabled={enviando}>
@@ -265,12 +291,15 @@ function Comentarios({ comunicado }: { comunicado: Comunicado }) {
   )
 }
 
-/** CA-01 a CA-20: o comunicado, as reações com quem reagiu, os comentários e as ações de `acoes`. */
+const VOLTAR = { para: '/feed', texto: 'Voltar ao feed' }
+
+/** O comunicado, as reações com quem reagiu, os comentários e as ações de `acoes`. */
 export function DetalheDoComunicado() {
   const { id = '' } = useParams()
   const [comunicado, definirComunicado] = useState<Comunicado | null>(null)
   const [motivo, definirMotivo] = useState('')
-  const [erro, definirErro] = useState<unknown>(null)
+  const protecao = useProtecao()
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
   const campos = errosPorCampo(erro)
 
   useEffect(() => {
@@ -282,11 +311,20 @@ export function DetalheDoComunicado() {
     return () => {
       vivo = false
     }
-  }, [id])
+  }, [id, tentativa, definirErro])
 
   if (!comunicado) {
-    const conteudo = erro ? <Alerta>{mensagemDoErro(erro)}</Alerta> : <p>Carregando…</p>
-    return <Pagina titulo="Comunicado">{conteudo}</Pagina>
+    // A API não diz se ele foi retirado ou se nunca existiu.
+    const retirado = erro instanceof ApiError && erro.code === 'NOT_FOUND'
+    return (
+      <Pagina titulo="Comunicado" voltar={VOLTAR}>
+        <CargaDoItem
+          falha={erro}
+          aoTentar={tentarDeNovo}
+          complemento={retirado ? 'Este comunicado pode ter sido retirado do ar.' : undefined}
+        />
+      </Pagina>
+    )
   }
 
   const pode = (acao: string) => comunicado.acoes.includes(acao as never)
@@ -296,6 +334,7 @@ export function DetalheDoComunicado() {
     try {
       definirComunicado(await acao())
       definirMotivo('')
+      protecao.terminou()
     } catch (e) {
       definirErro(e)
     }
@@ -309,9 +348,10 @@ export function DetalheDoComunicado() {
   return (
     <Pagina
       titulo={comunicado.titulo}
+      voltar={VOLTAR}
       acoes={
         pode('editar_comunicado') ? (
-          <Link to={`/feed/${comunicado.id}/editar`}>Editar comunicado</Link>
+          <LinkBotao to={`/feed/${comunicado.id}/editar`}>Editar comunicado</LinkBotao>
         ) : undefined
       }
     >
@@ -335,7 +375,7 @@ export function DetalheDoComunicado() {
       <QuemReagiu comunicado={comunicado} />
       <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
       {(pode('fixar') || pode('desafixar') || pode('republicar') || pode('despublicar')) && (
-        <Cartao>
+        <Cartao titulo="Ações">
           <div className="grupo-opcoes">
             {pode('fixar') && (
               <Botao
@@ -366,7 +406,11 @@ export function DetalheDoComunicado() {
             )}
           </div>
           {pode('despublicar') && (
-            <form aria-label="Despublicar comunicado" onSubmit={despublicar}>
+            <form
+              aria-label="Despublicar comunicado"
+              onSubmit={despublicar}
+              onChange={protecao.aoPreencher}
+            >
               <Campo rotulo="Motivo" value={motivo} erros={campos.motivo} aoMudar={definirMotivo} />
               <div>
                 <Botao type="submit" variante="perigo">

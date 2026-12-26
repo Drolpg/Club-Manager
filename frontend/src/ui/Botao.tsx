@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, Ref } from 'react'
 
 export type VarianteDeBotao = 'primario' | 'secundario' | 'fantasma' | 'perigo'
 export type TamanhoDeBotao = 'padrao' | 'pequeno'
@@ -7,6 +7,7 @@ interface BotaoProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variante?: VarianteDeBotao
   tamanho?: TamanhoDeBotao
   bloco?: boolean
+  ref?: Ref<HTMLButtonElement>
 }
 
 export function Botao({

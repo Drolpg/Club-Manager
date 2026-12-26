@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react'
-
 export type TomDeSegmento = 'ok' | 'erro' | 'marca' | 'aviso'
 
 export interface SegmentoProporcional {
@@ -8,19 +6,14 @@ export interface SegmentoProporcional {
 }
 
 export function BarraProporcional({
-  rotulo,
   ariaLabel,
   segmentos,
 }: {
-  rotulo: ReactNode
   ariaLabel: string
   segmentos: SegmentoProporcional[]
 }) {
   return (
     <div className="barra-prop-bloco">
-      <div className="barra-prop-topo">
-        <span>{rotulo}</span>
-      </div>
       <div className="barra-prop-trilha" role="img" aria-label={ariaLabel}>
         {segmentos
           .filter((s) => s.percentual > 0)

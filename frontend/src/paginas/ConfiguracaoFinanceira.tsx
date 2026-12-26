@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
 import { ApiError } from '../api/client'
 import {
   financeiro,
@@ -8,9 +7,10 @@ import {
   type NaturezaCategoria,
   type TipoChavePix,
 } from '../api/financeiro'
-import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { DA_CHAVE_PIX, DESATIVAR_NO_CATALOGO } from '../confirmacoes'
-import { TIPO_DE_CHAVE_PIX, errosPorCampo, mensagemDoErro } from '../mensagens'
+import { TIPO_DE_CHAVE_PIX, errosPorCampo, mensagemDoErro, mensagemDosErros } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useConfirmacao } from '../useConfirmacao'
@@ -25,6 +25,7 @@ function LinhaCategoria({
 }) {
   const [editando, definirEditando] = useState(false)
   const [nome, definirNome] = useState(categoria.nome)
+  const protecao = useProtecao(false, editando)
   const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   async function salvar(evento: FormEvent) {
@@ -35,7 +36,7 @@ function LinhaCategoria({
   return (
     <li className="lista-item-linha">
       {editando ? (
-        <form onSubmit={(e) => void salvar(e)}>
+        <form onSubmit={(e) => void salvar(e)} onChange={protecao.aoPreencher}>
           <Campo
             rotulo="Novo nome da categoria"
             value={nome}
@@ -115,6 +116,7 @@ function LinhaChavePix({
   const [valor, definirValor] = useState(chave.chave)
   const [recebedor, definirRecebedor] = useState(chave.nome_recebedor)
   const [cidade, definirCidade] = useState(chave.cidade)
+  const protecao = useProtecao(false, editando)
   const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   // Sempre do valor atual: o que se abandonou em "Desistir" não pode ser gravado na edição seguinte.
@@ -141,7 +143,7 @@ function LinhaChavePix({
   return (
     <li className="lista-item-linha">
       {editando ? (
-        <form onSubmit={pedirParaSalvar}>
+        <form onSubmit={pedirParaSalvar} onChange={protecao.aoPreencher}>
           <Selecao rotulo="Tipo da chave" value={tipo} aoMudar={(v) => definirTipo(v as TipoChavePix)}>
             {Object.entries(TIPO_DE_CHAVE_PIX).map(([codigo, rotulo]) => (
               <option key={codigo} value={codigo}>
@@ -234,6 +236,7 @@ export function ConfiguracaoFinanceira() {
   const [categorias, definirCategorias] = useState<Categoria[]>([])
   const [chaves, definirChaves] = useState<ChavePix[]>([])
   const [erro, definirErro] = useState<unknown>(null)
+  const [erroDaCarga, definirErroDaCarga] = useState<unknown>(null)
 
   const [nomeCat, definirNomeCat] = useState('')
   const [naturezaCat, definirNaturezaCat] = useState<NaturezaCategoria>('ENTRADA')
@@ -243,6 +246,8 @@ export function ConfiguracaoFinanceira() {
   const [recebedorPix, definirRecebedorPix] = useState('')
   const [cidadePix, definirCidadePix] = useState('')
   const [padraoPix, definirPadraoPix] = useState(false)
+  const daCategoria = useProtecao()
+  const daChave = useProtecao()
   const chave = useChaveDeEnvio()
   const { pedirConfirmacao, dialogo } = useConfirmacao()
 
@@ -254,11 +259,17 @@ export function ConfiguracaoFinanceira() {
         if (!ehAtual()) return
         definirCategorias(cats)
         definirChaves(pix)
+        definirErroDaCarga(null)
       })
-      .catch((falha: unknown) => ehAtual() && definirErro(falha))
+      .catch((falha: unknown) => ehAtual() && definirErroDaCarga(falha))
   }, [pedir])
 
   useEffect(recarregar, [recarregar])
+
+  function tentarDeNovo() {
+    definirErroDaCarga(null)
+    recarregar()
+  }
 
   async function executar(acao: () => Promise<unknown>): Promise<boolean> {
     definirErro(null)
@@ -284,7 +295,9 @@ export function ConfiguracaoFinanceira() {
 
   async function criarCategoria(evento: FormEvent) {
     evento.preventDefault()
-    if (await executar(() => financeiro.criarCategoria(nomeCat, naturezaCat))) definirNomeCat('')
+    if (!(await executar(() => financeiro.criarCategoria(nomeCat, naturezaCat)))) return
+    definirNomeCat('')
+    daCategoria.terminou()
   }
 
   async function criarChavePix() {
@@ -300,6 +313,7 @@ export function ConfiguracaoFinanceira() {
     if (ok) {
       definirValorPix('')
       definirPadraoPix(false)
+      daChave.terminou()
     }
   }
 
@@ -314,11 +328,17 @@ export function ConfiguracaoFinanceira() {
 
   const campos = errosPorCampo(erro)
   return (
-    <Pagina titulo="Configuração financeira" acoes={<Link to="/">Voltar</Link>}>
+    <Pagina titulo="Configuração financeira" voltar={{ para: '/', texto: 'Voltar' }}>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erroDaCarga)}</FalhaComNovaTentativa>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
 
       <Cartao aria-label="Categorias financeiras" titulo="Categorias financeiras">
-        <form aria-label="Nova categoria" onSubmit={(e) => void criarCategoria(e)}>
+        <form
+          aria-label="Nova categoria"
+          onSubmit={(e) => void criarCategoria(e)}
+          onChange={daCategoria.aoPreencher}
+        >
+          <h3>Nova categoria</h3>
           <Campo rotulo="Nome" value={nomeCat} aoMudar={definirNomeCat} erros={campos.nome} maxLength={80} />
           <Selecao
             rotulo="Natureza"
@@ -342,7 +362,8 @@ export function ConfiguracaoFinanceira() {
       </Cartao>
 
       <Cartao aria-label="Chaves Pix" titulo="Chaves Pix">
-        <form aria-label="Nova chave Pix" onSubmit={pedirParaCadastrar}>
+        <form aria-label="Nova chave Pix" onSubmit={pedirParaCadastrar} onChange={daChave.aoPreencher}>
+          <h3>Nova chave Pix</h3>
           <Selecao
             rotulo="Tipo da chave"
             value={tipoPix}

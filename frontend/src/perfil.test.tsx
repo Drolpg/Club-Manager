@@ -142,6 +142,14 @@ describe('perfil próprio', () => {
     )
   })
 
+  it('chama o pagamento em mão como o detalhe da cobrança', async () => {
+    const pagamentos = [{ forma: 'EM_MAO', data_pagamento: '2026-11-20', situacao: 'VALIDADO' }]
+    const cobrancas = { itens: [cobranca('c1', { situacao: 'PAGA', pagamentos })], tem_mais: false }
+    simularApi({ ...COMO_DIRETOR, 'GET /relatorios/perfil/': perfil({ cobrancas }) })
+    abrir('/perfil')
+    expect(await screen.findByText(/^Em mão · 20\/11\/2026/)).toBeInTheDocument()
+  })
+
   it('usuário sem cargo vê os dados e as seções vazias, sem erro', async () => {
     simularApi({
       ...SEM_CARGO,

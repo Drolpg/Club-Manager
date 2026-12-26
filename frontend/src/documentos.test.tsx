@@ -396,7 +396,7 @@ describe('detalhe do documento', () => {
       'href',
       '/api/v1/comunicacao/documentos/d1/versoes/2/arquivo/',
     )
-    const indexam = screen.getByRole('region', { name: 'Comunicados que indexam' })
+    const indexam = screen.getByRole('region', { name: 'Comunicados com este documento' })
     const link = within(indexam).getByRole('link', { name: 'Reunião de sábado' })
     expect(link).toHaveAttribute('href', '/feed/k1')
   })

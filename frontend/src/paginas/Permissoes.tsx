@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useParams } from 'react-router'
 import { acesso, type RegistroDoHistorico, type Usuario } from '../api/acesso'
 import {
   ACESSO_TOTAL,
@@ -11,7 +11,7 @@ import {
   type TipoDeAlvo,
   type TipoDeItem,
 } from '../api/permissoes'
-import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { Alerta, Campo, CargaDoItem, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { DA_CLASSIFICACAO, DA_PERMISSAO, DO_ITEM } from '../confirmacoes'
 import { dataEHora } from '../formatos'
 import {
@@ -23,6 +23,7 @@ import {
   CorpoDaTabela,
   EstadoVazio,
   LinhaDaTabela,
+  LinkBotao,
   SeloDeSituacao,
   Tabela,
   TabelaDados,
@@ -32,8 +33,11 @@ import {
   SITUACAO_DO_USUARIO,
   descreverOrigem,
   mensagemDoErro,
+  mensagemDosErros,
   rotuloDaAcao,
 } from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
+import { useDescarte } from '../useDescarte'
 import { useConfirmacao } from '../useConfirmacao'
 import { useLista } from '../useLista'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
@@ -44,12 +48,15 @@ const TEXTO_DO_ITEM: Record<TipoDeItem, { titulo: string; novo: string }> = {
   setores: { titulo: 'Setores', novo: 'Novo setor' },
 }
 
-/** Cargos e setores têm as mesmas ações; `tipo` vem da rota. */
+/** Cargos e setores têm as mesmas ações; `tipo` vem da rota, que dá a cada um a sua tela (`key`). */
 export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
   const carregar = useCallback(() => permissoes.itens(tipo), [tipo])
-  const { itens, erro, definirErro, recarregar } = useLista<Item>(carregar)
+  const { itens, erro, definirErro, recarregar, erroDaCarga, tentarDeNovo } = useLista<Item>(carregar)
   const [nome, definirNome] = useState('')
+  const protecao = useProtecao()
   const [editando, definirEditando] = useState<{ id: string; nome: string } | null>(null)
+  const nomeNovo = useDescarte()
+  const formularioDoNome = useId()
   const { pedirConfirmacao, dialogo } = useConfirmacao()
   const texto = TEXTO_DO_ITEM[tipo]
 
@@ -66,19 +73,32 @@ export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
 
   function criar(evento: FormEvent) {
     evento.preventDefault()
-    void executar(() => permissoes.criar(tipo, nome), () => definirNome(''))
+    void executar(() => permissoes.criar(tipo, nome), () => {
+      definirNome('')
+      protecao.terminou()
+    })
+  }
+
+  function renomear(evento: FormEvent) {
+    evento.preventDefault()
+    if (!editando) return
+    void executar(() => permissoes.renomear(tipo, editando.id, editando.nome), () => {
+      nomeNovo.terminou()
+      definirEditando(null)
+    })
   }
 
   return (
-    <Pagina titulo={texto.titulo} acoes={<Link to="/">Voltar</Link>}>
+    <Pagina titulo={texto.titulo} voltar={{ para: '/', texto: 'Voltar' }}>
       <Cartao titulo={texto.novo}>
-        <form onSubmit={criar} className="grupo-campos">
+        <form onSubmit={criar} onChange={protecao.aoPreencher} className="grupo-campos">
           <Campo rotulo={texto.novo} value={nome} aoMudar={definirNome} maxLength={60} />
           <Botao type="submit" variante="primario">
             Criar
           </Botao>
         </form>
       </Cartao>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erroDaCarga)}</FalhaComNovaTentativa>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       <Tabela>
         <TabelaDados>
@@ -94,12 +114,14 @@ export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
               <LinhaDaTabela key={item.id}>
                 <CelulaDaTabela rotulo="Nome" principal>
                   {editando?.id === item.id ? (
-                    <Campo
-                      rotulo="Novo nome"
-                      value={editando.nome}
-                      aoMudar={(valor) => definirEditando({ id: item.id, nome: valor })}
-                      maxLength={60}
-                    />
+                    <form id={formularioDoNome} onSubmit={renomear} onChange={nomeNovo.avisos.aoPreencher}>
+                      <Campo
+                        rotulo="Novo nome"
+                        value={editando.nome}
+                        aoMudar={(valor) => definirEditando({ id: item.id, nome: valor })}
+                        maxLength={60}
+                      />
+                    </form>
                   ) : (
                     item.nome
                   )}
@@ -114,21 +136,20 @@ export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
                     {editando?.id === item.id ? (
                       <>
                         <Botao
+                          type="submit"
+                          form={formularioDoNome}
                           tamanho="pequeno"
                           variante="primario"
-                          onClick={() =>
-                            void executar(
-                              () => permissoes.renomear(tipo, item.id, editando.nome),
-                              () => definirEditando(null),
-                            )
-                          }
                         >
                           Salvar
                         </Botao>
                         <Botao
                           tamanho="pequeno"
                           variante="secundario"
-                          onClick={() => definirEditando(null)}
+                          onClick={() => {
+                            nomeNovo.terminou()
+                            definirEditando(null)
+                          }}
                         >
                           Cancelar
                         </Botao>
@@ -137,7 +158,9 @@ export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
                       <Botao
                         tamanho="pequeno"
                         variante="secundario"
-                        onClick={() => definirEditando({ id: item.id, nome: item.nome })}
+                        onClick={() =>
+                          nomeNovo.antesDeDescartar(() => definirEditando({ id: item.id, nome: item.nome }))
+                        }
                       >
                         Renomear
                       </Botao>
@@ -179,6 +202,7 @@ export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
           </CorpoDaTabela>
         </TabelaDados>
       </Tabela>
+      {nomeNovo.dialogo}
       {dialogo}
     </Pagina>
   )
@@ -211,20 +235,31 @@ function carregarDadosDePermissoes(): Promise<DadosDePermissoes> {
 export function Permissoes() {
   const [dados, definirDados] = useState<DadosDePermissoes | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
+  const [erroDaCarga, definirErroDaCarga] = useState<unknown>(null)
   const [aviso, definirAviso] = useState<string | null>(null)
   const [permissao, definirPermissao] = useState('')
   const [tipo, definirTipo] = useState<TipoDeAlvo>('CARGO')
   const [alvoId, definirAlvoId] = useState('')
+  const protecao = useProtecao()
   const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   const pedir = useOrdemDasRespostas()
   const recarregar = useCallback(() => {
     const ehAtual = pedir()
     carregarDadosDePermissoes()
-      .then((novos) => ehAtual() && definirDados(novos))
-      .catch((falha: unknown) => ehAtual() && definirErro(falha))
+      .then((novos) => {
+        if (!ehAtual()) return
+        definirDados(novos)
+        definirErroDaCarga(null)
+      })
+      .catch((falha: unknown) => ehAtual() && definirErroDaCarga(falha))
   }, [pedir])
   useEffect(recarregar, [recarregar])
+
+  function tentarDeNovo() {
+    definirErroDaCarga(null)
+    recarregar()
+  }
 
   const opcoes: { id: string; nome: string }[] =
     dados === null
@@ -244,6 +279,7 @@ export function Permissoes() {
       const concessao = await permissoes.conceder(permissao, tipo, alvoId)
       // A API responde igual para criar e para repetir; o site sabe que já existia pela lista que tem.
       if (dados?.concessoes.some((c) => c.id === concessao.id)) definirAviso('Esta concessão já existia.')
+      protecao.terminou()
       recarregar()
     } catch (falha) {
       definirErro(falha)
@@ -272,7 +308,8 @@ export function Permissoes() {
   }
 
   return (
-    <Pagina titulo="Permissões" acoes={<Link to="/">Voltar</Link>}>
+    <Pagina titulo="Permissões" voltar={{ para: '/', texto: 'Voltar' }}>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erroDaCarga)}</FalhaComNovaTentativa>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       <Alerta variante="ok">{aviso || null}</Alerta>
 
@@ -307,7 +344,7 @@ export function Permissoes() {
                 </div>
               </header>
               <div className="ds-cartao-corpo">
-                <form onSubmit={pedirParaConceder} className="pilha">
+                <form onSubmit={pedirParaConceder} onChange={protecao.aoPreencher} className="pilha">
                   <Selecao rotulo="Permissão" value={permissao} aoMudar={definirPermissao} required>
                     <option value="">Escolha…</option>
                     {dados.catalogo.map((p) => (
@@ -449,6 +486,8 @@ export function UsuarioDetalhe() {
   // O que a pessoa escolheu e a recarga não pode desfazer. Sem escolha, vale o que veio da API.
   const [escolha, definirEscolha] = useState<Classificacao | null>(null)
   const escolhaSalva = useRef<Classificacao | null>(null)
+  const [salva, definirSalva] = useState(false)
+  const protecao = useProtecao()
   const { pedirConfirmacao, dialogo } = useConfirmacao()
 
   const { cargoId, setorIds }: Classificacao = escolha ?? {
@@ -475,6 +514,11 @@ export function UsuarioDetalhe() {
   }, [id])
   useEffect(recarregar, [recarregar])
 
+  function tentarDeNovo() {
+    definirErro(null)
+    recarregar()
+  }
+
   async function executar(acao: () => Promise<unknown>) {
     definirErro(null)
     try {
@@ -490,6 +534,7 @@ export function UsuarioDetalhe() {
 
   function classificar(evento: FormEvent) {
     evento.preventDefault()
+    definirSalva(false)
     pedirConfirmacao({
       rotulo: 'Salvar classificação',
       texto: cargoId ? DA_CLASSIFICACAO.salvar(nome) : DA_CLASSIFICACAO.tirarCargo(nome),
@@ -498,6 +543,8 @@ export function UsuarioDetalhe() {
         executar(async () => {
           await permissoes.classificar(id, cargoId || null, cargoId ? setorIds : [])
           escolhaSalva.current = escolha
+          definirSalva(true)
+          protecao.terminou()
         }),
     })
   }
@@ -510,14 +557,14 @@ export function UsuarioDetalhe() {
   return (
     <Pagina
       titulo={nome}
-      acoes={
-        <div className="grupo-botoes">
-          <Link to="/admin/usuarios">Voltar</Link>
-          <Link to={`/admin/usuarios/${id}/perfil`}>Ver perfil</Link>
-        </div>
-      }
+      voltar={{ para: '/admin/usuarios', texto: 'Voltar' }}
+      acoes={<LinkBotao to={`/admin/usuarios/${id}/perfil`}>Ver perfil</LinkBotao>}
     >
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      {dados ? (
+        <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      ) : (
+        <CargaDoItem falha={erro} aoTentar={tentarDeNovo} />
+      )}
       {dados && (
         <>
           <div className="grupo-botoes">
@@ -539,7 +586,7 @@ export function UsuarioDetalhe() {
             </header>
             <div className="ds-cartao-corpo">
               {ativo ? (
-                <form onSubmit={classificar} className="pilha">
+                <form onSubmit={classificar} onChange={protecao.aoPreencher} className="pilha">
                   <Selecao
                     rotulo="Cargo"
                     value={cargoId}
@@ -557,8 +604,9 @@ export function UsuarioDetalhe() {
                   <fieldset disabled={!cargoId}>
                     <legend>Setores</legend>
                     <div className="grupo-opcoes">
+                      {/* O inativo só aparece para quem ainda o tem: sem isso, não haveria como tirá-lo. */}
                       {dados.setores
-                        .filter((s) => s.ativo)
+                        .filter((s) => s.ativo || dados.detalhe.setores.some((atual) => atual.id === s.id))
                         .map((s) => (
                           <label key={s.id} className="opcao">
                             <input
@@ -566,7 +614,7 @@ export function UsuarioDetalhe() {
                               checked={cargoId !== '' && setorIds.includes(s.id)}
                               onChange={(evento) => alternarSetor(s.id, evento.target.checked)}
                             />
-                            <span>{s.nome}</span>
+                            <span>{s.ativo ? s.nome : `${s.nome} (inativo)`}</span>
                           </label>
                         ))}
                     </div>
@@ -576,6 +624,7 @@ export function UsuarioDetalhe() {
                       Salvar classificação
                     </Botao>
                   </div>
+                  <Alerta variante="ok">{salva ? 'Classificação salva.' : null}</Alerta>
                 </form>
               ) : (
                 <p>Só usuário ativo pode ser classificado.</p>

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import App from './App'
-import { ACAO_FINANCEIRA_AUDITADA, rotuloDaAcaoFinanceira } from './mensagens'
+import { ACAO_FINANCEIRA_AUDITADA, rotuloDaAcao, rotuloDaAcaoFinanceira } from './mensagens'
 import { DIRETOR, SEM_GOOGLE, simularApi } from './test/api'
 
 // Códigos que o backend/financeiro grava na auditoria (campo `acao`), levantados do código da API.
@@ -55,6 +55,18 @@ const CODIGOS_GRAVADOS_PELA_API = [
   'SUSPENSAO_ENCERRADA',
   'SUSPENSAO_ENCERRADA_DESATIVACAO',
 ]
+
+describe('rótulos do histórico do usuário e do convite', () => {
+  it.each([
+    ['CADASTRO_CONCLUIDO', 'Cadastro concluído'],
+    ['SENHA_REDEFINIDA', 'Senha redefinida'],
+    ['TELEFONE_ALTERADO', 'Telefone alterado'],
+    ['PERFIL_CONSULTADO', 'Perfil consultado'],
+    ['CONVITE_USADO', 'Convite usado'],
+  ])('%s', (codigo, rotulo) => {
+    expect(rotuloDaAcao(codigo)).toBe(rotulo)
+  })
+})
 
 describe('rótulos do histórico financeiro', () => {
   it.each(CODIGOS_GRAVADOS_PELA_API)('o código %s gravado pela API tem rótulo', (codigo) => {

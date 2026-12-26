@@ -7,9 +7,26 @@ import {
   type Documento,
   type FiltrosDeDocumentos,
 } from '../api/comunicacao'
-import { Alerta, AreaDeTexto, Campo, Pagina, Selecao } from '../componentes'
+import { CampoDeBusca, ResultadoDaBusca } from '../CampoDeBusca'
+import {
+  Alerta,
+  AreaDeTexto,
+  Campo,
+  FalhaComNovaTentativa,
+  Pagina,
+  Selecao,
+  SelecaoDeFiltro,
+} from '../componentes'
+import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { dataCurta } from '../formatos'
-import { SITUACAO_DO_DOCUMENTO, TIPO_DE_DOCUMENTO, errosPorCampo, mensagemDoErro } from '../mensagens'
+import {
+  SITUACAO_DO_DOCUMENTO,
+  TIPO_DE_DOCUMENTO,
+  errosPorCampo,
+  mensagemDoErro,
+  mensagemDosErros,
+} from '../mensagens'
+import { useProtecao } from '../saidaProtegida'
 import { useSessao } from '../sessao'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import {
@@ -18,14 +35,20 @@ import {
   temPermissao,
   useMinhasDaMoldura,
 } from '../useMinhas'
+import { useOpcoes } from '../useOpcoes'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
-import { BarraDeFiltros, Botao, Cartao, EstadoVazio } from '../ui'
+import { BarraDeFiltros, Botao, Cartao } from '../ui'
 import { TextoLivre } from './apoioFeed'
+import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
+import { useErroDaLista } from '../useErroDaLista'
+import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
+import { useLugarNaLista } from '../useLugarNaLista'
 
+const TAMANHO_DO_TITULO = 120
 const TIPOS_DE_ARQUIVO = '.pdf,.png,.jpg,.jpeg,.webp'
 
-/** O documento fica visível a todos os diretores com cargo (Q3): o aviso vem antes do campo de arquivo. */
+/** O documento fica visível a todos os diretores com cargo: o aviso vem antes do campo de arquivo. */
 function AvisoDeDadoPessoal() {
   return (
     <p className="aviso-de-dado-pessoal">
@@ -69,6 +92,7 @@ function FormularioDeEnvio({ categorias }: { categorias: CategoriaDeDocumento[] 
   const [arquivo, definirArquivo] = useState<File | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
   const { enviando, travar } = useTravaDeEnvio()
+  const protecao = useProtecao(enviando)
   const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
 
@@ -81,6 +105,7 @@ function FormularioDeEnvio({ categorias }: { categorias: CategoriaDeDocumento[] 
         categoria_id: categoriaId,
         arquivo,
       })
+      protecao.terminou()
       void navegar(`/documentos/${criado.id}`)
     } catch (e) {
       definirErro(e)
@@ -94,8 +119,8 @@ function FormularioDeEnvio({ categorias }: { categorias: CategoriaDeDocumento[] 
 
   return (
     <Cartao>
-      <form aria-label="Enviar documento" onSubmit={enviar}>
-        <h2>Enviar documento</h2>
+      <form aria-label="Enviar documento" onSubmit={enviar} onChange={protecao.aoPreencher}>
+        <h2 className="ds-cartao-titulo">Enviar documento</h2>
         <Campo rotulo="Título" value={titulo} erros={campos.titulo} aoMudar={definirTitulo} />
         <AreaDeTexto
           rotulo="Descrição"
@@ -137,6 +162,7 @@ function FormularioDeAta() {
   const [arquivo, definirArquivo] = useState<File | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
   const { enviando, travar } = useTravaDeEnvio()
+  const protecao = useProtecao(enviando)
   const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
 
@@ -149,6 +175,7 @@ function FormularioDeAta() {
         data_da_reuniao: data,
         arquivo,
       })
+      protecao.terminou()
       void navegar(`/documentos/${criada.id}`)
     } catch (e) {
       definirErro(e)
@@ -162,8 +189,8 @@ function FormularioDeAta() {
 
   return (
     <Cartao>
-      <form aria-label="Registrar ata" onSubmit={enviar}>
-        <h2>Registrar ata</h2>
+      <form aria-label="Registrar ata" onSubmit={enviar} onChange={protecao.aoPreencher}>
+        <h2 className="ds-cartao-titulo">Registrar ata</h2>
         <Campo rotulo="Título" value={titulo} erros={campos.titulo} aoMudar={definirTitulo} />
         <AreaDeTexto
           rotulo="Descrição"
@@ -206,31 +233,41 @@ function ItemDoDocumento({ documento }: { documento: Documento }) {
         {SITUACAO_DO_DOCUMENTO[documento.situacao]}
       </p>
       {documento.descricao && <TextoLivre texto={documento.descricao} />}
-      <a href={enderecoDoArquivo(documento.id)}>Baixar</a>
+      <div>
+        <a className="ds-botao ds-botao--secundario ds-botao--pequeno" href={enderecoDoArquivo(documento.id)}>
+          Baixar
+        </a>
+      </div>
     </article>
   )
 }
 
-/** CA-23: a aba de documentos, com filtros por categoria, tipo, título e arquivados. */
+function filtrosDaUrl(parametros: URLSearchParams): FiltrosDeDocumentos {
+  const ler = lerFiltros(parametros)
+  return {
+    ...ler.ids('categoria_id'),
+    ...ler.codigo('tipo', TIPO_DE_DOCUMENTO),
+    ...ler.texto('titulo', TAMANHO_DO_TITULO),
+    ...ler.marcados('arquivados'),
+  }
+}
+
+const buscarCategorias = () => comunicacao.categorias()
+
+/** A aba de documentos, com filtros por categoria, tipo, título e arquivados. */
 export function Documentos() {
   const { usuario } = useSessao()
   const { detalhe } = useMinhasDaMoldura()
-  const [filtros, definirFiltros] = useState<FiltrosDeDocumentos>({})
+  const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
   const [itens, definirItens] = useState<Documento[]>([])
   const [temMais, definirTemMais] = useState(false)
   const [carregado, definirCarregado] = useState(false)
-  const [categorias, definirCategorias] = useState<CategoriaDeDocumento[]>([])
-  const [erro, definirErro] = useState<unknown>(null)
+  const asCategorias = useOpcoes(buscarCategorias)
+  const categorias = asCategorias.dados ?? []
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
   const admin = !!usuario?.admin
   const podeEnviar = admin || temPermissao(detalhe, COMUNICACAO_ENVIAR_DOCUMENTOS)
   const podeRegistrarAta = admin || temPermissao(detalhe, COMUNICACAO_REGISTRAR_ATAS)
-
-  useEffect(() => {
-    comunicacao
-      .categorias()
-      .then(definirCategorias)
-      .catch(() => undefined)
-  }, [])
 
   useEffect(() => {
     let vivo = true
@@ -241,16 +278,18 @@ export function Documentos() {
         definirItens(pagina.itens)
         definirTemMais(pagina.tem_mais)
         definirCarregado(true)
+        definirErro(null)
       })
       .catch((e: unknown) => vivo && definirErro(e))
     return () => {
       vivo = false
       // A lista na tela ainda é a anterior: o cursor dela não serve à consulta nova.
       definirTemMais(false)
+      definirCarregado(false)
     }
-  }, [filtros])
+  }, [filtros, tentativa, definirErro])
 
-  const { carregando, carregarMais } = useCarregarMais(JSON.stringify(filtros))
+  const { carregando, falha, carregarMais } = useCarregarMais(JSON.stringify(filtros))
 
   function carregarSeguinte() {
     const ultimo = itens.at(-1)
@@ -260,10 +299,11 @@ export function Documentos() {
       (pagina) => {
         definirItens((atuais) => [...atuais, ...pagina.itens])
         definirTemMais(pagina.tem_mais)
+        definirErro(null)
       },
-      definirErro,
     )
   }
+  useLugarNaLista({ itens: itens.length, temMais, carregando, carregarSeguinte })
 
   const ativos = [
     filtros.categoria_id,
@@ -275,18 +315,12 @@ export function Documentos() {
   return (
     <Pagina titulo="Documentos">
       <BarraDeFiltros ativos={ativos}>
-        <Selecao
+        <SelecaoDeFiltro
           rotulo="Categoria"
-          value={filtros.categoria_id ?? ''}
+          opcoes={categorias}
+          valor={filtros.categoria_id}
           aoMudar={(categoria_id) => definirFiltros({ ...filtros, categoria_id })}
-        >
-          <option value="">Todas</option>
-          {categorias.map((categoria) => (
-            <option key={categoria.id} value={categoria.id}>
-              {categoria.nome}
-            </option>
-          ))}
-        </Selecao>
+        />
         <Selecao
           rotulo="Tipo"
           value={filtros.tipo ?? ''}
@@ -299,10 +333,11 @@ export function Documentos() {
             </option>
           ))}
         </Selecao>
-        <Campo
+        <CampoDeBusca
           rotulo="Título"
-          value={filtros.titulo ?? ''}
-          aoMudar={(titulo) => definirFiltros({ ...filtros, titulo })}
+          valor={filtros.titulo ?? ''}
+          maxLength={TAMANHO_DO_TITULO}
+          aoBuscar={(titulo) => definirFiltros({ ...filtros, titulo })}
         />
         <label className="opcao">
           <input
@@ -313,20 +348,37 @@ export function Documentos() {
           Arquivados
         </label>
       </BarraDeFiltros>
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
-      {carregado && itens.length === 0 && <EstadoVazio>Nenhum documento encontrado.</EstadoVazio>}
+      <FalhaDasOpcoes opcoes={asCategorias} frase="Não foi possível carregar as categorias." />
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erro)}</FalhaComNovaTentativa>
+      <ResultadoDaBusca
+        busca={filtros.titulo}
+        quantos={itens.length}
+        temMais={temMais}
+        pronta={carregado}
+        vazio="Nenhum documento encontrado."
+        filtros={filtros}
+        aoLimpar={() => definirFiltros({})}
+        orientacao={
+          podeEnviar
+            ? 'Envie o primeiro no formulário desta página.'
+            : 'Os documentos e as atas do clube aparecem aqui.'
+        }
+      />
       {itens.map((documento) => (
         <ItemDoDocumento key={documento.id} documento={documento} />
       ))}
-      {temMais && (
-        <div>
-          <Botao type="button" disabled={carregando} onClick={carregarSeguinte}>
-            Carregar mais
-          </Botao>
+      <MaisDaLista
+        temMais={temMais}
+        carregando={carregando}
+        falha={falha}
+        aoCarregar={carregarSeguinte}
+      />
+      {(podeEnviar || podeRegistrarAta) && (
+        <div className="dash-duas-colunas">
+          {podeEnviar && <FormularioDeEnvio categorias={categorias} />}
+          {podeRegistrarAta && <FormularioDeAta />}
         </div>
       )}
-      {podeEnviar && <FormularioDeEnvio categorias={categorias} />}
-      {podeRegistrarAta && <FormularioDeAta />}
     </Pagina>
   )
 }

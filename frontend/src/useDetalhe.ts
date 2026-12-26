@@ -37,11 +37,17 @@ export function useDetalhe<T>(id: string, buscar: (id: string) => Promise<T>) {
     void recarregar()
   }, [recarregar])
 
+  /** A primeira carga falhou: volta a esperar por ela. */
+  const tentarDeNovo = useCallback(() => {
+    definirErro(null)
+    void recarregar()
+  }, [recarregar])
+
   /** Mostra o que a resposta de uma ação trouxe. As recargas pedidas antes dela já não valem. */
   const mostrar = useCallback((mudar: (atuais: T) => T) => {
     ultimaTerminada.current = ultimaPedida.current
     definirDados((atuais) => atuais && mudar(atuais))
   }, [])
 
-  return { dados, erro, recarregar, mostrar }
+  return { dados, erro, recarregar, tentarDeNovo, mostrar }
 }

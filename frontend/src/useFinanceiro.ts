@@ -47,30 +47,36 @@ export interface PessoasParaEscolher {
   tentarDeNovo: () => void
 }
 
-/** As pessoas que a API oferece para a finalidade (só ID e nome). Sem finalidade, nada é pedido. */
-export function usePessoasParaEscolher(finalidade: FinalidadeDaPessoa | null): PessoasParaEscolher {
-  const [itens, definirItens] = useState<PessoaFinanceira[] | null>(null)
-  const [falhou, definirFalhou] = useState(false)
+/**
+ * As pessoas que a API oferece para a finalidade (só ID e nome). Sem finalidade, nada é pedido. Para
+ * `filtro`, vêm os diretores das referências, que toda a gestão lê: nas outras finalidades, quem não pode
+ * criar recebe a lista vazia.
+ */
+export function usePessoasParaEscolher(
+  finalidade: FinalidadeDaPessoa | 'filtro' | null,
+): PessoasParaEscolher {
+  // A finalidade muda quando as permissões chegam: a resposta só vale para a que a pediu.
+  const [lido, definirLido] = useState<{ de: string; itens: PessoaFinanceira[] | null } | null>(null)
   const [tentativa, definirTentativa] = useState(0)
   useEffect(() => {
     if (!finalidade) return
     let vivo = true
-    financeiro
-      .pessoas(finalidade)
-      .then((lista) => {
-        if (!vivo) return
-        definirItens(lista)
-        definirFalhou(false)
-      })
-      .catch(() => vivo && definirFalhou(true))
+    const pedido =
+      finalidade === 'filtro'
+        ? financeiro.referenciasGastos().then((referencias) => referencias.diretores_ativos)
+        : financeiro.pessoas(finalidade)
+    pedido
+      .then((itens) => vivo && definirLido({ de: finalidade, itens }))
+      .catch(() => vivo && definirLido({ de: finalidade, itens: null }))
     return () => {
       vivo = false
     }
   }, [finalidade, tentativa])
 
   const tentarDeNovo = useCallback(() => {
-    definirFalhou(false)
+    definirLido(null)
     definirTentativa((atual) => atual + 1)
   }, [])
-  return { itens, falhou, tentarDeNovo }
+  const valido = lido?.de === finalidade ? lido : null
+  return { itens: valido?.itens ?? null, falhou: !!valido && !valido.itens, tentarDeNovo }
 }

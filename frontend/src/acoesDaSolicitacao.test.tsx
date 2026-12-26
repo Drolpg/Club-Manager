@@ -10,6 +10,7 @@ import { AGORA, BIA, COMO_ADMIN, REFERENCIAS_DE_GASTOS } from './test/dados'
 const DETALHE = '/aprovacoes/solicitacoes/s-1/'
 const REFERENCIAS = 'GET /financeiro/referencias-gastos/'
 const MOTIVO = 'Um número válido é necessário.'
+const NA_TELA = 'Informe um valor em reais, como 150,00.'
 
 const ACOES = {
   Reenviar: { acao: 'reenviar', situacao: 'CONTESTADA' },
@@ -102,7 +103,7 @@ describe('valor digitado na solicitação', () => {
 
       await user.click(formulario.getByRole('button', { name: 'Confirmar' }))
 
-      expect(await formulario.findByText(MOTIVO)).toHaveClass('erro-de-campo')
+      expect(await formulario.findByText(NA_TELA)).toHaveClass('erro-de-campo')
       expect(campo).toHaveAttribute('aria-invalid', 'true')
       const corpo = chamadas.find((c) => c.metodo === 'POST')?.corpo as Record<string, unknown>
       expect(corpo.conteudo).toMatchObject({ itens: [{ descricao: 'Van', valor: '1500.00' }] })

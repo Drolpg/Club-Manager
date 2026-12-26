@@ -86,10 +86,7 @@ const CASOS: Caso[] = [
     seguinte: 'GET /financeiro/lancamentos/?antes=COBRANCA%3Ax1',
     filtrada: 'GET /financeiro/lancamentos/?tipo=COBRANCA',
     item: lancamento,
-    filtrar: async (user) => {
-      await user.selectOptions(screen.getByLabelText('Tipo'), 'COBRANCA')
-      await user.click(screen.getByRole('button', { name: 'Filtrar' }))
-    },
+    filtrar: async (user) => user.click(screen.getByRole('button', { name: 'Cobranças' })),
   },
   {
     nome: 'saídas',
