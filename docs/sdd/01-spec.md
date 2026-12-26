@@ -151,7 +151,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-077 | Quem responde pelo financeiro consulta as prestações de contas pendentes | Implementado |
 | RF-078 | O solicitante registra a devolução da diferença, ligada à saída, quando gastou menos do que recebeu | Implementado |
 | RF-079 | O solicitante envia uma solicitação de complemento, ligada à saída, quando gastou mais do que recebeu | Implementado |
-| RF-080 | Quem tem a permissão devolve uma prestação de contas ao solicitante para correção, com motivo | Implementado |
+| RF-080 | Quem tem a permissão devolve uma prestação de contas ao solicitante para correção, com motivo. O solicitante é avisado; se foi desativado, são avisados os que podem refazê-la por ele, menos quem a devolveu | Implementado |
 | RF-081 | Quem tem a permissão liquida a saída depois de conferir a prestação de contas | Implementado |
 | RF-082 | Quem tem a permissão cancela uma saída antes do envio do recurso, com motivo | Implementado |
 | RF-083 | Quem tem a permissão estorna um registro liquidado (saída, entrada ou cobrança paga), com justificativa, gerando um lançamento ligado ao original | Implementado |
@@ -295,7 +295,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RN-009 | Toda notificação é registrada e o usuário não desliga o registro; cada usuário só vê as suas | Notificações |
 | RN-010 | Cada solicitação tem um só aprovador por versão; o que precisa de duas decisões são duas solicitações ligadas | Aprovações |
 | RN-011 | Toda decisão (de solicitação, de pagamento, de questionamento, de dívida, de entrada) tem um motivo de decisão da lista, com texto opcional | Todos |
-| RN-012 | Ninguém decide em causa própria: o solicitante não decide o próprio pedido, o devedor não valida o próprio pagamento, o solicitante não liquida a própria saída. A exceção é a permissão de auto-aprovação, que fica marcada no histórico | Aprovações, Financeiro |
+| RN-012 | Ninguém decide em causa própria: o solicitante não decide o próprio pedido, o devedor não valida o próprio pagamento, o solicitante não liquida a própria saída nem valida ou rejeita a devolução da própria sobra, mesmo registrada por outra pessoa. A exceção é a permissão de auto-aprovação, que fica marcada no histórico | Aprovações, Financeiro |
 | RN-013 | Todo estado final é imutável; corrigir é criar um registro novo, justificado e ligado ao original | Todos |
 | RN-014 | Nada é apagado: o que é desativado, cancelado ou estornado continua no histórico | Todos |
 | RN-015 | Só conta como realizado o valor que foi validado | Financeiro, Relatórios |
@@ -492,7 +492,7 @@ R$ 9.999.999.999,99. Acima disso, a recusa é `VALIDATION_ERROR` em `itens` ou e
 | `VALOR_INVALIDO`, `VENCIMENTO_NO_PASSADO`, `PARCELAS_INVALIDAS`, `COBRANCA_JA_GERADA` | 422 | Valores inválidos ou duplicidade de competência |
 | `NAO_ACEITA_PAGAMENTO`, `NAO_ESTA_EM_VALIDACAO`, `NAO_ACEITA_QUESTIONAMENTO`, `QUESTIONAMENTO_JA_ABERTO`, `SEM_QUESTIONAMENTO_ABERTO`, `NAO_PODE_ISENTAR`, `SEM_CONVOCACAO_ABERTA`, `NAO_ESTA_ATRASADA`, `NAO_ESTA_PAGA`, `SUSPENSAO_JA_ENCERRADA` | 422 | Comando incompatível com a situação atual de cobrança, pagamento, entrada ou suspensão |
 | `PAGAMENTO_DESATUALIZADO`, `QUESTIONAMENTO_DESATUALIZADO`, `PRESTACAO_DESATUALIZADA` | 409 | Decidir um pagamento ou um questionamento, ou conferir uma prestação de contas, que já foi trocado por outro depois de lido |
-| `SOLICITANTE_NAO_LIQUIDA` | 403 | Quem pediu o gasto tenta conferir ou liquidar a própria saída |
+| `SOLICITANTE_NAO_LIQUIDA` | 403 | Quem pediu o gasto tenta conferir ou liquidar a própria saída, ou validar ou rejeitar a devolução da própria sobra |
 | `QUEM_PRESTOU_NAO_LIQUIDA` | 403 | Quem prestou contas no lugar do solicitante desativado tenta conferir a prestação ou liquidar a saída |
 | `NAO_AGUARDA_ENVIO`, `VALOR_ACIMA_DO_APROVADO` | 422 | Enviar recurso a uma saída, ou a um complemento, que não o espera; enviar mais do que foi aprovado |
 | `NAO_AGUARDA_PRESTACAO`, `NAO_ESTA_EM_CONFERENCIA` | 422 | Prestar contas fora da vez; devolver a prestação, pedir complemento ou liquidar uma saída que não está em conferência |
@@ -729,8 +729,9 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-083` | Implementado | `backend/financeiro/tests/test_parte9_estornos_e_caixa.py` (CA-03, CA-27 a CA-29 e CA-32: estorno de cobrança, entrada e saída, com o lançamento ligado ao original), `backend/financeiro/tests/test_parte10_saidas_http.py` (403 na rota da saída e na da cobrança, sem gravar nada na da cobrança, e estorno repetido recusado), `backend/financeiro/tests/test_parte9_estornos_e_caixa.py`, `backend/financeiro/tests/test_estorno_de_devolucao_e_liquidacao.py` (estorno da devolução ao mesmo tempo que a liquidação), `backend/financeiro/tests/test_textos_dos_avisos.py` (o valor em reais no aviso) |
 | `RF-054, RF-055, RF-071, RF-075, RF-078` | Implementado | `backend/financeiro/tests/test_data_no_futuro.py` (data do pagamento, da entrada, do envio e da devolução), `frontend/src/comprovanteDaEntrada.test.tsx` (o campo do comprovante esvazia depois de registrar), `frontend/src/pessoasDoFinanceiro.test.tsx` (o recebedor do pagamento em mão) |
 | `RF-057, RF-058, RF-062, RF-080, RF-081` | Implementado | `backend/financeiro/tests/test_decisao_sobre_o_que_foi_lido.py` (a decisão vale só para o pagamento, o questionamento ou a prestação que a pessoa conferiu) |
-| `RF-076, RF-078, RF-081` | Implementado | `backend/financeiro/tests/test_prestacao_de_gasto_zero.py` (gasto zero com o motivo, devolução do recurso inteiro e liquidação) |
+| `RF-076, RF-078, RF-081` | Implementado | `backend/financeiro/tests/test_prestacao_de_gasto_zero.py` (gasto zero com o motivo, devolução do recurso inteiro, liquidação, e o estorno, que não é oferecido porque não há valor a estornar) |
 | `RF-012, RF-076, RF-078, RF-081` | Implementado | `backend/financeiro/tests/test_saida_de_solicitante_desativado.py` (outra pessoa presta contas pelo desativado, uma terceira liquida, e o aviso das saídas abertas) |
+| `RF-071, RF-078` | Implementado | `backend/financeiro/tests/test_devolucao_da_propria_sobra.py` (quem pediu o gasto não valida nem rejeita a devolução da própria sobra, registrada por outra pessoa) |
 | `RF-041, RF-042, RF-074, RF-079` | Implementado | `backend/financeiro/tests/test_aviso_de_nao_enviar.py` (o gasto ou o complemento aprovado que é cancelado, ou volta para análise, avisa quem ia enviar o recurso) |
 | `RF-057, RF-063, RF-068, RF-069` | Implementado | `backend/financeiro/tests/test_encerramento_fecha_questionamento.py` (o encerramento fecha o questionamento aberto) |
 | `RF-050` | Implementado | `backend/financeiro/tests/test_parte3_recorrencias.py` (CA-24 e CA-25: criar, editar só as próximas e desativar), `backend/financeiro/tests/test_edicao_da_recorrencia_exige_os_campos.py` (a edição exige a chave, a antecedência e o limite), `frontend/src/edicaoAbandonada.test.tsx`, `frontend/src/valorDigitado.test.tsx`, `frontend/src/pessoasDoFinanceiro.test.tsx`, `backend/financeiro/tests/test_rotina_isola_os_erros.py` (o início é em até 5 anos) |
@@ -812,7 +813,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-056` | Implementado | `backend/financeiro/tests/test_parte2_pagamentos.py` (CA-11 e CA-12) |
 | `RF-057` | Implementado | `backend/financeiro/tests/test_parte2_pagamentos.py` (CA-15 e CA-16: validação, aviso ao devedor e 403 ao próprio devedor; CA-20: duas validações ao mesmo tempo) |
 | `RF-058` | Implementado | `backend/financeiro/tests/test_parte2_pagamentos.py` (CA-17) |
-| `RF-059` | Implementado | `backend/financeiro/tests/test_parte2_pagamentos.py` (CA-18 e CA-19), `backend/financeiro/tests/test_recibo_pdf.py` (nome e descrição compridos quebram em linhas), `backend/financeiro/tests/test_data_local_na_virada.py` (a data do recibo é a do fuso do clube), `backend/financeiro/tests/test_recibo_com_o_nome_do_clube.py` (com acentos e com o nome do clube) |
+| `RF-059` | Implementado | `backend/financeiro/tests/test_parte2_pagamentos.py` (CA-18 e CA-19), `backend/financeiro/tests/test_recibo_pdf.py` (nome e descrição compridos quebram em linhas), `backend/financeiro/tests/test_recibo_pela_largura.py` (letras largas não saem da folha), `backend/financeiro/tests/test_data_local_na_virada.py` (a data do recibo é a do fuso do clube), `backend/financeiro/tests/test_recibo_com_o_nome_do_clube.py` (com acentos e com o nome do clube) |
 | `RF-060` | Implementado | `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-30) |
 | `RF-061, RF-062` | Implementado | `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-31 a CA-33), `backend/financeiro/tests/test_textos_dos_avisos.py` (a decisão em português no aviso e no e-mail) |
 | `RF-063` | Implementado | `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-34 e CA-46) |
@@ -830,7 +831,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-077` | Implementado | `backend/financeiro/tests/test_parte13_pendencias.py` (CA-08: aguardando, em atraso e em conferência), `backend/financeiro/tests/test_parte9_estornos_e_caixa.py` (CA-30 e CA-31: filtros das saídas sem envio e atrasadas); `backend/financeiro/tests/test_parte10_saidas_http.py` (filtro das saídas por prestação pendente) |
 | `RF-078` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-16 a CA-25), `backend/financeiro/tests/test_parte10_saidas_http.py` |
 | `RF-079` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-16 a CA-25, e o complemento contestado e reenviado), `backend/financeiro/tests/test_parte10_saidas_http.py` |
-| `RF-080` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-12 a CA-15), `backend/financeiro/tests/test_parte10_saidas_http.py` (403 ao solicitante) |
+| `RF-080` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-12 a CA-15), `backend/financeiro/tests/test_parte10_saidas_http.py` (403 ao solicitante), `backend/financeiro/tests/test_aviso_da_prestacao_devolvida.py` (quem é avisado, e com que texto) |
 | `RF-081` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-16 a CA-25: o solicitante não liquida a própria saída), `backend/financeiro/tests/test_parte10_saidas_http.py`, `backend/financeiro/tests/test_validar_devolucao_e_liquidar.py` (validar a devolução e liquidar ao mesmo tempo) |
 | `RF-082` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-01 a CA-07), `backend/financeiro/tests/test_parte10_saidas_http.py` (depois do envio, recusa) |
 | `RF-123` | Implementado | `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-29) |
@@ -855,7 +856,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-002` | Implementado | `backend/acesso/tests/test_convites.py` (CA-07 e a revogação), `backend/permissoes/tests/test_portas.py` (CA-27) |
 | `RF-003` | Implementado | `backend/acesso/tests/test_convites.py` (CA-05), `backend/acesso/tests/test_convite_domain.py` |
 | `RF-004` | Implementado | `backend/acesso/tests/test_cadastro.py` (CA-09 e CA-13) |
-| `RF-006` | Implementado | `backend/acesso/tests/test_sessao.py` (CA-20), `backend/acesso/tests/test_bloqueio_por_lugar.py` (errar a senha de alguém não bloqueia o dono) |
+| `RF-006` | Implementado | `backend/acesso/tests/test_sessao.py` (CA-20), `backend/acesso/tests/test_bloqueio_por_lugar.py` (errar a senha de alguém não bloqueia o dono), `backend/acesso/tests/test_senhas_simultaneas.py` (erradas ao mesmo tempo não passam do limite) |
 | `RF-007` | Implementado | `backend/acesso/tests/test_google.py` (CA-17), `backend/acesso/tests/test_restos_de_acesso.py` (a senha de quem cadastrou o e-mail de outra pessoa deixa de valer) |
 | `RF-008` | Implementado | `backend/acesso/tests/test_google.py` (CA-15 e CA-18) |
 | `RF-009` | Implementado | `backend/acesso/tests/test_google.py` (CA-19) |
