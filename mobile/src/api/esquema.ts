@@ -3940,6 +3940,7 @@ export interface components {
             credencial: string;
             nome: string;
             nome_de_usuario: string;
+            /** @default  */
             telefone: string;
             senha: string;
             aparelho: components["schemas"]["AparelhoRequest"];
@@ -3950,6 +3951,7 @@ export interface components {
             credencial: string;
             nome: string;
             nome_de_usuario: string;
+            /** @default  */
             telefone: string;
             senha: string;
         };
@@ -3958,6 +3960,7 @@ export interface components {
             token: string;
             nome: string;
             nome_de_usuario: string;
+            /** @default  */
             telefone: string;
             email: string;
             senha: string;

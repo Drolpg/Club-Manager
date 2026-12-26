@@ -37,7 +37,8 @@ class Usuario(AbstractBaseUser):
     # maiúsculas, é a da restrição em `Meta`.
     nome_de_usuario = models.CharField(max_length=30, unique=True)
     email = models.EmailField(max_length=254)
-    telefone = models.CharField(max_length=20)
+    # Opcional: sem número, fica o texto vazio, nunca nulo.
+    telefone = models.CharField(max_length=20, blank=True)
     situacao = models.CharField(
         max_length=30, choices=Situacao.choices, default=Situacao.AGUARDANDO_VERIFICACAO
     )
