@@ -36,10 +36,23 @@ def _chave_da_conta(identificador: str, usuario: Usuario | None) -> str:
     return f"{usuario.id}:{usuario.password}" if usuario else identificador
 
 
-def _errou(conta: str, lugar: str) -> BusinessError:
-    rate_limit.hit(_POR_LUGAR, lugar, window=JANELA_DE_TENTATIVAS)
-    rate_limit.hit(_POR_CONTA, conta, window=JANELA_DE_TENTATIVAS)
-    return credenciais_invalidas()
+def _contar_tentativa(conta: str, lugar: str) -> None:
+    """Conta antes de a senha ser conferida: contando depois, pedidos simultâneos passavam do limite.
+
+    A tentativa barrada é descontada, porque nenhuma senha foi conferida nela.
+    """
+    contadas: list[tuple[str, str]] = []
+    for escopo, chave, limite in (
+        (_POR_LUGAR, lugar, LIMITE_DE_TENTATIVAS),
+        (_POR_CONTA, conta, LIMITE_DA_CONTA),
+    ):
+        contadas.append((escopo, chave))
+        if rate_limit.hit(escopo, chave, window=JANELA_DE_TENTATIVAS) > limite:
+            for contada in contadas:
+                rate_limit.undo(*contada)
+            raise BusinessError(
+                "MUITAS_TENTATIVAS", "Muitas tentativas. Espere alguns minutos e tente de novo.", status=429
+            )
 
 
 def autenticar(*, identificador: str, senha: str, origem: str) -> Usuario:
@@ -51,29 +64,26 @@ def autenticar(*, identificador: str, senha: str, origem: str) -> Usuario:
     conta = _chave_da_conta(identificador, usuario)
     lugar = f"{conta}|{origem}"
 
-    if rate_limit.exceeded(_POR_LUGAR, lugar, limit=LIMITE_DE_TENTATIVAS) or rate_limit.exceeded(
-        _POR_CONTA, conta, limit=LIMITE_DA_CONTA
-    ):
-        raise BusinessError(
-            "MUITAS_TENTATIVAS", "Muitas tentativas. Espere alguns minutos e tente de novo.", status=429
-        )
+    _contar_tentativa(conta, lugar)
 
     if usuario is None:
         # Calcula um hash mesmo assim, para o tempo de resposta não revelar que a conta não existe.
         Usuario().set_password(senha)
-        raise _errou(conta, lugar)
-
-    if not usuario.check_password(senha):
-        raise _errou(conta, lugar)
-
-    if usuario.situacao == Situacao.AGUARDANDO_VERIFICACAO:
-        raise BusinessError("EMAIL_NAO_VERIFICADO", "Falta verificar o seu e-mail para entrar.", status=403)
-    if usuario.situacao != Situacao.ATIVO:
         raise credenciais_invalidas()
 
-    # Só a deste lugar: a soma da conta segue contando quem erra em outro enquanto o dono entra.
-    rate_limit.reset(_POR_LUGAR, lugar)
-    return usuario
+    if not usuario.check_password(senha):
+        raise credenciais_invalidas()
+
+    # Na conta, o acerto só desconta a si mesmo: a soma segue contando quem erra em outro lugar.
+    rate_limit.undo(_POR_CONTA, conta)
+    if usuario.situacao == Situacao.ATIVO:
+        rate_limit.reset(_POR_LUGAR, lugar)
+        return usuario
+
+    rate_limit.undo(_POR_LUGAR, lugar)
+    if usuario.situacao == Situacao.AGUARDANDO_VERIFICACAO:
+        raise BusinessError("EMAIL_NAO_VERIFICADO", "Falta verificar o seu e-mail para entrar.", status=403)
+    raise credenciais_invalidas()
 
 
 def encerrar_todas_do_site(usuario_id: uuid.UUID) -> None:

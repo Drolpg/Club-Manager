@@ -856,7 +856,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-002` | Implementado | `backend/acesso/tests/test_convites.py` (CA-07 e a revogação), `backend/permissoes/tests/test_portas.py` (CA-27) |
 | `RF-003` | Implementado | `backend/acesso/tests/test_convites.py` (CA-05), `backend/acesso/tests/test_convite_domain.py` |
 | `RF-004` | Implementado | `backend/acesso/tests/test_cadastro.py` (CA-09 e CA-13) |
-| `RF-006` | Implementado | `backend/acesso/tests/test_sessao.py` (CA-20), `backend/acesso/tests/test_bloqueio_por_lugar.py` (errar a senha de alguém não bloqueia o dono) |
+| `RF-006` | Implementado | `backend/acesso/tests/test_sessao.py` (CA-20), `backend/acesso/tests/test_bloqueio_por_lugar.py` (errar a senha de alguém não bloqueia o dono), `backend/acesso/tests/test_senhas_simultaneas.py` (erradas ao mesmo tempo não passam do limite) |
 | `RF-007` | Implementado | `backend/acesso/tests/test_google.py` (CA-17), `backend/acesso/tests/test_restos_de_acesso.py` (a senha de quem cadastrou o e-mail de outra pessoa deixa de valer) |
 | `RF-008` | Implementado | `backend/acesso/tests/test_google.py` (CA-15 e CA-18) |
 | `RF-009` | Implementado | `backend/acesso/tests/test_google.py` (CA-19) |

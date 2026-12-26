@@ -955,6 +955,7 @@ para o fechamento do M12.
 | Cópia vazada ou apagada com o servidor | Disco e cópias cifrados; depósito privado, com versões, mantido quando a pilha sai | No código (M12) | `tests/test_infraestrutura.py` |
 | Roteiro rodado na conta errada | A conta esperada fica no arquivo do perfil, e o roteiro para se for outra | No código (M12) | `infra/comum.sh` |
 | Conta do admin bloqueada de fora, com cinco senhas erradas a cada 15 minutos | O bloqueio vale só para o lugar de onde vieram os erros, com teto por conta | No código (ADR-032); o dono revê | `acesso/tests/test_bloqueio_por_lugar.py` |
+| Senhas erradas enviadas ao mesmo tempo passarem do limite | A tentativa conta antes de a senha ser conferida, numa operação só do Redis; o acerto zera o lugar e não conta no teto da conta | No código (ADR-032) | `acesso/tests/test_senhas_simultaneas.py` |
 
 ## 2. Avaliação de LGPD
 
