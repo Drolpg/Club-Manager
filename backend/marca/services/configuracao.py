@@ -354,6 +354,6 @@ def restaurar_padrao(*, ator_id: uuid.UUID, justificativa: str = "") -> MarcaPub
 
 
 def historico_da_marca(*, ator_id: uuid.UUID) -> list[auditoria.Registro]:
-    """Lista os eventos de auditoria da configuração e dos ativos enviados (mais novo primeiro)."""
+    """Lista a auditoria da configuração, dos ativos enviados e dos estilos (mais novo primeiro)."""
     exigir_permissao_gerenciar(ator_id)
-    return auditoria.historico_dos_tipos(("marca.configuracao", "marca.ativo"))
+    return auditoria.historico_dos_tipos(("marca.configuracao", "marca.ativo", "marca.estilo"))
