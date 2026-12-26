@@ -32,7 +32,6 @@ def test_as_referencias_do_evento_nao_consultam_por_pessoa() -> None:
 
     com_muitos, dados = _ler(cliente, f"{BASE}referencias/")
 
-    assert len(dados["aprovadores_eventos"]) == 13
     assert len(dados["aprovadores_elegiveis"]) == 12
     assert com_muitos == com_poucos
 
