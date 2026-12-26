@@ -4,18 +4,21 @@ import { Informacao } from './Informacao'
 
 /**
  * O bloco escuro com a luz do clube e o número principal da tela. O valor encolhe com a largura do bloco e
- * com o seu tamanho em letras, para nunca quebrar nem ser cortado. Os selos ficam na linha do rótulo.
+ * com o seu tamanho em letras, para nunca quebrar nem ser cortado. Os selos ficam na linha do rótulo, e
+ * `antes`, acima dela, a conta que leva ao valor.
  */
 export function Destaque({
   rotulo,
   explicacao,
+  antes,
   valor,
   selos,
   tom = 'padrao',
   children,
 }: {
-  rotulo: string
+  rotulo: ReactNode
   explicacao?: NomeDaExplicacao
+  antes?: ReactNode
   valor?: string
   selos?: ReactNode
   tom?: 'padrao' | 'erro'
@@ -23,6 +26,7 @@ export function Destaque({
 }) {
   return (
     <div className="ds-destaque">
+      {antes}
       <div className="ds-destaque-topo">
         <small>
           {rotulo}

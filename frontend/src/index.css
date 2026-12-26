@@ -1995,6 +1995,62 @@ td .grupo-botoes {
   width: min(100%, 22rem);
 }
 
+/* A conta do saldo: o nome de um lado e o valor do outro; o valor que não cabe desce para a linha dele. */
+.conta-do-saldo {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 0 0.625rem;
+  padding-bottom: 0.625rem;
+  border-bottom: 1px solid var(--destaque-borda);
+}
+
+.conta-do-saldo > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+}
+
+.conta-do-saldo dt {
+  font-size: 0.8125rem;
+  color: var(--texto-suave);
+}
+
+.conta-do-saldo dd {
+  margin: 0 0 0 auto;
+  overflow-wrap: anywhere;
+  font-family: var(--fonte-valor);
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.conta-sinal {
+  display: inline-block;
+  width: 1em;
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.conta-do-saldo--espera {
+  margin: 0.625rem 0 0;
+  padding: 0.625rem 0 0;
+  border-top: 1px solid var(--destaque-borda);
+  border-bottom: none;
+}
+
+.conta-do-saldo dd.conta-links {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
 .ds-destaque-medidas {
   display: flex;
   flex-wrap: wrap;

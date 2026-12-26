@@ -4,11 +4,32 @@ export interface Explicacao {
   texto: string
 }
 
+const NO_MES = 'Só o que foi validado ou liquidado no mês mostrado.'
+
 export const EXPLICACOES = {
+  saldoLivre: {
+    campo: 'Saldo livre',
+    texto: 'O que dá para gastar hoje: o acumulado menos o comprometido.',
+  },
+  saldoAcumulado: {
+    campo: 'Saldo acumulado',
+    texto: 'Tudo o que já entrou menos tudo o que já saiu. Só conta entrada validada e gasto liquidado.',
+  },
   comprometido: {
     campo: 'Comprometido',
     texto:
       'Dinheiro de gastos já aprovados e ainda não liquidados. Está reservado, mesmo que já tenha sido enviado.',
+  },
+  esperandoValidacao: {
+    campo: 'Esperando validação',
+    texto:
+      'Pagamentos e entradas registrados que alguém ainda precisa conferir. Só entram no saldo depois de validados.',
+  },
+  entradasDoMes: { campo: 'Entradas do mês', texto: NO_MES },
+  saidasDoMes: { campo: 'Saídas do mês', texto: NO_MES },
+  inadimplencia: {
+    campo: 'Inadimplência',
+    texto: 'Cobranças vencidas e ainda não pagas. As que a pessoa questionou ficam de fora até a decisão.',
   },
   totalValidado: {
     campo: 'Total validado',
