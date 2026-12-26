@@ -5,7 +5,7 @@ import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-quer
 import { resultado } from '@/api/cliente'
 import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
-import { dataOpcionalParaApi } from '@/formatos/data'
+import { dataDoFiltroParaApi } from '@/formatos/data'
 
 import { daAreaFinanceira, POR_PAGINA, SEM_ATUALIZACAO_AUTOMATICA } from './consultas'
 
@@ -61,8 +61,8 @@ function filtrosDeSaidasParaApi(filtros: FiltrosSaidas) {
     ...(filtros.categoriaId ? { categoria_id: filtros.categoriaId } : {}),
     ...(filtros.setorId ? { setor_id: filtros.setorId } : {}),
     ...(filtros.solicitanteId ? { solicitante_id: filtros.solicitanteId } : {}),
-    ...(dataOpcionalParaApi(filtros.de) ? { de: dataOpcionalParaApi(filtros.de) } : {}),
-    ...(dataOpcionalParaApi(filtros.ate) ? { ate: dataOpcionalParaApi(filtros.ate) } : {}),
+    ...(dataDoFiltroParaApi(filtros.de) ? { de: dataDoFiltroParaApi(filtros.de) } : {}),
+    ...(dataDoFiltroParaApi(filtros.ate) ? { ate: dataDoFiltroParaApi(filtros.ate) } : {}),
     ...(filtros.busca ? { busca: filtros.busca } : {}),
   }
 }
@@ -165,8 +165,8 @@ function filtrosDeLancamentosParaApi(filtros: FiltrosLancamentos) {
     ...(filtros.tipo ? { tipo: filtros.tipo } : {}),
     ...(filtros.estado ? { estado: filtros.estado } : {}),
     ...(filtros.categoriaId ? { categoria_id: filtros.categoriaId } : {}),
-    ...(dataOpcionalParaApi(filtros.de) ? { de: dataOpcionalParaApi(filtros.de) } : {}),
-    ...(dataOpcionalParaApi(filtros.ate) ? { ate: dataOpcionalParaApi(filtros.ate) } : {}),
+    ...(dataDoFiltroParaApi(filtros.de) ? { de: dataDoFiltroParaApi(filtros.de) } : {}),
+    ...(dataDoFiltroParaApi(filtros.ate) ? { ate: dataDoFiltroParaApi(filtros.ate) } : {}),
     ...(filtros.busca ? { busca: filtros.busca } : {}),
   }
 }

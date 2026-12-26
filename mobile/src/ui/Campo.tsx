@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useState, type ReactNode } from 'react'
+import { useState, type ComponentRef, type ReactNode, type Ref } from 'react'
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
@@ -22,9 +22,13 @@ interface Props
     | 'importantForAutofill'
     | 'maxLength'
     | 'multiline'
+    | 'onBlur'
+    | 'onChange'
+    | 'onFocus'
     | 'placeholder'
     | 'returnKeyType'
   > {
+  ref?: Ref<ComponentRef<typeof TextInput>>
   rotulo: string
   valor: string
   aoMudar: (valor: string) => void
@@ -33,15 +37,19 @@ interface Props
   aoLimpar?: () => void
   /** O que o campo pede, dito antes do erro. */
   dica?: string
+  /** O que o leitor de tela diz do campo, quando é mais do que a dica à vista. */
+  dicaFalada?: string
   erros?: string[]
   testID?: string
   /** Fica na mesma linha da caixa de texto, em qualquer tamanho de fonte. */
   aoLado?: ReactNode
+  /** Um botão dentro da caixa, no fim dela. */
+  acao?: ReactNode
 }
 
 export function Campo(props: Props) {
   const { rotulo, valor, aoMudar, segredo = false, erros = [], testID, dica, ...outras } = props
-  const { aoLado, aoLimpar, ...resto } = outras
+  const { aoLado, aoLimpar, acao, dicaFalada = dica, ...resto } = outras
   const { tema } = useMarca()
   const [visivel, definirVisivel] = useState(false)
   const comErro = erros.length > 0
@@ -56,7 +64,7 @@ export function Campo(props: Props) {
         {...resto}
         testID={testID}
         accessibilityLabel={rotulo}
-        accessibilityHint={dica}
+        accessibilityHint={dicaFalada}
         value={valor}
         onChangeText={aoMudar}
         secureTextEntry={segredo && !visivel}
@@ -85,6 +93,7 @@ export function Campo(props: Props) {
           <Ionicons name="close-outline" size={20} color={tema.textoSuave} />
         </Pressable>
       )}
+      {acao}
     </View>
   )
   return (

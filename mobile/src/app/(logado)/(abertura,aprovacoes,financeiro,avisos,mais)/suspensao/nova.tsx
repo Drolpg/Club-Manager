@@ -14,7 +14,7 @@ import { dataOpcionalParaApi, dataParaApi } from '@/formatos/data'
 import { reais } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Campo, CampoDeEscolha, Secao, Tela, Texto } from '@/ui'
+import { Botao, Campo, CampoDeEscolha, CamposDoPeriodo, Secao, Tela, Texto } from '@/ui'
 
 // Nova suspensão (RF-064). As pessoas vêm da finalidade de suspensão e as recorrências, da própria API
 // filtrada pela pessoa escolhida, sem regra local. Texto literal da API aparece como veio.
@@ -123,23 +123,22 @@ export default function NovaSuspensaoTela() {
         )}
 
         <Secao titulo={TEXTOS.periodoEMotivo}>
-          <Campo
-            rotulo={TEXTOS.campoInicio}
-            valor={inicio}
-            aoMudar={definirInicio}
-            keyboardType="numbers-and-punctuation"
-            placeholder={TEXTOS.dicaData}
-            erros={campos.inicio}
-            testID="suspensao-inicio"
-          />
-          <Campo
-            rotulo={TEXTOS.campoFimOpcional}
-            valor={fim}
-            aoMudar={definirFim}
-            keyboardType="numbers-and-punctuation"
-            placeholder={TEXTOS.dicaData}
-            erros={campos.fim}
-            testID="suspensao-fim"
+          <CamposDoPeriodo
+            de={{
+              rotulo: TEXTOS.campoInicio,
+              valor: inicio,
+              aoMudar: definirInicio,
+              erros: campos.inicio,
+              testID: 'suspensao-inicio',
+            }}
+            ate={{
+              rotulo: TEXTOS.campoFimOpcional,
+              valor: fim,
+              aoMudar: definirFim,
+              erros: campos.fim,
+              opcional: true,
+              testID: 'suspensao-fim',
+            }}
           />
           <Campo
             rotulo={TEXTOS.campoJustificativa}

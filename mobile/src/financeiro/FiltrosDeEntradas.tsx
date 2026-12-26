@@ -1,7 +1,14 @@
 import { StyleSheet, View } from 'react-native'
 
 import { TEXTOS } from '@/textos'
-import { Campo, CampoDeBusca, ItemDeEscolha, PainelDeFiltros, Texto, useBuscaDigitada } from '@/ui'
+import {
+  CampoDeBusca,
+  CamposDoPeriodo,
+  ItemDeEscolha,
+  PainelDeFiltros,
+  Texto,
+  useBuscaDigitada,
+} from '@/ui'
 
 import {
   SEM_FILTROS_ENTRADAS,
@@ -85,21 +92,21 @@ export function FiltrosDeEntradas({
               aoEscolher={() => aoMudar({ ...filtros, categoriaId: categoria.id })}
             />
           ))}
-          <Campo
-            rotulo={TEXTOS.filtroDe}
-            valor={filtros.de}
-            aoMudar={(de) => aoMudar({ ...filtros, de })}
-            keyboardType="numbers-and-punctuation"
-            placeholder={TEXTOS.dicaData}
-            testID="entradas-filtro-de"
-          />
-          <Campo
-            rotulo={TEXTOS.filtroAte}
-            valor={filtros.ate}
-            aoMudar={(ate) => aoMudar({ ...filtros, ate })}
-            keyboardType="numbers-and-punctuation"
-            placeholder={TEXTOS.dicaData}
-            testID="entradas-filtro-ate"
+          <CamposDoPeriodo
+            de={{
+              rotulo: TEXTOS.filtroDe,
+              valor: filtros.de,
+              aoMudar: (de) => aoMudar({ ...filtros, de }),
+              opcional: true,
+              testID: 'entradas-filtro-de',
+            }}
+            ate={{
+              rotulo: TEXTOS.filtroAte,
+              valor: filtros.ate,
+              aoMudar: (ate) => aoMudar({ ...filtros, ate }),
+              opcional: true,
+              testID: 'entradas-filtro-ate',
+            }}
           />
         </View>
       </PainelDeFiltros>

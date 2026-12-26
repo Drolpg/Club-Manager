@@ -147,7 +147,7 @@ describe('dois toques antes do redesenho', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Registrar ata' }))
     await screen.findByTestId('registrar-ata')
     await escrever('Título', 'Ata da reunião de dezembro')
-    await escrever('Data da reunião (dd/mm/aaaa)', '12/12/2026')
+    await escrever('Data da reunião', '12/12/2026')
     await fireEvent.press(screen.getByRole('button', { name: 'Escolher arquivo' }))
     await screen.findByText('Arquivo escolhido: regimento.pdf')
 

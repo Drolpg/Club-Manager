@@ -8,7 +8,7 @@ import { dataParaApi } from '@/formatos/data'
 import { valorParaApi } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, TEXTOS } from '@/textos'
-import { Botao, Campo, ItemDeEscolha, Secao, Texto } from '@/ui'
+import { Botao, Campo, CampoDeData, ItemDeEscolha, Secao, Texto } from '@/ui'
 
 import { useComandoDaCobranca, type PedidoDaCobranca } from './comandos'
 import { useMotivosFinanceiro, type DetalheDaCobranca } from './consultas'
@@ -254,12 +254,11 @@ export function FormularioDeAcao({
                   keyboardType="decimal-pad"
                   testID={`parcela-valor-${numero}`}
                 />
-                <Campo
+                <CampoDeData
                   rotulo={TEXTOS.vencimentoDaParcela(numero)}
                   valor={parcela.vencimento}
                   aoMudar={(valor) => atualizarParcela(parcela.chave, 'vencimento', valor)}
-                  keyboardType="numbers-and-punctuation"
-                  placeholder={TEXTOS.dicaData}
+                  limite="desde-hoje"
                   testID={`parcela-vencimento-${numero}`}
                 />
                 {parcelas.length > 1 && (

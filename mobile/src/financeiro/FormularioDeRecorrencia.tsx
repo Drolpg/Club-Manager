@@ -9,7 +9,7 @@ import { dataOpcionalParaApi } from '@/formatos/data'
 import { valorParaApi, valorParaEdicao } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Campo, CampoDeEscolha, Cartao, Linha, Secao, Texto } from '@/ui'
+import { Botao, Campo, CampoDeData, CampoDeEscolha, Cartao, Linha, Secao, Texto } from '@/ui'
 
 import { useCriarRecorrencia, useEditarRecorrencia } from './comandos'
 import {
@@ -288,13 +288,12 @@ export function FormularioDeRecorrencia({ recorrencia }: { recorrencia?: ItemDeR
 
       {!recorrencia && (
         <Cartao>
-          <Campo
+          <CampoDeData
             rotulo={TEXTOS.campoAPartirDe}
             valor={aPartirDe}
             aoMudar={definirAPartirDe}
-            keyboardType="numbers-and-punctuation"
-            placeholder={TEXTOS.dicaData}
             erros={campos.a_partir_de}
+            opcional
             testID="recorrencia-a-partir-de"
           />
         </Cartao>

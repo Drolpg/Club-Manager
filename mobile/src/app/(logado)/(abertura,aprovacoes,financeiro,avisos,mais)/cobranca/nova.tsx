@@ -15,7 +15,7 @@ import { dataParaApi } from '@/formatos/data'
 import { valorParaApi } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, TEXTOS } from '@/textos'
-import { Botao, Campo, CampoDeEscolha, Secao, Tela, Texto } from '@/ui'
+import { Botao, Campo, CampoDeData, CampoDeEscolha, Secao, Tela, Texto } from '@/ui'
 
 const LIMITE_SUGERIDO = '30'
 
@@ -136,13 +136,12 @@ export default function NovaCobrancaTela() {
             erros={campos.valor}
             testID="nova-cobranca-valor"
           />
-          <Campo
+          <CampoDeData
             rotulo={TEXTOS.campoVencimento}
             valor={vencimentoTexto}
             aoMudar={definirVencimentoTexto}
-            keyboardType="numbers-and-punctuation"
-            placeholder={TEXTOS.dicaData}
             erros={campos.vencimento}
+            limite="desde-hoje"
             testID="nova-cobranca-vencimento"
           />
           <Campo

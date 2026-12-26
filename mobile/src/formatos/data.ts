@@ -38,6 +38,11 @@ export function dataOpcionalParaApi(digitado: string): string | undefined {
   return convertido ? convertido : undefined
 }
 
+/** Para o filtro de uma lista: só a data inteira filtra. Pela metade, ainda não é um pedido à API. */
+export function dataDoFiltroParaApi(digitado: string): string | undefined {
+  return DATA_BR.test(digitado.trim()) ? dataParaApi(digitado) : undefined
+}
+
 /** Sugestão inicial de data de hoje do aparelho em "dd/mm/aaaa". Aceita `Date` injetável para testes. */
 export function dataDeHoje(agora: Date = new Date()): string {
   return `${doisDigitos(agora.getDate())}/${doisDigitos(agora.getMonth() + 1)}/${agora.getFullYear()}`
