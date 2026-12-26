@@ -122,7 +122,6 @@ class ItemSimplesSerializer(serializers.Serializer[Any]):
 @extend_schema_serializer(component_name="EventosReferencias")
 class ReferenciasSerializer(serializers.Serializer[Any]):
     categorias = ItemSimplesSerializer(many=True)
-    aprovadores_eventos = PessoaSerializer(many=True)
     precisa_indicar_aprovador = serializers.BooleanField()
     aprovadores_elegiveis = PessoaSerializer(many=True)
 

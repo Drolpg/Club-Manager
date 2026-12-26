@@ -3,7 +3,7 @@
 `GET eventos/acoes/` devolve o que quem pergunta vê ou inicia, pelas mesmas conferências das rotas, e a
 lista vazia a quem não lê a gestão. Em `GET eventos/referencias/`, a exigência da indicação e os elegíveis vêm
 do motor de aprovações, e não de uma regra própria de `eventos`: os testes comparam com o envio real da
-proposta. Nenhuma das duas leituras grava auditoria, e `aprovadores_eventos` (que o site usa) não muda.
+proposta. Nenhuma das duas leituras grava auditoria.
 """
 
 from typing import Any
@@ -130,7 +130,4 @@ def test_elegiveis_sao_quem_aprova_eventos_com_cargo_menos_o_proprio_usuario() -
     assert str(sem_cargo_com_permissao.id) not in ids
     nomes = [p["nome"] for p in dados["aprovadores_elegiveis"]]
     assert nomes == sorted(nomes, key=str.lower)
-    # A lista do site continua com quem aprova eventos e lê a gestão, inclusive o próprio usuário.
-    do_site = {p["id"] for p in dados["aprovadores_eventos"]}
-    assert {str(aprovador.id), str(outro.id)} <= do_site
-    assert str(sem_cargo_com_permissao.id) not in do_site
+    assert "aprovadores_eventos" not in dados

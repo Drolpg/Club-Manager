@@ -16774,10 +16774,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ItemSimples'
-        aprovadores_eventos:
-          type: array
-          items:
-            $ref: '#/components/schemas/EventosPessoa'
         precisa_indicar_aprovador:
           type: boolean
         aprovadores_elegiveis:
@@ -16786,7 +16782,6 @@ components:
             $ref: '#/components/schemas/EventosPessoa'
       required:
       - aprovadores_elegiveis
-      - aprovadores_eventos
       - categorias
       - precisa_indicar_aprovador
     FinanceiroAcoesGerais:
@@ -18769,10 +18764,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ReferenciaItem'
-        aprovadores_gastos:
-          type: array
-          items:
-            $ref: '#/components/schemas/FinanceiroPessoa'
         diretores_ativos:
           type: array
           items:
@@ -18785,7 +18776,6 @@ components:
             $ref: '#/components/schemas/FinanceiroPessoa'
       required:
       - aprovadores_elegiveis
-      - aprovadores_gastos
       - categorias_entrada
       - categorias_saida
       - diretores_ativos

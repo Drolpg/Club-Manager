@@ -2,7 +2,7 @@
 
 `pedir_gasto` em `GET acoes/` e os campos `precisa_indicar_aprovador` e `aprovadores_elegiveis` de
 `GET referencias-gastos/` são comparados com o que `POST gastos/` faz de verdade para cada perfil. A leitura
-não grava auditoria, e `aprovadores_gastos` (que o site usa) não muda.
+não grava auditoria. Só `aprovadores_elegiveis` diz quem pode aprovar: a lista sem conferência saiu (D-41).
 """
 
 from typing import Any
@@ -92,7 +92,6 @@ def test_a_indicacao_das_referencias_e_a_que_o_envio_aplica(
         usuario = novo_diretor(f"{perfil}_ind")
         conceder_permissoes(usuario, *permissoes_do_perfil)
     cliente = client(usuario)
-    antes = {p["id"] for p in _referencias(cliente)["aprovadores_gastos"]}
 
     dados = _referencias(cliente)
 
@@ -111,7 +110,7 @@ def test_a_indicacao_das_referencias_e_a_que_o_envio_aplica(
     else:
         assert sem_indicado.status_code == 201, sem_indicado.content
         assert dados["aprovadores_elegiveis"] == []
-    assert {p["id"] for p in dados["aprovadores_gastos"]} == antes
+    assert "aprovadores_gastos" not in dados
 
 
 def test_quem_aprova_gastos_sem_auto_aprovacao_precisa_indicar() -> None:
