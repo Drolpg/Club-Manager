@@ -332,7 +332,8 @@ function NumerosDoMes({ painel }: { painel: DashboardCompleto }) {
           <dd>{reais(doMes.a_receber.total)}</dd>
         </div>
         <div>
-          <dt>Saldo acumulado</dt>
+          {/* O do destaque é sempre o de hoje: num mês que passou, os dois diferem. */}
+          <dt>Saldo acumulado, {painel.mes === painel.meses.ate ? 'até hoje' : 'no fim do mês'}</dt>
           <dd>{reais(doMes.saldo_acumulado)}</dd>
         </div>
       </dl>

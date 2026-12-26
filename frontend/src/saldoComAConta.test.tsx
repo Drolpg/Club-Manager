@@ -121,6 +121,14 @@ describe('saldo no Início', () => {
     expect(saldo().queryByText('R$ 900,00')).not.toBeInTheDocument()
   })
 
+  it('diz de quando é o acumulado do mês: até hoje ou no fim do mês que passou', async () => {
+    await abrirSaldo(painel(), painel({}, '2026-10', '900.00'))
+    const doMes = within(screen.getByRole('region', { name: 'Números do mês' }))
+    expect(doMes.getByText('Saldo acumulado, até hoje')).toBeInTheDocument()
+    await escolherOutubro()
+    expect(doMes.getByText('Saldo acumulado, no fim do mês')).toBeInTheDocument()
+  })
+
   it('sem o acumulado de hoje na API, o mês passado não ganha uma conta errada', async () => {
     const semAcumulado = { saldo_acumulado: undefined }
     await abrirSaldo(painel(semAcumulado), painel(semAcumulado, '2026-10', '900.00'))
