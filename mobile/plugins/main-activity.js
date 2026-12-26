@@ -31,4 +31,41 @@ function comAvisoAbertoUmaVez(conteudo) {
   return original.replace(REFERENCIA, (linha) => TRECHO + linha)
 }
 
-module.exports = { comAvisoAbertoUmaVez }
+// O React Native só conta a letra nova ao JavaScript quando a pessoa volta ao app. Com o app à vista, este
+// trecho pede a mesma conferência, depois de o Android refazer as medidas da tela com a letra nova.
+const INICIO_DA_LETRA = '// @letra-avisada inicio'
+const FIM_DA_LETRA = '// @letra-avisada fim'
+const CLASSE = /^class MainActivity : ReactActivity\(\) \{[ \t\r]*$/gm
+
+const TRECHO_DA_LETRA = `
+  ${INICIO_DA_LETRA}
+  private var letraAvisada = 0f
+
+  override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+    super.onConfigurationChanged(newConfig)
+    if (newConfig.fontScale == letraAvisada) return
+    letraAvisada = newConfig.fontScale
+    // Na fila, isto fica depois da medida que a linha de cima acabou de pedir.
+    window.decorView.post {
+      val dimensoes = reactHost?.currentReactContext?.getNativeModule("DeviceInfo")
+      (dimensoes as? com.facebook.react.bridge.LifecycleEventListener)?.onHostResume()
+    }
+  }
+  ${FIM_DA_LETRA}`
+
+const TRECHO_ANTERIOR_DA_LETRA = new RegExp(`\\n[ \\t]*${INICIO_DA_LETRA}[^]*?${FIM_DA_LETRA}`, 'g')
+
+function comLetraAvisada(conteudo) {
+  const original = conteudo.replace(TRECHO_ANTERIOR_DA_LETRA, '')
+  const achadas = original.match(CLASSE)?.length ?? 0
+  if (achadas !== 1 || original.includes('onConfigurationChanged')) {
+    throw new Error(
+      `MainActivity.kt: esperava uma linha "class MainActivity : ReactActivity() {" e achei ${achadas}, ou ` +
+        'o arquivo já tem onConfigurationChanged. O que o Expo gera mudou: ajuste ' +
+        'mobile/plugins/main-activity.js. Sem isso, a letra mudada com o app à vista deixa textos cortados.',
+    )
+  }
+  return original.replace(CLASSE, (linha) => linha + TRECHO_DA_LETRA)
+}
+
+module.exports = { comAvisoAbertoUmaVez, comLetraAvisada }

@@ -11,7 +11,7 @@ import { ProvedorDeNotificacoes, useNotificacoes } from '@/notificacoes/Provedor
 import { ligarConexaoAoCache } from '@/rede/conexao'
 import { ProvedorDeSessao, useSessao } from '@/sessao/ProvedorDeSessao'
 import { TEXTOS } from '@/textos'
-import { Botao, Tela, Texto } from '@/ui'
+import { Botao, MedidaDaLetra, Tela, Texto } from '@/ui'
 
 export default function Raiz() {
   // A configuração é conferida antes de qualquer provedor que fale com a API (RNF-22).
@@ -29,6 +29,7 @@ function App({ endereco }: { endereco: string }) {
   useEffect(() => ligarConexaoAoCache(), [])
   return (
     <ProvedorDaApi endereco={endereco}>
+      <MedidaDaLetra />
       <QueryClientProvider client={cliente}>
         {/* A marca fica acima da sessão: é pública e continua depois da saída. */}
         <ProvedorDeMarca>

@@ -30,7 +30,8 @@ export function Atalhos({ itens }: { itens: readonly Atalho[] }) {
     <View testID="atalhos" style={estilos.atalhos}>
       {itens.map((item) => (
         <Pressable
-          key={item.chave}
+          // O React Native 0.88 não refaz a base da coluna do que já existe: arranjo novo, atalho novo.
+          key={`${item.chave}-${colunas.flexBasis}`}
           testID={`atalho-${item.chave}`}
           accessibilityRole="button"
           accessibilityLabel={item.rotulo}
