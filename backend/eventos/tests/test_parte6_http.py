@@ -90,9 +90,9 @@ def test_referencias_trazem_categorias_aprovadores_e_se_precisa_indicar(papeis: 
     do_setor_resp = _cliente(do_setor).get(BASE + "referencias/").json()
 
     assert {c["nome"] for c in comum["categorias"]} == {"Jogo", "Reunião", "Festa", "Outros"}
-    assert {a["id"] for a in comum["aprovadores_eventos"]} >= {str(papeis["aprovador"].id), str(do_setor.id)}
     assert comum["precisa_indicar_aprovador"] is False
     assert do_setor_resp["precisa_indicar_aprovador"] is True
+    assert str(papeis["aprovador"].id) in {a["id"] for a in do_setor_resp["aprovadores_elegiveis"]}
 
 
 # --- proposta ---

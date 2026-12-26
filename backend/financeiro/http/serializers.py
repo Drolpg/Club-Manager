@@ -510,7 +510,6 @@ class ReferenciasGastosSerializer(serializers.Serializer[Any]):
     categorias_saida = ReferenciaItemSerializer(many=True)
     categorias_entrada = ReferenciaItemSerializer(many=True)
     setores = ReferenciaItemSerializer(many=True)
-    aprovadores_gastos = PessoaSerializer(many=True)
     diretores_ativos = PessoaSerializer(many=True)
     precisa_indicar_aprovador = serializers.BooleanField()
     aprovadores_elegiveis = PessoaSerializer(many=True)

@@ -43,7 +43,7 @@ do M12: o M12 vem depois do A10 e antes do A11.
 | A7 Eventos e comunicação | Eventos, calendário, feed, documentos e atas | RF-160, RF-166, RF-167, RF-170 | Concluído | 2026-12-18 | — |
 | A8 Dashboards, perfil e relatórios | Dashboards, perfil e relatórios | RF-160, RF-167, RF-168 | Concluído | 2026-12-19 | — |
 | A9 Painel do admin | Usuários, convites, permissões, motivos, categorias, chaves Pix e marca | RF-101, RF-142, RF-151, RF-152, RF-160, RF-169, RF-170, RF-171 | Concluído | 2026-12-21 | — |
-| A10 Qualidade e segurança do app | Ponta a ponta no emulador, revisão de segurança e LGPD da fase | RNF-17, RNF-19, RNF-23 | Em andamento | | — |
+| A10 Qualidade e segurança do app | Ponta a ponta no emulador, revisão de segurança e LGPD da fase | RNF-17, RNF-19, RNF-23 | Concluído | 2026-12-26 | — |
 | A11 Distribuição | Release Android por HTTPS, canal de menor custo, guia | RNF-20, RNF-22 | Pendente | | — |
 
 ## Dependências
@@ -358,49 +358,39 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 
 - [x] Ponta a ponta dos fluxos críticos com Maestro no emulador, no CI (só em `push` na `dev` e por disparo
   manual, não nos pull requests): cinco fluxos contra a API do compose, verdes no runner
-- [ ] Revisão de segurança e LGPD da fase (token, push, anexos, perda do aparelho): feita na leitura do código
+- [x] Revisão de segurança e LGPD da fase (token, push, anexos, perda do aparelho): feita na leitura do código
   e no emulador, com a digital, a câmera, os arquivos e o push de cobrança conferidos num celular em
-  2026-12-24; o relatório é a seção 39 de [04-seguranca](04-seguranca.md), e falta o aceite do dono
-- [ ] Auditoria de coerência
+  2026-12-24; o relatório é a seção 39 de [04-seguranca](04-seguranca.md)
+- [x] Auditoria de coerência
 - [x] Bloquear a captura de tela onde há link, token ou senha visível (miniatura de apps recentes do Android):
   conferido no emulador e, na tela de entrada, no celular, com a miniatura coberta
-- [ ] Conferir no aparelho o que o acesso pelo app não conferiu no emulador (débito D-34)
-- [ ] Conferir no emulador ou no aparelho o que o aplicativo ainda não conferiu das aprovações, das cobranças,
-  das entradas, das recorrências e das suspensões (débito D-38)
-- [ ] Conferir no emulador ou no aparelho o que o aplicativo ainda não conferiu das saídas, da prestação de
-  contas, dos lançamentos e do formulário do gasto (débito D-44)
-- [ ] Conferir no emulador ou no aparelho o que o aplicativo ainda não conferiu dos eventos, dos documentos e
-  das atas e do feed (débito D-49)
-- [ ] Conferir no emulador ou no aparelho o que o aplicativo ainda não conferiu do painel, do perfil e dos
-  relatórios, incluída a prova em aparelho real dos relatórios (PDF, CSV e ZIP) (débito D-51)
-- [ ] Conferir no emulador ou no aparelho o que o aplicativo ainda não conferiu do painel do admin e da
-  marca, incluídos o aparelho físico, a folha de compartilhamento do convite e "Revogar acesso total" sem
-  rede (débito D-65)
+- [x] Prova num celular com Android 14, em 2026-12-24 e 2026-12-26: push de cobrança, digital e PIN, câmera,
+  galeria, abertura de PDF e CSV, falta de conexão e navegação. O que ela não cobriu passou ao A11 por decisão
+  do dono (débitos D-34, D-38, D-44, D-49, D-51 e D-65)
 - [x] Rever o risco aceito pelo dono em 2026-12-19 para as ações do admin e a gestão da marca pelo celular
   (biometria ou reautenticação): confirmação forte implementada (ADR-027) e conferida no emulador (recusa
   sem bloqueio de tela, cancelamento, biometria simulada, PIN e janela) e, com a digital e o PIN reais, no
   celular
 - [x] Atualizar os seis pacotes do SDK 58 com correção pendente, com build nativo e nova prova no emulador
-  (débito D-58, proposto como resolvido)
-- [x] Ligar as rotas tipadas do Expo Router, conferidas no `verify` (débito D-31, proposto como resolvido)
-- [x] Compilar o app Android de desenvolvimento no CI, sem segredo (débito D-30, proposto como resolvido)
+  (débito D-58, resolvido)
+- [x] Ligar as rotas tipadas do Expo Router, conferidas no `verify` (débito D-31, resolvido)
+- [x] Compilar o app Android de desenvolvimento no CI, sem segredo (débito D-30, resolvido)
 - [x] Rever o `npm audit` do app com a decisão do dono por aviso (débito D-29, revisto)
 - [x] Passo `npm audit` do CI do app passa a barrar só falhas críticas; as 16 altas de ferramenta ficam como risco
   aceito pelo dono em 2026-12-22 (D-67); a contagem de 2026-12-23, com 19 altas, está no D-29
 - [x] Conferir a notificação aberta pela bandeja do sistema: no celular, com push real de cobrança, o toque
   abriu o item certo com o app em segundo plano e fechado
-- [ ] Fazer o aviso que pede ação vibrar com o celular no silencioso: corrigido no código, com um canal novo
-  que vibra; falta provar no celular
-- [ ] Conferir no celular a letra a 200% e o leitor de tela, que a prova de 2026-12-24 não cobriu
+- [x] Fazer o aviso que pede ação vibrar: um canal novo vibra, provado no celular em 2026-12-26 com a tela
+  bloqueada e o som ligado; no modo vibrar, a prova não foi repetida e passou ao A11
 - [x] Rever o aviso do `redirectTo` com link no `expo-router`: mantido como débito, com o gatilho na feature
   de links do A11 ou na troca do SDK (D-66)
 - [x] Rever o desempenho da tela "Permissões", os pedidos repetidos de ações gerais no "Início" e a
-  rolagem até "Conceder" depois de escolher uma pessoa (débitos D-61, D-63 e D-64, propostos como
-  resolvidos; o D-61 pela medição já feita)
-- [x] Barra de abas inferior sem truncar os rótulos com a fonte do sistema em 200% (débito D-39, proposto
-  como resolvido)
-- [ ] Rever o risco de o comprovante, o recibo ou a cotação copiados pelo visualizador do sistema (aceito em
-  2026-12-09)
+  rolagem até "Conceder" depois de escolher uma pessoa (débitos D-63 e D-64, resolvidos; o D-61 espera a
+  medição no build de release)
+- [x] Barra de abas inferior sem truncar os rótulos com a fonte do sistema em 200% (débito D-39, resolvido)
+- [x] Rever o risco de o comprovante, o recibo ou a cotação copiados pelo visualizador do sistema (aceito em
+  2026-12-09): mantido pelo dono em 2026-12-26; a prova no celular abriu os arquivos, mas não verificou se
+  fica cópia
 - [x] A API passar a mandar `Cache-Control: no-store` nas respostas JSON: um middleware em `kernel/` que põe o
   cabeçalho em toda resposta de `/api/` sem `Cache-Control`, preservando os que existem, com teste
 - [x] Não criar outro registro quando um envio se repete (`RNF-23`, ADR-030): a API reconhece a chave em 25
@@ -443,7 +433,11 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   a escolha do canal)
 - [ ] Rever o risco de o link ficar no histórico da área de transferência do teclado, se o app passar a lê-lo
   automaticamente
-- [ ] Push antigo reaberto pelos recentes e segundo push tocado com o app encerrado (débito D-70)
+- [ ] Segundo push tocado com o app encerrado, que pode abrir o item do primeiro (débito D-70)
+- [ ] Conferir no celular, na versão de release, o que a prova do A10 não cobriu (débitos D-34, D-38, D-44,
+  D-49, D-51 e D-65): letra a 200%, leitor de tela, avisos que não são de cobrança, ZIP de "Meus dados",
+  galeria em cobrança, gasto e orçamento, compartilhar convite e o aviso no modo vibrar
+- [ ] Medir "Permissões" e "Usuários" no build de release (débito D-61)
 - [ ] iPhone, se o dono decidir: Universal Links, com o arquivo `apple-app-site-association` no mesmo domínio
   (exige a conta Apple); o colar do link funciona igual
 

@@ -5,9 +5,13 @@ from io import BytesIO
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from PIL import Image
+from pytest_django import DjangoAssertNumQueries
 from rest_framework.test import APIClient
 
+from auditoria import public as auditoria
 from tests import apoio
 
 pytestmark = pytest.mark.django_db
@@ -245,6 +249,32 @@ def test_ca09_ca12_ca13_ca15_ca16_ciclo_completo_ativos_entrega_restauracao_e_hi
     itens = hist.json()
     assert len(itens) >= 6
     assert itens[0]["acao"] == "MARCA_RESTAURADA"
+
+
+def test_historico_nao_consulta_por_imagem(
+    client_admin: APIClient, django_assert_num_queries: DjangoAssertNumQueries
+) -> None:
+    def enviar(largura: int) -> str:
+        envio = client_admin.post(
+            ATIVOS_URL,
+            {"tipo": "ESCUDO", "arquivo": _upload(_imagem_bytes("PNG", largura, 32))},
+            format="multipart",
+        )
+        assert envio.status_code == 201, envio.content
+        return str(envio.json()["id"])
+
+    enviadas = [enviar(32)]
+    with CaptureQueriesContext(connection) as com_uma:
+        assert client_admin.get(HISTORICO_URL).status_code == 200
+    # Contado já: o próximo pedido zera o registro das consultas.
+    quantas = len(com_uma)
+    enviadas += [enviar(largura) for largura in range(33, 40)]
+    auditoria.registrar(ator_id=None, acao="DE_OUTRO", item_tipo="cobranca", item_id=uuid.uuid7())
+
+    with django_assert_num_queries(quantas):
+        resposta = client_admin.get(HISTORICO_URL)
+
+    assert [item["item_id"] for item in resposta.json()] == enviadas[::-1]
 
 
 def test_rotas_de_marca_aparecem_no_schema_openapi(client_admin: APIClient) -> None:

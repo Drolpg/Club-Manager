@@ -16,14 +16,13 @@ from django.utils import timezone
 from acesso import public as acesso
 from aprovacoes import public as aprovacoes
 from eventos import tipos
-from eventos.domain.autorizacao import PERM_APROVAR, acoes_disponiveis, acoes_gerais_eventos
+from eventos.domain.autorizacao import acoes_disponiveis, acoes_gerais_eventos
 from eventos.domain.situacao import SituacaoDoEvento
 from eventos.erros import erro
 from eventos.models import CategoriaDeEvento, Evento, Presenca, RespostaDePresenca
 from eventos.services.autorizacao import exigir_leitura_de_gestao, fatos
 from eventos.services.presencas import quadro_do_evento
 from kernel.busca import contem
-from permissoes import public as permissoes
 
 S = SituacaoDoEvento
 LIMITE_DO_CALENDARIO = 200
@@ -60,14 +59,12 @@ def acoes_gerais(ator_id: uuid.UUID) -> list[str]:
 
 def referencias(ator_id: uuid.UUID) -> dict[str, Any]:
     """Categorias e aprovadores. Se quem propõe precisa indicar aprovador, e quem pode ser indicado, vem do
-    motor (RF-035): `eventos` não repete a regra da auto-aprovação. `aprovadores_eventos` fica para o site.
+    motor (RF-035): `eventos` não repete a regra da auto-aprovação.
     """
     exigir_leitura_de_gestao(ator_id)
     indicacao = aprovacoes.indicacao_de_aprovador(ator_id, tipos.TIPO_EVENTO)
-    aprovadores = permissoes.quem_le_gestao(permissoes.quem_pode(PERM_APROVAR))
     return {
         "categorias": [{"id": c.id, "nome": c.nome} for c in CategoriaDeEvento.objects.filter(ativa=True)],
-        "aprovadores_eventos": _pessoas_por_nome(aprovadores),
         "precisa_indicar_aprovador": indicacao.exigida,
         "aprovadores_elegiveis": _pessoas_por_nome(indicacao.elegiveis),
     }
