@@ -7,7 +7,7 @@ import {
   type Versao,
 } from '../api/aprovacoes'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
-import { Alerta, Pagina, Selecao } from '../componentes'
+import { Alerta, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { isConteudoDeEvento } from '../api/eventos'
 import { financeiro, isConteudoGasto, type VisaoDoCaixa } from '../api/financeiro'
 import { useDetalhe } from '../useDetalhe'
@@ -21,6 +21,7 @@ import {
   DECISAO_DA_SOLICITACAO,
   SITUACAO_DA_SOLICITACAO,
   mensagemDoErro,
+  mensagemDosErros,
   rotuloDaAcaoNaSolicitacao,
 } from '../mensagens'
 import { tomDaSituacao } from '../situacoes'
@@ -42,6 +43,7 @@ import {
 } from '../ui'
 import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
+import { useErroDaLista } from '../useErroDaLista'
 import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useLugarNaLista } from '../useLugarNaLista'
 import { useOpcoes } from '../useOpcoes'
@@ -90,7 +92,7 @@ export function ListaDeSolicitacoes() {
   const [itens, definirItens] = useState<ItemDaLista[]>([])
   const [temMais, definirTemMais] = useState(false)
   const [carregada, definirCarregada] = useState(false)
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
 
   const tipoDesconhecido =
     !!filtros.tipo && tipos.length > 0 && !tipos.some((tipo) => tipo.codigo === filtros.tipo)
@@ -116,7 +118,7 @@ export function ListaDeSolicitacoes() {
       definirTemMais(false)
       definirCarregada(false)
     }
-  }, [filtros])
+  }, [filtros, tentativa, definirErro])
 
   const { carregando, falha, carregarMais } = useCarregarMais(JSON.stringify(filtros))
 
@@ -177,7 +179,7 @@ export function ListaDeSolicitacoes() {
         </label>
       </BarraDeFiltros>
       <FalhaDasOpcoes opcoes={osTipos} frase="Não foi possível carregar os tipos de solicitação." />
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erro)}</FalhaComNovaTentativa>
       <ResultadoDaBusca
         busca={filtros.busca}
         quantos={itens.length}
@@ -242,11 +244,11 @@ export function ListaDeSolicitacoes() {
 /** O que quem está logado pode decidir, da que espera há mais tempo. */
 export function FilaDePendencias() {
   const [itens, definirItens] = useState<ItemDaLista[] | null>(null)
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
 
   useEffect(() => {
     aprovacoes.fila().then(definirItens).catch(definirErro)
-  }, [])
+  }, [tentativa, definirErro])
 
   return (
     <Pagina
@@ -260,7 +262,7 @@ export function FilaDePendencias() {
         ) : undefined
       }
     >
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erro)}</FalhaComNovaTentativa>
       {itens?.length === 0 && <EstadoVazio>Nada para decidir agora.</EstadoVazio>}
       {itens && itens.length > 0 && (
         <Tabela>

@@ -12,7 +12,7 @@ import {
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
 import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
 import { dataCurta, reais, valorParaApi, vezes } from '../formatos'
-import { SITUACAO_DA_COBRANCA, errosPorCampo, mensagemDoErro } from '../mensagens'
+import { SITUACAO_DA_COBRANCA, errosPorCampo, mensagemDoErro, mensagemDosErros } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
 import { tomDaSituacao } from '../situacoes'
 import {
@@ -341,6 +341,11 @@ export function Cobrancas() {
     if (pessoas.falhou) pessoas.tentarDeNovo()
   }
 
+  function tentarALista() {
+    definirErro(null)
+    definirRecarga((r) => r + 1)
+  }
+
   useEffect(() => {
     let vivo = true
     financeiro
@@ -448,7 +453,7 @@ export function Cobrancas() {
           {faltam.includes('chaves Pix') && ' Sem as chaves Pix, a cobrança sai com a chave padrão do clube.'}
         </FalhaComNovaTentativa>
       )}
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <FalhaComNovaTentativa aoTentar={tentarALista}>{mensagemDosErros(erro)}</FalhaComNovaTentativa>
       <ResultadoDaBusca
         busca={filtros.busca}
         quantos={itens.length}

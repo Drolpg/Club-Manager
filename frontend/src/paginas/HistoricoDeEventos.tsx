@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { eventos, type EventoDaLista, type FiltrosDoHistorico } from '../api/eventos'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
-import { Alerta, Campo, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
+import { Campo, FalhaComNovaTentativa, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
 import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { dataCurta } from '../formatos'
-import { SITUACAO_DO_EVENTO, mensagemDoErro } from '../mensagens'
+import { SITUACAO_DO_EVENTO, mensagemDosErros } from '../mensagens'
 import { tomDaSituacao } from '../situacoes'
 import {
   BarraDeFiltros,
@@ -20,6 +20,7 @@ import {
 } from '../ui'
 import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
+import { useErroDaLista } from '../useErroDaLista'
 import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useLugarNaLista } from '../useLugarNaLista'
 import { useOpcoes } from '../useOpcoes'
@@ -43,7 +44,7 @@ export function HistoricoDeEventos() {
   const [temMais, definirTemMais] = useState(false)
   const [carregada, definirCarregada] = useState(false)
   const categorias = useOpcoes(buscarCategorias)
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
 
   useEffect(() => {
     let vivo = true
@@ -63,7 +64,7 @@ export function HistoricoDeEventos() {
       definirTemMais(false)
       definirCarregada(false)
     }
-  }, [filtros])
+  }, [filtros, tentativa, definirErro])
 
   const { carregando, falha, carregarMais } = useCarregarMais(JSON.stringify(filtros))
 
@@ -129,7 +130,7 @@ export function HistoricoDeEventos() {
         />
       </BarraDeFiltros>
       <FalhaDasOpcoes opcoes={categorias} frase="Não foi possível carregar as categorias." />
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erro)}</FalhaComNovaTentativa>
       <ResultadoDaBusca
         busca={filtros.busca}
         quantos={itens.length}

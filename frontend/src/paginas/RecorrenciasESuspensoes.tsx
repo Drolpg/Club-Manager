@@ -8,13 +8,14 @@ import {
   type Recorrencia,
   type Suspensao,
 } from '../api/financeiro'
-import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { comVirgula, dataCurta, hoje, reais, valorParaApi } from '../formatos'
 import {
   PERIODICIDADE_FINANCEIRA,
   SITUACAO_DA_SUSPENSAO,
   errosPorCampo,
   mensagemDoErro,
+  mensagemDosErros,
 } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
@@ -192,6 +193,7 @@ export function RecorrenciasESuspensoes() {
   const [suspensoes, definirSuspensoes] = useState<Suspensao[]>([])
   const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
   const [erro, definirErro] = useState<unknown>(null)
+  const [erroDaCarga, definirErroDaCarga] = useState<unknown>(null)
   // De qual formulário veio a falha: 'nova' ou o ID da recorrência editada. Só ele marca os campos.
   const [origem, definirOrigem] = useState('')
 
@@ -237,15 +239,17 @@ export function RecorrenciasESuspensoes() {
         definirFiltradas(daPessoa ?? recs)
         definirSuspensoes(suss)
         definirErro(null)
+        definirErroDaCarga(null)
       })
-      .catch((falha: unknown) => {
-        if (!ehAtual()) return
-        definirOrigem('')
-        definirErro(falha)
-      })
+      .catch((falha: unknown) => ehAtual() && definirErroDaCarga(falha))
   }, [filtros, pedir])
 
   useEffect(recarregar, [recarregar])
+
+  function tentarDeNovo() {
+    definirErroDaCarga(null)
+    recarregar()
+  }
 
   async function executar(acao: () => Promise<unknown>, deOnde = ''): Promise<boolean> {
     definirErro(null)
@@ -319,6 +323,7 @@ export function RecorrenciasESuspensoes() {
   const camposDaSuspensao: Record<string, string[]> = camposDe('suspensao')
   return (
     <Pagina titulo="Recorrências e suspensões">
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erroDaCarga)}</FalhaComNovaTentativa>
       <Alerta>{erro && !noFormulario ? mensagemDoErro(erro) : null}</Alerta>
 
       <Cartao aria-label="Recorrências" titulo="Recorrências">

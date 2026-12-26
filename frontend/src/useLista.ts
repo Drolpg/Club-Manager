@@ -3,8 +3,8 @@ import { useOrdemDasRespostas } from './useOrdemDasRespostas'
 
 /**
  * Carrega uma lista da API e permite recarregar depois de uma ação. `pronta` diz se os itens já são os de
- * `carregar`: com filtro, ele muda, e a lista anterior fica na tela até a nova chegar. O erro da carga sai
- * quando a lista carrega; o da ação, que a tela põe com `definirErro`, só sai por ela.
+ * `carregar`: com filtro, ele muda, e a lista anterior fica na tela até a nova chegar. O `erroDaCarga` sai
+ * quando a lista carrega; o `erro`, da ação, que a tela põe com `definirErro`, só sai por ela.
  */
 export function useLista<T>(carregar: () => Promise<T[]>) {
   const [itens, definirItens] = useState<T[]>([])
@@ -24,5 +24,9 @@ export function useLista<T>(carregar: () => Promise<T[]>) {
       .catch((falha: unknown) => ehAtual() && definirErroDaCarga(falha))
   }, [carregar, pedir])
   useEffect(recarregar, [recarregar])
-  return { itens, pronta: lida === carregar, erro: erro ?? erroDaCarga, definirErro, recarregar }
+  const tentarDeNovo = useCallback(() => {
+    definirErroDaCarga(null)
+    recarregar()
+  }, [recarregar])
+  return { itens, pronta: lida === carregar, erro, definirErro, recarregar, erroDaCarga, tentarDeNovo }
 }

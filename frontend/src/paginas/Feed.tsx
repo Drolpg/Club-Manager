@@ -2,14 +2,15 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { comunicacao, type Comunicado, type FiltrosDoFeed, type TipoDeComunicado } from '../api/comunicacao'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
-import { Alerta, Pagina, Selecao } from '../componentes'
+import { FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { dataEHora } from '../formatos'
-import { TIPO_DE_COMUNICADO, mensagemDoErro } from '../mensagens'
+import { TIPO_DE_COMUNICADO, mensagemDosErros } from '../mensagens'
 import { useSessao } from '../sessao'
 import { COMUNICACAO_GERENCIAR, COMUNICACAO_PUBLICAR, temPermissao, useMinhasDaMoldura } from '../useMinhas'
 import { BarraDeFiltros, LinkBotao } from '../ui'
 import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
+import { useErroDaLista } from '../useErroDaLista'
 import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useLugarNaLista } from '../useLugarNaLista'
 import { DocumentosLigados, Reacoes, Rodape, TextoLivre } from './apoioFeed'
@@ -51,7 +52,7 @@ export function Feed() {
   const [itens, definirItens] = useState<Comunicado[]>([])
   const [temMais, definirTemMais] = useState(false)
   const [carregado, definirCarregado] = useState(false)
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
 
   useEffect(() => {
     let vivo = true
@@ -72,7 +73,7 @@ export function Feed() {
       definirTemMais(false)
       definirCarregado(false)
     }
-  }, [filtros])
+  }, [filtros, tentativa, definirErro])
 
   const { carregando, falha, carregarMais } = useCarregarMais(JSON.stringify(filtros))
 
@@ -119,7 +120,7 @@ export function Feed() {
           ))}
         </Selecao>
       </BarraDeFiltros>
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erro)}</FalhaComNovaTentativa>
       <ResultadoDaBusca
         busca={filtros.busca}
         quantos={fixados.length + itens.length}

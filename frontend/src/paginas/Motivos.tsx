@@ -1,12 +1,13 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { aprovacoes, type Motivo, type TipoDeDecisao } from '../api/aprovacoes'
-import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { useState, type FormEvent } from 'react'
+import { aprovacoes, type Motivo } from '../api/aprovacoes'
+import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { DESATIVAR_NO_CATALOGO } from '../confirmacoes'
-import { errosPorCampo, mensagemDoErro } from '../mensagens'
+import { errosPorCampo, mensagemDoErro, mensagemDosErros } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao, EstadoVazio, SeloDeSituacao } from '../ui'
 import { useConfirmacao } from '../useConfirmacao'
 import { useLista } from '../useLista'
+import { useOpcoes } from '../useOpcoes'
 
 type Executar = (acao: () => Promise<unknown>) => Promise<boolean>
 
@@ -95,7 +96,8 @@ function LinhaDoMotivo({ motivo, executar }: { motivo: Motivo; executar: Executa
  * Um motivo desativado some das opções, mas continua nas decisões antigas, que guardam o texto delas.
  */
 export function MotivosDeDecisao() {
-  const [tipos, definirTipos] = useState<TipoDeDecisao[]>([])
+  const osTipos = useOpcoes(aprovacoes.tiposDeDecisao)
+  const tipos = osTipos.dados ?? []
   const [tipoNovo, definirTipoNovo] = useState('')
   const [textoNovo, definirTextoNovo] = useState('')
   const protecao = useProtecao()
@@ -105,11 +107,15 @@ export function MotivosDeDecisao() {
     erro,
     definirErro,
     recarregar,
+    erroDaCarga,
+    tentarDeNovo: tentarOsMotivos,
   } = useLista<Motivo>(aprovacoes.todosOsMotivos)
 
-  useEffect(() => {
-    aprovacoes.tiposDeDecisao().then(definirTipos).catch(definirErro)
-  }, [definirErro])
+  // Os motivos aparecem por tipo: sem os tipos, também não há lista.
+  function tentarDeNovo() {
+    if (osTipos.falha) osTipos.tentarDeNovo()
+    if (erroDaCarga) tentarOsMotivos()
+  }
 
   async function executar(acao: () => Promise<unknown>): Promise<boolean> {
     definirErro(null)
@@ -161,6 +167,9 @@ export function MotivosDeDecisao() {
           </div>
         </form>
       </Cartao>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>
+        {mensagemDosErros(osTipos.falha, erroDaCarga)}
+      </FalhaComNovaTentativa>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       {tipos.map((tipo) => {
         const doTipo = motivos.filter((m) => m.tipo_de_decisao === tipo.codigo)

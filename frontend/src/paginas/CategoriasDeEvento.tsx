@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { eventos, type CategoriaDeEvento } from '../api/eventos'
-import { Alerta, Campo, Pagina } from '../componentes'
+import { Alerta, Campo, FalhaComNovaTentativa, Pagina } from '../componentes'
 import { DESATIVAR_NO_CATALOGO } from '../confirmacoes'
-import { mensagemDoErro } from '../mensagens'
+import { mensagemDoErro, mensagemDosErros } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
 import { useConfirmacao } from '../useConfirmacao'
+import { useErroDaLista } from '../useErroDaLista'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
 
 function Linha({
@@ -83,6 +84,7 @@ export function CategoriasDeEvento() {
   const [nova, definirNova] = useState('')
   const protecao = useProtecao()
   const [erro, definirErro] = useState<unknown>(null)
+  const { erro: erroDaCarga, definirErro: definirErroDaCarga, tentativa, tentarDeNovo } = useErroDaLista()
 
   useEffect(() => {
     eventos
@@ -94,8 +96,8 @@ export function CategoriasDeEvento() {
           ...atuais,
         ]),
       )
-      .catch((e: unknown) => definirErro(e))
-  }, [])
+      .catch(definirErroDaCarga)
+  }, [tentativa, definirErroDaCarga])
 
   function substituir(atualizada: CategoriaDeEvento) {
     definirCategorias((atuais) => atuais.map((c) => (c.id === atualizada.id ? atualizada : c)))
@@ -130,6 +132,7 @@ export function CategoriasDeEvento() {
           </div>
         </form>
       </Cartao>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erroDaCarga)}</FalhaComNovaTentativa>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       <Cartao titulo="Categorias cadastradas">
         <ul className="lista-limpa">

@@ -8,10 +8,24 @@ import {
   type FiltrosDeDocumentos,
 } from '../api/comunicacao'
 import { CampoDeBusca, ResultadoDaBusca } from '../CampoDeBusca'
-import { Alerta, AreaDeTexto, Campo, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
+import {
+  Alerta,
+  AreaDeTexto,
+  Campo,
+  FalhaComNovaTentativa,
+  Pagina,
+  Selecao,
+  SelecaoDeFiltro,
+} from '../componentes'
 import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { dataCurta } from '../formatos'
-import { SITUACAO_DO_DOCUMENTO, TIPO_DE_DOCUMENTO, errosPorCampo, mensagemDoErro } from '../mensagens'
+import {
+  SITUACAO_DO_DOCUMENTO,
+  TIPO_DE_DOCUMENTO,
+  errosPorCampo,
+  mensagemDoErro,
+  mensagemDosErros,
+} from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
 import { useSessao } from '../sessao'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
@@ -27,6 +41,7 @@ import { BarraDeFiltros, Botao, Cartao } from '../ui'
 import { TextoLivre } from './apoioFeed'
 import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
+import { useErroDaLista } from '../useErroDaLista'
 import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useLugarNaLista } from '../useLugarNaLista'
 
@@ -249,7 +264,7 @@ export function Documentos() {
   const [carregado, definirCarregado] = useState(false)
   const asCategorias = useOpcoes(buscarCategorias)
   const categorias = asCategorias.dados ?? []
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
   const admin = !!usuario?.admin
   const podeEnviar = admin || temPermissao(detalhe, COMUNICACAO_ENVIAR_DOCUMENTOS)
   const podeRegistrarAta = admin || temPermissao(detalhe, COMUNICACAO_REGISTRAR_ATAS)
@@ -272,7 +287,7 @@ export function Documentos() {
       definirTemMais(false)
       definirCarregado(false)
     }
-  }, [filtros])
+  }, [filtros, tentativa, definirErro])
 
   const { carregando, falha, carregarMais } = useCarregarMais(JSON.stringify(filtros))
 
@@ -334,7 +349,7 @@ export function Documentos() {
         </label>
       </BarraDeFiltros>
       <FalhaDasOpcoes opcoes={asCategorias} frase="Não foi possível carregar as categorias." />
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erro)}</FalhaComNovaTentativa>
       <ResultadoDaBusca
         busca={filtros.titulo}
         quantos={itens.length}

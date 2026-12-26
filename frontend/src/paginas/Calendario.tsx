@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { eventos, type EventoNoCalendario } from '../api/eventos'
-import { Alerta, Pagina } from '../componentes'
-import { mensagemDoErro } from '../mensagens'
+import { FalhaComNovaTentativa, Pagina } from '../componentes'
+import { mensagemDosErros } from '../mensagens'
+import { useErroDaLista } from '../useErroDaLista'
 import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { Botao, EstadoVazio, IconeSetaDireita, IconeSetaEsquerda, SeloDeSituacao } from '../ui'
 
@@ -55,7 +56,7 @@ export function Calendario() {
   const [lidos, definirLidos] = useState<{ mes: string; itens: EventoNoCalendario[] } | null>(null)
   // Os eventos do mês anterior não aparecem na grade do novo.
   const itens = lidos?.mes === noMes ? lidos.itens : null
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
 
   useEffect(() => {
     let vivo = true
@@ -71,7 +72,7 @@ export function Calendario() {
       vivo = false
       definirErro(null)
     }
-  }, [noMes])
+  }, [noMes, tentativa, definirErro])
 
   function mudarMes(quanto: number) {
     definirFiltro({ mes: chave(deslocar(mes, quanto)) })
@@ -95,7 +96,7 @@ export function Calendario() {
           Próximo mês <IconeSetaDireita />
         </Botao>
       </div>
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erro)}</FalhaComNovaTentativa>
       {itens === null && !erro && <p>Carregando…</p>}
       {itens?.length === 0 && (
         <EstadoVazio>

@@ -9,7 +9,7 @@ import {
   type VisaoDoCaixa,
 } from '../api/financeiro'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
-import { Alerta, Campo, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
+import { Campo, FalhaComNovaTentativa, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
 import { dataEHora, reais } from '../formatos'
 import { ALVO_DO_ESTORNO, SITUACAO_DA_SAIDA, mensagemDosErros } from '../mensagens'
 import { tomDaSituacao } from '../situacoes'
@@ -30,6 +30,7 @@ import {
 } from '../ui'
 import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
+import { useErroDaLista } from '../useErroDaLista'
 import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useLugarNaLista } from '../useLugarNaLista'
 import { CartoesDoCaixa } from './apoioSaidas'
@@ -101,9 +102,12 @@ export function Saidas() {
   const [estornos, definirEstornos] = useState<EstornoItem[]>([])
   const [temMaisEstornos, definirTemMaisEstornos] = useState(false)
   const [estornosLidos, definirEstornosLidos] = useState(false)
-  const [erroDoCaixa, definirErroDoCaixa] = useState<unknown>(null)
-  const [erroDasSaidas, definirErroDasSaidas] = useState<unknown>(null)
-  const [erroDosEstornos, definirErroDosEstornos] = useState<unknown>(null)
+  const cargaDoCaixa = useErroDaLista()
+  const cargaDasSaidas = useErroDaLista()
+  const cargaDosEstornos = useErroDaLista()
+  const { erro: erroDoCaixa, definirErro: definirErroDoCaixa } = cargaDoCaixa
+  const { erro: erroDasSaidas, definirErro: definirErroDasSaidas } = cargaDasSaidas
+  const { erro: erroDosEstornos, definirErro: definirErroDosEstornos } = cargaDosEstornos
 
   useEffect(() => {
     Promise.all([financeiro.caixa(), financeiro.referenciasGastos()])
@@ -112,7 +116,7 @@ export function Saidas() {
         definirRefs(rf)
       })
       .catch(definirErroDoCaixa)
-  }, [])
+  }, [cargaDoCaixa.tentativa, definirErroDoCaixa])
 
   useEffect(() => {
     let vivo = true
@@ -132,7 +136,7 @@ export function Saidas() {
       definirTemMais(false)
       definirCarregada(false)
     }
-  }, [consulta])
+  }, [consulta, cargaDasSaidas.tentativa, definirErroDasSaidas])
 
   useEffect(() => {
     let vivo = true
@@ -152,7 +156,14 @@ export function Saidas() {
       definirTemMaisEstornos(false)
       definirEstornosLidos(false)
     }
-  }, [alvoEstorno])
+  }, [alvoEstorno, cargaDosEstornos.tentativa, definirErroDosEstornos])
+
+  /** Um botão só, que repete o que falhou: sem rede, o caixa e as duas listas caem juntos. */
+  function tentarDeNovo() {
+    for (const carga of [cargaDoCaixa, cargaDasSaidas, cargaDosEstornos]) {
+      if (carga.erro) carga.tentarDeNovo()
+    }
+  }
 
   const maisSaidas = useCarregarMais(JSON.stringify(consulta))
   const maisEstornos = useCarregarMais(alvoEstorno)
@@ -211,7 +222,9 @@ export function Saidas() {
       titulo="Saídas e gastos"
       acoes={<LinkBotao to="/gastos/novo" variante="primario">Pedir gasto</LinkBotao>}
     >
-      <Alerta>{mensagemDosErros(erroDoCaixa, erroDasSaidas, erroDosEstornos)}</Alerta>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>
+        {mensagemDosErros(erroDoCaixa, erroDasSaidas, erroDosEstornos)}
+      </FalhaComNovaTentativa>
       {caixa && <CartoesDoCaixa caixa={caixa} emDestaque />}
 
       <Opcoes rotulo="Filas operacionais" opcoes={FILAS} valor={fila} aoEscolher={escolherFila} />

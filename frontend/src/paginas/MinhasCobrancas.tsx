@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { financeiro, type FiltrosMinhasCobrancas, type MinhaCobrancaItem } from '../api/financeiro'
-import { Alerta, Pagina, Selecao } from '../componentes'
+import { FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { ListaVazia } from '../ListaVazia'
 import { dataCurta, diaDoInstante, reais } from '../formatos'
-import { SITUACAO_DA_COBRANCA, mensagemDoErro } from '../mensagens'
+import { SITUACAO_DA_COBRANCA, mensagemDosErros } from '../mensagens'
 import { tomDaSituacao } from '../situacoes'
 import {
   BarraDeFiltros,
@@ -19,6 +19,7 @@ import {
 } from '../ui'
 import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
+import { useErroDaLista } from '../useErroDaLista'
 import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useLugarNaLista } from '../useLugarNaLista'
 
@@ -38,7 +39,7 @@ export function MinhasCobrancas() {
   const [itens, definirItens] = useState<MinhaCobrancaItem[]>([])
   const [temMais, definirTemMais] = useState(false)
   const [carregada, definirCarregada] = useState(false)
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
 
   useEffect(() => {
     let vivo = true
@@ -58,7 +59,7 @@ export function MinhasCobrancas() {
       definirTemMais(false)
       definirCarregada(false)
     }
-  }, [filtros])
+  }, [filtros, tentativa, definirErro])
 
   const { carregando, falha, carregarMais } = useCarregarMais(JSON.stringify(filtros))
 
@@ -91,7 +92,7 @@ export function MinhasCobrancas() {
           ))}
         </Selecao>
       </BarraDeFiltros>
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erro)}</FalhaComNovaTentativa>
       {carregada && itens.length === 0 && (
         <ListaVazia
           frase="Nenhuma cobrança encontrada."

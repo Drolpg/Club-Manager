@@ -8,11 +8,11 @@ import {
   type TipoDeLancamento,
 } from '../api/financeiro'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
-import { Alerta, Campo, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
+import { Campo, FalhaComNovaTentativa, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
 import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { dataCurta, reais } from '../formatos'
 import { useSessao } from '../sessao'
-import { ESTADO_DO_LANCAMENTO, TIPO_DE_LANCAMENTO, mensagemDoErro } from '../mensagens'
+import { ESTADO_DO_LANCAMENTO, TIPO_DE_LANCAMENTO, mensagemDosErros } from '../mensagens'
 import { tomDaSituacao } from '../situacoes'
 import {
   BarraDeFiltros,
@@ -29,6 +29,7 @@ import {
 } from '../ui'
 import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
+import { useErroDaLista } from '../useErroDaLista'
 import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useLugarNaLista } from '../useLugarNaLista'
 import { useOpcoes } from '../useOpcoes'
@@ -86,7 +87,7 @@ export function Lancamentos() {
   const [itens, definirItens] = useState<Lancamento[]>([])
   const [temMais, definirTemMais] = useState(false)
   const [carregada, definirCarregada] = useState(false)
-  const [erro, definirErro] = useState<unknown>(null)
+  const { erro, definirErro, tentativa, tentarDeNovo } = useErroDaLista()
 
   // As desativadas são só do admin: a API recusa o pedido de quem não é.
   const ehAdmin = !!usuario?.admin
@@ -112,7 +113,7 @@ export function Lancamentos() {
       definirTemMais(false)
       definirCarregada(false)
     }
-  }, [filtros])
+  }, [filtros, tentativa, definirErro])
 
   function filtrar(evento: FormEvent) {
     evento.preventDefault()
@@ -194,7 +195,7 @@ export function Lancamentos() {
       </BarraDeFiltros>
 
       <FalhaDasOpcoes opcoes={categorias} frase="Não foi possível carregar as categorias." />
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erro)}</FalhaComNovaTentativa>
 
       <ResultadoDaBusca
         busca={filtros.busca}

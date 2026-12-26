@@ -6,7 +6,7 @@ import {
   type PedidoDeRelatorio,
   type TipoDeRelatorio,
 } from '../api/relatorios'
-import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { dataCurta, dataEHora } from '../formatos'
 import { SITUACAO_DO_PEDIDO_DE_RELATORIO, errosPorCampo, mensagemDosErros } from '../mensagens'
 import { tomDaSituacao } from '../situacoes'
@@ -25,6 +25,7 @@ import {
 } from '../ui'
 import { MaisDaLista } from '../MaisDaLista'
 import { useCarregarMais } from '../useCarregarMais'
+import { useErroDaLista } from '../useErroDaLista'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
@@ -83,6 +84,8 @@ export function Relatorios() {
   const [rascunho, definirRascunho] = useState<Rascunho>(VAZIO)
   const [erro, definirErro] = useState<unknown>(null)
   const [erroDaLista, definirErroDaLista] = useState<unknown>(null)
+  const cargaDosTipos = useErroDaLista()
+  const { definirErro: definirErroDosTipos } = cargaDosTipos
   const [aviso, definirAviso] = useState('')
   const [pedidos, definirPedidos] = useState<PedidoDeRelatorio[]>([])
   // `null` até a primeira resposta. Depois, só o "Carregar mais" sabe se há outra página.
@@ -102,8 +105,8 @@ export function Relatorios() {
         definirCodigo(lista[0]?.codigo ?? '')
         definirFormato(lista[0]?.formatos[0] ?? '')
       })
-      .catch(definirErro)
-  }, [])
+      .catch(definirErroDosTipos)
+  }, [cargaDosTipos.tentativa, definirErroDosTipos])
 
   const atualizar = useCallback(() => {
     const ehAtual = pedirLista()
@@ -120,6 +123,14 @@ export function Relatorios() {
   }, [pedirLista])
 
   useEffect(atualizar, [atualizar])
+
+  /** Repete só o que falhou: os tipos do formulário, a lista ou os dois. */
+  function tentarDeNovo() {
+    if (cargaDosTipos.erro) cargaDosTipos.tentarDeNovo()
+    if (!erroDaLista) return
+    definirErroDaLista(null)
+    atualizar()
+  }
 
   const andando = pedidos.some(emAndamento)
   useEffect(() => {
@@ -259,7 +270,10 @@ export function Relatorios() {
         </form>
       </Cartao>
 
-      <Alerta>{mensagemDosErros(erro, erroDaLista)}</Alerta>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>
+        {mensagemDosErros(cargaDosTipos.erro, erroDaLista)}
+      </FalhaComNovaTentativa>
+      <Alerta>{mensagemDosErros(erro)}</Alerta>
       <Alerta variante="ok">{aviso || null}</Alerta>
 
       <h2>Meus relatórios</h2>

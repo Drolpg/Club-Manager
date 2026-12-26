@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/client'
 import { comunicacao, type CategoriaDeDocumento } from '../api/comunicacao'
-import { Alerta, Campo, Pagina } from '../componentes'
+import { Alerta, Campo, FalhaComNovaTentativa, Pagina } from '../componentes'
 import { DESATIVAR_NO_CATALOGO } from '../confirmacoes'
-import { mensagemDoErro } from '../mensagens'
+import { mensagemDoErro, mensagemDosErros } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
 import { useConfirmacao } from '../useConfirmacao'
+import { useErroDaLista } from '../useErroDaLista'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
 
 // O texto geral do código `CATEGORIA_JA_EXISTE` fala de natureza (financeiro); aqui vale o da API.
@@ -89,6 +90,7 @@ export function CategoriasDeDocumento() {
   const [nova, definirNova] = useState('')
   const protecao = useProtecao()
   const [erro, definirErro] = useState<unknown>(null)
+  const { erro: erroDaCarga, definirErro: definirErroDaCarga, tentativa, tentarDeNovo } = useErroDaLista()
 
   useEffect(() => {
     comunicacao
@@ -100,8 +102,8 @@ export function CategoriasDeDocumento() {
           ...atuais,
         ]),
       )
-      .catch((e: unknown) => definirErro(e))
-  }, [])
+      .catch(definirErroDaCarga)
+  }, [tentativa, definirErroDaCarga])
 
   function substituir(atualizada: CategoriaDeDocumento) {
     definirCategorias((atuais) => atuais.map((c) => (c.id === atualizada.id ? atualizada : c)))
@@ -136,6 +138,7 @@ export function CategoriasDeDocumento() {
           </div>
         </form>
       </Cartao>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erroDaCarga)}</FalhaComNovaTentativa>
       <Alerta>{erro ? mensagem(erro) : null}</Alerta>
       <Cartao titulo="Categorias cadastradas">
         <ul className="lista-limpa">

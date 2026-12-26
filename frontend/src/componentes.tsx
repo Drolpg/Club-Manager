@@ -80,8 +80,12 @@ export function Alerta({
   )
 }
 
-/** O que falhou e o botão para repetir: a lista que não carregou não pode parecer vazia. */
+/**
+ * O que falhou e o botão para repetir: a lista que não carregou não pode parecer vazia. Sem texto, nada
+ * falhou, e nada aparece.
+ */
 export function FalhaComNovaTentativa({ children, aoTentar }: { children: ReactNode; aoTentar: () => void }) {
+  if (!children) return null
   return (
     <div className="grupo-opcoes">
       <Alerta>{children}</Alerta>

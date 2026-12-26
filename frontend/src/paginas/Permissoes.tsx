@@ -11,7 +11,7 @@ import {
   type TipoDeAlvo,
   type TipoDeItem,
 } from '../api/permissoes'
-import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { DA_CLASSIFICACAO, DA_PERMISSAO, DO_ITEM } from '../confirmacoes'
 import { dataEHora } from '../formatos'
 import {
@@ -33,6 +33,7 @@ import {
   SITUACAO_DO_USUARIO,
   descreverOrigem,
   mensagemDoErro,
+  mensagemDosErros,
   rotuloDaAcao,
 } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
@@ -49,7 +50,7 @@ const TEXTO_DO_ITEM: Record<TipoDeItem, { titulo: string; novo: string }> = {
 /** Cargos e setores têm as mesmas ações; `tipo` vem da rota, que dá a cada um a sua tela (`key`). */
 export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
   const carregar = useCallback(() => permissoes.itens(tipo), [tipo])
-  const { itens, erro, definirErro, recarregar } = useLista<Item>(carregar)
+  const { itens, erro, definirErro, recarregar, erroDaCarga, tentarDeNovo } = useLista<Item>(carregar)
   const [nome, definirNome] = useState('')
   const protecao = useProtecao()
   const [editando, definirEditando] = useState<{ id: string; nome: string } | null>(null)
@@ -85,6 +86,7 @@ export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
           </Botao>
         </form>
       </Cartao>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erroDaCarga)}</FalhaComNovaTentativa>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       <Tabela>
         <TabelaDados>
@@ -217,6 +219,7 @@ function carregarDadosDePermissoes(): Promise<DadosDePermissoes> {
 export function Permissoes() {
   const [dados, definirDados] = useState<DadosDePermissoes | null>(null)
   const [erro, definirErro] = useState<unknown>(null)
+  const [erroDaCarga, definirErroDaCarga] = useState<unknown>(null)
   const [aviso, definirAviso] = useState<string | null>(null)
   const [permissao, definirPermissao] = useState('')
   const [tipo, definirTipo] = useState<TipoDeAlvo>('CARGO')
@@ -228,10 +231,19 @@ export function Permissoes() {
   const recarregar = useCallback(() => {
     const ehAtual = pedir()
     carregarDadosDePermissoes()
-      .then((novos) => ehAtual() && definirDados(novos))
-      .catch((falha: unknown) => ehAtual() && definirErro(falha))
+      .then((novos) => {
+        if (!ehAtual()) return
+        definirDados(novos)
+        definirErroDaCarga(null)
+      })
+      .catch((falha: unknown) => ehAtual() && definirErroDaCarga(falha))
   }, [pedir])
   useEffect(recarregar, [recarregar])
+
+  function tentarDeNovo() {
+    definirErroDaCarga(null)
+    recarregar()
+  }
 
   const opcoes: { id: string; nome: string }[] =
     dados === null
@@ -281,6 +293,7 @@ export function Permissoes() {
 
   return (
     <Pagina titulo="Permissões" voltar={{ para: '/', texto: 'Voltar' }}>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erroDaCarga)}</FalhaComNovaTentativa>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       <Alerta variante="ok">{aviso || null}</Alerta>
 

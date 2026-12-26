@@ -11,10 +11,10 @@ import {
 import { ApiError } from '../api/client'
 import { CampoParaCopiar } from '../CampoParaCopiar'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
-import { Alerta, Pagina, Selecao } from '../componentes'
+import { Alerta, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { DO_CONVITE, DO_USUARIO } from '../confirmacoes'
 import { dataEHora } from '../formatos'
-import { SITUACAO_DO_CONVITE, SITUACAO_DO_USUARIO, mensagemDoErro } from '../mensagens'
+import { SITUACAO_DO_CONVITE, SITUACAO_DO_USUARIO, mensagemDoErro, mensagemDosErros } from '../mensagens'
 import { useSessao } from '../sessao'
 import { tomDaSituacao } from '../situacoes'
 import {
@@ -38,7 +38,8 @@ import { useLugarNaLista } from '../useLugarNaLista'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 
 export function Convites() {
-  const { itens, erro, definirErro, recarregar } = useLista<Convite>(acesso.convites)
+  const { itens, erro, definirErro, recarregar, erroDaCarga, tentarDeNovo } =
+    useLista<Convite>(acesso.convites)
   const chave = useChaveDeEnvio()
   const [link, definirLink] = useState<string | null>(null)
   const { enviando, travar } = useTravaDeEnvio()
@@ -90,6 +91,7 @@ export function Convites() {
           />
         </Cartao>
       )}
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erroDaCarga)}</FalhaComNovaTentativa>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       <Tabela>
         <TabelaDados aria-label="Convites">
@@ -199,7 +201,8 @@ export function Usuarios() {
   const { usuario: eu } = useSessao()
   const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl, NA_MEMORIA)
   const carregar = useCallback(() => acesso.usuarios(filtros), [filtros])
-  const { itens, pronta, erro, definirErro, recarregar } = useLista<Usuario>(carregar)
+  const { itens, pronta, erro, definirErro, recarregar, erroDaCarga, tentarDeNovo } =
+    useLista<Usuario>(carregar)
   const { pedirConfirmacao, dialogo } = useConfirmacao()
   useLugarNaLista({
     itens: itens.length,
@@ -244,6 +247,7 @@ export function Usuarios() {
           ))}
         </Selecao>
       </BarraDeFiltros>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erroDaCarga)}</FalhaComNovaTentativa>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
       <ResultadoDaBusca
         busca={filtros.busca}

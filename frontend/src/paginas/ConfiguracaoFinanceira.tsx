@@ -7,9 +7,9 @@ import {
   type NaturezaCategoria,
   type TipoChavePix,
 } from '../api/financeiro'
-import { Alerta, Campo, Pagina, Selecao } from '../componentes'
+import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { DA_CHAVE_PIX, DESATIVAR_NO_CATALOGO } from '../confirmacoes'
-import { TIPO_DE_CHAVE_PIX, errosPorCampo, mensagemDoErro } from '../mensagens'
+import { TIPO_DE_CHAVE_PIX, errosPorCampo, mensagemDoErro, mensagemDosErros } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
 import { Botao, Cartao, SeloDeSituacao } from '../ui'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
@@ -236,6 +236,7 @@ export function ConfiguracaoFinanceira() {
   const [categorias, definirCategorias] = useState<Categoria[]>([])
   const [chaves, definirChaves] = useState<ChavePix[]>([])
   const [erro, definirErro] = useState<unknown>(null)
+  const [erroDaCarga, definirErroDaCarga] = useState<unknown>(null)
 
   const [nomeCat, definirNomeCat] = useState('')
   const [naturezaCat, definirNaturezaCat] = useState<NaturezaCategoria>('ENTRADA')
@@ -258,11 +259,17 @@ export function ConfiguracaoFinanceira() {
         if (!ehAtual()) return
         definirCategorias(cats)
         definirChaves(pix)
+        definirErroDaCarga(null)
       })
-      .catch((falha: unknown) => ehAtual() && definirErro(falha))
+      .catch((falha: unknown) => ehAtual() && definirErroDaCarga(falha))
   }, [pedir])
 
   useEffect(recarregar, [recarregar])
+
+  function tentarDeNovo() {
+    definirErroDaCarga(null)
+    recarregar()
+  }
 
   async function executar(acao: () => Promise<unknown>): Promise<boolean> {
     definirErro(null)
@@ -322,6 +329,7 @@ export function ConfiguracaoFinanceira() {
   const campos = errosPorCampo(erro)
   return (
     <Pagina titulo="Configuração financeira" voltar={{ para: '/', texto: 'Voltar' }}>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erroDaCarga)}</FalhaComNovaTentativa>
       <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
 
       <Cartao aria-label="Categorias financeiras" titulo="Categorias financeiras">

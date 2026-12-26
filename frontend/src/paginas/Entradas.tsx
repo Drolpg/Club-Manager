@@ -6,13 +6,12 @@ import {
   financeiro,
   urlComprovanteEntrada,
   type AcaoEntrada,
-  type Categoria,
   type Entrada,
   type FiltrosEntradas,
   type ResumoEntradas,
 } from '../api/financeiro'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
-import { Alerta, Campo, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
+import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
 import { dataCurta, reais, valorParaApi } from '../formatos'
 import { SITUACAO_DA_ENTRADA, errosPorCampo, mensagemDoErro, mensagemDosErros } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
@@ -23,6 +22,7 @@ import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useMotivosPorTipo, usePodeFinanceiro } from '../useFinanceiro'
 import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useLugarNaLista } from '../useLugarNaLista'
+import { useOpcoes } from '../useOpcoes'
 import { useDescarte, type AvisosDoFormulario } from '../useDescarte'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { AreaDeTexto, SeletorDeMotivo } from './apoioFinanceiro'
@@ -150,6 +150,8 @@ async function buscarEntradas({ entrada, ...filtros }: FiltrosDaTela) {
   return financeiro.entradas(filtros)
 }
 
+const buscarCategorias = () => financeiro.categorias({ natureza: 'ENTRADA' })
+
 /** Entradas sem devedor e devoluções de saída: registro, validação, rejeição e resumo consolidado. */
 export function Entradas() {
   const podeRegistrar = usePodeFinanceiro(PERM_ENTRADAS_REGISTRAR)
@@ -158,7 +160,8 @@ export function Entradas() {
   // O Início abre esta tela já filtrada (`?situacao=EM_VALIDACAO`).
   const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
   const filtrar = (novos: FiltrosEntradas) => definirFiltros({ ...filtros, ...novos, entrada: undefined })
-  const [categorias, definirCategorias] = useState<Categoria[]>([])
+  const asCategorias = useOpcoes(buscarCategorias)
+  const categorias = asCategorias.dados ?? []
   const [itens, definirItens] = useState<Entrada[]>([])
   const [temMais, definirTemMais] = useState(false)
   const [carregada, definirCarregada] = useState(false)
@@ -174,7 +177,6 @@ export function Entradas() {
   const [registrada, definirRegistrada] = useState(false)
   const [decidida, definirDecidida] = useState<AcaoEntrada | null>(null)
   const descarte = useDescarte()
-  const [erroDasCategorias, definirErroDasCategorias] = useState<unknown>(null)
   const [erroDaLista, definirErroDaLista] = useState<unknown>(null)
   const [erroDoTotal, definirErroDoTotal] = useState<unknown>(null)
   const [recarga, definirRecarga] = useState(0)
@@ -215,10 +217,6 @@ export function Entradas() {
   }, [categoria_id, de, ate, busca, recarga, recargaDoTotal])
 
   useEffect(() => {
-    financeiro.categorias({ natureza: 'ENTRADA' }).then(definirCategorias).catch(definirErroDasCategorias)
-  }, [])
-
-  useEffect(() => {
     let vivo = true
     const ehAtual = pedir()
     buscarEntradas(filtros)
@@ -243,6 +241,15 @@ export function Entradas() {
       definirCarregada(false)
     }
   }, [filtros, recarga, pedir])
+
+  /** Repete só o que falhou. A recarga da lista já traz o total. */
+  function tentarDeNovo() {
+    if (asCategorias.falha) asCategorias.tentarDeNovo()
+    if (erroDaLista) definirRecarga((r) => r + 1)
+    else if (erroDoTotal) definirRecargaDoTotal((r) => r + 1)
+    definirErroDaLista(null)
+    definirErroDoTotal(null)
+  }
 
   /** Troca só o item: a lista recarregada poderia vir sem ele, e o formulário aberto nele se perderia. */
   async function atualizarItem(id: string) {
@@ -333,7 +340,9 @@ export function Entradas() {
 
   return (
     <Pagina titulo="Entradas sem devedor">
-      <Alerta>{mensagemDosErros(erroDasCategorias, erroDaLista, erroDoTotal)}</Alerta>
+      <FalhaComNovaTentativa aoTentar={tentarDeNovo}>
+        {mensagemDosErros(asCategorias.falha, erroDaLista, erroDoTotal)}
+      </FalhaComNovaTentativa>
       {resumo && (
         <Cartao>
           <p className="total-da-lista">
