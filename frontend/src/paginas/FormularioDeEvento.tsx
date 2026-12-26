@@ -174,7 +174,12 @@ export function FormularioDeEvento() {
             O evento só é publicado depois que o orçamento, pedido na tela do evento, também for aprovado.
           </p>
           {!editando && referencias?.precisa_indicar_aprovador && (
-            <Selecao rotulo="Aprovador indicado" value={aprovadorIndicado} aoMudar={definirAprovadorIndicado}>
+            <Selecao
+              rotulo="Aprovador indicado"
+              explicacao="aprovadorIndicado"
+              value={aprovadorIndicado}
+              aoMudar={definirAprovadorIndicado}
+            >
               <option value="">Escolha quem vai decidir</option>
               {referencias.aprovadores_elegiveis.map((pessoa) => (
                 <option key={pessoa.id} value={pessoa.id}>

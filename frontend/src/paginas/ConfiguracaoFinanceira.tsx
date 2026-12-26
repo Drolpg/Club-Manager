@@ -11,7 +11,7 @@ import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../compon
 import { DA_CHAVE_PIX, DESATIVAR_NO_CATALOGO } from '../confirmacoes'
 import { TIPO_DE_CHAVE_PIX, errosPorCampo, mensagemDoErro, mensagemDosErros } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
-import { Botao, Cartao, SeloDeSituacao } from '../ui'
+import { Botao, Cartao, ComInformacao, SeloDeSituacao } from '../ui'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useConfirmacao } from '../useConfirmacao'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
@@ -402,14 +402,16 @@ export function ConfiguracaoFinanceira() {
             erros={campos.cidade}
             maxLength={60}
           />
-          <label className="opcao">
-            <input
-              type="checkbox"
-              checked={padraoPix}
-              onChange={(e) => definirPadraoPix(e.target.checked)}
-            />
-            Definir como chave padrão
-          </label>
+          <ComInformacao sobre="chavePadrao">
+            <label className="opcao">
+              <input
+                type="checkbox"
+                checked={padraoPix}
+                onChange={(e) => definirPadraoPix(e.target.checked)}
+              />
+              Definir como chave padrão
+            </label>
+          </ComInformacao>
           <div>
             <Botao type="submit" variante="primario">
               Cadastrar chave Pix

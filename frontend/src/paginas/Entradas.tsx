@@ -17,7 +17,7 @@ import { dataCurta, hoje, reais, valorParaApi } from '../formatos'
 import { SITUACAO_DA_ENTRADA, errosPorCampo, mensagemDoErro, mensagemDosErros } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
 import { tomDaSituacao } from '../situacoes'
-import { BarraDeFiltros, Botao, Cartao, LinhaDeItem, SeloDeSituacao } from '../ui'
+import { BarraDeFiltros, Botao, Cartao, Informacao, LinhaDeItem, SeloDeSituacao } from '../ui'
 import { falhaDaAcao, ficouSemResposta } from '../useAcaoAberta'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useMotivosPorTipo, usePodeFinanceiro } from '../useFinanceiro'
@@ -348,6 +348,7 @@ export function Entradas() {
         <Cartao>
           <p className="total-da-lista">
             Total validado: {reais(resumo.total)} ({resumo.quantidade})
+            <Informacao sobre="totalValidado" />
           </p>
         </Cartao>
       )}
@@ -541,9 +542,16 @@ export function Entradas() {
               aoMudar={definirData}
               erros={campos.data}
             />
-            <Campo rotulo="Origem" value={origem} aoMudar={definirOrigem} erros={campos.origem} />
+            <Campo
+              rotulo="Origem"
+              explicacao="origem"
+              value={origem}
+              aoMudar={definirOrigem}
+              erros={campos.origem}
+            />
             <Campo
               rotulo="Explicação por escrito"
+              explicacao="evidencia"
               value={evidencia}
               aoMudar={definirEvidencia}
               erros={campos.evidencia_texto}

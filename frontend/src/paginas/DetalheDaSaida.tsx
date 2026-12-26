@@ -15,6 +15,7 @@ import {
 import { CampoDeData } from '../CampoDeData'
 import { Alerta, Campo, CargaDoItem, Pagina, Selecao } from '../componentes'
 import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
+import type { NomeDaExplicacao } from '../explicacoes'
 import { dataCurta, dataEHora, hoje, reais, sobra, valorParaApi } from '../formatos'
 import {
   SITUACAO_DA_ENTRADA,
@@ -30,6 +31,7 @@ import { tomDaSituacao } from '../situacoes'
 import {
   Botao,
   Cartao,
+  ComInformacao,
   Destaque,
   EstadoVazio,
   ListaDeDetalhes,
@@ -69,6 +71,14 @@ const ROTULO_ACAO_SAIDA: Record<AcaoDoQuadro, string> = {
   liquidar: 'Liquidar',
   estornar: 'Estornar',
   cancelar_solicitacao: 'Cancelar solicitação',
+}
+
+const EXPLICACAO_DA_ACAO: Partial<Record<AcaoDoQuadro, NomeDaExplicacao>> = {
+  prestar_contas: 'prestacaoDeContas',
+  devolver_sobra: 'sobra',
+  pedir_complemento: 'complemento',
+  liquidar: 'liquidar',
+  estornar: 'estornarGasto',
 }
 
 const VARIANTE_ACAO_SAIDA: Record<AcaoDoQuadro, VarianteDeBotao> = {
@@ -237,7 +247,9 @@ function FormularioAcaoSaida({
 
   return (
     <form aria-label={ROTULO_ACAO_SAIDA[acao]} onSubmit={confirmar} onChange={avisos.aoPreencher}>
-      <h3>{ROTULO_ACAO_SAIDA[acao]}</h3>
+      <ComInformacao sobre={EXPLICACAO_DA_ACAO[acao]}>
+        <h3>{ROTULO_ACAO_SAIDA[acao]}</h3>
+      </ComInformacao>
 
       {acao === 'enviar_recurso' && (
         <>
@@ -286,6 +298,7 @@ function FormularioAcaoSaida({
           />
           <AreaDeTexto
             rotulo={gastoZero ? 'Por que o gasto não aconteceu' : 'Descrição / justificativa'}
+            explicacao={gastoZero ? undefined : 'evidencia'}
             valor={descricao}
             aoMudar={definirDescricao}
             erros={campos.descricao}
@@ -341,6 +354,7 @@ function FormularioAcaoSaida({
           />
           <AreaDeTexto
             rotulo="Explicação por escrito"
+            explicacao="evidencia"
             valor={descricao}
             aoMudar={definirDescricao}
             erros={campos.evidencia_texto}
@@ -374,7 +388,13 @@ function FormularioAcaoSaida({
           />
           <FalhaDasOpcoes opcoes={listas} />
           {refs?.precisa_indicar_aprovador && (
-            <Selecao rotulo="Aprovador indicado" value={aprovadorId} aoMudar={definirAprovadorId} required>
+            <Selecao
+              rotulo="Aprovador indicado"
+              explicacao="aprovadorIndicado"
+              value={aprovadorId}
+              aoMudar={definirAprovadorId}
+              required
+            >
               <option value="">Escolha quem vai decidir</option>
               {refs.aprovadores_elegiveis.map((pessoa) => (
                 <option key={pessoa.id} value={pessoa.id}>
@@ -520,7 +540,11 @@ export function DetalheDaSaida() {
               valor: reais(detalhe.total_devolvido_pendente),
               oculto: Number(detalhe.total_devolvido_pendente) === 0,
             },
-            { rotulo: 'Valor não reembolsado', valor: reais(detalhe.valor_nao_reembolsado) },
+            {
+              rotulo: 'Valor não reembolsado',
+              explicacao: 'naoReembolsado',
+              valor: reais(detalhe.valor_nao_reembolsado),
+            },
             {
               rotulo: 'Solicitação',
               valor: <Link to={`/solicitacoes/${detalhe.solicitacao_id}`}>Ver a solicitação</Link>,
@@ -611,7 +635,11 @@ export function DetalheDaSaida() {
         )}
       </Cartao>
 
-      <Cartao aria-label="Prestações de contas" titulo="Prestações de contas">
+      <Cartao
+        aria-label="Prestações de contas"
+        titulo="Prestações de contas"
+        explicacao="prestacaoDeContas"
+      >
         {detalhe.prestacoes.length === 0 ? (
           <EstadoVazio>Nenhuma prestação registrada.</EstadoVazio>
         ) : (
@@ -647,7 +675,7 @@ export function DetalheDaSaida() {
       </Cartao>
 
       {detalhe.devolucoes.length > 0 && (
-        <Cartao aria-label="Devoluções vinculadas" titulo="Devoluções vinculadas">
+        <Cartao aria-label="Devoluções vinculadas" titulo="Devoluções vinculadas" explicacao="sobra">
           <ul className="lista-limpa">
             {detalhe.devolucoes.map((d) => (
               <li key={d.id} className="lista-item-linha">
@@ -669,7 +697,7 @@ export function DetalheDaSaida() {
       )}
 
       {detalhe.complementos.length > 0 && (
-        <Cartao aria-label="Complementos" titulo="Complementos solicitados">
+        <Cartao aria-label="Complementos" titulo="Complementos solicitados" explicacao="complemento">
           <ul className="lista-limpa">
             {detalhe.complementos.map((c) => (
               <li key={c.id} className="lista-item-linha">

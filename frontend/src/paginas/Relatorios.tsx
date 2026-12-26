@@ -9,6 +9,7 @@ import {
 import { CamposDePeriodo } from '../CampoDeData'
 import { CampoDeMes } from '../CampoDeMes'
 import { Alerta, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
+import { EXPLICACAO_DO_RELATORIO } from '../explicacoes'
 import { avisoDoPeriodo, dataCurta, dataEHora, hoje } from '../formatos'
 import { SITUACAO_DO_PEDIDO_DE_RELATORIO, errosPorCampo, mensagemDosErros } from '../mensagens'
 import {
@@ -213,7 +214,12 @@ export function Relatorios() {
       <Cartao titulo="Pedir relatório">
         <form onSubmit={pedir} aria-label="Pedir relatório" className="pilha">
           <div className="grade-duas-colunas">
-            <Selecao rotulo="Relatório" value={codigo} aoMudar={escolherTipo}>
+            <Selecao
+              rotulo="Relatório"
+              explicacao={EXPLICACAO_DO_RELATORIO[codigo]}
+              value={codigo}
+              aoMudar={escolherTipo}
+            >
               {tipos.map((t) => (
                 <option key={t.codigo} value={t.codigo}>
                   {t.nome}

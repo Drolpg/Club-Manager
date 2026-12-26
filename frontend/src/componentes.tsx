@@ -10,8 +10,9 @@ import {
 } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ApiError, recusouOPedido } from './api/client'
+import type { NomeDaExplicacao } from './explicacoes'
 import { mensagemDoErro } from './mensagens'
-import { Botao } from './ui'
+import { Botao, ComInformacao } from './ui'
 import { useTemVolta } from './useVoltar'
 
 /**
@@ -150,6 +151,7 @@ export function MensagensDoCampo({
 interface CampoProps extends InputHTMLAttributes<HTMLInputElement> {
   ref?: Ref<HTMLInputElement>
   rotulo: string
+  explicacao?: NomeDaExplicacao
   /** O que a pessoa precisa saber antes de preencher. */
   dica?: string
   /** O que a tela já vê de errado, antes do envio. */
@@ -158,13 +160,15 @@ interface CampoProps extends InputHTMLAttributes<HTMLInputElement> {
   aoMudar: (valor: string) => void
 }
 
-export function Campo({ rotulo, dica, aviso, erros, aoMudar, ...resto }: CampoProps) {
+export function Campo({ rotulo, explicacao, dica, aviso, erros, aoMudar, ...resto }: CampoProps) {
   const id = useId()
   const comProblema = !!aviso || !!erros?.length
   const descricao = [dica && `${id}-dica`, comProblema && `${id}-erros`].filter(Boolean).join(' ')
   return (
     <div className="campo">
-      <label htmlFor={id}>{rotulo}</label>
+      <ComInformacao sobre={explicacao}>
+        <label htmlFor={id}>{rotulo}</label>
+      </ComInformacao>
       <input
         id={id}
         onChange={(evento) => aoMudar(evento.target.value)}
@@ -211,15 +215,18 @@ export function AreaDeTexto({ rotulo, erros, aoMudar, ...resto }: AreaDeTextoPro
 
 interface SelecaoProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'onChange'> {
   rotulo: string
+  explicacao?: NomeDaExplicacao
   erros?: string[]
   aoMudar: (valor: string) => void
 }
 
-export function Selecao({ rotulo, erros, aoMudar, children, ...resto }: SelecaoProps) {
+export function Selecao({ rotulo, explicacao, erros, aoMudar, children, ...resto }: SelecaoProps) {
   const id = useId()
   return (
     <div className="campo">
-      <label htmlFor={id}>{rotulo}</label>
+      <ComInformacao sobre={explicacao}>
+        <label htmlFor={id}>{rotulo}</label>
+      </ComInformacao>
       <select
         id={id}
         onChange={(evento) => aoMudar(evento.target.value)}

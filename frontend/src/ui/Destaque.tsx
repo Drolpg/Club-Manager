@@ -1,4 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
+import type { NomeDaExplicacao } from '../explicacoes'
+import { Informacao } from './Informacao'
 
 /**
  * O bloco escuro com a luz do clube e o número principal da tela. O valor encolhe com a largura do bloco e
@@ -6,12 +8,14 @@ import type { CSSProperties, ReactNode } from 'react'
  */
 export function Destaque({
   rotulo,
+  explicacao,
   valor,
   selos,
   tom = 'padrao',
   children,
 }: {
   rotulo: string
+  explicacao?: NomeDaExplicacao
   valor?: string
   selos?: ReactNode
   tom?: 'padrao' | 'erro'
@@ -20,7 +24,10 @@ export function Destaque({
   return (
     <div className="ds-destaque">
       <div className="ds-destaque-topo">
-        <small>{rotulo}</small>
+        <small>
+          {rotulo}
+          {explicacao && <Informacao sobre={explicacao} />}
+        </small>
         {selos && (
           <>
             <span className="so-leitor">Situação:</span>

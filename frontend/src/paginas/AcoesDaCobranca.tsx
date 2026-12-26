@@ -9,6 +9,7 @@ import {
 } from '../api/financeiro'
 import { CampoDeData } from '../CampoDeData'
 import { Alerta, Campo, Selecao } from '../componentes'
+import type { NomeDaExplicacao } from '../explicacoes'
 import { hoje, valorParaApi } from '../formatos'
 import { errosPorCampo, errosPorItem, mensagemDoErro } from '../mensagens'
 import {
@@ -23,7 +24,7 @@ import { useMotivosPorTipo, usePessoasParaEscolher } from '../useFinanceiro'
 import type { AvisosDoFormulario } from '../useDescarte'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { AreaDeTexto, FalhaDasPessoas, SeletorDeMotivo, SeletorDePessoa } from './apoioFinanceiro'
-import { Botao, Cartao, type VarianteDeBotao } from '../ui'
+import { Botao, Cartao, ComInformacao, type VarianteDeBotao } from '../ui'
 
 const ACAO_NAO_VALE_MAIS =
   'Esta cobrança mudou depois que você a abriu, e esta ação não vale mais. Veja a situação atual.'
@@ -56,6 +57,15 @@ const VARIANTE_DA_ACAO: Record<AcaoCobranca, VarianteDeBotao> = {
   perdoar: 'secundario',
   renegociar: 'secundario',
   manter_divida: 'secundario',
+}
+
+/** As que mudam a dívida ou o saldo de um jeito que o nome não diz. */
+const EXPLICACAO_DA_ACAO: Partial<Record<AcaoCobranca, NomeDaExplicacao>> = {
+  isentar: 'isentar',
+  cancelar: 'cancelar',
+  perdoar: 'perdoar',
+  renegociar: 'renegociar',
+  estornar: 'estornar',
 }
 
 interface ParcelaForm {
@@ -200,7 +210,9 @@ function FormularioAcao({
   const precisaMotivo = acao in TIPO_DECISAO_FINANCEIRO
   return (
     <form aria-label={ROTULO_ACAO[acao]} onSubmit={confirmar} onChange={avisos.aoPreencher}>
-      <h3>{ROTULO_ACAO[acao]}</h3>
+      <ComInformacao sobre={EXPLICACAO_DA_ACAO[acao]}>
+        <h3>{ROTULO_ACAO[acao]}</h3>
+      </ComInformacao>
       {acao === 'registrar_pagamento' && (
         <>
           <Selecao

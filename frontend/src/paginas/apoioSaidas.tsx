@@ -44,6 +44,7 @@ export function CartoesDoCaixa({ caixa, emDestaque = false }: { caixa: VisaoDoCa
         />
         <CartaoMetrica
           rotulo="Comprometido"
+          explicacao="comprometido"
           valor={reais(caixa.total_comprometido)}
           destaque="aviso"
         />

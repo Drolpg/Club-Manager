@@ -131,7 +131,13 @@ function FormularioAvulso({
         aoMudar={definirVencimento}
         erros={campos.vencimento}
       />
-      <Campo rotulo="Limite de inadimplência (dias)" type="number" value={limite} aoMudar={definirLimite} />
+      <Campo
+        rotulo="Limite de inadimplência (dias)"
+        explicacao="limiteDeInadimplencia"
+        type="number"
+        value={limite}
+        aoMudar={definirLimite}
+      />
       <Selecao rotulo="Chave Pix (opcional)" value={chavePixId} aoMudar={definirChavePixId}>
         <option value="">Chave padrão do clube</option>
         {chaves.map((c) => (

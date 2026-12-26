@@ -2,16 +2,20 @@ import { useId, useState } from 'react'
 import { correspondeBusca } from '../busca'
 import { Campo, FalhaComNovaTentativa, Selecao, SelecaoDeFiltro } from '../componentes'
 import type { PessoaFinanceira } from '../api/financeiro'
+import type { NomeDaExplicacao } from '../explicacoes'
+import { ComInformacao } from '../ui'
 import type { MotivosDoTipo, PessoasParaEscolher } from '../useFinanceiro'
 
 export function AreaDeTexto({
   rotulo,
+  explicacao,
   valor,
   aoMudar,
   erros,
   linhas = 3,
 }: {
   rotulo: string
+  explicacao?: NomeDaExplicacao
   valor: string
   aoMudar: (valor: string) => void
   erros?: string[]
@@ -20,7 +24,9 @@ export function AreaDeTexto({
   const id = useId()
   return (
     <div className="campo">
-      <label htmlFor={id}>{rotulo}</label>
+      <ComInformacao sobre={explicacao}>
+        <label htmlFor={id}>{rotulo}</label>
+      </ComInformacao>
       <textarea
         id={id}
         rows={linhas}

@@ -420,6 +420,7 @@ export function RecorrenciasESuspensoes() {
             </Selecao>
             <Campo
               rotulo="Dia do vencimento"
+              explicacao="diaDoVencimento"
               type="number"
               value={dia}
               aoMudar={definirDia}
@@ -442,6 +443,7 @@ export function RecorrenciasESuspensoes() {
             )}
             <Campo
               rotulo="Antecedência (dias)"
+              explicacao="antecedencia"
               type="number"
               value={antecedencia}
               aoMudar={definirAntecedencia}
@@ -458,7 +460,7 @@ export function RecorrenciasESuspensoes() {
         )}
       </Cartao>
 
-      <Cartao aria-label="Suspensões" titulo="Suspensões">
+      <Cartao aria-label="Suspensões" titulo="Suspensões" explicacao="suspensao">
         <FiltroDePessoa
           pessoas={diretores.itens ?? devedores.itens}
           valor={filtros.diretor_id}
