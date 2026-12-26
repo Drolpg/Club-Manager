@@ -288,11 +288,10 @@ export function CadastroPorConvite() {
           />
           <Campo
             rotulo="Telefone"
-            dica="Com DDD, de 8 a 15 dígitos."
+            dica="Opcional. Com DDD, de 8 a 15 dígitos."
             value={dados.telefone}
             aoMudar={mudar('telefone')}
             erros={campos.telefone}
-            required
           />
           {!credencial && (
             <Campo

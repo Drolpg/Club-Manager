@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { aprovacoes } from '../api/aprovacoes'
 import type { GuardadorDeChave } from '../api/chaveDeEnvio'
@@ -13,7 +13,7 @@ import {
   type SaidaDetalhe,
 } from '../api/financeiro'
 import { CampoDeData } from '../CampoDeData'
-import { Alerta, Campo, CargaDoItem, Pagina, Selecao } from '../componentes'
+import { Alerta, Campo, CampoDeComprovante, CargaDoItem, Pagina, Selecao } from '../componentes'
 import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import type { NomeDaExplicacao } from '../explicacoes'
 import { dataCurta, dataEHora, hoje, reais, sobra, valorParaApi } from '../formatos'
@@ -135,7 +135,6 @@ function FormularioAcaoSaida({
   aoFechar: () => void
 }) {
   const motivos = useMotivosPorTipo(TIPO_DECISAO_FINANCEIRO[acao] ?? null)
-  const fileId = useId()
   const { usuario } = useSessao()
   // A que estava na tela ao abrir o formulário, e fica: a recarga por trás dele não troca o que se decide.
   const [prestacaoLida] = useState(() => detalhe.prestacoes.find((p) => p.situacao === 'VIGENTE')?.id)
@@ -268,15 +267,7 @@ function FormularioAcaoSaida({
               </option>
             </Selecao>
           )}
-          <div className="campo">
-            <label htmlFor={fileId}>Comprovante do envio (obrigatório)</label>
-            <input
-              id={fileId}
-              type="file"
-              accept=".pdf,.png,.jpg,.jpeg,.webp"
-              onChange={(e) => definirComprovante(e.target.files?.[0] ?? null)}
-            />
-          </div>
+          <CampoDeComprovante rotulo="Comprovante do envio (obrigatório)" aoEscolher={definirComprovante} />
         </>
       )}
 
@@ -303,15 +294,7 @@ function FormularioAcaoSaida({
             aoMudar={definirDescricao}
             erros={campos.descricao}
           />
-          <div className="campo">
-            <label htmlFor={fileId}>Comprovante (opcional)</label>
-            <input
-              id={fileId}
-              type="file"
-              accept=".pdf,.png,.jpg,.jpeg,.webp"
-              onChange={(e) => definirComprovante(e.target.files?.[0] ?? null)}
-            />
-          </div>
+          <CampoDeComprovante rotulo="Comprovante (opcional)" aoEscolher={definirComprovante} />
         </>
       )}
 
@@ -359,15 +342,7 @@ function FormularioAcaoSaida({
             aoMudar={definirDescricao}
             erros={campos.evidencia_texto}
           />
-          <div className="campo">
-            <label htmlFor={fileId}>Comprovante (opcional)</label>
-            <input
-              id={fileId}
-              type="file"
-              accept=".pdf,.png,.jpg,.jpeg,.webp"
-              onChange={(e) => definirComprovante(e.target.files?.[0] ?? null)}
-            />
-          </div>
+          <CampoDeComprovante rotulo="Comprovante (opcional)" aoEscolher={definirComprovante} />
         </>
       )}
 
