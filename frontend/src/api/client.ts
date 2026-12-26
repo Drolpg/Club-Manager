@@ -109,6 +109,20 @@ export function aoFimDaSessao(avisar: () => void): () => void {
   }
 }
 
+/** Quanto se espera pela resposta. O envio com arquivo tem de caber numa internet de celular ruim. */
+const PRAZO_MS = 60_000
+const PRAZO_COM_ARQUIVO_MS = 150_000
+
+const temArquivo = (corpo: BodyInit | undefined) =>
+  corpo instanceof FormData && [...corpo.values()].some((valor) => valor instanceof Blob)
+
+/** O prazo acabou. A escrita sem chave pode ter sido gravada, e quem a mandou precisa saber disso. */
+function prazoEsgotado(method: string, comChave: boolean): ApiError {
+  const semSaber = method !== 'GET' && !comChave
+  const code = semSaber ? 'ACAO_SEM_RESPOSTA' : 'NETWORK_ERROR'
+  return new ApiError(0, code, 'A API não respondeu no prazo.', null, comChave)
+}
+
 async function executeFetch<T>(
   method: string,
   path: string,
@@ -116,6 +130,7 @@ async function executeFetch<T>(
   headers: Record<string, string>,
 ): Promise<T> {
   const comChave = CABECALHO_DA_CHAVE in headers
+  const prazo = AbortSignal.timeout(temArquivo(bodyInit) ? PRAZO_COM_ARQUIVO_MS : PRAZO_MS)
   let response: Response
   try {
     response = await fetch(`${BASE_URL}${path}`, {
@@ -123,12 +138,16 @@ async function executeFetch<T>(
       headers,
       credentials: 'same-origin',
       body: bodyInit,
+      signal: prazo,
     })
   } catch {
+    if (prazo.aborted) throw prazoEsgotado(method, comChave)
     throw new ApiError(0, 'NETWORK_ERROR', 'Não foi possível falar com a API.', null, comChave)
   }
 
   const data = response.status === 204 ? null : await readJson(response)
+  // O prazo também vale para o corpo, que pode parar de chegar no meio.
+  if (data === undefined && prazo.aborted) throw prazoEsgotado(method, comChave)
   // Num envio com chave, o sucesso que chega cortado conta como queda: a nova tentativa recebe o registro.
   if (response.ok && data === undefined && comChave) {
     throw new ApiError(0, 'NETWORK_ERROR', 'A resposta da API chegou incompleta.', null, comChave)
