@@ -78,7 +78,10 @@ function FormularioDaEntrada({
   }
 
   return (
-    <Secao titulo={textoDaAcaoDaEntrada(acao)}>
+    <Secao
+      titulo={textoDaAcaoDaEntrada(acao)}
+      informacao={estorno ? TEXTOS.explicacoes.campos.estornar : undefined}
+    >
       <View style={estilos.grupo}>
         <Texto variante="forte">{TEXTOS.campoMotivo}</Texto>
         {motivos.isError ? (

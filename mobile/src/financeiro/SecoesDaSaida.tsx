@@ -74,7 +74,11 @@ function Valores({ saida }: { saida: DetalheDaSaida }) {
       <Linha rotulo={TEXTOS.rotuloTotalGasto} valor={reais(saida.total_gasto)} />
       <Linha rotulo={TEXTOS.rotuloDevolucoesValidadas} valor={reais(saida.total_devolvido_validado)} />
       <Linha rotulo={TEXTOS.rotuloDevolucoesEmValidacao} valor={reais(saida.total_devolvido_pendente)} />
-      <Linha rotulo={TEXTOS.rotuloValorNaoReembolsado} valor={reais(saida.valor_nao_reembolsado)} />
+      <Linha
+        rotulo={TEXTOS.rotuloValorNaoReembolsado}
+        valor={reais(saida.valor_nao_reembolsado)}
+        informacao={TEXTOS.explicacoes.campos.valorNaoReembolsado}
+      />
     </Cartao>
   )
 }
@@ -160,7 +164,7 @@ function Envios({ saida }: { saida: DetalheDaSaida }) {
 function Prestacoes({ saida }: { saida: DetalheDaSaida }) {
   return (
     <View testID="prestacoes-da-saida">
-      <Secao titulo={TEXTOS.secaoPrestacoes}>
+      <Secao titulo={TEXTOS.secaoPrestacoes} informacao={TEXTOS.explicacoes.campos.prestacao}>
         {saida.prestacoes.length === 0 && <Texto variante="suave">{TEXTOS.nenhumaPrestacao}</Texto>}
         {saida.prestacoes.map((prestacao) => (
           <View key={prestacao.id} style={estilos.bloco}>
@@ -197,7 +201,7 @@ function Devolucoes({ saida }: { saida: DetalheDaSaida }) {
   if (saida.devolucoes.length === 0) return null
   return (
     <View testID="devolucoes-da-saida">
-      <Secao titulo={TEXTOS.secaoDevolucoes}>
+      <Secao titulo={TEXTOS.secaoDevolucoes} informacao={TEXTOS.explicacoes.campos.sobra}>
         {saida.devolucoes.map((devolucao) => (
           <View key={devolucao.id} style={estilos.bloco}>
             <Texto variante="forte">{reais(devolucao.valor)}</Texto>
@@ -221,7 +225,7 @@ function Complementos({ saida }: { saida: DetalheDaSaida }) {
   if (saida.complementos.length === 0) return null
   return (
     <View testID="complementos-da-saida">
-      <Secao titulo={TEXTOS.secaoComplementos}>
+      <Secao titulo={TEXTOS.secaoComplementos} informacao={TEXTOS.explicacoes.campos.complemento}>
         {saida.complementos.map((complemento) => (
           <View key={complemento.id} style={estilos.bloco}>
             <Texto variante="forte">{reais(complemento.valor)}</Texto>

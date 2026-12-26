@@ -8,7 +8,7 @@ import { dataParaApi } from '@/formatos/data'
 import { valorParaApi } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, TEXTOS } from '@/textos'
-import { Botao, Campo, ItemDeEscolha, Secao, Texto } from '@/ui'
+import { Botao, Campo, CampoDeData, ItemDeEscolha, Secao, Texto, type Explicacao } from '@/ui'
 
 import { useComandoDaCobranca, type PedidoDaCobranca } from './comandos'
 import { useMotivosFinanceiro, type DetalheDaCobranca } from './consultas'
@@ -42,6 +42,9 @@ const OPCOES_DECISAO: { codigo: DecisaoQuest; rotulo: string }[] = [
   { codigo: 'ISENTAR', rotulo: TEXTOS.decisaoIsentarCobranca },
   { codigo: 'CANCELAR', rotulo: TEXTOS.decisaoCancelarCobranca },
 ]
+
+// O que cada ação faz com a dívida e com o saldo. As outras já se explicam pelo nome.
+const EXPLICACOES: Partial<Record<AcaoDeGestao, Explicacao>> = TEXTOS.explicacoes.campos
 
 const LIMITE_TEXTO = 1000
 
@@ -166,7 +169,7 @@ export function FormularioDeAcao({
   const usaTextoOpcional = tipoDeDecisao !== null && acao !== 'estornar'
 
   return (
-    <Secao titulo={textoDaAcaoDaCobranca(acao)}>
+    <Secao titulo={textoDaAcaoDaCobranca(acao)} informacao={EXPLICACOES[acao]}>
       {acao === 'decidir_questionamento' && (
         <View style={estilos.grupo}>
           <Texto variante="forte">{TEXTOS.campoDecisao}</Texto>
@@ -254,12 +257,11 @@ export function FormularioDeAcao({
                   keyboardType="decimal-pad"
                   testID={`parcela-valor-${numero}`}
                 />
-                <Campo
+                <CampoDeData
                   rotulo={TEXTOS.vencimentoDaParcela(numero)}
                   valor={parcela.vencimento}
                   aoMudar={(valor) => atualizarParcela(parcela.chave, 'vencimento', valor)}
-                  keyboardType="numbers-and-punctuation"
-                  placeholder={TEXTOS.dicaData}
+                  limite="desde-hoje"
                   testID={`parcela-vencimento-${numero}`}
                 />
                 {parcelas.length > 1 && (

@@ -179,6 +179,7 @@ export function FormularioDePrestacao({
       />
       <Campo
         rotulo={TEXTOS.campoDescricaoOuJustificativa}
+        informacao={TEXTOS.explicacoes.campos.descricaoDaPrestacao}
         dica={semGasto ? TEXTOS.dicaDoMotivoDoGastoZero : undefined}
         valor={descricao}
         aoMudar={definirDescricao}

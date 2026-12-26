@@ -24,7 +24,7 @@ import { dataDeHoje, dataParaApi } from '@/formatos/data'
 import { valorParaApi } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Campo, CampoDeEscolha, ErrosDoCampo, Secao, Tela, Texto } from '@/ui'
+import { Botao, Campo, CampoDeData, CampoDeEscolha, ErrosDoCampo, Secao, Tela, Texto } from '@/ui'
 
 // Registro de entrada sem devedor (RF-071). O comprovante é opcional e fica só em cache/envios/ até o
 // envio, a troca, a remoção ou a saída da tela (RF-170, RNF-17).
@@ -184,17 +184,17 @@ export default function NovaEntradaTela() {
             erros={campos.valor}
             testID="nova-entrada-valor"
           />
-          <Campo
+          <CampoDeData
             rotulo={TEXTOS.campoData}
             valor={dataTexto}
             aoMudar={definirDataTexto}
-            keyboardType="numbers-and-punctuation"
-            placeholder={TEXTOS.dicaData}
             erros={campos.data}
+            limite="ate-hoje"
             testID="nova-entrada-data"
           />
           <Campo
             rotulo={TEXTOS.campoOrigem}
+            informacao={TEXTOS.explicacoes.campos.origem}
             valor={origem}
             aoMudar={definirOrigem}
             maxLength={150}
@@ -203,6 +203,7 @@ export default function NovaEntradaTela() {
           />
           <Campo
             rotulo={TEXTOS.campoEvidenciaTexto}
+            informacao={TEXTOS.explicacoes.campos.evidencia}
             dica={TEXTOS.dicaDaEvidencia}
             valor={evidencia}
             aoMudar={definirEvidencia}

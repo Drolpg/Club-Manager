@@ -13,7 +13,7 @@ import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { dataOpcionalParaApi } from '@/formatos/data'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Campo, Secao, Tela, Texto } from '@/ui'
+import { Botao, Campo, CampoDeData, Secao, Tela, Texto } from '@/ui'
 
 // Os limites do domínio da API: com eles no campo, o erro de tamanho não chega a acontecer.
 const LIMITE_DO_TITULO = 120
@@ -88,13 +88,12 @@ export default function RegistrarAtaTela() {
             erros={campos.descricao}
             testID="ata-campo-descricao"
           />
-          <Campo
+          <CampoDeData
             rotulo={TEXTOS.campoDataDaReuniao}
             valor={data}
             aoMudar={definirData}
-            keyboardType="numbers-and-punctuation"
-            placeholder={TEXTOS.dicaData}
             erros={campos.data_da_reuniao}
+            limite="ate-hoje"
             testID="ata-data"
           />
         </Secao>

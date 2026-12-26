@@ -6,6 +6,7 @@ import { useMarca } from '@/marca/ProvedorDeMarca'
 import type { Tema } from '@/marca/tema'
 
 import { ALVO_MINIMO } from './Botao'
+import { IconeDeInformacao, type Explicacao } from './IconeDeInformacao'
 import { Texto } from './Texto'
 
 export type Icone = ComponentProps<typeof Ionicons>['name']
@@ -25,13 +26,27 @@ interface Props {
   desabilitado?: boolean
   /** Ao lado do título, como um selo. */
   aoLado?: ReactNode
+  /** O que o título quer dizer. O ícone fica fora da linha, que pode ser um botão. */
+  informacao?: Explicacao
   /** Abaixo dos detalhes. */
   children?: ReactNode
   testID?: string
 }
 
 // Uma linha de um cartão: vira botão só quando leva a algum lugar. Os textos podem vir de pessoas: só texto.
-export function LinhaDeItem(props: Props) {
+export function LinhaDeItem({ informacao, ...props }: Props) {
+  if (!informacao) return <Item {...props} />
+  return (
+    <View style={estilos.comInformacao}>
+      <View style={estilos.meio}>
+        <Item {...props} />
+      </View>
+      <IconeDeInformacao informacao={informacao} />
+    </View>
+  )
+}
+
+function Item(props: Omit<Props, 'informacao'>) {
   const { icone, titulo, detalhe = [], valor, corDoValor = 'texto', aoTocar, rotulo, testID } = props
   const { desabilitado = false, aoLado, children } = props
   const { tema } = useMarca()
@@ -102,6 +117,7 @@ export function LinhaDeItem(props: Props) {
 }
 
 const estilos = StyleSheet.create({
+  comInformacao: { flexDirection: 'row', alignItems: 'center' },
   linha: {
     flexDirection: 'row',
     alignItems: 'center',

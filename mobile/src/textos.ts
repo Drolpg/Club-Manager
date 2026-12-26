@@ -566,7 +566,254 @@ export const TEXTOS = {
     `Criar uma cobrança${cada ? ` de ${cada}` : ''} para cada pessoa ativa com cargo. O total depende de ` +
     'quantas são hoje.',
   criarEmLote: 'Criar em lote',
-  dicaData: 'dd/mm/aaaa',
+  // O que cada nome quer dizer, atrás do ícone de informação. Os mesmos textos do site.
+  explicacoes: {
+    oQueE: (campo: string) => `O que é ${campo}?`,
+    campos: {
+      saldoLivre: {
+        campo: 'Saldo livre',
+        texto: 'O que dá para gastar hoje: o acumulado menos o comprometido.',
+      },
+      saldoAcumulado: {
+        campo: 'Saldo acumulado',
+        texto:
+          'Tudo o que já entrou menos tudo o que já saiu. Só conta entrada validada e gasto ' +
+          'liquidado.',
+      },
+      comprometido: {
+        campo: 'Comprometido',
+        texto:
+          'Dinheiro de gastos já aprovados e ainda não liquidados. Está reservado, mesmo que já tenha ' +
+          'sido enviado.',
+      },
+      esperandoValidacao: {
+        campo: 'Esperando validação',
+        texto:
+          'Pagamentos e entradas registrados que alguém ainda precisa conferir. Só entram no saldo ' +
+          'depois de validados.',
+      },
+      entradasDoMes: {
+        campo: 'Entradas do mês',
+        texto: 'Só o que foi validado ou liquidado no mês mostrado.',
+      },
+      saidasDoMes: {
+        campo: 'Saídas do mês',
+        texto: 'Só o que foi validado ou liquidado no mês mostrado.',
+      },
+      inadimplencia: {
+        campo: 'Inadimplência',
+        texto:
+          'Cobranças vencidas e ainda não pagas. As que a pessoa questionou ficam de fora até a ' +
+          'decisão.',
+      },
+      totalValidado: {
+        campo: 'Total validado',
+        texto: 'Soma das entradas já conferidas da lista, incluindo a devolução de sobras de gastos.',
+      },
+      origem: {
+        campo: 'Origem',
+        texto: 'De onde veio o dinheiro: um patrocínio, uma rifa, uma doação.',
+      },
+      evidencia: {
+        campo: 'Evidência em texto',
+        texto: 'Vale no lugar do comprovante: conte como o dinheiro entrou ou foi gasto.',
+      },
+      descricaoDaPrestacao: {
+        campo: 'Descrição ou justificativa',
+        texto: 'Vale no lugar do comprovante: conte como o dinheiro entrou ou foi gasto.',
+      },
+      limiteDeInadimplencia: {
+        campo: 'Limite de inadimplência',
+        texto: 'Quantos dias depois do vencimento a pessoa ainda tem antes de ser convocada a se explicar.',
+      },
+      emValidacao: {
+        campo: 'Em validação',
+        texto: 'A pessoa disse que pagou. Falta alguém conferir o pagamento.',
+      },
+      isentar: {
+        campo: 'Isentar',
+        texto: 'Dispensa a pessoa de pagar esta cobrança. O saldo não muda, porque nada tinha entrado.',
+      },
+      cancelar: {
+        campo: 'Cancelar',
+        texto: 'Encerra a cobrança, que deixa de ser devida. O saldo não muda, porque nada tinha entrado.',
+      },
+      perdoar: {
+        campo: 'Perdoar',
+        texto:
+          'Apaga a dívida em atraso: a pessoa não precisa mais pagar. O saldo não muda, porque nada ' +
+          'tinha entrado.',
+      },
+      renegociar: {
+        campo: 'Renegociar',
+        texto:
+          'Encerra esta cobrança e cria parcelas no lugar. O saldo só muda quando as parcelas forem ' +
+          'pagas.',
+      },
+      estornar: {
+        campo: 'Estornar',
+        texto:
+          'Desfaz um valor que já entrou, com um lançamento contrário. Ele sai do saldo na data do ' +
+          'estorno.',
+      },
+      aPartirDe: {
+        campo: 'A partir de',
+        texto: 'Só são criadas as cobranças que vencem dessa data em diante. Sem data, vale a de hoje.',
+      },
+      diaDoVencimento: {
+        campo: 'Dia do vencimento',
+        texto: 'O dia em que cada cobrança vence. Na semanal, vai de 1 (segunda) a 7 (domingo).',
+      },
+      suspensao: {
+        campo: 'Suspensão de cobrança',
+        texto: 'Pausa a criação de novas cobranças recorrentes da pessoa. As que já existem continuam.',
+      },
+      prestacao: {
+        campo: 'Prestação de contas',
+        texto: 'Quem recebeu o dinheiro diz quanto gastou e mostra o comprovante.',
+      },
+      sobra: {
+        campo: 'Devolução da sobra',
+        texto: 'O que foi enviado e não foi gasto. Precisa voltar para o clube antes de liquidar.',
+      },
+      complemento: {
+        campo: 'Complemento',
+        texto: 'Pedido de mais dinheiro, quando o gasto passou do que foi enviado.',
+      },
+      liquidar: {
+        campo: 'Liquidar',
+        texto: 'Encerra o gasto depois de conferir as contas. É quando ele sai do saldo acumulado.',
+      },
+      aprovadorIndicado: {
+        campo: 'Aprovador indicado',
+        texto:
+          'Quem vai decidir este pedido. A indicação é pedida porque você também poderia aprovar, e a ' +
+          'decisão precisa ser de outra pessoa.',
+      },
+      contestar: {
+        campo: 'Contestar',
+        texto:
+          'Devolve o pedido para a pessoa corrigir e enviar de novo. Recusar encerra o pedido, que só ' +
+          'volta se for reaberto.',
+      },
+      acessoTotal: {
+        campo: 'Acesso total',
+        texto:
+          'Vale para todas as permissões, as de hoje e as futuras, menos a auto-aprovação. Cuidar de ' +
+          'usuários, cargos, setores e permissões continua só com o administrador.',
+      },
+      cargo: {
+        campo: 'Cargo',
+        texto:
+          'A função da pessoa no clube. Ela recebe as permissões dadas ao cargo; sem cargo, só vê o ' +
+          'básico.',
+      },
+      setor: {
+        campo: 'Setor',
+        texto: 'A área em que a pessoa atua. As permissões do setor se somam às do cargo.',
+      },
+      chavePadrao: {
+        campo: 'Chave padrão',
+        texto: 'A que vai nas cobranças novas quando nenhuma outra é escolhida.',
+      },
+      antecedencia: {
+        campo: 'Antecedência',
+        texto: 'Quantos dias antes do vencimento cada cobrança é criada.',
+      },
+      estornarGasto: {
+        campo: 'Estornar gasto',
+        texto:
+          'Desfaz um gasto já liquidado, com um lançamento contrário. O valor volta ao saldo na data ' +
+          'do estorno.',
+      },
+      valorNaoReembolsado: {
+        campo: 'Valor não reembolsado',
+        texto: 'O que foi gasto além do enviado e o clube não cobriu.',
+      },
+    },
+    // Pelo código do tipo que a API manda. Um tipo novo aparece sem ícone.
+    relatorios: {
+      EXTRATO: {
+        campo: 'Extrato',
+        texto: 'Cada entrada e cada saída realizada no período, com o saldo no início e no fim.',
+      },
+      BALANCETE: {
+        campo: 'Balancete',
+        texto: 'Os totais do período por categoria, e as saídas também por setor.',
+      },
+      INADIMPLENCIA: {
+        campo: 'Inadimplência',
+        texto: 'Quem está devendo hoje, quanto e há quantos dias.',
+      },
+      EVENTOS: {
+        campo: 'Eventos',
+        texto: 'Os eventos do período, com o orçamento aprovado, o que foi gasto e as presenças.',
+      },
+      PRESTACAO_DE_CONTAS: {
+        campo: 'Prestação de contas',
+        texto:
+          'Os gastos que receberam dinheiro no período: quanto foi aprovado, enviado, gasto e ' +
+          'devolvido.',
+      },
+      FLUXO_DE_CAIXA: {
+        campo: 'Fluxo de caixa',
+        texto: 'Mês a mês, o que as cobranças previam pelo vencimento e o que de fato entrou e saiu.',
+      },
+      MEUS_DADOS: {
+        campo: 'Meus dados',
+        texto:
+          'Os seus dados pessoais, as suas cobranças e os seus eventos, em planilhas dentro de um ' +
+          'arquivo ZIP.',
+      },
+    } as Record<string, { campo: string; texto: string }>,
+  },
+  // Os campos de data, de mês e de hora, e o quadro que escolhe o dia.
+  calendario: {
+    mascaras: {
+      dia: {
+        formato: 'dd/mm/aaaa',
+        incompleto: 'Data incompleta. Use dd/mm/aaaa.',
+        invalido: 'Data inválida. Confira o dia, o mês e o ano, de 2000 a 2100.',
+      },
+      mes: {
+        formato: 'mm/aaaa',
+        incompleto: 'Mês incompleto. Use mm/aaaa.',
+        invalido: 'Mês inválido. Confira o mês e o ano, de 2000 a 2100.',
+      },
+      hora: {
+        formato: 'hh:mm',
+        incompleto: 'Hora incompleta. Use hh:mm.',
+        invalido: 'Hora inválida. Use de 00:00 a 23:59.',
+      },
+    },
+    dicaDoFormato: (formato: string) => `Só números, no formato ${formato}.`,
+    naoEntendido: (formato: string) => `Não entendemos o que foi colado. Use ${formato}.`,
+    periodoInvertido: 'O fim do período vem antes do início.',
+    abrir: (campo: string) => `Abrir calendário: ${campo}`,
+    anoAnterior: 'Ano anterior',
+    proximoAno: 'Próximo ano',
+    limpar: 'Limpar',
+    escolhido: 'escolhido',
+    hoje: 'hoje',
+    mesAtual: 'mês atual',
+    periodosProntos: {
+      ultimos7Dias: 'Últimos 7 dias',
+      esteMes: 'Este mês',
+      mesPassado: 'Mês passado',
+      esteAno: 'Este ano',
+      ultimos12Meses: 'Últimos 12 meses',
+    },
+    diasDaSemana: [
+      'domingo',
+      'segunda-feira',
+      'terça-feira',
+      'quarta-feira',
+      'quinta-feira',
+      'sexta-feira',
+      'sábado',
+    ] as readonly string[],
+    diaPorExtenso: (semana: string, dia: number, mes: string) => `${semana}, ${dia} de ${mes}`,
+  },
   situacoesDaCobranca: {
     ABERTA: 'Aberta',
     EM_VALIDACAO: 'Em validação',
@@ -970,8 +1217,8 @@ export const TEXTOS = {
   editarEventoTitulo: 'Editar evento',
   campoTituloDoEvento: 'Título',
   campoDescricaoOpcional: 'Descrição (opcional)',
-  campoDataDoEvento: 'Data (dd/mm/aaaa)',
-  campoHoraDoEvento: 'Hora (hh:mm)',
+  campoDataDoEvento: 'Data',
+  campoHoraDoEvento: 'Hora',
   campoLocal: 'Local',
   campoCategoriaDoEvento: 'Categoria',
   campoEnvolveCusto: 'Envolve custo',
@@ -1039,7 +1286,7 @@ export const TEXTOS = {
   campoTituloDoDocumento: 'Título',
   buscarPorTitulo: 'Buscar por título',
   campoCategoriaDoDocumento: 'Categoria',
-  campoDataDaReuniao: 'Data da reunião (dd/mm/aaaa)',
+  campoDataDaReuniao: 'Data da reunião',
   campoArquivo: 'Arquivo',
   arquivoEscolhido: (nome: string) => `Arquivo escolhido: ${nome}`,
   campoMotivoDaVersao: 'Motivo',
@@ -1135,9 +1382,12 @@ export const TEXTOS = {
     noMes: (nome: string, mes: string, valor: string) => `${nome} em ${mes}: ${valor}`,
     hoje: (data: string) => `Hoje, ${data}`,
     saldoLivre: 'Saldo livre hoje',
-    comprometido: (valor: string) => `Comprometido ${valor}`,
-    acumulado: (valor: string) => `Acumulado ${valor}`,
-    emValidacao: 'Em validação',
+    // A conta do saldo: o acumulado, menos o comprometido, é o livre. Sem o acumulado, não há conta.
+    acumulado: 'Acumulado',
+    menosComprometido: 'Menos comprometido',
+    comprometido: 'Comprometido',
+    parteDoSaldo: (nome: string, valor: string) => `${nome}: ${valor}`,
+    esperandoValidacao: 'Esperando validação',
     pagamentosEEntradas: (pagamentos: number, valorDeles: string, entradas: number, valor: string) =>
       `${pagamentos === 1 ? '1 pagamento' : `${pagamentos} pagamentos`} ${valorDeles} · ` +
       `${entradas === 1 ? '1 entrada' : `${entradas} entradas`} ${valor}`,
@@ -1228,11 +1478,11 @@ export const TEXTOS = {
     pedirRelatorio: 'Pedir relatório',
     relatorio: 'Relatório',
     formato: 'Formato',
-    mes: 'Mês (mm/aaaa)',
-    de: 'De (dd/mm/aaaa)',
-    ate: 'Até (dd/mm/aaaa)',
-    doMes: 'Do mês (mm/aaaa)',
-    ateOMes: 'Até o mês (mm/aaaa)',
+    mes: 'Mês',
+    de: 'De',
+    ate: 'Até',
+    doMes: 'Do mês',
+    ateOMes: 'Até o mês',
     soPendentes: 'Só pendentes',
     prazoDoArquivo: 'O arquivo fica disponível por 7 dias depois de pronto.',
     pedir: 'Pedir',

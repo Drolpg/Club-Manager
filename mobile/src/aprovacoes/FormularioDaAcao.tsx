@@ -7,7 +7,7 @@ import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { valorParaApi } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Campo, ItemDeEscolha, Texto } from '@/ui'
+import { Botao, Campo, ComInformacao, ItemDeEscolha, Texto } from '@/ui'
 
 import { useComando, type Acao, type Pedido } from './comandos'
 import { useMotivos, type Detalhe } from './consultas'
@@ -83,9 +83,11 @@ export function FormularioDaAcao({ acao, detalhe, aoConcluir, aoFechar }: Props)
 
   return (
     <View style={estilos.formulario} testID="formulario-da-acao">
-      <Texto variante="subtitulo" accessibilityRole="header">
-        {TEXTOS.acoesDaSolicitacao[acao]}
-      </Texto>
+      <ComInformacao informacao={acao === 'contestar' ? TEXTOS.explicacoes.campos.contestar : undefined}>
+        <Texto variante="subtitulo" accessibilityRole="header">
+          {TEXTOS.acoesDaSolicitacao[acao]}
+        </Texto>
+      </ComInformacao>
       {tipoDeDecisao && (
         <View style={estilos.grupo}>
           <Texto variante="forte">{TEXTOS.campoMotivo}</Texto>

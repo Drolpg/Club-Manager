@@ -5,6 +5,7 @@ import { useMarca } from '@/marca/ProvedorDeMarca'
 
 import { useSombraDoCartao } from './Cartao'
 import { Filete } from './Filete'
+import { ComInformacao, type Explicacao } from './IconeDeInformacao'
 import { Luz } from './Luz'
 import { Texto } from './Texto'
 
@@ -13,6 +14,7 @@ import { Texto } from './Texto'
 export function Destaque({
   topo,
   rotulo,
+  informacao,
   valor,
   centrado = false,
   children,
@@ -21,6 +23,8 @@ export function Destaque({
   /** O que vem antes do rótulo e do valor. */
   topo?: ReactNode
   rotulo?: string
+  /** O que o número quer dizer, atrás do ícone ao lado do rótulo. */
+  informacao?: Explicacao
   valor?: string
   /** O número maior e no meio, para a tela em que ele é o assunto. */
   centrado?: boolean
@@ -46,12 +50,14 @@ export function Destaque({
       <Filete cor={tema.destaqueFilete} testID={testID && `${testID}-filete`} />
       {topo}
       {rotulo !== undefined && (
-        <Texto
-          variante="suave"
-          style={[{ color: tema.destaqueTextoSuave }, centrado && estilos.centrado]}
-        >
-          {rotulo}
-        </Texto>
+        <ComInformacao informacao={informacao} cor="destaqueTextoSuave">
+          <Texto
+            variante="suave"
+            style={[{ color: tema.destaqueTextoSuave }, centrado && estilos.centrado]}
+          >
+            {rotulo}
+          </Texto>
+        </ComInformacao>
       )}
       {valor !== undefined && (
         // Um número nunca quebra a linha: encolhe.

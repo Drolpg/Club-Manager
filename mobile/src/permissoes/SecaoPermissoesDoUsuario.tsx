@@ -4,7 +4,7 @@ import { View } from 'react-native'
 import { confirmar, useEnvio } from '@/administracao/envio'
 import { chaveDoHistorico } from '@/administracao/Historico'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Secao, Texto } from '@/ui'
+import { Botao, ComInformacao, Secao, Texto } from '@/ui'
 
 import { useAoRecusarDePermissoes } from './acoesGerais'
 import { CHAVE_DAS_CONCESSOES, useComandosDeConcessao } from './concessoes'
@@ -62,9 +62,11 @@ export function SecaoPermissoesDoUsuario({ usuarioId, usuarioNome, detalhe }: Pr
           <Texto variante="suave">{permissao.origens.map(descreverOrigem).join('; ')}</Texto>
         </View>
       ))}
-      <Texto>
-        {detalhe.acesso_total.concedido ? textos.acessoTotalConcedido : textos.acessoTotalNaoConcedido}
-      </Texto>
+      <ComInformacao informacao={TEXTOS.explicacoes.campos.acessoTotal}>
+        <Texto>
+          {detalhe.acesso_total.concedido ? textos.acessoTotalConcedido : textos.acessoTotalNaoConcedido}
+        </Texto>
+      </ComInformacao>
       {erro !== null && (
         <Texto variante="erro" accessibilityRole="alert">
           {mensagemDoErro(erro)}

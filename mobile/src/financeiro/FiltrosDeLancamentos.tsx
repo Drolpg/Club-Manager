@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native'
 
 import { TEXTOS } from '@/textos'
-import { Campo, CampoDeBusca, PainelDeFiltros, useBuscaDigitada } from '@/ui'
+import { CampoDeBusca, CamposDoPeriodo, PainelDeFiltros, useBuscaDigitada } from '@/ui'
 
 import {
   ESTADOS_DO_LANCAMENTO,
@@ -48,7 +48,7 @@ function Categorias({
   )
 }
 
-// O período invertido volta como erro da API no campo "Até" (RNF-16): o app não compara datas.
+// O período invertido é avisado na hora; o erro da API no campo "Até" toma o lugar do aviso (RNF-16).
 export function FiltrosDeLancamentos({
   filtros,
   aoMudar,
@@ -81,23 +81,24 @@ export function FiltrosDeLancamentos({
         prefixo="lancamentos"
       >
         <View style={estilos.painel}>
-          <Campo
-            rotulo={TEXTOS.filtroDe}
-            valor={filtros.de}
-            aoMudar={(de) => aoMudar({ ...filtros, de })}
-            keyboardType="numbers-and-punctuation"
-            placeholder={TEXTOS.dicaData}
-            erros={errosDoPeriodo.de}
-            testID="lancamentos-filtro-de"
-          />
-          <Campo
-            rotulo={TEXTOS.filtroAte}
-            valor={filtros.ate}
-            aoMudar={(ate) => aoMudar({ ...filtros, ate })}
-            keyboardType="numbers-and-punctuation"
-            placeholder={TEXTOS.dicaData}
-            erros={errosDoPeriodo.ate}
-            testID="lancamentos-filtro-ate"
+          <CamposDoPeriodo
+            prontos={{ aoEscolher: (periodo) => aoMudar({ ...filtros, ...periodo }) }}
+            de={{
+              rotulo: TEXTOS.filtroDe,
+              valor: filtros.de,
+              aoMudar: (de) => aoMudar({ ...filtros, de }),
+              erros: errosDoPeriodo.de,
+              opcional: true,
+              testID: 'lancamentos-filtro-de',
+            }}
+            ate={{
+              rotulo: TEXTOS.filtroAte,
+              valor: filtros.ate,
+              aoMudar: (ate) => aoMudar({ ...filtros, ate }),
+              erros: errosDoPeriodo.ate,
+              opcional: true,
+              testID: 'lancamentos-filtro-ate',
+            }}
           />
           <Grupo
             titulo={TEXTOS.filtroTipo}

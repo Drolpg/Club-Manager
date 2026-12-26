@@ -3,8 +3,8 @@ import { StyleSheet, View } from 'react-native'
 
 import { TEXTOS } from '@/textos'
 import {
-  Campo,
   CampoDeBusca,
+  CamposDoPeriodo,
   Interruptor,
   ItemDeEscolha,
   PainelDeFiltros,
@@ -152,21 +152,21 @@ export function FiltrosGestao({
               aoEscolher={() => aoMudar({ ...filtros, categoriaId: categoria.id })}
             />
           ))}
-          <Campo
-            rotulo={TEXTOS.filtroDe}
-            valor={filtros.de}
-            aoMudar={(de) => aoMudar({ ...filtros, de })}
-            keyboardType="numbers-and-punctuation"
-            placeholder={TEXTOS.dicaData}
-            testID="cobrancas-filtro-de"
-          />
-          <Campo
-            rotulo={TEXTOS.filtroAte}
-            valor={filtros.ate}
-            aoMudar={(ate) => aoMudar({ ...filtros, ate })}
-            keyboardType="numbers-and-punctuation"
-            placeholder={TEXTOS.dicaData}
-            testID="cobrancas-filtro-ate"
+          <CamposDoPeriodo
+            de={{
+              rotulo: TEXTOS.filtroDe,
+              valor: filtros.de,
+              aoMudar: (de) => aoMudar({ ...filtros, de }),
+              opcional: true,
+              testID: 'cobrancas-filtro-de',
+            }}
+            ate={{
+              rotulo: TEXTOS.filtroAte,
+              valor: filtros.ate,
+              aoMudar: (ate) => aoMudar({ ...filtros, ate }),
+              opcional: true,
+              testID: 'cobrancas-filtro-ate',
+            }}
           />
           <View style={estilos.linha}>
             <Texto>{TEXTOS.soInadimplentes}</Texto>

@@ -33,7 +33,7 @@ export function FormularioDeLiquidacao({ detalhe, aoFechar, aoConcluir, aoLerOut
   }
 
   return (
-    <Secao titulo={textoDaAcaoDaSaida('liquidar')}>
+    <Secao titulo={textoDaAcaoDaSaida('liquidar')} informacao={TEXTOS.explicacoes.campos.liquidar}>
       <Campo
         rotulo={TEXTOS.campoJustificativaDaLiquidacao}
         valor={justificativa}

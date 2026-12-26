@@ -2,15 +2,19 @@ import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { Cartao } from './Cartao'
+import { ComInformacao, type Explicacao } from './IconeDeInformacao'
 import { Texto } from './Texto'
 
 export function Secao({
   titulo,
+  informacao,
   tipo,
   testID,
   children,
 }: {
   titulo: string
+  /** O que o título quer dizer, atrás do ícone ao lado dele. */
+  informacao?: Explicacao
   tipo?: 'normal' | 'linhas'
   /** O do cartão. */
   testID?: string
@@ -18,9 +22,11 @@ export function Secao({
 }) {
   return (
     <View style={estilos.secao}>
-      <Texto variante="subtitulo" accessibilityRole="header">
-        {titulo}
-      </Texto>
+      <ComInformacao informacao={informacao}>
+        <Texto variante="subtitulo" accessibilityRole="header">
+          {titulo}
+        </Texto>
+      </ComInformacao>
       <Cartao tipo={tipo} testID={testID}>
         {children}
       </Cartao>
@@ -28,10 +34,20 @@ export function Secao({
   )
 }
 
-export function Linha({ rotulo, valor }: { rotulo: string; valor: string }) {
+export function Linha({
+  rotulo,
+  valor,
+  informacao,
+}: {
+  rotulo: string
+  valor: string
+  informacao?: Explicacao
+}) {
   return (
     <View style={estilos.linha}>
-      <Texto variante="suave">{rotulo}</Texto>
+      <ComInformacao informacao={informacao}>
+        <Texto variante="suave">{rotulo}</Texto>
+      </ComInformacao>
       <Texto>{valor}</Texto>
     </View>
   )

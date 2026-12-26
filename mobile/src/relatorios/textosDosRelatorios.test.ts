@@ -12,13 +12,13 @@ describe('textos dos relatórios (RF-168, RNF-21)', () => {
       'Formato',
     ])
     expect([textos.mes, textos.de, textos.ate]).toEqual([
-      'Mês (mm/aaaa)',
-      'De (dd/mm/aaaa)',
-      'Até (dd/mm/aaaa)',
+      'Mês',
+      'De',
+      'Até',
     ])
     expect([textos.doMes, textos.ateOMes, textos.soPendentes]).toEqual([
-      'Do mês (mm/aaaa)',
-      'Até o mês (mm/aaaa)',
+      'Do mês',
+      'Até o mês',
       'Só pendentes',
     ])
     expect(textos.prazoDoArquivo).toBe('O arquivo fica disponível por 7 dias depois de pronto.')

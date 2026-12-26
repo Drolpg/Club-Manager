@@ -5,7 +5,7 @@ import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { dataParaApi } from '@/formatos/data'
 import { valorParaApi } from '@/formatos/dinheiro'
 import { errosPorCampo, TEXTOS } from '@/textos'
-import { Campo, Secao } from '@/ui'
+import { Campo, CampoDeData, Secao } from '@/ui'
 
 import { useComandoDaSaida } from './comandosDeSaidas'
 import { EmNomeDe } from './EmNomeDe'
@@ -51,7 +51,7 @@ export function FormularioDeDevolucaoDaSobra({
   }
 
   return (
-    <Secao titulo={textoDaAcaoDaSaida('devolver_sobra')}>
+    <Secao titulo={textoDaAcaoDaSaida('devolver_sobra')} informacao={TEXTOS.explicacoes.campos.sobra}>
       <EmNomeDe solicitante={detalhe.solicitante} />
       <Campo
         rotulo={TEXTOS.campoValorDevolvido}
@@ -61,17 +61,18 @@ export function FormularioDeDevolucaoDaSobra({
         erros={campos.valor}
         testID="saida-devolucao-valor"
       />
-      <Campo
+      <CampoDeData
         rotulo={TEXTOS.campoDataOpcional}
         valor={data}
         aoMudar={definirData}
-        keyboardType="numbers-and-punctuation"
-        placeholder={TEXTOS.dicaData}
         erros={campos.data}
+        limite="ate-hoje"
+        opcional
         testID="saida-devolucao-data"
       />
       <Campo
         rotulo={TEXTOS.campoEvidenciaTexto}
+        informacao={TEXTOS.explicacoes.campos.evidencia}
         dica={TEXTOS.dicaDaEvidencia}
         valor={evidencia}
         aoMudar={definirEvidencia}

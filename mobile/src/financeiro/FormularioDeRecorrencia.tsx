@@ -9,7 +9,7 @@ import { dataOpcionalParaApi } from '@/formatos/data'
 import { valorParaApi, valorParaEdicao } from '@/formatos/dinheiro'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Campo, CampoDeEscolha, Cartao, Linha, Secao, Texto } from '@/ui'
+import { Botao, Campo, CampoDeData, CampoDeEscolha, Cartao, Linha, Secao, Texto } from '@/ui'
 
 import { useCriarRecorrencia, useEditarRecorrencia } from './comandos'
 import {
@@ -234,6 +234,7 @@ export function FormularioDeRecorrencia({ recorrencia }: { recorrencia?: ItemDeR
       <Secao titulo={TEXTOS.campoVencimento}>
         <Campo
           rotulo={TEXTOS.campoDiaDoVencimento}
+          informacao={TEXTOS.explicacoes.campos.diaDoVencimento}
           valor={valores.dia}
           aoMudar={(texto) => mudar('dia', texto)}
           keyboardType="number-pad"
@@ -252,6 +253,7 @@ export function FormularioDeRecorrencia({ recorrencia }: { recorrencia?: ItemDeR
         )}
         <Campo
           rotulo={TEXTOS.campoAntecedencia}
+          informacao={TEXTOS.explicacoes.campos.antecedencia}
           valor={valores.antecedencia}
           aoMudar={(texto) => mudar('antecedencia', texto)}
           keyboardType="number-pad"
@@ -260,6 +262,7 @@ export function FormularioDeRecorrencia({ recorrencia }: { recorrencia?: ItemDeR
         />
         <Campo
           rotulo={TEXTOS.campoLimiteInadimplencia}
+          informacao={TEXTOS.explicacoes.campos.limiteDeInadimplencia}
           valor={valores.limite}
           aoMudar={(texto) => mudar('limite', texto)}
           keyboardType="number-pad"
@@ -288,13 +291,13 @@ export function FormularioDeRecorrencia({ recorrencia }: { recorrencia?: ItemDeR
 
       {!recorrencia && (
         <Cartao>
-          <Campo
+          <CampoDeData
             rotulo={TEXTOS.campoAPartirDe}
+            informacao={TEXTOS.explicacoes.campos.aPartirDe}
             valor={aPartirDe}
             aoMudar={definirAPartirDe}
-            keyboardType="numbers-and-punctuation"
-            placeholder={TEXTOS.dicaData}
             erros={campos.a_partir_de}
+            opcional
             testID="recorrencia-a-partir-de"
           />
         </Cartao>

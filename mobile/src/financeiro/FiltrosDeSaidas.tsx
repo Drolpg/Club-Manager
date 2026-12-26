@@ -5,6 +5,7 @@ import { TEXTOS } from '@/textos'
 import {
   Campo,
   CampoDeBusca,
+  CamposDoPeriodo,
   ItemDeEscolha,
   Opcoes,
   OpcoesEmPartes,
@@ -214,21 +215,22 @@ export function FiltrosDeSaidas({
             busca={buscaSolicitante}
             aoBuscar={definirBuscaSolicitante}
           />
-          <Campo
-            rotulo={TEXTOS.filtroDe}
-            valor={filtros.de}
-            aoMudar={(de) => aoMudar({ ...filtros, de })}
-            keyboardType="numbers-and-punctuation"
-            placeholder={TEXTOS.dicaData}
-            testID="saidas-filtro-de"
-          />
-          <Campo
-            rotulo={TEXTOS.filtroAte}
-            valor={filtros.ate}
-            aoMudar={(ate) => aoMudar({ ...filtros, ate })}
-            keyboardType="numbers-and-punctuation"
-            placeholder={TEXTOS.dicaData}
-            testID="saidas-filtro-ate"
+          <CamposDoPeriodo
+            prontos={{ aoEscolher: (periodo) => aoMudar({ ...filtros, ...periodo }) }}
+            de={{
+              rotulo: TEXTOS.filtroDe,
+              valor: filtros.de,
+              aoMudar: (de) => aoMudar({ ...filtros, de }),
+              opcional: true,
+              testID: 'saidas-filtro-de',
+            }}
+            ate={{
+              rotulo: TEXTOS.filtroAte,
+              valor: filtros.ate,
+              aoMudar: (ate) => aoMudar({ ...filtros, ate }),
+              opcional: true,
+              testID: 'saidas-filtro-ate',
+            }}
           />
         </View>
       </PainelDeFiltros>

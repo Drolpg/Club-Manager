@@ -93,7 +93,7 @@ async function abrirFormulario(extras: Record<string, () => Response | Promise<R
 async function preencher() {
   await fireEvent.changeText(screen.getByLabelText('Título'), 'Ata da reunião de dezembro')
   await fireEvent.changeText(screen.getByLabelText('Descrição (opcional)'), 'Deliberações do mês')
-  await fireEvent.changeText(screen.getByLabelText('Data da reunião (dd/mm/aaaa)'), '12/12/2026')
+  await fireEvent.changeText(screen.getByLabelText('Data da reunião'), '12/12/2026')
 }
 
 function enviado(falsa: Awaited<ReturnType<typeof abrirFormulario>>) {

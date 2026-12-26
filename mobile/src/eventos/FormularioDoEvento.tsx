@@ -5,7 +5,18 @@ import { mudou } from '@/envio/descarte'
 import { AprovadorIndicado } from '@/financeiro/AprovadorIndicado'
 import { inicioParaApi } from '@/formatos/data'
 import { errosPorCampo, TEXTOS } from '@/textos'
-import { ALVO_MINIMO, Campo, CampoDeEscolha, Cartao, Dica, Interruptor, Secao, Texto } from '@/ui'
+import {
+  ALVO_MINIMO,
+  Campo,
+  CampoDeData,
+  CampoDeEscolha,
+  CampoDeHora,
+  Cartao,
+  Dica,
+  Interruptor,
+  Secao,
+  Texto,
+} from '@/ui'
 
 // Os limites do domínio da API: com eles no campo, o erro de tamanho não chega a acontecer.
 const LIMITE_DO_TITULO = 120
@@ -120,19 +131,17 @@ export function CamposDoEvento({
           erros={campos.descricao}
           testID="evento-campo-descricao"
         />
-        <Campo
+        <CampoDeData
           rotulo={TEXTOS.campoDataDoEvento}
           valor={dados.data}
           aoMudar={(valor) => mudar('data', valor)}
-          keyboardType="numbers-and-punctuation"
-          placeholder={TEXTOS.dicaData}
+          limite="desde-hoje"
           testID="evento-campo-data"
         />
-        <Campo
+        <CampoDeHora
           rotulo={TEXTOS.campoHoraDoEvento}
           valor={dados.hora}
           aoMudar={(valor) => mudar('hora', valor)}
-          keyboardType="numbers-and-punctuation"
           erros={campos.inicio}
           testID="evento-campo-hora"
         />
