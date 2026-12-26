@@ -255,6 +255,13 @@ def test_api_atende_varios_pedidos_por_processo() -> None:
     assert configuracao["threads"] >= 4
 
 
+def test_api_avisa_que_fecha_a_conexao_depois_de_cada_resposta() -> None:
+    """Fechada sem aviso, ela seria reaproveitada pelo app e pelo proxy, e a escrita seguinte se perderia."""
+    configuracao = runpy.run_path(str(RAIZ / "backend/gunicorn.conf.py"))
+
+    assert configuracao["keepalive"] == 0
+
+
 def test_postgres_de_producao_nao_grava_o_dado_do_erro() -> None:
     producao = _ler("compose.prod.yaml")["services"]["db"]["command"]
     base = _ler("compose.yaml")["services"]["db"]["command"]
