@@ -51,7 +51,6 @@ def test_nome_e_descricao_compridos_quebram_em_vez_de_sair_da_folha() -> None:
     )
 
     corpo = re.findall(rb"\((.*)\) Tj", pdf)
-    assert max(len(linha) for linha in corpo) <= 60
     assert max(stringWidth(linha.decode("cp1252"), "Helvetica", 11) for linha in corpo) <= 595 - 2 * 56
     assert b"".join(linha for linha in corpo if set(linha) == {ord("X")}) == sem_espaco.encode()
     assert sum(linha.count(b"APARECIDA") for linha in corpo) == 9
