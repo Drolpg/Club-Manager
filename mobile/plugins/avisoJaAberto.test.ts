@@ -1,7 +1,7 @@
 import configuracaoDoApp from '../app.config'
 import { comAvisoAbertoUmaVez } from './main-activity'
 
-// Estes testes conferem o texto gerado. Que o aviso não reabre pelos recentes só se prova no aparelho.
+// Estes testes conferem o texto gerado. Que o aviso e o link não reabrem só se prova no aparelho.
 const GERADO = `package app.clubmanager
 
 class MainActivity : ReactActivity() {
@@ -19,12 +19,14 @@ describe('plugin do aviso aberto uma vez', () => {
     expect(configuracaoDoApp().plugins).toContain('./plugins/aviso-ja-aberto')
   })
 
-  it('tira os dados do aviso antes de as notificações os lerem, só na tela que volta', () => {
+  it('tira os dados do aviso e o link antes de alguém os ler, só na tela que volta', () => {
     expect(novo.replace(/\s+/g, '')).toContain(
-      'if(savedInstanceState!=null||pelosRecentes){intent?.replaceExtras(nullasBundle?)}',
+      'if(savedInstanceState!=null||pelosRecentes){intent?.replaceExtras(nullasBundle?)intent?.data=null}',
     )
     expect(novo).toContain('android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY')
-    expect(novo.indexOf('replaceExtras')).toBeLessThan(novo.indexOf('super.onCreate(null)'))
+    for (const limpeza of ['replaceExtras', 'intent?.data = null']) {
+      expect(novo.indexOf(limpeza)).toBeLessThan(novo.indexOf('super.onCreate(null)'))
+    }
   })
 
   it('mantém as linhas geradas e, aplicado de novo, não muda nada', () => {
