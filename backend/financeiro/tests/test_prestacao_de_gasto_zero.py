@@ -41,6 +41,25 @@ def test_gasto_que_nao_aconteceu_e_devolvido_inteiro_e_liquidado() -> None:
     assert totais.realizado_por_saida([saida.id])[saida.id] == Decimal("0.00")
 
 
+def test_gasto_zero_liquidado_nao_oferece_o_estorno_e_a_api_segue_recusando() -> None:
+    livro = Livro()
+    saida = _enviada(livro)
+    _prestar(livro, saida, valor="0.00", descricao="O jogo foi cancelado.")
+    livro.devolver(saida, "250.00")
+    livro.liquidar(saida)
+    com_gasto = livro.saida_liquidada("300.00", gasto="0.01", devolvido="299.99")
+    estornador = client(livro.estornador)
+
+    assert estornador.get(f"{BASE_FIN}saidas/{saida.id}/").json()["acoes"] == []
+    assert estornador.get(f"{BASE_FIN}saidas/{com_gasto.id}/").json()["acoes"] == ["estornar"]
+    resposta = estornador.post(
+        f"{BASE_FIN}saidas/{saida.id}/estornar/",
+        {"motivo_id": str(livro.m_est), "justificativa": "Lançado em dobro"},
+        format="json",
+    )
+    assert erro(resposta) == (422, "NAO_PODE_ESTORNAR")
+
+
 def test_gasto_zero_sem_devolver_tudo_nao_liquida() -> None:
     livro = Livro()
     saida = _enviada(livro)

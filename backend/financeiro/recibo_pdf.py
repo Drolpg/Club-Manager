@@ -1,17 +1,19 @@
-"""Gerador determinístico de recibo de pagamento em PDF 1.4 sem dependências externas (CA-19)."""
+"""Gerador determinístico de recibo de pagamento em PDF 1.4 (CA-19); a ReportLab só mede o texto."""
 
-import textwrap
 import unicodedata
 import uuid
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-LARGURA_DO_NOME = 40
-"""Caracteres por linha do nome do clube: 40 maiúsculas largas, em negrito 14, cabem na folha."""
+from reportlab.pdfbase.pdfmetrics import stringWidth
 
-LARGURA_DA_LINHA = 60
-"""Caracteres por linha do corpo, em corpo 11: 60 maiúsculas comuns cabem na folha."""
+_LARGURA_UTIL = 595 - 2 * 56
+"""Em pontos: a folha A4 menos a margem de cada lado."""
+
+_Fonte = tuple[str, int]
+_FONTE_DO_NOME: _Fonte = ("Helvetica-Bold", 14)
+_FONTE_DO_CORPO: _Fonte = ("Helvetica", 11)
 
 
 @dataclass(frozen=True)
@@ -37,23 +39,46 @@ def _data_br(valor: date) -> str:
     return valor.strftime("%d/%m/%Y")
 
 
-def _escapar_pdf(texto: str) -> bytes:
-    """Codifica em WinAnsi (cp1252), a das fontes do recibo, e escapa parênteses e barra invertida.
+def _em_winansi(texto: str) -> bytes:
+    """Codifica em WinAnsi (cp1252), a das fontes do recibo; o que elas não têm vira "?".
 
     O texto é composto antes: a letra e o acento digitados em separado viram um caractere só.
     """
-    escapado = texto.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
-    return unicodedata.normalize("NFC", escapado).encode("cp1252", errors="replace")
+    return unicodedata.normalize("NFC", texto).encode("cp1252", errors="replace")
 
 
-def _quebrar_linhas(texto: str) -> list[str]:
-    """Quebra entre palavras; a palavra maior que a linha é cortada, para nada sair da folha."""
-    return textwrap.wrap(texto, LARGURA_DA_LINHA) or ["-"]
+def _escapar_pdf(texto: str) -> bytes:
+    """Escapa a barra invertida e os parênteses, que delimitam o texto no PDF."""
+    return _em_winansi(texto.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)"))
+
+
+def _cabe(texto: str, fonte: _Fonte) -> bool:
+    return float(stringWidth(texto, *fonte)) <= _LARGURA_UTIL
+
+
+def _quebrar_linhas(texto: str, fonte: _Fonte = _FONTE_DO_CORPO) -> list[str]:
+    """Quebra entre palavras, pela largura; a palavra maior que a linha é cortada, para caber na folha."""
+    linhas: list[str] = []
+    linha = ""
+    # Mede o texto como ele será desenhado, já com os acentos compostos e as trocas por "?".
+    for palavra in _em_winansi(texto).decode("cp1252").split():
+        junto = f"{linha} {palavra}" if linha else palavra
+        if _cabe(junto, fonte):
+            linha = junto
+            continue
+        if linha:
+            linhas.append(linha)
+        linha = palavra
+        while not _cabe(linha, fonte):
+            corte = next(n for n in range(len(linha) - 1, 0, -1) if _cabe(linha[:n], fonte))
+            linhas.append(linha[:corte])
+            linha = linha[corte:]
+    return [*linhas, linha] if linha else linhas
 
 
 def _montar_stream(dados: DadosRecibo) -> bytes:
     comandos: list[bytes] = [b"BT", b"/F2 14 Tf", b"56 790 Td"]
-    for trecho in textwrap.wrap(dados.nome_do_clube, LARGURA_DO_NOME):
+    for trecho in _quebrar_linhas(dados.nome_do_clube, _FONTE_DO_NOME):
         comandos.append(b"(" + _escapar_pdf(trecho) + b") Tj")
         comandos.append(b"0 -18 Td")
     comandos += [
@@ -83,7 +108,7 @@ def _montar_stream(dados: DadosRecibo) -> bytes:
     comandos.append(b"/F2 11 Tf")
     comandos.append(b"(" + _escapar_pdf("Descrição:") + b") Tj")
     comandos.append(b"/F1 11 Tf")
-    for trecho in _quebrar_linhas(dados.descricao):
+    for trecho in _quebrar_linhas(dados.descricao) or ["-"]:
         comandos.append(b"0 -18 Td")
         comandos.append(b"(" + _escapar_pdf(trecho) + b") Tj")
 

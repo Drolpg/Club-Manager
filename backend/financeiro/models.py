@@ -1208,6 +1208,8 @@ class Entrada(models.Model):
             raise erro("NAO_ESTA_EM_VALIDACAO")
         if por_id == self.registrada_por_id:
             raise erro("REGISTRADOR_NAO_VALIDA")
+        if self.saida is not None and por_id == self.saida.solicitante_id:
+            raise erro("SOLICITANTE_NAO_LIQUIDA")
         self.situacao = nova_situacao.value
         self.decidido_por_id = por_id
         self.motivo_id = motivo_id

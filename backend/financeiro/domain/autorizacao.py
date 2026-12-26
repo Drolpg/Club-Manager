@@ -167,6 +167,11 @@ def _negado(codigo: str, mensagem: str) -> DecisaoAutorizacao:
     return DecisaoAutorizacao(pode=False, codigo_erro=codigo, http_status=403, mensagem=mensagem)
 
 
+_SOLICITANTE_NAO_CONFERE = _negado(
+    "SOLICITANTE_NAO_LIQUIDA", "Quem pediu o gasto não pode conferir nem liquidar a própria saída."
+)
+
+
 @dataclass(frozen=True)
 class FatosCobranca:
     ator_id: uuid.UUID
@@ -268,6 +273,8 @@ class FatosEntrada:
     tem_permissao_estornar: bool = False
     ator_le_gestao: bool = True
     saida_liquidada: bool = False
+    solicitante_da_saida_id: uuid.UUID | None = None
+    """Na devolução de sobra, quem pediu o gasto, que nem sempre é quem a registrou."""
 
 
 def avaliar_entrada(comando: ComandoEntrada, fatos: FatosEntrada) -> DecisaoAutorizacao:
@@ -278,6 +285,8 @@ def avaliar_entrada(comando: ComandoEntrada, fatos: FatosEntrada) -> DecisaoAuto
         return _negado("PERMISSION_DENIED", "Você não tem permissão para estornar lançamentos.")
     if fatos.ator_id == fatos.registrada_por_id:
         return _negado("REGISTRADOR_NAO_VALIDA", "Quem registrou a entrada não pode validá-la.")
+    if fatos.ator_id == fatos.solicitante_da_saida_id:
+        return _SOLICITANTE_NAO_CONFERE
     if fatos.ator_admin or fatos.tem_permissao_validar:
         return _OK
     return _negado("PERMISSION_DENIED", "Você não tem permissão para validar entradas.")
@@ -308,6 +317,7 @@ class FatosSaida:
     tem_devolucao_em_validacao: bool = False
     tem_saldo_para_devolver: bool = True
     diferenca_pendente_acerto: bool = False
+    tem_valor_para_estornar: bool = True
     solicitante_ativo: bool = True
     prestou_id: uuid.UUID | None = None
     """Quem registrou a prestação vigente: o solicitante ou, se ele foi desativado, quem a fez por ele."""
@@ -367,10 +377,7 @@ def avaliar_saida(comando: ComandoSaida, fatos: FatosSaida) -> DecisaoAutorizaca
 
     if comando in (ComandoSaida.LIQUIDAR, ComandoSaida.DEVOLVER_PRESTACAO):
         if eh_solicitante:
-            return _negado(
-                "SOLICITANTE_NAO_LIQUIDA",
-                "Quem pediu o gasto não pode conferir nem liquidar a própria saída.",
-            )
+            return _SOLICITANTE_NAO_CONFERE
         if fatos.ator_id == fatos.prestou_id:
             return _negado(
                 "QUEM_PRESTOU_NAO_LIQUIDA",
@@ -400,6 +407,8 @@ def _acao_saida_habilitada_no_estado(comando: ComandoSaida, fatos: FatosSaida) -
             or fatos.tem_complemento_aprovado_para_enviar
             or fatos.diferenca_pendente_acerto
         )
+    if comando == ComandoSaida.ESTORNAR:
+        return fatos.tem_valor_para_estornar
     return True
 
 

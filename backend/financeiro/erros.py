@@ -59,7 +59,10 @@ _MENSAGENS: dict[str, tuple[int, str]] = {
     "NAO_ESTA_PAGA": (422, "O recibo só fica disponível depois que a cobrança é paga."),
     "COBRANCA_JA_GERADA": (422, "A cobrança desta recorrência já foi gerada para esta competência."),
     "SO_O_SOLICITANTE": (403, "Apenas o solicitante da saída pode executar esta ação."),
-    "SOLICITANTE_NAO_LIQUIDA": (403, "O solicitante não pode liquidar a própria saída."),
+    "SOLICITANTE_NAO_LIQUIDA": (
+        403,
+        "Quem pediu o gasto não pode conferir nem liquidar a própria saída.",
+    ),
     "QUEM_PRESTOU_NAO_LIQUIDA": (
         403,
         "Quem prestou as contas não pode conferi-las nem liquidar a saída.",

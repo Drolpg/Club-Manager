@@ -469,15 +469,33 @@ def prestacao_registrada(saida: Saida, prestacao: PrestacaoDeContas) -> None:
 
 
 def prestacao_devolvida(saida: Saida, prestacao: PrestacaoDeContas) -> None:
+    """Avisa quem pode refazer: o solicitante ou, se foi desativado, quem liquida, menos quem devolveu.
+
+    Nos textos mais longos o motivo vem por último: se o aviso for cortado, a instrução fica.
+    """
+    solicitante_id = saida.solicitante_id
+    solicitante = acesso.usuario_por_id(solicitante_id)
+    motivo = prestacao.motivo_devolucao_texto
+    destinatarios = {solicitante_id}
+    if solicitante is None or not solicitante.ativo:
+        destinatarios = _destinatarios_permissao(PERM_SAIDAS_LIQUIDAR, exceto=prestacao.devolvida_por_id)
+        texto = (
+            f"A prestação de contas de “{saida.descricao}” foi devolvida. Ajuste e reenvie em nome de "
+            f"{_nome(solicitante_id)}, que pediu o gasto e foi desativado. Motivo: {motivo}"
+        )
+    elif prestacao.registrada_por_id == solicitante_id:
+        texto = f"Sua prestação de contas de “{saida.descricao}” foi devolvida ({motivo}). Ajuste e reenvie."
+    else:
+        texto = (
+            f"A prestação de contas de “{saida.descricao}”, feita por "
+            f"{_nome(prestacao.registrada_por_id)}, foi devolvida. Ajuste e reenvie. Motivo: {motivo}"
+        )
     _enviar_saida(
         saida,
         tipo=tipos.NOTIF_PRESTACAO_DEVOLVIDA,
-        destinatarios={prestacao.registrada_por_id},
+        destinatarios=destinatarios,
         titulo="Prestação de contas devolvida",
-        texto=(
-            f"Sua prestação de contas de “{saida.descricao}” foi devolvida "
-            f"({prestacao.motivo_devolucao_texto}). Ajuste e reenvie."
-        ),
+        texto=texto,
         chave=f"prestacao-devolvida:{prestacao.id}",
     )
 
