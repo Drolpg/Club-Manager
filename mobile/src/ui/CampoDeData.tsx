@@ -4,6 +4,7 @@ import { Keyboard, Pressable, StyleSheet, TextInput, type TextInputChangeEvent }
 
 import type { LimiteDaData } from '@/formatos/calendario'
 import { aplicarMascara, periodoInvertido, situacaoDoTexto, type TipoDeMascara } from '@/formatos/mascara'
+import type { Periodo } from '@/formatos/periodos'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { TEXTOS } from '@/textos'
 
@@ -11,6 +12,7 @@ import { ALVO_MINIMO } from './Botao'
 import { Calendario } from './Calendario'
 import { Campo } from './Campo'
 import type { Explicacao } from './IconeDeInformacao'
+import { PeriodosProntos } from './PeriodosProntos'
 import { useFocoDeVolta } from './Quadro'
 
 const textos = TEXTOS.calendario
@@ -167,15 +169,29 @@ export function CamposDoPeriodo({
   tipo = 'dia',
   de,
   ate,
+  prontos,
 }: {
   tipo?: 'dia' | 'mes'
   de: PontaDoPeriodo
   ate: PontaDoPeriodo
+  /** Com ele, os períodos prontos vêm antes dos campos e mudam os dois de uma vez. */
+  prontos?: {
+    aoEscolher: (periodo: Periodo) => void
+    /** Outro campo está valendo no lugar do período: nenhum fica marcado. */
+    semMarca?: boolean
+  }
 }) {
   const invertido = periodoInvertido(tipo, de.valor, ate.valor)
   const semErros = !ate.erros?.length
   return (
     <>
+      {prontos && (
+        <PeriodosProntos
+          tipo={tipo}
+          atual={prontos.semMarca ? null : { de: de.valor, ate: ate.valor }}
+          aoEscolher={prontos.aoEscolher}
+        />
+      )}
       <CampoDeData tipo={tipo} {...de} />
       <CampoDeData
         tipo={tipo}

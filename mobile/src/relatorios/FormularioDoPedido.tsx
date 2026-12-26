@@ -104,6 +104,11 @@ function Formulario({ tipos }: { tipos: TipoDeRelatorio[] }) {
             <>
               <CampoDeData {...campo('mes', textos.mes)} tipo="mes" limite="ate-hoje" opcional />
               <CamposDoPeriodo
+                // Com o mês preenchido, só ele vale: o período pronto o limpa.
+                prontos={{
+                  aoEscolher: (periodo) => mudar({ ...periodo, mes: '' }),
+                  semMarca: rascunho.mes.trim() !== '',
+                }}
                 de={{ ...campo('de', textos.de), limite: 'ate-hoje', opcional: true }}
                 ate={{ ...campo('ate', textos.ate), opcional: true }}
               />
@@ -124,6 +129,7 @@ function Formulario({ tipos }: { tipos: TipoDeRelatorio[] }) {
             // O fim pode ser futuro: o previsto inclui os vencimentos que ainda vêm.
             <CamposDoPeriodo
               tipo="mes"
+              prontos={{ aoEscolher: mudar }}
               de={{ ...campo('de', textos.doMes), limite: 'ate-hoje' }}
               ate={campo('ate', textos.ateOMes)}
             />

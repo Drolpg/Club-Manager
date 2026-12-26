@@ -796,6 +796,13 @@ export const TEXTOS = {
     escolhido: 'escolhido',
     hoje: 'hoje',
     mesAtual: 'mês atual',
+    periodosProntos: {
+      ultimos7Dias: 'Últimos 7 dias',
+      esteMes: 'Este mês',
+      mesPassado: 'Mês passado',
+      esteAno: 'Este ano',
+      ultimos12Meses: 'Últimos 12 meses',
+    },
     diasDaSemana: [
       'domingo',
       'segunda-feira',

@@ -216,6 +216,7 @@ export function FiltrosDeSaidas({
             aoBuscar={definirBuscaSolicitante}
           />
           <CamposDoPeriodo
+            prontos={{ aoEscolher: (periodo) => aoMudar({ ...filtros, ...periodo }) }}
             de={{
               rotulo: TEXTOS.filtroDe,
               valor: filtros.de,

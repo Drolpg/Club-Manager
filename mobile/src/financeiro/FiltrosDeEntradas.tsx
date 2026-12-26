@@ -93,6 +93,7 @@ export function FiltrosDeEntradas({
             />
           ))}
           <CamposDoPeriodo
+            prontos={{ aoEscolher: (periodo) => aoMudar({ ...filtros, ...periodo }) }}
             de={{
               rotulo: TEXTOS.filtroDe,
               valor: filtros.de,

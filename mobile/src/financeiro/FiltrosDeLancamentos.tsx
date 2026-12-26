@@ -82,6 +82,7 @@ export function FiltrosDeLancamentos({
       >
         <View style={estilos.painel}>
           <CamposDoPeriodo
+            prontos={{ aoEscolher: (periodo) => aoMudar({ ...filtros, ...periodo }) }}
             de={{
               rotulo: TEXTOS.filtroDe,
               valor: filtros.de,
