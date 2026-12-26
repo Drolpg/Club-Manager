@@ -1372,7 +1372,9 @@ li.ds-cartao > .ds-linha {
   color: var(--texto);
 }
 
-.ds-opcoes button[aria-pressed='true'] {
+/* No celular, o ponteiro "fica" sobre o que se tocou: a escolhida não pode perder a marca por isso. */
+.ds-opcoes button[aria-pressed='true'],
+.ds-opcoes button[aria-pressed='true']:hover:not(:disabled) {
   background: var(--texto);
   color: var(--cartao-fundo);
 }

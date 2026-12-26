@@ -1,6 +1,7 @@
-import { useEffect, useRef, type ComponentProps, type MouseEvent } from 'react'
-import { Campo } from './componentes'
-import { avisoDoPeriodo } from './formatos'
+import { useEffect, useRef, useState, type ComponentProps, type MouseEvent } from 'react'
+import { Campo, Selecao } from './componentes'
+import { avisoDoPeriodo, hoje } from './formatos'
+import { PERIODOS_EM_DIAS, periodoPronto } from './periodos'
 
 /** Clicar em qualquer ponto abre o calendário, e não só no ícone. Onde não dá, fica o do navegador. */
 function abrirCalendario({ currentTarget: campo, detail }: MouseEvent<HTMLInputElement>) {
@@ -63,11 +64,45 @@ export function CampoDeData({
   )
 }
 
+/** Os períodos prontos num campo só, para os filtros. Mudou uma data, volta a "Pelas datas". */
+function PeriodoDoFiltro({
+  de,
+  ate,
+  aoMudar,
+}: {
+  de: string
+  ate: string
+  aoMudar: (periodo: { de: string; ate: string }) => void
+}) {
+  const [pronto, definirPronto] = useState({ valor: '', de: '', ate: '' })
+  return (
+    <Selecao
+      rotulo="Período"
+      value={pronto.de === de && pronto.ate === ate ? pronto.valor : ''}
+      aoMudar={(valor) => {
+        const escolhido = PERIODOS_EM_DIAS.find((periodo) => periodo.valor === valor)
+        if (!escolhido) return definirPronto({ valor: '', de: '', ate: '' })
+        const datas = periodoPronto(escolhido.valor, hoje())
+        definirPronto({ valor, ...datas })
+        aoMudar(datas)
+      }}
+    >
+      <option value="">Pelas datas</option>
+      {PERIODOS_EM_DIAS.map(({ valor, rotulo }) => (
+        <option key={valor} value={valor}>
+          {rotulo}
+        </option>
+      ))}
+    </Selecao>
+  )
+}
+
 /** "De" e "Até", com o aviso na hora se o fim vem antes do início. */
 export function CamposDePeriodo({
   de = '',
   ate = '',
   maximoDoInicio,
+  comProntos = false,
   erros = {},
   aoMudar,
 }: {
@@ -75,11 +110,13 @@ export function CamposDePeriodo({
   ate?: string
   /** O último dia em que o período pode começar, se a API impõe um. */
   maximoDoInicio?: string
+  comProntos?: boolean
   erros?: Record<string, string[]>
-  aoMudar: (mudanca: { de?: string } | { ate?: string }) => void
+  aoMudar: (mudanca: { de?: string; ate?: string }) => void
 }) {
   return (
     <>
+      {comProntos && <PeriodoDoFiltro de={de} ate={ate} aoMudar={aoMudar} />}
       <CampoDeData
         rotulo="De"
         max={maximoDoInicio}

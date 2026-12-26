@@ -269,6 +269,7 @@ export function Saidas() {
           aoMudar={(solicitante_id) => definirFiltros({ ...filtros, solicitante_id })}
         />
         <CamposDePeriodo
+          comProntos
           de={filtros.de}
           ate={filtros.ate}
           aoMudar={(mudanca) => definirFiltros({ ...filtros, ...mudanca })}

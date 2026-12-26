@@ -376,7 +376,7 @@ export function Entradas() {
           valor={filtros.categoria_id}
           aoMudar={(categoria_id) => filtrar({ categoria_id })}
         />
-        <CamposDePeriodo de={filtros.de} ate={filtros.ate} aoMudar={filtrar} />
+        <CamposDePeriodo comProntos de={filtros.de} ate={filtros.ate} aoMudar={filtrar} />
       </BarraDeFiltros>
       <ResultadoDaBusca
         busca={filtros.entrada ? undefined : filtros.busca}

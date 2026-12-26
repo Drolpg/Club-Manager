@@ -11,6 +11,13 @@ import { CampoDeMes } from '../CampoDeMes'
 import { Alerta, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { avisoDoPeriodo, dataCurta, dataEHora, hoje } from '../formatos'
 import { SITUACAO_DO_PEDIDO_DE_RELATORIO, errosPorCampo, mensagemDosErros } from '../mensagens'
+import {
+  PERIODOS_EM_DIAS,
+  PERIODOS_EM_MESES,
+  mesesProntos,
+  periodoPronto,
+  type PeriodoPronto,
+} from '../periodos'
 import { useProtecao } from '../saidaProtegida'
 import { tomDaSituacao } from '../situacoes'
 import {
@@ -22,6 +29,7 @@ import {
   CorpoDaTabela,
   EstadoVazio,
   LinhaDaTabela,
+  Opcoes,
   SeloDeSituacao,
   Tabela,
   TabelaDados,
@@ -40,6 +48,8 @@ interface Rascunho {
   mes?: string
   de?: string
   ate?: string
+  /** O período pronto que preencheu as datas; some quando uma delas muda. */
+  pronto?: PeriodoPronto
   soPendentes: boolean
 }
 
@@ -188,8 +198,15 @@ export function Relatorios() {
   }
 
   const campos = errosPorCampo(erro)
-  const mudar = (campo: 'mes' | 'de' | 'ate') => (valor: string) =>
-    definirRascunho((atual) => ({ ...atual, [campo]: valor || undefined }))
+  const mudarPeriodo = (mudanca: Omit<Partial<Rascunho>, 'soPendentes'>) =>
+    definirRascunho((atual) => ({ ...atual, pronto: undefined, ...mudanca }))
+  // O mês vale no lugar de "De" e "Até": as datas que um período pronto pôs ali sairiam do pedido sem aviso.
+  const mudarMes = (mes: string) =>
+    mudarPeriodo({ mes: mes || undefined, ...(rascunho.pronto && { de: undefined, ate: undefined }) })
+  const usarPronto = (pronto: PeriodoPronto, datas: { de: string; ate: string }) => {
+    protecao.mexeu()
+    mudarPeriodo({ mes: undefined, ...datas, pronto })
+  }
 
   return (
     <Pagina titulo="Relatórios">
@@ -215,11 +232,17 @@ export function Relatorios() {
             <fieldset onChange={protecao.aoPreencher}>
               <legend>Período: um mês, ou de e até</legend>
               <div className="pilha">
+                <Opcoes
+                  rotulo="Períodos prontos"
+                  opcoes={PERIODOS_EM_DIAS}
+                  valor={rascunho.pronto}
+                  aoEscolher={(pronto) => usarPronto(pronto, periodoPronto(pronto, hoje()))}
+                />
                 <CampoDeMes
                   rotulo="Mês"
                   max={hoje().slice(0, 7)}
                   valor={rascunho.mes ?? ''}
-                  aoMudar={mudar('mes')}
+                  aoMudar={mudarMes}
                   erros={campos.mes}
                 />
                 <div className="grade-duas-colunas">
@@ -228,7 +251,7 @@ export function Relatorios() {
                     ate={rascunho.ate}
                     maximoDoInicio={hoje()}
                     erros={campos}
-                    aoMudar={(mudanca) => definirRascunho((atual) => ({ ...atual, ...mudanca }))}
+                    aoMudar={mudarPeriodo}
                   />
                 </div>
                 {tipo.parametros === 'PERIODO_E_PENDENTES' && (
@@ -249,21 +272,29 @@ export function Relatorios() {
           {tipo?.parametros === 'MESES' && (
             <fieldset onChange={protecao.aoPreencher}>
               <legend>Meses</legend>
-              <div className="grade-duas-colunas">
-                <CampoDeMes
-                  rotulo="Do mês"
-                  max={hoje().slice(0, 7)}
-                  valor={rascunho.de ?? ''}
-                  aoMudar={mudar('de')}
-                  erros={campos.de}
+              <div className="pilha">
+                <Opcoes
+                  rotulo="Períodos prontos"
+                  opcoes={PERIODOS_EM_MESES}
+                  valor={rascunho.pronto}
+                  aoEscolher={(pronto) => usarPronto(pronto, mesesProntos(pronto, hoje()))}
                 />
-                <CampoDeMes
-                  rotulo="Até o mês"
-                  valor={rascunho.ate ?? ''}
-                  aviso={avisoDoPeriodo(rascunho.de, rascunho.ate, MES_DE_FIM_ANTES)}
-                  aoMudar={mudar('ate')}
-                  erros={campos.ate}
-                />
+                <div className="grade-duas-colunas">
+                  <CampoDeMes
+                    rotulo="Do mês"
+                    max={hoje().slice(0, 7)}
+                    valor={rascunho.de ?? ''}
+                    aoMudar={(de) => mudarPeriodo({ de: de || undefined })}
+                    erros={campos.de}
+                  />
+                  <CampoDeMes
+                    rotulo="Até o mês"
+                    valor={rascunho.ate ?? ''}
+                    aviso={avisoDoPeriodo(rascunho.de, rascunho.ate, MES_DE_FIM_ANTES)}
+                    aoMudar={(ate) => mudarPeriodo({ ate: ate || undefined })}
+                    erros={campos.ate}
+                  />
+                </div>
               </div>
             </fieldset>
           )}

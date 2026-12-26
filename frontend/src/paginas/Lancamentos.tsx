@@ -175,6 +175,7 @@ export function Lancamentos() {
           aoBuscar={(busca) => aplicarJa({ busca })}
         />
         <CamposDePeriodo
+          comProntos
           de={rascunho.de}
           ate={rascunho.ate}
           aoMudar={(mudanca) => definirRascunho((atual) => ({ ...atual, ...mudanca }))}
