@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react-native'
+import { screen, within } from '@testing-library/react-native'
 
 import { abrirApp } from '@/test/app'
 import { guardado, limparArmazenamento } from '@/test/armazenamentoFalso'
@@ -49,13 +49,14 @@ describe('painel completo no "Início" (RF-168, RF-102)', () => {
       'R$ 120,00',
       'R$ 330,50',
       'Saldo acumulado',
-      'R$ 430,50',
       'A receber no mês',
       'R$ 150,00',
       '2 cobranças',
     ]) {
       expect(await screen.findByText(texto)).toBeOnTheScreen()
     }
+    // O destaque mostra o acumulado de hoje; este é o do mês.
+    expect(within(screen.getByTestId('numeros-do-mes')).getByText('R$ 430,50')).toBeOnTheScreen()
   })
 
   it('um valor negativo sai com o sinal, e o mês sem lançamentos mostra zero, sem erro', async () => {

@@ -74,15 +74,14 @@ describe('"Início" como no modelo aprovado (RF-168, RNF-21)', () => {
     expect(ordem(...blocos)).toEqual(blocos)
   })
 
-  it('o destaque tem a barra e uma linha com Comprometido e Acumulado, sem título nem legenda', async () => {
+  it('o destaque tem a conta e a barra, sem título nem legenda', async () => {
     await abrirApp(apiDoPainel())
     const destaque = within(await screen.findByTestId('destaque'))
 
     expect(destaque.getByText('Saldo livre hoje')).toBeOnTheScreen()
-    expect(destaque.getByText('Comprometido R$ 70,00')).toBeOnTheScreen()
-    expect(destaque.getByText('Acumulado R$ 430,50')).toBeOnTheScreen()
+    expect(destaque.getByLabelText('Menos comprometido: R$ 70,00')).toBeOnTheScreen()
+    expect(destaque.getByLabelText('Acumulado: R$ 430,50')).toBeOnTheScreen()
     expect(destaque.queryByText('Composição do saldo')).toBeNull()
-    expect(destaque.queryByText('Comprometido')).toBeNull()
     expect(estilo(screen.getByTestId('grafico-do-saldo', ESCONDIDOS))).toMatchObject({ height: 10, gap: 3 })
     expect(estilo(screen.getByTestId('grafico-do-saldo-parte-0', ESCONDIDOS))).toMatchObject({
       flexGrow: 837,
@@ -94,13 +93,13 @@ describe('"Início" como no modelo aprovado (RF-168, RNF-21)', () => {
     const novembro = painelCompleto({ mes: '2026-11', do_mes: doMes({ saldo_acumulado: '99.00' }) })
     const meses = painelPorMes(painelCompleto(), { '2026-11': novembro })
     await abrirApp(apiDoPainel(meses.responder))
-    await screen.findByText('Acumulado R$ 430,50')
+    await screen.findByLabelText('Acumulado: R$ 430,50')
 
     await fireEvent.press(screen.getByRole('button', { name: 'Mês anterior' }))
 
     expect(await screen.findByText('Entradas em nov.')).toBeOnTheScreen()
     const destaque = within(screen.getByTestId('destaque'))
-    expect(destaque.getByText('Acumulado R$ 430,50')).toBeOnTheScreen()
+    expect(destaque.getByLabelText('Acumulado: R$ 430,50')).toBeOnTheScreen()
     expect(within(screen.getByTestId('numeros-do-mes')).getByText('R$ 99,00')).toBeOnTheScreen()
   })
 
@@ -108,8 +107,8 @@ describe('"Início" como no modelo aprovado (RF-168, RNF-21)', () => {
     await abrirApp(apiDoPainel(painelCompleto({ do_mes: doMes({ saldo_acumulado: '99.00' }) })))
     const destaque = within(await screen.findByTestId('destaque'))
 
-    expect(destaque.getByText('Acumulado R$ 430,50')).toBeOnTheScreen()
-    expect(destaque.queryByText('Acumulado R$ 99,00')).toBeNull()
+    expect(destaque.getByLabelText('Acumulado: R$ 430,50')).toBeOnTheScreen()
+    expect(destaque.queryByLabelText('Acumulado: R$ 99,00')).toBeNull()
   })
 
   it('numa API sem o acumulado de hoje, vale o do mês corrente, e em outro mês ele some', async () => {
@@ -122,14 +121,14 @@ describe('"Início" como no modelo aprovado (RF-168, RNF-21)', () => {
     })
     const meses = painelPorMes(painelCompleto({ hoje: deAntes }), { '2026-11': novembro })
     await abrirApp(apiDoPainel(meses.responder))
-    await screen.findByText('Acumulado R$ 430,50')
+    await screen.findByLabelText('Acumulado: R$ 430,50')
 
     await fireEvent.press(screen.getByRole('button', { name: 'Mês anterior' }))
 
     expect(await screen.findByText('Entradas em nov.')).toBeOnTheScreen()
     expect(screen.getByText('R$ 99,00')).toBeOnTheScreen()
     expect(screen.queryByText(/^Acumulado/)).toBeNull()
-    expect(screen.getByText('Comprometido R$ 70,00')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Comprometido: R$ 70,00')).toBeOnTheScreen()
   })
 
   it('entradas e saídas têm o valor em 20, numa linha, e o mês por extenso na leitura', async () => {

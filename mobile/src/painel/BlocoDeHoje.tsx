@@ -5,13 +5,14 @@ import { useVeSolicitacoes } from '@/aprovacoes/acoesGerais'
 import { useVeEventos } from '@/eventos/acoesGerais'
 import { useVeCobrancas, useVeEntradas, useVeSaidas } from '@/financeiro/acoesGerais'
 import { dataDaApi, dataDoInicio, horaDoInicio } from '@/formatos/data'
-import { reais } from '@/formatos/dinheiro'
+import { reais, somar } from '@/formatos/dinheiro'
 import { TEXTOS } from '@/textos'
 import { Botao, Cartao, LinhaDeItem, Texto } from '@/ui'
 
 import type { DadosDoPainelCompleto } from './consultas'
 
 const textos = TEXTOS.painel
+const explicacoes = TEXTOS.explicacoes.campos
 
 // O nome de um grupo de linhas dentro do cartão: discreto, mas ainda um título para o leitor de tela.
 function Legenda({ children }: { children: string }) {
@@ -22,8 +23,8 @@ function Legenda({ children }: { children: string }) {
   )
 }
 
-// As pendências de hoje e os próximos eventos num cartão só. Onde a API manda várias contagens e nenhum
-// total, a linha fica sem número à direita: o app não soma (RNF-16).
+// As pendências de hoje e os próximos eventos num cartão só. O app soma só os dois totais que esperam
+// validação, em centavos inteiros; as contagens sem total da API ficam sem número à direita (RNF-16).
 export function BlocoDeHoje({ painel }: { painel: DadosDoPainelCompleto }) {
   const veSolicitacoes = useVeSolicitacoes()
   const veSaidas = useVeSaidas()
@@ -32,10 +33,12 @@ export function BlocoDeHoje({ painel }: { painel: DadosDoPainelCompleto }) {
   const veEventos = useVeEventos()
   const { hoje, proximos_eventos: eventos } = painel
   const validacao = hoje.pendencias_de_validacao
-  // A linha junta duas listas: leva à dos pagamentos ou, quando só há entradas a validar, à de entradas.
-  const soEntradas = validacao.pagamentos.quantidade === 0 && validacao.entradas.quantidade > 0
-  const paraValidar = soEntradas ? 'entradas' : 'gestao'
-  const veParaValidar = soEntradas ? veEntradas : veCobrancas
+  const haPagamentos = validacao.pagamentos.quantidade > 0
+  const haEntradas = validacao.entradas.quantidade > 0
+  // A linha junta duas listas: leva à dos pagamentos ou, sem eles ou sem poder vê-los, à de entradas.
+  const paraValidar =
+    haPagamentos && veCobrancas ? 'gestao' : haEntradas && veEntradas ? 'entradas' : null
+  const esperando = somar(validacao.pagamentos.total, validacao.entradas.total)
   const { minha_fila: minhaFila, por_tipo: porTipo } = hoje.pendencias_de_aprovacao
   const prestacoes = hoje.prestacoes_pendentes
   const inadimplencia = hoje.inadimplencia
@@ -79,25 +82,29 @@ export function BlocoDeHoje({ painel }: { painel: DadosDoPainelCompleto }) {
           </Texto>
         )}
       </View>
-      <LinhaDeItem
-        icone="wallet-outline"
-        titulo={textos.emValidacao}
-        detalhe={textos.pagamentosEEntradas(
-          validacao.pagamentos.quantidade,
-          reais(validacao.pagamentos.total),
-          validacao.entradas.quantidade,
-          reais(validacao.entradas.total),
-        )}
-        aoTocar={
-          veParaValidar
-            ? () =>
-                router.dismissTo({
-                  pathname: '/financeiro',
-                  params: { opcao: paraValidar, situacao: 'EM_VALIDACAO' },
-                })
-            : undefined
-        }
-      />
+      {(haPagamentos || haEntradas) && (
+        <LinhaDeItem
+          icone="wallet-outline"
+          titulo={textos.esperandoValidacao}
+          informacao={explicacoes.esperandoValidacao}
+          detalhe={textos.pagamentosEEntradas(
+            validacao.pagamentos.quantidade,
+            reais(validacao.pagamentos.total),
+            validacao.entradas.quantidade,
+            reais(validacao.entradas.total),
+          )}
+          valor={esperando === null ? undefined : reais(esperando)}
+          aoTocar={
+            paraValidar
+              ? () =>
+                  router.dismissTo({
+                    pathname: '/financeiro',
+                    params: { opcao: paraValidar, situacao: 'EM_VALIDACAO' },
+                  })
+              : undefined
+          }
+        />
+      )}
       <LinhaDeItem
         icone="receipt-outline"
         titulo={textos.prestacoes}
@@ -112,6 +119,7 @@ export function BlocoDeHoje({ painel }: { painel: DadosDoPainelCompleto }) {
       <LinhaDeItem
         icone="alert-circle-outline"
         titulo={textos.inadimplencia}
+        informacao={explicacoes.inadimplencia}
         detalhe={textos.inadimplentes(inadimplencia.cobrancas, inadimplencia.devedores)}
         valor={reais(inadimplencia.total)}
         corDoValor="erro"

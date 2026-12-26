@@ -1375,9 +1375,12 @@ export const TEXTOS = {
     noMes: (nome: string, mes: string, valor: string) => `${nome} em ${mes}: ${valor}`,
     hoje: (data: string) => `Hoje, ${data}`,
     saldoLivre: 'Saldo livre hoje',
-    comprometido: (valor: string) => `Comprometido ${valor}`,
-    acumulado: (valor: string) => `Acumulado ${valor}`,
-    emValidacao: 'Em validação',
+    // A conta do saldo: o acumulado, menos o comprometido, é o livre. Sem o acumulado, não há conta.
+    acumulado: 'Acumulado',
+    menosComprometido: 'Menos comprometido',
+    comprometido: 'Comprometido',
+    parteDoSaldo: (nome: string, valor: string) => `${nome}: ${valor}`,
+    esperandoValidacao: 'Esperando validação',
     pagamentosEEntradas: (pagamentos: number, valorDeles: string, entradas: number, valor: string) =>
       `${pagamentos === 1 ? '1 pagamento' : `${pagamentos} pagamentos`} ${valorDeles} · ` +
       `${entradas === 1 ? '1 entrada' : `${entradas} entradas`} ${valor}`,

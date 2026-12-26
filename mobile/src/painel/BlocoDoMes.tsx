@@ -9,7 +9,17 @@ import { reais } from '@/formatos/dinheiro'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
-import { ALVO_MINIMO, Botao, Cartao, Secao, Texto, type Icone } from '@/ui'
+import {
+  ALVO_MINIMO,
+  Botao,
+  Cartao,
+  ComInformacao,
+  IconeDeInformacao,
+  Secao,
+  Texto,
+  type Explicacao,
+  type Icone,
+} from '@/ui'
 
 import { BarraRepartida } from './BarraRepartida'
 import type { DadosDoPainelCompleto } from './consultas'
@@ -24,6 +34,7 @@ function titulo(mes: string): string {
 
 interface PropsDoNumero {
   nome: string
+  informacao: Explicacao
   mes: string
   valor: string
   cor: 'ok' | 'erro'
@@ -31,13 +42,15 @@ interface PropsDoNumero {
 }
 
 // A cor acompanha o rótulo, que já diz o que é o número: nada depende só dela (RNF-21).
-function NumeroDoMes({ nome, mes, valor, cor, testID }: PropsDoNumero) {
+function NumeroDoMes({ nome, informacao, mes, valor, cor, testID }: PropsDoNumero) {
   const { tema } = useMarca()
   const daApi = mesDaApi(mes)
   return (
     <View style={estilos.coluna}>
       <Cartao tipo="numero" testID={testID} rotulo={TEXTOS.painel.noMes(nome, nomeDoMes(daApi), valor)}>
-        <Texto variante="suave">{TEXTOS.painel.emMesCurto(nome, TEXTOS.meses[daApi.mes - 1] ?? '')}</Texto>
+        <Texto variante="suave" style={estilos.aoLadoDoIcone}>
+          {TEXTOS.painel.emMesCurto(nome, TEXTOS.meses[daApi.mes - 1] ?? '')}
+        </Texto>
         <Texto
           variante="numero"
           numberOfLines={1}
@@ -47,6 +60,10 @@ function NumeroDoMes({ nome, mes, valor, cor, testID }: PropsDoNumero) {
           {valor}
         </Texto>
       </Cartao>
+      {/* Fora do cartão, que é lido de uma vez só. */}
+      <View style={estilos.icone}>
+        <IconeDeInformacao informacao={informacao} />
+      </View>
     </View>
   )
 }
@@ -58,6 +75,7 @@ export function EntradasESaidas({ painel }: { painel: DadosDoPainelCompleto }) {
     <View style={[estilos.doisNumeros, fontScale > FONTE_GRANDE && estilos.empilhados]}>
       <NumeroDoMes
         nome={TEXTOS.painel.entradas}
+        informacao={TEXTOS.explicacoes.campos.entradasDoMes}
         mes={mes}
         valor={reais(doMes.entradas)}
         cor="ok"
@@ -65,6 +83,7 @@ export function EntradasESaidas({ painel }: { painel: DadosDoPainelCompleto }) {
       />
       <NumeroDoMes
         nome={TEXTOS.painel.saidas}
+        informacao={TEXTOS.explicacoes.campos.saidasDoMes}
         mes={mes}
         valor={reais(doMes.saidas)}
         cor="erro"
@@ -133,11 +152,20 @@ export function TrocaDeMes({
   )
 }
 
-function LinhaDeNumero({ rotulo, detalhe, valor }: { rotulo: string; detalhe?: string; valor: string }) {
+interface PropsDaLinha {
+  rotulo: string
+  informacao?: Explicacao
+  detalhe?: string
+  valor: string
+}
+
+function LinhaDeNumero({ rotulo, informacao, detalhe, valor }: PropsDaLinha) {
   return (
     <View style={estilos.linha}>
       <View style={estilos.rotulo}>
-        <Texto>{rotulo}</Texto>
+        <ComInformacao informacao={informacao}>
+          <Texto>{rotulo}</Texto>
+        </ComInformacao>
         {detalhe !== undefined && <Texto variante="suave">{detalhe}</Texto>}
       </View>
       <Texto variante="numero" numberOfLines={1} adjustsFontSizeToFit>
@@ -155,7 +183,11 @@ export function NumerosDoMes({ painel }: { painel: DadosDoPainelCompleto }) {
     <View testID="numeros-do-mes" style={estilos.bloco}>
       <Secao titulo={TEXTOS.painel.numerosDoMes} tipo="linhas">
         <LinhaDeNumero rotulo={TEXTOS.painel.resultado} valor={reais(doMes.resultado)} />
-        <LinhaDeNumero rotulo={TEXTOS.painel.saldoAcumulado} valor={reais(doMes.saldo_acumulado)} />
+        <LinhaDeNumero
+          rotulo={TEXTOS.painel.saldoAcumulado}
+          informacao={TEXTOS.explicacoes.campos.saldoAcumulado}
+          valor={reais(doMes.saldo_acumulado)}
+        />
         <LinhaDeNumero
           rotulo={TEXTOS.painel.aReceberNoMes}
           detalhe={TEXTOS.painel.cobrancas(doMes.a_receber.quantidade)}
@@ -196,6 +228,8 @@ const estilos = StyleSheet.create({
   empilhados: { flexDirection: 'column' },
   coluna: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: '40%' },
   numero: { fontSize: 20 },
+  icone: { position: 'absolute', top: 0, right: 0 },
+  aoLadoDoIcone: { paddingRight: 30 },
   troca: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   seta: { minHeight: ALVO_MINIMO, minWidth: ALVO_MINIMO, alignItems: 'center', justifyContent: 'center' },
   desabilitada: { opacity: 0.35 },
