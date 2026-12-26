@@ -3932,7 +3932,7 @@ npx expo install --check
 | SCA do backend (`pip-audit`) | Média | 1 aviso na Pillow, sem versão corrigida (D-69) | O `poe audit` ignora só este código | Nenhum outro aviso em 2026-12-24 |
 | SCA do site (`npm audit`) | — | — | — | Nenhum aviso em 2026-12-24 nem em 2026-12-26 |
 | SCA do app (`npm audit`) | Alta | 21 moderados e 19 altos em 2026-12-23 | Nenhuma: as versões são as do SDK 58 | 22 moderados e 6 altos em 2026-12-24 e em 2026-12-26, nenhum crítico; a cadeia `plist` saiu da lista. Altos: cadeia `parse5` (só testes), `domutils` e `css-select` (`react-native-svg`), já aceitos |
-| Análise estática e testes | Funcional | — | — | Verificação completa em 2026-12-26: backend, 4099 testes e 96,22% de cobertura, antes de o novo desenho entrar; app, 3447 testes em 383 suítes e 97,9%. Do site, a última contagem registrada é a do CI de 2026-12-23: 639 testes e 93,75% |
+| Análise estática e testes | Funcional | — | — | CI da `dev` em 2026-12-26 (`f15a93d`), já com o novo desenho: backend, 4167 testes e 96% de cobertura; site, 1647 testes e 98,07% das linhas. App, na verificação completa do mesmo dia: 3447 testes em 383 suítes e 97,9% |
 
 A severidade vem das leituras que acharam cada defeito. A da conta revelada, as dos links, a da recusa sem
 identificador, a da suspensão, a do item trocado, a das abas, a do pedido preso e a da conexão foram dadas
