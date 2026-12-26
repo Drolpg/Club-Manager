@@ -130,6 +130,15 @@ describe('quadro do calendário', () => {
     expect(estilo(hoje).borderColor).not.toBe(estilo(comum).borderColor)
   })
 
+  it('a casa sem dia não tem moldura: não parece um dia que se escolhe', async () => {
+    // Agosto de 2026 começa no sábado: seis casas vazias antes do dia 1 e cinco depois do 31.
+    await mostrar({ valor: '10/08/2026' })
+    await abrir()
+    const vazias = screen.getAllByTestId('venc-casa-vazia')
+    expect(vazias).toHaveLength(11)
+    for (const vazia of vazias) expect(estilo(vazia).borderWidth).toBeUndefined()
+  })
+
   it('tocar no dia escolhe e fecha', async () => {
     const aoMudar = await mostrar()
     await abrir()

@@ -51,7 +51,7 @@ export function Calendario({ titulo, tipo, valor, aoEscolher, aoFechar, limite, 
     aoEscolher(novo)
     aoFechar()
   }
-  const meses = { hoje, escolhido, limite, aberto, aoEscolher: escolher }
+  const meses = { hoje, escolhido, limite, aberto, aoEscolher: escolher, testID }
 
   return (
     <Quadro testID={testID} aoFechar={aoFechar}>
@@ -160,9 +160,10 @@ interface PropsDaGrade {
   escolhido: string | null
   limite: LimiteDaData | undefined
   aoEscolher: (valor: string) => void
+  testID: string
 }
 
-function Dias({ aberto, hoje, escolhido, limite, aoEscolher }: PropsDaGrade) {
+function Dias({ aberto, hoje, escolhido, limite, aoEscolher, testID }: PropsDaGrade) {
   return (
     <View>
       {/* Cada dia já é dito com o dia da semana. */}
@@ -180,7 +181,9 @@ function Dias({ aberto, hoje, escolhido, limite, aoEscolher }: PropsDaGrade) {
       {semanasDoMes(aberto).map((semana, indice) => (
         <View key={indice} style={estilos.linha}>
           {semana.map((dia, coluna) => {
-            if (dia === null) return <View key={coluna} style={estilos.casa} />
+            if (dia === null) {
+              return <View key={coluna} style={estilos.vazia} testID={`${testID}-casa-vazia`} />
+            }
             const valor = diaParaApi(aberto, dia)
             return (
               <Casa
@@ -295,5 +298,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Sem a moldura dos dias, para não parecer um deles.
+  vazia: { flex: 1, minHeight: ALVO_MINIMO },
   desativado: { opacity: 0.35 },
 })
