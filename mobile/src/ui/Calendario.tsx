@@ -1,15 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useIsFocused } from 'expo-router'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import {
-  AccessibilityInfo,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-  type HostInstance,
-} from 'react-native'
+import { useState, type ReactNode } from 'react'
+import { Pressable, StyleSheet, View } from 'react-native'
 
 import {
   deslocarMes,
@@ -29,7 +20,7 @@ import { FONTES } from '@/marca/tema'
 import { TEXTOS } from '@/textos'
 
 import { ALVO_MINIMO, Botao, RAIO_DO_CONTROLE } from './Botao'
-import { useSombraDoCartao } from './Cartao'
+import { Quadro } from './Quadro'
 import { Texto } from './Texto'
 
 const textos = TEXTOS.calendario
@@ -52,18 +43,9 @@ interface Props {
  * quem decide continua sendo ela.
  */
 export function Calendario({ titulo, tipo, valor, aoEscolher, aoFechar, limite, opcional, testID }: Props) {
-  const { tema } = useMarca()
-  const boxShadow = useSombraDoCartao()
   const [hoje] = useState(() => diaDeHoje())
   const escolhido = valorCerto(tipo, valor)
   const [aberto, definirAberto] = useState<Mes>(() => mesDaApi((escolhido ?? hoje).slice(0, 7)))
-  const cabecalho = useRef<HostInstance>(null)
-  const emFoco = useIsFocused()
-
-  // Um aviso tocado abre outra tela: o quadro não pode ficar por cima dela.
-  useEffect(() => {
-    if (!emFoco) aoFechar()
-  }, [emFoco, aoFechar])
 
   const escolher = (novo: string) => {
     aoEscolher(novo)
@@ -72,74 +54,58 @@ export function Calendario({ titulo, tipo, valor, aoEscolher, aoFechar, limite, 
   const meses = { hoje, escolhido, limite, aberto, aoEscolher: escolher }
 
   return (
-    <Modal
-      transparent
-      animationType="fade"
-      onRequestClose={aoFechar}
-      onShow={() => {
-        if (cabecalho.current) AccessibilityInfo.sendAccessibilityEvent(cabecalho.current, 'focus')
-      }}
-      testID={`${testID}-quadro`}
-    >
-      <View style={estilos.fundo} testID={`${testID}-fundo`} accessibilityViewIsModal>
-        <ScrollView contentContainerStyle={estilos.rolagem} keyboardShouldPersistTaps="handled">
-          <View
-            testID={`${testID}-cartao`}
-            style={[
-              estilos.cartao,
-              { backgroundColor: tema.cartaoFundo, borderColor: tema.cartaoBorda, boxShadow },
-            ]}
-          >
-            <View ref={cabecalho} accessible accessibilityRole="header" accessibilityLabel={titulo}>
-              <Texto variante="subtitulo" style={estilos.centro}>
-                {titulo}
-              </Texto>
-            </View>
-            {tipo === 'dia' && (
-              <Passo
-                nome={TEXTOS.meses[aberto.mes - 1] ?? ''}
-                anterior={TEXTOS.mesAnterior}
-                proximo={TEXTOS.proximoMes}
-                mes={aberto}
-                quanto={1}
-                aoMudar={definirAberto}
-              />
-            )}
+    <Quadro testID={testID} aoFechar={aoFechar}>
+      {(primeiro) => (
+        <>
+          <View ref={primeiro} accessible accessibilityRole="header" accessibilityLabel={titulo}>
+            <Texto variante="subtitulo" style={estilos.centro}>
+              {titulo}
+            </Texto>
+          </View>
+          {tipo === 'dia' && (
             <Passo
-              nome={String(aberto.ano)}
-              anterior={textos.anoAnterior}
-              proximo={textos.proximoAno}
+              nome={TEXTOS.meses[aberto.mes - 1] ?? ''}
+              anterior={TEXTOS.mesAnterior}
+              proximo={TEXTOS.proximoMes}
               mes={aberto}
-              quanto={12}
+              quanto={1}
               aoMudar={definirAberto}
             />
-            {tipo === 'dia' ? <Dias {...meses} /> : <Meses {...meses} />}
-            {tipo === 'dia' && (
-              <Botao
-                rotulo={TEXTOS.hoje}
-                variante="secundario"
-                aoTocar={() => escolher(dataDaApi(hoje))}
-                testID={`${testID}-hoje`}
-              />
-            )}
-            {opcional && valor !== '' && (
-              <Botao
-                rotulo={textos.limpar}
-                variante="secundario"
-                aoTocar={() => escolher('')}
-                testID={`${testID}-limpar`}
-              />
-            )}
+          )}
+          <Passo
+            nome={String(aberto.ano)}
+            anterior={textos.anoAnterior}
+            proximo={textos.proximoAno}
+            mes={aberto}
+            quanto={12}
+            aoMudar={definirAberto}
+          />
+          {tipo === 'dia' ? <Dias {...meses} /> : <Meses {...meses} />}
+          {tipo === 'dia' && (
             <Botao
-              rotulo={TEXTOS.fechar}
+              rotulo={TEXTOS.hoje}
               variante="secundario"
-              aoTocar={aoFechar}
-              testID={`${testID}-fechar`}
+              aoTocar={() => escolher(dataDaApi(hoje))}
+              testID={`${testID}-hoje`}
             />
-          </View>
-        </ScrollView>
-      </View>
-    </Modal>
+          )}
+          {opcional && valor !== '' && (
+            <Botao
+              rotulo={textos.limpar}
+              variante="secundario"
+              aoTocar={() => escolher('')}
+              testID={`${testID}-limpar`}
+            />
+          )}
+          <Botao
+            rotulo={TEXTOS.fechar}
+            variante="secundario"
+            aoTocar={aoFechar}
+            testID={`${testID}-fechar`}
+          />
+        </>
+      )}
+    </Quadro>
   )
 }
 
@@ -315,18 +281,6 @@ function Casa({
 }
 
 const estilos = StyleSheet.create({
-  // Em 360 dp, o que sobra dentro das margens é exatamente sete alvos mínimos.
-  fundo: { flex: 1, padding: 12, backgroundColor: 'rgba(0, 0, 0, 0.6)' },
-  rolagem: { flexGrow: 1, justifyContent: 'center' },
-  cartao: {
-    width: '100%',
-    maxWidth: 420,
-    alignSelf: 'center',
-    padding: 13,
-    gap: 8,
-    borderWidth: 1,
-    borderRadius: 22,
-  },
   centro: { textAlign: 'center' },
   passo: { flexDirection: 'row', alignItems: 'center' },
   seta: { minHeight: ALVO_MINIMO, minWidth: ALVO_MINIMO, alignItems: 'center', justifyContent: 'center' },

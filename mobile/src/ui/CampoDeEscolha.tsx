@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { ErrosDoCampo } from './ErrosDoCampo'
 import { GrupoDoFormulario } from './GrupoDoFormulario'
+import type { Explicacao } from './IconeDeInformacao'
 import { ItemDeEscolha } from './ItemDeEscolha'
 import { SeletorDeOpcao } from './SeletorDeOpcao'
 import { Texto } from './Texto'
@@ -19,6 +20,7 @@ export interface OpcaoDoCampo<Id> {
 
 interface Props<Id> {
   titulo: string
+  informacao?: Explicacao
   opcoes: readonly OpcaoDoCampo<Id>[]
   escolhido: Id | null
   aoEscolher: (id: Id) => void
@@ -39,14 +41,15 @@ interface Props<Id> {
  * e abre a lista ao toque. O ID nulo é a opção que quer dizer "nenhuma" ou "a padrão".
  */
 export function CampoDeEscolha<Id extends string | null>(props: Props<Id>) {
-  const { titulo, opcoes, escolhido, aoEscolher, dica, erros, prefixo, emCartao, busca, children } = props
+  const { titulo, informacao, opcoes, escolhido, aoEscolher, dica, erros, prefixo } = props
+  const { emCartao, busca, children } = props
   const comTestID = opcoes.map((opcao) => ({
     ...opcao,
     testID: opcao.testID ?? `${prefixo}-${opcao.id}`,
   }))
   const semEscolha = !opcoes.some((opcao) => opcao.id === escolhido)
   return (
-    <GrupoDoFormulario titulo={titulo} emCartao={emCartao}>
+    <GrupoDoFormulario titulo={titulo} informacao={informacao} emCartao={emCartao}>
       {opcoes.length > MAXIMO_DE_OPCOES_ABERTAS ? (
         <SeletorDeOpcao
           rotulo={titulo}

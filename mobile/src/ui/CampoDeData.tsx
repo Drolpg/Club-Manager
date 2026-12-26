@@ -1,13 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react'
-import {
-  AccessibilityInfo,
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  TextInput,
-  type TextInputChangeEvent,
-} from 'react-native'
+import { useCallback, useLayoutEffect, useRef, useState, type ComponentRef } from 'react'
+import { Keyboard, Pressable, StyleSheet, TextInput, type TextInputChangeEvent } from 'react-native'
 
 import type { LimiteDaData } from '@/formatos/calendario'
 import { aplicarMascara, periodoInvertido, situacaoDoTexto, type TipoDeMascara } from '@/formatos/mascara'
@@ -17,11 +10,10 @@ import { TEXTOS } from '@/textos'
 import { ALVO_MINIMO } from './Botao'
 import { Calendario } from './Calendario'
 import { Campo } from './Campo'
+import type { Explicacao } from './IconeDeInformacao'
+import { useFocoDeVolta } from './Quadro'
 
 const textos = TEXTOS.calendario
-
-// O quadro some aos poucos: antes disso, o leitor de tela ainda está nele e perderia o foco pedido.
-const FIM_DO_QUADRO = 350
 
 interface PropsComuns {
   rotulo: string
@@ -30,6 +22,8 @@ interface PropsComuns {
   aoMudar: (valor: string) => void
   /** O que o campo pede, além do formato. */
   dica?: string
+  /** O que o campo quer dizer, atrás do ícone ao lado do rótulo. */
+  informacao?: Explicacao
   erros?: string[]
   testID: string
 }
@@ -99,24 +93,12 @@ export interface PropsDoCampoDeData extends PropsComuns {
 
 /** Um dia ou um mês: digitado com a máscara ou escolhido no calendário. */
 export function CampoDeData(props: PropsDoCampoDeData) {
-  const { rotulo, valor, dica, testID, tipo = 'dia', limite, opcional = false } = props
+  const { rotulo, valor, dica, informacao, testID, tipo = 'dia', limite, opcional = false } = props
   const { tema } = useMarca()
   const { entrada, erros, aoEscolher, propsDoCampo } = useMascara(tipo, props)
   const [aberto, definirAberto] = useState(false)
-  const jaAbriu = useRef(false)
   const fechar = useCallback(() => definirAberto(false), [])
-
-  useEffect(() => {
-    if (aberto) {
-      jaAbriu.current = true
-      return
-    }
-    if (!jaAbriu.current) return
-    const espera = setTimeout(() => {
-      if (entrada.current) AccessibilityInfo.sendAccessibilityEvent(entrada.current, 'focus')
-    }, FIM_DO_QUADRO)
-    return () => clearTimeout(espera)
-  }, [aberto, entrada])
+  useFocoDeVolta(aberto, entrada)
 
   return (
     <>
@@ -126,6 +108,7 @@ export function CampoDeData(props: PropsDoCampoDeData) {
         valor={valor}
         dica={dica}
         dicaFalada={dicaFalada(tipo, dica)}
+        informacao={informacao}
         erros={erros}
         testID={testID}
         acao={
