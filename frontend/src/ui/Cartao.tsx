@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react'
+import type { NomeDaExplicacao } from '../explicacoes'
+import { ComInformacao } from './Informacao'
 
 interface CartaoProps {
   titulo?: string
+  explicacao?: NomeDaExplicacao
   subtitulo?: string
   acoes?: ReactNode
   className?: string
@@ -12,6 +15,7 @@ interface CartaoProps {
 
 export function Cartao({
   titulo,
+  explicacao,
   subtitulo,
   acoes,
   className,
@@ -26,7 +30,11 @@ export function Cartao({
       {(titulo || subtitulo || acoes) && (
         <header className="ds-cartao-cabecalho">
           <div className="ds-cartao-titulos">
-            {titulo && <h2 className="ds-cartao-titulo">{titulo}</h2>}
+            {titulo && (
+              <ComInformacao sobre={explicacao}>
+                <h2 className="ds-cartao-titulo">{titulo}</h2>
+              </ComInformacao>
+            )}
             {subtitulo && <p className="ds-cartao-subtitulo">{subtitulo}</p>}
           </div>
           {acoes && <div className="ds-cartao-acoes">{acoes}</div>}

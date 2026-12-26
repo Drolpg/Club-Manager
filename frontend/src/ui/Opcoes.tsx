@@ -3,7 +3,7 @@ export interface Opcao<T extends string> {
   rotulo: string
 }
 
-/** As opções do alto da lista: uma vale por vez, e a escolha se aplica na hora. */
+/** Uma vale por vez, e a escolha se aplica na hora. Sem `valor`, nenhuma está marcada. */
 export function Opcoes<T extends string>({
   rotulo,
   opcoes,
@@ -12,7 +12,7 @@ export function Opcoes<T extends string>({
 }: {
   rotulo: string
   opcoes: readonly Opcao<T>[]
-  valor: T
+  valor?: string
   aoEscolher: (valor: T) => void
 }) {
   return (

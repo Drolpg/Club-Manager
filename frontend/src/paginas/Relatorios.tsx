@@ -6,9 +6,20 @@ import {
   type PedidoDeRelatorio,
   type TipoDeRelatorio,
 } from '../api/relatorios'
-import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
-import { dataCurta, dataEHora } from '../formatos'
+import { CamposDePeriodo } from '../CampoDeData'
+import { CampoDeMes } from '../CampoDeMes'
+import { Alerta, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
+import { EXPLICACAO_DO_RELATORIO } from '../explicacoes'
+import { avisoDoPeriodo, dataCurta, dataEHora, hoje } from '../formatos'
 import { SITUACAO_DO_PEDIDO_DE_RELATORIO, errosPorCampo, mensagemDosErros } from '../mensagens'
+import {
+  PERIODOS_EM_DIAS,
+  PERIODOS_EM_MESES,
+  mesesProntos,
+  periodoPronto,
+  type PeriodoPronto,
+} from '../periodos'
+import { useProtecao } from '../saidaProtegida'
 import { tomDaSituacao } from '../situacoes'
 import {
   Botao,
@@ -19,6 +30,7 @@ import {
   CorpoDaTabela,
   EstadoVazio,
   LinhaDaTabela,
+  Opcoes,
   SeloDeSituacao,
   Tabela,
   TabelaDados,
@@ -34,13 +46,17 @@ import { useTravaDeEnvio } from '../useTravaDeEnvio'
 export const INTERVALO_DOS_PEDIDOS_MS = 3000
 
 interface Rascunho {
-  mes: string
-  de: string
-  ate: string
+  mes?: string
+  de?: string
+  ate?: string
+  /** O período pronto que preencheu as datas; some quando uma delas muda. */
+  pronto?: PeriodoPronto
   soPendentes: boolean
 }
 
-const VAZIO: Rascunho = { mes: '', de: '', ate: '', soPendentes: false }
+const MES_DE_FIM_ANTES = 'O mês de fim vem antes do de início.'
+
+const VAZIO: Rascunho = { soPendentes: false }
 
 /** Os parâmetros que a API espera, pela forma do tipo; quem valida é a API. */
 function parametrosDe(forma: FormaDosParametros, rascunho: Rascunho): Record<string, unknown> {
@@ -94,6 +110,7 @@ export function Relatorios() {
   const maisPedidos = useCarregarMais('')
   const chave = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
+  const protecao = useProtecao(enviando)
 
   const tipo = tipos.find((t) => t.codigo === codigo)
 
@@ -143,14 +160,16 @@ export function Relatorios() {
     definirCodigo(novo)
     definirFormato(tipos.find((t) => t.codigo === novo)?.formatos[0] ?? '')
     definirRascunho(VAZIO)
+    protecao.terminou()
   }
 
-  function enviar(novo: NovoPedido) {
+  function enviar(novo: NovoPedido, aoConcluir?: () => void) {
     void travar(async () => {
       definirAviso('')
       try {
         await pedidosDeRelatorio.pedir(chave, novo)
         definirErro(null)
+        aoConcluir?.()
         definirAviso('Pedido na fila. Você recebe um aviso quando o arquivo ficar pronto.')
         atualizar()
       } catch (falha) {
@@ -162,7 +181,10 @@ export function Relatorios() {
   function pedir(evento: FormEvent) {
     evento.preventDefault()
     if (!tipo) return
-    enviar({ tipo: tipo.codigo, formato, parametros: parametrosDe(tipo.parametros, rascunho) })
+    enviar(
+      { tipo: tipo.codigo, formato, parametros: parametrosDe(tipo.parametros, rascunho) },
+      protecao.terminou,
+    )
   }
 
   function carregarMais() {
@@ -177,15 +199,27 @@ export function Relatorios() {
   }
 
   const campos = errosPorCampo(erro)
-  const mudar = (campo: keyof Rascunho) => (valor: string) =>
-    definirRascunho((atual) => ({ ...atual, [campo]: valor }))
+  const mudarPeriodo = (mudanca: Omit<Partial<Rascunho>, 'soPendentes'>) =>
+    definirRascunho((atual) => ({ ...atual, pronto: undefined, ...mudanca }))
+  // O mês vale no lugar de "De" e "Até": as datas que um período pronto pôs ali sairiam do pedido sem aviso.
+  const mudarMes = (mes: string) =>
+    mudarPeriodo({ mes: mes || undefined, ...(rascunho.pronto && { de: undefined, ate: undefined }) })
+  const usarPronto = (pronto: PeriodoPronto, datas: { de: string; ate: string }) => {
+    protecao.mexeu()
+    mudarPeriodo({ mes: undefined, ...datas, pronto })
+  }
 
   return (
     <Pagina titulo="Relatórios">
       <Cartao titulo="Pedir relatório">
         <form onSubmit={pedir} aria-label="Pedir relatório" className="pilha">
           <div className="grade-duas-colunas">
-            <Selecao rotulo="Relatório" value={codigo} aoMudar={escolherTipo}>
+            <Selecao
+              rotulo="Relatório"
+              explicacao={EXPLICACAO_DO_RELATORIO[codigo]}
+              value={codigo}
+              aoMudar={escolherTipo}
+            >
               {tipos.map((t) => (
                 <option key={t.codigo} value={t.codigo}>
                   {t.nome}
@@ -201,63 +235,72 @@ export function Relatorios() {
             </Selecao>
           </div>
           {(tipo?.parametros === 'PERIODO' || tipo?.parametros === 'PERIODO_E_PENDENTES') && (
-            <fieldset>
+            <fieldset onChange={protecao.aoPreencher}>
               <legend>Período: um mês, ou de e até</legend>
-              <div className="grade-campos">
-                <Campo
+              <div className="pilha">
+                <Opcoes
+                  rotulo="Períodos prontos"
+                  opcoes={PERIODOS_EM_DIAS}
+                  valor={rascunho.pronto}
+                  aoEscolher={(pronto) => usarPronto(pronto, periodoPronto(pronto, hoje()))}
+                />
+                <CampoDeMes
                   rotulo="Mês"
-                  type="month"
-                  value={rascunho.mes}
-                  aoMudar={mudar('mes')}
+                  max={hoje().slice(0, 7)}
+                  valor={rascunho.mes ?? ''}
+                  aoMudar={mudarMes}
                   erros={campos.mes}
                 />
-                <Campo
-                  rotulo="De"
-                  type="date"
-                  value={rascunho.de}
-                  aoMudar={mudar('de')}
-                  erros={campos.de}
-                />
-                <Campo
-                  rotulo="Até"
-                  type="date"
-                  value={rascunho.ate}
-                  aoMudar={mudar('ate')}
-                  erros={campos.ate}
-                />
-              </div>
-              {tipo.parametros === 'PERIODO_E_PENDENTES' && (
-                <label className="opcao">
-                  <input
-                    type="checkbox"
-                    checked={rascunho.soPendentes}
-                    onChange={(e) =>
-                      definirRascunho((atual) => ({ ...atual, soPendentes: e.target.checked }))
-                    }
+                <div className="grade-duas-colunas">
+                  <CamposDePeriodo
+                    de={rascunho.de}
+                    ate={rascunho.ate}
+                    maximoDoInicio={hoje()}
+                    erros={campos}
+                    aoMudar={mudarPeriodo}
                   />
-                  Só pendentes
-                </label>
-              )}
+                </div>
+                {tipo.parametros === 'PERIODO_E_PENDENTES' && (
+                  <label className="opcao">
+                    <input
+                      type="checkbox"
+                      checked={rascunho.soPendentes}
+                      onChange={(e) =>
+                        definirRascunho((atual) => ({ ...atual, soPendentes: e.target.checked }))
+                      }
+                    />
+                    Só pendentes
+                  </label>
+                )}
+              </div>
             </fieldset>
           )}
           {tipo?.parametros === 'MESES' && (
-            <fieldset>
+            <fieldset onChange={protecao.aoPreencher}>
               <legend>Meses</legend>
-              <div className="grade-duas-colunas">
-                <Campo
-                  rotulo="Do mês"
-                  type="month"
-                  value={rascunho.de}
-                  aoMudar={mudar('de')}
-                  erros={campos.de}
+              <div className="pilha">
+                <Opcoes
+                  rotulo="Períodos prontos"
+                  opcoes={PERIODOS_EM_MESES}
+                  valor={rascunho.pronto}
+                  aoEscolher={(pronto) => usarPronto(pronto, mesesProntos(pronto, hoje()))}
                 />
-                <Campo
-                  rotulo="Até o mês"
-                  type="month"
-                  value={rascunho.ate}
-                  aoMudar={mudar('ate')}
-                  erros={campos.ate}
-                />
+                <div className="grade-duas-colunas">
+                  <CampoDeMes
+                    rotulo="Do mês"
+                    max={hoje().slice(0, 7)}
+                    valor={rascunho.de ?? ''}
+                    aoMudar={(de) => mudarPeriodo({ de: de || undefined })}
+                    erros={campos.de}
+                  />
+                  <CampoDeMes
+                    rotulo="Até o mês"
+                    valor={rascunho.ate ?? ''}
+                    aviso={avisoDoPeriodo(rascunho.de, rascunho.ate, MES_DE_FIM_ANTES)}
+                    aoMudar={(ate) => mudarPeriodo({ ate: ate || undefined })}
+                    erros={campos.ate}
+                  />
+                </div>
               </div>
             </fieldset>
           )}

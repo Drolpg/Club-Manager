@@ -8,7 +8,8 @@ import {
   type TipoDeLancamento,
 } from '../api/financeiro'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
-import { Campo, FalhaComNovaTentativa, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
+import { CamposDePeriodo } from '../CampoDeData'
+import { FalhaComNovaTentativa, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
 import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { dataCurta, reais } from '../formatos'
 import { useSessao } from '../sessao'
@@ -173,8 +174,12 @@ export function Lancamentos() {
           valor={filtros.busca}
           aoBuscar={(busca) => aplicarJa({ busca })}
         />
-        <Campo rotulo="De" type="date" value={rascunho.de ?? ''} aoMudar={mudar('de')} />
-        <Campo rotulo="Até" type="date" value={rascunho.ate ?? ''} aoMudar={mudar('ate')} />
+        <CamposDePeriodo
+          comProntos
+          de={rascunho.de}
+          ate={rascunho.ate}
+          aoMudar={(mudanca) => definirRascunho((atual) => ({ ...atual, ...mudanca }))}
+        />
         <Selecao rotulo="Estado" value={rascunho.estado ?? ''} aoMudar={mudar('estado')}>
           <option value="">Todos</option>
           {(Object.keys(ESTADO_DO_LANCAMENTO) as EstadoDoLancamento[]).map((estado) => (

@@ -594,7 +594,7 @@ describe('recorrências e suspensões', () => {
     await user.selectOptions(within(formRec).getByLabelText('Periodicidade'), 'ANUAL')
     await user.clear(within(formRec).getByLabelText('Dia do vencimento'))
     await user.type(within(formRec).getByLabelText('Dia do vencimento'), '15')
-    await user.type(within(formRec).getByLabelText('Mês do vencimento'), '3')
+    await user.selectOptions(within(formRec).getByLabelText('Mês do vencimento'), 'Março')
     await user.click(within(formRec).getByRole('button', { name: 'Criar recorrência' }))
     expect(chamadas.find((c) => c.caminho === '/financeiro/recorrencias/' && c.metodo === 'POST')?.corpo).toMatchObject({
       periodicidade: 'ANUAL',

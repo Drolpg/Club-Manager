@@ -10,8 +10,9 @@ import {
   type Resposta,
   type SaidaDoEvento,
 } from '../api/eventos'
+import { CampoDeData } from '../CampoDeData'
 import { Alerta, Campo, CargaDoItem, Pagina } from '../componentes'
-import { dataCurta, dataEHora, reais } from '../formatos'
+import { dataCurta, dataEHora, hoje, reais } from '../formatos'
 import {
   DECISAO_DA_SOLICITACAO,
   SITUACAO_DA_SAIDA,
@@ -170,7 +171,15 @@ function FormularioComTexto({
     <Cartao>
       <form aria-label={titulo} onSubmit={enviar} onChange={protecao.aoPreencher}>
         <h2 className="ds-cartao-titulo">{titulo}</h2>
-        {extra && <Campo rotulo={extra.rotulo} type="date" value={data} aoMudar={definirData} />}
+        {extra && (
+          <CampoDeData
+            rotulo={extra.rotulo}
+            max={hoje()}
+            value={data}
+            erros={campos.data}
+            aoMudar={definirData}
+          />
+        )}
         <Campo rotulo={rotulo} dica={dica} value={texto} erros={campos[campo]} aoMudar={definirTexto} />
         <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
         <div>

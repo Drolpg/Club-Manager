@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { eventos, type EventoDaLista, type FiltrosDoHistorico } from '../api/eventos'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
-import { Campo, FalhaComNovaTentativa, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
+import { CamposDePeriodo } from '../CampoDeData'
+import { FalhaComNovaTentativa, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
 import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { dataCurta } from '../formatos'
 import { SITUACAO_DO_EVENTO, mensagemDosErros } from '../mensagens'
@@ -116,17 +117,10 @@ export function HistoricoDeEventos() {
           valor={filtros.categoria_id}
           aoMudar={(categoria_id) => definirFiltros({ ...filtros, categoria_id })}
         />
-        <Campo
-          rotulo="De"
-          type="date"
-          value={filtros.de ?? ''}
-          aoMudar={(de) => definirFiltros({ ...filtros, de })}
-        />
-        <Campo
-          rotulo="Até"
-          type="date"
-          value={filtros.ate ?? ''}
-          aoMudar={(ate) => definirFiltros({ ...filtros, ate })}
+        <CamposDePeriodo
+          de={filtros.de}
+          ate={filtros.ate}
+          aoMudar={(mudanca) => definirFiltros({ ...filtros, ...mudanca })}
         />
       </BarraDeFiltros>
       <FalhaDasOpcoes opcoes={categorias} frase="Não foi possível carregar as categorias." />

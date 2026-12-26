@@ -376,6 +376,8 @@ button {
 
 .campo {
   display: grid;
+  /* A mensagem num campo não estica o campo ao lado. */
+  align-content: start;
   gap: 0.375rem;
   min-width: 0;
 }
@@ -552,7 +554,21 @@ input[type='checkbox'] {
   cursor: pointer;
 }
 
+/* O clique em qualquer ponto abre o calendário. A cor do ícone vem do `color-scheme` do tema. */
+.campo input[type='date'],
+.campo input[type='datetime-local'],
+.campo input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+
+.campo-de-mes-seletores {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(5.5rem, 1fr);
+  gap: 0.5rem;
+}
+
 .campo input[aria-invalid='true'],
+.campo select[aria-invalid='true'],
 .campo textarea[aria-invalid='true'] {
   border-color: var(--erro);
 }
@@ -1337,6 +1353,68 @@ li.ds-cartao > .ds-linha {
   color: var(--marca-texto-destaque);
 }
 
+/*
+ * O "i" ao lado do nome: pequeno na vista, com a área de toque maior que o desenho. A margem negativa faz a
+ * linha do nome ter a mesma altura da de quem não tem ícone, e os campos lado a lado seguem alinhados.
+ */
+.com-informacao {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+button.informacao {
+  position: relative;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  min-height: 0;
+  margin: -0.25rem 0;
+  padding: 0.25rem;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--texto-suave);
+  vertical-align: middle;
+}
+
+button.informacao:focus-visible {
+  outline-offset: -2px;
+}
+
+button.informacao::after {
+  content: '';
+  position: absolute;
+  inset: -0.25rem -0.625rem;
+}
+
+button.informacao:hover:not(:disabled) {
+  background: none;
+  color: var(--texto);
+}
+
+button.informacao .ds-icone {
+  width: 1rem;
+  height: 1rem;
+}
+
+.informacao-texto {
+  position: fixed;
+  z-index: 80;
+  width: max-content;
+  max-width: min(18rem, calc(100vw - 1rem));
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--borda-campo);
+  border-radius: var(--raio-pequeno);
+  background: var(--cartao-fundo);
+  box-shadow: var(--sombra-elevada);
+  color: var(--texto);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
 /* As opções do alto da lista: a escolhida inverte texto e fundo. */
 .ds-opcoes {
   display: flex;
@@ -1356,7 +1434,9 @@ li.ds-cartao > .ds-linha {
   color: var(--texto);
 }
 
-.ds-opcoes button[aria-pressed='true'] {
+/* No celular, o ponteiro "fica" sobre o que se tocou: a escolhida não pode perder a marca por isso. */
+.ds-opcoes button[aria-pressed='true'],
+.ds-opcoes button[aria-pressed='true']:hover:not(:disabled) {
   background: var(--texto);
   color: var(--cartao-fundo);
 }
@@ -1469,6 +1549,11 @@ li.ds-cartao > .ds-linha {
   padding: 0.85rem 1rem;
   width: 100%;
   max-width: 100%;
+}
+
+/* Com mensagem embaixo de um campo, os campos se alinham pelo rótulo. */
+.ds-filtros:has(.erro-de-campo) {
+  align-items: start;
 }
 
 @container conteudo (min-width: 720px) {
@@ -1910,6 +1995,62 @@ td .grupo-botoes {
   width: min(100%, 22rem);
 }
 
+/* A conta do saldo: o nome de um lado e o valor do outro; o valor que não cabe desce para a linha dele. */
+.conta-do-saldo {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 0 0.625rem;
+  padding-bottom: 0.625rem;
+  border-bottom: 1px solid var(--destaque-borda);
+}
+
+.conta-do-saldo > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+}
+
+.conta-do-saldo dt {
+  font-size: 0.8125rem;
+  color: var(--texto-suave);
+}
+
+.conta-do-saldo dd {
+  margin: 0 0 0 auto;
+  overflow-wrap: anywhere;
+  font-family: var(--fonte-valor);
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.conta-sinal {
+  display: inline-block;
+  width: 1em;
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.conta-do-saldo--espera {
+  margin: 0.625rem 0 0;
+  padding: 0.625rem 0 0;
+  border-top: 1px solid var(--destaque-borda);
+  border-bottom: none;
+}
+
+.conta-do-saldo dd.conta-links {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
 .ds-destaque-medidas {
   display: flex;
   flex-wrap: wrap;
@@ -2281,16 +2422,6 @@ td .grupo-botoes {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   gap: 0.75rem 1rem;
-}
-
-.grade-campos {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: 0.75rem 1rem;
-}
-
-fieldset > .grade-campos + .opcao {
-  margin-top: 0.75rem;
 }
 
 .erro-do-painel {

@@ -8,8 +8,9 @@ import {
   type Recorrencia,
   type Suspensao,
 } from '../api/financeiro'
+import { CampoDeData } from '../CampoDeData'
 import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
-import { comVirgula, dataCurta, hoje, reais, valorParaApi } from '../formatos'
+import { MESES, avisoDoPeriodo, comVirgula, dataCurta, hoje, reais, valorParaApi } from '../formatos'
 import {
   PERIODICIDADE_FINANCEIRA,
   SITUACAO_DA_SUSPENSAO,
@@ -170,6 +171,7 @@ function filtrosDaUrl(parametros: URLSearchParams): Filtros {
 }
 
 const DEIXA_DE_GERAR = 'deixa de gerar cobranças. As já criadas continuam valendo.'
+const FIM_DA_SUSPENSAO_ANTES = 'A data de fim da suspensão não pode ser anterior ao início.'
 const DEIXA_DE_IMPEDIR = 'é encerrada agora e não impede mais as próximas cobranças.'
 
 /** A API chama de vigente também a que só começa depois: quem lê precisa saber que ela ainda não vale. */
@@ -418,22 +420,30 @@ export function RecorrenciasESuspensoes() {
             </Selecao>
             <Campo
               rotulo="Dia do vencimento"
+              explicacao="diaDoVencimento"
               type="number"
               value={dia}
               aoMudar={definirDia}
               erros={campos.dia_vencimento}
             />
             {periodicidade === 'ANUAL' && (
-              <Campo
+              <Selecao
                 rotulo="Mês do vencimento"
-                type="number"
                 value={mes}
                 aoMudar={definirMes}
                 erros={campos.mes_vencimento}
-              />
+              >
+                <option value="">Escolha</option>
+                {MESES.map((nome, indice) => (
+                  <option key={nome} value={indice + 1}>
+                    {nome}
+                  </option>
+                ))}
+              </Selecao>
             )}
             <Campo
               rotulo="Antecedência (dias)"
+              explicacao="antecedencia"
               type="number"
               value={antecedencia}
               aoMudar={definirAntecedencia}
@@ -450,7 +460,7 @@ export function RecorrenciasESuspensoes() {
         )}
       </Cartao>
 
-      <Cartao aria-label="Suspensões" titulo="Suspensões">
+      <Cartao aria-label="Suspensões" titulo="Suspensões" explicacao="suspensao">
         <FiltroDePessoa
           pessoas={diretores.itens ?? devedores.itens}
           valor={filtros.diretor_id}
@@ -511,17 +521,16 @@ export function RecorrenciasESuspensoes() {
                 </option>
               ))}
             </Selecao>
-            <Campo
+            <CampoDeData
               rotulo="Início"
-              type="date"
               value={inicioSus}
               aoMudar={definirInicioSus}
               erros={camposDaSuspensao.inicio}
             />
-            <Campo
+            <CampoDeData
               rotulo="Fim (opcional)"
-              type="date"
               value={fimSus}
+              aviso={avisoDoPeriodo(inicioSus, fimSus, FIM_DA_SUSPENSAO_ANTES)}
               aoMudar={definirFimSus}
               erros={camposDaSuspensao.fim}
             />

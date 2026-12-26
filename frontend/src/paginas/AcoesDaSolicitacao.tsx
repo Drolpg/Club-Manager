@@ -10,7 +10,7 @@ import { Alerta, Campo, FalhaComNovaTentativa, Selecao } from '../componentes'
 import { financeiro, isConteudoGasto, type ConteudoGasto, type ReferenciasGastos } from '../api/financeiro'
 import { comVirgula, valorParaApi } from '../formatos'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
-import { Botao, Cartao, type VarianteDeBotao } from '../ui'
+import { Botao, Cartao, ComInformacao, type VarianteDeBotao } from '../ui'
 import {
   falhaDaAcao,
   ficouSemResposta,
@@ -397,7 +397,9 @@ function FormularioDaAcao({
 
   return (
     <form aria-label={ROTULO[acao]} onSubmit={confirmar} onChange={avisos.aoPreencher}>
-      <h3>{ROTULO[acao]}</h3>
+      <ComInformacao sobre={acao === 'contestar' ? 'contestar' : undefined}>
+        <h3>{ROTULO[acao]}</h3>
+      </ComInformacao>
       {camposDaAcao}
       {mudou ? (
         <>
