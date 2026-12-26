@@ -88,6 +88,33 @@ describe('configuração do app', () => {
     expect(config.plugins).toContainEqual(['expo-router', { sitemap: false }])
   })
 
+  it('tem código de versão inteiro positivo e a mesma versão do package.json', () => {
+    expect(Number.isInteger(config.android?.versionCode)).toBe(true)
+    expect(config.android?.versionCode).toBeGreaterThan(0)
+    expect(config.version).toMatch(/^\d+\.\d+\.\d+$/)
+    expect(config.version).toBe(jest.requireActual<{ version: string }>('./package.json').version)
+  })
+
+  it('assina a release pelo plugin do próprio app, sem nada da chave na configuração', () => {
+    expect(config.plugins).toContain('./plugins/assinatura-de-release')
+    expect(JSON.stringify(config)).not.toMatch(/CM_ASSINATURA|\.p12|\.jks|\.keystore/)
+  })
+
+  it('tira o esquema de desenvolvimento só na release', () => {
+    const original = process.env.CM_RELEASE
+    const doCliente = () =>
+      configuracaoDoApp().plugins?.filter((item) => [item].flat()[0] === 'expo-dev-client')
+    try {
+      delete process.env.CM_RELEASE
+      expect(doCliente()).toEqual([])
+      process.env.CM_RELEASE = '1'
+      expect(doCliente()).toEqual([['expo-dev-client', { addGeneratedScheme: false }]])
+    } finally {
+      if (original === undefined) delete process.env.CM_RELEASE
+      else process.env.CM_RELEASE = original
+    }
+  })
+
   it('embute as sete fontes no build pelo plugin do expo-font', () => {
     const plugin = config.plugins?.find((item) => Array.isArray(item) && item[0] === 'expo-font')
     expect(plugin).toBeDefined()

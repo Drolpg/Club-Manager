@@ -65,6 +65,25 @@ O login com o Google no app precisa, no Google Cloud, de um cliente OAuth do tip
 `app.clubmanager` e a impressão SHA-1 da chave que assina o build, no mesmo projeto do `GOOGLE_CLIENT_ID`. A
 chave de debug é pública: esse cliente fica só num projeto de desenvolvimento.
 
+#### Montar a release
+
+A release sai de um comando só, na pasta `mobile/`, no PowerShell (no Git Bash, ponha `winpty` na frente, para a
+senha não aparecer). Precisa de `JAVA_HOME` com um JDK 17 e do SDK do Android na pasta padrão ou em
+`ANDROID_HOME`.
+
+```text
+node scripts/criar-chave.mjs --pasta <fora do repositório> --endereco https://<endereço> --env-local .env.local
+node scripts/release.mjs --configuracao <a mesma pasta>/release.conf
+```
+
+O primeiro roda uma vez só: pergunta uma senha nova, cria a chave que assina o app e a configuração da release, e
+mostra as impressões públicas. Guarde duas cópias da chave: sem ela, ninguém atualiza o app instalado. O segundo
+recusa endereço sem `https://`, gera o projeto nativo do zero, compila, assina e confere o arquivo pronto (pacote,
+versão, permissões, esquemas, tráfego sem TLS, assinatura e endereço). Só então o deixa em `prontos/`, ao lado da
+configuração, com o mapa do R8, que serve para ler um erro da release. A chave, a configuração e o aplicativo nunca
+vão para o git. `--formato aab` gera o arquivo do Google Play, e `--arquiteturas` troca o padrão, `arm64-v8a`. A
+cada versão distribuída, suba `version` e `android.versionCode` em `app.config.ts`.
+
 Para cadastrar-se, verificar o e-mail ou trocar a senha pelo app, copie o link do convite (gerado pelo admin
 no site ou no app) ou do e-mail (no Mailpit, `http://127.0.0.1:8025`) e cole em "Tenho um convite ou um
 link", na entrada; "Esqueci a senha" pede o e-mail de recuperação. Os links não abrem o app sozinhos: o app
