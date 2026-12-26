@@ -40,17 +40,37 @@ def cache_key(scope: str, identifier: str) -> str:
     return f"rate:{scope}:{digest}"
 
 
-def hit(scope: str, identifier: str, *, window: int) -> None:
-    """Conta uma ocorrência. A janela, em segundos, começa na primeira."""
+def hit(scope: str, identifier: str, *, window: int) -> int:
+    """Conta uma ocorrência e devolve o total com ela. A janela, em segundos, começa na primeira.
+
+    O total sai da mesma operação que conta: pedidos simultâneos recebem números diferentes.
+    """
     key = cache_key(scope, identifier)
     with _ou_indisponivel(scope):
-        if cache.add(key, 1, timeout=window):
-            return
+        while not cache.add(key, 1, timeout=window):
+            try:
+                total = int(cache.incr(key))
+            except ValueError:
+                # A chave venceu entre o add e o incr.
+                continue
+            if total == 1:
+                # Venceu no meio do incr, que a recriou sem prazo: sem isto, a contagem não acabaria.
+                cache.touch(key, window)
+            return total
+        return 1
+
+
+def undo(scope: str, identifier: str) -> None:
+    """Desconta uma ocorrência contada com `hit`."""
+    key = cache_key(scope, identifier)
+    with _ou_indisponivel(scope):
         try:
-            cache.incr(key)
+            if int(cache.decr(key)) < 0:
+                # Venceu no meio do decr, que a recriou sem prazo.
+                cache.delete(key)
         except ValueError:
-            # A chave venceu entre o add e o incr.
-            cache.add(key, 1, timeout=window)
+            # A janela acabou: não há o que descontar.
+            return
 
 
 def exceeded(scope: str, identifier: str, *, limit: int) -> bool:

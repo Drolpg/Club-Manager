@@ -6,6 +6,7 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from reportlab.pdfbase.pdfmetrics import stringWidth
 
 from financeiro.recibo_pdf import DadosRecibo, gerar_recibo_pdf
 from financeiro.services import pagamentos
@@ -56,10 +57,10 @@ def test_o_nome_comprido_quebra_em_linhas_sem_perder_nada() -> None:
     do_nome = linhas[: linhas.index("RECIBO DE PAGAMENTO")]
 
     assert " ".join(do_nome) == nome
-    assert max(map(len, do_nome)) <= 40
+    assert max(stringWidth(linha, "Helvetica-Bold", 14) for linha in do_nome) <= 595 - 2 * 56
 
     sem_espaco = _recibo("A" * 80)
-    assert sem_espaco[:3] == ["A" * 40, "A" * 40, "RECIBO DE PAGAMENTO"]
+    assert sem_espaco[:3] == ["A" * 47, "A" * 33, "RECIBO DE PAGAMENTO"]
 
 
 def test_o_acento_digitado_em_separado_e_o_travessao_aparecem() -> None:

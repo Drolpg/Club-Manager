@@ -138,7 +138,7 @@ TIPOS_DE_NOTIFICACAO: tuple[tuple[str, bool, str], ...] = (
     (NOTIF_PRESTACAO_VENCIDA, True, "O prazo para prestar contas desta saída venceu."),
     (NOTIF_PRESTACAO_VENCIDA_FIN, False, "Uma saída está com prestação de contas em atraso."),
     (NOTIF_PRESTACAO_REGISTRADA, True, "Uma prestação de contas foi registrada para conferência."),
-    (NOTIF_PRESTACAO_DEVOLVIDA, True, "Sua prestação de contas foi devolvida para correção."),
+    (NOTIF_PRESTACAO_DEVOLVIDA, True, "Uma prestação de contas foi devolvida para correção."),
     (NOTIF_COMPLEMENTO_APROVADO, True, "Um complemento de saída foi aprovado e aguarda envio."),
     (NOTIF_SAIDA_LIQUIDADA, False, "Sua saída de recurso foi liquidada."),
     (NOTIF_REGISTRO_ESTORNADO, False, "Um lançamento financeiro foi estornado."),
