@@ -61,6 +61,44 @@ function csrfToken(): string {
   return achado ? decodeURIComponent(achado.slice('csrftoken='.length)) : ''
 }
 
+/** O cookie CSRF de agora. A API o troca a cada entrada, em qualquer aba. */
+export const tokenDaSessao = csrfToken
+
+let tokenDaPessoa: string | null = null
+let conferirAPessoa: (() => Promise<boolean>) | null = null
+
+/**
+ * Prende os pedidos desta aba à pessoa que está na tela, pelo cookie de quando a API disse quem era. Se outra
+ * entra em outra aba, o cookie passa a ser outro: o pedido espera a conferência e, se já partiu, leva o token
+ * antigo, que a API recusa. Com `null`, ninguém está na tela, e vale o cookie de agora.
+ */
+export function prenderAPessoa(token: string | null): void {
+  tokenDaPessoa = token || null
+}
+
+/** Quem confere se a pessoa da tela ainda é a da sessão. Devolve como parar. */
+export function aoDuvidarDaPessoa(conferir: () => Promise<boolean>): () => void {
+  conferirAPessoa = conferir
+  return () => {
+    if (conferirAPessoa === conferir) conferirAPessoa = null
+  }
+}
+
+const cookieMudou = () => tokenDaPessoa !== null && csrfToken() !== tokenDaPessoa
+
+async function esperarConferencia(): Promise<void> {
+  if (!cookieMudou() || !conferirAPessoa) return
+  let mesma: boolean
+  try {
+    mesma = await conferirAPessoa()
+  } catch (falha) {
+    if (!(falha instanceof ApiError)) throw falha
+    // O pedido nem saiu daqui: repetir é seguro.
+    throw new ApiError(falha.status, falha.code, falha.message, falha.details, true)
+  }
+  if (!mesma) throw new ApiError(0, 'OUTRA_PESSOA', 'Outra conta entrou neste navegador.', null, true)
+}
+
 let avisarFimDaSessao: (() => void) | null = null
 
 /** Avisa quando a API diz que não há mais sessão. Devolve como parar de ouvir. */
@@ -100,6 +138,8 @@ async function executeFetch<T>(
   if (isErrorEnvelope(data)) {
     const { code, message, details } = data.error
     if (response.status === 401 && code === 'NOT_AUTHENTICATED') avisarFimDaSessao?.()
+    // Outra pessoa entrou com este pedido já a caminho. A API o recusou, e a tela precisa mudar.
+    if (code === 'CSRF_FAILED' && cookieMudou()) conferirAPessoa?.().catch(() => undefined)
     throw new ApiError(response.status, code, message, details, comChave)
   }
   throw new ApiError(
@@ -120,7 +160,8 @@ let consultaDaSessao: Promise<unknown> | null = null
  */
 export function consultarSessao<T>(): Promise<T> {
   if (consultaDaSessao && !csrfToken()) return consultaDaSessao as Promise<T>
-  const consulta = request<T>('GET', CONSULTA_DA_SESSAO)
+  // Direto, sem a conferência da pessoa: é esta consulta que a responde.
+  const consulta = executeFetch<T>('GET', CONSULTA_DA_SESSAO, undefined, { Accept: 'application/json' })
   const terminar = () => {
     if (consultaDaSessao === consulta) consultaDaSessao = null
   }
@@ -146,9 +187,10 @@ const cabecalhoDaChave = (chave?: string): Record<string, string> =>
 
 async function request<T>(method: string, path: string, body?: unknown, chave?: string): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json', ...cabecalhoDaChave(chave) }
+  await esperarConferencia()
   if (method !== 'GET') {
     await esperarCookie()
-    headers['X-CSRFToken'] = csrfToken()
+    headers['X-CSRFToken'] = tokenDaPessoa ?? csrfToken()
     headers['Content-Type'] = 'application/json'
   }
   return executeFetch<T>(method, path, body === undefined ? undefined : JSON.stringify(body), headers)
@@ -169,10 +211,11 @@ export const apiDelete = <T>(path: string) => request<T>('DELETE', path)
 
 async function requestForm<T>(path: string, formData: FormData, chave?: string): Promise<T> {
   Object.defineProperty(formData, 'toString', { value: () => resumirFormData(formData), configurable: true })
+  await esperarConferencia()
   await esperarCookie()
   return executeFetch<T>('POST', path, formData, {
     Accept: 'application/json',
-    'X-CSRFToken': csrfToken(),
+    'X-CSRFToken': tokenDaPessoa ?? csrfToken(),
     ...cabecalhoDaChave(chave),
   })
 }

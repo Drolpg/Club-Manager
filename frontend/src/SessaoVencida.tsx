@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { acesso, type Usuario } from './api/acesso'
 import { Alerta, BotaoGoogle, Campo } from './componentes'
@@ -71,17 +71,32 @@ function FormularioParaVoltar({
  * A sessão acabou com a tela aberta. A pessoa entra de novo num diálogo, sem sair do lugar nem perder o que
  * digitou. Se quem entra é outra pessoa, ela começa do Início, e nada da primeira continua na tela.
  */
-export function SessaoVencida({ aoVoltar }: { aoVoltar: () => void }) {
+export function SessaoVencida({ aoVoltar }: { aoVoltar: (porAqui: boolean) => void }) {
   const { usuario, vencida, definirUsuario } = useSessao()
   const navegar = useNavigate()
   const esquecerFormularios = useEsquecerFormularios()
   const [entrando, definirEntrando] = useState(false)
+  const esperando = useRef(false)
+
+  // A mesma pessoa entrou em outra aba: esta segue de onde parou, sem tirar o foco de onde ela está.
+  useEffect(() => {
+    if (vencida) {
+      esperando.current = true
+      return
+    }
+    if (!esperando.current) return
+    esperando.current = false
+    definirEntrando(false)
+    aoVoltar(false)
+  }, [vencida, aoVoltar])
+
   if (!usuario || !vencida) return null
 
   function entrou(novo: Usuario | null) {
+    esperando.current = false
     definirEntrando(false)
     definirUsuario(novo)
-    if (novo?.id === usuario?.id) aoVoltar()
+    if (novo?.id === usuario?.id) aoVoltar(true)
     else {
       esquecerFormularios()
       void navegar('/')

@@ -1,8 +1,9 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import type { SlotDeIcone, TemaDaMarca } from './api/marca'
 import { Alerta } from './componentes'
 import { useMarca } from './marca'
+import { useHaOQuePerder } from './saidaProtegida'
 import { SessaoVencida } from './SessaoVencida'
 import { Sino } from './Sino'
 import { useSessao } from './sessao'
@@ -88,10 +89,14 @@ export function Moldura() {
 
   const fecharGaveta = () => definirGavetaAberta(false)
 
-  function voltarDaSessaoVencida() {
-    if (telaMexida.current !== pathname) definirRetomada((atual) => atual + 1)
-    conteudoRef.current?.focus()
-  }
+  const haOQuePerder = useHaOQuePerder()
+  const voltarDaSessaoVencida = useCallback(
+    (porAqui: boolean) => {
+      if (telaMexida.current !== pathname && !haOQuePerder()) definirRetomada((atual) => atual + 1)
+      if (porAqui) conteudoRef.current?.focus()
+    },
+    [pathname, haOQuePerder],
+  )
 
   function encerrarSessao() {
     void travar(async () => {

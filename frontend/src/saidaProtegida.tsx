@@ -102,6 +102,13 @@ export function useEsquecerFormularios(): () => void {
   return useCallback(() => formularios?.esquecer(), [formularios])
 }
 
+/** Se há algum formulário preenchido na tela, por tecla ou por botão. */
+// oxlint-disable-next-line react/only-export-components
+export function useHaOQuePerder(): () => boolean {
+  const formularios = useContext(Contexto)
+  return useCallback(() => formularios?.haOQuePerder() ?? false, [formularios])
+}
+
 /**
  * Protege um formulário. Intacto, em envio ou já enviado não tem o que perder. Com `aberto` falso, o que se
  * preencheu foi abandonado de propósito.
@@ -129,6 +136,10 @@ export function useProtecao(enviando = false, aberto = true) {
     if (evento.target instanceof HTMLInputElement && evento.target.type === 'search') return
     preenchido.current = true
   }, [])
+  /** Para a mudança feita por botão, que não dispara o `onChange`: tirar um item, por exemplo. */
+  const mexeu = useCallback(() => {
+    preenchido.current = true
+  }, [])
   const aoEnviar = useCallback((agora: boolean) => {
     emEnvio.current = agora
   }, [])
@@ -137,5 +148,5 @@ export function useProtecao(enviando = false, aberto = true) {
     () => formularios?.incluir({ perde: temOQuePerder, esquecer: terminou }),
     [formularios, temOQuePerder, terminou],
   )
-  return { aoPreencher, aoEnviar, terminou, temOQuePerder }
+  return { aoPreencher, mexeu, aoEnviar, terminou, temOQuePerder }
 }

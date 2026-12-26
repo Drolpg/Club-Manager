@@ -31,6 +31,7 @@ const TEXTO: Record<string, string> = {
     'Você já tem três relatórios na fila ou sendo gerados. Espere um terminar para pedir outro.',
   RELATORIO_NAO_DISPONIVEL: 'O arquivo deste relatório não está disponível. Peça de novo.',
   NETWORK_ERROR: 'Não foi possível falar com o servidor. Confira a sua conexão.',
+  OUTRA_PESSOA: 'Outra conta entrou neste navegador. Nada foi enviado.',
   ENVIO_SEM_RESPOSTA:
     'O servidor não respondeu. Pode tentar de novo: se o envio já tiver sido gravado, ele não se repete.',
   ACAO_SEM_RESPOSTA:
