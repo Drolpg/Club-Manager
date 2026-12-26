@@ -295,7 +295,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RN-009 | Toda notificação é registrada e o usuário não desliga o registro; cada usuário só vê as suas | Notificações |
 | RN-010 | Cada solicitação tem um só aprovador por versão; o que precisa de duas decisões são duas solicitações ligadas | Aprovações |
 | RN-011 | Toda decisão (de solicitação, de pagamento, de questionamento, de dívida, de entrada) tem um motivo de decisão da lista, com texto opcional | Todos |
-| RN-012 | Ninguém decide em causa própria: o solicitante não decide o próprio pedido, o devedor não valida o próprio pagamento, o solicitante não liquida a própria saída. A exceção é a permissão de auto-aprovação, que fica marcada no histórico | Aprovações, Financeiro |
+| RN-012 | Ninguém decide em causa própria: o solicitante não decide o próprio pedido, o devedor não valida o próprio pagamento, o solicitante não liquida a própria saída nem valida ou rejeita a devolução da própria sobra, mesmo registrada por outra pessoa. A exceção é a permissão de auto-aprovação, que fica marcada no histórico | Aprovações, Financeiro |
 | RN-013 | Todo estado final é imutável; corrigir é criar um registro novo, justificado e ligado ao original | Todos |
 | RN-014 | Nada é apagado: o que é desativado, cancelado ou estornado continua no histórico | Todos |
 | RN-015 | Só conta como realizado o valor que foi validado | Financeiro, Relatórios |
@@ -492,7 +492,7 @@ R$ 9.999.999.999,99. Acima disso, a recusa é `VALIDATION_ERROR` em `itens` ou e
 | `VALOR_INVALIDO`, `VENCIMENTO_NO_PASSADO`, `PARCELAS_INVALIDAS`, `COBRANCA_JA_GERADA` | 422 | Valores inválidos ou duplicidade de competência |
 | `NAO_ACEITA_PAGAMENTO`, `NAO_ESTA_EM_VALIDACAO`, `NAO_ACEITA_QUESTIONAMENTO`, `QUESTIONAMENTO_JA_ABERTO`, `SEM_QUESTIONAMENTO_ABERTO`, `NAO_PODE_ISENTAR`, `SEM_CONVOCACAO_ABERTA`, `NAO_ESTA_ATRASADA`, `NAO_ESTA_PAGA`, `SUSPENSAO_JA_ENCERRADA` | 422 | Comando incompatível com a situação atual de cobrança, pagamento, entrada ou suspensão |
 | `PAGAMENTO_DESATUALIZADO`, `QUESTIONAMENTO_DESATUALIZADO`, `PRESTACAO_DESATUALIZADA` | 409 | Decidir um pagamento ou um questionamento, ou conferir uma prestação de contas, que já foi trocado por outro depois de lido |
-| `SOLICITANTE_NAO_LIQUIDA` | 403 | Quem pediu o gasto tenta conferir ou liquidar a própria saída |
+| `SOLICITANTE_NAO_LIQUIDA` | 403 | Quem pediu o gasto tenta conferir ou liquidar a própria saída, ou validar ou rejeitar a devolução da própria sobra |
 | `QUEM_PRESTOU_NAO_LIQUIDA` | 403 | Quem prestou contas no lugar do solicitante desativado tenta conferir a prestação ou liquidar a saída |
 | `NAO_AGUARDA_ENVIO`, `VALOR_ACIMA_DO_APROVADO` | 422 | Enviar recurso a uma saída, ou a um complemento, que não o espera; enviar mais do que foi aprovado |
 | `NAO_AGUARDA_PRESTACAO`, `NAO_ESTA_EM_CONFERENCIA` | 422 | Prestar contas fora da vez; devolver a prestação, pedir complemento ou liquidar uma saída que não está em conferência |
@@ -731,6 +731,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-057, RF-058, RF-062, RF-080, RF-081` | Implementado | `backend/financeiro/tests/test_decisao_sobre_o_que_foi_lido.py` (a decisão vale só para o pagamento, o questionamento ou a prestação que a pessoa conferiu) |
 | `RF-076, RF-078, RF-081` | Implementado | `backend/financeiro/tests/test_prestacao_de_gasto_zero.py` (gasto zero com o motivo, devolução do recurso inteiro e liquidação) |
 | `RF-012, RF-076, RF-078, RF-081` | Implementado | `backend/financeiro/tests/test_saida_de_solicitante_desativado.py` (outra pessoa presta contas pelo desativado, uma terceira liquida, e o aviso das saídas abertas) |
+| `RF-071, RF-078` | Implementado | `backend/financeiro/tests/test_devolucao_da_propria_sobra.py` (quem pediu o gasto não valida nem rejeita a devolução da própria sobra, registrada por outra pessoa) |
 | `RF-041, RF-042, RF-074, RF-079` | Implementado | `backend/financeiro/tests/test_aviso_de_nao_enviar.py` (o gasto ou o complemento aprovado que é cancelado, ou volta para análise, avisa quem ia enviar o recurso) |
 | `RF-057, RF-063, RF-068, RF-069` | Implementado | `backend/financeiro/tests/test_encerramento_fecha_questionamento.py` (o encerramento fecha o questionamento aberto) |
 | `RF-050` | Implementado | `backend/financeiro/tests/test_parte3_recorrencias.py` (CA-24 e CA-25: criar, editar só as próximas e desativar), `backend/financeiro/tests/test_edicao_da_recorrencia_exige_os_campos.py` (a edição exige a chave, a antecedência e o limite), `frontend/src/edicaoAbandonada.test.tsx`, `frontend/src/valorDigitado.test.tsx`, `frontend/src/pessoasDoFinanceiro.test.tsx`, `backend/financeiro/tests/test_rotina_isola_os_erros.py` (o início é em até 5 anos) |

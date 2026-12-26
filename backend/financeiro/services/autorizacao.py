@@ -114,6 +114,7 @@ def fatos_entrada(entrada: Entrada, ator_id: uuid.UUID) -> FatosEntrada:
         tem_permissao_estornar=usuario.admin or permissoes.pode(ator_id, PERM_FINANCEIRO_ESTORNAR),
         ator_le_gestao=le_gestao,
         saida_liquidada=entrada.saida is not None and entrada.saida.situacao == SituacaoSaida.LIQUIDADA.value,
+        solicitante_da_saida_id=entrada.saida.solicitante_id if entrada.saida is not None else None,
     )
 
 
