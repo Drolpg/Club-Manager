@@ -11,4 +11,10 @@ google-services.json
 GoogleService-Info.plist
 *.keystore
 *.jks
+*.p12
+*.pfx
+
+# O aplicativo pronto é distribuído fora do GitHub
+*.apk
+*.aab
 .env*

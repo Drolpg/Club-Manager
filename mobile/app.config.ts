@@ -16,15 +16,20 @@ export default function configuracaoDoApp(): ExpoConfig {
   // Caminho local do arquivo do Firebase, fora do repositório (mobile/.env.local). Sem ele, o build não tem
   // push e o resto do app funciona igual (ADR-024).
   const arquivoDoFirebase = process.env.GOOGLE_SERVICES_JSON
+  // Só o comando de release define CM_RELEASE: o endereço 'exp+club-manager://' serve ao desenvolvimento.
+  const soNaRelease: ExpoConfig['plugins'] =
+    process.env.CM_RELEASE === '1' ? [['expo-dev-client', { addGeneratedScheme: false }]] : []
   return {
     name: 'Club Manager',
     slug: 'club-manager',
     scheme: 'clubmanager',
-    version: '0.1.0',
+    version: '1.0.0',
     orientation: 'portrait',
     icon: './assets/icone.png',
     android: {
       package: 'app.clubmanager',
+      // Sobe a cada versão distribuída: o Android recusa instalar por cima um código menor (ADR-029).
+      versionCode: 1,
       adaptiveIcon: { foregroundImage: './assets/icone-adaptativo.png', backgroundColor: '#FFFFFF' },
       // O token e o ID de instalação não podem voltar em outro aparelho por backup.
       allowBackup: false,
@@ -67,6 +72,7 @@ export default function configuracaoDoApp(): ExpoConfig {
       ],
     },
     plugins: [
+      ...soNaRelease,
       // Sem o mapa de rotas (`/_sitemap`) que o roteador cria sozinho: o app não usa, e a tela dele quebra.
       ['expo-router', { sitemap: false }],
       'expo-secure-store',
@@ -74,6 +80,7 @@ export default function configuracaoDoApp(): ExpoConfig {
       ['expo-splash-screen', { image: './assets/abertura.png', imageWidth: 160, backgroundColor: '#F8FAFC' }],
       '@react-native-google-signin/google-signin',
       './plugins/cmake-do-sdk',
+      './plugins/assinatura-de-release',
       './plugins/escrita-sem-repeticao',
       './plugins/fonte-sem-recriar',
       './plugins/aviso-ja-aberto',
