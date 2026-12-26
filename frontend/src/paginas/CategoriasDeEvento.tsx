@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { eventos, type CategoriaDeEvento } from '../api/eventos'
 import { Alerta, Campo, FalhaComNovaTentativa, Pagina } from '../componentes'
 import { DESATIVAR_NO_CATALOGO } from '../confirmacoes'
@@ -21,6 +21,8 @@ function Linha({
   const [nome, definirNome] = useState(categoria.nome)
   const { pedirConfirmacao, dialogo } = useConfirmacao()
   const pedir = useOrdemDasRespostas()
+  const protecao = useProtecao()
+  const formulario = useId()
 
   async function executar(acao: () => Promise<CategoriaDeEvento>) {
     aoErrar(null)
@@ -33,18 +35,23 @@ function Linha({
     }
   }
 
+  function renomear(evento: FormEvent) {
+    evento.preventDefault()
+    void executar(async () => {
+      const nova = await eventos.editarCategoria(categoria.id, nome)
+      protecao.terminou()
+      return nova
+    })
+  }
+
   return (
     <li aria-label={categoria.nome} className="lista-item-linha">
-      <div className="grupo-opcoes">
+      <form id={formulario} className="grupo-opcoes" onSubmit={renomear} onChange={protecao.aoPreencher}>
         <Campo rotulo={`Nome de ${categoria.nome}`} value={nome} aoMudar={definirNome} />
         {!categoria.ativa && <SeloDeSituacao tom="neutro">Inativa</SeloDeSituacao>}
-      </div>
+      </form>
       <div className="grupo-opcoes">
-        <Botao
-          type="button"
-          tamanho="pequeno"
-          onClick={() => void executar(() => eventos.editarCategoria(categoria.id, nome))}
-        >
+        <Botao type="submit" form={formulario} tamanho="pequeno">
           Renomear
         </Botao>
         {categoria.ativa ? (

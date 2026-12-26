@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router'
 import { acesso, type RegistroDoHistorico, type Usuario } from '../api/acesso'
 import {
@@ -37,6 +37,7 @@ import {
   rotuloDaAcao,
 } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
+import { useDescarte } from '../useDescarte'
 import { useConfirmacao } from '../useConfirmacao'
 import { useLista } from '../useLista'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
@@ -54,6 +55,8 @@ export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
   const [nome, definirNome] = useState('')
   const protecao = useProtecao()
   const [editando, definirEditando] = useState<{ id: string; nome: string } | null>(null)
+  const nomeNovo = useDescarte()
+  const formularioDoNome = useId()
   const { pedirConfirmacao, dialogo } = useConfirmacao()
   const texto = TEXTO_DO_ITEM[tipo]
 
@@ -73,6 +76,15 @@ export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
     void executar(() => permissoes.criar(tipo, nome), () => {
       definirNome('')
       protecao.terminou()
+    })
+  }
+
+  function renomear(evento: FormEvent) {
+    evento.preventDefault()
+    if (!editando) return
+    void executar(() => permissoes.renomear(tipo, editando.id, editando.nome), () => {
+      nomeNovo.terminou()
+      definirEditando(null)
     })
   }
 
@@ -102,12 +114,14 @@ export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
               <LinhaDaTabela key={item.id}>
                 <CelulaDaTabela rotulo="Nome" principal>
                   {editando?.id === item.id ? (
-                    <Campo
-                      rotulo="Novo nome"
-                      value={editando.nome}
-                      aoMudar={(valor) => definirEditando({ id: item.id, nome: valor })}
-                      maxLength={60}
-                    />
+                    <form id={formularioDoNome} onSubmit={renomear} onChange={nomeNovo.avisos.aoPreencher}>
+                      <Campo
+                        rotulo="Novo nome"
+                        value={editando.nome}
+                        aoMudar={(valor) => definirEditando({ id: item.id, nome: valor })}
+                        maxLength={60}
+                      />
+                    </form>
                   ) : (
                     item.nome
                   )}
@@ -122,21 +136,20 @@ export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
                     {editando?.id === item.id ? (
                       <>
                         <Botao
+                          type="submit"
+                          form={formularioDoNome}
                           tamanho="pequeno"
                           variante="primario"
-                          onClick={() =>
-                            void executar(
-                              () => permissoes.renomear(tipo, item.id, editando.nome),
-                              () => definirEditando(null),
-                            )
-                          }
                         >
                           Salvar
                         </Botao>
                         <Botao
                           tamanho="pequeno"
                           variante="secundario"
-                          onClick={() => definirEditando(null)}
+                          onClick={() => {
+                            nomeNovo.terminou()
+                            definirEditando(null)
+                          }}
                         >
                           Cancelar
                         </Botao>
@@ -145,7 +158,9 @@ export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
                       <Botao
                         tamanho="pequeno"
                         variante="secundario"
-                        onClick={() => definirEditando({ id: item.id, nome: item.nome })}
+                        onClick={() =>
+                          nomeNovo.antesDeDescartar(() => definirEditando({ id: item.id, nome: item.nome }))
+                        }
                       >
                         Renomear
                       </Botao>
@@ -187,6 +202,7 @@ export function CargosESetores({ tipo }: { tipo: TipoDeItem }) {
           </CorpoDaTabela>
         </TabelaDados>
       </Tabela>
+      {nomeNovo.dialogo}
       {dialogo}
     </Pagina>
   )
