@@ -376,6 +376,8 @@ button {
 
 .campo {
   display: grid;
+  /* A mensagem num campo não estica o campo ao lado. */
+  align-content: start;
   gap: 0.375rem;
   min-width: 0;
 }
@@ -552,7 +554,21 @@ input[type='checkbox'] {
   cursor: pointer;
 }
 
+/* O clique em qualquer ponto abre o calendário. A cor do ícone vem do `color-scheme` do tema. */
+.campo input[type='date'],
+.campo input[type='datetime-local'],
+.campo input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+
+.campo-de-mes-seletores {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(5.5rem, 1fr);
+  gap: 0.5rem;
+}
+
 .campo input[aria-invalid='true'],
+.campo select[aria-invalid='true'],
 .campo textarea[aria-invalid='true'] {
   border-color: var(--erro);
 }
@@ -1471,6 +1487,11 @@ li.ds-cartao > .ds-linha {
   max-width: 100%;
 }
 
+/* Com mensagem embaixo de um campo, os campos se alinham pelo rótulo. */
+.ds-filtros:has(.erro-de-campo) {
+  align-items: start;
+}
+
 @container conteudo (min-width: 720px) {
   .ds-filtros-recolhivel > .ds-filtros-resumo {
     display: none;
@@ -2281,16 +2302,6 @@ td .grupo-botoes {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   gap: 0.75rem 1rem;
-}
-
-.grade-campos {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: 0.75rem 1rem;
-}
-
-fieldset > .grade-campos + .opcao {
-  margin-top: 0.75rem;
 }
 
 .erro-do-painel {

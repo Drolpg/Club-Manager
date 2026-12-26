@@ -4,6 +4,7 @@ import {
   useRef,
   type InputHTMLAttributes,
   type ReactNode,
+  type Ref,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react'
@@ -119,11 +120,25 @@ export function CargaDoItem({
   return <FalhaComNovaTentativa aoTentar={aoTentar}>{texto}</FalhaComNovaTentativa>
 }
 
-function ErrosDoCampo({ id, erros }: { id: string; erros?: string[] }) {
-  if (!erros?.length) return null
+/** O que há de errado no campo: o aviso do site, na hora, e a recusa da API. A frase igual sai uma vez. */
+export function MensagensDoCampo({
+  id,
+  aviso,
+  erros = [],
+}: {
+  id: string
+  aviso?: string
+  erros?: string[]
+}) {
+  if (!aviso && !erros.length) return null
   return (
     <div id={id}>
-      {erros.map((erro) => (
+      {aviso && (
+        <p role="alert" className="erro-de-campo">
+          {aviso}
+        </p>
+      )}
+      {erros.filter((erro) => erro !== aviso).map((erro) => (
         <p key={erro} className="erro-de-campo">
           {erro}
         </p>
@@ -133,23 +148,27 @@ function ErrosDoCampo({ id, erros }: { id: string; erros?: string[] }) {
 }
 
 interface CampoProps extends InputHTMLAttributes<HTMLInputElement> {
+  ref?: Ref<HTMLInputElement>
   rotulo: string
   /** O que a pessoa precisa saber antes de preencher. */
   dica?: string
+  /** O que a tela já vê de errado, antes do envio. */
+  aviso?: string
   erros?: string[]
   aoMudar: (valor: string) => void
 }
 
-export function Campo({ rotulo, dica, erros, aoMudar, ...resto }: CampoProps) {
+export function Campo({ rotulo, dica, aviso, erros, aoMudar, ...resto }: CampoProps) {
   const id = useId()
-  const descricao = [dica && `${id}-dica`, erros?.length && `${id}-erros`].filter(Boolean).join(' ')
+  const comProblema = !!aviso || !!erros?.length
+  const descricao = [dica && `${id}-dica`, comProblema && `${id}-erros`].filter(Boolean).join(' ')
   return (
     <div className="campo">
       <label htmlFor={id}>{rotulo}</label>
       <input
         id={id}
         onChange={(evento) => aoMudar(evento.target.value)}
-        aria-invalid={!!erros?.length}
+        aria-invalid={comProblema}
         aria-describedby={descricao || undefined}
         {...resto}
       />
@@ -158,7 +177,7 @@ export function Campo({ rotulo, dica, erros, aoMudar, ...resto }: CampoProps) {
           {dica}
         </p>
       )}
-      <ErrosDoCampo id={`${id}-erros`} erros={erros} />
+      <MensagensDoCampo id={`${id}-erros`} aviso={aviso} erros={erros} />
     </div>
   )
 }
@@ -210,7 +229,7 @@ export function Selecao({ rotulo, erros, aoMudar, children, ...resto }: SelecaoP
       >
         {children}
       </select>
-      <ErrosDoCampo id={`${id}-erros`} erros={erros} />
+      <MensagensDoCampo id={`${id}-erros`} erros={erros} />
     </div>
   )
 }

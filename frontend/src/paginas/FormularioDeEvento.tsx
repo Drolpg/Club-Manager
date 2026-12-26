@@ -1,7 +1,9 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router'
 import { eventos } from '../api/eventos'
+import { CampoDeData } from '../CampoDeData'
 import { Alerta, Campo, CargaDoItem, Pagina, Selecao } from '../componentes'
+import { agora } from '../formatos'
 import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
@@ -49,6 +51,8 @@ export function FormularioDeEvento() {
   const chave = useChaveDeEnvio()
   const campos = errosPorCampo(erro)
   const idDoCusto = useId()
+  // Fixo: se o limite mudasse a cada minuto, o navegador refaria o campo no meio da digitação.
+  const [aoAbrir] = useState(agora)
 
   useEffect(() => {
     if (!id) return
@@ -146,9 +150,10 @@ export function FormularioDeEvento() {
           </Selecao>
         </Cartao>
         <Cartao tag="div" titulo="Quando e onde">
-          <Campo
+          <CampoDeData
             rotulo="Data e hora"
-            type="datetime-local"
+            comHora
+            min={aoAbrir}
             value={dados.inicio}
             erros={campos.inicio}
             aoMudar={(v) => mudar('inicio', v)}

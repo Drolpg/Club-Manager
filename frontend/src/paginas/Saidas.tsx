@@ -9,7 +9,8 @@ import {
   type VisaoDoCaixa,
 } from '../api/financeiro'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
-import { Campo, FalhaComNovaTentativa, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
+import { CamposDePeriodo } from '../CampoDeData'
+import { FalhaComNovaTentativa, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
 import { dataEHora, reais } from '../formatos'
 import { ALVO_DO_ESTORNO, SITUACAO_DA_SAIDA, mensagemDosErros } from '../mensagens'
 import { tomDaSituacao } from '../situacoes'
@@ -267,17 +268,10 @@ export function Saidas() {
           valor={filtros.solicitante_id}
           aoMudar={(solicitante_id) => definirFiltros({ ...filtros, solicitante_id })}
         />
-        <Campo
-          rotulo="De"
-          type="date"
-          value={filtros.de ?? ''}
-          aoMudar={(de) => definirFiltros({ ...filtros, de: de || undefined })}
-        />
-        <Campo
-          rotulo="Até"
-          type="date"
-          value={filtros.ate ?? ''}
-          aoMudar={(ate) => definirFiltros({ ...filtros, ate: ate || undefined })}
+        <CamposDePeriodo
+          de={filtros.de}
+          ate={filtros.ate}
+          aoMudar={(mudanca) => definirFiltros({ ...filtros, ...mudanca })}
         />
       </BarraDeFiltros>
 

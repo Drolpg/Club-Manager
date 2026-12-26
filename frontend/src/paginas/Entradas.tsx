@@ -11,8 +11,9 @@ import {
   type ResumoEntradas,
 } from '../api/financeiro'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
+import { CampoDeData, CamposDePeriodo } from '../CampoDeData'
 import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
-import { dataCurta, reais, valorParaApi } from '../formatos'
+import { dataCurta, hoje, reais, valorParaApi } from '../formatos'
 import { SITUACAO_DA_ENTRADA, errosPorCampo, mensagemDoErro, mensagemDosErros } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
 import { tomDaSituacao } from '../situacoes'
@@ -375,18 +376,7 @@ export function Entradas() {
           valor={filtros.categoria_id}
           aoMudar={(categoria_id) => filtrar({ categoria_id })}
         />
-        <Campo
-          rotulo="De"
-          type="date"
-          value={filtros.de ?? ''}
-          aoMudar={(de) => filtrar({ de: de || undefined })}
-        />
-        <Campo
-          rotulo="Até"
-          type="date"
-          value={filtros.ate ?? ''}
-          aoMudar={(ate) => filtrar({ ate: ate || undefined })}
-        />
+        <CamposDePeriodo de={filtros.de} ate={filtros.ate} aoMudar={filtrar} />
       </BarraDeFiltros>
       <ResultadoDaBusca
         busca={filtros.entrada ? undefined : filtros.busca}
@@ -544,7 +534,13 @@ export function Entradas() {
               aoMudar={definirValor}
               erros={campos.valor}
             />
-            <Campo rotulo="Data" type="date" value={data} aoMudar={definirData} erros={campos.data} />
+            <CampoDeData
+              rotulo="Data"
+              max={hoje()}
+              value={data}
+              aoMudar={definirData}
+              erros={campos.data}
+            />
             <Campo rotulo="Origem" value={origem} aoMudar={definirOrigem} erros={campos.origem} />
             <Campo
               rotulo="Explicação por escrito"

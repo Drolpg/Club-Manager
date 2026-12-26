@@ -10,8 +10,9 @@ import {
   type PessoaFinanceira,
 } from '../api/financeiro'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
+import { CampoDeData, CamposDePeriodo } from '../CampoDeData'
 import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
-import { dataCurta, reais, valorParaApi, vezes } from '../formatos'
+import { dataCurta, hoje, reais, valorParaApi, vezes } from '../formatos'
 import { SITUACAO_DA_COBRANCA, errosPorCampo, mensagemDoErro, mensagemDosErros } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
 import { tomDaSituacao } from '../situacoes'
@@ -123,9 +124,9 @@ function FormularioAvulso({
         aoMudar={definirValor}
         erros={campos.valor}
       />
-      <Campo
+      <CampoDeData
         rotulo="Vencimento"
-        type="date"
+        min={hoje()}
         value={vencimento}
         aoMudar={definirVencimento}
         erros={campos.vencimento}
@@ -272,9 +273,9 @@ function FormularioLote({
           aoMudar={definirValor}
           erros={campos.valor}
         />
-        <Campo
+        <CampoDeData
           rotulo="Vencimento"
-          type="date"
+          min={hoje()}
           value={vencimento}
           aoMudar={definirVencimento}
           erros={campos.vencimento}
@@ -426,17 +427,10 @@ export function Cobrancas() {
           valor={filtros.devedor_id}
           aoMudar={(devedor_id) => definirFiltros({ ...filtros, devedor_id })}
         />
-        <Campo
-          rotulo="De"
-          type="date"
-          value={filtros.de ?? ''}
-          aoMudar={(de) => definirFiltros({ ...filtros, de: de || undefined })}
-        />
-        <Campo
-          rotulo="Até"
-          type="date"
-          value={filtros.ate ?? ''}
-          aoMudar={(ate) => definirFiltros({ ...filtros, ate: ate || undefined })}
+        <CamposDePeriodo
+          de={filtros.de}
+          ate={filtros.ate}
+          aoMudar={(mudanca) => definirFiltros({ ...filtros, ...mudanca })}
         />
         <label className="opcao">
           <input

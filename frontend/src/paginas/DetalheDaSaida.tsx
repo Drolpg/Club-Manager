@@ -12,9 +12,10 @@ import {
   type AcaoSaida,
   type SaidaDetalhe,
 } from '../api/financeiro'
+import { CampoDeData } from '../CampoDeData'
 import { Alerta, Campo, CargaDoItem, Pagina, Selecao } from '../componentes'
 import { FalhaDasOpcoes } from '../FalhaDasOpcoes'
-import { dataCurta, dataEHora, reais, sobra, valorParaApi } from '../formatos'
+import { dataCurta, dataEHora, hoje, reais, sobra, valorParaApi } from '../formatos'
 import {
   SITUACAO_DA_ENTRADA,
   SITUACAO_DA_PRESTACAO,
@@ -331,9 +332,9 @@ function FormularioAcaoSaida({
             aoMudar={definirValor}
             erros={campos.valor}
           />
-          <Campo
+          <CampoDeData
             rotulo="Data (opcional)"
-            type="date"
+            max={hoje()}
             value={data}
             aoMudar={definirData}
             erros={campos.data}

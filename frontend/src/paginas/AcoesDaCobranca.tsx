@@ -7,8 +7,9 @@ import {
   type DecisaoQuestionamento,
   type FormaPagamento,
 } from '../api/financeiro'
+import { CampoDeData } from '../CampoDeData'
 import { Alerta, Campo, Selecao } from '../componentes'
-import { valorParaApi } from '../formatos'
+import { hoje, valorParaApi } from '../formatos'
 import { errosPorCampo, errosPorItem, mensagemDoErro } from '../mensagens'
 import {
   falhaDaAcao,
@@ -210,9 +211,9 @@ function FormularioAcao({
             <option value="COMPROVANTE">Comprovante</option>
             <option value="EM_MAO">Em mão</option>
           </Selecao>
-          <Campo
+          <CampoDeData
             rotulo="Data do pagamento"
-            type="date"
+            max={hoje()}
             value={dataPagamento}
             aoMudar={definirDataPagamento}
             erros={campos.data_pagamento}
@@ -279,9 +280,9 @@ function FormularioAcao({
                   )
                 }
               />
-              <Campo
+              <CampoDeData
                 rotulo={`Vencimento da parcela ${idx + 1}`}
-                type="date"
+                min={hoje()}
                 value={p.vencimento}
                 erros={errosDasParcelas[idx]?.vencimento}
                 aoMudar={(vencimento) =>
