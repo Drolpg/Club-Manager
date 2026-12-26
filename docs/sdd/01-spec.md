@@ -151,7 +151,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-077 | Quem responde pelo financeiro consulta as prestações de contas pendentes | Implementado |
 | RF-078 | O solicitante registra a devolução da diferença, ligada à saída, quando gastou menos do que recebeu | Implementado |
 | RF-079 | O solicitante envia uma solicitação de complemento, ligada à saída, quando gastou mais do que recebeu | Implementado |
-| RF-080 | Quem tem a permissão devolve uma prestação de contas ao solicitante para correção, com motivo | Implementado |
+| RF-080 | Quem tem a permissão devolve uma prestação de contas ao solicitante para correção, com motivo. O solicitante é avisado; se foi desativado, são avisados os que podem refazê-la por ele, menos quem a devolveu | Implementado |
 | RF-081 | Quem tem a permissão liquida a saída depois de conferir a prestação de contas | Implementado |
 | RF-082 | Quem tem a permissão cancela uma saída antes do envio do recurso, com motivo | Implementado |
 | RF-083 | Quem tem a permissão estorna um registro liquidado (saída, entrada ou cobrança paga), com justificativa, gerando um lançamento ligado ao original | Implementado |
@@ -831,7 +831,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-077` | Implementado | `backend/financeiro/tests/test_parte13_pendencias.py` (CA-08: aguardando, em atraso e em conferência), `backend/financeiro/tests/test_parte9_estornos_e_caixa.py` (CA-30 e CA-31: filtros das saídas sem envio e atrasadas); `backend/financeiro/tests/test_parte10_saidas_http.py` (filtro das saídas por prestação pendente) |
 | `RF-078` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-16 a CA-25), `backend/financeiro/tests/test_parte10_saidas_http.py` |
 | `RF-079` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-16 a CA-25, e o complemento contestado e reenviado), `backend/financeiro/tests/test_parte10_saidas_http.py` |
-| `RF-080` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-12 a CA-15), `backend/financeiro/tests/test_parte10_saidas_http.py` (403 ao solicitante) |
+| `RF-080` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-12 a CA-15), `backend/financeiro/tests/test_parte10_saidas_http.py` (403 ao solicitante), `backend/financeiro/tests/test_aviso_da_prestacao_devolvida.py` (quem é avisado, e com que texto) |
 | `RF-081` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-16 a CA-25: o solicitante não liquida a própria saída), `backend/financeiro/tests/test_parte10_saidas_http.py`, `backend/financeiro/tests/test_validar_devolucao_e_liquidar.py` (validar a devolução e liquidar ao mesmo tempo) |
 | `RF-082` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-01 a CA-07), `backend/financeiro/tests/test_parte10_saidas_http.py` (depois do envio, recusa) |
 | `RF-123` | Implementado | `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-29) |
