@@ -130,6 +130,8 @@ function Aberta({ dados, detalhe, historico, fotoPendente, aoUsarFoto }: PropsDa
               texto: textoDaSituacaoDaCobranca(dados.situacao),
               tom: tomDaSituacaoDaCobranca(dados.situacao),
               testID: 'situacao-da-cobranca',
+              informacao:
+                dados.situacao === 'EM_VALIDACAO' ? TEXTOS.explicacoes.campos.emValidacao : undefined,
             },
           ]}
           titulo={dados.descricao}

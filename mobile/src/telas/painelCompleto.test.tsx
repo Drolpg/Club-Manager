@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react-native'
+import { screen, within } from '@testing-library/react-native'
 
 import { abrirApp } from '@/test/app'
 import { guardado, limparArmazenamento } from '@/test/armazenamentoFalso'
@@ -49,13 +49,25 @@ describe('painel completo no "Início" (RF-168, RF-102)', () => {
       'R$ 120,00',
       'R$ 330,50',
       'Saldo acumulado',
-      'R$ 430,50',
       'A receber no mês',
       'R$ 150,00',
       '2 cobranças',
     ]) {
       expect(await screen.findByText(texto)).toBeOnTheScreen()
     }
+    // O destaque mostra o acumulado de hoje; este é o do mês.
+    expect(within(screen.getByTestId('numeros-do-mes')).getByText('R$ 430,50')).toBeOnTheScreen()
+  })
+
+  it('diz de quando é o acumulado do mês, que no mês passado não é o de hoje', async () => {
+    await abrirApp(apiDoPainel(painelCompleto({ mes: '2026-10', meses: { de: '2026-09', ate: '2026-11' } })))
+    expect(await screen.findByText('No fim do mês')).toBeOnTheScreen()
+    expect(screen.queryByText('Até hoje')).toBeNull()
+  })
+
+  it('no mês corrente, o acumulado do mês vai até hoje', async () => {
+    await abrirApp(apiDoPainel(painelCompleto({ mes: '2026-11', meses: { de: '2026-09', ate: '2026-11' } })))
+    expect(await screen.findByText('Até hoje')).toBeOnTheScreen()
   })
 
   it('um valor negativo sai com o sinal, e o mês sem lançamentos mostra zero, sem erro', async () => {

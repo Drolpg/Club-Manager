@@ -29,8 +29,10 @@ describe('bloco "Hoje" do painel (RF-168, RF-102)', () => {
     for (const texto of [
       'R$ 360,50',
       'Saldo livre hoje',
-      'Comprometido R$ 70,00',
-      'Em validação',
+      'Menos comprometido',
+      'R$ 70,00',
+      'Esperando validação',
+      'R$ 30,00',
       '1 pagamento R$ 10,00 · 2 entradas R$ 20,00',
       'Na sua fila',
       '4',

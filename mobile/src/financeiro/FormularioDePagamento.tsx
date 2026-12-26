@@ -16,7 +16,7 @@ import { useTravaDeEnvio } from '@/envio/useTravaDeEnvio'
 import { dataDeHoje, dataParaApi } from '@/formatos/data'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, TEXTOS } from '@/textos'
-import { Botao, Campo, ItemDeEscolha, Secao, Texto } from '@/ui'
+import { Botao, CampoDeData, ItemDeEscolha, Secao, Texto } from '@/ui'
 
 import { useComandoDaCobranca } from './comandos'
 import { usePessoasEscolha } from './consultas'
@@ -149,13 +149,12 @@ export function FormularioDePagamento({
         />
       </View>
 
-      <Campo
+      <CampoDeData
         rotulo={TEXTOS.campoDataPagamento}
         valor={dataTexto}
         aoMudar={definirDataTexto}
-        keyboardType="numbers-and-punctuation"
-        placeholder={TEXTOS.dicaData}
         erros={campos.data_pagamento}
+        limite="ate-hoje"
         testID="pagamento-data"
       />
 

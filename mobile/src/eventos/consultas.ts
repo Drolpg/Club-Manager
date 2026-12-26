@@ -6,7 +6,7 @@ import { resultado } from '@/api/cliente'
 import { ErroDaApi } from '@/api/erros'
 import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
-import { dataOpcionalParaApi } from '@/formatos/data'
+import { dataDoFiltroParaApi } from '@/formatos/data'
 
 import { CHAVE_DAS_ACOES_DE_EVENTOS } from './acoesGerais'
 
@@ -80,7 +80,7 @@ export function useCalendario(mes: string) {
 }
 
 function filtrosParaApi(filtros: FiltrosEventos) {
-  return { ...filtros, de: dataOpcionalParaApi(filtros.de), ate: dataOpcionalParaApi(filtros.ate) }
+  return { ...filtros, de: dataDoFiltroParaApi(filtros.de), ate: dataDoFiltroParaApi(filtros.ate) }
 }
 
 /** Todos os eventos, em qualquer situação, 20 por vez, com o cursor `antes` igual ao ID do último. */

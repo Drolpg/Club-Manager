@@ -63,17 +63,17 @@ describe('pedir um relatório (RF-168, RF-105)', () => {
 
     const radios = screen.getAllByRole('radio').map((radio) => radio.props.accessibilityLabel)
     expect(radios).toEqual(['Meus dados', 'CSV'])
-    expect(screen.queryByLabelText('Mês (mm/aaaa)')).toBeNull()
+    expect(screen.queryByLabelText('Mês')).toBeNull()
   })
 
   it('trocar o tipo limpa os campos e volta ao primeiro formato', async () => {
     await abrirRelatorios(apiDosRelatorios())
     await escolher('CSV')
-    await digitar('Mês (mm/aaaa)', '11/2026')
+    await digitar('Mês', '11/2026')
 
     await escolher('Prestação de contas')
 
-    expect(screen.getByLabelText('Mês (mm/aaaa)').props.value).toBe('')
+    expect(screen.getByLabelText('Mês').props.value).toBe('')
     expect(screen.getByRole('radio', { name: 'PDF' })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Só pendentes' })).not.toBeChecked()
   })
@@ -82,8 +82,8 @@ describe('pedir um relatório (RF-168, RF-105)', () => {
     const api = apiDosRelatorios({ [PEDIR]: aceito })
     await abrirRelatorios(api)
     await escolher('CSV')
-    await digitar('Mês (mm/aaaa)', '11/2026')
-    await digitar('De (dd/mm/aaaa)', '01/11/2026')
+    await digitar('Mês', '11/2026')
+    await digitar('De', '01/11/2026')
     await pedir()
 
     expect(await screen.findByText(AVISO)).toBeOnTheScreen()
@@ -94,8 +94,8 @@ describe('pedir um relatório (RF-168, RF-105)', () => {
     const api = apiDosRelatorios({ [PEDIR]: aceito })
     await abrirRelatorios(api)
     await escolher('Prestação de contas')
-    await digitar('De (dd/mm/aaaa)', '01/11/2026')
-    await digitar('Até (dd/mm/aaaa)', '30/11/2026')
+    await digitar('De', '01/11/2026')
+    await digitar('Até', '30/11/2026')
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Só pendentes' }))
     await pedir()
 
@@ -113,8 +113,8 @@ describe('pedir um relatório (RF-168, RF-105)', () => {
     const api = apiDosRelatorios({ [PEDIR]: aceito })
     await abrirRelatorios(api)
     await escolher('Fluxo de caixa')
-    await digitar('Do mês (mm/aaaa)', '10/2026')
-    await digitar('Até o mês (mm/aaaa)', '12/2026')
+    await digitar('Do mês', '10/2026')
+    await digitar('Até o mês', '12/2026')
     await pedir()
 
     await screen.findByText(AVISO)
@@ -133,17 +133,17 @@ describe('pedir um relatório (RF-168, RF-105)', () => {
     expect(enviados(api)).toEqual([{ tipo: 'MEUS_DADOS', formato: 'CSV', parametros: {} }])
   })
 
-  it('o texto fora do formato segue como digitado e o erro aparece no campo apontado', async () => {
+  it('o mês que não existe segue para a API e o erro aparece no campo apontado', async () => {
     const api = apiDosRelatorios({
       [PEDIR]: erroDaApi(400, 'VALIDATION_ERROR', 'inválido', { mes: ['Use um mês no formato AAAA-MM.'] }),
     })
     await abrirRelatorios(api)
     await screen.findByRole('radio', { name: 'Extrato' })
-    await digitar('Mês (mm/aaaa)', 'novembro')
+    await digitar('Mês', '13/2026')
     await pedir()
 
     expect(await screen.findByText('Use um mês no formato AAAA-MM.')).toBeOnTheScreen()
-    expect(enviados(api)).toEqual([{ tipo: 'EXTRATO', formato: 'PDF', parametros: { mes: 'novembro' } }])
+    expect(enviados(api)).toEqual([{ tipo: 'EXTRATO', formato: 'PDF', parametros: { mes: '2026-13' } }])
     expect(screen.queryByText(AVISO)).toBeNull()
   })
 
@@ -169,11 +169,11 @@ describe('pedir um relatório (RF-168, RF-105)', () => {
     const api = apiDosRelatorios({ [PEDIR]: erroDaApi(409, 'PEDIDOS_EM_ANDAMENTO') })
     await abrirRelatorios(api)
     await screen.findByRole('radio', { name: 'Extrato' })
-    await digitar('Mês (mm/aaaa)', '11/2026')
+    await digitar('Mês', '11/2026')
     await pedir()
 
     expect(await screen.findByText(/^Você já tem três relatórios/)).toBeOnTheScreen()
-    expect(screen.getByLabelText('Mês (mm/aaaa)').props.value).toBe('11/2026')
+    expect(screen.getByLabelText('Mês').props.value).toBe('11/2026')
   })
 
   it('outro erro ao pedir mostra a mensagem da API', async () => {
@@ -191,7 +191,7 @@ describe('pedir um relatório (RF-168, RF-105)', () => {
 
     expect(await screen.findByText('Este relatório ainda não pode ser pedido pelo app.')).toBeOnTheScreen()
     expect(screen.queryByRole('button', { name: 'Pedir' })).toBeNull()
-    expect(screen.queryByLabelText('Mês (mm/aaaa)')).toBeNull()
+    expect(screen.queryByLabelText('Mês')).toBeNull()
   })
 
   it('falha ao carregar os tipos mostra a mensagem e "Tentar de novo"', async () => {

@@ -20,6 +20,7 @@ import {
   ALVO_MINIMO,
   Botao,
   Campo,
+  CampoDeData,
   CampoDeEscolha,
   Cartao,
   Interruptor,
@@ -178,13 +179,12 @@ export default function CobrancaEmLoteTela() {
             erros={campos.valor}
             testID="lote-valor"
           />
-          <Campo
+          <CampoDeData
             rotulo={TEXTOS.campoVencimento}
             valor={vencimentoTexto}
             aoMudar={definirVencimentoTexto}
-            keyboardType="numbers-and-punctuation"
-            placeholder={TEXTOS.dicaData}
             erros={campos.vencimento}
+            limite="desde-hoje"
             testID="lote-vencimento"
           />
         </Secao>

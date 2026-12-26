@@ -6,7 +6,7 @@ import { usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { dataOpcionalParaApi } from '@/formatos/data'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { acoesEmLinhas, Botao, Campo, Secao, Texto } from '@/ui'
+import { acoesEmLinhas, Botao, Campo, CampoDeData, Secao, Texto } from '@/ui'
 
 import { useComandoDoEvento, type PedidoDoEvento } from './comandos'
 import type { DetalheDoEvento } from './consultas'
@@ -143,14 +143,14 @@ function ConfirmarRealizacao(props: PropsDoFormulario) {
     >
       {(erros) => (
         <>
-          <Campo
+          <CampoDeData
             rotulo={TEXTOS.campoDataEmQueAconteceu}
             valor={data}
             aoMudar={definirData}
-            keyboardType="numbers-and-punctuation"
-            placeholder={TEXTOS.dicaData}
             dica={TEXTOS.dicaDaDataEmQueAconteceu}
             erros={erros.data}
+            limite="ate-hoje"
+            opcional
             testID="evento-campo-data-realizacao"
           />
           <Campo

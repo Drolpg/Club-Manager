@@ -62,7 +62,10 @@ export function FormularioDoComplemento({
   }
 
   return (
-    <Secao titulo={textoDaAcaoDaSaida('pedir_complemento')}>
+    <Secao
+      titulo={textoDaAcaoDaSaida('pedir_complemento')}
+      informacao={TEXTOS.explicacoes.campos.complemento}
+    >
       {referencias.data ? (
         <CamposDoGasto
           uso="complemento"

@@ -4,7 +4,15 @@ import { StyleSheet, View } from 'react-native'
 import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { useConectado } from '@/rede/conexao'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Campo, ItemDeEscolha, Secao, Texto } from '@/ui'
+import {
+  Botao,
+  CampoDeData,
+  CamposDoPeriodo,
+  ComInformacao,
+  ItemDeEscolha,
+  Secao,
+  Texto,
+} from '@/ui'
 
 import { usePedir, useTipos, type TipoDeRelatorio } from './consultas'
 import { corpoDoPedido, formaConhecida, RASCUNHO_VAZIO, type Rascunho } from './corpoDoPedido'
@@ -49,29 +57,30 @@ function Formulario({ tipos }: { tipos: TipoDeRelatorio[] }) {
 
   const mudar = (parcial: Partial<Rascunho>) => definirRascunho((atual) => ({ ...atual, ...parcial }))
 
-  function campo(nome: 'mes' | 'de' | 'ate', rotulo: string) {
-    return (
-      <Campo
-        rotulo={rotulo}
-        valor={rascunho[nome]}
-        aoMudar={(valor) => mudar({ [nome]: valor })}
-        erros={erros[nome]}
-        keyboardType="numbers-and-punctuation"
-      />
-    )
-  }
+  const campo = (nome: 'mes' | 'de' | 'ate', rotulo: string) => ({
+    rotulo,
+    valor: rascunho[nome],
+    aoMudar: (valor: string) => mudar({ [nome]: valor }),
+    erros: erros[nome],
+    testID: `relatorio-${nome}`,
+  })
 
   return (
     <View style={estilos.formulario}>
       <View>
         <Texto variante="forte">{textos.relatorio}</Texto>
         {tipos.map((item) => (
-          <ItemDeEscolha
+          <ComInformacao
             key={item.codigo}
-            rotulo={item.nome}
-            escolhido={item.codigo === tipo.codigo}
-            aoEscolher={() => escolherTipo(item.codigo)}
-          />
+            informacao={TEXTOS.explicacoes.relatorios[item.codigo]}
+            linhaInteira
+          >
+            <ItemDeEscolha
+              rotulo={item.nome}
+              escolhido={item.codigo === tipo.codigo}
+              aoEscolher={() => escolherTipo(item.codigo)}
+            />
+          </ComInformacao>
         ))}
         <Erros lista={erros.tipo} />
       </View>
@@ -93,9 +102,16 @@ function Formulario({ tipos }: { tipos: TipoDeRelatorio[] }) {
           </View>
           {(forma === 'PERIODO' || forma === 'PERIODO_E_PENDENTES') && (
             <>
-              {campo('mes', textos.mes)}
-              {campo('de', textos.de)}
-              {campo('ate', textos.ate)}
+              <CampoDeData {...campo('mes', textos.mes)} tipo="mes" limite="ate-hoje" opcional />
+              <CamposDoPeriodo
+                // Com o mês preenchido, só ele vale: o período pronto o limpa.
+                prontos={{
+                  aoEscolher: (periodo) => mudar({ ...periodo, mes: '' }),
+                  semMarca: rascunho.mes.trim() !== '',
+                }}
+                de={{ ...campo('de', textos.de), limite: 'ate-hoje', opcional: true }}
+                ate={{ ...campo('ate', textos.ate), opcional: true }}
+              />
             </>
           )}
           {forma === 'PERIODO_E_PENDENTES' && (
@@ -110,10 +126,13 @@ function Formulario({ tipos }: { tipos: TipoDeRelatorio[] }) {
             </View>
           )}
           {forma === 'MESES' && (
-            <>
-              {campo('de', textos.doMes)}
-              {campo('ate', textos.ateOMes)}
-            </>
+            // O fim pode ser futuro: o previsto inclui os vencimentos que ainda vêm.
+            <CamposDoPeriodo
+              tipo="mes"
+              prontos={{ aoEscolher: mudar }}
+              de={{ ...campo('de', textos.doMes), limite: 'ate-hoje' }}
+              ate={campo('ate', textos.ateOMes)}
+            />
           )}
           <Texto variante="suave">{textos.prazoDoArquivo}</Texto>
           <Botao

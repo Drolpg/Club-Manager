@@ -1,9 +1,11 @@
+import { Fragment } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { TEXTOS } from '@/textos'
 
 import { Destaque } from './Destaque'
+import { IconeDeInformacao, type Explicacao } from './IconeDeInformacao'
 import { Selo } from './Selo'
 import { Texto } from './Texto'
 
@@ -12,6 +14,7 @@ interface SeloDoDetalhe {
   tom: Parameters<typeof Selo>[0]['tom']
   /** Lido no lugar do texto; sem ele, "Situação: x". */
   rotulo?: string
+  informacao?: Explicacao
   testID?: string
 }
 
@@ -39,14 +42,18 @@ export function DestaqueDoDetalhe(props: Props) {
           {selos.length > 0 && (
             <View style={estilos.selos}>
               {selos.map((selo) => (
-                <Selo
-                  key={selo.texto}
-                  texto={selo.texto}
-                  tom={selo.tom}
-                  rotulo={selo.rotulo ?? TEXTOS.seloDeSituacao(selo.texto)}
-                  noDestaque
-                  testID={selo.testID}
-                />
+                <Fragment key={selo.texto}>
+                  <Selo
+                    texto={selo.texto}
+                    tom={selo.tom}
+                    rotulo={selo.rotulo ?? TEXTOS.seloDeSituacao(selo.texto)}
+                    noDestaque
+                    testID={selo.testID}
+                  />
+                  {selo.informacao && (
+                    <IconeDeInformacao informacao={selo.informacao} cor="destaqueTextoSuave" />
+                  )}
+                </Fragment>
               ))}
             </View>
           )}
@@ -67,5 +74,5 @@ export function DestaqueDoDetalhe(props: Props) {
 
 const estilos = StyleSheet.create({
   topo: { gap: 14 },
-  selos: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  selos: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
 })

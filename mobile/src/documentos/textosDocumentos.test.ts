@@ -32,7 +32,7 @@ describe('textos dos documentos e das atas', () => {
     [TEXTOS.nenhumDocumento, 'Nenhum documento encontrado.'],
     [TEXTOS.campoTituloDoDocumento, 'Título'],
     [TEXTOS.campoCategoriaDoDocumento, 'Categoria'],
-    [TEXTOS.campoDataDaReuniao, 'Data da reunião (dd/mm/aaaa)'],
+    [TEXTOS.campoDataDaReuniao, 'Data da reunião'],
     [TEXTOS.campoArquivo, 'Arquivo'],
     [TEXTOS.arquivoEscolhido('estatuto.pdf'), 'Arquivo escolhido: estatuto.pdf'],
     [TEXTOS.campoMotivoDaVersao, 'Motivo'],

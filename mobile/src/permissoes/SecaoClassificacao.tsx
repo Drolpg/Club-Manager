@@ -7,7 +7,7 @@ import { CHAVE_DOS_USUARIOS } from '@/administracao/usuarios'
 import { mudou, usePerguntarAntesDeDescartar } from '@/envio/descarte'
 import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Confirmacao, ItemDeEscolha, Secao, Texto } from '@/ui'
+import { Botao, ComInformacao, Confirmacao, ItemDeEscolha, Secao, Texto } from '@/ui'
 
 import { useAoRecusarDePermissoes } from './acoesGerais'
 import { chaveDoDetalhe, CLASSIFICAR, useComandosDoDetalhe, type Detalhe } from './detalheDoUsuario'
@@ -129,9 +129,11 @@ function Formulario(props: PropsDoFormulario) {
 
   return (
     <>
-      <Texto variante="forte" accessibilityRole="header">
-        {textos.cargo}
-      </Texto>
+      <ComInformacao informacao={TEXTOS.explicacoes.campos.cargo}>
+        <Texto variante="forte" accessibilityRole="header">
+          {textos.cargo}
+        </Texto>
+      </ComInformacao>
       <ItemDeEscolha rotulo={textos.semCargo} escolhido={cargoId === null} aoEscolher={tirarCargo} />
       {opcoesDeCargo.map((cargo) => (
         <ItemDeEscolha
@@ -141,9 +143,11 @@ function Formulario(props: PropsDoFormulario) {
           aoEscolher={() => definirCargoId(cargo.id)}
         />
       ))}
-      <Texto variante="forte" accessibilityRole="header">
-        {textos.itens.setores.titulo}
-      </Texto>
+      <ComInformacao informacao={TEXTOS.explicacoes.campos.setor}>
+        <Texto variante="forte" accessibilityRole="header">
+          {textos.itens.setores.titulo}
+        </Texto>
+      </ComInformacao>
       {opcoesDeSetor.length === 0 && <Texto variante="suave">{textos.itens.setores.nenhum}</Texto>}
       {opcoesDeSetor.map((setor) => (
         <ItemDeEscolha

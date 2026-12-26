@@ -17,9 +17,10 @@ describe('textos do painel (RF-168, RNF-21)', () => {
   it('hoje: pendências, com o singular de um', () => {
     expect(painel.hoje('19/12/2026')).toBe('Hoje, 19/12/2026')
     expect(painel.saldoLivre).toBe('Saldo livre hoje')
-    expect(painel.comprometido('R$ 1,00')).toBe('Comprometido R$ 1,00')
-    expect(painel.acumulado('R$ 1,00')).toBe('Acumulado R$ 1,00')
-    expect(painel.emValidacao).toBe('Em validação')
+    expect([painel.acumulado, painel.menosComprometido]).toEqual(['Acumulado', 'Menos comprometido'])
+    expect(painel.comprometido).toBe('Comprometido')
+    expect(painel.parteDoSaldo('Acumulado', 'R$ 1,00')).toBe('Acumulado: R$ 1,00')
+    expect(painel.esperandoValidacao).toBe('Esperando validação')
     expect(painel.pagamentosEEntradas(1, 'R$ 1,00', 1, 'R$ 2,00')).toBe(
       '1 pagamento R$ 1,00 · 1 entrada R$ 2,00',
     )

@@ -122,7 +122,7 @@ describe('acessibilidade dos documentos (RNF-21)', () => {
 
     await act(async () => router.push('/documento/ata'))
     await screen.findByTestId('registrar-ata')
-    for (const rotulo of ['Título', 'Descrição (opcional)', 'Data da reunião (dd/mm/aaaa)']) {
+    for (const rotulo of ['Título', 'Descrição (opcional)', 'Data da reunião']) {
       expect(screen.getAllByLabelText(rotulo).length).toBeGreaterThan(0)
     }
     conferirAlvo(screen.getByTestId('documento-ata-voltar'))

@@ -12,7 +12,7 @@ import type { components } from '@/api/esquema'
 import { CHAVE_DAS_ACOES_DO_FINANCEIRO } from '@/financeiro/acoesGerais'
 import { mudou } from '@/envio/descarte'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, ItemDeEscolha, Secao } from '@/ui'
+import { Botao, ComInformacao, ItemDeEscolha, Secao } from '@/ui'
 
 import { CamposDeChavePix } from './CamposDeChavePix'
 import {
@@ -119,12 +119,14 @@ export function TelaDeChavesPix() {
     >
       <Secao titulo={textos.nova}>
         <CamposDeChavePix dados={nova} aoMudar={definirNova} erros={errosDe(NOVA)} />
-        <ItemDeEscolha
-          papel="checkbox"
-          rotulo={textos.definirPadrao}
-          escolhido={padrao}
-          aoEscolher={() => definirPadrao(!padrao)}
-        />
+        <ComInformacao informacao={TEXTOS.explicacoes.campos.chavePadrao} linhaInteira>
+          <ItemDeEscolha
+            papel="checkbox"
+            rotulo={textos.definirPadrao}
+            escolhido={padrao}
+            aoEscolher={() => definirPadrao(!padrao)}
+          />
+        </ComInformacao>
         <Botao
           rotulo={textos.cadastrar}
           aoTocar={cadastrar}

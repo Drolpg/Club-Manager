@@ -183,20 +183,20 @@ describe('atalhos do painel (RF-168, ADR-026)', () => {
   it.each([
     ['com pagamentos', { quantidade: 1, total: '10.00' }, 'Gestão', /^cobrancas.*situacao=EM_VALIDACAO/],
     ['só com entradas', { quantidade: 0, total: '0.00' }, 'Entradas', /^entradas.*situacao=EM_VALIDACAO/],
-  ])('"Em validação", %s, abre a lista já filtrada', async (_caso, pagamentos, opcao, consulta) => {
+  ])('"Esperando validação", %s, abre a lista já filtrada', async (_caso, pagamentos, opcao, consulta) => {
     const { falsa, consultas } = api({ pagamentos, entradas: { quantidade: 2, total: '20.00' } })
     await abrirApp(falsa)
 
-    await fireEvent.press(await atalho(/^Em validação,/))
+    await fireEvent.press(await atalho(/^Esperando validação,/))
 
     expect(await escolhida(opcao)).toBeOnTheScreen()
     await waitFor(() => expect(consultas.some((c) => consulta.test(c))).toBe(true))
   })
 
-  it('"Em validação" é só texto para quem a API não deixa ver as listas', async () => {
+  it('"Esperando validação" é só texto para quem a API não deixa ver as listas', async () => {
     await abrirApp(apiDoPainel())
 
-    expect(await screen.findByText('Em validação')).toBeOnTheScreen()
-    expect(screen.queryByRole('button', { name: /^Em validação,/ })).toBeNull()
+    expect(await screen.findByText('Esperando validação')).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: /^Esperando validação,/ })).toBeNull()
   })
 })

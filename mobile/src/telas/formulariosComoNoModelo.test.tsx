@@ -124,8 +124,8 @@ interface Formulario {
 const DADOS_DO_EVENTO = [
   'Título',
   'Descrição (opcional)',
-  'Data (dd/mm/aaaa)',
-  'Hora (hh:mm)',
+  'Data',
+  'Hora',
   'Local',
 ]
 const DADOS_DA_RECORRENCIA = [
@@ -211,7 +211,7 @@ const FORMULARIOS: Formulario[] = [
     rolagem: 'registrar-ata',
     cartoes: ['Sobre a ata', 'Arquivo'],
     campos: [],
-    digitados: ['Título', 'Descrição (opcional)', 'Data da reunião (dd/mm/aaaa)'],
+    digitados: ['Título', 'Descrição (opcional)', 'Data da reunião'],
   },
   {
     nome: 'recorrência nova',

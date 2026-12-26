@@ -110,7 +110,7 @@ describe('acessibilidade dos eventos (RNF-21)', () => {
     expect(custo.props.accessibilityRole).toBe('switch')
     expect(custo.props.accessibilityLabel).toBe('Envolve custo')
     conferirAlvo(screen.getByTestId('propor-evento-enviar'))
-    for (const rotulo of ['Título', 'Descrição (opcional)', 'Data (dd/mm/aaaa)', 'Hora (hh:mm)', 'Local']) {
+    for (const rotulo of ['Título', 'Descrição (opcional)', 'Data', 'Hora', 'Local']) {
       expect(screen.getByLabelText(rotulo)).toBeOnTheScreen()
     }
   })

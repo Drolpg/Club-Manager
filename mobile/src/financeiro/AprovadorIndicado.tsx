@@ -26,6 +26,7 @@ export function AprovadorIndicado({
     return (
       <CampoDeEscolha
         titulo={TEXTOS.campoAprovadorIndicado}
+        informacao={TEXTOS.explicacoes.campos.aprovadorIndicado}
         opcoes={elegiveis}
         escolhido={escolhido}
         aoEscolher={aoEscolher}
@@ -43,6 +44,7 @@ export function AprovadorIndicado({
   return (
     <GrupoDoFormulario
       titulo={TEXTOS.campoAprovadorIndicado}
+      informacao={TEXTOS.explicacoes.campos.aprovadorIndicado}
       emCartao={emCartao}
       testID={`${prefixo}-aprovador`}
     >

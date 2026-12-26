@@ -6,7 +6,7 @@ import { resultado } from '@/api/cliente'
 import { ErroDaApi } from '@/api/erros'
 import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
-import { dataOpcionalParaApi } from '@/formatos/data'
+import { dataDoFiltroParaApi } from '@/formatos/data'
 
 import { CHAVE_DAS_ACOES_DO_FINANCEIRO } from './acoesGerais'
 
@@ -121,8 +121,8 @@ export function useMinhasCobrancas(filtros: FiltrosMinhasCobrancas) {
 export function useCobrancas(filtros: FiltrosCobrancasGestao) {
   const api = useApi()
   const cliente = useQueryClient()
-  const de = dataOpcionalParaApi(filtros.de)
-  const ate = dataOpcionalParaApi(filtros.ate)
+  const de = dataDoFiltroParaApi(filtros.de)
+  const ate = dataDoFiltroParaApi(filtros.ate)
   return useInfiniteQuery({
     queryKey: ['financeiro', 'cobrancas', { ...filtros, de, ate }],
     initialPageParam: null as string | null,
@@ -176,7 +176,7 @@ export function useTrocarFiltrosGestao(
     const chaveAtual = JSON.stringify([
       'financeiro',
       'cobrancas',
-      { ...atuais, de: dataOpcionalParaApi(atuais.de), ate: dataOpcionalParaApi(atuais.ate) },
+      { ...atuais, de: dataDoFiltroParaApi(atuais.de), ate: dataDoFiltroParaApi(atuais.ate) },
     ])
     cliente.removeQueries({
       queryKey: ['financeiro', 'cobrancas'],
@@ -358,7 +358,7 @@ export const SEM_FILTROS_ENTRADAS: FiltrosEntradas = {
 }
 
 function filtrosDeEntradasParaApi(filtros: FiltrosEntradas) {
-  return { ...filtros, de: dataOpcionalParaApi(filtros.de), ate: dataOpcionalParaApi(filtros.ate) }
+  return { ...filtros, de: dataDoFiltroParaApi(filtros.de), ate: dataDoFiltroParaApi(filtros.ate) }
 }
 
 export function useEntradas(filtros: FiltrosEntradas) {

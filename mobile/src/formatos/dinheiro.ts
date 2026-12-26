@@ -1,5 +1,5 @@
 // Dinheiro só como texto (convenção de dinheiro da spec): a API manda e recebe "1500.00", e o app nunca
-// converte para número nem faz conta com valor (RNF-16).
+// converte para número. As duas únicas contas são `vezes` e `somar`, em centavos inteiros (RNF-16).
 
 const NUMERO_DA_API = /^(-?)(\d+)(?:\.(\d+))?$/
 
@@ -47,15 +47,29 @@ export function valorParaEdicao(textoDaApi: string): string {
   return `${sinal}${inteiro},${decimais.padEnd(2, '0')}`
 }
 
-/**
- * O valor da API tantas vezes, em centavos inteiros: "120.00" duas vezes é "240.00". É a única conta com
- * dinheiro no app, e só para a pessoa conferir um envio em lote; quem grava os valores é a API. Nulo se o
- * valor não estiver na forma da API.
- */
-export function vezes(valor: string, quantas: number): string | null {
+function centavos(valor: string): bigint | null {
   const partes = /^(\d+)(?:\.(\d{1,2}))?$/.exec(valor)
   if (!partes) return null
   const [, inteiro = '', decimais = ''] = partes
-  const total = String(BigInt(inteiro + decimais.padEnd(2, '0')) * BigInt(quantas)).padStart(3, '0')
-  return `${total.slice(0, -2)}.${total.slice(-2)}`
+  return BigInt(inteiro + decimais.padEnd(2, '0'))
+}
+
+function deCentavos(total: bigint): string {
+  const texto = String(total).padStart(3, '0')
+  return `${texto.slice(0, -2)}.${texto.slice(-2)}`
+}
+
+/**
+ * O valor da API tantas vezes, em centavos inteiros: "120.00" duas vezes é "240.00". É só para a pessoa
+ * conferir um envio em lote; quem grava os valores é a API. Nulo se o valor não estiver na forma da API.
+ */
+export function vezes(valor: string, quantas: number): string | null {
+  const um = centavos(valor)
+  return um === null ? null : deCentavos(um * BigInt(quantas))
+}
+
+/** A soma de dois totais da API, em centavos inteiros. Nulo se um deles não estiver na forma da API. */
+export function somar(um: string, outro: string): string | null {
+  const [a, b] = [centavos(um), centavos(outro)]
+  return a === null || b === null ? null : deCentavos(a + b)
 }
