@@ -38,17 +38,20 @@ function gravarTemaLocal(tema: TemaDaMarca): void {
   }
 }
 
-function atualizarFavicon(escudoUrl: string | null): void {
-  const existente = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
-  if (!escudoUrl) {
-    if (existente?.dataset.marca === 'true') existente.remove()
-    return
+// Os mesmos do index.html, que valem antes de a marca chegar.
+const ICONES_PADRAO = { icon: '/icone.svg', 'apple-touch-icon': '/icone-toque.png' }
+
+function atualizarIcones(escudoUrl: string | null): void {
+  for (const [relacao, padrao] of Object.entries(ICONES_PADRAO)) {
+    const endereco = escudoUrl ?? padrao
+    const existente = document.querySelector<HTMLLinkElement>(`link[rel="${relacao}"]`)
+    // Regravar o mesmo endereço, numa troca de tema, faria o navegador buscar o ícone de novo.
+    if (existente?.getAttribute('href') === endereco) continue
+    const link = existente ?? document.createElement('link')
+    link.rel = relacao
+    link.href = endereco
+    if (!existente) document.head.appendChild(link)
   }
-  const link = existente ?? document.createElement('link')
-  link.rel = 'icon'
-  link.href = escudoUrl
-  link.dataset.marca = 'true'
-  if (!existente) document.head.appendChild(link)
 }
 
 interface ContextoDeMarca {
@@ -110,7 +113,7 @@ export function ProvedorDeMarca({ children }: { children: ReactNode }) {
     raiz.style.setProperty('--marca-no-destaque', noDestaque)
     raiz.dataset.tema = temaAtual
     document.title = marca.nome_do_clube || MARCA_PADRAO_NEUTRA.nome_do_clube
-    atualizarFavicon(marca.escudo_url)
+    atualizarIcones(marca.escudo_url)
   }, [marca, temaAtual])
 
   const alterarTemaLocal = useCallback((tema: TemaDaMarca) => {

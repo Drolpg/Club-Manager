@@ -18,11 +18,11 @@ describe('configuração do app', () => {
     expect(config.android?.package).toBe('app.clubmanager')
   })
 
-  it('usa ícone, ícone adaptativo e tela de abertura neutros, do próprio projeto', () => {
+  it('usa o escudo do clube no ícone, no ícone adaptativo e na abertura', () => {
     expect(config.icon).toBe('./assets/icone.png')
     expect(config.android?.adaptiveIcon).toEqual({
       foregroundImage: './assets/icone-adaptativo.png',
-      backgroundColor: '#1D4ED8',
+      backgroundColor: '#FFFFFF',
     })
     const abertura = config.plugins?.find((item) => Array.isArray(item) && item[0] === 'expo-splash-screen')
     expect(abertura).toEqual([

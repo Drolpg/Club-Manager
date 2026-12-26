@@ -25,7 +25,7 @@ export default function configuracaoDoApp(): ExpoConfig {
     icon: './assets/icone.png',
     android: {
       package: 'app.clubmanager',
-      adaptiveIcon: { foregroundImage: './assets/icone-adaptativo.png', backgroundColor: '#1D4ED8' },
+      adaptiveIcon: { foregroundImage: './assets/icone-adaptativo.png', backgroundColor: '#FFFFFF' },
       // O token e o ID de instalação não podem voltar em outro aparelho por backup.
       allowBackup: false,
       ...(arquivoDoFirebase ? { googleServicesFile: arquivoDoFirebase } : {}),
