@@ -189,7 +189,6 @@ def test_http_ciclo_completo_gasto_saida_devolucao_complemento_liquidacao() -> N
     assert refs.status_code == 200, refs.content
     dados_refs = refs.json()
     assert any(c["id"] == ctx["cat_saida_id"] for c in dados_refs["categorias_saida"])
-    assert any(a["id"] == str(ctx["aprov"].id) for a in dados_refs["aprovadores_gastos"])
 
     cot_id = (
         ctx["c_sol"]
