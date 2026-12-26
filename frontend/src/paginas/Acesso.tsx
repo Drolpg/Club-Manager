@@ -140,6 +140,9 @@ export function Entrar() {
       <footer className="entrar-pe">
         {marca?.simbolo_secundario_url && <img src={marca.simbolo_secundario_url} alt="" />}
         <p className="ajuda">Governança financeira, aprovações e calendário da diretoria.</p>
+        <p className="ajuda">
+          <Link to="/privacidade">Privacidade</Link>
+        </p>
       </footer>
     </main>
   )
@@ -264,6 +267,12 @@ export function CadastroPorConvite() {
     <Pagina titulo="Cadastro">
       <Cartao className="cartao-acesso">
         <AvisoDePrivacidade />
+        <p className="ajuda">
+          {/* Em outra aba: sair daqui perderia o que já foi digitado. */}
+          <Link to="/privacidade" target="_blank" rel="noopener noreferrer">
+            Privacidade (abre em outra aba)
+          </Link>
+        </p>
         {!credencial && (
           <BotaoGoogle
             clientId={googleClientId}
