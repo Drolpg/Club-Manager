@@ -73,7 +73,7 @@ const MENSAGENS_POR_CODIGO: Record<string, string> = {
   NAO_ESTA_PAGA: 'O recibo só fica disponível após a validação do pagamento.',
   NAO_PODE_ESTORNAR: 'Este registro não pode ser estornado nesta situação.',
   JUSTIFICATIVA_OBRIGATORIA: 'Informe a justificativa para concluir esta ação.',
-  REGISTRADOR_NAO_VALIDA: 'Quem registrou a entrada não pode validá-la.',
+  REGISTRADOR_NAO_VALIDA: 'Quem registrou a entrada não pode validá-la nem rejeitá-la.',
   SUSPENSAO_JA_ENCERRADA: 'Esta suspensão já foi encerrada.',
   JA_ESTA_INATIVO: 'Este item já está inativo.',
   // A API hoje responde VALIDATION_ERROR no campo; o código fica por paridade com o site.
