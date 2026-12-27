@@ -167,11 +167,15 @@ def test_numero_da_versao_e_unico_na_solicitacao() -> None:
 
 @pytest.mark.django_db(transaction=True)
 def test_migracoes_revertem_e_reaplicam_com_os_motivos_iniciais() -> None:
-    call_command("migrate", "aprovacoes", "zero", verbosity=0)
-    assert "aprovacoes_solicitacao" not in connection.introspection.table_names()
+    try:
+        call_command("migrate", "aprovacoes", "zero", verbosity=0)
+        assert "aprovacoes_solicitacao" not in connection.introspection.table_names()
 
-    call_command("migrate", "aprovacoes", verbosity=0)
-    assert MotivoDeDecisao.objects.count() == 10
-    _decisao(_versao(_solicitacao()))
-    with pytest.raises(DatabaseError):
-        _sql("DELETE FROM aprovacoes_decisao")
+        call_command("migrate", "aprovacoes", verbosity=0)
+        assert MotivoDeDecisao.objects.count() == 10
+        _decisao(_versao(_solicitacao()))
+        with pytest.raises(DatabaseError):
+            _sql("DELETE FROM aprovacoes_decisao")
+    finally:
+        # Voltar ao zero desfaz também as migrações dos módulos que dependem desta.
+        call_command("migrate", verbosity=0)
