@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import {
   PERM_ENTRADAS_REGISTRAR,
@@ -12,7 +12,15 @@ import {
 } from '../api/financeiro'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
 import { CampoDeData, CamposDePeriodo } from '../CampoDeData'
-import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao, SelecaoDeFiltro } from '../componentes'
+import {
+  Alerta,
+  Campo,
+  CampoDeComprovante,
+  FalhaComNovaTentativa,
+  Pagina,
+  Selecao,
+  SelecaoDeFiltro,
+} from '../componentes'
 import { dataCurta, hoje, reais, valorParaApi } from '../formatos'
 import { SITUACAO_DA_ENTRADA, errosPorCampo, mensagemDoErro, mensagemDosErros } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
@@ -156,7 +164,6 @@ const buscarCategorias = () => financeiro.categorias({ natureza: 'ENTRADA' })
 /** Entradas sem devedor e devoluções de saída: registro, validação, rejeição e resumo consolidado. */
 export function Entradas() {
   const podeRegistrar = usePodeFinanceiro(PERM_ENTRADAS_REGISTRAR)
-  const fileId = useId()
 
   // O Início abre esta tela já filtrada (`?situacao=EM_VALIDACAO`).
   const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl)
@@ -556,16 +563,11 @@ export function Entradas() {
               aoMudar={definirEvidencia}
               erros={campos.evidencia_texto}
             />
-            <div className="campo">
-              <label htmlFor={fileId}>Comprovante (opcional)</label>
-              <input
-                key={campoDeArquivo}
-                id={fileId}
-                type="file"
-                accept=".pdf,.png,.jpg,.jpeg,.webp"
-                onChange={(e) => definirComprovante(e.target.files?.[0] ?? null)}
-              />
-            </div>
+            <CampoDeComprovante
+              key={campoDeArquivo}
+              rotulo="Comprovante (opcional)"
+              aoEscolher={definirComprovante}
+            />
             <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
             <div>
               <Botao type="submit" variante="primario" disabled={enviando}>

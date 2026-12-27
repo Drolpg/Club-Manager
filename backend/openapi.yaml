@@ -14465,7 +14465,7 @@ components:
           maxLength: 30
         telefone:
           type: string
-          minLength: 1
+          default: ''
           maxLength: 30
         senha:
           type: string
@@ -14479,7 +14479,6 @@ components:
       - nome
       - nome_de_usuario
       - senha
-      - telefone
       - token
     CadastroGoogleRequest:
       type: object
@@ -14504,7 +14503,7 @@ components:
           maxLength: 30
         telefone:
           type: string
-          minLength: 1
+          default: ''
           maxLength: 30
         senha:
           type: string
@@ -14515,7 +14514,6 @@ components:
       - nome
       - nome_de_usuario
       - senha
-      - telefone
       - token
     CadastroRequest:
       type: object
@@ -14536,7 +14534,7 @@ components:
           maxLength: 30
         telefone:
           type: string
-          minLength: 1
+          default: ''
           maxLength: 30
         email:
           type: string
@@ -14551,7 +14549,6 @@ components:
       - nome
       - nome_de_usuario
       - senha
-      - telefone
       - token
     CalendarioItem:
       type: object

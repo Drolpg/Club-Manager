@@ -114,6 +114,7 @@ export function FormularioDeEnvio({
         rotulo={TEXTOS.campoComprovanteDoEnvio}
         erros={campos.comprovante}
         prefixo="saida-envio"
+        comAviso
       />
       <Rodape
         acao="enviar_recurso"
@@ -193,6 +194,7 @@ export function FormularioDePrestacao({
         rotulo={TEXTOS.campoComprovanteOpcional}
         erros={campos.comprovante}
         prefixo="saida-prestacao"
+        comAviso
       />
       <Rodape
         acao="prestar_contas"

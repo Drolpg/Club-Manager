@@ -18,8 +18,11 @@ def normalizar_email(email: str) -> str:
 
 
 def normalizar_telefone(telefone: str) -> str:
-    """Tira espaços, parênteses, pontos e hifens; mantém os dígitos e o `+` inicial."""
-    return _SEPARADORES_DE_TELEFONE.sub("", telefone)
+    """Tira espaços, parênteses, pontos e hifens; mantém os dígitos e o `+` inicial.
+
+    Só separadores não vira vazio: vazio quer dizer "sem telefone", e um engano não pode apagar o número.
+    """
+    return _SEPARADORES_DE_TELEFONE.sub("", telefone) or telefone.strip()
 
 
 def telefone_valido(telefone_normalizado: str) -> bool:

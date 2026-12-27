@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { notificacoes, type Preferencias as DadosDePreferencias } from '../api/notificacoes'
 import { Alerta, CargaDoItem, Pagina } from '../componentes'
 import { mensagemDoErro } from '../mensagens'
@@ -87,6 +88,9 @@ export function Preferencias() {
           </form>
         </Cartao>
       )}
+      <p className="ajuda">
+        <Link to="/privacidade">Privacidade</Link>
+      </p>
     </Pagina>
   )
 }

@@ -13,7 +13,7 @@ export function Cadastro({ dados, comContato }: { dados: DadosDoCadastro; comCon
         <>
           <Linha rotulo={TEXTOS.rotuloNomeDeUsuario} valor={dados.nome_de_usuario} />
           <Linha rotulo={TEXTOS.rotuloEmail} valor={dados.email} />
-          <Linha rotulo={TEXTOS.campoTelefone} valor={dados.telefone} />
+          <Linha rotulo={TEXTOS.campoTelefone} valor={dados.telefone || TEXTOS.telefoneNaoInformado} />
         </>
       )}
       <Texto>{ativo ? TEXTOS.perfil.situacaoAtivo : TEXTOS.perfil.situacaoDesativado}</Texto>

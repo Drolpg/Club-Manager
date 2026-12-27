@@ -182,6 +182,7 @@ export function FormularioDePagamento({
 
           {(!comprovante || trocando) && (
             <View style={estilos.grupo}>
+              <Texto variante="suave">{TEXTOS.avisoDoComprovante}</Texto>
               <Botao
                 rotulo={TEXTOS.tirarFoto}
                 variante="secundario"

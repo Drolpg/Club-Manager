@@ -186,6 +186,34 @@ export function Campo({ rotulo, explicacao, dica, aviso, erros, aoMudar, ...rest
   )
 }
 
+/** O arquivo de um comprovante. Antes de escolher, a pessoa lê o que cobrir (RF-186). */
+export function CampoDeComprovante({
+  rotulo,
+  aoEscolher,
+}: {
+  rotulo: string
+  aoEscolher: (arquivo: File | null) => void
+}) {
+  const id = useId()
+  return (
+    <div className="campo">
+      <label htmlFor={id}>{rotulo}</label>
+      <p id={`${id}-aviso`} className="ajuda">
+        Antes de anexar, cubra CPF, agência e conta, seus ou de outra pessoa. Deixe à vista a data, o valor, quem
+        recebeu e o código da transação. O sistema não cobre nada, e o arquivo enviado não pode ser apagado nem
+        trocado.
+      </p>
+      <input
+        id={id}
+        type="file"
+        accept=".pdf,.png,.jpg,.jpeg,.webp"
+        aria-describedby={`${id}-aviso`}
+        onChange={(evento) => aoEscolher(evento.target.files?.[0] ?? null)}
+      />
+    </div>
+  )
+}
+
 interface AreaDeTextoProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   rotulo: string
   erros?: string[]
@@ -271,15 +299,16 @@ export function SelecaoDeFiltro({
   )
 }
 
-/** Texto aprovado em docs/sdd/04-seguranca.md. */
+/** Quem vê os dados e a quem pedir correção (RF-185). O aplicativo mostra o mesmo texto. */
 export function AvisoDePrivacidade() {
   return (
     <section className="aviso">
       <h2>Seus dados no Club Manager</h2>
       <p>
-        Para você participar da gestão do clube, guardamos seu nome, nome de usuário, e-mail e telefone. Eles são
-        usados para identificar você nas decisões e nos registros financeiros, para o login e para avisos do
-        sistema.
+        Para você participar da gestão do clube, guardamos seu nome, nome de usuário e e-mail. Eles são usados
+        para identificar você nas decisões e nos registros financeiros, para o login e para avisos do sistema. O
+        telefone é opcional, serve para contato, e nas telas só você e o administrador o veem. Os avisos por
+        e-mail podem levar nomes, valores e textos dos registros.
       </p>
       <p>
         Se você usar o aplicativo no celular, guardamos também o modelo e o sistema do aparelho e quando ele foi
@@ -291,14 +320,20 @@ export function AvisoDePrivacidade() {
         um texto curtos, sem valores nem nomes.
       </p>
       <p>
-        Os outros diretores veem seu nome nas decisões e nos registros. Seu perfil completo só é visto por você e
+        Os outros diretores veem seu nome nas decisões e nos registros. Quem tem cargo no clube e o administrador
+        veem também as cobranças e as dívidas de todos, inclusive as suas: valor, vencimento, atraso,
+        questionamentos e justificativas.
+      </p>
+      <p>
+        O comprovante de uma cobrança sua é visto por você, por quem valida pagamentos e pelo administrador. O de
+        um gasto é visto pelo administrador e por todos que têm cargo. Seu perfil completo só é visto por você e
         pelo administrador.
       </p>
       <p>
         As ações feitas no sistema ficam registradas, porque a rastreabilidade é o propósito dele. Se você deixar a
         diretoria, sua conta é desativada e o histórico é mantido.
       </p>
-      <p>Para ver, corrigir ou pedir a anonimização dos seus dados, fale com o administrador do clube.</p>
+      <p>Para ver seus dados ou pedir uma correção, fale com o administrador do clube.</p>
     </section>
   )
 }

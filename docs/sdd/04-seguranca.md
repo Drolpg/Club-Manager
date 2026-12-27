@@ -11,7 +11,7 @@ seção "Como reproduzir" dele.
 | Atualizado em | 2026-12-26 |
 | Diagrama base | [02-plan](02-plan.md), seção Containers |
 | Responsável | o dono do projeto |
-| Escopo desta versão | Marcos M2 a M11b da primeira etapa, A1 a A10 do aplicativo e o código da infraestrutura do M12. Cada marco seguinte acrescenta as ameaças do que entrega |
+| Escopo desta versão | Marcos M2 a M11b da primeira etapa, A1 a A10 do aplicativo, o código da infraestrutura do M12 e a `v1.2.0`. Cada marco seguinte acrescenta as ameaças do que entrega |
 
 Feito uma vez neste marco, como desvio registrado em [03-tasks](03-tasks.md) (elemento do nível 3), porque o sistema passa a
 guardar dados pessoais e a controlar o acesso a dados financeiros.
@@ -24,7 +24,7 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Internet → `web` (app) | O app no celular e o proxy | Senha, credencial do Google e token de acesso da sessão do aplicativo (no corpo da resposta de login e no cabeçalho `Authorization`); ID de instalação, plataforma e modelo do aparelho |
 | `web` → `api` | Proxy e API, na rede interna do compose | Os mesmos, mais o IP do cliente no cabeçalho do proxy |
 | `api` → Google | API e os servidores do Google | Token de identidade a validar; chaves públicas do Google |
-| `api` e `worker` → e-mail | Sistema e o servidor SMTP | Endereço de e-mail, links de verificação e de recuperação |
+| `api` e `worker` → e-mail | Sistema e o servidor SMTP | Endereço de e-mail, links de verificação e de recuperação; texto dos avisos, que pode ter nome, valor e descrição |
 | `api` e `worker` → `db` | Aplicação e banco | Todos os dados |
 | `api` → `redis` → `worker` | Fila | IDs de usuário e tipo de e-mail; contadores de tentativas |
 | Operador → servidor | Quem tem acesso ao servidor e o comando `criar_admin` | Senha do admin, digitada |
@@ -144,8 +144,8 @@ em processo, as preferências de alerta, o sino e o aviso flutuante no site, e o
 | Elemento | Spoofing | Tampering | Repudiation | Information disclosure | Denial of service | Elevation of privilege |
 | --- | --- | --- | --- | --- | --- | --- |
 | Caixa e resumo (rotas) | Ler a caixa de outro com a sessão dele → só a sessão do dono; nada novo | Alterar o conteúdo de uma notificação → o modelo recusa e não há rota que grave conteúdo; `ler` só preenche `lida_em` na primeira vez | Dizer que não foi avisado → o registro guarda criação, leitura e resultado do e-mail, e não pode ser apagado | **Ler a caixa alheia:** toda consulta filtra pelo usuário logado; a de outro responde 404, igual à que não existe, inclusive para o admin; um cursor `antes` de outra pessoa responde 400. IDs são UUID 7, mas o filtro, e não o segredo do ID, é a defesa | Consulta a cada minuto por todos os diretores → duas contagens indexadas; `limite` de no máximo 50 | Admin ler a caixa dos outros → não existe rota nem permissão para isso (o admin audita pelos históricos dos itens) |
-| Criação de notificação | **Notificação forjada:** só código do sistema cria (`notificar`, `registrar_tipo`); não há rota de criação, e o tipo desconhecido é erro de programação | Duplicar para encher a caixa → `chave` única por destinatário | — | Texto com dado sensível → o texto é curto e montado pelo código, sem valores nem dados de contato; o site o mostra como texto, nunca como HTML | Fato repetido gera aviso em dobro → idempotente pela chave | — |
-| E-mail da notificação | Remetente falso → SPF, DKIM e DMARC (M12), como já planejado | — | Falha de envio sem registro → `email_situacao`, tentativas e `FALHOU` ficam na notificação | **Vazamento por e-mail:** só texto puro, com título, texto e o link do site; nenhum token, senha ou dado de contato; o link exige login; só vai ao endereço do usuário ativo. Nada de dado pessoal nos logs (só o ID e o tipo do erro) | Servidor SMTP fora do ar → 5 tentativas com espera crescente e então `FALHOU`; a notificação segue na caixa e a operação de negócio não depende do e-mail | — |
+| Criação de notificação | **Notificação forjada:** só código do sistema cria (`notificar`, `registrar_tipo`); não há rota de criação, e o tipo desconhecido é erro de programação | Duplicar para encher a caixa → `chave` única por destinatário | — | Texto com dado sensível → o texto é montado pelo código, sem campos de contato, mas pode ter nome, valor e descrição do item; na caixa, só o destinatário o lê; o site o mostra como texto, nunca como HTML | Fato repetido gera aviso em dobro → idempotente pela chave | — |
+| E-mail da notificação | Remetente falso → SPF, DKIM e DMARC (M12), como já planejado | — | Falha de envio sem registro → `email_situacao`, tentativas e `FALHOU` ficam na notificação | **Vazamento por e-mail:** só texto puro, com o título, o texto inteiro do aviso e o link do site. O texto pode ter nome, valor e descrição da cobrança ou do gasto, e o que a pessoa escreveu (risco aceito pelo dono em 2026-12-26); nenhum token, senha ou campo de contato; o link exige login; só vai ao endereço do usuário ativo. Nada de dado pessoal nos logs (só o ID e o tipo do erro) | Servidor SMTP fora do ar → 5 tentativas com espera crescente e então `FALHOU`; a notificação segue na caixa e a operação de negócio não depende do e-mail | — |
 | Despachante de eventos | — | Um tratador malicioso ou com erro → só `notificacoes` registra tratadores, no `ready`; o erro de um tratador desfaz a operação de quem publicou (risco 4), por isso ele só monta o texto e chama `notificar` | — | — | Tratador lento → roda na transação; por isso é curto | — |
 | Preferências | — | Desligar o registro por uma chave → nenhuma chave faz isso; o `PUT` ignora campos desconhecidos e só aceita `true` ou `false` | — | Ver ou mudar a preferência de outro → só a do usuário logado | — | — |
 | Sino e aviso flutuante (site) | — | **`caminho` vindo da API:** só se navega para caminho do próprio site (`/…`, nunca `//`, `\` nem `https://…`) | — | Texto da notificação interpretado como HTML (XSS) → React o renderiza como texto, com teste | A consulta a cada 60 s só com a aba visível, e a falha não vira laço | — |
@@ -156,6 +156,7 @@ em processo, as preferências de alerta, o sino e o aviso flutuante no site, e o
 | Leitura da caixa de outro usuário | Filtro por destinatário em toda consulta; 404 igual ao inexistente; sem rota de admin | Implementada (M4) | CA-14; `notificacoes/tests/test_rotas.py` |
 | Notificação forjada ou alterada | Sem rota de criação; modelo recusa alterar e apagar | Implementada (M4) | NOT-R05; `notificacoes/tests/test_modelos.py` |
 | Vazamento por e-mail | Texto puro, sem token nem dado de contato; link que exige login | Implementada (M4) | CA-08; `notificacoes/tests/test_email.py` |
+| Nome, valor e descrição da cobrança no e-mail da notificação | O e-mail leva o texto inteiro do aviso, só ao destinatário. O aviso do cadastro diz isso à pessoa; o push segue sem valor nem nome (RN-030) | Risco aceito pelo dono em 2026-12-26 | `notificacoes/services/email.py`; `financeiro/tests/test_textos_dos_avisos.py` |
 | Notificação duplicada | Chave única por destinatário | Implementada (M4) | CA-07; NOT-R02 |
 | Falha do servidor de e-mail | Nova tentativa, `FALHOU`, a caixa continua | Implementada (M4) | CA-06 |
 | XSS e redirecionamento por `caminho` ou texto | Texto como texto; só caminhos do site | Implementada (M4) | `frontend/src/notificacoes.test.tsx` |
@@ -974,12 +975,27 @@ para o fechamento do M12.
 | Conta do admin bloqueada de fora, com cinco senhas erradas a cada 15 minutos | O bloqueio vale só para o lugar de onde vieram os erros, com teto por conta | No código (ADR-032); o dono revê | `acesso/tests/test_bloqueio_por_lugar.py` |
 | Senhas erradas enviadas ao mesmo tempo passarem do limite | A tentativa conta antes de a senha ser conferida, numa operação só do Redis; o acerto zera o lugar e não conta no teto da conta | No código (ADR-032) | `acesso/tests/test_senhas_simultaneas.py` |
 
+### v1.2.0: cadastro, avisos e release do app
+
+Elementos mudados: o telefone opcional, o aviso do cadastro e o do comprovante; a página pública `/privacidade`;
+e o comando que cria a chave e monta a release do app. Nenhuma permissão nova, na API ou nas telas.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Telefone apagado por engano, com texto só de separadores ou sem o perfil carregado | Só o vazio apaga: `--` e `null` são recusados na API; no app, sem o número carregado, salvar em branco fica desabilitado | No código (`v1.2.0`) | `acesso/tests/test_telefone_opcional.py`; `mobile/src/telas/telefoneOpcional.test.tsx` |
+| Número do telefone na auditoria ao apagar | `TELEFONE_ALTERADO` sem o número; repetir não registra de novo | No código (`v1.2.0`) | `acesso/tests/test_telefone_opcional.py` |
+| CPF, agência e conta à vista no comprovante | Aviso antes de escolher o arquivo. O sistema não cobre nem confere, e a tarja de um PDF editado pode ser retirada | No código (`v1.2.0`), só como orientação | `frontend/src/avisoDoComprovante.test.tsx`; `mobile/src/telas/avisoDoComprovante.test.tsx` |
+| Aviso que promete o que o sistema não faz | O texto novo não promete anonimização e diz quem vê as cobranças, as dívidas e os comprovantes | No código (`v1.2.0`) | `frontend/src/avisoDePrivacidade.test.tsx`; `mobile/src/acesso/textos.test.ts` |
+| Página pública expondo dado do clube | Só o texto fixo do aviso e o nome do clube, que a marca já entrega sem sessão | Em implementação (`v1.2.0`) | `frontend/src/paginaDePrivacidade.test.tsx` |
+| App de release falando sem TLS, com permissão a mais ou com a chave pública de depuração | O comando recusa endereço sem `https://` e só entrega o arquivo depois de conferir manifesto, permissões, endereço e assinatura; sem a chave, a release sai sem assinatura | No código (ADR-029, proposta); conferido com chave descartável, sem abrir o app num aparelho | `mobile/scripts/release/manifesto.test.js`, `mobile/scripts/release/assinatura.test.js`, `mobile/plugins/assinaturaDeRelease.test.ts` |
+| Chave ou senha da release no repositório ou no log | A chave e a configuração ficam fora do repositório; a senha é pedida sem ser mostrada | No código (ADR-029, proposta) | `mobile/scripts/release/chave.test.js`, `mobile/scripts/release/senha.test.js` |
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |
 | --- | --- |
-| Atualizado em | 2026-12-23 |
-| Decisão | Esta seção; a anonimização a pedido será decidida no M12 |
+| Atualizado em | 2026-12-26 |
+| Decisão | Esta seção; a correção de nome e e-mail e a anonimização a pedido ficam para a `v1.3.0` |
 | Escopo | Etapa 1: diretores de um clube |
 
 > Isto é uma avaliação técnica, não um parecer jurídico. Antes de o sistema ir para
@@ -1000,11 +1016,11 @@ para o fechamento do M12.
 | Dado | Para quê | Marco |
 | --- | --- | --- |
 | Nome, nome de usuário | Identificar o diretor nas decisões e nos registros | M2 |
-| E-mail | Login, verificação, recuperação de senha, notificações | M2 |
-| Telefone | Contato entre diretores | M2 |
+| E-mail | Login, verificação, recuperação de senha e notificações. O e-mail da notificação leva o texto do aviso, que pode ter nome, valor e descrição da cobrança, por decisão do dono de 2026-12-26, com o risco aceito | M2 |
+| Telefone | Opcional (`v1.2.0`): contato do administrador com o diretor. Nas telas, só a própria pessoa e o administrador o veem; quem informou pode apagar | M2 |
 | Hash da senha, identificador do Google | Autenticação | M2 |
 | Registros de auditoria (quem fez o quê) | Rastreabilidade das decisões do clube | M2 em diante |
-| Cobranças, pagamentos e comprovantes do diretor | Controle financeiro do clube (download restrito e sigilo contra terceiros); no app, a lista de pessoas para escolha por finalidade expõe só `id` e `nome`, sem dados de contato, e a foto/arquivo de comprovante fica só no cache privado temporário até o envio ou encerramento | M6, M7, A5 |
+| Cobranças, pagamentos e comprovantes do diretor | Controle financeiro do clube. Quem tem cargo e o administrador veem as cobranças e as dívidas de todos, com questionamentos e justificativas; o comprovante de uma cobrança, só o devedor, quem valida pagamentos e o administrador; no app, a lista de pessoas para escolha por finalidade expõe só `id` e `nome`, sem dados de contato, e a foto/arquivo de comprovante fica só no cache privado temporário até o envio ou encerramento | M6, M7, A5 |
 | Entradas sem devedor, recorrências e suspensões | Controle financeiro do clube; no app, a lista de pessoas para suspensão expõe só `id` e `nome` a quem pode suspender, o filtro "Pessoa" usa só os nomes da lista já carregada e os rótulos próprios do app não usam "diretor"; o comprovante de entrada fica só no cache privado temporário | M6, M7, A5 |
 | Saídas, prestações de contas, devoluções, estornos e lançamentos | Controle financeiro do clube; no app, só para quem já lê a gestão no site: nomes de solicitante, de quem registrou e das contrapartes, motivos e justificativas aparecem como a API devolve, sem dado de contato; a lista de aprovadores elegíveis do pedido de gasto expõe só `id` e `nome`, sem o próprio usuário; os comprovantes e a cotação ficam só no cache privado temporário | M7, M10, A6 |
 | Eventos, presenças e orçamento do evento | Organização dos eventos do clube; no app, só para quem já lê a gestão no site: nomes do proponente, de quem decidiu e das presenças como a API devolve, sem dado de contato; a lista de aprovadores elegíveis do evento expõe só `id` e `nome`, sem o próprio usuário; a cotação do orçamento fica só no cache privado temporário | M8, A7 |
@@ -1014,7 +1030,7 @@ para o fechamento do M12.
 | Cargo, setores, permissões efetivas com as origens e concessões de outros usuários, no app | Administrar o acesso, como já no site; só para o admin, só em memória, sem dado novo coletado nem gravado no aparelho | A9 |
 | Chaves Pix do clube no app (chave, nome do recebedor e cidade, mostrados por inteiro; CPF com o aviso do site) | Receber pagamentos, como já no site; só o admin cadastra e edita; no app ficam só em memória, sem dado novo coletado nem gravado no aparelho | A9 |
 | Personalização da marca no app (identidade institucional, ativos PNG/WebP, justificativa e histórico da marca) | Configurar a identidade visual do clube, como já no site; nenhum dado pessoal novo é coletado nem exposto (o histórico traz só ação, justificativa e horário, sem nome nem e-mail); cópias temporárias de envio ficam só em `cache/envios/` até o fim do envio | A9 |
-| Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; entra na anonimização a pedido do M12 | A1 |
+| Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; ficam com o histórico da conta: a anonimização a pedido ainda não existe (`v1.3.0`, D-28) | A1 |
 | Token de push, plataforma, datas e motivo da desativação do aparelho de push; situação e motivo de cada envio de push; a preferência de push | Entregar o aviso no celular certo e provar que ele foi tentado. O token fica só enquanto o aparelho está ativo e é apagado ao desativar; ninguém o vê na tela. O Google recebe o token e um texto fixo, sem dado pessoal | A3 |
 | Resposta guardada com a chave de envio (o que a API devolveu na criação, que pode trazer nome, valor e texto livre), ID de quem enviou, rota e resumo do conteúdo | Reconhecer um envio repetido e não criar outro registro. Fica até 48 horas e é apagada de hora em hora; só volta para a própria pessoa, não vai para log nem auditoria, e o link do convite nunca é guardado | A10 |
 
@@ -1040,11 +1056,11 @@ outro fim (divulgação, por exemplo), isso muda.
 | Princípio ou direito | Como é atendido | Marco |
 | --- | --- | --- |
 | Necessidade | Só os dados da tabela acima; sem CPF, endereço ou data de nascimento | M2 |
-| Transparência | Aviso de privacidade no cadastro (texto abaixo) | M2 |
+| Transparência | Aviso de privacidade no cadastro e aviso ao anexar comprovante (textos abaixo); página pública `/privacidade`, em implementação | M2, `v1.2.0` |
 | Segurança | Senha em Argon2, sessão protegida, acesso negado por padrão, auditoria, logs sem dado pessoal | M2 |
 | Acesso aos próprios dados | Perfil do usuário (atendido no M9) | M9 |
-| Correção | O usuário corrige o próprio telefone pelo perfil; nome, nome de usuário e e-mail seguem pelo pedido ao admin (atendido no M9) | M9 |
-| Eliminação | Ver a tensão abaixo | M12 |
+| Correção | O usuário corrige ou apaga o próprio telefone pelo perfil (atendido no M9). **Nome, nome de usuário e e-mail: não atendido.** Nem o administrador os corrige: não há tela, rota nem comando. Nome e e-mail estão previstos para a `v1.3.0` | M9, em parte |
+| Eliminação | **Não atendido:** a anonimização a pedido não existe. Ver a tensão abaixo | Prevista para a `v1.3.0` |
 | Portabilidade | "Meus dados": os dados do perfil, as cobranças com os pagamentos e os eventos, em CSV, só da própria pessoa (atendido no M10) | M10 |
 | Resposta a incidente | Procedimento de comunicação | M12 |
 
@@ -1054,42 +1070,68 @@ O enunciado manda nunca apagar (AUD-04, RN-004, RN-014), para preservar o histó
 manter dados quando há base para isso, e a prestação de contas do clube é uma. Mas o nome e o contato de quem saiu
 não precisam ficar visíveis para sempre.
 
-Proposta, a decidir no M12: quando um diretor desativado pedir, o admin **anonimiza** o
-cadastro. Nome, nome de usuário, e-mail e telefone são trocados por um marcador ("Diretor removido 0193"), e os
-registros financeiros e de auditoria continuam íntegros, ligados ao mesmo ID. Nada é apagado, e o titular deixa de
-ser identificável.
+**Hoje a anonimização não existe:** não há tela, rota nem comando, e o aviso do cadastro não a promete. Ela está
+prevista para a `v1.3.0`, ainda sem aprovação. A proposta é o administrador trocar por marcadores, a pedido, o
+nome, o nome de usuário, o e-mail e o telefone de uma conta desativada, sem apagar os registros financeiros e de
+auditoria, ligados ao mesmo ID. Mesmo assim a pessoa pode continuar identificável, pelo cargo, pelas datas, pelos
+textos escritos por outros e pelos arquivos anexados.
 
 ### Texto do aviso de privacidade (cadastro)
 
 > **Seus dados no Club Manager**
 >
-> Para você participar da gestão do clube, guardamos seu nome, nome de usuário, e-mail e telefone. Eles são usados
-> para identificar você nas decisões e nos registros financeiros, para o login e para avisos do sistema.
+> Para você participar da gestão do clube, guardamos seu nome, nome de usuário e e-mail. Eles são usados
+> para identificar você nas decisões e nos registros financeiros, para o login e para avisos do sistema. O
+> telefone é opcional, serve para contato, e nas telas só você e o administrador o veem. Os avisos por
+> e-mail podem levar nomes, valores e textos dos registros.
 >
 > Se você usar o aplicativo no celular, guardamos também o modelo e o sistema do aparelho e quando ele foi
 > usado pela última vez, para você ou o administrador poderem encerrar o acesso de um aparelho perdido.
 >
-> Se você permitir as notificações do aplicativo, guardamos o endereço de entrega do seu celular enquanto você
-> estiver conectado nele. Os avisos passam pelo serviço de notificações do Google, só com um título e um texto
-> curtos, sem valores nem nomes.
+> Se você permitir as notificações do aplicativo, guardamos o endereço de entrega do seu celular enquanto
+> você estiver conectado nele. Os avisos passam pelo serviço de notificações do Google, só com um título e
+> um texto curtos, sem valores nem nomes.
 >
-> Os outros diretores veem seu nome nas decisões e nos registros. Seu perfil completo só é visto por você e pelo
-> administrador.
+> Os outros diretores veem seu nome nas decisões e nos registros. Quem tem cargo no clube e o administrador
+> veem também as cobranças e as dívidas de todos, inclusive as suas: valor, vencimento, atraso,
+> questionamentos e justificativas.
 >
-> As ações feitas no sistema ficam registradas, porque a rastreabilidade é o propósito dele. Se você deixar a
-> diretoria, sua conta é desativada e o histórico é mantido.
+> O comprovante de uma cobrança sua é visto por você, por quem valida pagamentos e pelo administrador. O de
+> um gasto é visto pelo administrador e por todos que têm cargo. Seu perfil completo só é visto por você e
+> pelo administrador.
 >
-> Para ver, corrigir ou pedir a anonimização dos seus dados, fale com o administrador do clube.
+> As ações feitas no sistema ficam registradas, porque a rastreabilidade é o propósito dele. Se você deixar
+> a diretoria, sua conta é desativada e o histórico é mantido.
+>
+> Para ver seus dados ou pedir uma correção, fale com o administrador do clube.
 
-O texto é fixo na etapa 1. O nome e o contato do administrador do clube passam a aparecer quando a marca for
-configurável (M11).
+É o texto final da `v1.2.0`, fixo e igual, palavra por palavra, no site e no aplicativo; há teste nos dois. Ele não
+traz nome nem contato do administrador. O pedido de correção é feito ao administrador, por fora do sistema: para o
+nome e o e-mail, ainda não há como atendê-lo pelas telas (ver Pendências).
+
+Quem anexa um comprovante lê, antes de escolher o arquivo, no pagamento da cobrança, na entrada, no envio do
+recurso, na prestação de contas e na devolução da sobra, no site e no aplicativo:
+
+> Antes de anexar, cubra CPF, agência e conta, seus ou de outra pessoa. Deixe à vista a data, o valor, quem
+> recebeu e o código da transação. O sistema não cobre nada, e o arquivo enviado não pode ser apagado nem trocado.
+
+O aviso só orienta: não bloqueia o envio nem confere o arquivo. Não aparece na cotação, em Documentos nem no
+pagamento em mão.
+
+A página pública `/privacidade` do site (`v1.2.0`) mostra este mesmo aviso, com ou sem sessão, e o nome do clube.
+Chega-se a ela pela tela de entrar, pelo cadastro (em outra aba) e por Preferências. Abaixo do aviso, ela diz o que
+vem do Google para quem entra com a conta dele: o e-mail, que no cadastro passa a ser o da conta no sistema; o nome,
+que só preenche o formulário; e o identificador, que fica guardado para reconhecer a pessoa. A foto, se vier, não é
+usada nem guardada, e o sistema não acessa mais nada da conta Google.
 
 ### Pendências
 
 | Pendência | Quando |
 | --- | --- |
 | Confirmar a base legal com alguém qualificado | Antes da produção (M12) |
-| Decidir a anonimização a pedido | M12 |
+| Corrigir nome e e-mail pelo administrador: não existe tela, rota nem comando | `v1.3.0` |
+| Anonimização a pedido de quem saiu: não existe | `v1.3.0` |
+| Prazo de guarda, e o que fazer com texto ou anexo que cita quem saiu | Clube, com orientação jurídica |
 | Procedimento de incidente e contato do encarregado, se o clube precisar de um | M12 |
 | Comprovantes (dados bancários de terceiros) | Tratada no M6 (ADR-014; acesso restrito a devedor/registrador, validador e admin; `nosniff`, `no-store`; sem e-mail nem binário em auditoria) |
 

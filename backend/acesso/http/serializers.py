@@ -148,7 +148,7 @@ class CadastroSerializer(serializers.Serializer[Any]):
     token = serializers.CharField(max_length=200)
     nome = serializers.CharField(max_length=120)
     nome_de_usuario = serializers.CharField(max_length=30)
-    telefone = serializers.CharField(max_length=30)
+    telefone = serializers.CharField(max_length=30, allow_blank=True, default="")
     email = serializers.CharField(max_length=254)
     senha = serializers.CharField(max_length=128, trim_whitespace=False)
 
@@ -181,7 +181,7 @@ class CadastroGoogleSerializer(serializers.Serializer[Any]):
     credencial = serializers.CharField(max_length=4096)
     nome = serializers.CharField(max_length=120)
     nome_de_usuario = serializers.CharField(max_length=30)
-    telefone = serializers.CharField(max_length=30)
+    telefone = serializers.CharField(max_length=30, allow_blank=True, default="")
     senha = serializers.CharField(max_length=128, trim_whitespace=False)
 
 

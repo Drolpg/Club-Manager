@@ -145,7 +145,7 @@ describe('cadastro pelo convite', () => {
     abrir('/convite/abc')
 
     expect(await screen.findByRole('heading', { name: 'Seus dados no Club Manager' })).toBeInTheDocument()
-    expect(screen.getByText(/guardamos seu nome, nome de usuário, e-mail e telefone/i)).toBeInTheDocument()
+    expect(screen.getByText(/guardamos seu nome, nome de usuário e e-mail/i)).toBeInTheDocument()
     expect(screen.queryByLabelText(/cpf/i)).not.toBeInTheDocument()
   })
 
