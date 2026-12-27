@@ -130,6 +130,8 @@ function mensagemDeItemEmUso(erro: ErroDaApi): string | null {
   return `${quem} este ${item}. Reclassifique-os antes de desativar.`
 }
 
+const nomeDoFundo = (base: string) => (base === 'claro' ? 'Claro' : base === 'escuro' ? 'Escuro' : base)
+
 export const TEXTOS = {
   protecao: TEXTOS_DA_PROTECAO,
   algoDeuErrado: ALGO_DEU_ERRADO,
@@ -189,6 +191,71 @@ export const TEXTOS = {
   rotuloEmail: 'E-mail',
   temas: { claro: 'Claro', escuro: 'Escuro', neutro: 'Neutro' },
   padraoDoClube: 'padrão do clube',
+  // Os estilos que o clube cria ao lado dos três temas (RF-187 a RF-193).
+  estilos: {
+    titulo: 'Estilos do clube',
+    opcao: (base: string) => `Estilo do clube, fundo ${base}`,
+    desativadoTitulo: 'Estilo desativado',
+    desativado: (tema: string) =>
+      `O estilo que você usava foi desativado. Agora vale o tema ${tema}.`,
+    explicacao: 'Até dois estilos com outra cor, para cada pessoa escolher ao lado dos três temas.',
+    abrir: 'Abrir estilos do clube',
+    naoMudamAoRestaurar: 'Os estilos do clube não mudam.',
+    emUso: (quantos: number, maximo: number) =>
+      `${quantos} de ${maximo} em uso. Claro, Escuro e Neutro continuam.`,
+    limite: 'Já há dois estilos em uso. Desative um para criar ou reativar outro.',
+    nenhum: 'Nenhum estilo criado ainda.',
+    novo: 'Novo estilo',
+    editarTitulo: 'Editar estilo',
+    nome: 'Nome',
+    dicaDoNome:
+      'Até 24 letras. Este nome pode ser visto por quem não é do clube. Não use nome de pessoa.',
+    fundo: 'Fundo',
+    fundoDoItem: (base: string) => `Fundo ${base}`,
+    cor: 'Cor principal',
+    dicaDaCor: 'No formato #RRGGBB, por exemplo #6D28D9.',
+    corAjustada: 'Para dar leitura, os textos usam um tom ajustado desta cor.',
+    parecida: {
+      ERRO: 'Esta cor é parecida com a de "atrasado". Você pode usar, mas ela pode confundir.',
+      AVISO: 'Esta cor é parecida com a de "a vencer". Você pode usar, mas ela pode confundir.',
+      OK: 'Esta cor é parecida com a de "pago". Você pode usar, mas ela pode confundir.',
+    } as Record<string, string>,
+    previa: 'Prévia do Início, com dados de exemplo',
+    previaNaoGrava: 'Nada é gravado até você salvar.',
+    previaSemCor: 'Digite a cor inteira, no formato #RRGGBB, para ver a prévia.',
+    previaAtualizando: 'Atualizando a prévia…',
+    previaSemRede: 'A prévia se atualiza quando a conexão voltar.',
+    // Valores inventados e fixos: a prévia não lê nada do clube.
+    exemplo: {
+      saudacao: 'Olá, Tesouraria.',
+      saldo: 'R$ 43.771,50',
+      entradas: 'Entradas',
+      valorDasEntradas: 'R$ 1.475,50',
+      saidas: 'Saídas',
+      valorDasSaidas: 'R$ 250,00',
+      cobrancas: [
+        { titulo: 'Uniforme', valor: 'R$ 80,00', situacao: 'Atrasado', tom: 'erro' },
+        { titulo: 'Mensalidade', valor: 'R$ 50,00', situacao: 'A vencer', tom: 'aviso' },
+        { titulo: 'Campo', valor: 'R$ 40,00', situacao: 'Pago', tom: 'ok' },
+      ] as const,
+    },
+    salvar: 'Salvar estilo',
+    salvo: 'Estilo salvo. Quem quiser usá-lo escolhe em “Mais”, “Tema”.',
+    salvarAlteracao: 'Salvar alteração',
+    editar: 'Editar',
+    desativar: 'Desativar',
+    confirmarDesativar: (nome: string, tema: string) =>
+      `Desativar "${nome}"? Quem usa este estilo volta para o tema ${tema}. Você pode reativar depois.`,
+    desativadoNaLista: 'Estilo desativado. Ele continua na lista.',
+    reativar: 'Reativar',
+    reativado: 'Estilo reativado. Ele voltou para “Mais”, “Tema”.',
+    ativo: 'Ativo',
+    inativo: 'Desativado',
+    mudanca: (campo: 'nome' | 'base' | 'cor', antes: string, depois: string) =>
+      campo === 'base'
+        ? `Fundo: de ${nomeDoFundo(antes)} para ${nomeDoFundo(depois)}`
+        : `${campo === 'nome' ? 'Nome' : 'Cor'}: de ${antes} para ${depois}`,
+  },
   versao: (versao: string) => `Versão ${versao}`,
   botaoSair: 'Sair',
   confirmarSaidaTitulo: 'Sair do app?',
@@ -1702,6 +1769,10 @@ export const TEXTOS = {
       MARCA_ATUALIZADA: 'Marca atualizada',
       ATIVO_DE_MARCA_ENVIADO: 'Ativo enviado',
       MARCA_RESTAURADA: 'Marca restaurada',
+      ESTILO_CRIADO: 'Estilo criado',
+      ESTILO_ALTERADO: 'Estilo alterado',
+      ESTILO_DESATIVADO: 'Estilo desativado',
+      ESTILO_REATIVADO: 'Estilo reativado',
     } as Record<string, string>,
   },
   permissoes: {

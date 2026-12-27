@@ -1,6 +1,6 @@
 // As peças das telas de gestão: a recusa à vista, o cadastro no alto e os itens num cartão de linhas, com os
 // botões que a API traz em cada um.
-import type { ReactNode } from 'react'
+import type { ComponentRef, ReactNode, Ref } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
@@ -50,10 +50,21 @@ function Moldura({ titulo, testIDDeVoltar, erro, aviso, children }: PropsDaTela)
   )
 }
 
-export function TelaDeGestao({ children, ...moldura }: PropsDaTela) {
+export function TelaDeGestao({
+  children,
+  rolagem,
+  ...moldura
+}: PropsDaTela & {
+  /** Para quem leva a pessoa a outro ponto da tela. */
+  rolagem?: Ref<ComponentRef<typeof ScrollView>>
+}) {
   return (
     <Moldura {...moldura}>
-      <ScrollView contentContainerStyle={estilos.conteudo} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        ref={rolagem}
+        contentContainerStyle={estilos.conteudo}
+        keyboardShouldPersistTaps="handled"
+      >
         {children}
       </ScrollView>
     </Moldura>
@@ -192,6 +203,8 @@ interface PropsDaLinha {
   icone: Icone
   titulo: string
   detalhes?: readonly string[]
+  /** Entre o título e os selos. */
+  aoLado?: ReactNode
   selos?: readonly { texto: string; tom: 'ok' | 'neutro' }[]
   /** Os campos da edição aberta neste item. */
   edicao?: ReactNode
@@ -203,6 +216,7 @@ interface PropsDaLinha {
 
 export function LinhaDaGestao(props: PropsDaLinha) {
   const { icone, titulo, detalhes, selos = [], edicao, acoes = [], item = titulo, testID } = props
+  const { aoLado } = props
   const visiveis = acoes.filter((acao) => acao.visivel)
   return (
     <LinhaDeItem
@@ -211,7 +225,14 @@ export function LinhaDaGestao(props: PropsDaLinha) {
       titulo={titulo}
       detalhe={detalhes}
       aoLado={
-        selos.length > 0 && selos.map(({ texto, tom }) => <Selo key={texto} texto={texto} tom={tom} />)
+        (Boolean(aoLado) || selos.length > 0) && (
+          <>
+            {aoLado}
+            {selos.map(({ texto, tom }) => (
+              <Selo key={texto} texto={texto} tom={tom} />
+            ))}
+          </>
+        )
       }
     >
       {(Boolean(edicao) || visiveis.length > 0) && (

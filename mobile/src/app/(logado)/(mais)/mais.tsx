@@ -74,7 +74,7 @@ function Grupo({ titulo, itens, testID, testIDDoCartao, children }: PropsDoGrupo
 }
 
 export default function Mais() {
-  const { nomeDoTema, temaPadrao, escolherTema } = useMarca()
+  const { nomeDoTema, temaPadrao, estilo, estilosDoClube, escolherTema } = useMarca()
   const { usuario, sair } = useSessao()
   const acoes = useAcoesGeraisDoAcesso().data?.acoes ?? []
   const gerenciaUsuarios = acoes.includes(GERENCIAR_USUARIOS)
@@ -261,9 +261,25 @@ export default function Mais() {
               key={nome}
               rotulo={TEXTOS.temas[nome]}
               observacao={nome === temaPadrao ? TEXTOS.padraoDoClube : undefined}
-              escolhido={nome === nomeDoTema}
+              escolhido={!estilo && nome === nomeDoTema}
               aoEscolher={() => void escolherTema(nome)}
               testID={`mais-tema-${nome}`}
+            />
+          ))}
+          {estilosDoClube.length > 0 && (
+            <Texto variante="forte" accessibilityRole="header">
+              {TEXTOS.estilos.titulo}
+            </Texto>
+          )}
+          {estilosDoClube.map(({ id, nome, base, cor }) => (
+            <ItemDeEscolha
+              key={id}
+              rotulo={nome}
+              observacao={TEXTOS.estilos.opcao(base)}
+              amostra={cor}
+              escolhido={estilo?.id === id}
+              aoEscolher={() => void escolherTema({ id, base })}
+              testID={`mais-estilo-${id}`}
             />
           ))}
         </Secao>
