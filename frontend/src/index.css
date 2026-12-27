@@ -953,6 +953,76 @@ html[data-tema='escuro'] .menu-link.ativo {
   font-weight: 600;
 }
 
+/* Os estilos do clube, abaixo dos temas: um por linha, porque o nome pode ter 24 letras. */
+.seletor-estilos {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.seletor-estilos button {
+  position: relative;
+  justify-content: flex-start;
+  gap: 0.5625rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 0.75rem;
+  font-size: 0.78rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.seletor-estilos small {
+  display: block;
+  font-size: 0.71875rem;
+  font-weight: 500;
+  color: var(--texto-suave);
+}
+
+/* No celular, o ponteiro "fica" sobre o que se tocou: o escolhido não pode perder a marca por isso. */
+.seletor-estilos button[aria-pressed='true'],
+.seletor-estilos button[aria-pressed='true']:hover:not(:disabled) {
+  border-color: var(--marca-primaria);
+  background: var(--marca-primaria);
+  color: var(--texto-sobre-primaria);
+}
+
+.seletor-estilos button[aria-pressed='true'] small {
+  color: inherit;
+}
+
+/* A borda separa do fundo a amostra de cor parecida com ele. */
+.amostra-de-cor {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 1px solid var(--texto-suave);
+  border-radius: 50%;
+}
+
+[aria-pressed='true'] > .amostra-de-cor {
+  border-color: currentColor;
+}
+
+/* Com o celular deitado, o seletor não pode tomar o lugar do menu. */
+@media (max-height: 480px) {
+  .barra-lateral-rodape {
+    max-height: 50%;
+    overflow-y: auto;
+  }
+}
+
+.aviso-do-estilo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.5rem 1rem 0;
+}
+
+.aviso-do-estilo p {
+  margin: 0;
+}
+
 .conteudo-principal {
   min-width: 0;
   display: flex;
@@ -2795,4 +2865,127 @@ button.marcado:hover:not(:disabled) {
   flex-wrap: wrap;
   gap: 0.65rem;
   align-items: center;
+}
+
+/* Gestão dos estilos do clube: no celular, a prévia vem logo depois do formulário. */
+.estilos-grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--gap-pagina);
+}
+
+@container conteudo (min-width: 840px) {
+  .estilos-grade {
+    max-width: 44rem;
+  }
+
+  .estilos-grade--com-previa {
+    max-width: none;
+    grid-template-columns: minmax(0, 24.375rem) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .estilos-previa {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
+.estilos-previa,
+.avisos-da-cor {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.campo-rotulo {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.seletor-de-fundo {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.seletor-de-fundo button {
+  min-height: 2.875rem;
+  font-size: 0.875rem;
+}
+
+.linha-do-estilo {
+  display: grid;
+  gap: 0.625rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--cartao-borda);
+}
+
+.linha-do-estilo:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.linha-do-estilo-nome {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.linha-do-estilo-nome > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * Uma tela dentro da tela, com as cores do estilo em edição. O que o tema põe no `html` (sombra, cor do texto
+ * e controles) é dito de novo aqui, porque o fundo dela pode ser o contrário do da página.
+ */
+.previa-do-inicio {
+  display: grid;
+  gap: var(--gap-pagina);
+  padding: 1.25rem;
+  border: 1px solid var(--cartao-borda);
+  border-radius: var(--raio);
+  overflow: hidden;
+  color-scheme: light;
+  color: var(--texto);
+  background-color: var(--tela-fundo);
+  background-image:
+    radial-gradient(520px 340px at 12% -3rem, var(--tela-luz), transparent 70%),
+    radial-gradient(420px 300px at 105% 8%, var(--tela-luz-suave), transparent 70%);
+  background-repeat: no-repeat;
+  --sombra-cartao: 0 18px 40px -22px rgba(27, 33, 69, 0.3);
+}
+
+.previa-do-inicio[data-fundo='escuro'] {
+  color-scheme: dark;
+  --sombra-cartao: 0 24px 50px -24px #000;
+}
+
+.previa-do-inicio-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.previa-do-inicio-topo strong {
+  font-family: var(--fonte-titulo);
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.previa-do-inicio .ds-botao {
+  cursor: default;
+}
+
+.previa-do-inicio-link {
+  color: var(--marca-texto-destaque);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

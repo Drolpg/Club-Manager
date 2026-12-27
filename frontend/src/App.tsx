@@ -21,6 +21,7 @@ import { DetalheDoDocumento } from './paginas/DetalheDoDocumento'
 import { DetalheDoEvento } from './paginas/DetalheDoEvento'
 import { Despublicados } from './paginas/Despublicados'
 import { Entradas } from './paginas/Entradas'
+import { EstilosDoClube } from './paginas/EstilosDoClube'
 import { Documentos } from './paginas/Documentos'
 import { Feed } from './paginas/Feed'
 import { FormularioDeComunicado } from './paginas/FormularioDeComunicado'
@@ -474,6 +475,14 @@ function App() {
             element={
               <ProtegidaPorPermissao permissao={MARCA_GERENCIAR}>
                 <Marca />
+              </ProtegidaPorPermissao>
+            }
+          />
+          <Route
+            path="/admin/marca/estilos"
+            element={
+              <ProtegidaPorPermissao permissao={MARCA_GERENCIAR}>
+                <EstilosDoClube />
               </ProtegidaPorPermissao>
             }
           />

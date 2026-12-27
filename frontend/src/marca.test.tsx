@@ -1,9 +1,10 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { SLOTS_DE_ICONE } from './api/marca'
+import { MARCA_PADRAO_NEUTRA, SLOTS_DE_ICONE, type EstiloDoClube } from './api/marca'
 import { ProvedorDeMarca, useMarca } from './marca'
-import { simularApi } from './test/api'
+import { abrir } from './test/abrir'
+import { DIRETOR, SEM_GOOGLE, erro, simularApi } from './test/api'
 import { IconeModulo } from './ui/Icones'
 
 function limpaAmbienteMarca() {
@@ -211,5 +212,186 @@ describe('ProvedorDeMarca e Icones', () => {
     const slotFinanceiro = screen.getByTestId('slot-financeiro')
     expect(slotFinanceiro.querySelector('img')).toBeNull()
     expect(slotFinanceiro.querySelector('svg')).not.toBeNull()
+  })
+})
+
+const ID = '01890a5d-ac96-774b-bcce-b302099a8057'
+const ESTILO: EstiloDoClube = {
+  id: ID,
+  nome: 'Centenário',
+  base: 'escuro',
+  cor: '#6D28D9',
+  tokens: { ...MARCA_PADRAO_NEUTRA.temas.escuro, '--marca-primaria': '#8B5CF6' },
+  marca_no_destaque: '#A78BFA',
+}
+const GUARDADA = `estilo:${ID}:escuro`
+const AVISO = /O estilo que você usava foi desativado\./
+
+/** O site com a marca dada, para quem já entrou ou, com `usuario` nulo, para quem ainda não. */
+function comMarca(marca: unknown, usuario: unknown = DIRETOR) {
+  return simularApi({
+    'GET /acesso/sessao/': { usuario },
+    'GET /notificacoes/resumo/': { nao_lidas: 0, mais_recente_id: null },
+    'GET /marca/': marca,
+    ...SEM_GOOGLE,
+  })
+}
+
+const cor = (token: string) => document.documentElement.style.getPropertyValue(token)
+const fundo = () => document.documentElement.dataset.tema
+const botaoDoEstilo = () => screen.findByRole('button', { name: /^Centenário/ })
+const botaoDoTema = (name: string) => screen.findByRole('button', { name })
+
+describe('Estilos do clube: escolher e aplicar', () => {
+  it('escolher vale na hora, sem pedido à API, e continua ao abrir de novo', async () => {
+    const chamadas = comMarca({ ...MARCA_CUSTOM, tema_padrao: 'claro', estilos: [ESTILO] })
+    const user = userEvent.setup()
+    const { unmount } = abrir('/perfil')
+    const botao = await botaoDoEstilo()
+    expect(botao).toHaveAttribute('aria-pressed', 'false')
+    expect(cor('--marca-primaria')).toBe('#C8102E')
+
+    const antes = chamadas.length
+    await user.click(botao)
+    const novas = chamadas.slice(antes)
+    expect(novas.filter((c) => c.metodo !== 'GET' || c.caminho.startsWith('/marca'))).toEqual([])
+    expect(botao).toHaveAttribute('aria-pressed', 'true')
+    expect(await botaoDoTema('Escuro')).toHaveAttribute('aria-pressed', 'false')
+    expect(cor('--marca-primaria')).toBe('#8B5CF6')
+    expect(cor('--marca-no-destaque')).toBe('#A78BFA')
+    // O CSS conhece só os três temas: o estilo se apresenta como o fundo dele.
+    expect(fundo()).toBe('escuro')
+    expect(localStorage.getItem('cm_tema')).toBe(GUARDADA)
+    // O nome e o escudo continuam os do clube.
+    expect(document.title).toBe('Atlético Modelo')
+    expect(document.querySelector('link[rel="icon"]')).toHaveAttribute('href', MARCA_CUSTOM.escudo_url)
+
+    unmount()
+    abrir('/perfil')
+    expect(await botaoDoEstilo()).toHaveAttribute('aria-pressed', 'true')
+    expect(cor('--marca-primaria')).toBe('#8B5CF6')
+  })
+
+  it('escolher um tema larga o estilo', async () => {
+    localStorage.setItem('cm_tema', GUARDADA)
+    comMarca({ ...MARCA_CUSTOM, estilos: [ESTILO] })
+    abrir('/perfil')
+    const botao = await botaoDoEstilo()
+    expect(botao).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(await botaoDoTema('Escuro'))
+    expect(botao).toHaveAttribute('aria-pressed', 'false')
+    expect(localStorage.getItem('cm_tema')).toBe('escuro')
+    expect(cor('--marca-primaria')).toBe('#F87171')
+    expect(cor('--marca-no-destaque')).not.toBe('#A78BFA')
+  })
+
+  it('a tela de entrar usa o estilo escolhido antes no aparelho, sem oferecer a troca', async () => {
+    localStorage.setItem('cm_tema', GUARDADA)
+    comMarca({ ...MARCA_CUSTOM, estilos: [ESTILO] }, null)
+    abrir('/entrar')
+    await waitFor(() => expect(cor('--marca-primaria')).toBe('#8B5CF6'))
+    expect(screen.queryByRole('group', { name: 'Estilos do clube' })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    'estilo:',
+    `estilo:${ID}`,
+    `estilo:${ID}:neutro`,
+    `estilo:${ID}:escuro:x`,
+    'estilo:nao-e-um-id:escuro',
+    ` ${GUARDADA}`,
+    `${GUARDADA}\n`,
+    'roxo',
+  ])('o valor adulterado %j vale como sem escolha', async (valor) => {
+    localStorage.setItem('cm_tema', valor)
+    comMarca({ ...MARCA_CUSTOM, tema_padrao: 'neutro', estilos: [ESTILO] })
+    abrir('/perfil')
+    expect(await botaoDoEstilo()).toHaveAttribute('aria-pressed', 'false')
+    expect(fundo()).toBe('neutro')
+    expect(screen.queryByText(AVISO)).not.toBeInTheDocument()
+  })
+
+  it('o estilo que mudou de fundo muda a tela e o que está guardado', async () => {
+    localStorage.setItem('cm_tema', GUARDADA)
+    const claro = { ...ESTILO, base: 'claro', tokens: MARCA_PADRAO_NEUTRA.temas.claro }
+    comMarca({ ...MARCA_CUSTOM, estilos: [claro] })
+    abrir('/perfil')
+    await waitFor(() => expect(fundo()).toBe('claro'))
+    await waitFor(() => expect(localStorage.getItem('cm_tema')).toBe(`estilo:${ID}:claro`))
+    expect(await botaoDoEstilo()).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByText(AVISO)).not.toBeInTheDocument()
+  })
+})
+
+describe('O estilo em uso saiu da lista', () => {
+  it('passa ao fundo dele e avisa uma vez só', async () => {
+    localStorage.setItem('cm_tema', GUARDADA)
+    comMarca({ ...MARCA_CUSTOM, tema_padrao: 'claro', estilos: [] })
+    const { unmount } = abrir('/perfil')
+    const aviso = await screen.findByText(AVISO)
+    expect(aviso).toHaveTextContent('O estilo que você usava foi desativado. Agora vale o tema Escuro.')
+    expect(aviso.closest('[aria-live="polite"]')).not.toBeNull()
+    expect(fundo()).toBe('escuro')
+    expect(cor('--marca-primaria')).toBe('#F87171')
+    expect(await botaoDoTema('Escuro')).toHaveAttribute('aria-pressed', 'true')
+    expect(localStorage.getItem('cm_tema')).toBe('escuro')
+
+    unmount()
+    abrir('/perfil')
+    await waitFor(() => expect(cor('--marca-primaria')).toBe('#F87171'))
+    expect(await botaoDoTema('Escuro')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByText(AVISO)).not.toBeInTheDocument()
+  })
+
+  it('o aviso fecha pelo teclado, e a escolha de outro tema também o tira', async () => {
+    localStorage.setItem('cm_tema', GUARDADA)
+    comMarca({ ...MARCA_CUSTOM, estilos: [] })
+    const user = userEvent.setup()
+    const { unmount } = abrir('/perfil')
+    await screen.findByText(AVISO)
+    screen.getByRole('button', { name: 'Fechar aviso' }).focus()
+    await user.keyboard('{Enter}')
+    expect(screen.queryByText(AVISO)).not.toBeInTheDocument()
+    // O botão sumiu com o aviso: o foco vai para o conteúdo, e não para o começo da página.
+    expect(document.getElementById('conteudo')).toHaveFocus()
+    unmount()
+
+    localStorage.setItem('cm_tema', GUARDADA)
+    abrir('/perfil')
+    await screen.findByText(AVISO)
+    await user.click(await botaoDoTema('Claro'))
+    expect(screen.queryByText(AVISO)).not.toBeInTheDocument()
+  })
+
+  it('na tela de entrar muda a cor, mas guarda a escolha até o aviso aparecer', async () => {
+    localStorage.setItem('cm_tema', GUARDADA)
+    comMarca({ ...MARCA_CUSTOM, tema_padrao: 'claro', estilos: [] }, null)
+    const { unmount } = abrir('/entrar')
+    await waitFor(() => expect(cor('--marca-primaria')).toBe('#F87171'))
+    expect(screen.queryByText(AVISO)).not.toBeInTheDocument()
+    expect(localStorage.getItem('cm_tema')).toBe(GUARDADA)
+    unmount()
+
+    // Reativado antes do aviso: a pessoa continua com ele.
+    comMarca({ ...MARCA_CUSTOM, estilos: [ESTILO] })
+    abrir('/perfil')
+    expect(await botaoDoEstilo()).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByText(AVISO)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['a leitura falhou', erro(503, 'INDISPONIVEL'), '#547BE8'],
+    ['a lista não veio', { ...MARCA_CUSTOM, tema_padrao: 'claro' }, '#F87171'],
+    ['a lista veio estragada', { ...MARCA_CUSTOM, tema_padrao: 'claro', estilos: null }, '#F87171'],
+  ])('se %s, fica no fundo, guarda a escolha e não avisa', async (_, marca, primaria) => {
+    localStorage.setItem('cm_tema', GUARDADA)
+    comMarca(marca)
+    abrir('/perfil')
+    expect(await botaoDoTema('Escuro')).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() => expect(cor('--marca-primaria')).toBe(primaria))
+    expect(fundo()).toBe('escuro')
+    expect(localStorage.getItem('cm_tema')).toBe(GUARDADA)
+    expect(screen.queryByText(AVISO)).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Estilos do clube' })).not.toBeInTheDocument()
   })
 })
