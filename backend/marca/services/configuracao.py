@@ -23,6 +23,7 @@ from marca.domain.cores import (
 )
 from marca.models import AtivoDeMarca, ConfiguracaoDeMarca
 from marca.services.ativos import exigir_permissao_gerenciar
+from permissoes import public as permissoes
 
 
 class _NaoInformado:
@@ -353,7 +354,30 @@ def restaurar_padrao(*, ator_id: uuid.UUID, justificativa: str = "") -> MarcaPub
         return _montar_marca_publica(config)
 
 
-def historico_da_marca(*, ator_id: uuid.UUID) -> list[auditoria.Registro]:
-    """Lista a auditoria da configuração, dos ativos enviados e dos estilos (mais novo primeiro)."""
+@dataclass(frozen=True)
+class Ator:
+    id: uuid.UUID
+    nome: str
+
+
+@dataclass(frozen=True)
+class RegistroDaMarca(auditoria.Registro):
+    """Um registro da auditoria com quem agiu. Ação do sistema tem `ator` nulo."""
+
+    ator: Ator | None
+
+
+def historico_da_marca(*, ator_id: uuid.UUID) -> list[RegistroDaMarca]:
+    """Lista a auditoria da configuração, dos ativos enviados e dos estilos (mais novo primeiro).
+
+    O nome é o do cadastro de agora, inclusive de conta desativada: a auditoria guarda só o ID.
+    """
     exigir_permissao_gerenciar(ator_id)
-    return auditoria.historico_dos_tipos(("marca.configuracao", "marca.ativo", "marca.estilo"))
+    registros = auditoria.historico_dos_tipos(("marca.configuracao", "marca.ativo", "marca.estilo"))
+    nomes = permissoes.nomes_de(r.ator_id for r in registros if r.ator_id is not None)
+    return [
+        RegistroDaMarca(
+            **vars(r), ator=Ator(r.ator_id, nomes.get(r.ator_id, "")) if r.ator_id is not None else None
+        )
+        for r in registros
+    ]

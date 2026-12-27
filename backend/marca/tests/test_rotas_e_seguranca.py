@@ -277,6 +277,48 @@ def test_historico_nao_consulta_por_imagem(
     assert [item["item_id"] for item in resposta.json()] == enviadas[::-1]
 
 
+def test_historico_diz_quem_fez_com_o_nome_do_cadastro_de_agora(client_admin: APIClient) -> None:
+    gestor = apoio.criar_diretor("gestor")
+    apoio.conceder(gestor, "marca.gerenciar")
+    client_gestor = apoio.cliente_de(gestor)
+    assert client_gestor.post(RESTAURAR_URL, {}).status_code == 200
+    auditoria.registrar(
+        ator_id=None, acao="ATIVO_DE_MARCA_ENVIADO", item_tipo="marca.ativo", item_id=uuid.uuid7()
+    )
+    gestor.nome = "Nome Corrigido"
+    gestor.save(update_fields=["nome"])
+    assert client_admin.post(f"/api/v1/acesso/usuarios/{gestor.id}/desativar/").status_code == 200
+
+    do_sistema, do_gestor = client_admin.get(HISTORICO_URL).json()
+
+    assert (do_sistema["ator_id"], do_sistema["ator"]) == (None, None)
+    assert do_gestor["ator_id"] == str(gestor.id)
+    # Só o ID e o nome: nem e-mail, nem telefone, nem a situação da conta.
+    assert do_gestor["ator"] == {"id": str(gestor.id), "nome": "Nome Corrigido"}
+
+
+def test_historico_nao_consulta_por_pessoa(
+    client_admin: APIClient, django_assert_num_queries: DjangoAssertNumQueries
+) -> None:
+    def agir(nome_de_usuario: str) -> str:
+        pessoa = apoio.criar_diretor(nome_de_usuario)
+        auditoria.registrar(
+            ator_id=pessoa.id, acao="MARCA_ATUALIZADA", item_tipo="marca.configuracao", item_id=uuid.uuid7()
+        )
+        return pessoa.nome
+
+    nomes = [agir("primeiro")]
+    with CaptureQueriesContext(connection) as com_uma:
+        assert client_admin.get(HISTORICO_URL).status_code == 200
+    quantas = len(com_uma)
+    nomes += [agir(f"outro{i}") for i in range(6)]
+
+    with django_assert_num_queries(quantas):
+        resposta = client_admin.get(HISTORICO_URL)
+
+    assert [item["ator"]["nome"] for item in resposta.json()] == nomes[::-1]
+
+
 def test_rotas_de_marca_aparecem_no_schema_openapi(client_admin: APIClient) -> None:
     resposta = client_admin.get("/api/v1/schema/", headers={"Accept": "application/json"})
 

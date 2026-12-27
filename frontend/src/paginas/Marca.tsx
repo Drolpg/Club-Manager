@@ -629,6 +629,7 @@ function EdicaoDaMarca() {
               <CabecalhoDaTabela>
                 <LinhaDaTabela>
                   <ColunaDaTabela>Ação</ColunaDaTabela>
+                  <ColunaDaTabela>Quem</ColunaDaTabela>
                   <ColunaDaTabela>Justificativa</ColunaDaTabela>
                   <ColunaDaTabela className="col-data">Quando</ColunaDaTabela>
                 </LinhaDaTabela>
@@ -639,6 +640,7 @@ function EdicaoDaMarca() {
                     <CelulaDaTabela rotulo="Ação" principal>
                       <AcaoDoHistorico registro={registro} />
                     </CelulaDaTabela>
+                    <CelulaDaTabela rotulo="Quem">{registro.ator?.nome ?? 'Sistema'}</CelulaDaTabela>
                     <CelulaDaTabela rotulo="Justificativa">
                       {registro.justificativa || '—'}
                     </CelulaDaTabela>

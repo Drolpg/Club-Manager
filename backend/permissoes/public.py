@@ -7,6 +7,7 @@
 - `le_gestao(usuario_id)`: lê os dados de gestão (admin ativo, ou ativo com cargo ativo).
 - `quem_le_gestao(usuario_ids)`: a mesma pergunta para muitos de uma vez, sem consultar por pessoa.
 - `permissoes_de(usuario_id)` e `classificacao_de(usuario_id)`: o que o painel e a página inicial mostram.
+- `nomes_de(usuario_ids)`: o nome das pessoas, ativas ou não, para quem não importa `acesso` (a marca).
 - `nome_da_permissao(codigo)`: o nome do catálogo, para montar texto sobre uma permissão.
 - `registrar_permissao(...)`: cada módulo declara as suas permissões ao iniciar (AD-014).
 """
@@ -23,6 +24,7 @@ from permissoes.services.consulta import (
     le_gestao,
     listar_setores_ativos,
     nome_da_permissao,
+    nomes_de,
     permissoes_de,
     pode,
     quem_le_gestao,
@@ -59,6 +61,7 @@ __all__ = (
     "le_gestao",
     "listar_setores_ativos",
     "nome_da_permissao",
+    "nomes_de",
     "permissoes_de",
     "pode",
     "quem_le_gestao",
