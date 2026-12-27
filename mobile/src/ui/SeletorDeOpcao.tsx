@@ -84,6 +84,7 @@ export function SeletorDeOpcao({
           {pesquisavel && (
             <Campo
               rotulo={rotuloDaBusca}
+              autoCapitalize="none"
               valor={busca}
               aoMudar={definirBusca}
               testID={testIDBusca}

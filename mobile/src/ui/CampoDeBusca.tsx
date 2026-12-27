@@ -48,6 +48,7 @@ export function CampoDeBusca({ aoMudar, ...resto }: Props) {
       aoLimpar={() => limpar(resto.valor)}
       maxLength={MAXIMO_DA_BUSCA}
       returnKeyType="search"
+      autoCapitalize="none"
       autoComplete="off"
       importantForAutofill="no"
     />
