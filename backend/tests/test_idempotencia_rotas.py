@@ -93,6 +93,7 @@ REPETIR_DEIXA_O_MESMO_ESTADO = (
     {"acesso/telefone/", "marca/restaurar/", "permissoes/concessoes/"}
     | _rotas("acesso/sessoes-do-aplicativo/", "encerrar-todas", "{id}/encerrar")
     | _rotas("acesso/usuarios/{id}/sessoes-do-aplicativo/", "encerrar-todas", "{id}/encerrar")
+    | _rotas("acesso/usuarios/{id}/", "nome", "trocar-email")
     | _rotas("notificacoes/", "{id}/ler", "ler-todas", "aparelhos")
     | _rotas("permissoes/usuarios/{id}/", "acesso-total")
     | _rotas("eventos/{id}/", "presenca")
@@ -120,7 +121,11 @@ _ABERTAS_DO_SITE_E_DO_APP = (
     "senhas/redefinir",
 )
 # Não há pessoa autenticada a quem ligar a chave.
-ABERTAS = _rotas("acesso/", *_ABERTAS_DO_SITE_E_DO_APP) | _rotas("acesso/app/", *_ABERTAS_DO_SITE_E_DO_APP)
+ABERTAS = (
+    _rotas("acesso/", *_ABERTAS_DO_SITE_E_DO_APP)
+    | _rotas("acesso/app/", *_ABERTAS_DO_SITE_E_DO_APP)
+    | _rotas("acesso/trocas-de-email/", "consultar", "confirmar")
+)
 
 SEM_CHAVE = {
     "a situação recusa a segunda": A_SITUACAO_RECUSA_A_SEGUNDA,

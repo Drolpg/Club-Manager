@@ -2,9 +2,11 @@
 
 import uuid
 
-from django.contrib.auth import SESSION_KEY
+from django.contrib.auth import SESSION_KEY, login, logout
 from django.contrib.sessions.models import Session
+from django.db import transaction
 from django.db.models import Q
+from django.http import HttpRequest
 from django.utils import timezone
 
 from acesso.domain.identificacao import normalizar_email
@@ -84,6 +86,32 @@ def autenticar(*, identificador: str, senha: str, origem: str) -> Usuario:
     if usuario.situacao == Situacao.AGUARDANDO_VERIFICACAO:
         raise BusinessError("EMAIL_NAO_VERIFICADO", "Falta verificar o seu e-mail para entrar.", status=403)
     raise credenciais_invalidas()
+
+
+@transaction.atomic
+def abrir_no_site(request: HttpRequest, usuario: Usuario) -> None:
+    """Abre a sessão do site para quem já provou quem é, se nada mudou na conta desde então.
+
+    A senha, o vínculo com o Google ou a situação podem ter mudado entre a conferência e a trava: esta sessão
+    sobreviveria ao encerramento das outras.
+    """
+    atual = Usuario.objects.select_for_update().filter(pk=usuario.pk).first()
+    if (
+        atual is None
+        or not atual.is_active
+        or (atual.password, atual.google_sub) != (usuario.password, usuario.google_sub)
+    ):
+        raise credenciais_invalidas()
+    login(request, usuario)
+    # O `login` só gravaria o dono da sessão no fim da requisição, fora desta transação, e quem encerra as
+    # sessões da conta não a acharia. A chave nova grava já, e também impede fixação de sessão.
+    request.session.cycle_key()
+
+
+def sair_do_site_se_for(request: HttpRequest, usuario_id: uuid.UUID) -> None:
+    """Tira da requisição a sessão que já foi apagada do banco; gravá-la no fim daria erro ao cliente."""
+    if request.session.get(SESSION_KEY) == str(usuario_id):
+        logout(request)
 
 
 def encerrar_todas_do_site(usuario_id: uuid.UUID) -> None:

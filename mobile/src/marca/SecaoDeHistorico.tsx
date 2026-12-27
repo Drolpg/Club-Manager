@@ -1,5 +1,5 @@
-// O histórico da marca, pedido só em "Ver histórico": a ação, a justificativa e quando. Num estilo do
-// clube, também o nome dele e o que mudou (RF-193).
+// O histórico da marca, pedido só em "Ver histórico": a ação, a justificativa, quem fez (ou "Sistema") e
+// quando. Num estilo do clube, também o nome dele e o que mudou (RF-193).
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
@@ -74,6 +74,7 @@ function Registros() {
             <Texto key={texto}>{texto}</Texto>
           ))}
           {registro.justificativa !== '' && <Texto>{registro.justificativa}</Texto>}
+          <Texto variante="suave">{registro.ator?.nome ?? TEXTOS.sistema}</Texto>
           <Texto variante="suave">{dataEHora(registro.criado_em)}</Texto>
         </View>
       ))}

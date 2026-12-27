@@ -51,6 +51,7 @@ export function ativoEnviado(numero: number, tipo = 'ESCUDO'): Responder {
 export function registroDaMarca(parcial: Partial<RegistroDaMarcaFalso> = {}): RegistroDaMarcaFalso {
   return {
     ator_id: null,
+    ator: null,
     acao: 'MARCA_ATUALIZADA',
     item_tipo: 'item',
     item_id: idDoAtivo(1),

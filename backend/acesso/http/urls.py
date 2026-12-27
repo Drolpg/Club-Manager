@@ -72,6 +72,22 @@ urlpatterns = [
         views.HistoricoDoUsuarioView.as_view(),
         name="acesso-usuario-historico",
     ),
+    path(
+        "trocas-de-email/consultar/",
+        views.ConsultarTrocaDeEmailView.as_view(),
+        name="acesso-troca-de-email-consultar",
+    ),
+    path(
+        "trocas-de-email/confirmar/",
+        views.ConfirmarTrocaDeEmailView.as_view(),
+        name="acesso-troca-de-email-confirmar",
+    ),
+    path(
+        "usuarios/<uuid:usuario_id>/trocar-email/",
+        views.PedirTrocaDeEmailView.as_view(),
+        name="acesso-usuario-trocar-email",
+    ),
+    path("usuarios/<uuid:usuario_id>/nome/", views.NomeDoUsuarioView.as_view(), name="acesso-usuario-nome"),
     *(
         path(
             f"usuarios/<uuid:usuario_id>/{acao}/",

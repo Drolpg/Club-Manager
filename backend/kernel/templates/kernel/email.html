@@ -40,12 +40,12 @@
 </tr>
 {% endfor %}<tr><td class="linha" colspan="2" height="1" style="height:1px;font-size:1px;line-height:1px;border-top:1px solid #CBD5E1;">&nbsp;</td></tr>
 </table>
-{% endif %}<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:10px auto 0;border-collapse:separate;">
+{% endif %}{% if carta.url %}<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:10px auto 0;border-collapse:separate;">
 <tr>
 <td align="center" bgcolor="{{ marca.cor }}" style="border-radius:26px;background-color:{{ marca.cor }};"><a href="{{ carta.url }}" style="display:block;padding:14px 34px;font-family:Roboto,'Segoe UI',Helvetica,Arial,sans-serif;font-size:17px;line-height:22px;font-weight:bold;text-align:center;text-decoration:none;color:{{ marca.cor_do_texto }};">{{ carta.botao }}</a></td>
 </tr>
 </table>
-{% if carta.mostrar_url %}<p style="margin:20px 0 0;font-size:14px;line-height:21px;word-break:break-all;"><a class="link" href="{{ carta.url }}" style="color:{{ marca.cor_do_link }};text-decoration:underline;">{{ carta.url }}</a></p>
+{% endif %}{% if carta.url and carta.mostrar_url %}<p style="margin:20px 0 0;font-size:14px;line-height:21px;word-break:break-all;"><a class="link" href="{{ carta.url }}" style="color:{{ marca.cor_do_link }};text-decoration:underline;">{{ carta.url }}</a></p>
 {% endif %}{% for linha in carta.linhas_finais %}<p class="suave" style="margin:20px 0 0;font-size:15px;line-height:24px;color:#475569;word-wrap:break-word;overflow-wrap:break-word;word-break:break-word;">{{ linha }}</p>
 {% endfor %}</td>
 </tr>

@@ -457,6 +457,21 @@ describe('o histórico e a restauração da marca', () => {
     ])
   })
 
+  it('diz quem fez, e "Sistema" quando não foi uma pessoa', async () => {
+    comEstilos([], {
+      'GET /marca/historico/': [
+        { ...registro('ESTILO_CRIADO', { nome: 'Copa' }), ator: { id: 'u-0', nome: 'Ana Admin' } },
+        { ...registro('ESTILO_DESATIVADO', { nome: 'Copa' }), ator_id: null, ator: null },
+      ],
+    })
+    abrir('/admin/marca')
+    const tabela = within(await screen.findByRole('table', { name: 'Histórico da marca' }))
+    expect(tabela.getByRole('columnheader', { name: 'Quem' })).toBeInTheDocument()
+    const [criado, desativado] = tabela.getAllByRole('row').slice(1)
+    expect(within(criado).getByText('Ana Admin')).toHaveAttribute('data-label', 'Quem')
+    expect(within(desativado).getByText('Sistema')).toHaveAttribute('data-label', 'Quem')
+  })
+
   it('restaurar o padrão diz que os estilos não mudam', async () => {
     comEstilos([], { 'GET /marca/historico/': [] })
     abrir('/admin/marca')

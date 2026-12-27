@@ -1000,8 +1000,10 @@ rota, permissão ou dado pessoal novo: o HTML diz o mesmo que o texto puro.
 | HTML ou script escrito por uma pessoa e mostrado no e-mail | Todo texto passa pelo escape automático do template; nenhum trecho é marcado como seguro | No código | `kernel/tests/test_correio.py` |
 | Botão que leva a outro site | O HTML só é montado com link do próprio site (`SITE_URL`); com outro, sai só o texto puro | No código | `kernel/tests/test_correio.py` |
 | Rastrear quem abriu, ou carregar conteúdo de fora | Nenhum endereço externo no HTML: o escudo vai embutido na mensagem | No código | `kernel/tests/test_correio.py` |
-| Token em mais lugares | Só nos e-mails de confirmação e de senha, que já o levam: no botão e no endereço escrito abaixo dele | No código | `acesso/tests/test_emails_de_conta.py`, `notificacoes/tests/test_email_em_html.py` |
+| Token em mais lugares | Só nos e-mails de confirmação, de senha e de troca de e-mail, que já o levam: no botão e no endereço escrito abaixo dele | No código | `acesso/tests/test_emails_de_conta.py`, `notificacoes/tests/test_email_em_html.py` |
 | Marca com erro impedindo o e-mail de senha ou de aviso | Visual neutro se a leitura da marca falha; só texto puro se o HTML falha; o log leva só o tipo do erro | No código | `kernel/tests/test_correio.py`, `marca/tests/test_marca_para_email.py` |
+| Aviso de segurança da conta usado para ensinar a tocar em links | O aviso de nome alterado e os dois ao endereço antigo da troca saem sem botão nem link | No código | `acesso/tests/test_emails_de_conta.py` |
+| Destaque que sobra depois de o texto ser retirado (RN-042) | Os destaques são apagados junto com o texto | No código | `notificacoes/tests/test_texto_retirado.py` |
 | Valor errado em destaque | O valor vem de quem criou o aviso, e não de uma busca no texto, que pode citar outro valor | No código | `financeiro/tests/test_destaques_dos_avisos.py` |
 
 ## 2. Avaliação de LGPD

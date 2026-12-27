@@ -42,6 +42,7 @@ function FormularioParaVoltar({
       <p>O que você digitou nesta tela continua aqui.</p>
       <Campo
         rotulo="Nome de usuário ou e-mail"
+        dica="Se o seu e-mail foi trocado, use o novo ou o seu nome de usuário."
         value={identificador}
         aoMudar={definirIdentificador}
         autoComplete="username"

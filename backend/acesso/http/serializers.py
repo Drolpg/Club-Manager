@@ -74,16 +74,53 @@ class ConsultaDeUsuariosSerializer(serializers.Serializer[Any]):
     busca = campo_de_busca()
 
 
-class TelefoneSerializer(serializers.Serializer[Any]):
-    """Só `telefone`: qualquer outra chave é recusada, para ninguém mudar nome ou e-mail por esta rota."""
-
-    telefone = serializers.CharField(allow_blank=True, trim_whitespace=False, max_length=100)
+class _SoOsCamposSerializer(serializers.Serializer[Any]):
+    """Recusa qualquer chave que não seja um dos campos."""
 
     def to_internal_value(self, data: Any) -> dict[str, Any]:
         estranhas = sorted(set(data) - set(self.fields)) if hasattr(data, "keys") else []
         if estranhas:
             raise serializers.ValidationError({chave: ["Campo não aceito."] for chave in estranhas})
         return super().to_internal_value(data)  # type: ignore[no-any-return]
+
+
+class TelefoneSerializer(_SoOsCamposSerializer):
+    """Só `telefone`: qualquer outra chave é recusada, para ninguém mudar nome ou e-mail por esta rota."""
+
+    telefone = serializers.CharField(allow_blank=True, trim_whitespace=False, max_length=100)
+
+
+class NomeDoUsuarioSerializer(_SoOsCamposSerializer):
+    """Só o nome: o nome de usuário e o e-mail não mudam por esta rota."""
+
+    nome = serializers.CharField(max_length=120)
+
+
+class PedidoDeTrocaDeEmailSerializer(_SoOsCamposSerializer):
+    """Só o endereço novo. O formato é conferido no serviço, que vale também para o comando do servidor."""
+
+    email = serializers.CharField(max_length=254)
+
+
+class LinkDaTrocaDeEmailSerializer(_SoOsCamposSerializer):
+    """O token do link recebido no endereço novo."""
+
+    token = serializers.CharField(max_length=200)
+
+
+class ConfirmacaoDaTrocaDeEmailSerializer(LinkDaTrocaDeEmailSerializer):
+    """O token e a senha da conta, que só o pedido feito no servidor dispensa."""
+
+    senha = serializers.CharField(
+        max_length=128, trim_whitespace=False, required=False, allow_blank=True, default=""
+    )
+
+
+class TrocaDeEmailEmAbertoSerializer(serializers.Serializer[Any]):
+    """O que a tela mostra a quem tem o link, antes da senha: nada sobre a conta."""
+
+    exige_senha = serializers.BooleanField()
+    email_novo = serializers.EmailField(help_text="O endereço que a conta vai passar a usar.")
 
 
 @extend_schema_serializer(component_name="AcessoAtor")

@@ -55,13 +55,13 @@ class Linha:
 
 @dataclass(frozen=True)
 class Carta:
-    """As partes do HTML. Tudo é texto: o template escapa cada uma."""
+    """As partes do HTML. Tudo é texto: o template escapa cada uma. Sem `url`, não há botão."""
 
     titulo: str
     previa: str
     linhas: tuple[Linha, ...]
-    url: str
-    botao: str
+    url: str = ""
+    botao: str = ""
     destaques: tuple[Linha, ...] = ()
     linhas_finais: tuple[str, ...] = ()
     # Para os e-mails cujo texto fala do "link abaixo", e para quem não consegue tocar no botão.
@@ -116,7 +116,7 @@ def _sem_quebra_no_valor(linha: Linha) -> Linha:
 
 
 def _montar_html(carta: Carta, marca: MarcaDoEmail, cid: str) -> str:
-    if not carta.url.startswith(f"{settings.SITE_URL}/"):
+    if carta.url and not carta.url.startswith(f"{settings.SITE_URL}/"):
         raise ValueError("O botão do e-mail só leva a um endereço do próprio site.")
     pronta = replace(
         carta,

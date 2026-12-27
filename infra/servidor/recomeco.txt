@@ -10,6 +10,8 @@ tabela fica acesso_usuario
 tabela fica acesso_convite
 # Sessão não é conta nem configuração: todos entram de novo.
 tabela sai acesso_sessaodoaplicativo
+# O e-mail que vale está na conta; o pedido em aberto cai, e o link dele também.
+tabela sai acesso_trocadeemail
 tabela sai django_session
 auditoria fica usuario
 auditoria fica convite

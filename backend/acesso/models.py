@@ -47,6 +47,7 @@ class Usuario(AbstractBaseUser):
     google_sub = models.CharField(max_length=255, null=True, blank=True, unique=True)
     email_verificado_em = models.DateTimeField(null=True, blank=True)
     criado_em = models.DateTimeField(auto_now_add=True)
+    anonimizado_em = models.DateTimeField(null=True, blank=True)
 
     objects: ClassVar[UsuarioManager] = UsuarioManager()
 
@@ -60,6 +61,11 @@ class Usuario(AbstractBaseUser):
             # Únicos sem diferenciar maiúsculas de minúsculas (RN-002).
             models.UniqueConstraint(Lower("nome_de_usuario"), name="usuario_nome_de_usuario_unico"),
             models.UniqueConstraint(Lower("email"), name="usuario_email_unico"),
+            models.CheckConstraint(
+                condition=models.Q(anonimizado_em__isnull=True)
+                | models.Q(situacao=Situacao.INATIVO, admin=False, telefone="", google_sub__isnull=True),
+                name="usuario_anonimizado_sem_dado",
+            ),
         )
 
     def __str__(self) -> str:
@@ -89,6 +95,15 @@ class Usuario(AbstractBaseUser):
 
     def remover_admin(self) -> None:
         self.admin = False
+
+    def corrigir_nome(self, nome: str) -> None:
+        self.nome = nome
+
+    def trocar_email(self, email: str, agora: datetime) -> None:
+        """O endereço novo já foi provado pelo link. O vínculo com a conta Google do antigo sai junto."""
+        self.email = email
+        self.email_verificado_em = agora
+        self.google_sub = None
 
 
 class Convite(models.Model):
@@ -132,6 +147,68 @@ class Convite(models.Model):
         self.revogado_em = agora
 
 
+class SituacaoDaTroca(models.TextChoices):
+    PENDENTE = "PENDENTE", "Pendente"
+    CONFIRMADA = "CONFIRMADA", "Confirmada"
+    CANCELADA = "CANCELADA", "Cancelada"
+    VENCIDA = "VENCIDA", "Vencida"
+
+
+class TrocaDeEmail(models.Model):
+    """Pedido de troca do e-mail de uma conta. Nada muda na conta até a confirmação.
+
+    A linha fica como registro, mas não guarda endereço nenhum depois de encerrada e avisada.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
+    usuario = models.ForeignKey(Usuario, on_delete=models.PROTECT, related_name="trocas_de_email")
+    # Nulo só no pedido feito pelo comando do servidor, o único que a confirmação aceita sem a senha.
+    pedida_por = models.ForeignKey(Usuario, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    pedida_em = models.DateTimeField()
+    expira_em = models.DateTimeField()
+    encerrada_em = models.DateTimeField(null=True, blank=True)
+    situacao = models.CharField(
+        max_length=10, choices=SituacaoDaTroca.choices, default=SituacaoDaTroca.PENDENTE
+    )
+    # Só enquanto o pedido está pendente.
+    email_novo = models.EmailField(max_length=254, blank=True, default="")
+    # Só da confirmação até o envio do aviso ao endereço que deixou de valer.
+    email_anterior = models.EmailField(max_length=254, blank=True, default="")
+
+    class Meta:
+        ordering = ("-pedida_em", "-id")
+        constraints = (
+            models.UniqueConstraint(
+                fields=["usuario"],
+                condition=models.Q(situacao=SituacaoDaTroca.PENDENTE),
+                name="troca_de_email_uma_pendente",
+            ),
+            models.CheckConstraint(
+                condition=(models.Q(situacao=SituacaoDaTroca.PENDENTE) & ~models.Q(email_novo=""))
+                | (~models.Q(situacao=SituacaoDaTroca.PENDENTE) & models.Q(email_novo="")),
+                name="troca_de_email_endereco_so_pendente",
+            ),
+        )
+
+    def __str__(self) -> str:
+        return f"Troca de e-mail {self.id}"
+
+    @property
+    def exige_senha(self) -> bool:
+        """Só o pedido feito no servidor dispensa a senha da conta (RN-041)."""
+        return self.pedida_por_id is not None
+
+    def vale_em(self, agora: datetime) -> bool:
+        return self.situacao == SituacaoDaTroca.PENDENTE and agora < self.expira_em
+
+    def encerrar(self, situacao: SituacaoDaTroca, agora: datetime, *, email_anterior: str = "") -> None:
+        """O endereço novo sai sempre; o anterior só fica até o aviso da troca concluída ser enviado."""
+        self.situacao = situacao
+        self.encerrada_em = agora
+        self.email_novo = ""
+        self.email_anterior = email_anterior
+
+
 class Plataforma(models.TextChoices):
     ANDROID = "ANDROID", "Android"
     IOS = "IOS", "iOS"
@@ -151,6 +228,7 @@ class MotivoDoEncerramento(models.TextChoices):
     NOVO_LOGIN_NA_INSTALACAO = "NOVO_LOGIN_NA_INSTALACAO", "Novo login na instalação"
     LIMITE_DE_SESSOES = "LIMITE_DE_SESSOES", "Limite de sessões"
     PRAZO_SEM_USO = "PRAZO_SEM_USO", "Prazo sem uso"
+    EMAIL_ALTERADO = "EMAIL_ALTERADO", "E-mail alterado"
 
 
 class SessaoDoAplicativo(models.Model):

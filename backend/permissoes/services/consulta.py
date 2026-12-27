@@ -98,6 +98,11 @@ def quem_le_gestao(usuario_ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
     return admins | set(com_cargo.values_list("usuario_id", flat=True))
 
 
+def nomes_de(usuario_ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, str]:
+    """O nome no cadastro de cada ID, ativo ou não, numa consulta só. Quem não existe fica de fora."""
+    return {u.id: u.nome for u in acesso.usuarios_por_ids(usuario_ids).values()}
+
+
 def usuarios_ativos_com_cargo() -> list[uuid.UUID]:
     """IDs dos diretores ativos que têm cargo ativo."""
     candidatos = list(Classificacao.objects.filter(cargo__ativo=True).values_list("usuario_id", flat=True))

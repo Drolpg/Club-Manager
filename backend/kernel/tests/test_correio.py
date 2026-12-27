@@ -203,7 +203,6 @@ def test_html_com_erro_manda_so_o_texto_puro(registrar: Registrar, caplog: pytes
         "https://clube.exemplo.mau.exemplo/x",
         "https://clube.exemplo@mau.exemplo/x",
         "javascript:alert(1)",
-        "",
     ],
 )
 def test_link_de_outro_site_nao_vira_botao(url: str) -> None:
@@ -211,6 +210,13 @@ def test_link_de_outro_site_nao_vira_botao(url: str) -> None:
 
     assert mensagem.body == TEXTO
     assert mensagem.alternatives == []
+
+
+def test_sem_link_nao_ha_botao_e_o_resto_sai_igual() -> None:
+    html = _html(_enviar(replace(CARTA, url="", botao="", mostrar_url=True)))
+
+    assert "<a " not in html
+    assert "</h1>" in html
 
 
 def test_o_valor_nao_quebra_de_linha_no_html_e_o_texto_puro_fica_igual() -> None:

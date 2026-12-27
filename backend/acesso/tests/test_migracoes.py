@@ -8,7 +8,7 @@ from django.db.migrations.executor import MigrationExecutor
 from acesso.models import Usuario
 from acesso.tests.conftest import criar_diretor
 
-TABELAS = {"acesso_usuario", "acesso_convite", "acesso_sessaodoaplicativo"}
+TABELAS = {"acesso_usuario", "acesso_convite", "acesso_sessaodoaplicativo", "acesso_trocadeemail"}
 
 
 def _tabelas() -> set[str]:

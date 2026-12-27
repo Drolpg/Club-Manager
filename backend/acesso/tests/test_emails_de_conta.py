@@ -1,14 +1,15 @@
-"""Os dois e-mails de conta (RF-005, RF-010, RF-195): o texto puro de sempre e o mesmo no HTML, com o link."""
+"""Os e-mails de conta (RF-005, RF-010, RF-182, RF-195): o texto puro de sempre e o mesmo no HTML."""
 
 from html import unescape
 from typing import Any
 
 import pytest
 from django.core import mail
+from django.utils import timezone
 from django.utils.html import strip_tags
 
-from acesso.models import Situacao, Usuario
-from acesso.services import emails
+from acesso.models import Situacao, SituacaoDaTroca, TrocaDeEmail, Usuario
+from acesso.services import correcao, emails
 from acesso.tests.conftest import criar_diretor
 
 pytestmark = pytest.mark.django_db
@@ -79,3 +80,48 @@ def test_o_nome_da_pessoa_vai_escapado(diretor: Usuario) -> None:
     html = str(_enviado().alternatives[0].content)
     assert "<img" not in html
     assert "Bia &lt;img src=x&gt;" in html
+
+
+def _troca(admin: Usuario, diretor: Usuario) -> TrocaDeEmail:
+    correcao.pedir_troca_de_email(ator=admin, usuario_id=diretor.id, email="bia@novo.exemplo")
+    mail.outbox.clear()
+    return TrocaDeEmail.objects.get()
+
+
+def test_o_link_da_troca_de_email(admin: Usuario, diretor: Usuario) -> None:
+    troca = _troca(admin, diretor)
+
+    emails.enviar_link_da_troca(troca.id)
+
+    mensagem = _enviado()
+    assert mensagem.to == ["bia@novo.exemplo"]
+    assert mensagem.body.split("\n\n")[2].startswith("https://clube.exemplo/confirmar-email/")
+    _conferir_o_html(mensagem, "Confirmar o novo e-mail")
+    # Pode chegar a um estranho: o HTML também não diz de quem é a conta.
+    html = str(mensagem.alternatives[0].content)
+    assert diretor.nome not in html
+    assert diretor.email not in html
+
+
+@pytest.mark.parametrize("aviso", ["nome_corrigido", "troca_pedida", "troca_concluida"])
+def test_os_avisos_da_conta_dizem_o_mesmo_no_html_e_nao_tem_botao(
+    admin: Usuario, diretor: Usuario, aviso: str
+) -> None:
+    troca = _troca(admin, diretor)
+    if aviso == "nome_corrigido":
+        emails.avisar_nome_corrigido(diretor.id)
+    elif aviso == "troca_pedida":
+        emails.avisar_troca_pedida(troca.id)
+    else:
+        troca.encerrar(SituacaoDaTroca.CONFIRMADA, timezone.now(), email_anterior=diretor.email)
+        troca.save()
+        emails.avisar_troca_concluida(troca.id)
+
+    mensagem = _enviado()
+    html = str(mensagem.alternatives[0].content)
+    visivel = unescape(strip_tags(html))
+    for paragrafo in (mensagem.subject, *mensagem.body.split("\n\n")):
+        assert paragrafo in visivel
+    assert "<a " not in html
+    assert "bia@novo.exemplo" not in html
+    assert diretor.nome not in html

@@ -7,7 +7,10 @@ from django.db.models import Q
 
 
 class NotificacaoImutavel(Exception):
-    """Uma notificação é um registro: o conteúdo nunca muda e ela nunca é apagada (NOT-R05)."""
+    """Uma notificação é um registro: o conteúdo não muda e ela nunca é apagada (NOT-R05).
+
+    A única exceção é o texto que cita um nome trocado, em `services/retirada.py` (RN-042).
+    """
 
 
 class SituacaoDoEmail(models.TextChoices):

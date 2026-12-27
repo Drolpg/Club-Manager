@@ -2488,6 +2488,23 @@ td .grupo-botoes {
   gap: 0.85rem;
 }
 
+/* Endereço de e-mail não tem espaço onde quebrar: num celular estreito, sairia da caixa. */
+.pilha p,
+.cartao-acesso p {
+  overflow-wrap: anywhere;
+}
+
+/* Recebe o foco só para o leitor de tela continuar dali: não é um controle. */
+.desfecho:focus {
+  outline: none;
+}
+
+/* A distância entre as partes já vem do `gap`. */
+.desfecho > p,
+.cartao-acesso form.pilha > p {
+  margin: 0;
+}
+
 .grade-duas-colunas {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));

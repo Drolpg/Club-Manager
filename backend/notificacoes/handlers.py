@@ -2,7 +2,8 @@
 
 Rodam na transação de quem publicou o evento: um erro aqui desfaz a operação que gerou o fato. Por isso são
 curtos: os de aviso só montam o texto e chamam `notificar`, que faz o resto (filtro de ativos, preferências,
-envios depois do commit); o do fim da sessão do aplicativo só desativa o aparelho de push dela.
+envios depois do commit); o do fim da sessão do aplicativo só desativa o aparelho de push dela, e o do nome
+trocado só retira o texto dos avisos que o citam.
 Os quatro tipos são declarados aqui porque `acesso` e `permissoes` estão abaixo e não conhecem `notificacoes`.
 """
 
@@ -13,7 +14,7 @@ from django.utils import timezone
 from acesso import public as acesso
 from kernel import events
 from notificacoes import tipos
-from notificacoes.services import aparelhos, envio
+from notificacoes.services import aparelhos, envio, retirada
 from notificacoes.tipos import TextoDoPush
 from permissoes import public as permissoes
 
@@ -67,6 +68,7 @@ def registrar() -> None:
     events.subscribe(acesso.PapelDeAdminAlterado, ao_alterar_o_papel_de_admin)
     events.subscribe(permissoes.ConcessaoIndividualAlterada, ao_alterar_a_concessao_individual)
     events.subscribe(acesso.SessaoDoAplicativoEncerrada, ao_encerrar_sessao_do_aplicativo)
+    events.subscribe(acesso.NomeDoUsuarioTrocado, ao_trocar_o_nome)
 
 
 def _avisar_o_usuario(usuario_id: uuid.UUID, *, tipo: str, titulo: str, texto: str, fato: str) -> None:
@@ -148,3 +150,8 @@ def ao_alterar_a_concessao_individual(evento: permissoes.ConcessaoIndividualAlte
 def ao_encerrar_sessao_do_aplicativo(evento: acesso.SessaoDoAplicativoEncerrada) -> None:
     """O aparelho de push da sessão encerrada deixa de receber push na mesma transação (RF-161, RN-029)."""
     aparelhos.desativar_da_sessao(evento.sessao_id, agora=timezone.now())
+
+
+def ao_trocar_o_nome(evento: acesso.NomeDoUsuarioTrocado) -> None:
+    """Sem isto, o nome antigo ficaria para sempre na caixa de quem foi avisado (RN-042)."""
+    retirada.retirar_textos_que_citam(evento.nome_anterior)
