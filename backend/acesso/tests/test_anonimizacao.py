@@ -363,7 +363,7 @@ def test_so_o_admin_anonimiza(client_diretor: APIClient, diretor: Usuario) -> No
             usuario_id=dani.id,
             pedido_em=PEDIDO_EM,
             nome_de_usuario="dani",
-            senha=SENHA,
+            senha="errada: nem chega a ser conferida",
             origem="203.0.113.7",
         )
     dani.refresh_from_db()
