@@ -1,4 +1,5 @@
-// O histórico da marca, pedido só em "Ver histórico": a ação, a justificativa e quando.
+// O histórico da marca, pedido só em "Ver histórico": a ação, a justificativa e quando. Num estilo do
+// clube, também o nome dele e o que mudou (RF-193).
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
@@ -32,6 +33,19 @@ export function SecaoDeHistorico() {
   )
 }
 
+const CAMPOS_DO_ESTILO = ['nome', 'base', 'cor'] as const
+const textoDe = (valor: unknown) => (typeof valor === 'string' ? valor : '')
+
+// A API manda o valor de antes de cada campo, mude ele ou não: só o que mudou aparece.
+function detalhesDoEstilo(acao: string, dados: Record<string, unknown>): string[] {
+  if (!acao.startsWith('ESTILO_')) return []
+  const mudancas = CAMPOS_DO_ESTILO.flatMap((campo) => {
+    const [antes, depois] = [textoDe(dados[`${campo}_anterior`]), textoDe(dados[campo])]
+    return antes === '' || antes === depois ? [] : [TEXTOS.estilos.mudanca(campo, antes, depois)]
+  })
+  return [textoDe(dados.nome), ...mudancas].filter((texto) => texto !== '')
+}
+
 function Registros() {
   const consulta = useHistoricoDaMarca()
   const aoRecusar = useAoRecusarDaMarca()
@@ -56,6 +70,9 @@ function Registros() {
           ]}
         >
           <Texto variante="forte">{rotulos[registro.acao] ?? registro.acao}</Texto>
+          {detalhesDoEstilo(registro.acao, registro.dados).map((texto) => (
+            <Texto key={texto}>{texto}</Texto>
+          ))}
           {registro.justificativa !== '' && <Texto>{registro.justificativa}</Texto>}
           <Texto variante="suave">{dataEHora(registro.criado_em)}</Texto>
         </View>

@@ -1,8 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
-import { ehCor } from '@/marca/tema'
 
+import { AmostraDeCor } from './AmostraDeCor'
 import { Texto } from './Texto'
 
 // Maior que o alvo mínimo: as opções vêm em lista, e o toque não pode cair na vizinha.
@@ -66,13 +66,10 @@ export function ItemDeEscolha({
         <Texto style={estilos.rotulo}>{rotulo}</Texto>
         {observacao && <Texto variante="suave">{observacao}</Texto>}
       </View>
-      {ehCor(amostra) && (
-        <View
-          testID={testID && `${testID}-amostra`}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={[estilos.amostra, { backgroundColor: amostra, borderColor: tema.bordaCampo }]}
-        />
+      {amostra !== undefined && (
+        <View style={estilos.amostra}>
+          <AmostraDeCor cor={amostra} testID={testID && `${testID}-amostra`} />
+        </View>
       )}
     </Pressable>
   )
@@ -99,7 +96,7 @@ const estilos = StyleSheet.create({
   ponto: { width: 10, height: 10, borderRadius: 5 },
   textos: { flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
   rotulo: { flexShrink: 1 },
-  amostra: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, marginLeft: 'auto' },
+  amostra: { marginLeft: 'auto' },
   marcadorQuadrado: { borderRadius: 4 },
   pontoQuadrado: { borderRadius: 2 },
 })

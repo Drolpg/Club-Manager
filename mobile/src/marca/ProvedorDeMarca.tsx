@@ -15,7 +15,13 @@ import {
 } from '@/sessao/armazenamento'
 import { TEXTOS } from '@/textos'
 
-import { aparenciaDoEstilo, ehEstilo, estilosDaMarca, type EstiloDoClube } from './estilos'
+import {
+  aparenciaDoEstilo,
+  ehEstilo,
+  estilosDaMarca,
+  type Aparencia,
+  type EstiloDoClube,
+} from './estilos'
 import { MARCA_NEUTRA } from './marcaNeutra'
 import { estiloDaBarra, temaDoApp, type Tema } from './tema'
 
@@ -111,6 +117,13 @@ export function ProvedorDeMarca({ children }: { children: ReactNode }) {
       {children}
     </Contexto.Provider>
   )
+}
+
+/** Desenha os filhos com outras cores, sem tocar nas do app: é a prévia de um estilo. */
+export function ComAparencia({ aparencia, children }: { aparencia: Aparencia; children: ReactNode }) {
+  const marca = useMarca()
+  const valor = useMemo(() => ({ ...marca, ...aparencia }), [marca, aparencia])
+  return <Contexto.Provider value={valor}>{children}</Contexto.Provider>
 }
 
 export function useMarca(): Marca {

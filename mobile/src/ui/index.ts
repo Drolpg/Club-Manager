@@ -1,3 +1,4 @@
+export { AmostraDeCor } from './AmostraDeCor'
 export { Atalhos, type Atalho } from './Atalhos'
 export { BarraDeAbas } from './BarraDeAbas'
 export { ALVO_MINIMO, Botao, DesenhoDeBotao, RAIO_DO_CONTROLE } from './Botao'

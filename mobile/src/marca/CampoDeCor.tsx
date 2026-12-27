@@ -12,12 +12,13 @@ interface Props {
   /** A cor salva, mostrada enquanto o texto está incompleto. */
   vigente: string
   aoMudar: (valor: string) => void
+  dica?: string
   erros?: string[]
   testID: string
 }
 
 /** Cor digitada como texto, com amostra ao lado. Quem valida o formato é a API (RNF-16). */
-export function CampoDeCor({ rotulo, valor, vigente, aoMudar, erros, testID }: Props) {
+export function CampoDeCor({ rotulo, valor, vigente, aoMudar, dica, erros, testID }: Props) {
   const { tema } = useMarca()
   const amostra = (
     // Decorativa para o leitor de tela: o texto do campo já diz o valor (RNF-21).
@@ -32,7 +33,15 @@ export function CampoDeCor({ rotulo, valor, vigente, aoMudar, erros, testID }: P
     />
   )
   return (
-    <Campo rotulo={rotulo} valor={valor} aoMudar={aoMudar} erros={erros} maxLength={7} aoLado={amostra} />
+    <Campo
+      rotulo={rotulo}
+      valor={valor}
+      aoMudar={aoMudar}
+      dica={dica}
+      erros={erros}
+      maxLength={7}
+      aoLado={amostra}
+    />
   )
 }
 
