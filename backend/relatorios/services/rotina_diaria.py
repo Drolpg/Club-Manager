@@ -7,6 +7,8 @@ não a hora em que ela roda: é o que separa o pedido perdido do que ainda esper
 Idempotente: cada pedido é tratado na própria transação, travado e com a situação conferida de novo, e a
 segunda execução no mesmo dia não muda nada. Só apaga do armazenamento a chave de um relatório, nunca outra.
 O erro de um pedido vai para o log e não impede os outros.
+
+A retirada dos arquivos depois de uma anonimização (`retirar_todos`) usa as mesmas peças, fora do horário.
 """
 
 import logging
@@ -51,13 +53,21 @@ def _expirar(pedido_id: uuid.UUID) -> int:
         return 1
 
 
-def _falhar_parado(pedido_id: uuid.UUID) -> int:
+def _falhar(pedido_id: uuid.UUID, codigo: str) -> int:
     with transaction.atomic():
-        pedido = pedidos.falhar(pedido_id, "PARADO")
+        pedido = pedidos.falhar(pedido_id, codigo)
         if pedido is None:
             return 0
         avisos.falhou(pedido)
         return 1
+
+
+def _falhar_parado(pedido_id: uuid.UUID) -> int:
+    return _falhar(pedido_id, "PARADO")
+
+
+def _falhar_por_cadastro_alterado(pedido_id: uuid.UUID) -> int:
+    return _falhar(pedido_id, "CADASTRO_ALTERADO")
 
 
 def _falhar_perdido_na_fila(pedido_id: uuid.UUID) -> int:
@@ -120,6 +130,22 @@ def encerrar_presos(agora: datetime) -> dict[str, int]:
     """Só o que ocupa o limite de quem pediu: o que parou de gerar e o que a fila perdeu. De hora em hora."""
     contagem = {"parados": 0, "erros": 0}
     _encerrar_presos(contagem, agora)
+    return contagem
+
+
+def retirar_todos() -> dict[str, int]:
+    """Expira todo arquivo pronto e dá como falha o que está sendo gerado: os dois podem ter o nome antigo.
+
+    O que ainda espera na fila continua, porque lê os dados só quando começa.
+    """
+    contagem = {"expirados": 0, "parados": 0, "erros": 0}
+    for situacao, etapa, acao in (
+        # O que está gerando vem primeiro: o que concluir antes da trava já aparece entre os prontos.
+        (SituacaoDoPedido.GERANDO, "parados", _falhar_por_cadastro_alterado),
+        (SituacaoDoPedido.PRONTO, "expirados", _expirar),
+    ):
+        ids = PedidoDeRelatorio.objects.filter(situacao=situacao).values_list("id", flat=True)
+        _tratar(contagem, etapa, list(ids), acao)
     return contagem
 
 
