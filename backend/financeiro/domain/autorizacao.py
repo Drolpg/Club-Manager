@@ -170,6 +170,9 @@ def _negado(codigo: str, mensagem: str) -> DecisaoAutorizacao:
 _SOLICITANTE_NAO_CONFERE = _negado(
     "SOLICITANTE_NAO_LIQUIDA", "Quem pediu o gasto não pode conferir nem liquidar a própria saída."
 )
+_SOLICITANTE_NAO_ESTORNA = _negado(
+    "SOLICITANTE_NAO_ESTORNA", "Quem pediu o gasto não pode estornar a própria saída."
+)
 
 
 @dataclass(frozen=True)
@@ -280,6 +283,10 @@ class FatosEntrada:
 def avaliar_entrada(comando: ComandoEntrada, fatos: FatosEntrada) -> DecisaoAutorizacao:
     """Avalia se o ator pode validar, rejeitar ou estornar a entrada (INV-ENT-05)."""
     if comando == ComandoEntrada.ESTORNAR:
+        if fatos.ator_id == fatos.registrada_por_id:
+            return _negado("REGISTRADOR_NAO_ESTORNA", "Quem registrou a entrada não pode estorná-la.")
+        if fatos.ator_id == fatos.solicitante_da_saida_id:
+            return _SOLICITANTE_NAO_ESTORNA
         if fatos.ator_admin or (fatos.ator_le_gestao and fatos.tem_permissao_estornar):
             return _OK
         return _negado("PERMISSION_DENIED", "Você não tem permissão para estornar lançamentos.")
@@ -383,6 +390,8 @@ def avaliar_saida(comando: ComandoSaida, fatos: FatosSaida) -> DecisaoAutorizaca
                 "QUEM_PRESTOU_NAO_LIQUIDA",
                 "Quem prestou as contas não pode conferi-las nem liquidar a saída.",
             )
+    if comando == ComandoSaida.ESTORNAR and eh_solicitante:
+        return _SOLICITANTE_NAO_ESTORNA
 
     if _tem_permissao_saida(permissao, fatos):
         return _OK
