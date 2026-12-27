@@ -93,6 +93,7 @@ REPETIR_DEIXA_O_MESMO_ESTADO = (
     {"acesso/telefone/", "marca/restaurar/", "permissoes/concessoes/"}
     | _rotas("acesso/sessoes-do-aplicativo/", "encerrar-todas", "{id}/encerrar")
     | _rotas("acesso/usuarios/{id}/sessoes-do-aplicativo/", "encerrar-todas", "{id}/encerrar")
+    | _rotas("acesso/usuarios/{id}/", "nome")
     | _rotas("notificacoes/", "{id}/ler", "ler-todas", "aparelhos")
     | _rotas("permissoes/usuarios/{id}/", "acesso-total")
     | _rotas("eventos/{id}/", "presenca")

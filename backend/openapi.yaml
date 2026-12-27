@@ -1715,6 +1715,80 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+  /api/v1/acesso/usuarios/{usuario_id}/nome/:
+    post:
+      operationId: acesso_usuarios_nome_create
+      description: De conta ativa ou desativada, inclusive a de quem pede. O nome
+        novo aparece também nos registros antigos, e a pessoa é avisada por e-mail.
+      summary: Corrigir o nome de um usuário
+      parameters:
+      - in: path
+        name: usuario_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - acesso
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NomeDoUsuarioRequest'
+        required: true
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioDoAdmin'
+          description: ''
+        '400':
+          description: Entrada inválida (`VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '409':
+          description: Conflito com o que já existe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Regra de negócio violada pela situação atual do item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/acesso/usuarios/{usuario_id}/reativar/:
     post:
       operationId: acesso_usuarios_reativar_create
@@ -17967,6 +18041,16 @@ components:
         nome:
           type: string
           maxLength: 200
+      required:
+      - nome
+    NomeDoUsuarioRequest:
+      type: object
+      description: 'Só o nome: o nome de usuário e o e-mail não mudam por esta rota.'
+      properties:
+        nome:
+          type: string
+          minLength: 1
+          maxLength: 120
       required:
       - nome
     NomeRequest:

@@ -32,6 +32,7 @@ from acesso.http.serializers import (
     HistoricoSerializer,
     IdentificadorSerializer,
     LoginSerializer,
+    NomeDoUsuarioSerializer,
     RedefinirSenhaSerializer,
     SessaoDoAplicativoSerializer,
     SessaoSerializer,
@@ -46,6 +47,7 @@ from acesso.services import (
     autorizacao,
     cadastro,
     convites,
+    correcao,
     historico,
     senha,
     sessao,
@@ -301,11 +303,32 @@ class AcaoDeUsuarioView(APIView):
     @extend_schema(request=None, responses=UsuarioDoAdminSerializer)
     def post(self, request: Request, usuario_id: uuid.UUID) -> Response:
         ator = _ator(request)
-        usuario = _ACOES_DE_USUARIO[self.acao](ator=ator, usuario_id=usuario_id)
-        com_cargo = portas.usuarios_com_cargo([usuario.id])
-        return Response(
-            UsuarioDoAdminSerializer(usuario, context={"com_cargo": com_cargo, "ator": ator}).data
-        )
+        return _usuario_do_admin(_ACOES_DE_USUARIO[self.acao](ator=ator, usuario_id=usuario_id), ator)
+
+
+def _usuario_do_admin(usuario: Usuario, ator: Usuario) -> Response:
+    com_cargo = portas.usuarios_com_cargo([usuario.id])
+    return Response(UsuarioDoAdminSerializer(usuario, context={"com_cargo": com_cargo, "ator": ator}).data)
+
+
+class NomeDoUsuarioView(APIView):
+    permission_classes = (EhAdmin,)
+
+    @extend_schema(
+        summary="Corrigir o nome de um usuário",
+        description=(
+            "De conta ativa ou desativada, inclusive a de quem pede. O nome novo aparece também nos "
+            "registros antigos, e a pessoa é avisada por e-mail."
+        ),
+        request=NomeDoUsuarioSerializer,
+        responses=UsuarioDoAdminSerializer,
+    )
+    def post(self, request: Request, usuario_id: uuid.UUID) -> Response:
+        ator = _ator(request)
+        entrada = NomeDoUsuarioSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        usuario = correcao.corrigir_nome(ator=ator, usuario_id=usuario_id, **entrada.validated_data)
+        return _usuario_do_admin(usuario, ator)
 
 
 class TelefoneView(APIView):

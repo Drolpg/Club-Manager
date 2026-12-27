@@ -96,6 +96,9 @@ class Usuario(AbstractBaseUser):
     def remover_admin(self) -> None:
         self.admin = False
 
+    def corrigir_nome(self, nome: str) -> None:
+        self.nome = nome
+
 
 class Convite(models.Model):
     """Link de uso único, válido por 24 horas, pelo qual um diretor se cadastra.

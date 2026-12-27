@@ -74,16 +74,26 @@ class ConsultaDeUsuariosSerializer(serializers.Serializer[Any]):
     busca = campo_de_busca()
 
 
-class TelefoneSerializer(serializers.Serializer[Any]):
-    """Só `telefone`: qualquer outra chave é recusada, para ninguém mudar nome ou e-mail por esta rota."""
-
-    telefone = serializers.CharField(allow_blank=True, trim_whitespace=False, max_length=100)
+class _SoOsCamposSerializer(serializers.Serializer[Any]):
+    """Recusa qualquer chave que não seja um dos campos."""
 
     def to_internal_value(self, data: Any) -> dict[str, Any]:
         estranhas = sorted(set(data) - set(self.fields)) if hasattr(data, "keys") else []
         if estranhas:
             raise serializers.ValidationError({chave: ["Campo não aceito."] for chave in estranhas})
         return super().to_internal_value(data)  # type: ignore[no-any-return]
+
+
+class TelefoneSerializer(_SoOsCamposSerializer):
+    """Só `telefone`: qualquer outra chave é recusada, para ninguém mudar nome ou e-mail por esta rota."""
+
+    telefone = serializers.CharField(allow_blank=True, trim_whitespace=False, max_length=100)
+
+
+class NomeDoUsuarioSerializer(_SoOsCamposSerializer):
+    """Só o nome: o nome de usuário e o e-mail não mudam por esta rota."""
+
+    nome = serializers.CharField(max_length=120)
 
 
 @extend_schema_serializer(component_name="AcessoAtor")

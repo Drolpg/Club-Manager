@@ -72,6 +72,7 @@ urlpatterns = [
         views.HistoricoDoUsuarioView.as_view(),
         name="acesso-usuario-historico",
     ),
+    path("usuarios/<uuid:usuario_id>/nome/", views.NomeDoUsuarioView.as_view(), name="acesso-usuario-nome"),
     *(
         path(
             f"usuarios/<uuid:usuario_id>/{acao}/",

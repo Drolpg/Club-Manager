@@ -1,7 +1,7 @@
 """Funções puras de autorização de `acesso` (RF-169, ADR-026).
 
 Decide as ações gerais do módulo, as ações disponíveis em cada usuário para o admin e as ações disponíveis em
-cada convite. As condições espelham os serviços (`usuarios.py` e `convites.py`).
+cada convite. As condições espelham os serviços (`usuarios.py`, `correcao.py` e `convites.py`).
 """
 
 from acesso.domain.convite import SituacaoDoConvite
@@ -13,6 +13,7 @@ ACAO_DESATIVAR = "desativar"
 ACAO_REATIVAR = "reativar"
 ACAO_TORNAR_ADMIN = "tornar_admin"
 ACAO_REMOVER_ADMIN = "remover_admin"
+ACAO_CORRIGIR_NOME = "corrigir_nome"
 
 PAPEL_ADMIN = "ADMIN"
 PAPEL_DIRETOR = "DIRETOR"
@@ -55,6 +56,8 @@ def acoes_do_usuario(
         acoes.append(ACAO_TORNAR_ADMIN)
     if alvo_admin and not e_o_proprio:
         acoes.append(ACAO_REMOVER_ADMIN)
+    if situacao in (_USUARIO_ATIVO, _USUARIO_INATIVO):
+        acoes.append(ACAO_CORRIGIR_NOME)
     return tuple(acoes)
 
 

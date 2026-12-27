@@ -45,7 +45,7 @@ def test_ca27_lista_mostra_situacao_papel_e_cargo(client_admin: APIClient, admin
         "tem_cargo": False,
         "papel": "DIRETOR",
         "com_cargo": False,
-        "acoes": ["desativar", "tornar_admin"],
+        "acoes": ["desativar", "tornar_admin", "corrigir_nome"],
     }
     assert por_nome["caio"]["situacao"] == "AGUARDANDO_VERIFICACAO"
     assert por_nome["dani"]["situacao"] == "INATIVO"

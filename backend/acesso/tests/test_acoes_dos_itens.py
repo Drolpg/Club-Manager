@@ -56,11 +56,11 @@ _APARELHO_FAKE: dict[str, str] = {
 @pytest.mark.parametrize(
     ("situacao", "alvo_admin", "e_o_proprio", "esperado"),
     [
-        (Situacao.ATIVO, True, True, ()),
-        (Situacao.ATIVO, False, False, (ACAO_DESATIVAR, ACAO_TORNAR_ADMIN)),
-        (Situacao.ATIVO, True, False, (ACAO_DESATIVAR, ACAO_REMOVER_ADMIN)),
-        (Situacao.INATIVO, False, False, (ACAO_REATIVAR,)),
-        (Situacao.INATIVO, True, False, (ACAO_REATIVAR, ACAO_REMOVER_ADMIN)),
+        (Situacao.ATIVO, True, True, ("corrigir_nome",)),
+        (Situacao.ATIVO, False, False, (ACAO_DESATIVAR, ACAO_TORNAR_ADMIN, "corrigir_nome")),
+        (Situacao.ATIVO, True, False, (ACAO_DESATIVAR, ACAO_REMOVER_ADMIN, "corrigir_nome")),
+        (Situacao.INATIVO, False, False, (ACAO_REATIVAR, "corrigir_nome")),
+        (Situacao.INATIVO, True, False, (ACAO_REATIVAR, ACAO_REMOVER_ADMIN, "corrigir_nome")),
         (Situacao.AGUARDANDO_VERIFICACAO, False, False, ()),
         (Situacao.AGUARDANDO_VERIFICACAO, True, False, (ACAO_REMOVER_ADMIN,)),
     ],
@@ -148,21 +148,21 @@ def test_lista_de_usuarios_traz_acoes_papel_e_com_cargo(client_admin: APIClient,
 
     assert por_id[str(admin.id)]["papel"] == PAPEL_ADMIN
     assert por_id[str(admin.id)]["com_cargo"] is False
-    assert por_id[str(admin.id)]["acoes"] == []
+    assert por_id[str(admin.id)]["acoes"] == ["corrigir_nome"]
 
     assert por_id[str(dir_ativo_cargo.id)]["papel"] == PAPEL_DIRETOR
     assert por_id[str(dir_ativo_cargo.id)]["com_cargo"] is True
     assert por_id[str(dir_ativo_cargo.id)]["tem_cargo"] is True
-    assert por_id[str(dir_ativo_cargo.id)]["acoes"] == [ACAO_DESATIVAR, ACAO_TORNAR_ADMIN]
+    assert por_id[str(dir_ativo_cargo.id)]["acoes"] == [ACAO_DESATIVAR, ACAO_TORNAR_ADMIN, "corrigir_nome"]
 
     assert por_id[str(adm_ativo.id)]["papel"] == PAPEL_ADMIN
-    assert por_id[str(adm_ativo.id)]["acoes"] == [ACAO_DESATIVAR, ACAO_REMOVER_ADMIN]
+    assert por_id[str(adm_ativo.id)]["acoes"] == [ACAO_DESATIVAR, ACAO_REMOVER_ADMIN, "corrigir_nome"]
 
     assert por_id[str(dir_inativo.id)]["papel"] == PAPEL_DIRETOR
-    assert por_id[str(dir_inativo.id)]["acoes"] == [ACAO_REATIVAR]
+    assert por_id[str(dir_inativo.id)]["acoes"] == [ACAO_REATIVAR, "corrigir_nome"]
 
     assert por_id[str(adm_inativo.id)]["papel"] == PAPEL_ADMIN
-    assert por_id[str(adm_inativo.id)]["acoes"] == [ACAO_REATIVAR, ACAO_REMOVER_ADMIN]
+    assert por_id[str(adm_inativo.id)]["acoes"] == [ACAO_REATIVAR, ACAO_REMOVER_ADMIN, "corrigir_nome"]
 
     assert por_id[str(aguardando.id)]["papel"] == PAPEL_DIRETOR
     assert por_id[str(aguardando.id)]["acoes"] == []

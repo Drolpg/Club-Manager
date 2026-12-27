@@ -25,7 +25,7 @@ from kernel.busca import contem
 from kernel.errors import BusinessError
 
 
-def _email_valido(email: str) -> bool:
+def email_valido(email: str) -> bool:
     try:
         validate_email(email)
     except ValidationError:
@@ -42,7 +42,7 @@ def validar_dados(*, nome: str, nome_de_usuario: str, email: str, telefone: str,
         erros["nome_de_usuario"] = [
             "Use de 3 a 30 caracteres: letras sem acento, números, ponto, hífen ou sublinhado."
         ]
-    if not _email_valido(email):
+    if not email_valido(email):
         erros["email"] = ["Informe um e-mail válido."]
     if telefone and not telefone_valido(telefone):
         erros["telefone"] = ["Informe um telefone com 8 a 15 dígitos."]
@@ -154,7 +154,7 @@ def listar(*, ator: Usuario, busca: str | None = None, situacao: str | None = No
     return list(usuarios)
 
 
-def _alvo(ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
+def travar_alvo(ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
     """O alvo travado, com o ator conferido antes e depois da trava."""
     exigir_admin(ator)
     usuario = travar_admin_e_usuarios(ator.id, usuario_id).get(usuario_id)
@@ -181,7 +181,7 @@ def _auditar(ator: Usuario, alvo: Usuario, acao: str) -> None:
 @transaction.atomic
 def desativar(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
     """Tira o acesso na hora: a sessão é conferida a cada requisição e só usuário ativo é reconhecido."""
-    alvo = _alvo(ator, usuario_id)
+    alvo = travar_alvo(ator, usuario_id)
     _impedir_em_si_mesmo(ator, alvo)
     _exigir_situacao(alvo, Situacao.ATIVO, "USUARIO_NAO_ESTA_ATIVO", "Só usuário ativo pode ser desativado.")
     alvo.desativar()
@@ -198,7 +198,7 @@ def desativar(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
 
 @transaction.atomic
 def reativar(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
-    alvo = _alvo(ator, usuario_id)
+    alvo = travar_alvo(ator, usuario_id)
     _exigir_situacao(
         alvo, Situacao.INATIVO, "USUARIO_NAO_ESTA_INATIVO", "Só usuário inativo pode ser reativado."
     )
@@ -210,7 +210,7 @@ def reativar(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
 
 @transaction.atomic
 def tornar_admin(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
-    alvo = _alvo(ator, usuario_id)
+    alvo = travar_alvo(ator, usuario_id)
     _exigir_situacao(alvo, Situacao.ATIVO, "USUARIO_NAO_ESTA_ATIVO", "Só usuário ativo pode virar admin.")
     if alvo.admin:
         raise BusinessError("USUARIO_JA_E_ADMIN", "Este usuário já é admin.")
@@ -223,7 +223,7 @@ def tornar_admin(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
 
 @transaction.atomic
 def remover_admin(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
-    alvo = _alvo(ator, usuario_id)
+    alvo = travar_alvo(ator, usuario_id)
     _impedir_em_si_mesmo(ator, alvo)
     if not alvo.admin:
         raise BusinessError("USUARIO_NAO_E_ADMIN", "Este usuário não é admin.")

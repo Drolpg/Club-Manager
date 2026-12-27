@@ -22,6 +22,13 @@ def enviar_email_de_recuperacao(usuario_id: str) -> None:
     emails.enviar_recuperacao(uuid.UUID(usuario_id))
 
 
+@shared_task(name="acesso.enviar_email_de_nome_corrigido")
+def enviar_email_de_nome_corrigido(usuario_id: str) -> None:
+    from acesso.services import emails
+
+    emails.avisar_nome_corrigido(uuid.UUID(usuario_id))
+
+
 @shared_task(name="acesso.encerrar_sessoes_vencidas")
 def encerrar_sessoes_vencidas() -> int:
     """Agendada uma vez por dia. Idempotente: só encerra as sessões do aplicativo vencidas e abertas."""
