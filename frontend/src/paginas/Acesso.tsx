@@ -15,7 +15,7 @@ import { useMarcaOpcional } from '../marca'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
 import { useSessao } from '../sessao'
-import { esquecerSessaoEncerrada, sessaoFoiEncerrada } from '../sessaoEncerrada'
+import { esquecerSinalDaSessao, sessaoFoiEncerrada } from '../sessaoEncerrada'
 import { Botao, Cartao, IconeEscudoPadrao } from '../ui'
 
 const DICA_DA_SENHA = 'Use pelo menos 10 caracteres, e não só números.'
@@ -31,7 +31,7 @@ function pedidoFalhou(falha: unknown): boolean {
 }
 
 export function Entrar() {
-  const { definirUsuario, googleClientId } = useSessao()
+  const { usuario, definirUsuario, googleClientId } = useSessao()
   const contextoMarca = useMarcaOpcional()
   const marca = contextoMarca?.marca
   const navegar = useNavigate()
@@ -41,10 +41,15 @@ export function Entrar() {
   const [erro, definirErro] = useState<unknown>(null)
   const [reenviado, definirReenviado] = useState(false)
   const [reenvioFalhou, definirReenvioFalhou] = useState(false)
-  const [encerrada] = useState(sessaoFoiEncerrada)
+  const [encerrada, definirEncerrada] = useState(sessaoFoiEncerrada)
+
+  // Nesta própria tela recarregada, o fim da sessão só se sabe quando a API responde.
+  if (!encerrada && sessaoFoiEncerrada()) definirEncerrada(true)
 
   // Diz uma vez só: na próxima visita a esta tela, já não é novidade.
-  useEffect(() => esquecerSessaoEncerrada(), [])
+  useEffect(() => {
+    if (sessaoFoiEncerrada()) esquecerSinalDaSessao()
+  }, [usuario])
 
   async function concluir(pedido: Promise<{ usuario: Parameters<typeof definirUsuario>[0] }>) {
     definirErro(null)
