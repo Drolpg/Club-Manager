@@ -236,7 +236,7 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [ ] Escolher o provedor de e-mail e configurar SPF e DKIM (ADR-015)
 - [ ] Testes de ponta a ponta dos fluxos críticos (RNF-14)
 - [ ] Avaliar DAST (D-03) e configurar o login do Google em produção (D-02)
-- [ ] LGPD: confirmar a base legal, decidir a anonimização a pedido e o procedimento de incidente
+- [ ] LGPD: confirmar a base legal e o procedimento de incidente (a anonimização a pedido passou à `v1.3.0`)
 - [ ] Remover os resquícios do legado
 - [ ] Revisão de segurança final e auditoria de coerência
 - [ ] Merge da `dev` na `main`, com autorização do dono, e tag `v1.0.0`
@@ -417,6 +417,9 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 ### A11 — Distribuição
 
 - [ ] Build de release Android só com HTTPS (depois do M12)
+  - [x] Comando que cria a chave e comando que monta, assina e confere a release, com a versão `1.0.0`, código 1
+    (ADR-029, ainda proposta); conferido com chave descartável
+  - [ ] Abrir a release num aparelho, com a chave definitiva, antes de distribuir
 - [ ] Login do Google de produção com outro client id web e o SHA-1 da chave de release; o cliente Android da
   chave de debug fica só no projeto Google de desenvolvimento
 - [ ] Canal de distribuição de menor custo escolhido pelo dono; guia para os diretores
@@ -440,6 +443,25 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [ ] Medir "Permissões" e "Usuários" no build de release (débito D-61)
 - [ ] iPhone, se o dono decidir: Universal Links, com o arquivo `apple-app-site-association` no mesmo domínio
   (exige a conta Apple); o colar do link funciona igual
+
+### v1.2.0 — Ajustes de privacidade
+
+Decisão do dono de 2026-12-26, antes de convidar os diretores. O código está em branches próprias.
+
+- [x] Telefone opcional no cadastro e no perfil, na API, no site e no app (`RF-004`, `RF-143`, `RF-156`)
+- [x] Aviso do cadastro novo, igual no site e no app (`RF-185`)
+- [x] Aviso para cobrir CPF, agência e conta antes de anexar um comprovante, no site e no app (`RF-186`)
+- [ ] Página pública `/privacidade` no site (`RF-194`): código e testes escritos; falta fechar a verificação
+- [x] Escudo do clube no ícone, na abertura e no aviso do app, e no ícone da aba e da tela inicial do site (já na
+  `v1.1.0`)
+- [ ] Integração na `dev`, a API antes do app, e conferência do app instalado contra a API nova
+- [ ] Revisão de segurança e auditoria de coerência
+- [ ] Aprovação do dono
+
+### v1.3.0 — Correção e anonimização
+
+- [ ] Administrador corrige o nome e pede a troca do e-mail de uma conta
+- [ ] Anonimização a pedido de uma conta desativada, mantida quando uma cópia é restaurada (débito D-28)
 
 ## Pendências
 
