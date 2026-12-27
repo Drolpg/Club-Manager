@@ -27,6 +27,7 @@ import {
   IconeEscudoPadrao,
   IconeModulo,
   LinhaDaTabela,
+  LinkBotao,
   SeloDeSituacao,
   Tabela,
   TabelaDados,
@@ -106,6 +107,38 @@ const ROTULO_ACAO_MARCA: Record<string, string> = {
   MARCA_ATUALIZADA: 'Marca atualizada',
   ATIVO_DE_MARCA_ENVIADO: 'Ativo enviado',
   MARCA_RESTAURADA: 'Marca restaurada',
+  ESTILO_CRIADO: 'Estilo criado',
+  ESTILO_ALTERADO: 'Estilo alterado',
+  ESTILO_DESATIVADO: 'Estilo desativado',
+  ESTILO_REATIVADO: 'Estilo reativado',
+}
+
+const CAMPOS_DO_ESTILO = [
+  ['nome', 'Nome'],
+  ['base', 'Fundo'],
+  ['cor', 'Cor'],
+] as const
+
+/** O que mudou num estilo, a partir dos valores de antes e de depois que a auditoria guarda. */
+function mudancasDoEstilo(dados: Record<string, unknown>): string {
+  return CAMPOS_DO_ESTILO.filter(
+    ([campo]) => `${campo}_anterior` in dados && dados[`${campo}_anterior`] !== dados[campo],
+  )
+    .map(([campo, rotulo]) => `${rotulo}: de ${dados[`${campo}_anterior`]} para ${dados[campo]}.`)
+    .join(' ')
+}
+
+/** A ação e, num estilo, de qual foi e o que mudou. */
+function AcaoDoHistorico({ registro }: { registro: RegistroHistoricoMarca }) {
+  const acao = ROTULO_ACAO_MARCA[registro.acao] ?? registro.acao
+  if (registro.item_tipo !== 'marca.estilo') return acao
+  const mudancas = mudancasDoEstilo(registro.dados)
+  return (
+    <>
+      {acao}: {String(registro.dados.nome)}
+      {mudancas && <span className="ds-linha-detalhe ds-linha-parte">{mudancas}</span>}
+    </>
+  )
 }
 
 function corValidaParaSeletor(valor: string, padrao: string): string {
@@ -491,6 +524,15 @@ function EdicaoDaMarca() {
       </Cartao>
 
       <Cartao
+        titulo="Estilos do clube"
+        subtitulo="Até dois estilos com a cor que o clube quiser, ao lado de Claro, Escuro e Neutro."
+      >
+        <div>
+          <LinkBotao to="/admin/marca/estilos">Abrir os estilos do clube</LinkBotao>
+        </div>
+      </Cartao>
+
+      <Cartao
         titulo="Escudo, símbolo e ícones dos módulos"
         subtitulo={
           'Aceita apenas PNG ou WebP validados no servidor; ' +
@@ -595,7 +637,7 @@ function EdicaoDaMarca() {
                 {historico.map((registro) => (
                   <LinhaDaTabela key={`${registro.criado_em}-${registro.acao}-${registro.item_id}`}>
                     <CelulaDaTabela rotulo="Ação" principal>
-                      {ROTULO_ACAO_MARCA[registro.acao] ?? registro.acao}
+                      <AcaoDoHistorico registro={registro} />
                     </CelulaDaTabela>
                     <CelulaDaTabela rotulo="Justificativa">
                       {registro.justificativa || '—'}

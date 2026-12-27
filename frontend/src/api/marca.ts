@@ -50,9 +50,21 @@ export interface EstiloDoClube {
   marca_no_destaque: string
 }
 
+/** A situação com que a cor pode ser confundida: atrasado, a vencer ou pago. */
+export type SinalParecido = 'ERRO' | 'AVISO' | 'OK'
+
 export interface EstiloDaGestao extends EstiloDoClube {
   ativo: boolean
-  sinal_parecido: 'ERRO' | 'AVISO' | 'OK' | null
+  sinal_parecido: SinalParecido | null
+}
+
+/** O que o estilo mostraria se fosse salvo. */
+export interface PreviaDoEstilo {
+  tokens: TokensDoTema
+  marca_no_destaque: string
+  /** O tom usado nos textos, quando a cor escolhida não daria leitura. */
+  cor_ajustada: string | null
+  sinal_parecido: SinalParecido | null
 }
 
 export type EstiloEntrada = Pick<EstiloDoClube, 'nome' | 'base' | 'cor'>
@@ -252,8 +264,15 @@ export const marcaApi = {
     formData.append('arquivo', arquivo)
     return apiPostFormComChave<AtivoEnviado>(chave, `${base}/ativos/`, formData)
   },
+  estilos: () => apiGet<EstiloDaGestao[]>(`${base}/estilos/`),
+  previaDoEstilo: (fundo: EstiloEntrada['base'], cor: string) =>
+    apiGet<PreviaDoEstilo>(`${base}/estilos/previa/?${new URLSearchParams({ base: fundo, cor })}`),
   criarEstilo: (chave: GuardadorDeChave, dados: EstiloEntrada) =>
     apiPostComChave<EstiloDaGestao>(chave, `${base}/estilos/`, dados),
+  editarEstilo: (id: string, dados: EstiloEntrada) =>
+    apiPost<EstiloDaGestao>(`${base}/estilos/${id}/editar/`, dados),
+  desativarEstilo: (id: string) => apiPost<EstiloDaGestao>(`${base}/estilos/${id}/desativar/`),
+  reativarEstilo: (id: string) => apiPost<EstiloDaGestao>(`${base}/estilos/${id}/reativar/`),
   restaurar: (justificativa = '') =>
     apiPost<MarcaConfiguracao>(`${base}/restaurar/`, { justificativa }),
   historico: () => apiGet<RegistroHistoricoMarca[]>(`${base}/historico/`),
