@@ -99,6 +99,12 @@ class Usuario(AbstractBaseUser):
     def corrigir_nome(self, nome: str) -> None:
         self.nome = nome
 
+    def trocar_email(self, email: str, agora: datetime) -> None:
+        """O endereço novo já foi provado pelo link. O vínculo com a conta Google do antigo sai junto."""
+        self.email = email
+        self.email_verificado_em = agora
+        self.google_sub = None
+
 
 class Convite(models.Model):
     """Link de uso único, válido por 24 horas, pelo qual um diretor se cadastra.
@@ -186,6 +192,21 @@ class TrocaDeEmail(models.Model):
 
     def __str__(self) -> str:
         return f"Troca de e-mail {self.id}"
+
+    @property
+    def exige_senha(self) -> bool:
+        """Só o pedido feito no servidor dispensa a senha da conta (RN-041)."""
+        return self.pedida_por_id is not None
+
+    def vale_em(self, agora: datetime) -> bool:
+        return self.situacao == SituacaoDaTroca.PENDENTE and agora < self.expira_em
+
+    def encerrar(self, situacao: SituacaoDaTroca, agora: datetime, *, email_anterior: str = "") -> None:
+        """O endereço novo sai sempre; o anterior só fica até o aviso da troca concluída ser enviado."""
+        self.situacao = situacao
+        self.encerrada_em = agora
+        self.email_novo = ""
+        self.email_anterior = email_anterior
 
 
 class Plataforma(models.TextChoices):

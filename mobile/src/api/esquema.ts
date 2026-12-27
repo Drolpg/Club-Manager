@@ -524,6 +524,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/acesso/trocas-de-email/confirmar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmar a troca de e-mail
+         * @description Com o link e a senha da conta. Encerra todas as sessões dela, inclusive a de quem confirma. A senha errada volta no campo `senha`, com 400.
+         */
+        post: operations["acesso_trocas_de_email_confirmar_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/acesso/trocas-de-email/consultar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Consultar o link da troca de e-mail
+         * @description O link vencido, usado, cancelado ou de conta desativada responde sempre igual.
+         */
+        post: operations["acesso_trocas_de_email_consultar_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/acesso/usuarios/": {
         parameters: {
             query?: never;
@@ -694,6 +734,26 @@ export interface paths {
         put?: never;
         /** @description Desativar, reativar, dar e tirar o papel de admin. A ação vem da rota (`acao`). */
         post: operations["acesso_usuarios_tornar_admin_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/acesso/usuarios/{usuario_id}/trocar-email/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pedir a troca do e-mail de um usuário
+         * @description Nada muda ainda: o endereço novo recebe um link, que só conclui com a senha da conta, e o atual recebe um aviso. Um pedido novo cancela o anterior. Até 3 pedidos por hora por conta.
+         */
+        post: operations["acesso_usuarios_trocar_email_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4376,6 +4436,12 @@ export interface components {
         Configuracao: {
             google_client_id: string | null;
         };
+        /** @description O token e a senha da conta, que só o pedido feito no servidor dispensa. */
+        ConfirmacaoDaTrocaDeEmailRequest: {
+            token: string;
+            /** @default  */
+            senha: string;
+        };
         ContestacaoRequest: {
             versao: number;
             /** Format: uuid */
@@ -5145,6 +5211,10 @@ export interface components {
             realizado_em: string | null;
             original: components["schemas"]["ReferenciaDeLancamento"] | null;
         };
+        /** @description O token do link recebido no endereço novo. */
+        LinkDaTrocaDeEmailRequest: {
+            token: string;
+        };
         LiquidarSaidaRequest: {
             /**
              * Format: uuid
@@ -5495,6 +5565,10 @@ export interface components {
             codigo_da_falha: string;
             /** @description baixar e pedir_de_novo */
             acoes: string[];
+        };
+        /** @description Só o endereço novo. O formato é conferido no serviço, que vale também para o comando do servidor. */
+        PedidoDeTrocaDeEmailRequest: {
+            email: string;
         };
         PedirComplementoRequest: {
             itens: components["schemas"]["ItemGastoRequest"][];
@@ -6088,6 +6162,15 @@ export interface components {
         };
         TokenRequest: {
             token: string;
+        };
+        /** @description O que a tela mostra a quem tem o link, antes da senha: nada sobre a conta. */
+        TrocaDeEmailEmAberto: {
+            exige_senha: boolean;
+            /**
+             * Format: email
+             * @description O endereço que a conta vai passar a usar.
+             */
+            email_novo: string;
         };
         UploadAtivoEntradaRequest: {
             tipo: components["schemas"]["UploadAtivoEntradaTipoEnum"];
@@ -8233,6 +8316,150 @@ export interface operations {
             };
         };
     };
+    acesso_trocas_de_email_confirmar_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmacaoDaTrocaDeEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Entrada inválida (`VALIDATION_ERROR`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflito com o que já existe. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Muitas tentativas (`MUITAS_TENTATIVAS`). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    acesso_trocas_de_email_consultar_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkDaTrocaDeEmailRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrocaDeEmailEmAberto"];
+                };
+            };
+            /** @description Entrada inválida (`VALIDATION_ERROR`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Muitas tentativas (`MUITAS_TENTATIVAS`). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
     acesso_usuarios_list: {
         parameters: {
             query?: {
@@ -8940,6 +9167,111 @@ export interface operations {
             };
             /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    acesso_usuarios_trocar_email_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                usuario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeTrocaDeEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Entrada inválida (`VALIDATION_ERROR`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflito com o que já existe. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Regra de negócio violada pela situação atual do item. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Muitas tentativas (`MUITAS_TENTATIVAS`). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

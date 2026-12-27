@@ -14,6 +14,7 @@ ACAO_REATIVAR = "reativar"
 ACAO_TORNAR_ADMIN = "tornar_admin"
 ACAO_REMOVER_ADMIN = "remover_admin"
 ACAO_CORRIGIR_NOME = "corrigir_nome"
+ACAO_TROCAR_EMAIL = "trocar_email"
 
 PAPEL_ADMIN = "ADMIN"
 PAPEL_DIRETOR = "DIRETOR"
@@ -58,6 +59,8 @@ def acoes_do_usuario(
         acoes.append(ACAO_REMOVER_ADMIN)
     if situacao in (_USUARIO_ATIVO, _USUARIO_INATIVO):
         acoes.append(ACAO_CORRIGIR_NOME)
+    if situacao == _USUARIO_ATIVO:
+        acoes.append(ACAO_TROCAR_EMAIL)
     return tuple(acoes)
 
 

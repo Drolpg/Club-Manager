@@ -2,7 +2,7 @@ import uuid
 from typing import Any
 
 from django.conf import settings
-from django.contrib.auth import login, logout
+from django.contrib.auth import logout
 from django.http import HttpRequest
 from django.http.response import HttpResponseBase
 from django.utils import timezone
@@ -23,6 +23,7 @@ from acesso.http.serializers import (
     CadastroGoogleSerializer,
     CadastroSerializer,
     ConfiguracaoSerializer,
+    ConfirmacaoDaTrocaDeEmailSerializer,
     ConsultaDeUsuariosSerializer,
     ConviteGeradoSerializer,
     ConviteSerializer,
@@ -31,14 +32,17 @@ from acesso.http.serializers import (
     EncerradasSerializer,
     HistoricoSerializer,
     IdentificadorSerializer,
+    LinkDaTrocaDeEmailSerializer,
     LoginSerializer,
     NomeDoUsuarioSerializer,
+    PedidoDeTrocaDeEmailSerializer,
     RedefinirSenhaSerializer,
     SessaoDoAplicativoSerializer,
     SessaoSerializer,
     SituacaoSerializer,
     TelefoneSerializer,
     TokenSerializer,
+    TrocaDeEmailEmAbertoSerializer,
     UsuarioDoAdminSerializer,
     UsuarioSerializer,
 )
@@ -97,8 +101,7 @@ class SessaoView(APIView):
         entrada = LoginSerializer(data=request.data)
         entrada.is_valid(raise_exception=True)
         usuario = sessao.autenticar(**entrada.validated_data, origem=origem(request._request))
-        # `login` troca a chave da sessão, o que impede fixação de sessão.
-        login(request._request, usuario)
+        sessao.abrir_no_site(request._request, usuario)
         return Response(_sessao(usuario))
 
     @extend_schema(summary="Sair", responses={204: None})
@@ -331,6 +334,59 @@ class NomeDoUsuarioView(APIView):
         return _usuario_do_admin(usuario, ator)
 
 
+class PedirTrocaDeEmailView(APIView):
+    permission_classes = (EhAdmin,)
+
+    @extend_schema(
+        summary="Pedir a troca do e-mail de um usuário",
+        description=(
+            "Nada muda ainda: o endereço novo recebe um link, que só conclui com a senha da conta, e o atual "
+            "recebe um aviso. Um pedido novo cancela o anterior. Até 3 pedidos por hora por conta."
+        ),
+        request=PedidoDeTrocaDeEmailSerializer,
+        responses={202: None, **erros_da_rota(429, 503)},
+    )
+    def post(self, request: Request, usuario_id: uuid.UUID) -> Response:
+        ator = _ator(request)
+        entrada = PedidoDeTrocaDeEmailSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        correcao.pedir_troca_de_email(ator=ator, usuario_id=usuario_id, **entrada.validated_data)
+        return Response(status=202)
+
+
+class ConsultarTrocaDeEmailView(RotaAbertaDeEscrita):
+    """Diz à tela para qual endereço a conta vai, antes de a pessoa digitar a senha."""
+
+    @extend_schema(
+        summary="Consultar o link da troca de e-mail",
+        description="O link vencido, usado, cancelado ou de conta desativada responde sempre igual.",
+        request=LinkDaTrocaDeEmailSerializer,
+        responses={200: TrocaDeEmailEmAbertoSerializer, **erros_da_rota(403)},
+        auth=[],
+    )
+    def post(self, request: Request) -> Response:
+        troca = correcao.consultar_troca_de_email(**self.validar(request, LinkDaTrocaDeEmailSerializer))
+        return Response(TrocaDeEmailEmAbertoSerializer(troca).data)
+
+
+class ConfirmarTrocaDeEmailView(RotaAbertaDeEscrita):
+    @extend_schema(
+        summary="Confirmar a troca de e-mail",
+        description=(
+            "Com o link e a senha da conta. Encerra todas as sessões dela, inclusive a de quem confirma. A "
+            "senha errada volta no campo `senha`, com 400."
+        ),
+        request=ConfirmacaoDaTrocaDeEmailSerializer,
+        responses={204: None, **erros_da_rota(403, 409)},
+        auth=[],
+    )
+    def post(self, request: Request) -> Response:
+        dados = self.validar(request, ConfirmacaoDaTrocaDeEmailSerializer)
+        usuario_id = correcao.confirmar_troca_de_email(**dados, origem=origem(request._request))
+        sessao.sair_do_site_se_for(request._request, usuario_id)
+        return Response(status=204)
+
+
 class TelefoneView(APIView):
     """O usuário troca o próprio telefone. A rota não tem `usuario_id`: o alvo é sempre quem está logado."""
 
@@ -354,7 +410,7 @@ class SessaoGoogleView(RotaAbertaDeEscrita):
     def post(self, request: Request) -> Response:
         dados = self.validar(request, CredencialGoogleSerializer)
         usuario = servico_google.entrar(servico_google.identificar(dados["credencial"]))
-        login(request._request, usuario)
+        sessao.abrir_no_site(request._request, usuario)
         return Response(_sessao(usuario))
 
 
@@ -369,7 +425,7 @@ class CadastroGoogleView(RotaAbertaDeEscrita):
         dados = self.validar(request, CadastroGoogleSerializer)
         identidade = servico_google.identificar(dados.pop("credencial"))
         usuario = servico_google.cadastrar(identidade, **dados)
-        login(request._request, usuario)
+        sessao.abrir_no_site(request._request, usuario)
         return Response(_sessao(usuario), status=201)
 
 

@@ -1,6 +1,7 @@
 """Criação e administração de usuários."""
 
 import uuid
+from datetime import datetime
 
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
@@ -15,7 +16,7 @@ from acesso.domain.identificacao import (
     normalizar_telefone,
     telefone_valido,
 )
-from acesso.models import MotivoDoEncerramento, Situacao, Usuario
+from acesso.models import MotivoDoEncerramento, Situacao, SituacaoDaTroca, TrocaDeEmail, Usuario
 from acesso.services import sessao as sessao_do_site
 from acesso.services import sessao_do_aplicativo
 from acesso.services.autorizacao import exigir_admin, travar_admin_e_usuarios
@@ -178,6 +179,18 @@ def _auditar(ator: Usuario, alvo: Usuario, acao: str) -> None:
     auditoria.registrar(ator_id=ator.id, acao=acao, item_tipo="usuario", item_id=alvo.id)
 
 
+def cancelar_troca_pendente(usuario_id: uuid.UUID, agora: datetime) -> None:
+    """Derruba o link de troca de e-mail em aberto. Chame com a conta travada."""
+    troca = (
+        TrocaDeEmail.objects.select_for_update()
+        .filter(usuario_id=usuario_id, situacao=SituacaoDaTroca.PENDENTE)
+        .first()
+    )
+    if troca is not None:
+        troca.encerrar(SituacaoDaTroca.CANCELADA, agora)
+        troca.save(update_fields=["situacao", "encerrada_em", "email_novo", "email_anterior"])
+
+
 @transaction.atomic
 def desativar(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
     """Tira o acesso na hora: a sessão é conferida a cada requisição e só usuário ativo é reconhecido."""
@@ -187,6 +200,7 @@ def desativar(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
     alvo.desativar()
     alvo.save(update_fields=["situacao"])
     _auditar(ator, alvo, "USUARIO_DESATIVADO")
+    cancelar_troca_pendente(alvo.id, timezone.now())
     sessao_do_site.encerrar_todas_do_site(alvo.id)
     # O `is_active` já barra o token; o encerramento explícito deixa o registro e avisa o aparelho (RF-153).
     sessao_do_aplicativo.encerrar_todas(

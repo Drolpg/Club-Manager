@@ -330,6 +330,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "acesso.descartar_cadastros_vencidos",
         "schedule": 60 * 60,
     },
+    # De hora em hora: vence os pedidos, repõe o aviso ao endereço antigo e apaga o que não é mais preciso.
+    "acesso.arrumar_trocas_de_email": {
+        "task": "acesso.arrumar_trocas_de_email",
+        "schedule": 60 * 60,
+    },
     # De madrugada, antes da rotina das 03h: encerra as sessões do aplicativo vencidas (técnica do A1).
     "acesso.encerrar_sessoes_vencidas": {
         "task": "acesso.encerrar_sessoes_vencidas",
