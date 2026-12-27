@@ -105,8 +105,17 @@ class RestaurarMarcaEntradaSerializer(serializers.Serializer[Any]):
     justificativa = serializers.CharField(required=False, allow_blank=True, default="", max_length=500)
 
 
+@extend_schema_serializer(component_name="MarcaAtor")
+class _AtorSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    nome = serializers.CharField()
+
+
 class RegistroHistoricoMarcaSerializer(serializers.Serializer[Any]):
+    """Uma ação do histórico da marca. `ator` é nulo para ações do sistema."""
+
     ator_id = serializers.UUIDField(allow_null=True)
+    ator = _AtorSerializer(allow_null=True)
     acao = serializers.CharField()
     item_tipo = serializers.CharField()
     item_id = serializers.UUIDField()

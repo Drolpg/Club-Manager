@@ -107,6 +107,8 @@ export interface AtivoEnviado {
 
 export interface RegistroHistoricoMarca {
   ator_id: string | null
+  /** Quem fez. Nulo quando foi o sistema. */
+  ator: { id: string; nome: string } | null
   acao: string
   item_tipo: string
   item_id: string

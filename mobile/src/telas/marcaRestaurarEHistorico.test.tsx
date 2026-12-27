@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import { Alert, type AlertButton } from 'react-native'
 
 import { erroDaApi, json } from '@/test/apiFalsa'
@@ -15,7 +15,7 @@ import {
 } from '@/test/marcaGestaoFalsa'
 import { limparNotificacoes } from '@/test/notificacoesFalsas'
 import { definirRede } from '@/test/redeFalsa'
-import { quantos } from '@/test/usuariosFalsos'
+import { idDoUsuario, quantos } from '@/test/usuariosFalsos'
 
 jest.mock('@/config/ambiente', () => ({
   lerAmbiente: () => ({ endereco: 'http://localhost:8000', desenvolvimento: true }),
@@ -132,6 +132,23 @@ describe('histórico da marca (RF-169, RN-014)', () => {
     ]) {
       expect(screen.getByText(texto)).toBeOnTheScreen()
     }
+  })
+
+  it('diz quem fez cada mudança, e "Sistema" quando não foi uma pessoa (RF-193)', async () => {
+    const pessoa = { id: idDoUsuario(9), nome: 'Carla Admin' }
+    await abrir(
+      apiDaMarca({
+        [HISTORICO_DA_MARCA]: () =>
+          json(200, [
+            registroDaMarca({ ator_id: pessoa.id, ator: pessoa }),
+            registroDaMarca({ acao: 'ATIVO_DE_MARCA_ENVIADO', criado_em: '2026-02-01T09:30:00-03:00' }),
+          ]),
+      }),
+    )
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver histórico' }))
+    const [daPessoa, doSistema] = await screen.findAllByTestId('registro-da-marca')
+    expect(within(daPessoa!).getByText('Carla Admin')).toBeOnTheScreen()
+    expect(within(doSistema!).getByText('Sistema')).toBeOnTheScreen()
   })
 
   it('sem registros, diz que não há alteração', async () => {

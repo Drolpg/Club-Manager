@@ -17749,6 +17749,17 @@ components:
             type: string
       required:
       - acoes
+    MarcaAtor:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nome:
+          type: string
+      required:
+      - id
+      - nome
     MarcaConfiguracaoSaida:
       type: object
       properties:
@@ -19382,12 +19393,17 @@ components:
       - token_de_push
     RegistroHistoricoMarca:
       type: object
+      description: Uma ação do histórico da marca. `ator` é nulo para ações do sistema.
       properties:
         ator_id:
           type:
           - string
           - 'null'
           format: uuid
+        ator:
+          oneOf:
+          - $ref: '#/components/schemas/MarcaAtor'
+          - type: 'null'
         acao:
           type: string
         item_tipo:
@@ -19405,6 +19421,7 @@ components:
           format: date-time
       required:
       - acao
+      - ator
       - ator_id
       - criado_em
       - dados

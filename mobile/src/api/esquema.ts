@@ -5152,6 +5152,11 @@ export interface components {
         MarcaAcoesGerais: {
             acoes: string[];
         };
+        MarcaAtor: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+        };
         MarcaConfiguracaoSaida: {
             nome_do_clube: string;
             cor_primaria: string;
@@ -5790,9 +5795,11 @@ export interface components {
             token_de_push: string;
             plataforma: components["schemas"]["RegistroDoAparelhoPlataformaEnum"];
         };
+        /** @description Uma ação do histórico da marca. `ator` é nulo para ações do sistema. */
         RegistroHistoricoMarca: {
             /** Format: uuid */
             ator_id: string | null;
+            ator: components["schemas"]["MarcaAtor"] | null;
             acao: string;
             item_tipo: string;
             /** Format: uuid */
