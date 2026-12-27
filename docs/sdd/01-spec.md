@@ -944,7 +944,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RN-041` | Em implementação | `backend/acesso/tests/test_troca_de_email.py` (outro admin com o link não toma a conta), `backend/acesso/tests/test_comando_trocar_email.py` (o comando do servidor) |
 | `RN-042` | Em implementação | `backend/notificacoes/tests/test_texto_retirado.py` |
 | `RNF-26` | Em implementação | `backend/acesso/tests/test_correcao_do_nome.py`, `backend/acesso/tests/test_troca_de_email.py`, `backend/notificacoes/tests/test_texto_retirado.py` (o nome fora do log) |
-| `RNF-27` | Em implementação | Sem teste: o contrato só ganhou rotas e campos (`backend/openapi.yaml`), e falta conferir o app instalado contra a API nova |
+| `RNF-27` | Em implementação | O contrato só ganhou rotas e campos (`backend/openapi.yaml`); conferido no emulador, em 2026-12-27, com um app anterior à versão |
 | `RN-001` | Implementado | `backend/acesso/tests/test_cadastro.py` e `backend/acesso/tests/test_google.py` (CA-19 e o convite inválido) |
 | `RN-002` | Implementado | `backend/acesso/tests/test_usuario.py`, `backend/acesso/tests/test_cadastro.py` (CA-13), `backend/acesso/tests/test_google.py` (CA-16 e CA-17) |
 | `RN-003` | Implementado | `backend/acesso/tests/test_cadastro.py` (CA-14) |
@@ -1048,7 +1048,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RN-046` | Em implementação | `backend/marca/tests/test_estilos_servicos.py` (criar um estilo não muda a marca nem o PDF), `mobile/src/marca/estilos.test.tsx` |
 | `RN-047` | Em implementação | `backend/marca/tests/test_estilos_servicos.py` (o modelo, a consulta e o banco recusam apagar; reativar sem vaga ou com o nome em uso) |
 | `RNF-28` | Em implementação | `backend/marca/tests/test_estilos_dominio.py` (grade de cores nos dois fundos), `mobile/src/telas/estilosDoClube.test.tsx` (as situações escritas na prévia) |
-| `RNF-29` | Em implementação | `frontend/src/marca.test.tsx` (sem a lista ou com a leitura em falha, guarda a escolha), `mobile/src/marca/estilos.test.tsx`. Sem teste do app e do site anteriores contra a API nova |
+| `RNF-29` | Em implementação | `frontend/src/marca.test.tsx` (sem a lista ou com a leitura em falha, guarda a escolha), `mobile/src/marca/estilos.test.tsx`. App anterior contra a API nova: conferido no emulador, em 2026-12-27. Sem teste do site anterior |
 | `RNF-30` | Em implementação | `backend/marca/tests/test_estilos_rotas.py` (a segunda leitura não calcula de novo) |
 | `RNF-02` | Pendente (M12) | `backend/tests/test_infraestrutura.py` (os limites de memória cabem em 2 GB); a medição no servidor fica no M12 |
 | `RNF-03` | Pendente (M12) | `backend/tests/test_infraestrutura.py` (toda imagem de produção fixada pelo resumo), `backend/tests/test_roteiros_da_publicacao.py` (só uma tag de versão num commit da `main` publica); `compose.yaml` sobe o ambiente local, e o ponta a ponta do app roda contra ele no CI (`.github/workflows/mobile-e2e.yml`); a publicação no servidor fica no M12 |

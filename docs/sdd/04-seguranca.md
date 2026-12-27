@@ -4100,8 +4100,9 @@ As severidades foram dadas neste relatório.
 | Jornada do nome e do e-mail no navegador, a 375 px | Conferida: senha errada, troca feita, link usado de novo e sessão encerrada em outro navegador; o token não apareceu no título nem no console | Prova no navegador, com a API da branch |
 | Estilos no emulador | Conferidos: gestão, uso, escolha guardada e desativação. Criar e editar pelo app, letra grande, leitor de tela e celular, não | Prova no emulador, 2026-12-27 |
 | Revisão por outra pessoa | Não feita: a revisão da troca de e-mail foi de quem a escreveu | Item em [03-tasks](03-tasks.md) |
-| Sistema em contêineres com a troca do e-mail | Não conferido: e-mail recebido, tarefa de hora em hora e o roteiro de recomeço com a tabela nova | Item em [03-tasks](03-tasks.md) |
-| App e site anteriores contra a API nova | Não conferido; o contrato só ganhou rotas e campos | `backend/openapi.yaml` |
+| Sistema em contêineres com a troca do e-mail | Conferido em 1366 e 375 px: os três e-mails na caixa de testes, nenhum endereço guardado depois do fim e nenhum no log; a tarefa que vence os pedidos, chamada pela fila; e o roteiro de recomeço com a tabela nova. Não conferido: a entrega por um servidor de e-mail real e o disparo da tarefa pelo relógio | Prova de 2026-12-27; `infra/testes/recomecar.sh` no CI |
+| Token no histórico do navegador | Se o link foi aberto duas vezes na mesma aba, a primeira visita continua no histórico depois da troca. O link já não vale | Baixo; espera o dono |
+| App anterior contra a API nova | Conferido no emulador: telas principais com um estilo ativo e sessão encerrada com aviso depois da troca do e-mail. O histórico da marca mostra o código das ações novas até o app ser atualizado. O site anterior não foi conferido | Prova de 2026-12-27; `backend/openapi.yaml` |
 | Aviso do pedido de troca que não sai | Não é reposto; só o da conclusão é | Espera o dono |
 | Endereço no log quando falha o envio da verificação ou da recuperação de senha | As tarefas antigas ainda podem escrevê-lo; as da troca de e-mail não | Espera o dono |
 | Token no endereço das outras páginas de link | "Verificar", "Redefinir senha" e "Convite" o mantêm até a pessoa sair da página; a da troca de e-mail o tira quando o link termina | Espera o dono |

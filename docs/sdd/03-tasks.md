@@ -469,10 +469,13 @@ Decisão do dono de 2026-12-26, antes de convidar os diretores. O código está 
   `RN-042`)
 - [x] Troca do e-mail com link e senha, no site, e comando do servidor para quem perdeu os dois (`RF-182`, `RF-183`)
 - [x] Roteiro para recomeçar sem os lançamentos do teste (`infra/README.md`)
-- [ ] Repetir a prova do roteiro em contêineres (`infra/testes/recomecar.sh`), que ganhou a tabela da troca de e-mail
-- [ ] Provar a troca do e-mail com o sistema em contêineres, o e-mail recebido e a tarefa de hora em hora
+- [x] Repetir a prova do roteiro em contêineres (`infra/testes/recomecar.sh`), que ganhou a tabela da troca de e-mail: no CI
+- [x] Provar a troca do e-mail com o sistema em contêineres, o e-mail recebido na caixa de testes e a tarefa que vence os
+  pedidos, chamada pela fila
 - [ ] Provar no app: criar e editar um estilo, letra grande, leitor de tela e um celular
-- [ ] Conferir o app instalado contra a API nova (`RNF-27`, `RNF-29`)
+- [x] Conferir um app anterior à versão contra a API nova (`RNF-27`, `RNF-29`), no emulador
+- [x] Quebrar a palavra longa nas listas do celular, que escondia os dados de todas as linhas
+- [ ] Dizer o motivo na tela de entrar também a quem recarrega a página depois da troca do e-mail
 - [ ] Revisão de segurança por outra pessoa e auditoria de coerência
 - [ ] Aprovação do dono
 
