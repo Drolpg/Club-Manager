@@ -13,6 +13,16 @@ export const DESTINOS: Partial<Record<string, (itemId: string) => Href>> = {
   cadastro_de_usuario: (id) => ({ pathname: '/usuario/[id]', params: { id } }),
 }
 
+// O aviso que fala de várias saídas não tem um item para abrir: o destino é a lista. O tipo é o do aviso, e
+// não uma permissão; quem vê a lista continua sendo o que a API informa.
+const SAIDAS_EM_ABERTO = 'financeiro.diretor_desativado_com_saidas'
+const LISTA_DE_SAIDAS: Href = { pathname: '/financeiro', params: { opcao: 'saidas' } }
+
+/** A lista que a notificação abre em outra aba, quando ela não fala de um item só. */
+export function listaDaNotificacao(tipo: string): Href | null {
+  return tipo === SAIDAS_EM_ABERTO ? LISTA_DE_SAIDAS : null
+}
+
 export function destinoDoItem(itemTipo: string, itemId: string): Href | null {
   const destino = DESTINOS[itemTipo]
   return destino ? destino(itemId) : null
