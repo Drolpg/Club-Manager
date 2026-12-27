@@ -1,4 +1,4 @@
-"""Como `eventos` reage ao motor e ao financeiro (ADR-003): na mesma transação de quem decidiu.
+"""Como `eventos` reage ao motor, ao financeiro e a `acesso` (ADR-003): na mesma transação de quem decidiu.
 
 O tipo `eventos.evento` tem o próprio `preparar` e `ao_mudar`; o orçamento, que é um tipo do financeiro,
 chega por `OrcamentoDeEventoMudou`. Os dois tratadores bloqueiam o evento, ignoram evento encerrado (é o que
@@ -10,9 +10,11 @@ from typing import Any
 
 from django.utils import timezone
 
+from acesso import public as acesso
 from aprovacoes import public as aprovacoes
 from auditoria import public as auditoria
-from eventos.erros import invalido
+from eventos.domain.situacao import SituacaoDoEvento
+from eventos.erros import conta_com_pendencias, invalido
 from eventos.models import Evento
 from eventos.services import avisos, situacao
 from financeiro import public as financeiro
@@ -89,6 +91,20 @@ def ao_mudar_orcamento(mudanca: financeiro.OrcamentoDeEventoMudou) -> None:
     situacao.recalcular(evento, ator_id=mudanca.aprovador_id)
 
 
+def ao_pedir_anonimizacao(evento: acesso.AnonimizacaoPedida) -> None:
+    """Recusa enquanto um evento proposto pela pessoa espera decisão (RN-039). O orçamento é do motor."""
+    pedidos = Evento.objects.filter(
+        proponente_id=evento.usuario_id,
+        situacao=SituacaoDoEvento.EM_APROVACAO,
+        solicitacao_do_evento_id__isnull=False,
+    ).values_list("solicitacao_do_evento_id", flat=True)
+    a_espera = (aprovacoes.Situacao.EM_ANALISE, aprovacoes.Situacao.CONTESTADA)
+    quantos = sum(aprovacoes.situacao_de(pedido) in a_espera for pedido in pedidos if pedido)
+    if quantos:
+        raise conta_com_pendencias(quantos)
+
+
 def registrar() -> None:
-    """Inscreve o tratador do orçamento no despachante em processo (ADR-003)."""
+    """Inscreve os tratadores no despachante em processo (ADR-003)."""
     events.subscribe(financeiro.OrcamentoDeEventoMudou, ao_mudar_orcamento)
+    events.subscribe(acesso.AnonimizacaoPedida, ao_pedir_anonimizacao)

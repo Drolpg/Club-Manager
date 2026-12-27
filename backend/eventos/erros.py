@@ -20,5 +20,14 @@ def erro(codigo: str, mensagem: str | None = None) -> BusinessError:
     return BusinessError(codigo, mensagem or padrao, status=status)
 
 
+def conta_com_pendencias(eventos: int) -> BusinessError:
+    return BusinessError(
+        "CONTA_COM_PENDENCIAS",
+        "Esta conta propôs evento à espera de decisão. Conclua o que falta antes de anonimizar.",
+        status=409,
+        details={"eventos": eventos},
+    )
+
+
 def invalido(erros: dict[str, list[str]]) -> BusinessError:
     return BusinessError("VALIDATION_ERROR", "Os dados enviados são inválidos.", status=400, details=erros)
