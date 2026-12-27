@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from acesso import portas
+from acesso.domain import anonimizacao
 from acesso.domain import sessao_do_aplicativo as regras_da_sessao
 from acesso.models import SessaoDoAplicativo, Situacao, Usuario
 from acesso.services import autorizacao
@@ -188,6 +189,9 @@ def historico_com_nomes(item_tipo: str, item_id: uuid.UUID) -> list[RegistroDoHi
     return com_nomes(item_tipo, item_id)
 
 
+# Se um texto traz o nome inteiro de alguém: "Ana" não é citada em "semana".
+cita_nome = anonimizacao.cita
+
 # Portas de consulta que `permissoes` preenche ao iniciar (adendo 1 da ADR-003).
 registrar_portas = portas.registrar
 restaurar_portas = portas.restaurar
@@ -206,6 +210,7 @@ __all__ = (
     "UsuarioDesativado",
     "UsuarioInfo",
     "admins_ativos",
+    "cita_nome",
     "historico_com_nomes",
     "id_da_sessao_do_aplicativo",
     "ids_ativos",
