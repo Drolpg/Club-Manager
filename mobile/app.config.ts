@@ -84,6 +84,7 @@ export default function configuracaoDoApp(): ExpoConfig {
       './plugins/escrita-sem-repeticao',
       './plugins/fonte-sem-recriar',
       './plugins/aviso-ja-aberto',
+      './plugins/ultimo-aviso-tocado',
       // O canal padrão recebe o aviso que pede ação: o servidor manda `pedem_acao`, que o app troca por este
       // (src/notificacoes/sistema.ts).
       [

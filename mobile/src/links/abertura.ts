@@ -6,6 +6,10 @@ import * as Linking from 'expo-linking'
 
 let maisNovoQueAIntencao: Promise<boolean> = Promise.resolve(false)
 
+// Sem telas, o roteador já ouve os links, mas os descarta. Abrindo, a sessão ainda é conferida.
+let fase: 'sem_telas' | 'abrindo' | 'pronta' = 'sem_telas'
+let emEspera: string | null = null
+
 // Lido uma vez só: guardado, o link voltaria numa abertura seguinte do mesmo processo.
 function tomarUltimoLink(): string | null {
   const ultimo = Linking.getLinkingURL()
@@ -31,7 +35,34 @@ export function enderecoDaAbertura(lidoPeloRoteador: string): string {
 /** Com o app aberto, o próprio roteador segue o link: aqui ele só deixa de estar guardado. */
 export function linkComAppAberto(endereco: string): string {
   tomarUltimoLink()
-  return endereco
+  if (fase === 'pronta') return endereco
+  emEspera = endereco
+  // Vazio, o roteador não o segue: quem o abre é a primeira tela, uma vez só e na ordem dos toques.
+  return fase === 'abrindo' ? '' : endereco
+}
+
+/** As telas existem, mas a sessão ainda é conferida: os links passam a esperar. */
+export function comecarAEsperar(): void {
+  fase = 'abrindo'
+}
+
+/** As telas saíram: na volta, a espera recomeça do zero. */
+export function pararDeEsperar(): void {
+  fase = 'sem_telas'
+}
+
+/** A sessão foi conferida e as telas dela existem: entrega o caminho do link que esperava, uma vez. */
+export function tomarLinkEmEspera(): string | null {
+  fase = 'pronta'
+  const link = emEspera
+  emEspera = null
+  // Sem o esquema do app, como o roteador faz com os que ele mesmo segue.
+  return link && link.replace(/^[a-z][a-z0-9+.-]*:\/*/i, '/')
+}
+
+/** Um aviso tocado depois do link vale mais que ele. */
+export function descartarLinkEmEspera(): void {
+  emEspera = null
 }
 
 /** Se o link desta abertura chegou depois da intenção que criou a tarefa, e portanto depois do push dela. */
