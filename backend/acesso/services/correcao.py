@@ -25,8 +25,14 @@ from kernel.errors import BusinessError
 
 logger = logging.getLogger(__name__)
 
-_LIMITE_DE_PEDIDOS = 3
-_JANELA_DE_PEDIDOS = 60 * 60
+# Por hora. Cada correção manda e-mail e fica na auditoria: sem limite, uma enxurrada esconderia o aviso que
+# importa. Cada pedido de troca é um link novo, e um link é uma chance de tentar a senha.
+_JANELA = 60 * 60
+_NOMES_POR_CONTA = 5
+_NOMES_POR_QUEM_PEDE = 20
+_TROCAS_POR_CONTA = 3
+_TROCAS_POR_QUEM_PEDE = 10
+_TROCAS_POR_DESTINO = 3
 _EMAIL_MAXIMO = 254
 
 # Quanto tempo o endereço antigo fica guardado à espera do aviso, e quando a rotina passa a repor o envio. A
@@ -45,6 +51,13 @@ def _invalido(campo: str, mensagem: str) -> BusinessError:
 
 def _email_em_uso() -> BusinessError:
     return BusinessError("EMAIL_EM_USO", "Este e-mail já está em uso.", status=409)
+
+
+def _limitar(*contagens: tuple[str, str, int]) -> None:
+    if not rate_limit.allow(contagens, window=_JANELA):
+        raise BusinessError(
+            "MUITAS_TENTATIVAS", "Muitos pedidos na última hora. Espere para pedir de novo.", status=429
+        )
 
 
 def _recusar_anonimizada(alvo: Usuario) -> None:
@@ -67,6 +80,10 @@ def corrigir_nome(*, ator: Usuario, usuario_id: uuid.UUID, nome: str) -> Usuario
     anterior = alvo.nome
     if novo == anterior:
         return alvo
+    _limitar(
+        ("correcao-de-nome", str(alvo.id), _NOMES_POR_CONTA),
+        ("correcao-de-nome-por-quem-pede", str(ator.id), _NOMES_POR_QUEM_PEDE),
+    )
     alvo.corrigir_nome(novo)
     alvo.save(update_fields=["nome"])
     auditoria.registrar(ator_id=ator.id, acao="NOME_CORRIGIDO", item_tipo="usuario", item_id=alvo.id)
@@ -84,11 +101,11 @@ def pedir_troca_de_email(*, ator: Usuario, usuario_id: uuid.UUID, email: str) ->
     """O admin pede; nada muda na conta. O endereço novo recebe o link, e o atual, um aviso."""
     alvo = usuarios.travar_alvo(ator, usuario_id)
     novo = _endereco_aceito(alvo, email)
-    # Cada pedido é um link novo, e um link é uma chance de tentar a senha.
-    if rate_limit.hit("troca-de-email", str(alvo.id), window=_JANELA_DE_PEDIDOS) > _LIMITE_DE_PEDIDOS:
-        raise BusinessError(
-            "MUITAS_TENTATIVAS", "Muitos pedidos para esta conta. Tente de novo em uma hora.", status=429
-        )
+    _limitar(
+        ("troca-de-email", str(alvo.id), _TROCAS_POR_CONTA),
+        ("troca-de-email-por-quem-pede", str(ator.id), _TROCAS_POR_QUEM_PEDE),
+        ("troca-de-email-por-destino", novo, _TROCAS_POR_DESTINO),
+    )
     _abrir_troca(alvo, novo, pedida_por=ator, acao="TROCA_DE_EMAIL_PEDIDA")
 
 

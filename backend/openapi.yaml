@@ -1827,7 +1827,8 @@ paths:
     post:
       operationId: acesso_usuarios_nome_create
       description: De conta ativa ou desativada, inclusive a de quem pede. O nome
-        novo aparece também nos registros antigos, e a pessoa é avisada por e-mail.
+        novo aparece também nos registros antigos. Só a conta ativa é avisada, por
+        e-mail. Até 5 correções por hora por conta e 20 por quem pede.
       summary: Corrigir o nome de um usuário
       parameters:
       - in: path
@@ -1854,6 +1855,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/UsuarioDoAdmin'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Muitas tentativas (`MUITAS_TENTATIVAS`).
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -2257,7 +2271,8 @@ paths:
       operationId: acesso_usuarios_trocar_email_create
       description: 'Nada muda ainda: o endereço novo recebe um link, que só conclui
         com a senha da conta, e o atual recebe um aviso. Um pedido novo cancela o
-        anterior. Até 3 pedidos por hora por conta.'
+        anterior. Até 3 pedidos por hora por conta e por endereço novo, e 10 por quem
+        pede.'
       summary: Pedir a troca do e-mail de um usuário
       parameters:
       - in: path

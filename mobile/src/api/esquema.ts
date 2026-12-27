@@ -629,7 +629,7 @@ export interface paths {
         put?: never;
         /**
          * Corrigir o nome de um usuário
-         * @description De conta ativa ou desativada, inclusive a de quem pede. O nome novo aparece também nos registros antigos, e a pessoa é avisada por e-mail.
+         * @description De conta ativa ou desativada, inclusive a de quem pede. O nome novo aparece também nos registros antigos. Só a conta ativa é avisada, por e-mail. Até 5 correções por hora por conta e 20 por quem pede.
          */
         post: operations["acesso_usuarios_nome_create"];
         delete?: never;
@@ -751,7 +751,7 @@ export interface paths {
         put?: never;
         /**
          * Pedir a troca do e-mail de um usuário
-         * @description Nada muda ainda: o endereço novo recebe um link, que só conclui com a senha da conta, e o atual recebe um aviso. Um pedido novo cancela o anterior. Até 3 pedidos por hora por conta.
+         * @description Nada muda ainda: o endereço novo recebe um link, que só conclui com a senha da conta, e o atual recebe um aviso. Um pedido novo cancela o anterior. Até 3 pedidos por hora por conta e por endereço novo, e 10 por quem pede.
          */
         post: operations["acesso_usuarios_trocar_email_create"];
         delete?: never;
@@ -8740,8 +8740,26 @@ export interface operations {
                     "application/json": components["schemas"]["Erro"];
                 };
             };
+            /** @description Muitas tentativas (`MUITAS_TENTATIVAS`). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
             /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

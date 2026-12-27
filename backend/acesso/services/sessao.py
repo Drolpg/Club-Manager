@@ -43,18 +43,11 @@ def _contar_tentativa(conta: str, lugar: str) -> None:
 
     A tentativa barrada é descontada, porque nenhuma senha foi conferida nela.
     """
-    contadas: list[tuple[str, str]] = []
-    for escopo, chave, limite in (
-        (_POR_LUGAR, lugar, LIMITE_DE_TENTATIVAS),
-        (_POR_CONTA, conta, LIMITE_DA_CONTA),
-    ):
-        contadas.append((escopo, chave))
-        if rate_limit.hit(escopo, chave, window=JANELA_DE_TENTATIVAS) > limite:
-            for contada in contadas:
-                rate_limit.undo(*contada)
-            raise BusinessError(
-                "MUITAS_TENTATIVAS", "Muitas tentativas. Espere alguns minutos e tente de novo.", status=429
-            )
+    contagens = ((_POR_LUGAR, lugar, LIMITE_DE_TENTATIVAS), (_POR_CONTA, conta, LIMITE_DA_CONTA))
+    if not rate_limit.allow(contagens, window=JANELA_DE_TENTATIVAS):
+        raise BusinessError(
+            "MUITAS_TENTATIVAS", "Muitas tentativas. Espere alguns minutos e tente de novo.", status=429
+        )
 
 
 def autenticar(*, identificador: str, senha: str, origem: str) -> Usuario:
