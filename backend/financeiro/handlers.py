@@ -31,6 +31,27 @@ _RECUSA_DEPOIS_DO_ENVIO = {
 }
 
 
+# O que ainda está em andamento, para quem deve e para quem pediu o gasto.
+_COBRANCAS_EM_ANDAMENTO = (
+    SituacaoCobranca.ABERTA,
+    SituacaoCobranca.EM_VALIDACAO,
+    SituacaoCobranca.ATRASADA,
+)
+_SAIDAS_EM_ANDAMENTO = (
+    SituacaoSaida.AGUARDANDO_ENVIO,
+    SituacaoSaida.RECURSO_ENVIADO,
+    SituacaoSaida.EM_CONFERENCIA,
+)
+
+
+def _cobrancas_em_andamento(usuario_id: uuid.UUID) -> int:
+    return Cobranca.objects.filter(devedor_id=usuario_id, situacao__in=_COBRANCAS_EM_ANDAMENTO).count()
+
+
+def _saidas_em_andamento(usuario_id: uuid.UUID) -> int:
+    return Saida.objects.filter(solicitante_id=usuario_id, situacao__in=_SAIDAS_EM_ANDAMENTO).count()
+
+
 def ao_desativar_usuario(evento: acesso.UsuarioDesativado) -> None:
     """Encerra suspensões vigentes e avisa o financeiro das cobranças e das saídas que ficaram abertas."""
     # Com trava: a rotina diária também encerra a suspensão, quando o período acaba.
@@ -47,14 +68,7 @@ def ao_desativar_usuario(evento: acesso.UsuarioDesativado) -> None:
             dados={"diretor_id": str(evento.usuario_id)},
         )
 
-    cobrancas_abertas = Cobranca.objects.filter(
-        devedor_id=evento.usuario_id,
-        situacao__in=(
-            SituacaoCobranca.ABERTA,
-            SituacaoCobranca.EM_VALIDACAO,
-            SituacaoCobranca.ATRASADA,
-        ),
-    ).count()
+    cobrancas_abertas = _cobrancas_em_andamento(evento.usuario_id)
     if cobrancas_abertas > 0:
         avisos.diretor_desativado_com_cobrancas(
             evento.usuario_id,
@@ -62,16 +76,17 @@ def ao_desativar_usuario(evento: acesso.UsuarioDesativado) -> None:
             cobrancas_abertas,
         )
 
-    saidas_abertas = Saida.objects.filter(
-        solicitante_id=evento.usuario_id,
-        situacao__in=(
-            SituacaoSaida.AGUARDANDO_ENVIO,
-            SituacaoSaida.RECURSO_ENVIADO,
-            SituacaoSaida.EM_CONFERENCIA,
-        ),
-    ).count()
+    saidas_abertas = _saidas_em_andamento(evento.usuario_id)
     if saidas_abertas > 0:
         avisos.diretor_desativado_com_saidas(evento.usuario_id, evento.desativado_em, saidas_abertas)
+
+
+def ao_pedir_anonimizacao(evento: acesso.AnonimizacaoPedida) -> None:
+    """Recusa enquanto houver dívida ou prestação de contas: ainda é preciso falar com a pessoa (RN-039)."""
+    cobrancas = _cobrancas_em_andamento(evento.usuario_id)
+    saidas = _saidas_em_andamento(evento.usuario_id)
+    if cobrancas or saidas:
+        raise erro("CONTA_COM_PENDENCIAS", details={"cobrancas": cobrancas, "saidas": saidas})
 
 
 def _complemento_do_pedido(mudanca: aprovacoes.MudancaDeSolicitacao) -> Complemento | None:
@@ -251,3 +266,4 @@ def ao_mudar_solicitacao_de_gasto(mudanca: aprovacoes.MudancaDeSolicitacao) -> N
 def registrar() -> None:
     """Inscreve os tratadores de integração no barramento em processo (ADR-003)."""
     events.subscribe(acesso.UsuarioDesativado, ao_desativar_usuario)
+    events.subscribe(acesso.AnonimizacaoPedida, ao_pedir_anonimizacao)
