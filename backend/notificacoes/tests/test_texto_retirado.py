@@ -65,6 +65,15 @@ def test_o_aviso_que_cita_o_nome_perde_so_o_texto() -> None:
     assert _agora(aviso) == {**antes, "texto": RETIRADO}
 
 
+def test_os_destaques_saem_junto_com_o_texto_que_repetiam() -> None:
+    """RF-195: senão o e-mail ainda pendente mostraria um valor que o texto já não diz."""
+    aviso = _aviso(destaques=[{"rotulo": "Valor", "valor": "R$ 80,00"}])
+
+    _trocar()
+
+    assert _agora(aviso)["destaques"] == []
+
+
 def test_o_titulo_que_cita_o_nome_vira_o_nome_do_tipo() -> None:
     aviso = _aviso(titulo=f"Pedido de {NOME}", texto="Aguarda a sua decisão.")
 

@@ -1,7 +1,7 @@
 """Notificações do módulo financeiro usando chaves idempotentes e limites de tamanho."""
 
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from datetime import date, datetime
 from decimal import Decimal
 
@@ -61,6 +61,14 @@ def _data_br(valor: date) -> str:
     return valor.strftime("%d/%m/%Y")
 
 
+def _valor(valor: Decimal) -> notificacoes.Destaque:
+    return notificacoes.Destaque("Valor", reais(valor))
+
+
+def _vencimento(vencimento: date) -> notificacoes.Destaque:
+    return notificacoes.Destaque("Vencimento", _data_br(vencimento))
+
+
 def _nome(usuario_id: uuid.UUID | None) -> str:
     usuario = acesso.usuario_por_id(usuario_id) if usuario_id else None
     return usuario.nome if usuario else "Diretoria"
@@ -83,6 +91,7 @@ def _notificar(
     item_id: uuid.UUID,
     caminho: str,
     chave: str,
+    destaques: Sequence[notificacoes.Destaque] = (),
 ) -> None:
     lista = set(destinatarios)
     if not lista:
@@ -96,11 +105,19 @@ def _notificar(
         item_id=item_id,
         caminho=caminho,
         chave=chave,
+        destaques=destaques,
     )
 
 
 def _enviar_cobranca(
-    cobranca: Cobranca, *, tipo: str, destinatarios: Iterable[uuid.UUID], titulo: str, texto: str, chave: str
+    cobranca: Cobranca,
+    *,
+    tipo: str,
+    destinatarios: Iterable[uuid.UUID],
+    titulo: str,
+    texto: str,
+    chave: str,
+    destaques: Sequence[notificacoes.Destaque] = (),
 ) -> None:
     _notificar(
         tipo=tipo,
@@ -111,6 +128,7 @@ def _enviar_cobranca(
         item_id=cobranca.id,
         caminho=f"/cobrancas/{cobranca.id}",
         chave=chave,
+        destaques=destaques,
     )
 
 
@@ -125,6 +143,7 @@ def cobranca_criada(cobranca: Cobranca) -> None:
             f"{_data_br(cobranca.vencimento)}."
         ),
         chave=f"cobranca-criada:{cobranca.id}",
+        destaques=(_valor(cobranca.valor), _vencimento(cobranca.vencimento)),
     )
 
 
@@ -139,6 +158,7 @@ def lembrete_3_dias(cobranca: Cobranca) -> None:
             f"{_data_br(cobranca.vencimento)}."
         ),
         chave=f"cobranca-lembrete-3d:{cobranca.id}",
+        destaques=(_valor(cobranca.valor), _vencimento(cobranca.vencimento)),
     )
 
 
@@ -150,6 +170,7 @@ def lembrete_vencimento(cobranca: Cobranca) -> None:
         titulo="Cobrança vence hoje",
         texto=f"A cobrança “{cobranca.descricao}” ({reais(cobranca.valor)}) vence hoje.",
         chave=f"cobranca-vencimento:{cobranca.id}",
+        destaques=(_valor(cobranca.valor),),
     )
 
 
@@ -164,6 +185,7 @@ def pagamento_registrado(cobranca: Cobranca, pagamento: Pagamento) -> None:
             f"({reais(cobranca.valor)})."
         ),
         chave=f"pagamento-registrado:{pagamento.id}",
+        destaques=(_valor(cobranca.valor),),
     )
 
 
@@ -175,6 +197,7 @@ def pagamento_validado(cobranca: Cobranca, pagamento: Pagamento) -> None:
         titulo="Pagamento validado",
         texto=f"Seu pagamento de “{cobranca.descricao}” ({reais(cobranca.valor)}) foi validado.",
         chave=f"pagamento-validado:{pagamento.id}",
+        destaques=(_valor(cobranca.valor),),
     )
 
 
@@ -204,6 +227,7 @@ def cobranca_atrasada(cobranca: Cobranca) -> None:
             f"{_data_br(cobranca.vencimento)} e está atrasada."
         ),
         chave=f"cobranca-atrasada-dev:{cobranca.id}",
+        destaques=(_valor(cobranca.valor), _vencimento(cobranca.vencimento)),
     )
     _enviar_cobranca(
         cobranca,
@@ -215,6 +239,7 @@ def cobranca_atrasada(cobranca: Cobranca) -> None:
             f"venceu em {_data_br(cobranca.vencimento)}."
         ),
         chave=f"cobranca-atrasada-fin:{cobranca.id}",
+        destaques=(_valor(cobranca.valor), _vencimento(cobranca.vencimento)),
     )
 
 
@@ -323,6 +348,7 @@ def entrada_registrada(entrada: Entrada) -> None:
         item_id=entrada.id,
         caminho=caminho_da_entrada(entrada.id),
         chave=f"entrada-registrada:{entrada.id}",
+        destaques=(_valor(entrada.valor),),
     )
 
 
@@ -338,6 +364,7 @@ def entrada_decidida(entrada: Entrada) -> None:
         item_id=entrada.id,
         caminho=caminho_da_entrada(entrada.id),
         chave=f"entrada-decidida:{entrada.id}:{entrada.situacao}",
+        destaques=(_valor(entrada.valor),),
     )
 
 
@@ -375,7 +402,14 @@ def diretor_desativado_com_saidas(usuario_id: uuid.UUID, desativado_em: datetime
 
 
 def _enviar_saida(
-    saida: Saida, *, tipo: str, destinatarios: Iterable[uuid.UUID], titulo: str, texto: str, chave: str
+    saida: Saida,
+    *,
+    tipo: str,
+    destinatarios: Iterable[uuid.UUID],
+    titulo: str,
+    texto: str,
+    chave: str,
+    destaques: Sequence[notificacoes.Destaque] = (),
 ) -> None:
     _notificar(
         tipo=tipo,
@@ -386,6 +420,7 @@ def _enviar_saida(
         item_id=saida.id,
         caminho=f"/saidas/{saida.id}",
         chave=chave,
+        destaques=destaques,
     )
 
 
@@ -400,6 +435,7 @@ def saida_aguardando_envio(saida: Saida) -> None:
             f"{_nome(saida.solicitante_id)} foi aprovado e aguarda envio do recurso."
         ),
         chave=f"saida-aguardando-envio:{saida.id}",
+        destaques=(_valor(saida.valor_aprovado),),
     )
 
 
@@ -438,6 +474,7 @@ def recurso_enviado(saida: Saida, envio: Envio) -> None:
             "Realize a prestação de contas em até 7 dias."
         ),
         chave=f"recurso-enviado:{envio.id}",
+        destaques=(_valor(envio.valor),),
     )
 
 
@@ -483,6 +520,7 @@ def prestacao_registrada(saida: Saida, prestacao: PrestacaoDeContas) -> None:
             f"({reais(prestacao.valor)})."
         ),
         chave=f"prestacao-registrada:{prestacao.id}",
+        destaques=(_valor(prestacao.valor),),
     )
 
 
@@ -530,6 +568,7 @@ def complemento_aprovado(saida: Saida, complemento: Complemento, *, versao: int)
             "aguarda envio."
         ),
         chave=f"complemento-aprovado:{complemento.id}:{versao}",
+        destaques=(_valor(complemento.valor),),
     )
 
 
