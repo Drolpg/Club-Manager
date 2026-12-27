@@ -308,6 +308,12 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-182 | O admin pede a troca do e-mail de uma conta ativa; o endereço novo recebe um link, e o atual, um aviso. Nada muda até a pessoa confirmar | Em implementação |
 | RF-183 | A pessoa conclui a troca do e-mail com o link e a senha da conta; todas as sessões dela terminam, e o endereço antigo é avisado | Em implementação |
 
+##### E-mails com a marca do clube
+
+| ID | Requisito | Status |
+| --- | --- | --- |
+| RF-195 | Todo e-mail do sistema sai com o nome, a cor e o escudo do clube, numa versão visual que diz o mesmo que o texto puro, enviado junto; o valor e o vencimento, quando o aviso os traz, aparecem também em linhas próprias, e o link vira um botão. Sem marca ou com erro nela, o e-mail sai do mesmo jeito | Proposto |
+
 ### Regras de negócio
 
 | ID | Regra | Contexto |
@@ -943,7 +949,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-183` | Em implementação (só no site) | `backend/acesso/tests/test_troca_de_email.py`, `backend/acesso/tests/test_corridas_da_troca_de_email.py`, `backend/acesso/tests/test_base_da_privacidade.py` (a tabela da troca), `frontend/src/confirmarEmail.test.tsx`; no app, o link abre o site: `mobile/src/telas/linkDaTrocaDeEmail.test.tsx` |
 | `RN-041` | Em implementação | `backend/acesso/tests/test_troca_de_email.py` (outro admin com o link não toma a conta), `backend/acesso/tests/test_comando_trocar_email.py` (o comando do servidor) |
 | `RN-042` | Em implementação | `backend/notificacoes/tests/test_texto_retirado.py` |
-| `RNF-26` | Em implementação | `backend/acesso/tests/test_correcao_do_nome.py`, `backend/acesso/tests/test_troca_de_email.py`, `backend/notificacoes/tests/test_texto_retirado.py` (o nome fora do log) |
+| `RNF-26` | Em implementação | `backend/acesso/tests/test_correcao_do_nome.py`, `backend/acesso/tests/test_troca_de_email.py`, `backend/notificacoes/tests/test_texto_retirado.py` (o nome fora do log), `backend/kernel/tests/test_correio.py` (o endereço fora da falha de envio) |
 | `RNF-27` | Em implementação | O contrato só ganhou rotas e campos (`backend/openapi.yaml`); conferido no emulador, em 2026-12-27, com um app anterior à versão |
 | `RN-001` | Implementado | `backend/acesso/tests/test_cadastro.py` e `backend/acesso/tests/test_google.py` (CA-19 e o convite inválido) |
 | `RN-002` | Implementado | `backend/acesso/tests/test_usuario.py`, `backend/acesso/tests/test_cadastro.py` (CA-13), `backend/acesso/tests/test_google.py` (CA-16 e CA-17) |
@@ -965,6 +971,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RN-007` | Implementado | `backend/aprovacoes/tests/test_decisoes.py` (CA-24), `backend/permissoes/tests/test_consulta.py` (CA-21) |
 | `RN-008` | Implementado | `backend/relatorios/tests/test_parte1_perfil.py`, `backend/relatorios/tests/test_parte2_http.py` (403 a quem não é o dono nem o admin, mesmo com leitura total) |
 | `RF-028` | Implementado | `backend/notificacoes/tests/test_notificar.py` (CA-01), `backend/notificacoes/tests/test_email.py` (data do envio), `backend/notificacoes/tests/test_rotas.py` (CA-11: data da leitura) |
+| `RF-195` | Proposto | `backend/kernel/tests/test_correio.py` (texto puro igual, escape, link só do site, marca, escudo ou HTML com erro, escudo embutido), `backend/marca/tests/test_marca_para_email.py`, `backend/notificacoes/tests/test_email_em_html.py`, `backend/acesso/tests/test_emails_de_conta.py`, `backend/financeiro/tests/test_destaques_dos_avisos.py` (o valor e o vencimento de cada aviso) |
 | `RF-029` | Implementado | `backend/notificacoes/tests/test_email.py` (CA-03, CA-04 e CA-08) |
 | `RF-030` | Implementado | `backend/notificacoes/tests/test_rotas.py` (CA-09 e CA-10), `frontend/src/notificacoes.test.tsx` (sino e caixa de entrada) |
 | `RF-032` | Implementado | `backend/notificacoes/tests/test_rotas.py` (CA-17 e CA-19), `backend/notificacoes/tests/test_notificar.py` (CA-04 e CA-19) |

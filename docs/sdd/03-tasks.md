@@ -481,6 +481,18 @@ Decisão do dono de 2026-12-26, antes de convidar os diretores. O código está 
 
 Fora desta versão: a anonimização de contas, os e-mails com a marca do clube e o Pix automático.
 
+### E-mails com a marca do clube — versão a definir
+
+Proposta, à espera de aprovação. Fora da `v1.3.0`; já inclui os e-mails da correção de conta.
+
+- [x] Envio único em texto puro e HTML, com a marca por uma porta (`RF-195`, ADR-034)
+- [x] Falha de envio sem o endereço da pessoa no log, em todo e-mail, e escudo com erro sem impedir o envio
+- [x] Confirmação do e-mail, nova senha e todos os avisos no modelo novo
+- [x] Valor e vencimento gravados à parte na notificação, com migração reversível
+- [ ] Conferir no Gmail de verdade, em tela clara e escura, e se a mensagem cai em spam
+- [x] Passar ao modelo os quatro e-mails da correção de conta (`v1.3.0`)
+- [ ] Aprovação do dono
+
 ## Pendências
 
 | Pendência | Quando | Dono |
