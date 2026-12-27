@@ -230,6 +230,19 @@ Uma vez, abra também um anexo de dentro de uma cópia baixada (`anexos.tar.gz`)
 bash infra/restaurar.sh --perfil <perfil> <cópia> --valer
 ```
 
+**Contas anonimizadas.** Quem foi anonimizado depois da cópia não volta: o roteiro anonimiza essas contas de novo
+antes de os dados entrarem no ar. Se não conseguir, nada é trocado. Ele sabe quem são pelo banco em uso e pelas
+cópias que estão na AWS: cada uma leva uma lista só com códigos e datas.
+
+- Se há alguma conta anonimizada, fica no ar a versão de agora, e não a da cópia.
+- A versão no ar precisa saber anonimizar. Se você voltou a uma antiga, publique a mais nova antes de restaurar.
+- **Logo depois de anonimizar alguém, faça uma cópia** (`bash infra/copiar.sh --perfil <perfil>`). Se o servidor se
+  perder antes da próxima, ninguém mais sabe que aquela conta tinha de sair.
+- Nomes e e-mails corrigidos depois da cópia voltam ao que eram: refaça à mão.
+- Guardam os dados de antes, e não vencem sozinhos: os bancos `antes_…` e `antes_do_recomeco_…`, e as cópias que
+  você baixou. Apague-os. As cópias na AWS vencem em 14 dias, e a lista vai com elas: uma cópia baixada e enviada
+  de novo a um servidor novo, depois disso, traz a pessoa de volta.
+
 O banco anterior não é apagado: fica guardado com o nome `antes_…`, mostrado no fim. Depois de conferir tudo,
 apague-o numa sessão do Session Manager, porque ele ocupa disco e tem dados:
 
