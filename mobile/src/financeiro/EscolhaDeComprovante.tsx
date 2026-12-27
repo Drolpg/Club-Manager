@@ -93,6 +93,7 @@ export function EscolhaDeComprovante({
   prefixo,
   textoEscolhido = TEXTOS.comprovanteEscolhido,
   emCartao,
+  comAviso = false,
 }: {
   escolha: EscolhaDoComprovante
   rotulo: string
@@ -100,6 +101,8 @@ export function EscolhaDeComprovante({
   prefixo: string
   textoEscolhido?: (nome: string) => string
   emCartao?: boolean
+  /** O aviso para cobrir CPF, agência e conta. Só em comprovante: cotação e documento também passam aqui. */
+  comAviso?: boolean
 }) {
   const conectado = useConectado()
   const quemPede = useQuemPedeAFoto()
@@ -127,6 +130,7 @@ export function EscolhaDeComprovante({
       )}
       {(!comprovante || escolha.trocando) && (
         <View style={estilos.grupo}>
+          {comAviso && <Texto variante="suave">{TEXTOS.avisoDoComprovante}</Texto>}
           <Botao
             rotulo={TEXTOS.tirarFoto}
             variante="secundario"

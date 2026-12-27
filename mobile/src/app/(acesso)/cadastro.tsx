@@ -225,6 +225,7 @@ function Formulario({ aoConviteInvalido }: { aoConviteInvalido: () => void }) {
         aoMudar={mudar('telefone')}
         autoComplete="tel"
         keyboardType="phone-pad"
+        dica={TEXTOS.dicaDoTelefone}
         erros={campos.telefone}
         testID="cadastro-telefone"
       />

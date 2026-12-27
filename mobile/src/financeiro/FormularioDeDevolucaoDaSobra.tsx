@@ -86,6 +86,7 @@ export function FormularioDeDevolucaoDaSobra({
         rotulo={TEXTOS.campoComprovanteOpcional}
         erros={campos.comprovante}
         prefixo="saida-devolucao"
+        comAviso
       />
       <Rodape
         acao="devolver_sobra"

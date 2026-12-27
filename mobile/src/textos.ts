@@ -220,6 +220,8 @@ export const TEXTOS = {
   conviteInvalido: MENSAGENS_POR_CODIGO.CONVITE_INVALIDO as string,
   conviteInvalidoAjuda: 'Peça outro convite ao administrador do clube.',
   campoTelefone: 'Telefone',
+  dicaDoTelefone: 'Opcional. Com DDD, de 8 a 15 dígitos.',
+  telefoneNaoInformado: 'Não informado',
   // Os limites são da API, que confere tudo de novo no envio.
   dicaDoNomeDeUsuario:
     'De 3 a 30 caracteres, sem espaço nem acento. Vale letra, número, ponto, hífen e sublinhado.',
@@ -228,20 +230,25 @@ export const TEXTOS = {
   // O mesmo aviso do site, palavra por palavra (RN-003).
   avisoPrivacidadeTitulo: 'Seus dados no Club Manager',
   avisoPrivacidade: [
-    'Para você participar da gestão do clube, guardamos seu nome, nome de usuário, e-mail e telefone. Eles ' +
-      'são usados para identificar você nas decisões e nos registros financeiros, para o login e para ' +
-      'avisos do sistema.',
+    'Para você participar da gestão do clube, guardamos seu nome, nome de usuário e e-mail. Eles são ' +
+      'usados para identificar você nas decisões e nos registros financeiros, para o login e para avisos ' +
+      'do sistema. O telefone é opcional, serve para contato, e nas telas só você e o administrador o ' +
+      'veem. Os avisos por e-mail podem levar nomes, valores e textos dos registros.',
     'Se você usar o aplicativo no celular, guardamos também o modelo e o sistema do aparelho e quando ' +
       'ele foi usado pela última vez, para você ou o administrador poderem encerrar o acesso de um ' +
       'aparelho perdido.',
     'Se você permitir as notificações do aplicativo, guardamos o endereço de entrega do seu celular ' +
       'enquanto você estiver conectado nele. Os avisos passam pelo serviço de notificações do Google, só ' +
       'com um título e um texto curtos, sem valores nem nomes.',
-    'Os outros diretores veem seu nome nas decisões e nos registros. Seu perfil completo só é visto por ' +
-      'você e pelo administrador.',
-    'As ações feitas no sistema ficam registradas, porque a rastreabilidade é o propósito dele. Se você ' +
-      'deixar a diretoria, sua conta é desativada e o histórico é mantido.',
-    'Para ver, corrigir ou pedir a anonimização dos seus dados, fale com o administrador do clube.',
+    'Os outros diretores veem seu nome nas decisões e nos registros. Quem tem cargo no clube e o ' +
+      'administrador veem também as cobranças e as dívidas de todos, inclusive as suas: valor, ' +
+      'vencimento, atraso, questionamentos e justificativas.',
+    'O comprovante de uma cobrança sua é visto por você, por quem valida pagamentos e pelo ' +
+      'administrador. O de um gasto é visto pelo administrador e por todos que têm cargo. Seu perfil ' +
+      'completo só é visto por você e pelo administrador.',
+    'As ações feitas no sistema ficam registradas, porque a rastreabilidade é o propósito dele. Se ' +
+      'você deixar a diretoria, sua conta é desativada e o histórico é mantido.',
+    'Para ver seus dados ou pedir uma correção, fale com o administrador do clube.',
   ],
   verifiqueTitulo: 'Verifique seu e-mail',
   enviamosUmLink: (email: string) =>
@@ -509,6 +516,11 @@ export const TEXTOS = {
   verCobrancas: 'Ver cobranças',
   criarOutra: 'Criar outra',
   criarOutras: 'Criar outras',
+  // O mesmo aviso do site, palavra por palavra (RF-186).
+  avisoDoComprovante:
+    'Antes de anexar, cubra CPF, agência e conta, seus ou de outra pessoa. Deixe à vista a data, o valor, ' +
+    'quem recebeu e o código da transação. O sistema não cobre nada, e o arquivo enviado não pode ser ' +
+    'apagado nem trocado.',
   comprovanteEscolhido: (nome: string) => `Comprovante escolhido: ${nome}`,
   nomeFotoCamera: 'foto.jpg',
   semPermissaoCamera: 'Sem a permissão da câmera. Escolha da galeria ou um arquivo.',

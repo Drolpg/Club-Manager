@@ -20,6 +20,8 @@ export function TelefoneDaConta() {
   const [numeroSalvo, definirNumeroSalvo] = useState<string | null>(null)
   const [editando, definirEditando] = useState(false)
   const [digitado, definirDigitado] = useState('')
+  // Vazio apaga o número: só vale para quem viu o que estava gravado ao abrir a edição.
+  const [podeApagar, definirPodeApagar] = useState(false)
   const [enviando, definirEnviando] = useState(false)
   const [erro, definirErro] = useState<unknown>(null)
   const [atualizado, definirAtualizado] = useState(false)
@@ -29,6 +31,7 @@ export function TelefoneDaConta() {
 
   function abrirEdicao() {
     definirDigitado(numero ?? '')
+    definirPodeApagar(numero !== null)
     definirErro(null)
     definirAtualizado(false)
     definirEditando(true)
@@ -64,6 +67,7 @@ export function TelefoneDaConta() {
           aoMudar={definirDigitado}
           autoComplete="tel"
           keyboardType="phone-pad"
+          dica={TEXTOS.dicaDoTelefone}
           erros={errosPorCampo(erro).telefone}
           testID="mais-telefone-campo"
         />
@@ -75,7 +79,7 @@ export function TelefoneDaConta() {
         <Botao
           rotulo={TEXTOS.salvarTelefone}
           aoTocar={() => void salvar()}
-          desabilitado={enviando || !conectado}
+          desabilitado={enviando || !conectado || (!podeApagar && !digitado.trim())}
           testID="mais-telefone-salvar"
         />
         <Botao
@@ -102,7 +106,11 @@ export function TelefoneDaConta() {
           />
         </>
       ) : (
-        <Linha rotulo={TEXTOS.campoTelefone} valor={numero ?? ''} />
+        // Nulo é o perfil que ainda não chegou; vazio é quem não informou.
+        <Linha
+          rotulo={TEXTOS.campoTelefone}
+          valor={numero === '' ? TEXTOS.telefoneNaoInformado : (numero ?? '')}
+        />
       )}
       {atualizado && <Confirmacao texto={TEXTOS.telefoneAtualizado} accessibilityRole="alert" />}
       <Botao
