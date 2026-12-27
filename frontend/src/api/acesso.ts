@@ -11,6 +11,17 @@ export interface Usuario {
   tem_cargo: boolean
   /** O que quem consulta pode fazer com esta conta. Só vem na lista de usuários. */
   acoes?: string[]
+  /** Os dados da pessoa saíram a pedido dela. Só vem na lista de usuários. */
+  anonimizado?: boolean
+}
+
+export interface PedidoDeAnonimizacao {
+  /** O dia em que a pessoa pediu, em AAAA-MM-DD. */
+  pedido_em: string
+  /** O da conta, digitado para confirmar. */
+  nome_de_usuario: string
+  /** A de quem está pedindo. */
+  senha: string
 }
 
 export interface TrocaDeEmail {
@@ -117,6 +128,8 @@ export const acesso = {
   acaoDeUsuario: (id: string, acao: AcaoDeUsuario) => apiPost<Usuario>(`${base}/usuarios/${id}/${acao}/`),
   corrigirNome: (id: string, nome: string) => apiPost<Usuario>(`${base}/usuarios/${id}/nome/`, { nome }),
   trocarEmail: (id: string, email: string) => apiPost<null>(`${base}/usuarios/${id}/trocar-email/`, { email }),
+  anonimizar: (id: string, pedido: PedidoDeAnonimizacao) =>
+    apiPost<Usuario>(`${base}/usuarios/${id}/anonimizar/`, pedido),
   consultarTrocaDeEmail: (token: string) =>
     apiPost<TrocaDeEmail>(`${base}/trocas-de-email/consultar/`, { token }),
   confirmarTrocaDeEmail: (token: string, senha?: string) =>

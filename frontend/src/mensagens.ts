@@ -196,6 +196,11 @@ export const SITUACAO_DO_USUARIO: Record<string, string> = {
   INATIVO: 'Inativo',
 }
 
+/** A conta anonimizada continua `INATIVO` na API, mas não volta: a lista diz qual é o caso. */
+export function situacaoDoUsuario(usuario: { situacao: string; anonimizado?: boolean }): string {
+  return usuario.anonimizado ? 'Anonimizada' : (SITUACAO_DO_USUARIO[usuario.situacao] ?? usuario.situacao)
+}
+
 export const SITUACAO_DO_CONVITE: Record<string, string> = {
   ATIVO: 'Ativo',
   USADO: 'Usado',
@@ -251,6 +256,8 @@ const ACAO_AUDITADA: Record<string, string> = {
   TROCA_DE_EMAIL_PEDIDA: 'Troca de e-mail pedida',
   TROCA_DE_EMAIL_PELO_SERVIDOR: 'Troca de e-mail pedida no servidor',
   EMAIL_ALTERADO: 'E-mail alterado',
+  CONTA_ANONIMIZADA: 'Conta anonimizada',
+  ANONIMIZACAO_REAPLICADA: 'Anonimização refeita ao restaurar uma cópia',
   PERFIL_CONSULTADO: 'Perfil consultado',
   SESSAO_DO_APLICATIVO_ABERTA: 'Entrou no aplicativo',
   SESSAO_DO_APLICATIVO_ENCERRADA: 'Saiu do aplicativo',
