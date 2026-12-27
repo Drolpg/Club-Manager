@@ -288,6 +288,12 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-186 | Quem anexa um comprovante vê, antes de escolher o arquivo, o aviso para cobrir CPF, agência e conta | Em implementação |
 | RF-194 | O site tem uma página pública de privacidade, em `/privacidade`, aberta sem sessão, com o texto do aviso do cadastro | Em implementação |
 
+##### E-mails com a marca do clube
+
+| ID | Requisito | Status |
+| --- | --- | --- |
+| RF-195 | Todo e-mail do sistema sai com o nome, a cor e o escudo do clube, numa versão visual que diz o mesmo que o texto puro, enviado junto; o valor e o vencimento, quando o aviso os traz, aparecem também em linhas próprias, e o link vira um botão. Sem marca ou com erro nela, o e-mail sai do mesmo jeito | Proposto |
+
 ### Regras de negócio
 
 | ID | Regra | Contexto |
@@ -898,6 +904,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RN-007` | Implementado | `backend/aprovacoes/tests/test_decisoes.py` (CA-24), `backend/permissoes/tests/test_consulta.py` (CA-21) |
 | `RN-008` | Implementado | `backend/relatorios/tests/test_parte1_perfil.py`, `backend/relatorios/tests/test_parte2_http.py` (403 a quem não é o dono nem o admin, mesmo com leitura total) |
 | `RF-028` | Implementado | `backend/notificacoes/tests/test_notificar.py` (CA-01), `backend/notificacoes/tests/test_email.py` (data do envio), `backend/notificacoes/tests/test_rotas.py` (CA-11: data da leitura) |
+| `RF-195` | Proposto | `backend/kernel/tests/test_correio.py` (texto puro igual, escape, link só do site, marca ou HTML com erro, escudo embutido), `backend/marca/tests/test_marca_para_email.py`, `backend/notificacoes/tests/test_email_em_html.py`, `backend/acesso/tests/test_emails_de_conta.py`, `backend/financeiro/tests/test_destaques_dos_avisos.py` (o valor e o vencimento de cada aviso) |
 | `RF-029` | Implementado | `backend/notificacoes/tests/test_email.py` (CA-03, CA-04 e CA-08) |
 | `RF-030` | Implementado | `backend/notificacoes/tests/test_rotas.py` (CA-09 e CA-10), `frontend/src/notificacoes.test.tsx` (sino e caixa de entrada) |
 | `RF-032` | Implementado | `backend/notificacoes/tests/test_rotas.py` (CA-17 e CA-19), `backend/notificacoes/tests/test_notificar.py` (CA-04 e CA-19) |

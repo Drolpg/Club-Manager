@@ -94,8 +94,14 @@ referência entre módulos por ID, sem chave estrangeira.
   `ConcessaoIndividualAlterada` e `SessaoDoAplicativoEncerrada` (desativa o aparelho de push da sessão). Cada
   tipo declara também o título e o texto fixos do push (`TextoDoPush`), conferidos contra um catálogo por
   teste. O e-mail e o push só são enfileirados depois do commit; o envio de cada canal trava a linha, e uma
-  varredura agendada a cada 15 minutos retoma o que a fila perdeu. O push sai pela port `ProvedorDePush` (FCM
-  HTTP v1), com a conta de serviço em `FCM_CONTA_DE_SERVICO`; sem ela, o push fica dispensado.
+  varredura agendada a cada 15 minutos retoma o que a fila perdeu. O valor e o vencimento vão à parte
+  (`destaques`), gravados na notificação: o e-mail nunca os procura no texto, que tem partes escritas por
+  pessoas. O push sai pela port `ProvedorDePush` (FCM HTTP v1), com a conta de serviço em
+  `FCM_CONTA_DE_SERVICO`; sem ela, o push fica dispensado.
+- **E-mail.** Todo e-mail sai por `kernel/correio.py` (ADR-033): quem chama entrega o texto puro e a `Carta`, com as
+  mesmas partes, e o `kernel` monta o HTML e envia os dois. A marca chega por uma porta, `registrar_marca`, que
+  `marca` preenche ao iniciar; o padrão seguro é o visual neutro, sem escudo. Erro ao ler a marca usa o neutro;
+  erro ao montar o HTML manda só o texto puro.
 - **Motor de aprovações.** O módulo dono de um tipo chama `aprovacoes.public.registrar_tipo(codigo, nome,
   permissao_de_aprovar, tem_valor, preparar, ao_mudar, permissao_de_enviar, so_pelo_modulo_dono, conferir)`.
   `conferir`, opcional, recebe o conteúdo e o ID do pedido antes do `preparar`, para o que depende de qual
@@ -245,6 +251,7 @@ Só o dono do projeto muda um status para aceito ou resolvido.
 | ADR-032 | Limite de senhas erradas no login | Cinco erros em 15 minutos bloqueiam a conta só no lugar de onde vieram (o endereço, ou o prefixo de 64 bits no IPv6); somando todos os lugares, a conta para em 50. Redefinir a senha recomeça a contagem | Só por conta, como era: qualquer um deixava o admin sem entrar; só por endereço: sem teto para quem tenta de muitos; pedir um teste de humano | Proposta; aguarda o aceite do dono |
 | ADR-030 | Chave de idempotência nas criações | Chave gerada pelo cliente (`Idempotency-Key`), gravada no banco na mesma transação da criação, por pessoa, com o resumo do conteúdo e a resposta de sucesso; vale 48 horas e é apagada de hora em hora; opcional na API, e o site e o app a mandam sempre | Chave no Redis; recusar criações iguais num intervalo curto; só o texto de erro pedindo para conferir a lista | Aceita |
 | ADR-031 | Acerto de contas de quem foi desativado | Quem tem `saidas.liquidar`, ou o admin, presta contas e devolve a sobra pelo solicitante desativado; a auditoria guarda em nome de quem, e quem prestou não confere nem liquida. O complemento segue só do solicitante | Reativar a pessoa só para fechar a conta; o admin liquidar sem prestação; passar a saída para outro solicitante | Proposta; aguarda o aceite do dono |
+| ADR-033 | E-mail com a marca do clube | HTML de tabelas com estilo na própria tag, montado por um template do Django no `kernel`, sempre com o texto puro junto; escudo embutido na mensagem, reduzido a 128 px em PNG sobre placa clara; marca lida por uma porta; valor e vencimento gravados à parte na notificação | Escudo por endereço público: só o que está em uso é entregue, então trocar a marca quebraria os e-mails antigos, e abrir o e-mail avisaria o servidor; sem imagem; `notificacoes` importar `marca`, que está acima dela; achar o valor no texto por expressão regular; biblioteca de e-mail | Proposta; aguarda o aceite do dono |
 
 ## 5. Estratégia de testes
 
