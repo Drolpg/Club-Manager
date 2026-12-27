@@ -6,7 +6,7 @@
 
 import uuid
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
 from acesso import portas
@@ -71,6 +71,29 @@ class SessaoDoAplicativoEncerrada:
     """Evento de integração: uma sessão do aplicativo foi encerrada, por qualquer motivo (ADR-023)."""
 
     sessao_id: uuid.UUID
+    usuario_id: uuid.UUID
+
+
+@dataclass(frozen=True)
+class NomeDoUsuarioTrocado:
+    """Evento de integração: o nome de uma conta mudou. Quem guarda texto com o nome anterior o retira."""
+
+    usuario_id: uuid.UUID
+    # Só em memória, e fora do `repr`, para não sair em erro nem em log.
+    nome_anterior: str = field(repr=False)
+
+
+@dataclass(frozen=True)
+class AnonimizacaoPedida:
+    """Evento de integração, antes de qualquer mudança: quem tem motivo para impedir levanta o erro."""
+
+    usuario_id: uuid.UUID
+
+
+@dataclass(frozen=True)
+class UsuarioAnonimizado:
+    """Evento de integração: os dados pessoais da conta saíram do cadastro, sem volta."""
+
     usuario_id: uuid.UUID
 
 
@@ -172,11 +195,14 @@ pode_gerenciar_convites = portas.pode_gerenciar_convites
 usuarios_com_cargo = portas.usuarios_com_cargo
 
 __all__ = (
+    "AnonimizacaoPedida",
     "Ator",
     "CadastroConcluido",
+    "NomeDoUsuarioTrocado",
     "PapelDeAdminAlterado",
     "RegistroDoHistorico",
     "SessaoDoAplicativoEncerrada",
+    "UsuarioAnonimizado",
     "UsuarioDesativado",
     "UsuarioInfo",
     "admins_ativos",
