@@ -245,14 +245,14 @@ describe('Início básico', () => {
 describe('carregando, vazio e erro do Início', () => {
   it('enquanto o painel não chega, há um esqueleto dito a quem ouve a tela', async () => {
     let entregar: (resposta: Response) => void = () => undefined
+    // Nasce antes de abrir: a frase pode aparecer antes de o site pedir o painel, e a entrega se perderia.
+    const resposta = new Promise<Response>((resolver) => {
+      entregar = resolver
+    })
     simularApi({ ...COMO_DIRETOR })
     const simulado = globalThis.fetch
     vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
-      url.includes('/relatorios/dashboard/')
-        ? new Promise<Response>((resolver) => {
-            entregar = resolver
-          })
-        : simulado(url, init),
+      url.includes('/relatorios/dashboard/') ? resposta : simulado(url, init),
     )
     abrir()
     expect(await screen.findByText('Carregando o painel…')).toBeInTheDocument()
