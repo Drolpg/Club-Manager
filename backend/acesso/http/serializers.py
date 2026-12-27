@@ -46,7 +46,11 @@ class UsuarioDoAdminSerializer(UsuarioSerializer):
 
     papel = serializers.SerializerMethodField()
     com_cargo = serializers.SerializerMethodField()
+    anonimizado = serializers.SerializerMethodField()
     acoes = serializers.SerializerMethodField()
+
+    def get_anonimizado(self, usuario: Usuario) -> bool:
+        return usuario.anonimizado_em is not None
 
     def get_papel(self, usuario: Usuario) -> str:
         return dominio_autorizacao.papel_do_usuario(usuario.admin)
@@ -65,6 +69,7 @@ class UsuarioDoAdminSerializer(UsuarioSerializer):
                 e_o_proprio=usuario.id == ator.id,
                 ator_ativo=ator.is_active,
                 ator_admin=ator.admin,
+                anonimizado=usuario.anonimizado_em is not None,
             )
         )
 
@@ -94,6 +99,18 @@ class NomeDoUsuarioSerializer(_SoOsCamposSerializer):
     """Só o nome: o nome de usuário e o e-mail não mudam por esta rota."""
 
     nome = serializers.CharField(max_length=120)
+
+
+class AnonimizacaoSerializer(_SoOsCamposSerializer):
+    """A data do pedido e a confirmação. Sem campo de texto livre, para ninguém escrever o nome da pessoa."""
+
+    pedido_em = serializers.DateField(help_text="Quando a pessoa pediu. Até hoje.")
+    nome_de_usuario = serializers.CharField(
+        max_length=30, help_text="O nome de usuário da conta, digitado para confirmar."
+    )
+    senha = serializers.CharField(
+        max_length=128, trim_whitespace=False, help_text="A senha de quem está anonimizando."
+    )
 
 
 class PedidoDeTrocaDeEmailSerializer(_SoOsCamposSerializer):

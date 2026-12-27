@@ -7,10 +7,13 @@ from typing import Any
 import pytest
 
 from acesso import public as acesso
+from acesso.services import usuarios
 from financeiro.models import Cobranca, Saida
 from financeiro.tests.apoio_lancamentos import Livro
+from financeiro.tests.conftest import erro
 from kernel import events
 from kernel.errors import BusinessError
+from tests.apoio import SENHA
 
 pytestmark = pytest.mark.django_db
 
@@ -142,3 +145,21 @@ def test_a_pendencia_de_outra_pessoa_nao_impede() -> None:
     # Quem cobra, quem aprova e quem envia não devem nada por isso.
     for pessoa in (livro.fin, livro.validador, livro.admin):
         _pedir(pessoa.id)
+
+
+def test_pela_rota_a_pendencia_segura_a_conta_inteira_ate_ser_resolvida() -> None:
+    livro = Livro()
+    cobranca, pessoa = livro.cobranca(), livro.devedor
+    usuarios.desativar(ator=livro.admin, usuario_id=pessoa.id)
+    corpo = {"pedido_em": "2026-03-09", "nome_de_usuario": pessoa.nome_de_usuario, "senha": SENHA}
+    rota = f"/api/v1/acesso/usuarios/{pessoa.id}/anonimizar/"
+
+    recusada = livro.c_admin.post(rota, corpo)
+
+    assert erro(recusada) == (409, "CONTA_COM_PENDENCIAS")
+    depois = acesso.usuario_por_id(pessoa.id)
+    assert depois is not None
+    assert (depois.nome, depois.email) == (pessoa.nome, pessoa.email)
+
+    livro.cancelar(cobranca)
+    assert livro.c_admin.post(rota, corpo).json()["anonimizado"] is True

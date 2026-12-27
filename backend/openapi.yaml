@@ -1712,6 +1712,95 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+  /api/v1/acesso/usuarios/{usuario_id}/anonimizar/:
+    post:
+      operationId: acesso_usuarios_anonimizar_create
+      description: Só de conta desativada, sem cobrança nem saída em andamento, e
+        nunca a de quem pede. **Não tem volta:** o nome, o nome de usuário, o e-mail,
+        o telefone e o vínculo com o Google saem do cadastro, e os registros antigos
+        passam a mostrar um marcador. A senha errada volta no campo `senha`, com 400.
+      summary: Anonimizar um usuário
+      parameters:
+      - in: path
+        name: usuario_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - acesso
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnonimizacaoRequest'
+        required: true
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioDoAdmin'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Muitas tentativas (`MUITAS_TENTATIVAS`).
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
+        '400':
+          description: Entrada inválida (`VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '409':
+          description: Conflito com o que já existe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Regra de negócio violada pela situação atual do item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/acesso/usuarios/{usuario_id}/desativar/:
     post:
       operationId: acesso_usuarios_desativar_create
@@ -14818,6 +14907,29 @@ components:
         * `CARGO` - CARGO
         * `SETOR` - SETOR
         * `USUARIO` - USUARIO
+    AnonimizacaoRequest:
+      type: object
+      description: A data do pedido e a confirmação. Sem campo de texto livre, para
+        ninguém escrever o nome da pessoa.
+      properties:
+        pedido_em:
+          type: string
+          format: date
+          description: Quando a pessoa pediu. Até hoje.
+        nome_de_usuario:
+          type: string
+          minLength: 1
+          description: O nome de usuário da conta, digitado para confirmar.
+          maxLength: 30
+        senha:
+          type: string
+          minLength: 1
+          description: A senha de quem está anonimizando.
+          maxLength: 128
+      required:
+      - nome_de_usuario
+      - pedido_em
+      - senha
     AparelhoRequest:
       type: object
       description: 'O aparelho do app: o ID de instalação, a plataforma e o modelo
@@ -20514,6 +20626,9 @@ components:
         com_cargo:
           type: boolean
           readOnly: true
+        anonimizado:
+          type: boolean
+          readOnly: true
         acoes:
           type: array
           items:
@@ -20522,6 +20637,7 @@ components:
       required:
       - acoes
       - admin
+      - anonimizado
       - com_cargo
       - email
       - id

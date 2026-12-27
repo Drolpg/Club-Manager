@@ -45,6 +45,7 @@ def test_ca27_lista_mostra_situacao_papel_e_cargo(client_admin: APIClient, admin
         "tem_cargo": False,
         "papel": "DIRETOR",
         "com_cargo": False,
+        "anonimizado": False,
         "acoes": ["desativar", "tornar_admin", "corrigir_nome", "trocar_email"],
     }
     assert por_nome["caio"]["situacao"] == "AGUARDANDO_VERIFICACAO"
