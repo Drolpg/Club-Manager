@@ -475,7 +475,7 @@ Decisão do dono de 2026-12-26, antes de convidar os diretores. O código está 
 - [ ] Provar no app: criar e editar um estilo, letra grande, leitor de tela e um celular
 - [x] Conferir um app anterior à versão contra a API nova (`RNF-27`, `RNF-29`), no emulador
 - [x] Quebrar a palavra longa nas listas do celular, que escondia os dados de todas as linhas
-- [ ] Dizer o motivo na tela de entrar também a quem recarrega a página depois da troca do e-mail
+- [x] Dizer o motivo na tela de entrar também a quem recarrega a página depois da troca do e-mail
 - [ ] Revisão de segurança por outra pessoa e auditoria de coerência
 - [ ] Aprovação do dono
 
