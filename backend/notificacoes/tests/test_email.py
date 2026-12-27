@@ -110,7 +110,10 @@ def test_ca08_o_email_traz_o_titulo_o_texto_e_o_link_do_item_sem_token(
     )
     assert re.findall(r"https?://\S+", mensagem.body) == [f"{SITE}/admin/usuarios/123"]
     assert not any(marca in mensagem.body for marca in ("?", "#", "token", "senha"))
-    assert getattr(mensagem, "alternatives", []) == []
+    # O HTML diz o mesmo e não traz outro endereço (RF-195); o resto dele está em test_email_em_html.py.
+    assert isinstance(mensagem, mail.EmailMultiAlternatives)
+    [(html, _tipo)] = mensagem.alternatives
+    assert re.findall(r"https?://[^\s\"<]+", str(html)) == [f"{SITE}/admin/usuarios/123"]
 
 
 def test_o_email_nao_traz_dado_pessoal_alem_do_que_o_texto_diz(
@@ -297,7 +300,7 @@ def test_um_erro_de_programacao_nao_e_tentado_de_novo_e_marca_falhou(
     pede_acao, _ = tipos_de_teste
     notificacao = _pendente(pede_acao, diretor)
 
-    with mock.patch("notificacoes.services.email.send_mail", side_effect=ValueError("bug")) as envio:
+    with mock.patch("notificacoes.services.email.correio.enviar", side_effect=ValueError("bug")) as envio:
         resultado = _executar_como_o_worker(notificacao)
 
     notificacao.refresh_from_db()

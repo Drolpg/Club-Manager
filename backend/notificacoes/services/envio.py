@@ -5,7 +5,8 @@ decisão de enviar ou dispensar é tomada ali, como a do e-mail.
 """
 
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
+from dataclasses import asdict, dataclass
 
 from django.utils import timezone
 
@@ -22,6 +23,14 @@ from notificacoes.models import (
     SituacaoDoEmail,
     SituacaoDoPush,
 )
+
+
+@dataclass(frozen=True)
+class Destaque:
+    """Um dado que o texto do aviso já diz e que o e-mail repete em linha própria, como o valor (RF-195)."""
+
+    rotulo: str
+    valor: str
 
 
 def _desligaram_email_informativo(destinatario_ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
@@ -88,11 +97,13 @@ def notificar(
     item_id: uuid.UUID,
     caminho: str,
     chave: str,
+    destaques: Sequence[Destaque] = (),
 ) -> int:
     """Registra a notificação para cada destinatário ativo e agenda o e-mail para depois do commit.
 
     Chame dentro da transação do caso de uso: o registro entra nela, e o e-mail só sai se ela for confirmada.
     Chamar de novo com a mesma `chave` não cria outra notificação nem outro e-mail. Devolve quantas criou.
+    `destaques` só repete o que o `texto` já diz: a caixa e o push não o mostram.
     """
     definicao = tipos.obter(tipo)
     ativos = acesso.ids_ativos(set(destinatarios))
@@ -114,6 +125,7 @@ def notificar(
                 "item_tipo": item_tipo,
                 "item_id": item_id,
                 "caminho": caminho,
+                "destaques": [asdict(destaque) for destaque in destaques],
                 "email_situacao": SituacaoDoEmail.PENDENTE if enviar else SituacaoDoEmail.DISPENSADO,
             },
         )

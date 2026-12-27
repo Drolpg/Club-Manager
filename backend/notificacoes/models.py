@@ -29,6 +29,7 @@ _CONTEUDO = (
     "item_id",
     "caminho",
     "chave",
+    "destaques",
 )
 
 
@@ -50,6 +51,9 @@ class Notificacao(models.Model):
     item_id = models.UUIDField()
     caminho = models.CharField(max_length=200)
     chave = models.CharField(max_length=120)
+    # O valor e o vencimento que o texto já diz, em pares de rótulo e valor, para o e-mail (RF-195).
+    # O padrão fica também no banco: a versão anterior do código, que não a conhece, continua gravando.
+    destaques = models.JSONField(default=list, db_default=[], blank=True)
     criada_em = models.DateTimeField(auto_now_add=True)
     lida_em = models.DateTimeField(null=True, blank=True)
     email_situacao = models.CharField(max_length=10, choices=SituacaoDoEmail.choices)

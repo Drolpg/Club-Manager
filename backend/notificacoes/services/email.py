@@ -1,26 +1,63 @@
 """E-mail de uma notificação. É chamado pela tarefa, depois do commit.
 
-O e-mail é texto puro: o título no assunto e, no corpo, o texto e o link do item no site. O link exige login e
-não leva token (regra 13). Nenhum dado pessoal além do que o texto já diz, e nada disso vai para o log.
+O título vai no assunto e, no corpo, o texto e o link do item no site, em texto puro e em HTML com a marca
+do clube, que diz o mesmo (RF-195). O link exige login e não leva token (regra 13). Nenhum dado pessoal
+além do que o texto já diz, e nada disso vai para o log.
 """
 
 import logging
+import re
 import uuid
 
 from django.conf import settings
-from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 
 from acesso import public as acesso
+from kernel import correio
 from notificacoes.models import Notificacao, SituacaoDoEmail
 
 logger = logging.getLogger(__name__)
 
 
-def _corpo(notificacao: Notificacao) -> str:
-    return f"{notificacao.texto}\n\n{settings.SITE_URL}{notificacao.caminho}"
+# O botão diz o que abre. Os itens fora daqui, como a conta e o cadastro, levam o texto geral.
+_BOTAO = {
+    "cobranca": "Abrir a cobrança",
+    "comunicado": "Abrir o comunicado",
+    "evento": "Abrir o evento",
+    "saida": "Abrir a saída",
+    "solicitacao": "Abrir a solicitação",
+}
+_BOTAO_GERAL = "Abrir no site"
+
+# As partes que os textos dos avisos escrevem assim. Se uma pessoa escrever igual, o efeito é só outra linha.
+_PARTES = re.compile(r" (?=(?:Motivo|Teto sugerido|Mensagem): )")
+
+
+def _endereco(notificacao: Notificacao) -> str:
+    return f"{settings.SITE_URL}{notificacao.caminho}"
+
+
+def _linhas(texto: str) -> tuple[correio.Linha, ...]:
+    """Cada parte com nome começa um parágrafo. Nenhuma palavra muda, sai ou entra."""
+    primeira, *partes = _PARTES.split(texto)
+    linhas = [correio.Linha(primeira)]
+    for parte in partes:
+        rotulo, resto = parte.split(": ", 1)
+        linhas.append(correio.Linha(resto, rotulo=rotulo))
+    return tuple(linhas)
+
+
+def _carta(notificacao: Notificacao) -> correio.Carta:
+    return correio.Carta(
+        titulo=notificacao.titulo,
+        previa=notificacao.texto,
+        linhas=_linhas(notificacao.texto),
+        destaques=tuple(correio.Linha(d["valor"], rotulo=d["rotulo"]) for d in notificacao.destaques),
+        url=_endereco(notificacao),
+        botao=_BOTAO.get(notificacao.item_tipo, _BOTAO_GERAL),
+    )
 
 
 def _enviar_travado(notificacao_id: uuid.UUID) -> None:
@@ -34,11 +71,10 @@ def _enviar_travado(notificacao_id: uuid.UUID) -> None:
         notificacao.email_situacao = SituacaoDoEmail.DISPENSADO
         notificacao.save(update_fields=["email_situacao", "email_tentativas"])
         return
-    send_mail(
-        subject=notificacao.titulo,
-        message=_corpo(notificacao),
-        from_email=None,
-        recipient_list=[destinatario.email],
+    correio.enviar(
+        para=destinatario.email,
+        texto=f"{notificacao.texto}\n\n{_endereco(notificacao)}",
+        carta=_carta(notificacao),
     )
     notificacao.email_situacao = SituacaoDoEmail.ENVIADO
     notificacao.email_enviado_em = timezone.now()
