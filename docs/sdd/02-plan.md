@@ -155,7 +155,7 @@ referência entre módulos por ID, sem chave estrangeira.
 │   └── scripts/              Utilitários de desenvolvimento
 ├── frontend/src/             api/ (cliente, sem regra), paginas/ (telas), test/
 ├── mobile/                   Aplicativo (Expo); sem regra de negócio
-│   ├── app.config.ts         Nome e pacote neutros, versão, retrato, backup desligado, permissões, plugins
+│   ├── app.config.ts         Nome do clube, pacote neutro, versão, retrato, backup desligado, permissões, plugins
 │   ├── assets/               Ícone, abertura e ícone do aviso com o escudo do clube; escudo padrão neutro
 │   ├── plugins/              Plugin que aponta o CMake do SDK (variável ANDROID_CMAKE_DIR),
 │   │                         plugin que impede o reenvio automático de escritas no Android

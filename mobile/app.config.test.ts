@@ -12,8 +12,9 @@ function chavesDe(valor: unknown, caminho = ''): string[] {
 }
 
 describe('configuração do app', () => {
-  it('tem nome e identificador neutros, sem identidade de clube', () => {
-    expect(config.name).toBe('Club Manager')
+  it('mostra o nome do clube no celular e mantém neutro o que identifica o app', () => {
+    expect(config.name).toBe('Unidos do Seis')
+    expect(config.scheme).toBe('clubmanager')
     expect(config.slug).toBe('club-manager')
     expect(config.android?.package).toBe('app.clubmanager')
   })
@@ -28,6 +29,17 @@ describe('configuração do app', () => {
     expect(abertura).toEqual([
       'expo-splash-screen',
       { image: './assets/abertura.png', imageWidth: 160, backgroundColor: '#F8FAFC' },
+    ])
+  })
+
+  it('pede a câmera com o mesmo nome que aparece no celular', () => {
+    const fotos = config.plugins?.find((item) => Array.isArray(item) && item[0] === 'expo-image-picker')
+    expect(fotos).toEqual([
+      'expo-image-picker',
+      {
+        cameraPermission: 'O Unidos do Seis usa a câmera para fotografar comprovantes de pagamento.',
+        microphonePermission: false,
+      },
     ])
   })
 
