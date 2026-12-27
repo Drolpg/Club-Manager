@@ -17,7 +17,7 @@ describe('dicas antes do erro', () => {
     abrir('/convite/abc')
     expect(await screen.findByLabelText('Nome de usuário')).toHaveAccessibleDescription(NOME_DE_USUARIO)
     expect(screen.getByLabelText('Senha')).toHaveAccessibleDescription(SENHA)
-    expect(screen.getByLabelText('Telefone')).toHaveAccessibleDescription('Com DDD, de 8 a 15 dígitos.')
+    expect(screen.getByLabelText('Telefone')).toHaveAccessibleDescription('Opcional. Com DDD, de 8 a 15 dígitos.')
   })
 
   it('a nova senha diz o mínimo, e o erro da API soma à dica', async () => {

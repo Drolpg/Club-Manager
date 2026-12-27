@@ -45,7 +45,7 @@ def test_o_mesmo_valor_nao_audita(diretor: Usuario) -> None:
     assert "TELEFONE_ALTERADO" not in _registros(diretor)
 
 
-@pytest.mark.parametrize("telefone", ["", "   ", "1234567", "1" * 16, "abc12345678", "11 9888x7777"])
+@pytest.mark.parametrize("telefone", ["1234567", "1" * 16, "abc12345678", "11 9888x7777"])
 def test_telefone_invalido_e_recusado_e_nada_muda(diretor: Usuario, telefone: str) -> None:
     with pytest.raises(BusinessError) as erro:
         usuarios.alterar_telefone(ator=diretor, telefone=telefone)
@@ -83,7 +83,7 @@ def test_rota_com_o_mesmo_valor_responde_200(client_diretor: APIClient) -> None:
     assert resposta.json() == {"telefone": ANTIGO}
 
 
-@pytest.mark.parametrize("telefone", ["", "123", "1" * 16, "letras"])
+@pytest.mark.parametrize("telefone", ["123", "1" * 16, "letras"])
 def test_rota_recusa_telefone_invalido_no_campo(client_diretor: APIClient, telefone: str) -> None:
     resposta = client_diretor.post(ROTA, {"telefone": telefone}, format="json")
 

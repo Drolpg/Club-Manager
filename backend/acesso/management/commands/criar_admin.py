@@ -25,7 +25,7 @@ class Command(BaseCommand):
         nome = input("Nome: ")
         nome_de_usuario = input("Nome de usuário: ")
         email = input("E-mail: ")
-        telefone = input("Telefone: ")
+        telefone = input("Telefone (opcional): ")
         senha = getpass.getpass("Senha: ")
         if senha != getpass.getpass("Senha (de novo): "):
             raise CommandError("As senhas não conferem. Nenhum usuário foi criado.")

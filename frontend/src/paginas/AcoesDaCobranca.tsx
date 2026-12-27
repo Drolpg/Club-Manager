@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import {
   TIPO_DECISAO_FINANCEIRO,
   financeiro,
@@ -8,7 +8,7 @@ import {
   type FormaPagamento,
 } from '../api/financeiro'
 import { CampoDeData } from '../CampoDeData'
-import { Alerta, Campo, Selecao } from '../componentes'
+import { Alerta, Campo, CampoDeComprovante, Selecao } from '../componentes'
 import type { NomeDaExplicacao } from '../explicacoes'
 import { hoje, valorParaApi } from '../formatos'
 import { errosPorCampo, errosPorItem, mensagemDoErro } from '../mensagens'
@@ -96,7 +96,6 @@ function FormularioAcao({
   aoFechar: () => void
 }) {
   const motivos = useMotivosPorTipo(TIPO_DECISAO_FINANCEIRO[acao] ?? null)
-  const fileId = useId()
   const cobrancaId = detalhe.id
   // O que estava na tela ao abrir o formulário, e fica: a recarga por trás dele não troca o que se decide.
   const [{ pagamento_id, questionamento_id }] = useState(() => ({
@@ -231,15 +230,7 @@ function FormularioAcao({
             erros={campos.data_pagamento}
           />
           {forma === 'COMPROVANTE' ? (
-            <div className="campo">
-              <label htmlFor={fileId}>Comprovante (PDF ou imagem)</label>
-              <input
-                id={fileId}
-                type="file"
-                accept=".pdf,.png,.jpg,.jpeg,.webp"
-                onChange={(e) => definirComprovante(e.target.files?.[0] ?? null)}
-              />
-            </div>
+            <CampoDeComprovante rotulo="Comprovante (PDF ou imagem)" aoEscolher={definirComprovante} />
           ) : (
             <>
               <SeletorDePessoa

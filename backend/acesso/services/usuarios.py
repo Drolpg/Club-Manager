@@ -44,7 +44,7 @@ def validar_dados(*, nome: str, nome_de_usuario: str, email: str, telefone: str,
         ]
     if not _email_valido(email):
         erros["email"] = ["Informe um e-mail válido."]
-    if not telefone_valido(telefone):
+    if telefone and not telefone_valido(telefone):
         erros["telefone"] = ["Informe um telefone com 8 a 15 dígitos."]
     try:
         # O validador compara a senha com os dados do usuário, para recusar senhas parecidas com eles.
@@ -122,11 +122,11 @@ def criar_admin(*, nome: str, nome_de_usuario: str, email: str, telefone: str, s
 
 @transaction.atomic
 def alterar_telefone(*, ator: Usuario, telefone: str) -> Usuario:
-    """O próprio usuário troca o próprio telefone (RF-143). A auditoria não leva o número, antigo ou novo."""
+    """O próprio usuário troca ou apaga o próprio telefone (RF-143). A auditoria não leva o número."""
     if not ator.is_active:
         raise BusinessError("PERMISSION_DENIED", "Você não tem permissão para fazer isso.", status=403)
     novo = normalizar_telefone(telefone)
-    if not telefone_valido(novo):
+    if novo and not telefone_valido(novo):
         raise BusinessError(
             "VALIDATION_ERROR",
             "Os dados enviados são inválidos.",

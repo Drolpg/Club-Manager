@@ -71,7 +71,13 @@ function FormularioDoTelefone({
       onSubmit={(evento) => void enviar(evento)}
       onChange={protecao.aoPreencher}
     >
-      <Campo rotulo="Telefone" value={valor} erros={campos.telefone} aoMudar={definirValor} />
+      <Campo
+        rotulo="Telefone"
+        dica="Opcional. Com DDD, de 8 a 15 dígitos."
+        value={valor}
+        erros={campos.telefone}
+        aoMudar={definirValor}
+      />
       <Alerta>{erro && !Object.keys(campos).length ? mensagemDoErro(erro) : null}</Alerta>
       <Alerta variante="ok">{salvo ? 'Telefone atualizado.' : null}</Alerta>
       <div>
@@ -104,11 +110,8 @@ function SecaoDeDados({
         {dados.setores.length ? ` · Setores: ${dados.setores.join(', ')}` : ''}
       </p>
       <p>Cadastro em {dataEHora.format(new Date(dados.cadastrado_em))}</p>
-      {proprio ? (
-        <FormularioDoTelefone telefone={dados.telefone} aoSalvar={aoSalvarTelefone} />
-      ) : (
-        <p>Telefone: {dados.telefone}</p>
-      )}
+      {(!proprio || !dados.telefone) && <p>Telefone: {dados.telefone || 'Não informado'}</p>}
+      {proprio && <FormularioDoTelefone telefone={dados.telefone} aoSalvar={aoSalvarTelefone} />}
     </Cartao>
   )
 }

@@ -32,6 +32,7 @@ import { NovaSolicitacaoDeGasto } from './paginas/NovaSolicitacaoDeGasto'
 import { Perfil } from './paginas/Perfil'
 import { Relatorios } from './paginas/Relatorios'
 import { Preferencias } from './paginas/Preferencias'
+import { Privacidade } from './paginas/Privacidade'
 import { RecorrenciasESuspensoes } from './paginas/RecorrenciasESuspensoes'
 import { Saidas } from './paginas/Saidas'
 import { FalhaComNovaTentativa, Pagina } from './componentes'
@@ -124,6 +125,7 @@ function App() {
         <Route path="/verificar/:token" element={<VerificarEmail />} />
         <Route path="/recuperar-senha" element={<RecuperarSenha />} />
         <Route path="/redefinir-senha/:token" element={<RedefinirSenha />} />
+        <Route path="/privacidade" element={<Privacidade />} />
         <Route element={<MolduraDaPessoa />}>
           <Route
             path="/"
