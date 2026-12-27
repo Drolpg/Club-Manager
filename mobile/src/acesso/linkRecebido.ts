@@ -1,6 +1,6 @@
-// O link do site que o Android entregou ao app (App Links). O endereço nunca vai ao roteador, que o guardaria na
-// rota: daqui sai só o token, e ele fica em memória até a entrada abrir o fluxo dele ou, com alguém na sessão,
-// até o aviso aparecer (RNF-17).
+// O link do site que o Android entregou ao app (App Links). O endereço nunca vai ao roteador, que o guardaria
+// na rota: daqui sai só o token, e ele fica em memória até a entrada abrir o fluxo dele ou, com alguém na
+// sessão, até o aviso aparecer (RNF-17).
 import { useSyncExternalStore } from 'react'
 
 import { lerAmbiente } from '@/config/ambiente'

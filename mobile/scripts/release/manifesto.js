@@ -30,7 +30,7 @@ function todos(elemento, nome) {
 // O valor de `fontScale` em ActivityInfo: o manifesto pronto guarda a soma dos valores.
 const FONT_SCALE = 0x40000000
 
-// O servidor e o caminho de um link, com o que mais o elemento tiver: outra forma de caminho abre mais do site.
+// O servidor e o caminho de um link, com o que mais houver: outra forma de caminho abre mais do site.
 function descreverLink({ scheme, host = '', pathPrefix = '', ...resto }) {
   const outros = Object.entries(resto).map(([nome, valor]) => `${nome} ${valor}`)
   return `${scheme}://${host}${pathPrefix}${outros.length > 0 ? ` (${outros.join(', ')})` : ''}`

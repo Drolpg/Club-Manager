@@ -30,7 +30,7 @@ describe('links do site que o app abre', () => {
     expect(JSON.stringify(filtrosCom('https://clube.exemplo.org'))).not.toMatch(/confirmar-email|"\/"/)
   })
 
-  it.each([[''], ['http://localhost:8000'], ['http://192.168.0.10:8000'], ['https://clube.exemplo.org:8443']])(
+  it.each([[''], ['http://localhost:8000'], ['http://10.0.0.2:8000'], ['https://clube.exemplo.org:8443']])(
     'sem domínio público (%j), não declara nenhum',
     (endereco) => {
       expect(filtrosCom(endereco)).toBeUndefined()

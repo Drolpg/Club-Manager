@@ -1,5 +1,5 @@
-// No primeiro uso, a rede pode responder a marca e falhar na imagem. O Android pede a imagem uma vez só e deixa
-// o lugar vazio: o escudo do app aparece nele, e a do clube é tentada de novo.
+// No primeiro uso, a rede pode responder a marca e falhar na imagem. O Android pede a imagem uma vez só e
+// deixa o lugar vazio: o escudo do app aparece nele, e a do clube é tentada de novo.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 import { Image } from 'react-native'
 

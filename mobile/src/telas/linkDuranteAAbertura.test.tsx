@@ -1,5 +1,5 @@
-// O roteador ouve os links antes de haver onde abri-los: enquanto a primeira tela não monta, ele os descarta. O
-// link tocado nesse intervalo espera e abre quando a sessão é conferida (RF-160, D-71).
+// O roteador ouve os links antes de haver onde abri-los: enquanto a primeira tela não monta, ele os descarta.
+// O link tocado nesse intervalo espera e abre quando a sessão é conferida (RF-160, D-71).
 import { act, screen, waitFor } from '@testing-library/react-native'
 import { renderRouter } from 'expo-router/testing-library'
 

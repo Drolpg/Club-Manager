@@ -16,7 +16,7 @@ const FONTES = [
 // Os caminhos do site que o app trata (src/acesso/link.ts). A troca de e-mail fica de fora: ela é só do site.
 const CAMINHOS_DO_SITE = ['/convite/', '/verificar/', '/redefinir-senha/']
 
-// Com a verificação do Android, o link do clube abre direto no app; sem o assetlinks.json no site, no navegador.
+// Com a verificação do Android, o link do clube abre direto no app; sem o assetlinks.json no site, não.
 function linksDoSite(): Pick<NonNullable<ExpoConfig['android']>, 'intentFilters'> {
   const publico = lerEnderecoPublico(process.env.EXPO_PUBLIC_API_URL)
   if (!publico) return {}

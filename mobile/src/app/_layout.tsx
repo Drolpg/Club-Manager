@@ -76,8 +76,8 @@ function Navegacao() {
 
 // Um toque no push só é aberto com a sessão confirmada, e o fluxo é o mesmo da caixa (RF-160). No Android,
 // a tarefa recriada depois de o sistema encerrar o app volta com o link que a abriu; o toque que chega junto é
-// mais novo. O link tocado durante a abertura também espera, e é mais novo que o toque que ainda está aqui: um
-// toque posterior já o teria descartado.
+// mais novo. O link tocado durante a abertura também espera, e é mais novo que o toque que ainda está aqui:
+// um toque posterior já o teria descartado.
 function useAbrirOQueEspera(estado: EstadoDaSessao) {
   const { toqueEmEspera, atenderToque } = useNotificacoes()
   const dentro = estado === 'DENTRO'
