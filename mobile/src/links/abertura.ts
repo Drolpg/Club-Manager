@@ -19,6 +19,11 @@ function tomarUltimoLink(): string | null {
   return Linking.unwrapDevLaunchURL(ultimo) === ultimo ? ultimo : null
 }
 
+/** O link já teve destino: não pode voltar numa abertura seguinte. */
+export function esquecerUltimoLink(): void {
+  tomarUltimoLink()
+}
+
 /** O endereço em que o app abre: o último link recebido ou, sem ele, o que o roteador leu. */
 export function enderecoDaAbertura(lidoPeloRoteador: string): string {
   const ultimo = tomarUltimoLink()

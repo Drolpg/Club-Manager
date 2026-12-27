@@ -30,13 +30,35 @@ function todos(elemento, nome) {
 // O valor de `fontScale` em ActivityInfo: o manifesto pronto guarda a soma dos valores.
 const FONT_SCALE = 0x40000000
 
+// O servidor e o caminho de um link, com o que mais o elemento tiver: outra forma de caminho abre mais do site.
+function descreverLink({ scheme, host = '', pathPrefix = '', ...resto }) {
+  const outros = Object.entries(resto).map(([nome, valor]) => `${nome} ${valor}`)
+  return `${scheme}://${host}${pathPrefix}${outros.length > 0 ? ` (${outros.join(', ')})` : ''}`
+}
+
 function errosDosLinks(principal, esperado) {
-  const filtros = todos(principal, 'intent-filter')
-  const esquemas = filtros.flatMap((filtro) => todos(filtro, 'data')).map(({ atributos }) => atributos.scheme)
-  const sobrando = [...new Set(esquemas.filter((esquema) => esquema && esquema !== esperado.esquema))]
-  return [
+  const filtros = todos(principal, 'intent-filter').map((filtro) => ({
+    verificado: filtro.atributos.autoVerify === 'true',
+    dados: todos(filtro, 'data').map(({ atributos }) => atributos),
+  }))
+  const certos = (esperado.filtros ?? []).flatMap(({ data }) => data).map(descreverLink)
+  const conhecidos = [esperado.esquema, ...(certos.length > 0 ? ['https'] : [])]
+  const esquemas = filtros.flatMap(({ dados }) => dados).map(({ scheme }) => scheme)
+  const sobrando = [...new Set(esquemas.filter((esquema) => esquema && !conhecidos.includes(esquema)))]
+  const erros = [
     ...(esquemas.includes(esperado.esquema) ? [] : [`Falta o esquema ${esperado.esquema}.`]),
     ...sobrando.map((esquema) => `Esquema inesperado: ${esquema}.`),
+  ]
+  if (certos.length === 0) return erros
+  const doSite = filtros.filter(({ dados }) => dados.some(({ scheme }) => scheme === 'https'))
+  const achados = doSite.flatMap(({ dados }) => dados).map(descreverLink)
+  return [
+    ...erros,
+    ...achados.filter((link) => !certos.includes(link)).map((link) => `Link inesperado: ${link}.`),
+    ...certos.filter((link) => !achados.includes(link)).map((link) => `Falta o link ${link}.`),
+    ...(doSite.every(({ verificado }) => verificado)
+      ? []
+      : ['Os links do site estão sem a verificação do Android.']),
   ]
 }
 

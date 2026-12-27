@@ -1,8 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { router, Stack, type Href } from 'expo-router'
+import { router, Stack, useSegments, type Href } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 
+import { ROTA_DO_LINK } from '@/acesso/link'
+import { useLinkRecebido } from '@/acesso/linkRecebido'
+import { levarAEntrada } from '@/acesso/navegacao'
 import { ProvedorDaApi } from '@/api/ProvedorDaApi'
 import { lerAmbiente } from '@/config/ambiente'
 import { validarConfiguracao } from '@/config/configuracao'
@@ -53,6 +56,7 @@ function App({ endereco }: { endereco: string }) {
 function Navegacao() {
   const { estado } = useSessao()
   useAbrirOQueEspera(estado)
+  useAbrirLinkDoSite(estado === 'FORA')
   if (estado === 'SEM_CONEXAO') return <SemConexao />
   if (estado !== 'DENTRO' && estado !== 'FORA') return <Abertura />
   const dentro = estado === 'DENTRO'
@@ -99,6 +103,20 @@ function useAbrirOQueEspera(estado: EstadoDaSessao) {
       { withAnchor: true },
     )
   }, [conferida, dentro, toqueEmEspera, atenderToque])
+}
+
+// O convite, a verificação ou a nova senha tocados fora do app. O grupo do fluxo é montado de novo, para não
+// ficar com o link anterior. Com alguém na sessão, quem responde é o aviso da área logada.
+function useAbrirLinkDoSite(fora: boolean) {
+  const link = useLinkRecebido()
+  // Ao sair da área logada, o roteador ainda vai trocar a pilha pela entrada: o que se abrisse antes sumiria.
+  const grupo: string | undefined = useSegments()[0]
+  const pronta = fora && (grupo === 'entrar' || grupo === '(acesso)')
+  useEffect(() => {
+    if (!pronta || !link) return
+    levarAEntrada()
+    router.push(ROTA_DO_LINK[link.tipo])
+  }, [pronta, link])
 }
 
 // Enquanto a sessão é conferida, só o fundo do tema, como a tela de abertura.

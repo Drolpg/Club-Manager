@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { Tabs } from 'expo-router'
 import type { ComponentProps } from 'react'
 
+import { AvisoDoLinkRecebido } from '@/acesso/AvisoDoLinkRecebido'
 import { useAcoesGerais, VER_SOLICITACOES } from '@/aprovacoes/acoesGerais'
 import { useAcoesGeraisComunicacao } from '@/documentos/acoesGerais'
 import { ProvedorDoDescarte } from '@/envio/descarte'
@@ -91,6 +92,7 @@ export default function AreaLogada() {
         ))}
       </Tabs>
       <AvisoDeEstiloDesativado />
+      <AvisoDoLinkRecebido />
     </ProvedorDoDescarte>
   )
 }

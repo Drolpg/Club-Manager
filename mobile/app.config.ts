@@ -1,5 +1,7 @@
 import type { ExpoConfig } from 'expo/config'
 
+import { lerEnderecoPublico } from './plugins/endereco-publico'
+
 // Os arquivos .ttf vêm dos pacotes das fontes (OFL); o plugin os embute no build, sem rede (RNF-21).
 const FONTES = [
   '@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf',
@@ -10,6 +12,19 @@ const FONTES = [
   '@expo-google-fonts/outfit/500Medium/Outfit_500Medium.ttf',
   '@expo-google-fonts/outfit/600SemiBold/Outfit_600SemiBold.ttf',
 ].map((arquivo) => `./node_modules/${arquivo}`)
+
+// Os caminhos do site que o app trata (src/acesso/link.ts). A troca de e-mail fica de fora: ela é só do site.
+const CAMINHOS_DO_SITE = ['/convite/', '/verificar/', '/redefinir-senha/']
+
+// Com a verificação do Android, o link do clube abre direto no app; sem o assetlinks.json no site, no navegador.
+function linksDoSite(): Pick<NonNullable<ExpoConfig['android']>, 'intentFilters'> {
+  const publico = lerEnderecoPublico(process.env.EXPO_PUBLIC_API_URL)
+  if (!publico) return {}
+  const data = CAMINHOS_DO_SITE.map((pathPrefix) => ({ scheme: 'https', host: publico.host, pathPrefix }))
+  return {
+    intentFilters: [{ action: 'VIEW', autoVerify: true, category: ['BROWSABLE', 'DEFAULT'], data }],
+  }
+}
 
 // Nome e identificador neutros: a identidade do clube vem da API, nunca do build (RNF-12).
 export default function configuracaoDoApp(): ExpoConfig {
@@ -33,6 +48,7 @@ export default function configuracaoDoApp(): ExpoConfig {
       adaptiveIcon: { foregroundImage: './assets/icone-adaptativo.png', backgroundColor: '#FFFFFF' },
       // O token e o ID de instalação não podem voltar em outro aparelho por backup.
       allowBackup: false,
+      ...linksDoSite(),
       ...(arquivoDoFirebase ? { googleServicesFile: arquivoDoFirebase } : {}),
       // Permissões que o modelo do projeto nativo e as bibliotecas trazem e que nenhuma tela usa. A biometria
       // fica liberada para a confirmação nas ações sensíveis (ADR-027), e também a de digital, que é a que

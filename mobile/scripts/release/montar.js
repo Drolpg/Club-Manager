@@ -146,6 +146,7 @@ async function montarRelease({
       versionCode: app.android.versionCode,
       versionName: app.version,
       esquema: app.scheme,
+      filtros: app.android.intentFilters ?? [],
       arquiteturas: opcoes.arquiteturas,
       host: lerEnderecoPublico(valores.EXPO_PUBLIC_API_URL).host,
       push: Boolean(valores.GOOGLE_SERVICES_JSON),
