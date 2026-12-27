@@ -22,13 +22,18 @@ from marca.http.permissions import PodeGerenciarMarca
 from marca.http.serializers import (
     AtivoUploadSaidaSerializer,
     AtualizarMarcaEntradaSerializer,
+    ConsultaPreviaDoEstiloSerializer,
+    EstiloDaGestaoSerializer,
+    EstiloEntradaSerializer,
     MarcaAcoesGeraisSerializer,
     MarcaConfiguracaoSaidaSerializer,
+    PreviaDoEstiloSerializer,
     RegistroHistoricoMarcaSerializer,
     RestaurarMarcaEntradaSerializer,
     UploadAtivoEntradaSerializer,
 )
-from marca.services import autorizacao
+from marca.models import EstiloDoClube
+from marca.services import autorizacao, estilos
 from marca.services.ativos import carregar_ativo_para_entrega, validar_e_salvar_ativo
 from marca.services.configuracao import (
     NAO_INFORMADO,
@@ -65,6 +70,7 @@ def _payload_marca(marca: MarcaPublica) -> dict[str, Any]:
         "icones": {slot: _url_ativo(aid) for slot, aid in marca.icones_ativos_ids.items()},
         "temas": marca.temas,
         "avisos_contraste": list(marca.avisos_contraste),
+        "estilos": estilos.estilos_ativos(marca.cor_secundaria),
     }
 
 
@@ -155,6 +161,103 @@ class MarcaAtivoEntregaView(APIView):
         resposta["Content-Security-Policy"] = "default-src 'none'; sandbox"
         resposta["Cache-Control"] = "public, max-age=300"
         return resposta
+
+
+def _resposta_do_estilo(estilo: EstiloDoClube, situacao: int = status.HTTP_200_OK) -> Response:
+    [item] = estilos.para_a_gestao([estilo])
+    return Response(EstiloDaGestaoSerializer(item).data, status=situacao)
+
+
+class MarcaEstilosView(APIView):
+    """Todos os estilos do clube, para quem administra a marca, e a criação de um novo."""
+
+    permission_classes = (PodeGerenciarMarca,)
+
+    @extend_schema(
+        summary="Lista os estilos do clube, com os ativos primeiro",
+        description="Os ativos na ordem do seletor e, depois, os desativados, do mais novo ao mais antigo.",
+        responses=EstiloDaGestaoSerializer(many=True),
+    )
+    def get(self, request: Request) -> Response:
+        itens = estilos.listar_estilos(ator_id=_ator_id(request))
+        return Response(EstiloDaGestaoSerializer(itens, many=True).data)
+
+    @extend_schema(
+        summary="Cria um estilo do clube, já ativo",
+        description=(
+            "Com dois estilos ativos, responde 409 (`LIMITE_DE_ESTILOS_ATIVOS`); com o nome de outro ativo, "
+            "409 (`NOME_DE_ESTILO_EM_USO`). O nome aparece na leitura pública da marca."
+        ),
+        request=EstiloEntradaSerializer,
+        responses={201: EstiloDaGestaoSerializer},
+    )
+    @idempotente
+    def post(self, request: Request) -> Response:
+        entrada = EstiloEntradaSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        estilo = estilos.criar_estilo(ator_id=_ator_id(request), **entrada.validated_data)
+        return _resposta_do_estilo(estilo, status.HTTP_201_CREATED)
+
+
+class MarcaPreviaDoEstiloView(APIView):
+    """As cores que um estilo teria, calculadas sem gravar."""
+
+    permission_classes = (PodeGerenciarMarca,)
+
+    @extend_schema(
+        summary="Calcula a prévia de um estilo, sem gravar",
+        description=(
+            "`cor_ajustada` é o tom que os textos usam quando a cor informada não daria leitura; nulo sem "
+            "ajuste. `sinal_parecido` é `ERRO`, `AVISO` ou `OK`; nulo se a cor não lembra nenhuma situação."
+        ),
+        parameters=[ConsultaPreviaDoEstiloSerializer],
+        responses=PreviaDoEstiloSerializer,
+    )
+    def get(self, request: Request) -> Response:
+        consulta = ConsultaPreviaDoEstiloSerializer(data=request.query_params)
+        consulta.is_valid(raise_exception=True)
+        previa = estilos.previa_do_estilo(ator_id=_ator_id(request), **consulta.validated_data)
+        return Response(PreviaDoEstiloSerializer(previa).data)
+
+
+class MarcaEditarEstiloView(APIView):
+    """Edição do nome, do fundo e da cor, também do estilo desativado."""
+
+    permission_classes = (PodeGerenciarMarca,)
+
+    @extend_schema(
+        summary="Edita o nome, o fundo e a cor de um estilo",
+        request=EstiloEntradaSerializer,
+        responses=EstiloDaGestaoSerializer,
+    )
+    def post(self, request: Request, estilo_id: uuid.UUID) -> Response:
+        entrada = EstiloEntradaSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        return _resposta_do_estilo(
+            estilos.editar_estilo(ator_id=_ator_id(request), estilo_id=estilo_id, **entrada.validated_data)
+        )
+
+
+class MarcaDesativarEstiloView(APIView):
+    """Tira o estilo da leitura pública e libera a vaga."""
+
+    permission_classes = (PodeGerenciarMarca,)
+
+    @extend_schema(
+        summary="Desativa um estilo, sem apagá-lo", request=None, responses=EstiloDaGestaoSerializer
+    )
+    def post(self, request: Request, estilo_id: uuid.UUID) -> Response:
+        return _resposta_do_estilo(estilos.desativar_estilo(ator_id=_ator_id(request), estilo_id=estilo_id))
+
+
+class MarcaReativarEstiloView(APIView):
+    """Volta com os mesmos dados, se houver vaga e o nome estiver livre."""
+
+    permission_classes = (PodeGerenciarMarca,)
+
+    @extend_schema(summary="Reativa um estilo desativado", request=None, responses=EstiloDaGestaoSerializer)
+    def post(self, request: Request, estilo_id: uuid.UUID) -> Response:
+        return _resposta_do_estilo(estilos.reativar_estilo(ator_id=_ator_id(request), estilo_id=estilo_id))
 
 
 class MarcaRestaurarView(APIView):

@@ -1,5 +1,5 @@
 import type { GuardadorDeChave } from './chaveDeEnvio'
-import { apiGet, apiPost, apiPostFormComChave, apiPut } from './client'
+import { apiGet, apiPost, apiPostComChave, apiPostFormComChave, apiPut } from './client'
 
 export type TemaDaMarca = 'claro' | 'escuro' | 'neutro'
 
@@ -40,6 +40,23 @@ export interface AvisoDeContraste {
 
 export type TokensDoTema = Record<string, string>
 
+/** O estilo ativo, como a leitura pública o traz. */
+export interface EstiloDoClube {
+  id: string
+  nome: string
+  base: 'claro' | 'escuro'
+  cor: string
+  tokens: TokensDoTema
+  marca_no_destaque: string
+}
+
+export interface EstiloDaGestao extends EstiloDoClube {
+  ativo: boolean
+  sinal_parecido: 'ERRO' | 'AVISO' | 'OK' | null
+}
+
+export type EstiloEntrada = Pick<EstiloDoClube, 'nome' | 'base' | 'cor'>
+
 export interface MarcaConfiguracao {
   nome_do_clube: string
   cor_primaria: string
@@ -51,6 +68,8 @@ export interface MarcaConfiguracao {
   icones: Record<SlotDeIcone, string | null>
   temas: Record<TemaDaMarca, TokensDoTema>
   avisos_contraste: AvisoDeContraste[]
+  /** Ausente na API anterior aos estilos: não é o mesmo que nenhum estilo ativo. */
+  estilos?: EstiloDoClube[]
 }
 
 export interface AtualizarMarcaEntrada {
@@ -233,6 +252,8 @@ export const marcaApi = {
     formData.append('arquivo', arquivo)
     return apiPostFormComChave<AtivoEnviado>(chave, `${base}/ativos/`, formData)
   },
+  criarEstilo: (chave: GuardadorDeChave, dados: EstiloEntrada) =>
+    apiPostComChave<EstiloDaGestao>(chave, `${base}/estilos/`, dados),
   restaurar: (justificativa = '') =>
     apiPost<MarcaConfiguracao>(`${base}/restaurar/`, { justificativa }),
   historico: () => apiGet<RegistroHistoricoMarca[]>(`${base}/historico/`),

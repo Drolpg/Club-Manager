@@ -40,6 +40,7 @@ PROTEGIDAS = {
     "financeiro/saidas/{id}/devolucoes/",
     "financeiro/suspensoes/",
     "marca/ativos/",
+    "marca/estilos/",
     "relatorios/pedidos/",
     "relatorios/pedidos/{id}/repetir/",
 }
@@ -104,6 +105,7 @@ REPETIR_DEIXA_O_MESMO_ESTADO = (
     | _rotas("permissoes/setores/{id}/", "renomear", "desativar", "reativar")
     | _rotas("financeiro/chaves-pix/{id}/", "editar", "marcar-padrao", "desativar", "reativar")
     | _rotas("financeiro/recorrencias/{id}/", "editar")
+    | _rotas("marca/estilos/{id}/", "editar", "desativar", "reativar")
 )
 
 _ABERTAS_DO_SITE_E_DO_APP = (

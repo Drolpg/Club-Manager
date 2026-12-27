@@ -5,6 +5,7 @@ from typing import Any
 
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models.functions import Lower
 
 from marca.domain.ativos import TipoDeAtivo
 from marca.domain.cores import (
@@ -14,6 +15,12 @@ from marca.domain.cores import (
     NOME_PADRAO,
     TEMA_PADRAO,
 )
+from marca.domain.estilos import TAMANHO_MAXIMO_DO_NOME
+
+# Quantos estilos podem estar ativos (`RN-043`), e as restrições que o serviço traduz em erro de negócio.
+VAGAS = (1, 2)
+RESTRICAO_DA_VAGA = "marca_estilo_vaga_unica"
+RESTRICAO_DO_NOME = "marca_estilo_nome_ativo_unico"
 
 
 class AtivoDeMarca(models.Model):
@@ -97,3 +104,45 @@ class ConfiguracaoDeMarca(models.Model):
 
     def delete(self, *args: Any, **kwargs: Any) -> tuple[int, dict[str, int]]:
         raise ValidationError("ConfiguracaoDeMarca não pode ser apagada.")
+
+
+class EstiloDoClube(models.Model):
+    """Variação da aparência criada pelo clube: nome, fundo e uma cor (`RN-043` a `RN-047`).
+
+    Ativo é ter vaga. Como a vaga é única e só vale 1 ou 2, o próprio banco impede o terceiro ativo.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
+    nome = models.CharField(max_length=TAMANHO_MAXIMO_DO_NOME)
+    base = models.CharField(max_length=6)
+    cor = models.CharField(max_length=7)
+    vaga = models.PositiveSmallIntegerField(null=True, blank=True)
+    criado_por_id = models.UUIDField()
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_por_id = models.UUIDField()
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(fields=("vaga",), name=RESTRICAO_DA_VAGA),
+            models.UniqueConstraint(
+                Lower("nome"), condition=models.Q(vaga__isnull=False), name=RESTRICAO_DO_NOME
+            ),
+            models.CheckConstraint(condition=models.Q(vaga__in=VAGAS), name="marca_estilo_vaga_valida"),
+            models.CheckConstraint(
+                condition=models.Q(base__in=("claro", "escuro")), name="marca_estilo_base_valida"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(cor__regex=r"^#[0-9A-F]{6}$"), name="marca_estilo_cor_valida"
+            ),
+        )
+
+    def __str__(self) -> str:
+        return self.nome
+
+    @property
+    def ativo(self) -> bool:
+        return self.vaga is not None
+
+    def delete(self, *args: Any, **kwargs: Any) -> tuple[int, dict[str, int]]:
+        raise ValidationError("EstiloDoClube não pode ser apagado: desative.")
