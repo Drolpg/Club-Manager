@@ -3,6 +3,7 @@
 import threading
 import time
 from collections.abc import Callable, Iterator
+from datetime import timedelta
 from typing import Any
 from unittest import mock
 
@@ -10,12 +11,13 @@ import pytest
 from django.core import mail
 from django.db import connection
 from django.test import RequestFactory
+from django.utils import timezone
 from rest_framework.request import Request
 from rest_framework.test import APIClient
 
 from acesso import tasks
 from acesso.http.permissions import limitar_por_ip
-from acesso.models import TrocaDeEmail, Usuario
+from acesso.models import Situacao, TrocaDeEmail, Usuario
 from acesso.services import cadastro, correcao, senha
 from acesso.tests.conftest import criar_diretor
 from auditoria import public as auditoria
@@ -134,6 +136,20 @@ def test_um_admin_pede_ate_dez_trocas_por_hora(client_admin: APIClient, outra_ad
     assert all(_barrado(_trocar(client_admin, contas[10], "n10@novo.exemplo")) for _vez in range(4))
     # O pedido barrado não gastou o limite da conta nem o do destino.
     assert _trocar(apoio.cliente_de(outra_admin), contas[10], "n10@novo.exemplo").status_code == 202
+
+
+@pytest.mark.django_db
+def test_o_cadastro_vencido_nao_impede_o_pedido(client_admin: APIClient, diretor: Usuario) -> None:
+    """A rotina de hora em hora ainda não o descartou, e ele prendia o endereço."""
+    vencido = criar_diretor("caio", Situacao.AGUARDANDO_VERIFICACAO)
+    Usuario.objects.filter(pk=vencido.pk).update(email=NOVO, criado_em=timezone.now() - timedelta(hours=25))
+    recente = criar_diretor("dani", Situacao.AGUARDANDO_VERIFICACAO)
+
+    assert _trocar(client_admin, diretor, NOVO).status_code == 202
+    assert _trocar(client_admin, diretor, recente.email).json()["error"]["code"] == "EMAIL_EM_USO"
+
+    assert not Usuario.objects.filter(pk=vencido.pk).exists()
+    assert Usuario.objects.filter(pk=recente.pk).exists()
 
 
 # Pedidos ao mesmo tempo.

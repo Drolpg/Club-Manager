@@ -17,7 +17,7 @@ from django.utils import timezone
 from acesso import public, tasks
 from acesso.domain.identificacao import normalizar_email, normalizar_nome
 from acesso.models import MotivoDoEncerramento, Situacao, SituacaoDaTroca, TrocaDeEmail, Usuario
-from acesso.services import sessao, sessao_do_aplicativo, usuarios
+from acesso.services import cadastro, sessao, sessao_do_aplicativo, usuarios
 from acesso.services.tokens import PRAZO_DA_TROCA_DE_EMAIL, ler_token_da_troca, link_invalido
 from auditoria import public as auditoria
 from kernel import events, fila, rate_limit
@@ -127,6 +127,8 @@ def _endereco_aceito(alvo: Usuario, email: str) -> str:
         raise _invalido("email", "Informe um e-mail válido.")
     if motivo := usuarios.motivo_do_email(novo):
         raise _invalido("email", motivo)
+    # O cadastro vencido que a rotina ainda não descartou não pode prender o endereço.
+    cadastro.descartar_cadastros_vencidos()
     if Usuario.objects.filter(email__iexact=novo).exists():
         raise _email_em_uso()
     return novo
@@ -210,6 +212,7 @@ def _concluir(lida: TrocaDeEmail, conferida: Usuario | None) -> bool:
     if troca.exige_senha and (conferida is None or conferida.password != usuario.password):
         raise _senha_recusada()
 
+    cadastro.descartar_cadastros_vencidos()
     anterior = usuario.email
     usuario.trocar_email(troca.email_novo, agora)
     if not _gravar_email(usuario):

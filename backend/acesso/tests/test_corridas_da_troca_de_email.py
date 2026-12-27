@@ -2,6 +2,7 @@
 
 import uuid
 from collections.abc import Callable
+from datetime import timedelta
 from typing import Any
 
 import pytest
@@ -12,6 +13,7 @@ from django.contrib.sessions.models import Session
 from django.db import transaction
 from django.http import HttpRequest
 from django.test import RequestFactory
+from django.utils import timezone
 
 from acesso.google import IdentidadeGoogle
 from acesso.models import (
@@ -346,3 +348,15 @@ def test_o_que_nao_e_credencial_pode_mudar_no_meio_do_login(
 
     assert segunda == SUCESSO
     assert _abertas(bia) == 1
+
+
+def test_o_cadastro_vencido_nao_impede_a_confirmacao(ana: Usuario, bia: Usuario) -> None:
+    """A rotina de hora em hora ainda não o descartou, e ele prendia o endereço."""
+    token = _pedir(ana, bia)
+    vencido = criar_diretor("caio", Situacao.AGUARDANDO_VERIFICACAO)
+    Usuario.objects.filter(pk=vencido.pk).update(email=NOVO, criado_em=timezone.now() - timedelta(hours=25))
+
+    _confirmar(token)()
+
+    assert _email(bia) == NOVO
+    assert not Usuario.objects.filter(pk=vencido.pk).exists()
