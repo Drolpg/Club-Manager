@@ -15,7 +15,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from acesso import public, tasks
-from acesso.domain.identificacao import normalizar_email
+from acesso.domain.identificacao import normalizar_email, normalizar_nome
 from acesso.models import MotivoDoEncerramento, Situacao, SituacaoDaTroca, TrocaDeEmail, Usuario
 from acesso.services import sessao, sessao_do_aplicativo, usuarios
 from acesso.services.tokens import PRAZO_DA_TROCA_DE_EMAIL, ler_token_da_troca, link_invalido
@@ -61,9 +61,9 @@ def corrigir_nome(*, ator: Usuario, usuario_id: uuid.UUID, nome: str) -> Usuario
     _recusar_anonimizada(alvo)
     if alvo.situacao == Situacao.AGUARDANDO_VERIFICACAO:
         raise BusinessError("USUARIO_NAO_ESTA_ATIVO", "Quem ainda não verificou o e-mail não é corrigido.")
-    novo = nome.strip()
-    if not novo:
-        raise _invalido("nome", "Informe o nome.")
+    novo = normalizar_nome(nome)
+    if motivo := usuarios.motivo_do_nome(novo):
+        raise _invalido("nome", motivo)
     anterior = alvo.nome
     if novo == anterior:
         return alvo
@@ -106,8 +106,10 @@ def _endereco_aceito(alvo: Usuario, email: str) -> str:
     if not alvo.is_active:
         raise BusinessError("USUARIO_NAO_ESTA_ATIVO", "Só conta ativa pode trocar de e-mail.")
     novo = normalizar_email(email)
-    if len(novo) > _EMAIL_MAXIMO or not usuarios.email_valido(novo):
+    if len(novo) > _EMAIL_MAXIMO:
         raise _invalido("email", "Informe um e-mail válido.")
+    if motivo := usuarios.motivo_do_email(novo):
+        raise _invalido("email", motivo)
     if Usuario.objects.filter(email__iexact=novo).exists():
         raise _email_em_uso()
     return novo

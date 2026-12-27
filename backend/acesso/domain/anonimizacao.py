@@ -1,6 +1,7 @@
 """O que entra no lugar dos dados de uma conta anonimizada, e como se acha um nome citado num texto."""
 
 import re
+import unicodedata
 import uuid
 from dataclasses import dataclass
 
@@ -28,8 +29,11 @@ def marcadores(usuario_id: uuid.UUID) -> Marcadores:
 
 
 def cita(texto: str, nome: str) -> bool:
-    """Se o texto traz o nome inteiro, sem diferenciar maiúsculas. "Ana" não é citada em "semana"."""
-    nome = nome.strip()
+    """Se o texto traz o nome inteiro, sem diferenciar maiúsculas. "Ana" não é citada em "semana".
+
+    O acento pode vir junto da letra ou separado dela, e na tela os dois são iguais.
+    """
+    texto, nome = unicodedata.normalize("NFC", texto), unicodedata.normalize("NFC", nome).strip()
     if not nome:
         return False
     letra = r"[^\W\d_]"

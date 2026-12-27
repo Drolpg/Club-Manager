@@ -1,5 +1,6 @@
 """O que entra no lugar dos dados de uma conta anonimizada, e como se acha um nome citado num texto."""
 
+import unicodedata
 import uuid
 
 import pytest
@@ -45,6 +46,15 @@ def test_nao_acha_o_nome_dentro_de_outra_palavra(texto: str) -> None:
 def test_acha_nome_composto_com_acento_e_com_sinais() -> None:
     assert cita("Aviso a JOSÉ D'ÁVILA (Zé) hoje", "José d'Ávila (Zé)")
     assert not cita("Aviso a José", "José d'Ávila (Zé)")
+
+
+def test_acha_o_nome_com_o_acento_junto_ou_separado_da_letra() -> None:
+    junto = "Beatriz Nóbrega"
+    separado = unicodedata.normalize("NFD", junto)
+
+    assert cita(f"Aviso a {separado}.", junto)
+    assert cita(f"Aviso a {junto}.", separado)
+    assert not cita(unicodedata.normalize("NFD", "Joã pagou"), "Joa")
 
 
 @pytest.mark.parametrize("nome", ["", "  "])

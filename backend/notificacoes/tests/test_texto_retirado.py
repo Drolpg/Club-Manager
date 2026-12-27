@@ -1,6 +1,7 @@
 """RN-042: o aviso que cita um nome corrigido perde o texto. É a única exceção à imutabilidade do aviso."""
 
 import logging
+import unicodedata
 import uuid
 from collections.abc import Iterator
 from typing import Any
@@ -99,6 +100,30 @@ def test_acha_o_nome_com_outras_maiusculas_e_com_pontuacao(texto: str) -> None:
     _trocar()
 
     assert _agora(aviso)["texto"] == RETIRADO
+
+
+@pytest.mark.parametrize("no_nome", ["NFC", "NFD"])
+@pytest.mark.parametrize("no_aviso", ["NFC", "NFD"])
+@pytest.mark.parametrize("campo", ["texto", "titulo"])
+def test_acha_o_nome_com_o_acento_junto_ou_separado_da_letra(no_nome: Any, no_aviso: Any, campo: str) -> None:
+    """Texto colado de um Mac ou iPhone traz o acento separado, e na tela os dois são iguais."""
+    nome = "Beatriz Nóbrega"
+    aviso = _aviso(**{campo: unicodedata.normalize(no_aviso, f"{nome} concluiu o cadastro.")})
+
+    _trocar(unicodedata.normalize(no_nome, nome))
+
+    depois = _agora(aviso)
+    assert depois["texto"] == RETIRADO
+    assert "brega" not in depois["titulo"]
+
+
+def test_o_acento_separado_no_fim_nao_e_o_nome_sem_acento() -> None:
+    aviso = _aviso(texto=unicodedata.normalize("NFD", "Joã pagou."))
+    antes = _agora(aviso)
+
+    _trocar("Joa")
+
+    assert _agora(aviso) == antes
 
 
 @pytest.mark.parametrize("texto", ["Vence nesta semana.", "Anabela pagou.", "Joana pagou.", "Aná pagou."])
