@@ -8,10 +8,10 @@ seção "Como reproduzir" dele.
 
 | Campo | Valor |
 | --- | --- |
-| Atualizado em | 2026-12-26 |
+| Atualizado em | 2026-12-27 |
 | Diagrama base | [02-plan](02-plan.md), seção Containers |
 | Responsável | o dono do projeto |
-| Escopo desta versão | Marcos M2 a M11b da primeira etapa, A1 a A10 do aplicativo, o código da infraestrutura do M12 e a `v1.2.0`. Cada marco seguinte acrescenta as ameaças do que entrega |
+| Escopo desta versão | Marcos M2 a M11b da primeira etapa, A1 a A10 do aplicativo, o código da infraestrutura do M12, a `v1.2.0` e a `v1.3.0`. Cada marco seguinte acrescenta as ameaças do que entrega |
 
 Feito uma vez neste marco, como desvio registrado em [03-tasks](03-tasks.md) (elemento do nível 3), porque o sistema passa a
 guardar dados pessoais e a controlar o acesso a dados financeiros.
@@ -24,10 +24,10 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Internet → `web` (app) | O app no celular e o proxy | Senha, credencial do Google e token de acesso da sessão do aplicativo (no corpo da resposta de login e no cabeçalho `Authorization`); ID de instalação, plataforma e modelo do aparelho |
 | `web` → `api` | Proxy e API, na rede interna do compose | Os mesmos, mais o IP do cliente no cabeçalho do proxy |
 | `api` → Google | API e os servidores do Google | Token de identidade a validar; chaves públicas do Google |
-| `api` e `worker` → e-mail | Sistema e o servidor SMTP | Endereço de e-mail, links de verificação e de recuperação; texto dos avisos, que pode ter nome, valor e descrição |
+| `api` e `worker` → e-mail | Sistema e o servidor SMTP | Endereço de e-mail, links de verificação, de recuperação e de troca de e-mail; texto dos avisos, que pode ter nome, valor e descrição |
 | `api` e `worker` → `db` | Aplicação e banco | Todos os dados |
 | `api` → `redis` → `worker` | Fila | IDs de usuário e tipo de e-mail; contadores de tentativas |
-| Operador → servidor | Quem tem acesso ao servidor e o comando `criar_admin` | Senha do admin, digitada |
+| Operador → servidor | Quem tem acesso ao servidor e os comandos `criar_admin` e `trocar_email` | Senha do admin e endereço novo de uma conta, digitados |
 | Admin → convidado | Link de convite, enviado por fora (WhatsApp, e-mail pessoal) | Token de convite |
 | `worker` → provedor de push | Sistema e o FCM, do Google | Credencial de curta duração obtida com a conta de serviço; token de push; título e texto fixos do tipo; ID da notificação |
 | Provedor de push → aparelho | FCM e o celular | Os mesmos, sem a credencial |
@@ -108,7 +108,7 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Uma escrita gravada mais de uma vez com um só toque (seis pedidos de gasto, no emulador) | Quando a conexão cai antes da resposta, o cliente HTTP do Android (OkHttp) reenvia o pedido sozinho, e a API pode já ter gravado. O plugin `mobile/plugins/escrita-sem-repeticao.js` instala, antes de o React Native iniciar, um interceptador que dá um corpo de uso único a tudo o que não é `GET` nem `HEAD`, com um corpo vazio quando não há corpo: o OkHttp não o reenvia depois de começar a mandar, nem nas respostas 307, 308, 408, 421 e 503. A leitura continua com as novas tentativas. Se o arquivo gerado pelo Expo mudar, o `prebuild` falha. Quem envia de novo depois do erro, com o mesmo conteúdo, repete a chave de envio e recebe a resposta original ("A10: envio repetido") | Implementada (A10, Android). Conferida no emulador em 2026-12-23, com a conexão derrubada depois de a API gravar: um toque, um registro, no pedido de gasto, no lote de cobranças e na entrada com PDF. Não conferidos: a queda durante o `DELETE`, a rede real e o iOS. O envio próprio do `expo-file-system` monta o cliente sem a fábrica e escaparia; o app não o usa | `mobile/plugins/escritaSemRepeticao.test.ts` (só o texto gerado); roteiro no emulador |
 | Anexo copiado pelo visualizador do sistema | O app entrega o arquivo ao visualizador por `content://`, com leitura concedida, a partir do cache privado; o visualizador pode oferecer guardar uma cópia (o do Drive oferece "Add to Drive"), e essa cópia foge do controle do app | Risco aceito pelo dono em 2026-12-09; mantido em 2026-12-22 e em 2026-12-26 | `src/telas/abrirVersaoDoDocumento.test.tsx` (só no cache, com nome opaco); no celular, os arquivos abriram, mas não se verificou se fica cópia |
 | Relatório copiado pelo visualizador do sistema | O visualizador dá leitura a todos os aplicativos capazes de abrir o tipo, também CSV e ZIP, com dados financeiros e pessoais de várias pessoas; a cópia guardada foge do app e da expiração de 7 dias | Risco aceito pelo dono em 2026-12-19; mantido em 2026-12-22 e em 2026-12-26 | Rever se o relatório passar a ser enviado sozinho; `src/telas/segurancaDosRelatorios.test.tsx`; no celular, PDF e CSV abriram, mas não se verificou se fica cópia |
-| Celular desbloqueado do admin ou de quem gerencia a marca | Ações administrativas (desativar, dar o papel de admin, classificar, conceder acesso total, desativar catálogos, cadastrar, editar e reativar uma chave Pix, trocar a padrão e restaurar a marca) pedem confirmação em diálogo e, em seguida, a biometria ou a credencial de tela do aparelho (ADR-027); sem bloqueio de tela, são recusadas. Sessões revogáveis à distância e auditoria na transação | Implementada (A10); conferida no emulador com biometria simulada e PIN e, no celular, em 2026-12-24, com a digital e o PIN reais. Controle local: não é prova para o servidor | `mobile/src/telas/confirmacaoForteNasAcoes.test.tsx`, `mobile/src/telas/confirmacaoForteSessao.test.tsx` |
+| Celular desbloqueado do admin ou de quem gerencia a marca | Ações administrativas (desativar, dar o papel de admin, classificar, conceder acesso total, desativar catálogos, cadastrar, editar e reativar uma chave Pix, trocar a padrão, desativar um estilo do clube e restaurar a marca) pedem confirmação em diálogo e, em seguida, a biometria ou a credencial de tela do aparelho (ADR-027); sem bloqueio de tela, são recusadas. Sessões revogáveis à distância e auditoria na transação | Implementada (A10); conferida no emulador com biometria simulada e PIN e, no celular, em 2026-12-24, com a digital e o PIN reais. Controle local: não é prova para o servidor | `mobile/src/telas/confirmacaoForteNasAcoes.test.tsx`, `mobile/src/telas/confirmacaoForteSessao.test.tsx` |
 | Clique errado do admin no site: desativar, dar o papel de admin, classificar, conceder acesso total ou trocar a chave Pix sem confirmar | As mesmas ações do app pedem confirmação em diálogo, que diz o efeito. O foco vai para o diálogo, e não para o botão que confirma; Esc e "Cancelar" não enviam. O site não pede senha nem biometria: a sessão aberta num computador destravado continua valendo | Implementada (A10) | `frontend/src/confirmacaoDoAdmin.test.tsx`, `frontend/src/modal.test.tsx` |
 | 17 avisos altos do `npm audit` do app (`plist` abaixo de 5.0.1, 12; `parse5` 7.x, 5) | `plist`, via `simple-plist`, `xcode` e `@expo/config-plugins`: só a geração do projeto nativo do iOS, que o app Android não usa; `parse5`, via `jsdom` e `jest-environment-jsdom`: só o ambiente de teste (a cadeia tinha 4 avisos no dia do aceite; o quinto é da mesma cadeia). Nenhum entra no APK, e as entradas são arquivos do próprio projeto. O passo do CI barra só falhas críticas (`--audit-level=critical`) | Risco aceito pelo dono em 2026-12-22 | Rever na próxima troca de SDK, se um dos dois passar a ir no app, ou se surgir versão corrigida na mesma versão maior; as altas são revistas no início de cada marco (D-67) |
 | 2 avisos altos do `npm audit` em dependência que vai no app (`domutils` e `css-select`, do `react-native-svg`) | Consumo de CPU e estouro de pilha com documento muito aninhado. O trecho vulnerável só é usado por `react-native-svg/css`, que o app não importa; o app desenha formas próprias e não lê SVG de fora | Risco aceito pelo dono em 2026-12-23 | Revisão no início de cada marco; rever também se o app passar a ler SVG de fora |
@@ -154,7 +154,7 @@ em processo, as preferências de alerta, o sino e o aviso flutuante no site, e o
 | Ameaça | Mitigação | Status | Registro |
 | --- | --- | --- | --- |
 | Leitura da caixa de outro usuário | Filtro por destinatário em toda consulta; 404 igual ao inexistente; sem rota de admin | Implementada (M4) | CA-14; `notificacoes/tests/test_rotas.py` |
-| Notificação forjada ou alterada | Sem rota de criação; modelo recusa alterar e apagar | Implementada (M4) | NOT-R05; `notificacoes/tests/test_modelos.py` |
+| Notificação forjada ou alterada | Sem rota de criação; modelo recusa alterar e apagar; a única exceção retira o texto que cita um nome corrigido (RN-042) | Implementada (M4) | NOT-R05; `notificacoes/tests/test_modelos.py` |
 | Vazamento por e-mail | Sem token nem dado de contato, no texto puro e no HTML; link que exige login | Implementada (M4) | CA-08; `notificacoes/tests/test_email.py` |
 | Nome, valor e descrição da cobrança no e-mail da notificação | O e-mail leva o texto inteiro do aviso, só ao destinatário. O aviso do cadastro diz isso à pessoa; o push segue sem valor nem nome (RN-030) | Risco aceito pelo dono em 2026-12-26 | `notificacoes/services/email.py`; `financeiro/tests/test_textos_dos_avisos.py` |
 | Notificação duplicada | Chave única por destinatário | Implementada (M4) | CA-07; NOT-R02 |
@@ -221,7 +221,7 @@ inadimplência e renegociação, entradas sem devedor, armazenamento de anexos e
 | Concorrência em validação dupla ou duplicata recorrente | `select_for_update()`, índices únicos parciais (`EM_VALIDACAO`, competência) e unicidade atômica | Implementada (M6) | CA-22; `test_parte2_pagamentos.py`, `test_parte3_recorrencias.py` |
 | XSS via SVG do QR Code ou textos | Renderização declarativa em `<QrCodePix />` sem `dangerouslySetInnerHTML` | Implementada (M6) | `frontend/src/financeiro.test.tsx` |
 | Data futura em pagamento, entrada, devolução ou envio, para adiar o prazo ou mudar o mês do valor | O serviço recusa (`DATA_FUTURA`, `422`, no campo) pelo dia no fuso do clube, antes de guardar o anexo; a auditoria do envio registra a data informada | Implementada (A10) | `RF-054`, `RF-071`, `RF-075`, `RF-078`; `test_data_no_futuro.py` |
-| Questionamento esquecido em cobrança encerrada | Isentar, perdoar, renegociar e validar o pagamento fecham o questionamento aberto na mesma transação, com registro próprio na auditoria | Implementada (A10) | `RF-057`, `RF-063`, `RF-068`, `RF-069`; `test_encerramento_fecha_questionamento.py` |
+| Questionamento esquecido em cobrança encerrada | Isentar, cancelar, perdoar, renegociar e validar o pagamento fecham o questionamento aberto na mesma transação, com registro próprio na auditoria, menos no cancelamento direto, que deixa só o registro do cancelamento. Na isenção e no cancelamento, o devedor é avisado (`v1.3.0`) | Implementada (A10) | `RF-057`, `RF-063`, `RF-068`, `RF-069`; `test_encerramento_fecha_questionamento.py` |
 | Destino da recorrência trocado sem querer por campo ausente na edição | A edição exige a chave, a antecedência e o limite (`400` se faltar); só o nulo explícito usa a chave padrão | Implementada (A10) | `RF-050`; `test_edicao_da_recorrencia_exige_os_campos.py` |
 | Troca do destino do dinheiro sem rastro | A criação de toda cobrança registra a chave de destino pelo identificador, e a chave que deixa de ser a padrão tem registro próprio; nunca a chave nem o recebedor | Implementada (A10) | `RF-026`; `test_auditoria_do_destino_da_cobranca.py` |
 | Duas chaves Pix padrão ao mesmo tempo | Índice único parcial; a segunda recebe `409` (`CHAVE_PIX_PADRAO_ALTERADA`), e nada dela é gravado | Implementada (A10) | `RF-052`; `test_duas_chaves_padrao_ao_mesmo_tempo.py` |
@@ -242,7 +242,7 @@ devolução de sobra ligada a `Entrada` (`saida`), rotina diária de lembretes (
 | Solicitação de gasto e cancelamento pré-envio | — | Cancelar ou editar gasto após o dinheiro sair → primeiro `Envio` transiciona a solicitação para `EM_EXECUCAO` (`select_for_update()`), travando edição e cancelamento no motor | Abertura, reaprovação e cancelamento automático gravados na auditoria (`SAIDA_ABERTA`, `SAIDA_CANCELADA`) com IDs e versões | Visão do caixa e lista de solicitações de gasto restritas a quem lê gestão (`403` para diretor sem cargo) | Limite de itens > 0, soma positiva em `Decimal` e payload validado pelo tipo | Solicitante não aprova o próprio gasto sem permissão específica (`INV-SOL-02`) |
 | `Cotacao`, `Envio` e `PrestacaoDeContas` (anexos) | — | SVG/HTML disfarçado de comprovante → `kernel/anexos.py` valida magic bytes (PDF, PNG, JPEG, WebP) e tamanho <= 5 MB, gravando em chave opaca `<contexto>/<uuid7>.<ext>` | Metadados (`chave`, `nome`, `tamanho`) gravados na entidade e na auditoria; nunca o binário nem caminho em disco | Download apenas via rotas autenticadas `LeGestao` (`cotacoes/{id}/`, `saidas/{id}/envios/{eid}/comprovante/`, `prestacoes/{pid}/comprovante/`) com `X-Content-Type-Options: nosniff` e `Cache-Control: private, no-store`; omitido fora de gestão | Sem endereço direto para `MEDIA_ROOT`; `Envio` sem comprovante é recusado | Diretor sem cargo recebe `403` sem confirmar se o ID existe; envio exige `saidas.enviar`; prestação exige ser o solicitante (`SO_O_SOLICITANTE`) |
 | Devolução de sobra e liquidação (`INV-ENT-04`, `INV-SAI-05`) | — | Liquidar saída antes da validação da devolução ou com envio/complemento concorrente → `select_for_update()` na saída + `DEVOLUCAO_PENDENTE` (`422`); excesso sem reembolso exige justificativa | `PRESTACAO_REGISTRADA`, `PRESTACAO_DEVOLVIDA` (com `motivo_id` e snapshot), `COMPLEMENTO_*` e `SAIDA_LIQUIDADA` auditados na mesma transação | **Vazamento de comprovante bancário na devolução:** `devolucoes` usa sigilo de `Entrada` — quem tem `saidas.liquidar` sem `entradas.validar` recebe `403` ao baixar comprovante de devolução (`INV-ENT-04`) e `comprovante_disponivel=false` no JSON | Limite de devolução `<= total_enviado`; no máximo um `Complemento` em andamento por índice único parcial e uma `PrestacaoDeContas` vigente | Quem pediu o gasto não liquida (`SOLICITANTE_NAO_LIQUIDA`), não devolve prestação e não valida nem rejeita a devolução da própria sobra, mesmo registrada por outra pessoa (`SOLICITANTE_NAO_LIQUIDA`; se foi quem a registrou, `REGISTRADOR_NAO_VALIDA`), inclusive com `acesso.total` |
-| Estorno (`ADR-013`) | — | Alterar registro liquidado/pago/validado ou estornar duas vezes → `OneToOneField(PROTECT)` + `CheckConstraint` de exclusividade por `alvo_tipo` + recusa de `UPDATE`/`DELETE` em `Estorno` + tabela de transições proíbe saída de `ESTORNADA`; devolução de saída `LIQUIDADA` é bloqueada (`NAO_PODE_ESTORNAR`) | Dupla trilha na mesma transação (`SAIDA_ESTORNADA` / `ENTRADA_ESTORNADA` / `COBRANCA_ESTORNADA` e `ESTORNO_REGISTRADO`) com `motivo_id`, snapshot e justificativa obrigatória | Recibo PDF de cobrança estornada retorna `422 NAO_ESTA_PAGA` | Consulta paginada por cursor com limite <= 50 | Permissão `financeiro.estornar` nasce restrita ao admin (sem atribuição automática a setores, `P7`) |
+| Estorno (`ADR-013`) | — | Alterar registro liquidado/pago/validado ou estornar duas vezes → `OneToOneField(PROTECT)` + `CheckConstraint` de exclusividade por `alvo_tipo` + recusa de `UPDATE`/`DELETE` em `Estorno` + tabela de transições proíbe saída de `ESTORNADA`; devolução de saída `LIQUIDADA` é bloqueada (`NAO_PODE_ESTORNAR`) | Dupla trilha na mesma transação (`SAIDA_ESTORNADA` / `ENTRADA_ESTORNADA` / `COBRANCA_ESTORNADA` e `ESTORNO_REGISTRADO`) com `motivo_id`, snapshot e justificativa obrigatória | Recibo PDF de cobrança estornada retorna `422 NAO_ESTA_PAGA` | Consulta paginada por cursor com limite <= 50 | Permissão `financeiro.estornar` nasce restrita ao admin (sem atribuição automática a setores, `P7`); quem pediu o gasto ou registrou a entrada não o estorna, nem sendo admin (`v1.3.0`) |
 | Visão do caixa, rotina diária e site | — | XSS em textos livres de gastos, prestações ou estornos → React renderiza campos como texto (`DetalhesConteudoGasto`, `BlocoEstorno`, `DetalheDaSaida`) | Execuções de lembretes 5d/7d notificam por chave idempotente sem duplicar alerta | Devoluções ligadas (`saida__isnull=False`) ficam fora de `total_entradas_validadas` (zero dupla contagem); diretor sem cargo é redirecionado fora de `/saidas` e `/gastos/novo` | Lembretes idempotentes por `lembrete_5_dias_em` e `aviso_7_dias_em` sob `select_for_update()` | Botões no site apenas refletem `acoes` calculadas no backend; rotas e serviços revalidam tudo (teste de paridade) |
 
 | Ameaça | Mitigação | Status | Registro |
@@ -255,6 +255,7 @@ devolução de sobra ligada a `Entrada` (`saida`), rotina diária de lembretes (
 | Autoliquidação ou ação fora do solicitante | `avaliar_saida` centraliza segregação (`SO_O_SOLICITANTE`, `SOLICITANTE_NAO_LIQUIDA`), inclusive com `acesso.total`, com teste de paridade | Implementada (M7) | `CA-12`, `CA-25`; `test_parte10_saidas_http.py` |
 | Estorno duplo, retroativo inconsistente ou alteração de saldo final | Modelo imutável `Estorno` (`OneToOneField` + `CheckConstraint`), bloqueio de devolução de saída liquidada e remoção de recibo estornado | Implementada (M7) | `ADR-013`, `INV-SAI-09`; `test_parte9_estornos_e_caixa.py` |
 | Devolução estornada enquanto a saída é liquidada | O estorno da devolução trava a saída antes da entrada e só então confere; a liquidação trava a mesma saída | Implementada (A10) | `RF-083`, `ADR-013`; `test_estorno_de_devolucao_e_liquidacao.py` |
+| Estorno por quem pediu o gasto ou registrou a entrada | Recusado no domínio e no serviço, também para o admin; o botão não aparece, porque `acoes` usa a mesma função | No código (`v1.3.0`) | `RF-083`, `RN-012`; `test_estorno_por_outra_pessoa.py` |
 | Acesso a anexos de gasto por diretor sem cargo | `LeGestao` nas rotas de cotação, envio e prestação + `nosniff` e `private, no-store` | Implementada (M7) | `P6`; `test_parte10_saidas_http.py` e E2E |
 | Notificações repetidas de atraso em reexecução | `lembrete_5_dias_em` / `aviso_7_dias_em` gravados sob `select_for_update()` + chave idempotente | Implementada (M7) | `RF-126`, `CA-14`; `test_parte9_estornos_e_caixa.py` |
 
@@ -325,7 +326,7 @@ perfil.
 | Rotas do perfil | O ator vem da sessão ativa | Não há rota de escrita em `relatorios` | Consulta do admin ao perfil de outro auditada por seção, inclusive cada página (D2), sem dado pessoal | **Perfil alheio:** só dono ou admin, conferido antes de qualquer consulta; leitura de gestão e acesso total não bastam; o 403 vale até para ID inexistente (sem enumerar) | Limite de 1 a 50 por página | A regra é uma função pura chamada pelo serviço; a rota só exige sessão ativa |
 | Funções públicas novas dos módulos donos | — | Só leitura | — | **Vazamento por função pública:** devolvem dataclasses sem hash de senha, identificador do Google nem comprovante; o telefone só sai por `dados_do_perfil`, e não por `UsuarioInfo` | Pagamentos buscados em lote, sem N+1 | Nenhuma tem rota própria nem confere quem pergunta |
 | Notificações no perfil | — | — | — | A caixa de outra pessoa nunca é consultada: para o admin vendo outro, a seção não existe e o serviço nem chama `notificacoes` | — | O admin também não vê a caixa alheia |
-| Telefone próprio | O alvo é sempre o ator, e a rota não tem `usuario_id` | **Campo indevido:** o serializer recusa qualquer chave além de `telefone`, então nome, e-mail e admin não mudam por aqui | `TELEFONE_ALTERADO` auditado sem o número, antigo ou novo | O número não vai para log nem para auditoria | — | Só o próprio usuário ativo |
+| Telefone próprio | O alvo é sempre o ator, e a rota não tem `usuario_id` | **Campo indevido:** o serializer recusa qualquer chave além de `telefone`, então nome, e-mail e admin não mudam por aqui; nome e e-mail têm rotas próprias, do administrador (`v1.3.0`) | `TELEFONE_ALTERADO` auditado sem o número, antigo ou novo | O número não vai para log nem para auditoria | — | Só o próprio usuário ativo |
 | Site (perfil) | — | XSS em nome e descrições → React renderiza como texto (teste) | — | O formulário e a caixa só aparecem no próprio; o admin vê o aviso de consulta registrada | — | A rota do admin é `soAdmin`; a API confere de novo |
 
 | Ameaça | Mitigação | Status | Registro |
@@ -400,10 +401,10 @@ com escudo e cor da marca, `ProvedorDeMarca`, `src/ui/` e `Icones.tsx` no site, 
 | Elemento | Spoofing | Tampering | Repudiation | Information disclosure | Denial of service | Elevation of privilege |
 | --- | --- | --- | --- | --- | --- | --- |
 | Upload e entrega de ativos (`/marca/ativos/`) | Ator vem da sessão ativa; CLI registra `ator_id=None` | **SVG/HTML/script disfarçado ou bombardeio de pixels:** conferência de magic bytes, extensão/MIME declarado e decodificação real com Pillow (`verify()`, `MAX_IMAGE_PIXELS`); SVG proibido (`ADR-021`); registro e arquivo imutáveis com gatilho no banco (`UPDATE`/`DELETE`) | `ATIVO_DE_MARCA_ENVIADO` auditado na transação apenas com `tipo`, `mime` e `tamanho` (sem binários nem caminhos em disco) | Ativo substituído ou desvinculado passa a responder `404` em `GET /marca/ativos/{id}/`; cabeçalhos `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox` e `Cache-Control: public, max-age=300` | Limites rígidos por tipo (`2 MB` e `2048×2048 px` para escudo/símbolo; `512 KB` e `512×512 px` para ícones) e `MAX_IMAGE_PIXELS` de 16 MP | Upload exige `PodeGerenciarMarca` na rota e `permissoes.public.pode(..., "marca.gerenciar")` no serviço |
-| Configuração vigente e restauração (`/marca/`, `/restaurar/`, `/historico/`) | Ator vem da sessão ativa | Validação estrita de `#RRGGBB`, nome `1..80` chars, tema válido e compatibilidade entre slot e `tipo` do ativo; singleton garantido por `CheckConstraint` e gatilho contra `DELETE`; restauração desvincula sem apagar ativos (`RN-014`) | `MARCA_ATUALIZADA` e `MARCA_RESTAURADA` auditados na mesma transação sem dados pessoais nem binários | `GET /marca/` é público e entrega apenas identidade visual, URLs de ativos vinculados e tokens derivados (nunca histórico nem dados de usuário); `GET /historico/` é restrito | Bloqueio de linha no singleton (`select_for_update`) e cálculo determinístico de três temas em memória | Escrita, restauração e leitura do histórico exigem admin ou `marca.gerenciar`, sem concessão automática a setores |
+| Configuração vigente e restauração (`/marca/`, `/restaurar/`, `/historico/`) | Ator vem da sessão ativa | Validação estrita de `#RRGGBB`, nome `1..80` chars, tema válido e compatibilidade entre slot e `tipo` do ativo; singleton garantido por `CheckConstraint` e gatilho contra `DELETE`; restauração desvincula sem apagar ativos (`RN-014`) | `MARCA_ATUALIZADA` e `MARCA_RESTAURADA` auditados na mesma transação sem dados pessoais nem binários | `GET /marca/` é público e entrega apenas identidade visual, URLs de ativos vinculados e tokens derivados, e os estilos ativos do clube (nunca histórico nem dados de usuário); `GET /historico/` é restrito | Bloqueio de linha no singleton (`select_for_update`) e cálculo determinístico de três temas em memória | Escrita, restauração e leitura do histórico exigem admin ou `marca.gerenciar`, sem concessão automática a setores |
 | Derivação de temas e contraste WCAG AA | — | Entrada arbitrária de cores claras/escuras que inviabilizaria leitura → calibração automática em HSL até contraste `>= 4.5:1`; adaptação do `escuro` e dessaturação do `neutro` são derivações normais e `avisos_contraste` sai apenas nos temas `claro` e `neutro` (`2b-A`) | Ajustes aplicados saem na resposta e na auditoria de atualização | — | Busca binária limitada a 32 iterações por papel | — |
 | CLI `carregar_marca` e PDFs de `relatorios` | — | Mesma validação de cores e Pillow da API; `relatorios` usa `ImageReader` em PNG RGBA em memória e mantém `escape()` em textos de pessoa; recibo do M6 inalterado | Alterações via CLI auditadas com `ator_id=None`; reexecução com mesmo SHA-256 é idempotente sem auditoria espúria | `marca.public` expõe apenas dataclasses imutáveis sem chaves de armazenamento | Medido dentro do limite de `10 s` e `150 MB` para ~800 lançamentos com escudo | Fronteira verificada por `lint-imports` e `relatorios/tests/test_fronteiras.py` |
-| Site (`ProvedorDeMarca`, `Icones.tsx`, `Moldura.tsx`, `/admin/marca`) | — | **XSS em nome do clube, avisos ou ícones:** nenhum `dangerouslySetInnerHTML`, sem SVG enviado por usuário, textos livres/títulos renderizados como texto React | — | `GET /marca/` chamado uma vez na montagem com fallback neutro silencioso em 404/erro; zero dados sensíveis em `localStorage` (apenas `cm_tema`) | Gaveta responsiva e `Tabela` com `overflow-x: auto` eliminam estouro horizontal a `375 px` (`D-21`); painel do `Sino` contido na viewport | Rota `/admin/marca` protegida por `ProtegidaDeMarca` e menu `<nav aria-label="Personalização">` oculto sem permissão; API revalida tudo |
+| Site (`ProvedorDeMarca`, `Icones.tsx`, `Moldura.tsx`, `/admin/marca`) | — | **XSS em nome do clube, avisos ou ícones:** nenhum `dangerouslySetInnerHTML`, sem SVG enviado por usuário, textos livres/títulos renderizados como texto React | — | `GET /marca/` chamado uma vez na montagem com fallback neutro silencioso em 404/erro; zero dados sensíveis em `localStorage` (apenas `cm_tema`: o tema, ou o estilo escolhido, como `estilo:<id>:<fundo>`) | Gaveta responsiva e `Tabela` com `overflow-x: auto` eliminam estouro horizontal a `375 px` (`D-21`); painel do `Sino` contido na viewport | Rota `/admin/marca` protegida por `ProtegidaDeMarca` e menu `<nav aria-label="Personalização">` oculto sem permissão; API revalida tudo |
 
 | Ameaça | Mitigação | Status | Registro |
 | --- | --- | --- | --- |
@@ -990,6 +991,36 @@ e o comando que cria a chave e monta a release do app. Nenhuma permissão nova, 
 | App de release falando sem TLS, com permissão a mais ou com a chave pública de depuração | O comando recusa endereço sem `https://` e só entrega o arquivo depois de conferir manifesto, permissões, endereço e assinatura; sem a chave, a release sai sem assinatura | No código (ADR-029, proposta); conferido com chave descartável, sem abrir o app num aparelho | `mobile/scripts/release/manifesto.test.js`, `mobile/scripts/release/assinatura.test.js`, `mobile/plugins/assinaturaDeRelease.test.ts` |
 | Chave ou senha da release no repositório ou no log | A chave e a configuração ficam fora do repositório; a senha é pedida sem ser mostrada | No código (ADR-029, proposta) | `mobile/scripts/release/chave.test.js`, `mobile/scripts/release/senha.test.js` |
 
+### v1.3.0: estilos do clube, regras do financeiro e correção de conta
+
+Elementos novos: os estilos do clube e as rotas deles; o nome de quem fez no histórico da marca; o aviso ao devedor
+na isenção e no cancelamento; o estorno só por outra pessoa; a correção do nome; a troca do e-mail, com link, duas
+rotas abertas, comando do servidor e tarefa de hora em hora; e o roteiro que recomeça o sistema sem os lançamentos do
+teste. Nenhuma permissão nova.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Outro administrador tomar a conta de alguém pela troca do e-mail | Pedir não muda nada. Só conclui quem tem o link enviado ao endereço novo **e** a senha da conta; a regra não olha o papel de ninguém, e tirar antes o papel de admin da pessoa não abre atalho | No código (`v1.3.0`) | RN-041; `acesso/tests/test_troca_de_email.py` |
+| Administrador pôr o próprio endereço e convencer a pessoa a digitar a senha | A tela mostra o endereço novo antes do campo da senha, e o endereço antigo é avisado do pedido e da conclusão. **Reduz, não elimina** | No código (`v1.3.0`) | `acesso/tests/test_troca_de_email.py`; `frontend/src/confirmarEmail.test.tsx` |
+| Adivinhar a senha com o link na mão | A mesma contagem do login (ADR-032), 3 pedidos por hora em cada conta e limite por IP; link inválido não gasta tentativa | No código (`v1.3.0`) | `acesso/tests/test_troca_de_email.py` |
+| Acesso antigo continuar valendo depois da troca | Terminam todas as sessões, do site e do app; o vínculo com o Google e os links de senha enviados antes deixam de valer. A sessão só nasce com a conta travada e conferida de novo | No código (`v1.3.0`) | RF-183; `acesso/tests/test_troca_de_email.py`, `acesso/tests/test_corridas_da_troca_de_email.py` |
+| Dono da conta não saber da troca | Aviso ao endereço antigo no pedido e na conclusão; o da conclusão é reposto de hora em hora, por até 24 horas, e o endereço é apagado em seguida. O do pedido não é reposto se o envio falhar | No código (`v1.3.0`), com esse limite | `acesso/tests/test_troca_de_email.py` |
+| Descobrir contas pelas rotas abertas da troca | Link vencido, usado, cancelado, inexistente ou de conta desativada: a mesma resposta | No código (`v1.3.0`) | `acesso/tests/test_troca_de_email.py` |
+| Link usado duas vezes, ou contra uma desativação, um pedido novo ou um cadastro | A conta é travada antes da troca, e o índice único decide quem fica com o endereço | No código (`v1.3.0`) | `acesso/tests/test_corridas_da_troca_de_email.py` |
+| Nome, endereço ou token na auditoria, no log ou na fila | As tarefas e a auditoria levam só IDs; do erro de envio fica só o tipo. O endereço novo sai do banco quando o pedido termina | No código (`v1.3.0`) | RNF-26; `acesso/tests/test_troca_de_email.py`, `acesso/tests/test_correcao_do_nome.py` |
+| Trocar o nome de alguém para confundir os outros | Só o admin corrige; a pessoa é avisada por e-mail, a auditoria registra, e o nome de usuário não muda | No código (`v1.3.0`) | RF-181; `acesso/tests/test_correcao_do_nome.py` |
+| Nome antigo continuar nos avisos da caixa | O aviso que cita o nome corrigido perde o texto. O nome cortado no limite de tamanho do aviso pode deixar um pedaço, e o aviso sobre um homônimo também perde o texto | No código (`v1.3.0`), com esses limites | RN-042; `notificacoes/tests/test_texto_retirado.py` |
+| Quem opera o servidor trocar o e-mail de qualquer conta | O acesso ao servidor já é a raiz de confiança. O comando pede o endereço na tela, duas vezes, audita e avisa o endereço antigo | No código (`v1.3.0`); o risco espera o aceite do dono | `acesso/tests/test_comando_trocar_email.py` |
+| Estorno por quem pediu o gasto ou registrou a entrada | Recusado no domínio e no serviço (`SOLICITANTE_NAO_ESTORNA`, `REGISTRADOR_NAO_ESTORNA`), também para o admin; `acoes` usa a mesma função, e o botão não aparece. Na devolução da sobra, a recusa vale para quem a registrou e para quem pediu o gasto | No código (`v1.3.0`) | RN-012, RF-083; `financeiro/tests/test_estorno_por_outra_pessoa.py` |
+| Cobrança encerrada sem a pessoa saber | Um aviso só ao devedor, na mesma transação, que também diz se o questionamento dele foi encerrado. No celular, o texto neutro da área | No código (`v1.3.0`) | RF-063, RF-065, RN-030; `financeiro/tests/test_aviso_de_isencao_e_cancelamento.py`, `tests/test_push_da_isencao_e_do_cancelamento.py` |
+| Nome de estilo lido sem entrar no sistema | A leitura pública da marca traz o nome, o fundo e as cores dos estilos ativos, e mais nada; o site e o app pedem para não usar nome de pessoa. O nome sai como texto em JSON, e o site o mostra como texto | No código (`v1.3.0`) | `marca/tests/test_estilos_rotas.py`; `frontend/src/estilosDoClube.test.tsx`; `mobile/src/telas/estilosDoClube.test.tsx` |
+| Estilo alterado por quem não gerencia a marca | `marca.gerenciar` conferida na rota e no serviço, também na lista e na prévia; auditoria na mesma transação. No app, desativar pede a confirmação do aparelho | No código (`v1.3.0`) | `marca/tests/test_estilos_servicos.py`, `marca/tests/test_estilos_rotas.py`; `mobile/src/telas/confirmacaoForteNasAcoes.test.tsx` |
+| Três estilos ativos, ou dois com o mesmo nome, por pedidos simultâneos | A escrita trava o registro único da marca; a vaga e o nome têm índice único no banco | No código (`v1.3.0`) | RN-043, RN-044; `marca/tests/test_estilos_concorrencia.py` |
+| Estilo que deixa o texto ilegível ou confunde uma situação | A cor é ajustada até o contraste AA, e as cores de situação são as do fundo; a cor parecida com uma situação gera aviso | No código (`v1.3.0`) | RNF-28; `marca/tests/test_estilos_dominio.py` |
+| Leitura pública da marca usada para esgotar a API | O cálculo dos estilos fica memorizado, por fundo e cores | No código (`v1.3.0`) | RNF-30; `marca/tests/test_estilos_rotas.py` |
+| Nome de quem mudou a marca visto por quem não deve | O histórico só abre para quem gerencia a marca e traz só o ID e o nome, sem contato nem situação da conta | No código (`v1.3.0`) | RF-193; `marca/tests/test_rotas_e_seguranca.py`, `permissoes/tests/test_nomes_de.py` |
+| Recomeçar o sistema no lugar errado ou perder o que devia ficar | O padrão é ensaio; só `--valer` grava. O banco anterior fica guardado até ser apagado à mão, e a auditoria registra o recomeço | No código (`v1.3.0`); falta repetir a prova em contêineres com a tabela da troca de e-mail | `tests/test_recomeco.py`, `infra/testes/recomecar.sh` |
+
 ### E-mails com a marca do clube (RF-195)
 
 Elementos novos: a versão em HTML de todo e-mail, o escudo embutido e os destaques gravados na notificação. Nenhuma
@@ -1010,8 +1041,8 @@ rota, permissão ou dado pessoal novo: o HTML diz o mesmo que o texto puro.
 
 | Campo | Valor |
 | --- | --- |
-| Atualizado em | 2026-12-26 |
-| Decisão | Esta seção; a correção de nome e e-mail e a anonimização a pedido ficam para a `v1.3.0` |
+| Atualizado em | 2026-12-27 |
+| Decisão | Esta seção; a correção de nome e e-mail entrou na `v1.3.0`, e a anonimização a pedido segue sem versão |
 | Escopo | Etapa 1: diretores de um clube |
 
 > Isto é uma avaliação técnica, não um parecer jurídico. Antes de o sistema ir para
@@ -1033,6 +1064,7 @@ rota, permissão ou dado pessoal novo: o HTML diz o mesmo que o texto puro.
 | --- | --- | --- |
 | Nome, nome de usuário | Identificar o diretor nas decisões e nos registros | M2 |
 | E-mail | Login, verificação, recuperação de senha e notificações. O e-mail da notificação leva o texto do aviso, que pode ter nome, valor e descrição da cobrança, por decisão do dono de 2026-12-26, com o risco aceito | M2 |
+| Endereço novo e endereço antigo durante a troca do e-mail | Enviar o link ao novo e avisar o antigo. O novo sai do banco quando o pedido termina; o antigo, depois do aviso ou em até 24 horas | `v1.3.0` |
 | Telefone | Opcional (`v1.2.0`): contato do administrador com o diretor. Nas telas, só a própria pessoa e o administrador o veem; quem informou pode apagar | M2 |
 | Hash da senha, identificador do Google | Autenticação | M2 |
 | Registros de auditoria (quem fez o quê) | Rastreabilidade das decisões do clube | M2 em diante |
@@ -1045,8 +1077,8 @@ rota, permissão ou dado pessoal novo: o HTML diz o mesmo que o texto puro.
 | Painel do admin no app: nome, e-mail, telefone, cargo, pagamentos, eventos, modelo do aparelho e histórico de outros usuários, e histórico dos convites | Administrar usuários, convites e aparelhos, como já no site; só para o admin (convites também para quem tem a permissão); no app ficam só em memória, sem dado novo coletado nem gravado no aparelho | A9 |
 | Cargo, setores, permissões efetivas com as origens e concessões de outros usuários, no app | Administrar o acesso, como já no site; só para o admin, só em memória, sem dado novo coletado nem gravado no aparelho | A9 |
 | Chaves Pix do clube no app (chave, nome do recebedor e cidade, mostrados por inteiro; CPF com o aviso do site) | Receber pagamentos, como já no site; só o admin cadastra e edita; no app ficam só em memória, sem dado novo coletado nem gravado no aparelho | A9 |
-| Personalização da marca no app (identidade institucional, ativos PNG/WebP, justificativa e histórico da marca) | Configurar a identidade visual do clube, como já no site; nenhum dado pessoal novo é coletado nem exposto (o histórico traz só ação, justificativa e horário, sem nome nem e-mail); cópias temporárias de envio ficam só em `cache/envios/` até o fim do envio | A9 |
-| Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; ficam com o histórico da conta: a anonimização a pedido ainda não existe (`v1.3.0`, D-28) | A1 |
+| Personalização da marca no app (identidade institucional, ativos PNG/WebP, justificativa e histórico da marca) | Configurar a identidade visual do clube, como já no site; nenhum dado pessoal novo é coletado; o histórico, só para quem gerencia a marca, traz a ação, a justificativa, o horário e, desde a `v1.3.0`, o nome de quem fez, sem e-mail; cópias temporárias de envio ficam só em `cache/envios/` até o fim do envio | A9 |
+| Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; ficam com o histórico da conta: a anonimização a pedido não existe (D-28) | A1 |
 | Token de push, plataforma, datas e motivo da desativação do aparelho de push; situação e motivo de cada envio de push; a preferência de push | Entregar o aviso no celular certo e provar que ele foi tentado. O token fica só enquanto o aparelho está ativo e é apagado ao desativar; ninguém o vê na tela. O Google recebe o token e um texto fixo, sem dado pessoal | A3 |
 | Resposta guardada com a chave de envio (o que a API devolveu na criação, que pode trazer nome, valor e texto livre), ID de quem enviou, rota e resumo do conteúdo | Reconhecer um envio repetido e não criar outro registro. Fica até 48 horas e é apagada de hora em hora; só volta para a própria pessoa, não vai para log nem auditoria, e o link do convite nunca é guardado | A10 |
 
@@ -1075,8 +1107,8 @@ outro fim (divulgação, por exemplo), isso muda.
 | Transparência | Aviso de privacidade no cadastro e aviso ao anexar comprovante (textos abaixo); página pública `/privacidade`, em implementação | M2, `v1.2.0` |
 | Segurança | Senha em Argon2, sessão protegida, acesso negado por padrão, auditoria, logs sem dado pessoal | M2 |
 | Acesso aos próprios dados | Perfil do usuário (atendido no M9) | M9 |
-| Correção | O usuário corrige ou apaga o próprio telefone pelo perfil (atendido no M9). **Nome, nome de usuário e e-mail: não atendido.** Nem o administrador os corrige: não há tela, rota nem comando. Nome e e-mail estão previstos para a `v1.3.0` | M9, em parte |
-| Eliminação | **Não atendido:** a anonimização a pedido não existe. Ver a tensão abaixo | Prevista para a `v1.3.0` |
+| Correção | O usuário corrige ou apaga o próprio telefone pelo perfil. O administrador corrige o nome, com aviso à pessoa, e pede a troca do e-mail, que ela conclui com um link e a senha (`v1.3.0`). **O nome de usuário não é corrigido:** não há tela, rota nem comando | M9 e `v1.3.0`, em parte |
+| Eliminação | **Não atendido:** a anonimização a pedido não existe. Ver a tensão abaixo | Sem versão definida |
 | Portabilidade | "Meus dados": os dados do perfil, as cobranças com os pagamentos e os eventos, em CSV, só da própria pessoa (atendido no M10) | M10 |
 | Resposta a incidente | Procedimento de comunicação | M12 |
 
@@ -1086,10 +1118,11 @@ O enunciado manda nunca apagar (AUD-04, RN-004, RN-014), para preservar o histó
 manter dados quando há base para isso, e a prestação de contas do clube é uma. Mas o nome e o contato de quem saiu
 não precisam ficar visíveis para sempre.
 
-**Hoje a anonimização não existe:** não há tela, rota nem comando, e o aviso do cadastro não a promete. Ela está
-prevista para a `v1.3.0`, ainda sem aprovação. A proposta é o administrador trocar por marcadores, a pedido, o
-nome, o nome de usuário, o e-mail e o telefone de uma conta desativada, sem apagar os registros financeiros e de
-auditoria, ligados ao mesmo ID. Mesmo assim a pessoa pode continuar identificável, pelo cargo, pelas datas, pelos
+**Hoje a anonimização não existe:** não há tela, rota nem comando, e o aviso do cadastro não a promete. Ela ficou
+fora da `v1.3.0`: o banco só ganhou a coluna da data e a trava que recusa dado que sobre numa conta anonimizada, e
+nada no sistema preenche essa coluna. A proposta, ainda sem aprovação, é o administrador trocar por marcadores, a
+pedido, o nome, o nome de usuário, o e-mail e o telefone de uma conta desativada, sem apagar os registros financeiros
+e de auditoria, ligados ao mesmo ID. Mesmo assim a pessoa pode continuar identificável, pelo cargo, pelas datas, pelos
 textos escritos por outros e pelos arquivos anexados.
 
 ### Texto do aviso de privacidade (cadastro)
@@ -1122,8 +1155,8 @@ textos escritos por outros e pelos arquivos anexados.
 > Para ver seus dados ou pedir uma correção, fale com o administrador do clube.
 
 É o texto final da `v1.2.0`, fixo e igual, palavra por palavra, no site e no aplicativo; há teste nos dois. Ele não
-traz nome nem contato do administrador. O pedido de correção é feito ao administrador, por fora do sistema: para o
-nome e o e-mail, ainda não há como atendê-lo pelas telas (ver Pendências).
+traz nome nem contato do administrador. O pedido de correção é feito ao administrador, por fora do sistema, e ele o
+atende em "Usuários", no site: corrige o nome ou pede a troca do e-mail.
 
 Quem anexa um comprovante lê, antes de escolher o arquivo, no pagamento da cobrança, na entrada, no envio do
 recurso, na prestação de contas e na devolução da sobra, no site e no aplicativo:
@@ -1145,8 +1178,8 @@ usada nem guardada, e o sistema não acessa mais nada da conta Google.
 | Pendência | Quando |
 | --- | --- |
 | Confirmar a base legal com alguém qualificado | Antes da produção (M12) |
-| Corrigir nome e e-mail pelo administrador: não existe tela, rota nem comando | `v1.3.0` |
-| Anonimização a pedido de quem saiu: não existe | `v1.3.0` |
+| Corrigir o nome de usuário: não existe tela, rota nem comando | Sem versão definida |
+| Anonimização a pedido de quem saiu: não existe | Sem versão definida |
 | Prazo de guarda, e o que fazer com texto ou anexo que cita quem saiu | Clube, com orientação jurídica |
 | Procedimento de incidente e contato do encarregado, se o clube precisar de um | M12 |
 | Comprovantes (dados bancários de terceiros) | Tratada no M6 (ADR-014; acesso restrito a devedor/registrador, validador e admin; `nosniff`, `no-store`; sem e-mail nem binário em auditoria) |
@@ -4028,3 +4061,76 @@ neste relatório.
 | Link e push | `mobile/src/telas/linkDepoisDoPush.test.tsx`, `mobile/src/telas/rotasAutomaticas.test.tsx` |
 | Execuções do CI com as contagens | Backend 51453570021, site 51453569971 e app 51401021652, de 2026-12-23. As contagens de 2026-12-26 são da verificação completa local; as execuções da ponta aparecem no pull request |
 | Provas no navegador, no emulador e no celular | Registros guardados fora do git |
+
+## 40. Relatório de vulnerabilidades — v1.3.0 (estilos do clube, regras do financeiro e correção de conta)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | PRs #142 a #146, #149 e #150 |
+| Data da execução | 2026-12-27 |
+| Responsável | o dono do projeto |
+| Ferramentas | As verificações de `poe verify` e de `npm run verify`, executadas em partes; leitura de segurança do código; quebra proposital das proteções da troca de e-mail; provas no navegador e no emulador |
+| Especificação | RF-063, RF-065, RF-083, RF-181 a RF-183, RF-187 a RF-193; RN-012, RN-041 a RN-047; RNF-26 a RNF-30; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | Nenhum novo aceito. Os riscos da seção 5 esperam o dono |
+
+### 1. Contexto e escopo
+
+O e-mail é credencial: quem o controla redefine a senha. Por isso a troca do e-mail recebeu a revisão mais funda. As
+outras mudanças não criam permissão nova nem coletam dado pessoal novo.
+
+### 2. Ameaças tratadas e LGPD
+
+As ameaças estão na seção 1, em "v1.3.0". Dado guardado por pouco tempo: o endereço novo, enquanto o pedido está
+pendente, e o antigo, até o aviso sair, por no máximo 24 horas (seção 2). A anonimização a pedido não existe.
+
+### 3. Como reproduzir
+
+```text
+# em backend/
+uv run poe verify
+uv run poe audit
+# em frontend/ e em mobile/
+npm run verify
+npm audit
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Correções | Final |
+| --- | --- | --- | --- | --- |
+| Sessão do site aberta pelo Google antigo durante a troca do e-mail | Alta | Ameaça da própria mudança: a entrada já aceita viraria sessão depois da troca | A sessão nasce com a conta travada e conferida de novo | Fechado por teste de corrida |
+| Tomada de conta por outro admin | Alta | Ameaça da própria mudança | Link ao endereço novo e senha da conta | Recusada por teste, também depois de tirar o papel de admin |
+| Estorno por quem pediu ou registrou | Média | Permitido a quem tinha a permissão | Recusa no domínio, no serviço e em `acoes` | Recusado por teste, também para o admin |
+| Cobrança isenta ou cancelada sem aviso ao devedor | Baixa | Ninguém era avisado | Um aviso na mesma transação | Um aviso só, também com pedidos simultâneos |
+| Histórico da marca sem quem fez | Baixa | Só a ação e o horário | O nome sai com o ID | Visível só a quem gerencia a marca |
+| Proteções da troca de e-mail | — | — | 13 proteções quebradas de propósito, uma a uma | Todas foram acusadas por ao menos um teste |
+| Análise estática e testes | Funcional | — | — | Na ponta do PR #149, em partes: backend, 4624 testes; site, 1911, com 97% de cobertura; app, 3892. Lint, tipos e contrato sem erro |
+
+As severidades foram dadas neste relatório.
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Jornada do nome e do e-mail no navegador, a 375 px | Conferida: senha errada, troca feita, link usado de novo e sessão encerrada em outro navegador; o token não apareceu no título nem no console | Prova no navegador, com a API da branch |
+| Estilos no emulador | Conferidos: gestão, uso, escolha guardada e desativação. Criar e editar pelo app, letra grande, leitor de tela e celular, não | Prova no emulador, 2026-12-27 |
+| Revisão por outra pessoa | Não feita: a revisão da troca de e-mail foi de quem a escreveu | Item em [03-tasks](03-tasks.md) |
+| Sistema em contêineres com a troca do e-mail | Conferido em 1366 e 375 px: os três e-mails na caixa de testes, nenhum endereço guardado depois do fim e nenhum no log; a tarefa que vence os pedidos, chamada pela fila; e o roteiro de recomeço com a tabela nova. Não conferido: a entrega por um servidor de e-mail real e o disparo da tarefa pelo relógio | Prova de 2026-12-27; `infra/testes/recomecar.sh` no CI |
+| Token no histórico do navegador | Se o link foi aberto duas vezes na mesma aba, a primeira visita continua no histórico depois da troca. O link já não vale | Baixo; espera o dono |
+| App anterior contra a API nova | Conferido no emulador: telas principais com um estilo ativo e sessão encerrada com aviso depois da troca do e-mail. O histórico da marca mostra o código das ações novas até o app ser atualizado. O site anterior não foi conferido | Prova de 2026-12-27; `backend/openapi.yaml` |
+| Aviso do pedido de troca que não sai | Não é reposto; só o da conclusão é | Espera o dono |
+| Endereço no log quando falha o envio da verificação ou da recuperação de senha | As tarefas antigas ainda podem escrevê-lo; as da troca de e-mail não | Espera o dono |
+| Token no endereço das outras páginas de link | "Verificar", "Redefinir senha" e "Convite" o mantêm até a pessoa sair da página; a da troca de e-mail o tira quando o link termina | Espera o dono |
+| Nome de pessoa usado como nome de estilo | O site e o app pedem para não usar, e o sistema não confere; o nome fica também na auditoria, que não se apaga | Espera o dono |
+| `npm audit` e `poe audit` | Não repetidos neste relatório | Seção 39 |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Troca do e-mail | `backend/acesso/tests/test_troca_de_email.py`, `backend/acesso/tests/test_corridas_da_troca_de_email.py`, `backend/acesso/tests/test_comando_trocar_email.py`, `frontend/src/confirmarEmail.test.tsx` |
+| Nome e avisos | `backend/acesso/tests/test_correcao_do_nome.py`, `backend/notificacoes/tests/test_texto_retirado.py` |
+| Financeiro | `backend/financeiro/tests/test_estorno_por_outra_pessoa.py`, `backend/financeiro/tests/test_aviso_de_isencao_e_cancelamento.py` |
+| Estilos | `backend/marca/tests/test_estilos_rotas.py`, `backend/marca/tests/test_estilos_concorrencia.py`, `frontend/src/estilosDoClube.test.tsx`, `mobile/src/telas/estilosDoClube.test.tsx` |
+| Recomeço | `backend/tests/test_recomeco.py`, `infra/testes/recomecar.sh` |
