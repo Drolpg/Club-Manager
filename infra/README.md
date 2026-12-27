@@ -14,6 +14,7 @@ conta e desmontar tudo.
 | `segredos.sh` | Guarda as senhas, cifradas, na AWS |
 | `copiar.sh` | Faz, baixa ou envia uma cópia de segurança |
 | `restaurar.sh` | Ensaia ou faz a volta de uma cópia |
+| `recomecar.sh` | Tira os lançamentos do teste; ficam os usuários e as configurações |
 | `desmontar.sh` | Apaga |
 | `servidor/` | O que roda dentro do servidor. Não é para rodar no seu computador |
 | `testes/` | Conferências com contêineres, que o GitHub roda sozinho |
@@ -235,6 +236,60 @@ apague-o numa sessão do Session Manager, porque ele ocupa disco e tem dados:
 ```text
 sudo docker exec club-manager-db-1 psql -U clubmanager -d postgres -c 'drop database antes_…'
 ```
+
+## Recomeçar sem os lançamentos do teste
+
+Para quando o teste do clube acabar e os dados reais forem começar. Nada é apagado do banco em uso, que recusa isso
+de propósito: o roteiro monta outro banco, sem os lançamentos, confere e troca os dois de nome.
+
+- **Fica:** contas, com senha, login do Google e papel; convites; cargos, setores e permissões; marca e estilos;
+  categorias, motivos e chaves Pix; preferências de aviso; a auditoria disso tudo; e os documentos que você disser.
+- **Sai:** cobranças, recorrências, pagamentos, entradas, pedidos, saídas, eventos, comunicados, avisos, relatórios,
+  a auditoria deles e os outros documentos. Saem também as sessões: **todos entram de novo**, no site e no
+  aplicativo.
+
+A lista, tabela por tabela, é `servidor/recomeco.txt`. Uma tabela nova que não estiver nela para o roteiro.
+
+O roteiro roda no servidor: a versão no ar precisa já trazê-lo.
+
+**1. Ensaie.** O site continua no ar, e nada muda. O ensaio mostra a contagem de cada tabela, antes e depois, e o
+código, o tipo e a data de cada documento. O código é também o fim do endereço da página do documento:
+
+```text
+bash infra/recomecar.sh --perfil <perfil>
+bash infra/recomecar.sh --perfil <perfil> --documento <código>
+```
+
+Repita `--documento` para cada um que fica. O ensaio marca com `FICA` os que você disse.
+
+**2. Para valer.** Avise a todos antes: o site para por alguns minutos. O roteiro pede que você digite o endereço do
+site e, antes de tudo, faz uma cópia de segurança. Se ela ou qualquer conferência falhar, nada é trocado e o sistema
+volta ao ar como estava.
+
+```text
+bash infra/recomecar.sh --perfil <perfil> --documento <código> --valer
+```
+
+Se nenhum documento fica, use `--nenhum-documento`. No fim, o roteiro mostra o código da cópia e o nome do banco
+guardado, `antes_do_recomeco_…`. Anote os dois, e baixe a cópia, porque ela vence em 14 dias:
+
+```text
+bash infra/copiar.sh --perfil <perfil> --baixar <cópia>
+```
+
+**Voltar atrás.** Restaure essa cópia, como em "Restaurar". Voltam os lançamentos do teste, e sai o que foi
+registrado depois do recomeço.
+
+**3. Dias depois, apague o banco guardado.** Ele ocupa disco e tem dados. Até aqui, os arquivos do teste continuam no
+servidor, sem que ninguém os alcance pelo sistema; este passo apaga também os que só o banco guardado cita. É preciso
+digitar o nome dele:
+
+```text
+bash infra/recomecar.sh --perfil <perfil> --apagar antes_do_recomeco_…
+```
+
+As cópias de segurança com os dados do teste vencem sozinhas, 14 dias depois de feitas. A que você baixou fica no seu
+computador até você apagá-la.
 
 ## Atualizar o servidor, todo mês
 

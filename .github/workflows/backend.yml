@@ -66,15 +66,17 @@ jobs:
       - name: Vulnerabilidades nas dependências
         run: uv run poe audit
 
-  # Com contêineres de verdade: a cópia com o banco em uso e o teto de envio no proxy.
+  # Com contêineres de verdade: a cópia com o banco em uso, o recomeço e o teto de envio no proxy.
   infra:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - name: Sintaxe dos roteiros
         run: for roteiro in infra/*.sh infra/servidor/*.sh infra/testes/*.sh; do bash -n "$roteiro"; done
       - name: Cópia e contagem no mesmo retrato do banco
         run: bash infra/testes/copia.sh
+      - name: Recomeço sem os lançamentos, volta e limpeza
+        run: bash infra/testes/recomecar.sh
       - name: Tamanho máximo do envio
         run: bash infra/testes/corpo.sh
