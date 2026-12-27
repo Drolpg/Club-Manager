@@ -519,7 +519,7 @@ def test_a_falha_do_servidor_de_email_nao_leva_o_endereco_para_o_log(
         troca.save()
     recusa = SMTPRecipientsRefused({NOVO: (550, b"no such user"), ANTIGO: (550, b"no such user")})
 
-    with mock.patch("acesso.services.emails.send_mail", side_effect=recusa):
+    with mock.patch("django.core.mail.EmailMultiAlternatives.send", side_effect=recusa):
         try:
             enviar(troca.id)
         except Exception:
