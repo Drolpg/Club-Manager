@@ -5,6 +5,7 @@ import { router } from 'expo-router'
 
 import { erroDaApi, json, type Responder } from '@/test/apiFalsa'
 import { abrirApp } from '@/test/app'
+import { abrirAprovacoes, apiDasAprovacoes, TIPOS } from '@/test/aprovacoesFalsas'
 import { guardado, limparArmazenamento } from '@/test/armazenamentoFalso'
 import { limparComprovantesFalsos } from '@/test/comprovantesFalsos'
 import {
@@ -241,6 +242,18 @@ describe('filtro em que a lista não chega', () => {
     await tentarDeNovo()
 
     expect(await screen.findByRole('radio', { name: 'Jogo' })).toBeOnTheScreen()
+  })
+
+  it('aprovações: mostra a falha, tenta de novo e traz os tipos', async () => {
+    const tipos = () => json(200, [{ codigo: 'teste.pedido', nome: 'Pedido de teste', tem_valor: true }])
+    await abrirAprovacoes(apiDasAprovacoes({ [TIPOS]: falhaUmaVez(tipos) }))
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Todas' }))
+    await fireEvent.press(await screen.findByTestId('aprovacoes-filtros'))
+
+    await tentarDeNovo()
+
+    expect(await screen.findByRole('radio', { name: 'Pedido de teste' })).toBeOnTheScreen()
+    expect(screen.queryByText(FALHA)).toBeNull()
   })
 
   it('documentos: mostra a falha, tenta de novo e traz as categorias', async () => {

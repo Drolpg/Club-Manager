@@ -87,6 +87,7 @@ export function TelaDeChavesPix() {
       executar(id, async () => {
         await comandos.editar(id, dados)
         definirEditando(null)
+        definirAviso(TEXTOS.alteracaoSalva)
       }),
     )
 

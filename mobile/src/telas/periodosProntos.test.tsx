@@ -6,7 +6,8 @@ import { json } from '@/test/apiFalsa'
 import { abrirApp } from '@/test/app'
 import { guardado, limparArmazenamento } from '@/test/armazenamentoFalso'
 import { rotasDeEntradas } from '@/test/entradasERecorrenciasFalso'
-import { apiFinanceiroFalsa, rotasBaseFinanceiro } from '@/test/financeiroFalso'
+import { apiDeEventos, LISTA_DE_EVENTOS } from '@/test/eventosFalsos'
+import { apiFinanceiroFalsa, paginaDeCobrancas, rotasBaseFinanceiro } from '@/test/financeiroFalso'
 import { limparNotificacoes } from '@/test/notificacoesFalsas'
 import { abrirRelatorios, apiDosRelatorios, escolher, naFila, PEDIR } from '@/test/relatoriosFalsos'
 import { fixarHoje } from '@/test/relogio'
@@ -113,6 +114,7 @@ describe('nos relatórios', () => {
 })
 
 it.each([
+  ['Gestão', 'cobrancas', 'ver_cobrancas'],
   ['Entradas', 'entradas', 'ver_entradas'],
   ['Saídas', 'saidas', 'ver_saidas'],
   ['Lançamentos', 'lancamentos', 'ver_lancamentos'],
@@ -122,6 +124,7 @@ it.each([
       ...rotasDeEntradas(),
       ...rotasDeSaidas(),
       'GET /api/v1/financeiro/acoes/': () => json(200, { acoes: [acao] }),
+      'GET /api/v1/financeiro/cobrancas/': paginaDeCobrancas([]),
       'GET /api/v1/financeiro/lancamentos/': () => json(200, { itens: [], tem_mais: false }),
     }),
   )
@@ -138,4 +141,21 @@ it.each([
   await waitFor(() => expect(consultas().at(-1)).toEqual(['2026-11-01', '2026-11-30']))
   expect(consultas().filter(([de, ate]) => (de === null) !== (ate === null))).toEqual([])
   expect(marcados()).toEqual(['Mês passado'])
+})
+
+it('nos filtros de todos os eventos, um toque muda as duas datas num pedido só', async () => {
+  const api = apiDeEventos(['ver_eventos'])
+  await abrirApp(api)
+  await fireEvent.press(await screen.findByRole('button', { name: 'Eventos' }))
+  await fireEvent.press(await screen.findByRole('tab', { name: 'Todos os eventos' }))
+  await fireEvent.press(await screen.findByTestId('eventos-filtros'))
+  await fireEvent.press(pronto('Este mês'))
+
+  const consultas = () =>
+    api.pedidos
+      .filter(({ rota }) => rota === LISTA_DE_EVENTOS)
+      .map(({ parametros }) => [parametros.get('de'), parametros.get('ate')])
+  await waitFor(() => expect(consultas().at(-1)).toEqual(['2026-12-01', '2026-12-31']))
+  expect(consultas().filter(([de, ate]) => (de === null) !== (ate === null))).toEqual([])
+  expect(marcados()).toEqual(['Este mês'])
 })

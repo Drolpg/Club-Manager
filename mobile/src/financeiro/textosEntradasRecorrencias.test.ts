@@ -17,7 +17,7 @@ import { TIPOS_DE_DECISAO_DA_ENTRADA } from './tiposDeDecisao'
 
 describe('textos de entradas, recorrências e suspensões', () => {
   it.each([
-    ['REGISTRADOR_NAO_VALIDA', 'Quem registrou a entrada não pode validá-la.'],
+    ['REGISTRADOR_NAO_VALIDA', 'Quem registrou a entrada não pode validá-la nem rejeitá-la.'],
     ['SUSPENSAO_JA_ENCERRADA', 'Esta suspensão já foi encerrada.'],
     ['JA_ESTA_INATIVO', 'Este item já está inativo.'],
     ['EVIDENCIA_OBRIGATORIA', 'Anexe o comprovante ou descreva a justificativa.'],

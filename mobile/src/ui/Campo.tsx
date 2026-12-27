@@ -17,6 +17,7 @@ export const ALTURA_DO_CAMPO = 50
 interface Props
   extends Pick<
     TextInputProps,
+    | 'autoCapitalize'
     | 'autoComplete'
     | 'textContentType'
     | 'keyboardType'
@@ -53,6 +54,8 @@ interface Props
 export function Campo(props: Props) {
   const { rotulo, valor, aoMudar, segredo = false, erros = [], testID, dica, ...outras } = props
   const { aoLado, aoLimpar, acao, dicaFalada = dica, informacao, ...resto } = outras
+  // Quem escolhe o teclado pede um dado, e não uma frase: ele chega como foi digitado.
+  const maiuscula = resto.autoCapitalize ?? (resto.keyboardType ? 'none' : 'sentences')
   const { tema } = useMarca()
   const [visivel, definirVisivel] = useState(false)
   const comErro = erros.length > 0
@@ -71,7 +74,7 @@ export function Campo(props: Props) {
         value={valor}
         onChangeText={aoMudar}
         secureTextEntry={segredo && !visivel}
-        autoCapitalize="none"
+        autoCapitalize={segredo ? 'none' : maiuscula}
         autoCorrect={false}
         placeholderTextColor={tema.textoSuave}
         style={[estilos.entrada, { color: tema.texto }]}

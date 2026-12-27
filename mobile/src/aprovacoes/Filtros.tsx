@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native'
 
+import { EstadoDaLista } from '@/financeiro/EstadoDaLista'
 import { TEXTOS } from '@/textos'
 import {
   CampoDeBusca,
@@ -50,6 +51,7 @@ export function Filtros({ filtros, aoMudar }: { filtros: Escolhas; aoMudar: (nov
           escolhido={filtros.tipo === null}
           aoEscolher={() => aoMudar({ ...filtros, tipo: null })}
         />
+        <EstadoDaLista consulta={tipos} />
         {(tipos.data ?? []).map((tipo) => (
           <ItemDeEscolha
             key={tipo.codigo}

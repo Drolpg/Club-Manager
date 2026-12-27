@@ -65,6 +65,7 @@ export function Grupo<T extends string>({
       {busca && (
         <Campo
           rotulo={TEXTOS.buscarPessoa}
+          autoCapitalize="none"
           valor={busca.valor}
           aoMudar={busca.aoMudar}
           testID={busca.testID}

@@ -91,6 +91,7 @@ export function SeletorDePessoas(props: PropsSeletorDePessoas) {
         <>
           <Campo
             rotulo={TEXTOS.buscarPessoa}
+            autoCapitalize="none"
             valor={busca}
             aoMudar={definirBusca}
             testID={`${testIDPrefixo}-busca`}

@@ -63,6 +63,7 @@ export function FiltrosDeSituacaoEPessoa({
         </Texto>
         <Campo
           rotulo={TEXTOS.buscarPessoa}
+          autoCapitalize="none"
           valor={buscaPessoa}
           aoMudar={definirBuscaPessoa}
           testID={`${prefixo}-pessoa-busca`}
