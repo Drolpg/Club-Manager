@@ -91,6 +91,7 @@ NOTIF_ATRASADA_DEVEDOR = "financeiro.cobranca_atrasada_devedor"
 NOTIF_ATRASADA_FINANCEIRO = "financeiro.cobranca_atrasada_financeiro"
 NOTIF_QUESTIONADA = "financeiro.cobranca_questionada"
 NOTIF_QUESTIONAMENTO_DECIDIDO = "financeiro.questionamento_decidido"
+NOTIF_COBRANCA_ISENTA_OU_CANCELADA = "financeiro.cobranca_isenta_ou_cancelada"
 NOTIF_DEVEDOR_CONVOCADO = "financeiro.devedor_convocado"
 NOTIF_CONVOCACAO_FINANCEIRO = "financeiro.convocacao_financeiro"
 NOTIF_DIVIDA_JUSTIFICADA = "financeiro.divida_justificada"
@@ -123,6 +124,7 @@ TIPOS_DE_NOTIFICACAO: tuple[tuple[str, bool, str], ...] = (
     (NOTIF_ATRASADA_FINANCEIRO, False, "Uma cobrança do clube ficou atrasada."),
     (NOTIF_QUESTIONADA, True, "Um devedor questionou uma cobrança."),
     (NOTIF_QUESTIONAMENTO_DECIDIDO, False, "Seu questionamento sobre a cobrança foi decidido."),
+    (NOTIF_COBRANCA_ISENTA_OU_CANCELADA, False, "Sua cobrança foi isenta ou cancelada."),
     (NOTIF_DEVEDOR_CONVOCADO, True, "Você foi convocado por atraso na cobrança."),
     (NOTIF_CONVOCACAO_FINANCEIRO, False, "Uma cobrança atingiu o limite e gerou convocação."),
     (NOTIF_DIVIDA_JUSTIFICADA, True, "Um devedor registrou justificativa na convocação."),
@@ -186,6 +188,7 @@ TEXTOS_DO_PUSH: dict[str, notificacoes.TextoDoPush] = {
         "Cobrança questionada", "Uma cobrança foi questionada e espera decisão."
     ),
     NOTIF_QUESTIONAMENTO_DECIDIDO: NOVIDADE_NO_FINANCEIRO,
+    NOTIF_COBRANCA_ISENTA_OU_CANCELADA: NOVIDADE_NO_FINANCEIRO,
     NOTIF_DEVEDOR_CONVOCADO: NOVIDADE_NO_FINANCEIRO,
     NOTIF_CONVOCACAO_FINANCEIRO: notificacoes.TextoDoPush(
         "Convocação gerada", "Uma cobrança atingiu o limite e gerou convocação."

@@ -98,6 +98,10 @@ CATALOGO: dict[str, tuple[str, str]] = {
         "Novidade no financeiro",
         "Há uma novidade para você no financeiro. Abra o app para ver.",
     ),
+    "financeiro.cobranca_isenta_ou_cancelada": (
+        "Novidade no financeiro",
+        "Há uma novidade para você no financeiro. Abra o app para ver.",
+    ),
     "financeiro.devedor_convocado": (
         "Novidade no financeiro",
         "Há uma novidade para você no financeiro. Abra o app para ver.",
@@ -181,6 +185,7 @@ NEUTROS = frozenset(
     {
         "financeiro.cobranca_atrasada_devedor",
         "financeiro.cobranca_criada",
+        "financeiro.cobranca_isenta_ou_cancelada",
         "financeiro.cobranca_lembrete_tres_dias",
         "financeiro.cobranca_vencimento_hoje",
         "financeiro.devedor_convocado",
