@@ -158,6 +158,16 @@ function urlAtualDoSlot(marca: MarcaConfiguracao, chave: DefinicaoDeSlot['chave'
   return marca.icones[chave]
 }
 
+/** A imagem escolhida, como endereço que a própria página mostra. */
+function lerImagem(arquivo: File): Promise<string> {
+  return new Promise((resolver, recusar) => {
+    const leitor = new FileReader()
+    leitor.onload = () => resolver(leitor.result as string)
+    leitor.onerror = () => recusar(leitor.error)
+    leitor.readAsDataURL(arquivo)
+  })
+}
+
 interface CampoDeCorProps {
   rotulo: string
   valor: string
@@ -378,8 +388,11 @@ function EdicaoDaMarca() {
     definirOcupado(true)
     try {
       const enviado = await marcaApi.enviarAtivo(chave, slot.tipo, arquivo)
+      // A API só entrega a imagem em uso. Pedida antes de salvar, ela responderia 404, e o navegador não
+      // tentaria de novo depois, porque o endereço continua o mesmo.
+      const previa = await lerImagem(arquivo)
       definirAtivosPendentes((atual) => ({ ...atual, [slot.chave]: enviado.id }))
-      definirPreviasLocais((atual) => ({ ...atual, [slot.chave]: enviado.url }))
+      definirPreviasLocais((atual) => ({ ...atual, [slot.chave]: previa }))
       definirMensagem(`${slot.rotulo} enviado. Clique em "Salvar identidade" para vincular.`)
       await carregarHistorico()
     } catch (falha) {
