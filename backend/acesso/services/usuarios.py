@@ -1,6 +1,7 @@
 """Criação e administração de usuários."""
 
 import uuid
+from datetime import datetime
 
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
@@ -15,7 +16,7 @@ from acesso.domain.identificacao import (
     normalizar_telefone,
     telefone_valido,
 )
-from acesso.models import MotivoDoEncerramento, Situacao, Usuario
+from acesso.models import MotivoDoEncerramento, Situacao, SituacaoDaTroca, TrocaDeEmail, Usuario
 from acesso.services import sessao as sessao_do_site
 from acesso.services import sessao_do_aplicativo
 from acesso.services.autorizacao import exigir_admin, travar_admin_e_usuarios
@@ -25,7 +26,7 @@ from kernel.busca import contem
 from kernel.errors import BusinessError
 
 
-def _email_valido(email: str) -> bool:
+def email_valido(email: str) -> bool:
     try:
         validate_email(email)
     except ValidationError:
@@ -42,7 +43,7 @@ def validar_dados(*, nome: str, nome_de_usuario: str, email: str, telefone: str,
         erros["nome_de_usuario"] = [
             "Use de 3 a 30 caracteres: letras sem acento, números, ponto, hífen ou sublinhado."
         ]
-    if not _email_valido(email):
+    if not email_valido(email):
         erros["email"] = ["Informe um e-mail válido."]
     if telefone and not telefone_valido(telefone):
         erros["telefone"] = ["Informe um telefone com 8 a 15 dígitos."]
@@ -154,7 +155,7 @@ def listar(*, ator: Usuario, busca: str | None = None, situacao: str | None = No
     return list(usuarios)
 
 
-def _alvo(ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
+def travar_alvo(ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
     """O alvo travado, com o ator conferido antes e depois da trava."""
     exigir_admin(ator)
     usuario = travar_admin_e_usuarios(ator.id, usuario_id).get(usuario_id)
@@ -178,15 +179,28 @@ def _auditar(ator: Usuario, alvo: Usuario, acao: str) -> None:
     auditoria.registrar(ator_id=ator.id, acao=acao, item_tipo="usuario", item_id=alvo.id)
 
 
+def cancelar_troca_pendente(usuario_id: uuid.UUID, agora: datetime) -> None:
+    """Derruba o link de troca de e-mail em aberto. Chame com a conta travada."""
+    troca = (
+        TrocaDeEmail.objects.select_for_update()
+        .filter(usuario_id=usuario_id, situacao=SituacaoDaTroca.PENDENTE)
+        .first()
+    )
+    if troca is not None:
+        troca.encerrar(SituacaoDaTroca.CANCELADA, agora)
+        troca.save(update_fields=["situacao", "encerrada_em", "email_novo", "email_anterior"])
+
+
 @transaction.atomic
 def desativar(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
     """Tira o acesso na hora: a sessão é conferida a cada requisição e só usuário ativo é reconhecido."""
-    alvo = _alvo(ator, usuario_id)
+    alvo = travar_alvo(ator, usuario_id)
     _impedir_em_si_mesmo(ator, alvo)
     _exigir_situacao(alvo, Situacao.ATIVO, "USUARIO_NAO_ESTA_ATIVO", "Só usuário ativo pode ser desativado.")
     alvo.desativar()
     alvo.save(update_fields=["situacao"])
     _auditar(ator, alvo, "USUARIO_DESATIVADO")
+    cancelar_troca_pendente(alvo.id, timezone.now())
     sessao_do_site.encerrar_todas_do_site(alvo.id)
     # O `is_active` já barra o token; o encerramento explícito deixa o registro e avisa o aparelho (RF-153).
     sessao_do_aplicativo.encerrar_todas(
@@ -198,7 +212,7 @@ def desativar(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
 
 @transaction.atomic
 def reativar(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
-    alvo = _alvo(ator, usuario_id)
+    alvo = travar_alvo(ator, usuario_id)
     _exigir_situacao(
         alvo, Situacao.INATIVO, "USUARIO_NAO_ESTA_INATIVO", "Só usuário inativo pode ser reativado."
     )
@@ -210,7 +224,7 @@ def reativar(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
 
 @transaction.atomic
 def tornar_admin(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
-    alvo = _alvo(ator, usuario_id)
+    alvo = travar_alvo(ator, usuario_id)
     _exigir_situacao(alvo, Situacao.ATIVO, "USUARIO_NAO_ESTA_ATIVO", "Só usuário ativo pode virar admin.")
     if alvo.admin:
         raise BusinessError("USUARIO_JA_E_ADMIN", "Este usuário já é admin.")
@@ -223,7 +237,7 @@ def tornar_admin(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
 
 @transaction.atomic
 def remover_admin(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
-    alvo = _alvo(ator, usuario_id)
+    alvo = travar_alvo(ator, usuario_id)
     _impedir_em_si_mesmo(ator, alvo)
     if not alvo.admin:
         raise BusinessError("USUARIO_NAO_E_ADMIN", "Este usuário não é admin.")

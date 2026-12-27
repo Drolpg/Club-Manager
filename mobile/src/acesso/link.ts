@@ -30,10 +30,13 @@ const PONTUACAO_NO_FIM = /[.,;:!?)\]}»]+$/
 const ENDERECO = /^https?:\/\/[^/]+/i
 const CAMINHO = /\/(convite|verificar|redefinir-senha)\/([^/]+)\/?$/
 
-function lerCandidato(candidato: string): LinkReconhecido | null {
+// A confirmação do e-mail novo é só do site: o app a reconhece para abri-la lá.
+const CAMINHO_DA_TROCA = /\/(confirmar-email)\/([^/]+)\/?$/
+
+function lerCaminho(candidato: string, forma: RegExp): { nome: string; token: string } | null {
   const semPontuacao = candidato.replace(PONTUACAO_NO_FIM, '')
   const caminho = semPontuacao.split(/[?#]/)[0]!.replace(ENDERECO, '')
-  const partes = CAMINHO.exec(caminho)
+  const partes = forma.exec(caminho)
   if (!partes) return null
   let token: string
   try {
@@ -43,7 +46,26 @@ function lerCandidato(candidato: string): LinkReconhecido | null {
   }
   // O app não confere o formato do token: quem decide se ele vale é a API.
   if (!token || /\s/.test(token)) return null
-  return { tipo: TIPO_DO_CAMINHO[partes[1]!]!, token }
+  return { nome: partes[1]!, token }
+}
+
+function lerCandidato(candidato: string): LinkReconhecido | null {
+  const lido = lerCaminho(candidato, CAMINHO)
+  return lido && { tipo: TIPO_DO_CAMINHO[lido.nome]!, token: lido.token }
+}
+
+/**
+ * Onde abrir, no site, o link colado da troca de e-mail, ou `null` se o texto não é um. Do que foi colado só sai
+ * o token: o endereço é o do build, o mesmo da API, para um link falso não levar a pessoa a outro site.
+ */
+export function enderecoDaTrocaNoSite(texto: string, enderecoDoBuild: string | undefined): string | null {
+  if (!enderecoDoBuild || reconhecerLink(texto)) return null
+  const tokens = (texto.match(CANDIDATO) ?? [])
+    .map((candidato) => lerCaminho(candidato, CAMINHO_DA_TROCA)?.token)
+    .filter((token) => token !== undefined)
+  const [primeiro] = tokens
+  if (!primeiro || tokens.some((token) => token !== primeiro)) return null
+  return `${enderecoDoBuild.replace(/\/+$/, '')}/confirmar-email/${encodeURIComponent(primeiro)}`
 }
 
 export function reconhecerLink(texto: string): LinkReconhecido | null {

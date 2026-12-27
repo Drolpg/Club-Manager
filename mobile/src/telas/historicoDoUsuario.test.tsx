@@ -83,6 +83,27 @@ describe('histórico do usuário (RF-169)', () => {
     expect(quantos(api, HISTORICO)).toBe(1)
   })
 
+  it('as correções da conta têm nome, e não código', async () => {
+    const acoes = [
+      ['NOME_CORRIGIDO', 'Nome corrigido'],
+      ['TROCA_DE_EMAIL_PEDIDA', 'Troca de e-mail pedida'],
+      ['TROCA_DE_EMAIL_PELO_SERVIDOR', 'Troca de e-mail pedida no servidor'],
+      ['EMAIL_ALTERADO', 'E-mail alterado'],
+    ] as const
+    await abrir({
+      [HISTORICO]: () =>
+        json(
+          200,
+          acoes.map(([codigo], hora) => registro(codigo, 'Carla Admin', `2026-12-12T1${hora}:00:00-03:00`)),
+        ),
+    })
+
+    await verHistorico()
+
+    await screen.findByText('12/12/2026 10:00')
+    expect(historicoNaTela('usuario-historico')).toEqual(acoes.map(([, rotulo]) => `${rotulo}, Carla Admin`))
+  })
+
   it('as ações de cadastro, senha, telefone, consulta e convite têm nome, e não código', async () => {
     const acoes = [
       ['CADASTRO_CONCLUIDO', 'Cadastro concluído'],

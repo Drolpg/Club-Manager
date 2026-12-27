@@ -29,6 +29,8 @@ ABERTAS = {
     ("post", "/acesso/verificacoes/reenviar/"),
     ("post", "/acesso/senhas/recuperar/"),
     ("post", "/acesso/senhas/redefinir/"),
+    ("post", "/acesso/trocas-de-email/consultar/"),
+    ("post", "/acesso/trocas-de-email/confirmar/"),
     ("post", "/acesso/app/sessao/"),
     ("post", "/acesso/app/sessao/google/"),
     ("post", "/acesso/app/convites/consultar/"),
