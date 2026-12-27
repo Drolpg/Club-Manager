@@ -61,8 +61,7 @@ if [ "$MODO" = ensaio ]; then
   exit 0
 fi
 
-ATUAL="$(consultar "$VERSAO" "" "select current_database()")"
-[[ "$ATUAL" =~ ^[a-z_][a-z0-9_]*$ ]] || falhar "Nome de banco inesperado."
+ATUAL="$(banco_do_sistema "$VERSAO")"
 GUARDADO="antes_$MARCA"
 preparar_versao "$VERSAO_DA_COPIA" "$(resumo_guardado RESUMO_DA_API "$PASTA/imagens.txt")" \
   "$(resumo_guardado RESUMO_DO_SITE "$PASTA/imagens.txt")"
@@ -72,14 +71,7 @@ echo "Parando a API e o worker"
 PARADO=sim
 composicao "$VERSAO" stop api worker
 composicao "$VERSAO" run --rm --no-deps -T api tar -C /app/media -xzf - <"$PASTA/anexos.tar.gz"
-# As duas trocas de nome valem juntas ou nenhuma vale.
-consultar "$VERSAO" postgres "
-  select pg_terminate_backend(pid) from pg_stat_activity where datname in ('$ATUAL', '$NOVO')" >/dev/null
-consultar "$VERSAO" postgres "
-  begin;
-  alter database $ATUAL rename to $GUARDADO;
-  alter database $NOVO rename to $ATUAL;
-  commit"
+trocar_bancos "$VERSAO" "$ATUAL" "$NOVO" "$GUARDADO"
 PARADO=nao
 
 echo "Subindo a versão da cópia, $VERSAO_DA_COPIA"
