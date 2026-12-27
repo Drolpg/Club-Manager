@@ -1,24 +1,63 @@
-"""Serviços dos estilos do clube: criar, editar, desativar e reativar (`RN-043` a `RN-047`).
+"""Serviços dos estilos do clube: ler, criar, editar, desativar e reativar (`RN-043` a `RN-047`).
 
 Toda escrita trava a linha única da configuração da marca, que serve de fila: quem chega depois lê o que a
 outra já gravou. As restrições do banco são a segunda barreira.
 """
 
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
 from typing import Any
 
 from django.db import IntegrityError, transaction
-from django.db.models import Value
+from django.db.models import F, Value
 from django.db.models.functions import Lower
 
 from auditoria import public as auditoria
 from kernel.errors import BusinessError
-from marca.domain.cores import normalizar_hex
-from marca.domain.estilos import normalizar_nome_do_estilo, validar_base_do_estilo
-from marca.models import RESTRICAO_DA_VAGA, RESTRICAO_DO_NOME, VAGAS, EstiloDoClube
+from marca.domain.cores import COR_SECUNDARIA_PADRAO, normalizar_hex
+from marca.domain.estilos import (
+    BaseDoEstilo,
+    SinalDeSituacao,
+    cor_ajustada,
+    derivar_estilo,
+    normalizar_nome_do_estilo,
+    sinal_parecido,
+    validar_base_do_estilo,
+)
+from marca.models import RESTRICAO_DA_VAGA, RESTRICAO_DO_NOME, VAGAS, ConfiguracaoDeMarca, EstiloDoClube
 from marca.services.ativos import exigir_permissao_gerenciar
 from marca.services.configuracao import _obter_ou_criar_singleton_travado
+
+
+@dataclass(frozen=True)
+class EstiloPublico:
+    """O que qualquer pessoa lê de um estilo ativo, mesmo sem ter entrado."""
+
+    id: uuid.UUID
+    nome: str
+    base: str
+    cor: str
+    tokens: Mapping[str, str]
+    marca_no_destaque: str
+
+
+@dataclass(frozen=True)
+class EstiloDaGestao(EstiloPublico):
+    """O que quem administra a marca lê a mais, também dos desativados."""
+
+    ativo: bool
+    sinal_parecido: SinalDeSituacao | None
+
+
+@dataclass(frozen=True)
+class PreviaDoEstilo:
+    """As cores que um estilo teria se fosse salvo, e os avisos de quem o edita."""
+
+    tokens: Mapping[str, str]
+    marca_no_destaque: str
+    cor_ajustada: str | None
+    sinal_parecido: SinalDeSituacao | None
 
 
 def _limite_atingido() -> BusinessError:
@@ -37,23 +76,81 @@ def _nome_em_uso() -> BusinessError:
     )
 
 
-def _validar(*, nome: str, base: str, cor: str) -> dict[str, str]:
-    """Os três campos normalizados, ou a recusa com o motivo de cada campo inválido."""
-    regras: dict[str, tuple[Callable[[str], str], str]] = {
-        "nome": (normalizar_nome_do_estilo, nome),
-        "base": (lambda valor: validar_base_do_estilo(valor).value, base),
-        "cor": (normalizar_hex, cor),
-    }
+_REGRAS: dict[str, Callable[[str], str]] = {
+    "nome": normalizar_nome_do_estilo,
+    "base": lambda valor: validar_base_do_estilo(valor).value,
+    "cor": normalizar_hex,
+}
+
+
+def _validar(**campos: str) -> dict[str, str]:
+    """Os campos normalizados, ou a recusa com o motivo de cada campo inválido."""
     limpos: dict[str, str] = {}
     erros: dict[str, list[str]] = {}
-    for campo, (regra, valor) in regras.items():
+    for campo, valor in campos.items():
         try:
-            limpos[campo] = regra(valor)
+            limpos[campo] = _REGRAS[campo](valor)
         except ValueError as erro:
             erros[campo] = [str(erro)]
     if erros:
         raise BusinessError("VALIDATION_ERROR", "Os dados enviados são inválidos.", status=400, details=erros)
     return limpos
+
+
+def _secundaria_do_clube() -> str:
+    gravada = ConfiguracaoDeMarca.objects.filter(singleton=True).values_list("cor_secundaria", flat=True)
+    return gravada.first() or COR_SECUNDARIA_PADRAO
+
+
+def _publico(estilo: EstiloDoClube, secundaria: str) -> EstiloPublico:
+    cores = derivar_estilo(estilo.cor, secundaria, BaseDoEstilo(estilo.base))
+    return EstiloPublico(
+        id=estilo.id,
+        nome=estilo.nome,
+        base=estilo.base,
+        cor=estilo.cor,
+        tokens=cores.tokens,
+        marca_no_destaque=cores.marca_no_destaque,
+    )
+
+
+def estilos_ativos(secundaria: str) -> list[EstiloPublico]:
+    """Os estilos que aparecem para todos, na ordem das vagas, com a secundária do clube já lida."""
+    ativos = EstiloDoClube.objects.filter(vaga__isnull=False).order_by("vaga")
+    return [_publico(estilo, secundaria) for estilo in ativos]
+
+
+def para_a_gestao(estilos: Iterable[EstiloDoClube]) -> list[EstiloDaGestao]:
+    """Os estilos com as cores calculadas e o aviso de cor parecida."""
+    secundaria = _secundaria_do_clube()
+    return [
+        EstiloDaGestao(
+            **vars(_publico(estilo, secundaria)),
+            ativo=estilo.ativo,
+            sinal_parecido=sinal_parecido(estilo.cor, BaseDoEstilo(estilo.base)),
+        )
+        for estilo in estilos
+    ]
+
+
+def listar_estilos(*, ator_id: uuid.UUID) -> list[EstiloDaGestao]:
+    """Todos: os ativos na ordem das vagas e, depois, os desativados, do mais novo ao mais antigo."""
+    exigir_permissao_gerenciar(ator_id)
+    return para_a_gestao(EstiloDoClube.objects.order_by(F("vaga").asc(nulls_last=True), "-criado_em", "-id"))
+
+
+def previa_do_estilo(*, ator_id: uuid.UUID, base: str, cor: str) -> PreviaDoEstilo:
+    """Calcula o que o estilo mostraria, sem gravar nada."""
+    exigir_permissao_gerenciar(ator_id)
+    dados = _validar(base=base, cor=cor)
+    fundo = BaseDoEstilo(dados["base"])
+    cores = derivar_estilo(dados["cor"], _secundaria_do_clube(), fundo)
+    return PreviaDoEstilo(
+        tokens=cores.tokens,
+        marca_no_destaque=cores.marca_no_destaque,
+        cor_ajustada=cor_ajustada(dados["cor"], cores),
+        sinal_parecido=sinal_parecido(dados["cor"], fundo),
+    )
 
 
 def _travar_e_obter(estilo_id: uuid.UUID) -> EstiloDoClube:

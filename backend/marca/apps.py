@@ -16,5 +16,5 @@ class MarcaConfig(AppConfig):
         permissoes.registrar_permissao(
             PERM_GERENCIAR_MARCA,
             "Gerenciar marca",
-            "Configurar identidade visual, cores, tema padrão, escudo, símbolo e ícones do clube.",
+            "Configurar identidade visual, cores, tema padrão, escudo, símbolo, ícones e estilos do clube.",
         )

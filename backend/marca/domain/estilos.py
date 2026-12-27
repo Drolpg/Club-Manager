@@ -3,7 +3,11 @@
 import math
 import re
 import unicodedata
+from collections.abc import Mapping
+from dataclasses import dataclass
 from enum import StrEnum
+from functools import lru_cache
+from types import MappingProxyType
 
 from marca.domain.cores import (
     COR_SECUNDARIA_PADRAO,
@@ -55,6 +59,33 @@ _SEPARADORES_DE_LINHA = ("Zl", "Zp")
 _SEM_DESENHO = re.compile(
     "[\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180d\u180f\u2800\u3164\ufe00-\ufe0f\uffa0\U000e0100-\U000e01ef]"
 )
+
+
+@dataclass(frozen=True)
+class AparenciaDoEstilo:
+    """As cores calculadas de um estilo. O valor é partilhado entre leituras: não pode ser alterado."""
+
+    tokens: Mapping[str, str]
+    # O destaque é escuro nos dois fundos, e os tokens são só os da base.
+    marca_no_destaque: str
+
+
+# A leitura da marca é pública e sem cache: sem isto, cada pedido refaria a conta. Cabem os dois ativos e as
+# prévias de quem está editando. A chave tem tudo de que a conta depende, então não há o que invalidar.
+@lru_cache(maxsize=32)
+def derivar_estilo(cor: str, secundaria: str, base: BaseDoEstilo) -> AparenciaDoEstilo:
+    """Os tokens do estilo: os do tema igual ao fundo, com a cor do estilo e a secundária do clube."""
+    temas = derivar_temas(cor, secundaria, cor).temas
+    return AparenciaDoEstilo(
+        tokens=MappingProxyType(temas[base.value]),
+        marca_no_destaque=temas[BaseDoEstilo.ESCURO.value]["--marca-texto-destaque"],
+    )
+
+
+def cor_ajustada(cor: str, aparencia: AparenciaDoEstilo) -> str | None:
+    """O tom que os textos usam no lugar da cor, quando ela não daria leitura no fundo."""
+    nos_textos = aparencia.tokens["--marca-texto-destaque"]
+    return None if nos_textos == cor else nos_textos
 
 
 def para_oklab(cor: str) -> tuple[float, float, float]:

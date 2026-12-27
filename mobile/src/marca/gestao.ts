@@ -13,6 +13,7 @@ import { CHAVE_DA_MARCA } from './ProvedorDeMarca'
 
 export type ConfiguracaoDaMarca = components['schemas']['MarcaConfiguracaoSaida']
 export type DadosDaMarca = components['schemas']['AtualizarMarcaEntradaRequest']
+export type DadosDoEstilo = components['schemas']['EstiloEntradaRequest']
 export type TipoDeAtivo = components['schemas']['UploadAtivoEntradaTipoEnum']
 
 export const CHAVE_DO_HISTORICO_DA_MARCA = ['marca-admin', 'historico'] as const
@@ -119,6 +120,10 @@ export function useComandosDaMarca() {
           await resultado(
             api.logada.POST('/api/v1/marca/restaurar/', { body: { justificativa } }),
           ),
+        ),
+      criarEstilo: (dados: DadosDoEstilo) =>
+        comChave(['estilo', dados], (header) =>
+          resultado(api.logada.POST('/api/v1/marca/estilos/', { params: { header }, body: dados })),
         ),
       enviarAtivo: (tipo: TipoDeAtivo, arquivo: ComprovanteEscolhido) =>
         comChave(['ativo', tipo, arquivo], (header) =>

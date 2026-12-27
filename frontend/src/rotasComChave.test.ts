@@ -85,6 +85,10 @@ const CASOS: [rota: string, enviar: Enviar][] = [
   ],
   ['/api/v1/marca/ativos/', (chave) => marcaApi.enviarAtivo(chave, 'ESCUDO', FOTO)],
   [
+    '/api/v1/marca/estilos/',
+    (chave) => marcaApi.criarEstilo(chave, { nome: 'Copa', base: 'claro', cor: '#0369A1' }),
+  ],
+  [
     '/api/v1/relatorios/pedidos/',
     (chave) =>
       pedidosDeRelatorio.pedir(chave, {
