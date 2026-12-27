@@ -72,7 +72,9 @@
 			Content-Security-Policy "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data:; font-src 'self'; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 			X-Content-Type-Options nosniff
 			X-Frame-Options DENY
-			Referrer-Policy strict-origin-when-cross-origin
+			# Só a origem, nunca o caminho, que pode levar o token de um link. Sem ela (`no-referrer`), o botão do
+			# Google e a conferência de CSRF parariam.
+			Referrer-Policy strict-origin
 		}
 		# A página não fica guardada no navegador: o "voltar", depois de sair, mostraria a da conta anterior. Os
 		# arquivos de /assets/ têm hash no nome e seguem guardados.
