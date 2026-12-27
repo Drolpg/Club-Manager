@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
-import type { SlotDeIcone, TemaDaMarca } from './api/marca'
+import type { EstiloDoClube, SlotDeIcone, TemaDaMarca } from './api/marca'
 import { Alerta } from './componentes'
 import { useMarca } from './marca'
 import { useHaOQuePerder } from './saidaProtegida'
@@ -35,6 +35,8 @@ const ROTULOS_DE_TEMA: ReadonlyArray<{ codigo: TemaDaMarca; rotulo: string }> = 
   { codigo: 'neutro', rotulo: 'Neutro' },
 ]
 
+const nomeDoTema = (tema: TemaDaMarca) => ROTULOS_DE_TEMA.find((item) => item.codigo === tema)?.rotulo
+
 /** A mesma largura do CSS em que o menu deixa de ser gaveta. */
 const TELA_LARGA = '(min-width: 960px)'
 
@@ -61,13 +63,74 @@ function LinkMenu({
   )
 }
 
+/** Cada pessoa escolhe para si, neste aparelho: um dos três temas ou um estilo do clube. */
+function SeletorDeTema({ aoEscolher }: { aoEscolher: () => void }) {
+  const { temaAtual, alterarTemaLocal, estilos, estiloAtual, escolherEstilo } = useMarca()
+
+  function escolherTema(tema: TemaDaMarca) {
+    aoEscolher()
+    alterarTemaLocal(tema)
+  }
+
+  function escolher(estilo: EstiloDoClube) {
+    aoEscolher()
+    escolherEstilo(estilo)
+  }
+
+  return (
+    <>
+      <span className="seletor-tema-rotulo">Tema</span>
+      <div className="seletor-tema" role="group" aria-label="Tema visual">
+        {ROTULOS_DE_TEMA.map((item) => {
+          const escolhido = !estiloAtual && temaAtual === item.codigo
+          return (
+            <button
+              key={item.codigo}
+              type="button"
+              aria-pressed={escolhido}
+              className={escolhido ? 'ativo' : undefined}
+              onClick={() => escolherTema(item.codigo)}
+            >
+              {item.rotulo}
+            </button>
+          )
+        })}
+      </div>
+      {estilos.length > 0 && (
+        <>
+          <span className="seletor-tema-rotulo">Estilos do clube</span>
+          <div className="seletor-estilos" role="group" aria-label="Estilos do clube">
+            {estilos.map((estilo) => (
+              <button
+                key={estilo.id}
+                type="button"
+                aria-pressed={estilo.id === estiloAtual?.id}
+                onClick={() => escolher(estilo)}
+              >
+                <span className="amostra-de-cor" style={{ background: estilo.cor }} aria-hidden="true" />
+                <span>
+                  {estilo.nome}{' '}
+                  <small>
+                    <span className="so-leitor">Estilo do clube,</span> fundo {estilo.base}
+                  </small>
+                </span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </>
+  )
+}
+
 /**
  * A moldura comum das telas logadas: barra lateral responsiva (gaveta no mobile), cabeçalho com o nome
  * de quem está logado, sino e "Sair" (RF-031, D-21).
  */
 export function Moldura() {
   const { usuario, sair, versao } = useSessao()
-  const { marca, temaAtual, alterarTemaLocal } = useMarca()
+  const { marca, temaAtual, alterarTemaLocal, estiloDesativado } = useMarca()
+  const [fundoAvisado, definirFundoAvisado] = useState<TemaDaMarca | null>(null)
   const { pathname } = useLocation()
   const noInicio = pathname === '/'
   // Só quem tem cargo pode ter permissão por cargo ou setor; a mesma resposta serve às telas dentro da moldura.
@@ -108,6 +171,13 @@ export function Moldura() {
       }
     })
   }
+
+  // O aviso e a troca do que está guardado andam juntos: quem não viu o aviso continua com a escolha.
+  const avisar = !!usuario && estiloDesativado
+  if (avisar && fundoAvisado === null) definirFundoAvisado(temaAtual)
+  useEffect(() => {
+    if (avisar) alterarTemaLocal(temaAtual)
+  }, [avisar, temaAtual, alterarTemaLocal])
 
   useEffect(() => {
     if (!gavetaAberta) return
@@ -371,20 +441,7 @@ export function Moldura() {
           )}
 
           <div className="barra-lateral-rodape">
-            <span className="seletor-tema-rotulo">Tema</span>
-            <div className="seletor-tema" role="group" aria-label="Tema visual">
-              {ROTULOS_DE_TEMA.map((item) => (
-                <button
-                  key={item.codigo}
-                  type="button"
-                  aria-pressed={temaAtual === item.codigo}
-                  className={temaAtual === item.codigo ? 'ativo' : undefined}
-                  onClick={() => alterarTemaLocal(item.codigo)}
-                >
-                  {item.rotulo}
-                </button>
-              ))}
-            </div>
+            <SeletorDeTema aoEscolher={() => definirFundoAvisado(null)} />
           </div>
         </aside>
 
@@ -419,6 +476,27 @@ export function Moldura() {
             </div>
           </header>
           <Alerta>{naoSaiu ? 'Não foi possível sair. Tente de novo.' : null}</Alerta>
+          {/* A região fica na página antes do texto, para o leitor de tela anunciá-lo. */}
+          <div aria-live="polite">
+            {fundoAvisado && (
+              <div className="alerta alerta--info aviso-do-estilo">
+                <p>
+                  O estilo que você usava foi desativado. Agora vale o tema {nomeDoTema(fundoAvisado)}.
+                </p>
+                <Botao
+                  variante="fantasma"
+                  tamanho="pequeno"
+                  aria-label="Fechar aviso"
+                  onClick={() => {
+                    definirFundoAvisado(null)
+                    conteudoRef.current?.focus()
+                  }}
+                >
+                  <IconeFechar />
+                </Botao>
+              </div>
+            )}
+          </div>
           <ProvedorDeLugares value={lugares}>
             <ProvedorDeFiltros value={filtrosNaMemoria}>
               <div

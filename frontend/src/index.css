@@ -953,6 +953,76 @@ html[data-tema='escuro'] .menu-link.ativo {
   font-weight: 600;
 }
 
+/* Os estilos do clube, abaixo dos temas: um por linha, porque o nome pode ter 24 letras. */
+.seletor-estilos {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.seletor-estilos button {
+  position: relative;
+  justify-content: flex-start;
+  gap: 0.5625rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 0.75rem;
+  font-size: 0.78rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.seletor-estilos small {
+  display: block;
+  font-size: 0.71875rem;
+  font-weight: 500;
+  color: var(--texto-suave);
+}
+
+/* No celular, o ponteiro "fica" sobre o que se tocou: o escolhido não pode perder a marca por isso. */
+.seletor-estilos button[aria-pressed='true'],
+.seletor-estilos button[aria-pressed='true']:hover:not(:disabled) {
+  border-color: var(--marca-primaria);
+  background: var(--marca-primaria);
+  color: var(--texto-sobre-primaria);
+}
+
+.seletor-estilos button[aria-pressed='true'] small {
+  color: inherit;
+}
+
+/* A borda separa do fundo a amostra de cor parecida com ele. */
+.amostra-de-cor {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 1px solid var(--texto-suave);
+  border-radius: 50%;
+}
+
+[aria-pressed='true'] > .amostra-de-cor {
+  border-color: currentColor;
+}
+
+/* Com o celular deitado, o seletor não pode tomar o lugar do menu. */
+@media (max-height: 480px) {
+  .barra-lateral-rodape {
+    max-height: 50%;
+    overflow-y: auto;
+  }
+}
+
+.aviso-do-estilo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.5rem 1rem 0;
+}
+
+.aviso-do-estilo p {
+  margin: 0;
+}
+
 .conteudo-principal {
   min-width: 0;
   display: flex;
