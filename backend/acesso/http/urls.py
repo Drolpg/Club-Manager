@@ -87,6 +87,11 @@ urlpatterns = [
         views.PedirTrocaDeEmailView.as_view(),
         name="acesso-usuario-trocar-email",
     ),
+    path(
+        "usuarios/<uuid:usuario_id>/anonimizar/",
+        views.AnonimizarUsuarioView.as_view(),
+        name="acesso-usuario-anonimizar",
+    ),
     path("usuarios/<uuid:usuario_id>/nome/", views.NomeDoUsuarioView.as_view(), name="acesso-usuario-nome"),
     *(
         path(
