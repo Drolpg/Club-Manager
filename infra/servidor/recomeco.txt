@@ -1,0 +1,123 @@
+# O que acontece com cada coisa quando o clube recomeça sem os lançamentos do teste (recomecar.sh).
+# Tabela nova, ou tipo novo de item da auditoria, precisa entrar aqui: sem isso o roteiro para e nada é feito.
+#
+# tabela fica|sai|parte <nome>       parte: só algumas linhas; a regra está em recomecar.sh
+# auditoria fica|sai|parte <tipo>    o tipo do item do registro; parte: só o dos documentos que ficam
+# anexo coluna <tabela>.<coluna>     onde o sistema guarda o caminho de um arquivo
+
+# --- Contas e convites
+tabela fica acesso_usuario
+tabela fica acesso_convite
+# Sessão não é conta nem configuração: todos entram de novo.
+tabela sai acesso_sessaodoaplicativo
+# O e-mail que vale está na conta; o pedido em aberto cai, e o link dele também.
+tabela sai acesso_trocadeemail
+tabela sai django_session
+auditoria fica usuario
+auditoria fica convite
+
+# --- Cargos, setores e permissões
+tabela fica permissoes_cargo
+tabela fica permissoes_setor
+tabela fica permissoes_classificacao
+tabela fica permissoes_classificacao_setores
+tabela fica permissoes_concessao
+auditoria fica cargo
+auditoria fica setor
+
+# --- Marca e estilos
+tabela fica marca_configuracaodemarca
+tabela fica marca_ativodemarca
+tabela fica marca_estilodoclube
+anexo coluna marca_ativodemarca.chave
+auditoria fica marca.configuracao
+auditoria fica marca.ativo
+auditoria fica marca.estilo
+
+# --- Avisos: ficam só as preferências
+tabela fica notificacoes_preferenciadealerta
+tabela sai notificacoes_notificacao
+tabela sai notificacoes_enviodepush
+# O aparelho é de uma sessão do aplicativo, que sai.
+tabela sai notificacoes_aparelhodepush
+
+# --- Aprovações: ficam só os motivos
+tabela fica aprovacoes_motivodedecisao
+tabela sai aprovacoes_solicitacao
+tabela sai aprovacoes_versao
+tabela sai aprovacoes_decisao
+auditoria fica motivo_de_decisao
+auditoria sai solicitacao
+
+# --- Financeiro: ficam as categorias e as chaves Pix
+tabela fica financeiro_categoriafinanceira
+tabela fica financeiro_chavepix
+tabela sai financeiro_recorrencia
+tabela sai financeiro_suspensao
+tabela sai financeiro_cobranca
+tabela sai financeiro_pagamento
+tabela sai financeiro_questionamento
+tabela sai financeiro_convocacao
+tabela sai financeiro_renegociacao
+tabela sai financeiro_entrada
+tabela sai financeiro_cotacao
+tabela sai financeiro_saida
+tabela sai financeiro_complemento
+tabela sai financeiro_orcamentodeevento
+tabela sai financeiro_envio
+tabela sai financeiro_prestacaodecontas
+tabela sai financeiro_estorno
+anexo coluna financeiro_pagamento.comprovante_chave
+anexo coluna financeiro_entrada.comprovante_chave
+anexo coluna financeiro_cotacao.chave
+anexo coluna financeiro_envio.comprovante_chave
+anexo coluna financeiro_prestacaodecontas.comprovante_chave
+auditoria fica categoria_financeira
+auditoria fica chave_pix
+auditoria sai recorrencia
+auditoria sai suspensao
+auditoria sai cobranca
+auditoria sai entrada
+auditoria sai cotacao
+auditoria sai saida
+auditoria sai estorno
+
+# --- Eventos: ficam só as categorias
+tabela fica eventos_categoriadeevento
+tabela sai eventos_evento
+tabela sai eventos_presenca
+auditoria fica categoria_de_evento
+auditoria sai evento
+
+# --- Comunicação: ficam as categorias e os documentos marcados
+tabela fica comunicacao_categoriadedocumento
+tabela parte comunicacao_documento
+tabela parte comunicacao_versaodedocumento
+tabela sai comunicacao_comunicado
+tabela sai comunicacao_versaodecomunicado
+tabela sai comunicacao_vinculodedocumento
+tabela sai comunicacao_reacao
+tabela sai comunicacao_comentario
+tabela sai comunicacao_versaodecomentario
+anexo coluna comunicacao_versaodedocumento.chave
+auditoria fica categoria_de_documento
+auditoria parte documento
+auditoria sai comunicado
+auditoria sai comentario
+
+# --- Relatórios
+tabela sai relatorios_pedidoderelatorio
+anexo coluna relatorios_pedidoderelatorio.arquivo_chave
+auditoria sai pedido_de_relatorio
+
+# --- Auditoria, e o registro do próprio recomeço
+tabela parte auditoria_registrodeauditoria
+auditoria fica sistema
+
+# --- Peças técnicas
+tabela sai kernel_chavedeidempotencia
+tabela fica django_migrations
+tabela fica django_content_type
+tabela fica auth_permission
+tabela fica auth_group
+tabela fica auth_group_permissions

@@ -277,3 +277,55 @@ describe('Pista de rolagem da navegação', () => {
     expect(await screen.findByText('Mais módulos abaixo')).toBeInTheDocument()
   })
 })
+
+describe('Estilos do clube no seletor', () => {
+  const estilo = (final: string, nome: string, base: 'claro' | 'escuro', cor: string) => ({
+    id: `01890a5d-ac96-774b-bcce-b302099a805${final}`,
+    nome,
+    base,
+    cor,
+    tokens: MARCA_PADRAO_NEUTRA.temas[base],
+    marca_no_destaque: '#688BEB',
+  })
+  const comMarca = (marca: object) =>
+    simularApi({
+      'GET /acesso/sessao/': { usuario: DIRETOR },
+      'GET /marca/': { ...MARCA_PADRAO_NEUTRA, ...marca },
+      ...SEM_GOOGLE,
+      ...RESUMO,
+    })
+
+  it('mostra os estilos abaixo dos temas, com o fundo escrito, e diz qual está escolhido', async () => {
+    comMarca({
+      estilos: [
+        estilo('1', 'Centenário', 'escuro', '#6D28D9'),
+        estilo('2', '<b>Copa</b>', 'claro', '#0369A1'),
+      ],
+    })
+    const user = userEvent.setup()
+    abrir('/perfil')
+    const grupo = await screen.findByRole('group', { name: 'Estilos do clube' })
+    const [primeiro, segundo] = within(grupo).getAllByRole('button')
+    expect(primeiro).toHaveAccessibleName('Centenário Estilo do clube, fundo escuro')
+    // O nome é texto: a marcação aparece escrita, e não vira HTML.
+    expect(segundo).toHaveAccessibleName('<b>Copa</b> Estilo do clube, fundo claro')
+    expect(segundo.querySelector('b')).toBeNull()
+
+    segundo.focus()
+    await user.keyboard(' ')
+    expect(segundo).toHaveFocus()
+    expect(screen.getAllByRole('button', { pressed: true })).toEqual([segundo])
+    expect(within(screen.getByRole('group', { name: 'Tema visual' })).getAllByRole('button')).toHaveLength(3)
+  })
+
+  it.each([
+    ['sem estilo ativo', { estilos: [] }],
+    ['com a API anterior', {}],
+  ])('%s, o grupo não aparece', async (_, marca) => {
+    comMarca({ nome_do_clube: 'Clube do Bairro', ...marca })
+    abrir('/perfil')
+    await waitFor(() => expect(document.title).toBe('Clube do Bairro'))
+    expect(await screen.findByRole('group', { name: 'Tema visual' })).toBeInTheDocument()
+    expect(screen.queryByText('Estilos do clube')).not.toBeInTheDocument()
+  })
+})

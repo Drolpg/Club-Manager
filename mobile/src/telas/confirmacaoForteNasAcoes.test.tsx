@@ -13,6 +13,7 @@ import {
   listaDe,
   rotaDaChavePix,
 } from '@/test/catalogosFalsos'
+import { abrirEstilos, apiDosEstilos, estiloDaGestao, rotaDoEstilo } from '@/test/estilosFalsos'
 import { abrirMarca, apiDaMarca, RESTAURAR_MARCA } from '@/test/marcaGestaoFalsa'
 import { limparNotificacoes } from '@/test/notificacoesFalsas'
 import {
@@ -351,6 +352,16 @@ const ACOES: Acao[] = [
       await abrirCatalogo(api, '/chaves-pix', 'Chaves Pix')
       await screen.findByText(/pix1@clube/)
       return { api, botao: porNome('Reativar') }
+    },
+  },
+  {
+    nome: '24. desativar um estilo do clube',
+    rota: rotaDoEstilo(1, 'desativar'),
+    abrir: async (resposta) => {
+      const api = apiDosEstilos([estiloDaGestao(1)], { [rotaDoEstilo(1, 'desativar')]: resposta })
+      await abrirEstilos(api)
+      await screen.findByTestId(`estilo-${estiloDaGestao(1).id}`)
+      return { api, botao: porNome('Desativar') }
     },
   },
   {

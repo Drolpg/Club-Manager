@@ -1,21 +1,40 @@
 // A configuração completa da marca, o histórico e as escritas, para quem a administra (RF-169).
-import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { useMemo } from 'react'
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+  type QueryKey,
+} from '@tanstack/react-query'
+import { useEffect, useMemo, useState } from 'react'
 
 import { resultado } from '@/api/cliente'
 import type { components } from '@/api/esquema'
 import { useApi } from '@/api/ProvedorDaApi'
 import { parteDoComprovante, type ComprovanteEscolhido } from '@/arquivos/comprovantes'
 import { useChaveDeEnvio } from '@/envio/useChaveDeEnvio'
+import type { BaseDoEstilo } from '@/sessao/armazenamento'
 import { TEXTOS } from '@/textos'
 
+import type { EstiloDoClube } from './estilos'
 import { CHAVE_DA_MARCA } from './ProvedorDeMarca'
+import { ehCor } from './tema'
 
 export type ConfiguracaoDaMarca = components['schemas']['MarcaConfiguracaoSaida']
 export type DadosDaMarca = components['schemas']['AtualizarMarcaEntradaRequest']
+export type DadosDoEstilo = components['schemas']['EstiloEntradaRequest']
 export type TipoDeAtivo = components['schemas']['UploadAtivoEntradaTipoEnum']
 
+export type EstiloDaGestao = components['schemas']['EstiloDaGestao'] & Pick<EstiloDoClube, 'base'>
+
 export const CHAVE_DO_HISTORICO_DA_MARCA = ['marca-admin', 'historico'] as const
+const CHAVE_DOS_ESTILOS = ['marca-admin', 'estilos'] as const
+// A marca pública entra: é dela que saem o seletor de todos e o estilo em uso neste aparelho.
+export const CHAVES_AO_MUDAR_ESTILO: readonly QueryKey[] = [
+  CHAVE_DOS_ESTILOS,
+  CHAVE_DA_MARCA,
+  CHAVE_DO_HISTORICO_DA_MARCA,
+]
 
 export type SlotDeIcone =
   | 'inicio'
@@ -97,6 +116,61 @@ export function useHistoricoDaMarca() {
   })
 }
 
+/** Todos os estilos, ativos primeiro, para quem os administra (RF-187, RF-189). */
+export function useEstilosDaGestao() {
+  const api = useApi()
+  return useQuery({
+    queryKey: CHAVE_DOS_ESTILOS,
+    queryFn: async () =>
+      (await resultado(api.logada.GET('/api/v1/marca/estilos/'))) as EstiloDaGestao[],
+    retry: false,
+    staleTime: 0,
+  })
+}
+
+// A pausa depois da última letra, para a prévia não ser pedida a cada tecla.
+const PAUSA_DA_PREVIA_MS = 400
+
+/**
+ * As cores que o estilo teria se fosse salvo, calculadas pela API, sem gravar (RF-188). Cada fundo e cor tem
+ * a própria consulta: a resposta que chega atrasada não vale para a cor seguinte. Enquanto a nova não vem,
+ * a anterior continua no desenho, e `emDia` diz que ela ainda não é a do que está escrito.
+ */
+export function usePreviaDoEstilo(base: BaseDoEstilo, cor: string) {
+  const api = useApi()
+  const corIncompleta = !ehCor(cor)
+  const tom = cor.toUpperCase()
+  const [pedida, definirPedida] = useState({ base, tom })
+  useEffect(() => {
+    if (corIncompleta) return
+    const espera = setTimeout(() => definirPedida({ base, tom }), PAUSA_DA_PREVIA_MS)
+    return () => clearTimeout(espera)
+  }, [base, tom, corIncompleta])
+  const naPausa = pedida.base !== base || pedida.tom !== tom
+  const consulta = useQuery({
+    queryKey: ['marca-admin', 'previa-do-estilo', pedida.base, pedida.tom],
+    queryFn: async () => ({
+      ...(await resultado(
+        api.logada.GET('/api/v1/marca/estilos/previa/', {
+          params: { query: { base: pedida.base, cor: pedida.tom } },
+        }),
+      )),
+      base: pedida.base,
+    }),
+    enabled: !corIncompleta && !naPausa,
+    placeholderData: keepPreviousData,
+    retry: false,
+    staleTime: 0,
+  })
+  return {
+    corIncompleta,
+    previa: consulta.data,
+    emDia: !corIncompleta && !naPausa && consulta.isSuccess && !consulta.isPlaceholderData,
+    erro: naPausa ? null : consulta.error,
+    tentarDeNovo: () => void consulta.refetch(),
+  }
+}
+
 // A resposta da escrita vale na hora para o app inteiro; depois a marca pública é relida.
 async function aplicar(cliente: QueryClient, marca: ConfiguracaoDaMarca) {
   // Uma releitura em voo traria a marca antiga por cima da resposta.
@@ -109,8 +183,16 @@ export function useComandosDaMarca() {
   const api = useApi()
   const comChave = useChaveDeEnvio()
   const cliente = useQueryClient()
-  return useMemo(
-    () => ({
+  return useMemo(() => {
+    const doEstilo = (id: string) => ({ params: { path: { estilo_id: id } } })
+    // Aceita, a mudança é a última vontade da pessoa: um estilo criado sem resposta, se reenviado, é um
+    // pedido novo. Com a chave antiga, a API devolveria como criado um que já foi desativado.
+    const mudar = async <T>(pedido: Promise<T>): Promise<T> => {
+      const mudado = await pedido
+      comChave.esquecer()
+      return mudado
+    }
+    return {
       salvar: async (dados: DadosDaMarca) =>
         aplicar(cliente, await resultado(api.logada.PUT('/api/v1/marca/', { body: dados }))),
       restaurar: async (justificativa: string) =>
@@ -120,6 +202,20 @@ export function useComandosDaMarca() {
             api.logada.POST('/api/v1/marca/restaurar/', { body: { justificativa } }),
           ),
         ),
+      criarEstilo: (dados: DadosDoEstilo) =>
+        comChave(['estilo', dados], (header) =>
+          resultado(api.logada.POST('/api/v1/marca/estilos/', { params: { header }, body: dados })),
+        ),
+      editarEstilo: (id: string, dados: DadosDoEstilo) =>
+        mudar(
+          resultado(
+            api.logada.POST('/api/v1/marca/estilos/{estilo_id}/editar/', { ...doEstilo(id), body: dados }),
+          ),
+        ),
+      desativarEstilo: (id: string) =>
+        mudar(resultado(api.logada.POST('/api/v1/marca/estilos/{estilo_id}/desativar/', doEstilo(id)))),
+      reativarEstilo: (id: string) =>
+        mudar(resultado(api.logada.POST('/api/v1/marca/estilos/{estilo_id}/reativar/', doEstilo(id)))),
       enviarAtivo: (tipo: TipoDeAtivo, arquivo: ComprovanteEscolhido) =>
         comChave(['ativo', tipo, arquivo], (header) =>
           resultado(
@@ -135,7 +231,6 @@ export function useComandosDaMarca() {
             }),
           ),
         ),
-    }),
-    [api, cliente, comChave],
-  )
+    }
+  }, [api, cliente, comChave])
 }

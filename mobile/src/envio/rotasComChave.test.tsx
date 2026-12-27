@@ -153,6 +153,11 @@ const CASOS: Caso[] = [
   { rota: `${F}/suspensoes/`, usar: () => useCriarSuspensao().mutateAsync, dados: [{ diretor_id: ID }] },
   { rota: '/api/v1/marca/ativos/', usar: () => useComandosDaMarca().enviarAtivo, dados: ['ESCUDO', FOTO] },
   {
+    rota: '/api/v1/marca/estilos/',
+    usar: () => useComandosDaMarca().criarEstilo,
+    dados: [{ nome: 'Copa', base: 'claro', cor: '#0369A1' }],
+  },
+  {
     rota: '/api/v1/relatorios/pedidos/',
     usar: () => usePedir().mutateAsync,
     dados: [{ tipo: 'financeiro', formato: 'PDF', parametros: {} }],

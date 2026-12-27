@@ -12,6 +12,7 @@ import { acesso, type Usuario } from './api/acesso'
 import { aoDuvidarDaPessoa, aoFimDaSessao, ApiError, prenderAPessoa, tokenDaSessao } from './api/client'
 import { abrirCanalDaSessao, recarregarNoInicio, type AvisoDeSessao, type CanalDaSessao } from './entreAbas'
 import { useEsquecerFormularios } from './saidaProtegida'
+import { esquecerSessaoEncerrada, marcarSessaoEncerrada } from './sessaoEncerrada'
 
 interface Sessao {
   /** `undefined` enquanto a sessão ainda está sendo consultada. */
@@ -83,6 +84,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const conhecer = useCallback((nova: Usuario | null, token = tokenDaSessao()) => {
     pessoa.current = nova
     prenderAPessoa(nova && token)
+    if (nova) esquecerSessaoEncerrada()
     definirUsuario(nova)
   }, [])
 
@@ -127,6 +129,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
           conhecer(agora, token)
           return true
         }
+        if (antes && !agora) marcarSessaoEncerrada()
         recomecar()
         return false
       } finally {

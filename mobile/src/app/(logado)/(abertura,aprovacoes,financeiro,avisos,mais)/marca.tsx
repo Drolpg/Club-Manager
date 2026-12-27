@@ -1,3 +1,4 @@
+import { router } from 'expo-router'
 import { useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
@@ -233,6 +234,15 @@ function Identidade({ vigente }: { vigente: ConfiguracaoDaMarca }) {
           />
         </Secao>
         <AvisosDeContraste avisos={vigente.avisos_contraste} />
+        <Secao titulo={TEXTOS.estilos.titulo}>
+          <Texto variante="suave">{TEXTOS.estilos.explicacao}</Texto>
+          <Botao
+            rotulo={TEXTOS.estilos.abrir}
+            variante="secundario"
+            aoTocar={() => router.push('/estilos')}
+            testID="marca-estilos"
+          />
+        </Secao>
         <SecaoDeAtivos
           vigente={vigente}
           pendentes={pendentes}
@@ -242,6 +252,7 @@ function Identidade({ vigente }: { vigente: ConfiguracaoDaMarca }) {
         />
         <Secao titulo={TEXTOS.marca.restaurar}>
           <Texto variante="suave">{TEXTOS.marca.restaurarExplicacao}</Texto>
+          <Texto variante="suave">{TEXTOS.estilos.naoMudamAoRestaurar}</Texto>
           <Campo
             rotulo={TEXTOS.marca.justificativa}
             valor={justificativa}

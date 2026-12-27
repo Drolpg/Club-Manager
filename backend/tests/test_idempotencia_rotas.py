@@ -40,6 +40,7 @@ PROTEGIDAS = {
     "financeiro/saidas/{id}/devolucoes/",
     "financeiro/suspensoes/",
     "marca/ativos/",
+    "marca/estilos/",
     "relatorios/pedidos/",
     "relatorios/pedidos/{id}/repetir/",
 }
@@ -92,6 +93,7 @@ REPETIR_DEIXA_O_MESMO_ESTADO = (
     {"acesso/telefone/", "marca/restaurar/", "permissoes/concessoes/"}
     | _rotas("acesso/sessoes-do-aplicativo/", "encerrar-todas", "{id}/encerrar")
     | _rotas("acesso/usuarios/{id}/sessoes-do-aplicativo/", "encerrar-todas", "{id}/encerrar")
+    | _rotas("acesso/usuarios/{id}/", "nome", "trocar-email")
     | _rotas("notificacoes/", "{id}/ler", "ler-todas", "aparelhos")
     | _rotas("permissoes/usuarios/{id}/", "acesso-total")
     | _rotas("eventos/{id}/", "presenca")
@@ -104,6 +106,7 @@ REPETIR_DEIXA_O_MESMO_ESTADO = (
     | _rotas("permissoes/setores/{id}/", "renomear", "desativar", "reativar")
     | _rotas("financeiro/chaves-pix/{id}/", "editar", "marcar-padrao", "desativar", "reativar")
     | _rotas("financeiro/recorrencias/{id}/", "editar")
+    | _rotas("marca/estilos/{id}/", "editar", "desativar", "reativar")
 )
 
 _ABERTAS_DO_SITE_E_DO_APP = (
@@ -118,7 +121,11 @@ _ABERTAS_DO_SITE_E_DO_APP = (
     "senhas/redefinir",
 )
 # Não há pessoa autenticada a quem ligar a chave.
-ABERTAS = _rotas("acesso/", *_ABERTAS_DO_SITE_E_DO_APP) | _rotas("acesso/app/", *_ABERTAS_DO_SITE_E_DO_APP)
+ABERTAS = (
+    _rotas("acesso/", *_ABERTAS_DO_SITE_E_DO_APP)
+    | _rotas("acesso/app/", *_ABERTAS_DO_SITE_E_DO_APP)
+    | _rotas("acesso/trocas-de-email/", "consultar", "confirmar")
+)
 
 SEM_CHAVE = {
     "a situação recusa a segunda": A_SITUACAO_RECUSA_A_SEGUNDA,

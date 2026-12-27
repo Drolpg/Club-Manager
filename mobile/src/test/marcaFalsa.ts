@@ -23,6 +23,7 @@ export const MARCA_DO_CLUBE = {
     neutro: { ...MARCA_NEUTRA.temas.neutro, '--fundo': '#FAFAF9' },
   },
   avisos_contraste: [],
+  estilos: [],
 }
 
 export const marcaDoClube = (mudancas: Record<string, unknown> = {}) => () =>

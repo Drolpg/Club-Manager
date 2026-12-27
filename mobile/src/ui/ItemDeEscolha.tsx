@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
 
+import { AmostraDeCor } from './AmostraDeCor'
 import { Texto } from './Texto'
 
 // Maior que o alvo mínimo: as opções vêm em lista, e o toque não pode cair na vizinha.
@@ -11,6 +12,8 @@ interface Props {
   rotulo: string
   /** Texto curto ao lado do rótulo (por exemplo, "padrão do clube"). */
   observacao?: string
+  /** Uma cor (#RRGGBB) mostrada no fim da linha, só como desenho. */
+  amostra?: string
   escolhido: boolean
   /** `radio` (padrão) é a escolha única e `checkbox` a múltipla: muda o papel e o formato do marcador. */
   papel?: 'radio' | 'checkbox'
@@ -23,6 +26,7 @@ interface Props {
 export function ItemDeEscolha({
   rotulo,
   observacao,
+  amostra,
   escolhido,
   papel = 'radio',
   aoEscolher,
@@ -62,6 +66,11 @@ export function ItemDeEscolha({
         <Texto style={estilos.rotulo}>{rotulo}</Texto>
         {observacao && <Texto variante="suave">{observacao}</Texto>}
       </View>
+      {amostra !== undefined && (
+        <View style={estilos.amostra}>
+          <AmostraDeCor cor={amostra} testID={testID && `${testID}-amostra`} />
+        </View>
+      )}
     </Pressable>
   )
 }
@@ -87,6 +96,7 @@ const estilos = StyleSheet.create({
   ponto: { width: 10, height: 10, borderRadius: 5 },
   textos: { flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
   rotulo: { flexShrink: 1 },
+  amostra: { marginLeft: 'auto' },
   marcadorQuadrado: { borderRadius: 4 },
   pontoQuadrado: { borderRadius: 2 },
 })

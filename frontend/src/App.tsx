@@ -10,6 +10,7 @@ import { Calendario } from './paginas/Calendario'
 import { CategoriasDeEvento } from './paginas/CategoriasDeEvento'
 import { Cobrancas } from './paginas/Cobrancas'
 import { ConfiguracaoFinanceira } from './paginas/ConfiguracaoFinanceira'
+import { ConfirmarEmail } from './paginas/ConfirmarEmail'
 import { DetalheDaCobranca } from './paginas/DetalheDaCobranca'
 import { DetalheDaSaida } from './paginas/DetalheDaSaida'
 import { Dashboard } from './paginas/Dashboard'
@@ -21,6 +22,7 @@ import { DetalheDoDocumento } from './paginas/DetalheDoDocumento'
 import { DetalheDoEvento } from './paginas/DetalheDoEvento'
 import { Despublicados } from './paginas/Despublicados'
 import { Entradas } from './paginas/Entradas'
+import { EstilosDoClube } from './paginas/EstilosDoClube'
 import { Documentos } from './paginas/Documentos'
 import { Feed } from './paginas/Feed'
 import { FormularioDeComunicado } from './paginas/FormularioDeComunicado'
@@ -125,6 +127,8 @@ function App() {
         <Route path="/verificar/:token" element={<VerificarEmail />} />
         <Route path="/recuperar-senha" element={<RecuperarSenha />} />
         <Route path="/redefinir-senha/:token" element={<RedefinirSenha />} />
+        {/* Com ou sem o token, é a mesma tela: ela o tira do endereço sem perder o resultado. */}
+        <Route path="/confirmar-email/:token?" element={<ConfirmarEmail />} />
         <Route path="/privacidade" element={<Privacidade />} />
         <Route element={<MolduraDaPessoa />}>
           <Route
@@ -474,6 +478,14 @@ function App() {
             element={
               <ProtegidaPorPermissao permissao={MARCA_GERENCIAR}>
                 <Marca />
+              </ProtegidaPorPermissao>
+            }
+          />
+          <Route
+            path="/admin/marca/estilos"
+            element={
+              <ProtegidaPorPermissao permissao={MARCA_GERENCIAR}>
+                <EstilosDoClube />
               </ProtegidaPorPermissao>
             }
           />

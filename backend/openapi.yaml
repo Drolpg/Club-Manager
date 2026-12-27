@@ -1538,6 +1538,114 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+  /api/v1/acesso/trocas-de-email/confirmar/:
+    post:
+      operationId: acesso_trocas_de_email_confirmar_create
+      description: Com o link e a senha da conta. Encerra todas as sessões dela, inclusive
+        a de quem confirma. A senha errada volta no campo `senha`, com 400.
+      summary: Confirmar a troca de e-mail
+      tags:
+      - acesso
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmacaoDaTrocaDeEmailRequest'
+        required: true
+      responses:
+        '204':
+          description: No response body
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Conflito com o que já existe.
+        '400':
+          description: Entrada inválida (`VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '429':
+          description: Muitas tentativas (`MUITAS_TENTATIVAS`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /api/v1/acesso/trocas-de-email/consultar/:
+    post:
+      operationId: acesso_trocas_de_email_consultar_create
+      description: O link vencido, usado, cancelado ou de conta desativada responde
+        sempre igual.
+      summary: Consultar o link da troca de e-mail
+      tags:
+      - acesso
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkDaTrocaDeEmailRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrocaDeEmailEmAberto'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+        '400':
+          description: Entrada inválida (`VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '429':
+          description: Muitas tentativas (`MUITAS_TENTATIVAS`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '503':
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/acesso/usuarios/:
     get:
       operationId: acesso_usuarios_list
@@ -1705,6 +1813,80 @@ paths:
                 $ref: '#/components/schemas/Erro'
         '404':
           description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /api/v1/acesso/usuarios/{usuario_id}/nome/:
+    post:
+      operationId: acesso_usuarios_nome_create
+      description: De conta ativa ou desativada, inclusive a de quem pede. O nome
+        novo aparece também nos registros antigos, e a pessoa é avisada por e-mail.
+      summary: Corrigir o nome de um usuário
+      parameters:
+      - in: path
+        name: usuario_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - acesso
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NomeDoUsuarioRequest'
+        required: true
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioDoAdmin'
+          description: ''
+        '400':
+          description: Entrada inválida (`VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '409':
+          description: Conflito com o que já existe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Regra de negócio violada pela situação atual do item.
           content:
             application/json:
               schema:
@@ -2033,6 +2215,90 @@ paths:
               schema:
                 $ref: '#/components/schemas/UsuarioDoAdmin'
           description: ''
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '409':
+          description: Conflito com o que já existe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Regra de negócio violada pela situação atual do item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /api/v1/acesso/usuarios/{usuario_id}/trocar-email/:
+    post:
+      operationId: acesso_usuarios_trocar_email_create
+      description: 'Nada muda ainda: o endereço novo recebe um link, que só conclui
+        com a senha da conta, e o atual recebe um aviso. Um pedido novo cancela o
+        anterior. Até 3 pedidos por hora por conta.'
+      summary: Pedir a troca do e-mail de um usuário
+      parameters:
+      - in: path
+        name: usuario_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - acesso
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PedidoDeTrocaDeEmailRequest'
+        required: true
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '202':
+          description: No response body
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Muitas tentativas (`MUITAS_TENTATIVAS`).
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
+        '400':
+          description: Entrada inválida (`VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
         '401':
           description: Sem credencial válida (`NOT_AUTHENTICATED`).
           content:
@@ -11756,6 +12022,367 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+  /api/v1/marca/estilos/:
+    get:
+      operationId: marca_estilos_list
+      description: Os ativos na ordem do seletor e, depois, os desativados, do mais
+        novo ao mais antigo.
+      summary: Lista os estilos do clube, com os ativos primeiro
+      tags:
+      - marca
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EstiloDaGestao'
+          description: ''
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+    post:
+      operationId: marca_estilos_create
+      description: Com dois estilos ativos, responde 409 (`LIMITE_DE_ESTILOS_ATIVOS`);
+        com o nome de outro ativo, 409 (`NOME_DE_ESTILO_EM_USO`). O nome aparece na
+        leitura pública da marca.
+      summary: Cria um estilo do clube, já ativo
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
+      tags:
+      - marca
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstiloEntradaRequest'
+        required: true
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstiloDaGestao'
+          description: ''
+        '400':
+          description: Entrada inválida (`VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '409':
+          description: Conflito com o que já existe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Regra de negócio violada pela situação atual do item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /api/v1/marca/estilos/{estilo_id}/desativar/:
+    post:
+      operationId: marca_estilos_desativar_create
+      description: Tira o estilo da leitura pública e libera a vaga.
+      summary: Desativa um estilo, sem apagá-lo
+      parameters:
+      - in: path
+        name: estilo_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - marca
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstiloDaGestao'
+          description: ''
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '409':
+          description: Conflito com o que já existe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Regra de negócio violada pela situação atual do item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /api/v1/marca/estilos/{estilo_id}/editar/:
+    post:
+      operationId: marca_estilos_editar_create
+      description: Edição do nome, do fundo e da cor, também do estilo desativado.
+      summary: Edita o nome, o fundo e a cor de um estilo
+      parameters:
+      - in: path
+        name: estilo_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - marca
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstiloEntradaRequest'
+        required: true
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstiloDaGestao'
+          description: ''
+        '400':
+          description: Entrada inválida (`VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '409':
+          description: Conflito com o que já existe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Regra de negócio violada pela situação atual do item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /api/v1/marca/estilos/{estilo_id}/reativar/:
+    post:
+      operationId: marca_estilos_reativar_create
+      description: Volta com os mesmos dados, se houver vaga e o nome estiver livre.
+      summary: Reativa um estilo desativado
+      parameters:
+      - in: path
+        name: estilo_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - marca
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstiloDaGestao'
+          description: ''
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '409':
+          description: Conflito com o que já existe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Regra de negócio violada pela situação atual do item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /api/v1/marca/estilos/previa/:
+    get:
+      operationId: marca_estilos_previa_retrieve
+      description: '`cor_ajustada` é o tom que os textos usam quando a cor informada
+        não daria leitura; nulo sem ajuste. `sinal_parecido` é `ERRO`, `AVISO` ou
+        `OK`; nulo se a cor não lembra nenhuma situação.'
+      summary: Calcula a prévia de um estilo, sem gravar
+      parameters:
+      - in: query
+        name: base
+        schema:
+          type: string
+          maxLength: 32
+        required: true
+      - in: query
+        name: cor
+        schema:
+          type: string
+          maxLength: 32
+        required: true
+      tags:
+      - marca
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreviaDoEstilo'
+          description: ''
+        '400':
+          description: Entrada inválida (`VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/marca/historico/:
     get:
       operationId: marca_historico_list
@@ -15331,6 +15958,20 @@ components:
           - 'null'
       required:
       - google_client_id
+    ConfirmacaoDaTrocaDeEmailRequest:
+      type: object
+      description: O token e a senha da conta, que só o pedido feito no servidor dispensa.
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 200
+        senha:
+          type: string
+          default: ''
+          maxLength: 128
+      required:
+      - token
     ContestacaoRequest:
       type: object
       properties:
@@ -16346,6 +16987,83 @@ components:
       - enviado_por
       - id
       - valor
+    EstiloDaGestao:
+      type: object
+      description: O estilo como quem administra a marca o vê, ativo ou não.
+      properties:
+        id:
+          type: string
+          format: uuid
+        nome:
+          type: string
+        base:
+          type: string
+        cor:
+          type: string
+        tokens:
+          type: object
+          additionalProperties:
+            type: string
+        marca_no_destaque:
+          type: string
+        ativo:
+          type: boolean
+        sinal_parecido:
+          type:
+          - string
+          - 'null'
+      required:
+      - ativo
+      - base
+      - cor
+      - id
+      - marca_no_destaque
+      - nome
+      - sinal_parecido
+      - tokens
+    EstiloDoClube:
+      type: object
+      description: 'O estilo ativo que qualquer pessoa lê: sem autor, datas nem avisos
+        de quem administra.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        nome:
+          type: string
+        base:
+          type: string
+        cor:
+          type: string
+        tokens:
+          type: object
+          additionalProperties:
+            type: string
+        marca_no_destaque:
+          type: string
+      required:
+      - base
+      - cor
+      - id
+      - marca_no_destaque
+      - nome
+      - tokens
+    EstiloEntradaRequest:
+      type: object
+      properties:
+        nome:
+          type: string
+          maxLength: 120
+        base:
+          type: string
+          maxLength: 32
+        cor:
+          type: string
+          maxLength: 32
+      required:
+      - base
+      - cor
+      - nome
     EstornoCobrancaResposta:
       type: object
       properties:
@@ -17245,6 +17963,16 @@ components:
       - tipo
       - valor
       - valor_realizado
+    LinkDaTrocaDeEmailRequest:
+      type: object
+      description: O token do link recebido no endereço novo.
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - token
     LiquidarSaidaRequest:
       type: object
       properties:
@@ -17311,6 +18039,17 @@ components:
             type: string
       required:
       - acoes
+    MarcaAtor:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nome:
+          type: string
+      required:
+      - id
+      - nome
     MarcaConfiguracaoSaida:
       type: object
       properties:
@@ -17348,12 +18087,17 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AvisoDeContraste'
+        estilos:
+          type: array
+          items:
+            $ref: '#/components/schemas/EstiloDoClube'
       required:
       - avisos_contraste
       - cor_acento
       - cor_primaria
       - cor_secundaria
       - escudo_url
+      - estilos
       - icones
       - nome_do_clube
       - simbolo_secundario_url
@@ -17524,6 +18268,16 @@ components:
         nome:
           type: string
           maxLength: 200
+      required:
+      - nome
+    NomeDoUsuarioRequest:
+      type: object
+      description: 'Só o nome: o nome de usuário e o e-mail não mudam por esta rota.'
+      properties:
+        nome:
+          type: string
+          minLength: 1
+          maxLength: 120
       required:
       - nome
     NomeRequest:
@@ -18140,6 +18894,17 @@ components:
       - situacao
       - tipo
       - tipo_nome
+    PedidoDeTrocaDeEmailRequest:
+      type: object
+      description: Só o endereço novo. O formato é conferido no serviço, que vale
+        também para o comando do servidor.
+      properties:
+        email:
+          type: string
+          minLength: 1
+          maxLength: 254
+      required:
+      - email
     PedirComplementoRequest:
       type: object
       properties:
@@ -18424,6 +19189,28 @@ components:
       - aguardando
       - em_atraso
       - em_conferencia
+    PreviaDoEstilo:
+      type: object
+      properties:
+        tokens:
+          type: object
+          additionalProperties:
+            type: string
+        marca_no_destaque:
+          type: string
+        cor_ajustada:
+          type:
+          - string
+          - 'null'
+        sinal_parecido:
+          type:
+          - string
+          - 'null'
+      required:
+      - cor_ajustada
+      - marca_no_destaque
+      - sinal_parecido
+      - tokens
     ProporcaoDeHoje:
       type: object
       properties:
@@ -18917,12 +19704,17 @@ components:
       - token_de_push
     RegistroHistoricoMarca:
       type: object
+      description: Uma ação do histórico da marca. `ator` é nulo para ações do sistema.
       properties:
         ator_id:
           type:
           - string
           - 'null'
           format: uuid
+        ator:
+          oneOf:
+          - $ref: '#/components/schemas/MarcaAtor'
+          - type: 'null'
         acao:
           type: string
         item_tipo:
@@ -18940,6 +19732,7 @@ components:
           format: date-time
       required:
       - acao
+      - ator
       - ator_id
       - criado_em
       - dados
@@ -19610,6 +20403,20 @@ components:
           maxLength: 200
       required:
       - token
+    TrocaDeEmailEmAberto:
+      type: object
+      description: 'O que a tela mostra a quem tem o link, antes da senha: nada sobre
+        a conta.'
+      properties:
+        exige_senha:
+          type: boolean
+        email_novo:
+          type: string
+          format: email
+          description: O endereço que a conta vai passar a usar.
+      required:
+      - email_novo
+      - exige_senha
     UploadAtivoEntradaRequest:
       type: object
       properties:

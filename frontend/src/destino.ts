@@ -1,7 +1,14 @@
 const INICIO = '/'
 
 /** As telas de quem não entrou: não servem de destino, e o link delas leva um token. */
-const TELAS_DE_ACESSO = ['entrar', 'convite', 'verificar', 'recuperar-senha', 'redefinir-senha']
+const TELAS_DE_ACESSO = [
+  'entrar',
+  'convite',
+  'verificar',
+  'recuperar-senha',
+  'redefinir-senha',
+  'confirmar-email',
+]
 
 // Espaço, controle, barra invertida e tudo o que não é ASCII visível: num endereço de verdade, vêm escapados.
 const FORA_DE_UM_ENDERECO = /[^!-~]|\\/

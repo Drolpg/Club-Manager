@@ -407,7 +407,7 @@ const CASOS: Caso[] = [
     botao: 'Restaurar padrão',
     texto:
       'Nome, cores e tema padrão voltam ao neutro e o escudo, o símbolo e os ícones atuais são ' +
-      'desvinculados. Os registros continuam na auditoria.',
+      'desvinculados. Os registros continuam na auditoria. Os estilos do clube não mudam.',
     envio: 'POST /marca/restaurar/',
     corpo: { justificativa: 'Fim da campanha' },
     digitado: () => screen.getByLabelText('Justificativa da restauração (opcional)'),

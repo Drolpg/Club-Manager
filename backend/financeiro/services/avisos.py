@@ -16,6 +16,7 @@ from financeiro.domain.autorizacao import (
     PERM_SAIDAS_ENVIAR,
     PERM_SAIDAS_LIQUIDAR,
 )
+from financeiro.domain.transicoes import SituacaoCobranca
 from financeiro.models import (
     Cobranca,
     Complemento,
@@ -240,6 +241,23 @@ def questionamento_decidido(cobranca: Cobranca, questionamento: Questionamento) 
             f"({questionamento.motivo_texto})."
         ),
         chave=f"questionamento-decidido:{questionamento.id}",
+    )
+
+
+def cobranca_isenta_ou_cancelada(cobranca: Cobranca, *, fechou_questionamento: bool) -> None:
+    """O encerramento direto, num aviso só. A justificativa da isenção é lida na cobrança, e não aqui."""
+    isenta = cobranca.situacao == SituacaoCobranca.ISENTA
+    desfecho = (
+        "isenta: você não precisa pagá-la" if isenta else f"cancelada ({cobranca.cancelamento_motivo_texto})"
+    )
+    junto = " Seu questionamento foi encerrado junto." if fechou_questionamento else ""
+    _enviar_cobranca(
+        cobranca,
+        tipo=tipos.NOTIF_COBRANCA_ISENTA_OU_CANCELADA,
+        destinatarios={cobranca.devedor_id},
+        titulo="Cobrança isenta" if isenta else "Cobrança cancelada",
+        texto=f"A cobrança “{cobranca.descricao}” ({reais(cobranca.valor)}) foi {desfecho}.{junto}",
+        chave=f"cobranca-isenta-ou-cancelada:{cobranca.id}",
     )
 
 

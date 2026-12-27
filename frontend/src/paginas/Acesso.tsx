@@ -15,6 +15,7 @@ import { useMarcaOpcional } from '../marca'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
 import { useSessao } from '../sessao'
+import { esquecerSessaoEncerrada, sessaoFoiEncerrada } from '../sessaoEncerrada'
 import { Botao, Cartao, IconeEscudoPadrao } from '../ui'
 
 const DICA_DA_SENHA = 'Use pelo menos 10 caracteres, e não só números.'
@@ -40,6 +41,10 @@ export function Entrar() {
   const [erro, definirErro] = useState<unknown>(null)
   const [reenviado, definirReenviado] = useState(false)
   const [reenvioFalhou, definirReenvioFalhou] = useState(false)
+  const [encerrada] = useState(sessaoFoiEncerrada)
+
+  // Diz uma vez só: na próxima visita a esta tela, já não é novidade.
+  useEffect(() => esquecerSessaoEncerrada(), [])
 
   async function concluir(pedido: Promise<{ usuario: Parameters<typeof definirUsuario>[0] }>) {
     definirErro(null)
@@ -89,6 +94,12 @@ export function Entrar() {
           <h1>Entrar</h1>
           <p className="entrar-sub">Use seu nome de usuário ou e-mail cadastrado.</p>
         </div>
+        {encerrada && (
+          <Alerta variante="info">
+            A sua sessão foi encerrada. Entre de novo. Se o seu e-mail foi trocado, use o novo ou o seu nome de
+            usuário.
+          </Alerta>
+        )}
         <form className="entrar-form" onSubmit={enviar}>
           <Campo
             rotulo="Nome de usuário ou e-mail"

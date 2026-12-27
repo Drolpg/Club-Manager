@@ -1,9 +1,19 @@
 // Único ponto que toca o armazenamento seguro do aparelho (Keystore). Só o token, o ID de instalação, o
-// tema escolhido e, depois de uma saída que a API não confirmou, o token a encerrar ficam no aparelho
-// (RNF-17, ADR-023); nada da pessoa nem da API.
+// tema ou estilo escolhido e, depois de uma saída que a API não confirmou, o token a encerrar ficam no
+// aparelho (RNF-17, ADR-023); nada da pessoa nem da API.
 import * as SecureStore from 'expo-secure-store'
 
 export type NomeDoTema = 'claro' | 'escuro' | 'neutro'
+/** O tema em que um estilo do clube se apoia: o neutro não leva a cor do clube. */
+export type BaseDoEstilo = Exclude<NomeDoTema, 'neutro'>
+
+/** O fundo vai junto do ID: sem rede, ou com o estilo desativado, é ele que vale. */
+export interface EscolhaDeEstilo {
+  id: string
+  base: BaseDoEstilo
+}
+
+export type Escolha = NomeDoTema | EscolhaDeEstilo
 
 const TEMAS: readonly NomeDoTema[] = ['claro', 'escuro', 'neutro']
 const CHAVES = {
@@ -41,12 +51,21 @@ export const gravarEncerramentoPendente = (token: string) =>
   SecureStore.setItemAsync(CHAVES.encerramento, token)
 export const apagarEncerramentoPendente = () => apagar(CHAVES.encerramento)
 
-export async function lerTema(): Promise<NomeDoTema | null> {
-  const tema = await ler(CHAVES.tema)
-  return TEMAS.find((nome) => nome === tema) ?? null
+// O tema fica pelo nome; o estilo, como "estilo:<id>:<fundo>". Qualquer outra coisa é "sem escolha".
+const ESTILO = /^estilo:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}):(claro|escuro)$/
+
+export async function lerTema(): Promise<Escolha | null> {
+  const guardado = await ler(CHAVES.tema)
+  const [, id, base] = ESTILO.exec(guardado ?? '') ?? []
+  if (id) return { id, base: base as BaseDoEstilo }
+  return TEMAS.find((nome) => nome === guardado) ?? null
 }
 
-export const gravarTema = (tema: NomeDoTema) => SecureStore.setItemAsync(CHAVES.tema, tema)
+export const gravarTema = (escolha: Escolha) =>
+  SecureStore.setItemAsync(
+    CHAVES.tema,
+    typeof escolha === 'string' ? escolha : `estilo:${escolha.id}:${escolha.base}`,
+  )
 
 export async function lerOuCriarInstalacao(gerar: () => string): Promise<string> {
   const atual = await ler(CHAVES.instalacao)

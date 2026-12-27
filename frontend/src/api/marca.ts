@@ -1,5 +1,5 @@
 import type { GuardadorDeChave } from './chaveDeEnvio'
-import { apiGet, apiPost, apiPostFormComChave, apiPut } from './client'
+import { apiGet, apiPost, apiPostComChave, apiPostFormComChave, apiPut } from './client'
 
 export type TemaDaMarca = 'claro' | 'escuro' | 'neutro'
 
@@ -40,6 +40,35 @@ export interface AvisoDeContraste {
 
 export type TokensDoTema = Record<string, string>
 
+/** O estilo ativo, como a leitura pública o traz. */
+export interface EstiloDoClube {
+  id: string
+  nome: string
+  base: 'claro' | 'escuro'
+  cor: string
+  tokens: TokensDoTema
+  marca_no_destaque: string
+}
+
+/** A situação com que a cor pode ser confundida: atrasado, a vencer ou pago. */
+export type SinalParecido = 'ERRO' | 'AVISO' | 'OK'
+
+export interface EstiloDaGestao extends EstiloDoClube {
+  ativo: boolean
+  sinal_parecido: SinalParecido | null
+}
+
+/** O que o estilo mostraria se fosse salvo. */
+export interface PreviaDoEstilo {
+  tokens: TokensDoTema
+  marca_no_destaque: string
+  /** O tom usado nos textos, quando a cor escolhida não daria leitura. */
+  cor_ajustada: string | null
+  sinal_parecido: SinalParecido | null
+}
+
+export type EstiloEntrada = Pick<EstiloDoClube, 'nome' | 'base' | 'cor'>
+
 export interface MarcaConfiguracao {
   nome_do_clube: string
   cor_primaria: string
@@ -51,6 +80,8 @@ export interface MarcaConfiguracao {
   icones: Record<SlotDeIcone, string | null>
   temas: Record<TemaDaMarca, TokensDoTema>
   avisos_contraste: AvisoDeContraste[]
+  /** Ausente na API anterior aos estilos: não é o mesmo que nenhum estilo ativo. */
+  estilos?: EstiloDoClube[]
 }
 
 export interface AtualizarMarcaEntrada {
@@ -76,6 +107,8 @@ export interface AtivoEnviado {
 
 export interface RegistroHistoricoMarca {
   ator_id: string | null
+  /** Quem fez. Nulo quando foi o sistema. */
+  ator: { id: string; nome: string } | null
   acao: string
   item_tipo: string
   item_id: string
@@ -233,6 +266,15 @@ export const marcaApi = {
     formData.append('arquivo', arquivo)
     return apiPostFormComChave<AtivoEnviado>(chave, `${base}/ativos/`, formData)
   },
+  estilos: () => apiGet<EstiloDaGestao[]>(`${base}/estilos/`),
+  previaDoEstilo: (fundo: EstiloEntrada['base'], cor: string) =>
+    apiGet<PreviaDoEstilo>(`${base}/estilos/previa/?${new URLSearchParams({ base: fundo, cor })}`),
+  criarEstilo: (chave: GuardadorDeChave, dados: EstiloEntrada) =>
+    apiPostComChave<EstiloDaGestao>(chave, `${base}/estilos/`, dados),
+  editarEstilo: (id: string, dados: EstiloEntrada) =>
+    apiPost<EstiloDaGestao>(`${base}/estilos/${id}/editar/`, dados),
+  desativarEstilo: (id: string) => apiPost<EstiloDaGestao>(`${base}/estilos/${id}/desativar/`),
+  reativarEstilo: (id: string) => apiPost<EstiloDaGestao>(`${base}/estilos/${id}/reativar/`),
   restaurar: (justificativa = '') =>
     apiPost<MarcaConfiguracao>(`${base}/restaurar/`, { justificativa }),
   historico: () => apiGet<RegistroHistoricoMarca[]>(`${base}/historico/`),

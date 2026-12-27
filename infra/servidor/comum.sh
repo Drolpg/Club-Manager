@@ -146,7 +146,37 @@ contar() {
   consultar "$1" "$2" "$CONTAGEM"
 }
 
+# Nome do banco do sistema. Só letras minúsculas, números e "_": ele entra em comandos sem aspas.
+banco_do_sistema() {
+  local nome
+  nome="$(consultar "$1" "" "select current_database()")"
+  [[ "$nome" =~ ^[a-z_][a-z0-9_]*$ ]] || falhar "Nome de banco inesperado."
+  printf '%s' "$nome"
+}
+
+# Uso: trocar_bancos <versão> <banco em uso> <banco novo> <nome para guardar o que estava em uso>
+# Com a API e o worker parados. As duas trocas de nome valem juntas ou nenhuma vale.
+trocar_bancos() {
+  consultar "$1" postgres "
+    select pg_terminate_backend(pid) from pg_stat_activity where datname in ('$2', '$3')" >/dev/null
+  consultar "$1" postgres "
+    begin;
+    alter database $2 rename to $4;
+    alter database $3 rename to $2;
+    commit"
+}
+
 # --- Cópia ---------------------------------------------------------------------------------------------------
+# Uso: copiar_banco <versão> <pasta>. Deixa na pasta o banco.dump e o contagens.txt, do mesmo retrato.
+copiar_banco() {
+  roteiro_da_copia >"$TEMPORARIA/copia.psql"
+  # shellcheck disable=SC2016
+  composicao "$1" exec -T db sh -c \
+    'exec psql -XAtq -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+    <"$TEMPORARIA/copia.psql" >"$2/banco.dump"
+  composicao "$1" exec -T db cat /tmp/contagens.txt </dev/null >"$2/contagens.txt"
+}
+
 # O banco vai antes dos anexos: como nada é apagado, todo anexo citado no banco copiado está no arquivo. O
 # somas.txt é enviado por último; sem ele, a cópia está incompleta.
 fazer_copia() {
@@ -154,12 +184,7 @@ fazer_copia() {
   id="$(date -u +%Y%m%dT%H%M%SZ)"
   pasta="$TEMPORARIA/$id"
   mkdir "$pasta"
-  roteiro_da_copia >"$TEMPORARIA/copia.psql"
-  # shellcheck disable=SC2016
-  composicao "$versao" exec -T db sh -c \
-    'exec psql -XAtq -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
-    <"$TEMPORARIA/copia.psql" >"$pasta/banco.dump"
-  composicao "$versao" exec -T db cat /tmp/contagens.txt </dev/null >"$pasta/contagens.txt"
+  copiar_banco "$versao" "$pasta"
   composicao "$versao" run --rm --no-deps -T api tar -C /app/media -czf - . </dev/null >"$pasta/anexos.tar.gz"
   printf '%s\n' "$versao" >"$pasta/versao.txt"
   cp "$RAIZ/versoes/$versao/versao.env" "$pasta/imagens.txt"

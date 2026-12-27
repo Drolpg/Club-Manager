@@ -13,6 +13,7 @@ import { CampoParaCopiar } from '../CampoParaCopiar'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
 import { Alerta, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { DO_CONVITE, DO_USUARIO } from '../confirmacoes'
+import { CORRECOES, ROTULO_DA_CORRECAO, type Correcao } from '../correcoes'
 import { dataEHora } from '../formatos'
 import { SITUACAO_DO_CONVITE, SITUACAO_DO_USUARIO, mensagemDoErro, mensagemDosErros } from '../mensagens'
 import { useSessao } from '../sessao'
@@ -36,6 +37,7 @@ import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useLista } from '../useLista'
 import { useLugarNaLista } from '../useLugarNaLista'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
+import { CorrecaoDaConta } from './CorrecaoDaConta'
 
 export function Convites() {
   const { itens, erro, definirErro, recarregar, erroDaCarga, tentarDeNovo } =
@@ -198,7 +200,8 @@ function filtrosDaUrl(parametros: URLSearchParams): FiltrosDeUsuarios {
 }
 
 export function Usuarios() {
-  const { usuario: eu } = useSessao()
+  const { usuario: eu, recarregar: recarregarSessao } = useSessao()
+  const [emCorrecao, definirEmCorrecao] = useState<{ usuario: Usuario; correcao: Correcao } | null>(null)
   const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl, NA_MEMORIA)
   const carregar = useCallback(() => acesso.usuarios(filtros), [filtros])
   const { itens, pronta, erro, definirErro, recarregar, erroDaCarga, tentarDeNovo } =
@@ -219,6 +222,12 @@ export function Usuarios() {
     } catch (falha) {
       definirErro(falha)
     }
+  }
+
+  function corrigiu() {
+    recarregar()
+    // O nome de quem está logado aparece também na moldura.
+    if (emCorrecao?.usuario.id === eu?.id) void recarregarSessao()
   }
 
   return (
@@ -309,6 +318,17 @@ export function Usuarios() {
                           {ROTULO_DA_ACAO[acao]}
                         </Botao>
                       ))}
+                    {CORRECOES.filter((correcao) => usuario.acoes?.includes(correcao)).map((correcao) => (
+                      <Botao
+                        key={correcao}
+                        type="button"
+                        tamanho="pequeno"
+                        aria-label={`${ROTULO_DA_CORRECAO[correcao]} de ${usuario.nome}`}
+                        onClick={() => definirEmCorrecao({ usuario, correcao })}
+                      >
+                        {ROTULO_DA_CORRECAO[correcao]}
+                      </Botao>
+                    ))}
                   </div>
                 </CelulaDaTabela>
               </LinhaDaTabela>
@@ -316,6 +336,9 @@ export function Usuarios() {
           </CorpoDaTabela>
         </TabelaDados>
       </Tabela>
+      {emCorrecao && (
+        <CorrecaoDaConta {...emCorrecao} aoCorrigir={corrigiu} aoFechar={() => definirEmCorrecao(null)} />
+      )}
       {dialogo}
     </Pagina>
   )

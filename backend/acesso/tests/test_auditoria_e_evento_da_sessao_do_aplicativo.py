@@ -169,4 +169,5 @@ def test_motivos_de_encerramento_sao_os_da_especificacao() -> None:
         "NOVO_LOGIN_NA_INSTALACAO",
         "LIMITE_DE_SESSOES",
         "PRAZO_SEM_USO",
+        "EMAIL_ALTERADO",
     }
