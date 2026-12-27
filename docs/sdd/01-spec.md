@@ -125,10 +125,10 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-059 | O devedor baixa o recibo em PDF de uma cobrança paga | Implementado |
 | RF-060 | O sistema marca como atrasada a cobrança vencida sem pagamento validado e notifica o devedor e quem responde pelo financeiro | Implementado |
 | RF-061 | O devedor questiona uma cobrança, com texto | Implementado |
-| RF-062 | Quem tem a permissão decide o questionamento (isentar, cancelar ou manter), com motivo; o devedor é notificado | Implementado |
-| RF-063 | Quem tem a permissão de isentar isenta uma cobrança, com justificativa | Implementado |
+| RF-062 | Quem tem a permissão decide o questionamento (isentar, cancelar ou manter), com motivo; o devedor é notificado. Se a cobrança é isenta ou cancelada direto, o questionamento aberto se encerra junto, e o mesmo aviso diz isso | Implementado |
+| RF-063 | Quem tem a permissão de isentar isenta uma cobrança, com justificativa; o devedor é notificado | Implementado |
 | RF-064 | Quem tem a permissão suspende, por um período e com justificativa, a geração das cobranças recorrentes de um diretor, e encerra a suspensão | Implementado |
-| RF-065 | Quem tem a permissão cancela uma cobrança, com motivo | Implementado |
+| RF-065 | Quem tem a permissão cancela uma cobrança, com motivo; o devedor é notificado | Implementado |
 | RF-066 | O sistema convoca o devedor quando o limite de inadimplência da cobrança acaba, e notifica quem responde pelo financeiro. O devedor desativado também é convocado, sem receber aviso, para a dívida poder ser perdoada ou renegociada | Implementado |
 | RF-067 | O devedor convocado registra a justificativa da dívida | Implementado |
 | RF-068 | Quem tem a permissão perdoa uma dívida atrasada, com motivo | Implementado |
@@ -154,7 +154,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-080 | Quem tem a permissão devolve uma prestação de contas ao solicitante para correção, com motivo. O solicitante é avisado; se foi desativado, são avisados os que podem refazê-la por ele, menos quem a devolveu | Implementado |
 | RF-081 | Quem tem a permissão liquida a saída depois de conferir a prestação de contas | Implementado |
 | RF-082 | Quem tem a permissão cancela uma saída antes do envio do recurso, com motivo | Implementado |
-| RF-083 | Quem tem a permissão estorna um registro liquidado (saída, entrada ou cobrança paga), com justificativa, gerando um lançamento ligado ao original | Implementado |
+| RF-083 | Quem tem a permissão, e não pediu o gasto, não registrou a entrada nem é o devedor da cobrança, estorna um registro liquidado (saída, entrada ou cobrança paga), com justificativa, gerando um lançamento ligado ao original | Implementado |
 | RF-126 | O sistema lembra o solicitante da prestação de contas aos 5 dias do envio e, vencido o prazo de 7 dias, avisa também quem liquida | Implementado |
 | RF-127 | O aprovador de um gasto vê o total validado de entradas, o liquidado de saídas e o comprometido | Implementado |
 | RF-128 | Quem envia recursos registra, na mesma saída, o envio da diferença de um complemento aprovado | Implementado |
@@ -226,9 +226,21 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | ID | Requisito | Status |
 | --- | --- | --- |
 | RF-112 | Quem tem a permissão cadastra o escudo e as cores base do clube | Implementado |
-| RF-113 | O sistema aplica a marca em toda a interface e oferece opções de tema derivadas das cores base | Implementado |
+| RF-113 | O sistema aplica a marca em toda a interface e oferece opções de tema derivadas das cores base, além dos estilos do clube (RF-190) | Implementado |
 | RF-114 | Quem tem a permissão substitui os ícones e símbolos padrão | Implementado |
 | RF-115 | A API entrega a configuração de marca ao site, e os PDFs levam o escudo e as cores | Implementado |
+
+##### Estilos do clube (v1.3.0)
+
+| ID | Requisito | Status |
+| --- | --- | --- |
+| RF-187 | Quem tem a permissão de gerenciar a marca cria e edita um estilo do clube, com nome, fundo (claro ou escuro) e uma cor | Em implementação |
+| RF-188 | Quem cria ou edita um estilo vê uma prévia com as cores calculadas, sem gravar nada | Em implementação |
+| RF-189 | Quem tem a permissão desativa e reativa um estilo, que nunca é apagado | Em implementação |
+| RF-190 | Cada pessoa escolhe, em cada aparelho, um dos temas ou um estilo ativo, no site e no app | Em implementação |
+| RF-191 | Quem usava um estilo que foi desativado passa ao tema do fundo dele e é avisado uma vez | Em implementação |
+| RF-192 | O sistema avisa, sem impedir, quando a cor do estilo se parece com a de uma situação (erro, aviso ou certo) | Em implementação |
+| RF-193 | O histórico da marca mostra quem fez cada mudança e quando, inclusive criar, alterar, desativar e reativar um estilo | Em implementação |
 
 ##### Aplicativo — sessão do aplicativo (A1)
 
@@ -239,7 +251,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-150 | O usuário sai do app, e a sessão do aplicativo daquele aparelho é encerrada | Implementado |
 | RF-151 | O usuário vê os próprios aparelhos com sessão do aplicativo ativa e encerra um deles ou todos | Implementado |
 | RF-152 | O admin encerra as sessões do aplicativo de um usuário, por exemplo num aparelho perdido | Implementado |
-| RF-153 | O sistema encerra todas as sessões do aplicativo do usuário quando a senha é redefinida ou o usuário é desativado | Implementado |
+| RF-153 | O sistema encerra todas as sessões do aplicativo do usuário quando a senha é redefinida, o e-mail é trocado ou o usuário é desativado | Implementado |
 | RF-154 | O sistema encerra a sessão do aplicativo que passa do prazo sem uso | Implementado |
 
 ##### Aplicativo — acesso pelo app (A4)
@@ -288,6 +300,14 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-186 | Quem anexa um comprovante vê, antes de escolher o arquivo, o aviso para cobrir CPF, agência e conta | Em implementação |
 | RF-194 | O site tem uma página pública de privacidade, em `/privacidade`, aberta sem sessão, com o texto do aviso do cadastro | Em implementação |
 
+##### Correção de conta (v1.3.0)
+
+| ID | Requisito | Status |
+| --- | --- | --- |
+| RF-181 | O admin corrige o nome de uma conta ativa ou desativada; a pessoa com a conta ativa é avisada por e-mail | Em implementação |
+| RF-182 | O admin pede a troca do e-mail de uma conta ativa; o endereço novo recebe um link, e o atual, um aviso. Nada muda até a pessoa confirmar | Em implementação |
+| RF-183 | A pessoa conclui a troca do e-mail com o link e a senha da conta; todas as sessões dela terminam, e o endereço antigo é avisado | Em implementação |
+
 ### Regras de negócio
 
 | ID | Regra | Contexto |
@@ -300,14 +320,14 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RN-006 | Presidente é um cargo como os outros, sem poder especial | Identidade e Permissões |
 | RN-007 | Acesso total não inclui a permissão de auto-aprovação | Identidade e Permissões |
 | RN-008 | O perfil de um usuário só é visto por ele e pelo admin | Identidade e Permissões |
-| RN-009 | Toda notificação é registrada e o usuário não desliga o registro; cada usuário só vê as suas | Notificações |
+| RN-009 | Toda notificação é registrada e o usuário não desliga o registro; cada usuário só vê as suas. O texto só é retirado no caso da RN-042 | Notificações |
 | RN-010 | Cada solicitação tem um só aprovador por versão; o que precisa de duas decisões são duas solicitações ligadas | Aprovações |
 | RN-011 | Toda decisão (de solicitação, de pagamento, de questionamento, de dívida, de entrada) tem um motivo de decisão da lista, com texto opcional | Todos |
-| RN-012 | Ninguém decide em causa própria: o solicitante não decide o próprio pedido, o devedor não valida o próprio pagamento, o solicitante não liquida a própria saída nem valida ou rejeita a devolução da própria sobra, mesmo registrada por outra pessoa. A exceção é a permissão de auto-aprovação, que fica marcada no histórico | Aprovações, Financeiro |
+| RN-012 | Ninguém decide em causa própria: o solicitante não decide o próprio pedido, o devedor não valida o próprio pagamento, o solicitante não liquida a própria saída nem valida ou rejeita a devolução da própria sobra, mesmo registrada por outra pessoa. Quem pediu o gasto não estorna a própria saída, e quem registrou a entrada não a estorna; na devolução da sobra, nem quem a registrou nem quem pediu o gasto. A exceção é a permissão de auto-aprovação, que fica marcada no histórico e só vale para decidir o próprio pedido | Aprovações, Financeiro |
 | RN-013 | Todo estado final é imutável; corrigir é criar um registro novo, justificado e ligado ao original | Todos |
 | RN-014 | Nada é apagado: o que é desativado, cancelado ou estornado continua no histórico | Todos |
 | RN-015 | Só conta como realizado o valor que foi validado | Financeiro, Relatórios |
-| RN-016 | Cobrança isenta, perdoada, cancelada ou renegociada não gera aviso nem conta como inadimplência | Financeiro |
+| RN-016 | Cobrança isenta, perdoada, cancelada ou renegociada não gera lembrete, aviso de atraso nem convocação, e não conta como inadimplência. O aviso do próprio encerramento sai uma vez | Financeiro |
 | RN-017 | Diretor desativado não recebe cobrança nova | Financeiro |
 | RN-018 | Categoria já usada é desativada, e não apagada | Financeiro, Eventos |
 | RN-019 | Uma saída só existe a partir de uma solicitação de gasto aprovada, e o valor enviado não passa do aprovado | Financeiro |
@@ -319,13 +339,20 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RN-025 | As respostas de login, de recuperação de senha e de convite inválido não revelam se uma conta, um e-mail ou um convite existe | Identidade e Permissões |
 | RN-026 | Um valor entra no período na data em que se tornou realizado: a validação do pagamento ou da entrada, a liquidação da saída | Relatórios, Financeiro |
 | RN-027 | O estorno entra no período da data dele, com sinal contrário e na categoria do original; o original continua no período dele | Relatórios, Financeiro |
-| RN-028 | A sessão do aplicativo vale até ser encerrada ou vencer por inatividade; redefinir a senha ou desativar o usuário encerra todas | Identidade e Permissões |
+| RN-028 | A sessão do aplicativo vale até ser encerrada ou vencer por inatividade; redefinir a senha, trocar o e-mail ou desativar o usuário encerra todas | Identidade e Permissões |
 | RN-029 | Um aparelho só recebe push enquanto a sessão do aplicativo dele vale, e o mesmo token de push nunca fica ativo em dois registros | Notificações |
 | RN-030 | O push nunca mostra valor em dinheiro, nome de terceiro ou dado pessoal; o detalhe só aparece dentro do app | Notificações |
 | RN-031 | A mesma chave Pix não é cadastrada duas vezes: a comparação é pelo valor normalizado, sem olhar o tipo; se a que existe está desativada, ela é reativada. Só valem os algarismos de 0 a 9: os de outras escritas são recusados, e não convertidos | Financeiro |
 | RN-032 | A chave Pix ou a categoria usada por uma recorrência ativa não é desativada: a recusa diz quantas a usam e manda trocá-la nelas ou desativá-las antes. A recorrência que já parou por isso não gera cobrança, e a rotina diária a registra no log e a conta | Financeiro |
 | RN-033 | O fluxo de caixa cobre até 60 meses, contando o primeiro e o último. A geração de um relatório tem tempo máximo de 10 minutos: passando dele, o pedido falha e quem pediu é avisado | Relatórios |
 | RN-034 | A competência que vence sem ter sido gerada não vira cobrança depois: a rotina diária a registra no log e a conta por 31 dias, e quem opera o financeiro cria uma cobrança avulsa. A que venceu antes de a recorrência existir, ou durante uma suspensão, não conta | Financeiro |
+| RN-041 | O e-mail de uma conta só muda com o link enviado ao endereço novo e a senha da conta, também para o admin. A exceção é o comando do servidor, para quem perdeu a senha e o e-mail: o link dele dispensa a senha, e a auditoria registra o pedido | Identidade e Permissões |
+| RN-042 | Quando um nome é corrigido, a notificação que cita o nome antigo perde o texto; o registro, a data e o vínculo com o item ficam. É a única alteração aceita numa notificação, além da leitura | Notificações |
+| RN-043 | O clube tem no máximo dois estilos ativos, também quando duas pessoas agem ao mesmo tempo | Marca |
+| RN-044 | O nome do estilo tem de 1 a 24 caracteres visíveis, com ao menos uma letra ou um número, e não repete o de outro estilo ativo nem o de um tema, sem diferenciar maiúsculas | Marca |
+| RN-045 | Do estilo só se escolhem o fundo e uma cor; o sistema calcula o resto, e as cores de situação são as do fundo | Marca |
+| RN-046 | O estilo nunca é o tema padrão do clube e não muda o nome, o escudo, os ícones, os recibos nem os PDFs | Marca |
+| RN-047 | O estilo desativado nunca é apagado; reativá-lo exige uma vaga e o nome livre | Marca |
 
 ### Requisitos não funcionais
 
@@ -345,15 +372,20 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RNF-12 | Tipos de usuário e permissões são extensíveis, e nada impede um deploy por cliente ou um SaaS no futuro | Arquitetura | Revisão de arquitetura por marco; nenhuma identidade de clube fixa no código, com uma exceção, por decisão do dono de 2026-12-26: as imagens do ícone, da abertura e do aviso do app levam o escudo do clube |
 | RNF-13 | Logs estruturados, com ID de correlação, sem dados pessoais, tokens ou segredos | Segurança | Revisão de segurança por marco |
 | RNF-14 | Os fluxos críticos (aprovação, validação, permissões, recorrência) têm teste de ponta a ponta | Qualidade | Suíte de ponta a ponta no CI |
-| RNF-15 | O site aplica de forma consistente o Design System em todas as telas, sem rolagem horizontal em 375 px, 960 px e 1366 px, com alvos móveis >= 44 px, fontes servidas localmente sem CDN externa e contraste WCAG AA (>= 4,5:1 texto normal; >= 3,0:1 bordas de campo) nos três temas e para qualquer paleta | Usabilidade e Acessibilidade | Testes de contraste em `marca/tests/test_dominio_cores.py`, suítes do site em `frontend/src/*.test.tsx` e conferência nos contêineres |
+| RNF-15 | O site aplica de forma consistente o Design System em todas as telas, sem rolagem horizontal em 375 px, 960 px e 1366 px, com alvos móveis >= 44 px, fontes servidas localmente sem CDN externa e contraste WCAG AA (>= 4,5:1 texto normal; >= 3,0:1 bordas de campo) nos três temas, nos estilos do clube e para qualquer paleta | Usabilidade e Acessibilidade | Testes de contraste em `marca/tests/test_dominio_cores.py`, suítes do site em `frontend/src/*.test.tsx` e conferência nos contêineres |
 | RNF-16 | O app não tem regra de negócio, decisão de permissão nem auditoria: o que ele mostra e permite vem da API | Arquitetura | Revisão por marco; nenhum teste de regra no app; ações a partir de `acoes` da API |
 | RNF-17 | O token de acesso fica só como hash no servidor e só no armazenamento seguro do aparelho, nunca em log ou URL; dado financeiro e pessoal não fica no aparelho além do cache privado temporário de anexos | Segurança | Testes da API e do app; revisão de segurança da fase |
 | RNF-18 | O esquema OpenAPI versionado é igual ao gerado pela API, e os tipos do app são iguais aos do esquema | Arquitetura | Verificação no `verify` do backend e do app |
 | RNF-19 | O app tem lint, tipos, testes com cobertura mínima de 80% e ponta a ponta dos fluxos críticos no emulador Android | Qualidade | `npm run verify` em `mobile/` e a suíte de ponta a ponta no CI |
 | RNF-20 | Desenvolver, testar e distribuir o app no Android não tem custo recorrente, e o CI do app cabe no plano gratuito | Operação | Conferência das contas e dos minutos do CI no fechamento da fase |
-| RNF-21 | O app aplica a marca de forma consistente, com contraste WCAG AA nos três temas, alvos de toque >= 44 px e fontes locais | Usabilidade e Acessibilidade | Testes do app e conferência no emulador |
+| RNF-21 | O app aplica a marca de forma consistente, com contraste WCAG AA nos três temas e nos estilos do clube, alvos de toque >= 44 px e fontes locais | Usabilidade e Acessibilidade | Testes do app e conferência no emulador |
 | RNF-22 | O app de release só fala com a API por HTTPS | Segurança | Configuração de release e teste no A11 |
 | RNF-23 | Repetir um envio de criação não cria outro registro | Confiabilidade | Testes da API com a mesma chave, em sequência e ao mesmo tempo; teste que classifica toda rota `POST`; testes do site e do app que exigem a chave em cada rota protegida que usam |
+| RNF-26 | Nome, e-mail e telefone não vão para a auditoria, o log nem a fila quando são corrigidos ou trocados | Segurança | Testes que procuram os dados e o token na auditoria, no log e nas tarefas |
+| RNF-27 | O app já instalado continua funcionando com a API que corrige o nome e troca o e-mail | Confiabilidade | O contrato só ganha rotas e campos; conferência do app instalado contra a API nova |
+| RNF-28 | O estilo mantém o contraste WCAG AA (>= 4,5:1 no texto; >= 3,0:1 nas bordas de campo) com qualquer cor, e a situação aparece sempre escrita, e não só pela cor | Usabilidade e Acessibilidade | Teste do cálculo com uma grade de cores nos dois fundos; testes do site e do app |
+| RNF-29 | Os estilos só acrescentam campos à resposta: o app e o site anteriores funcionam com a API nova, e uma falha na leitura não apaga a escolha da pessoa | Confiabilidade | Testes do site e do app com a resposta sem a lista e com a leitura em falha |
+| RNF-30 | A leitura pública da marca não refaz o cálculo dos estilos a cada pedido | Desempenho | Teste que conta os cálculos em leituras seguidas |
 
 
 
@@ -404,8 +436,8 @@ Sessão do site, sem token no corpo das respostas:
    resposta é 403 `CSRF_FAILED`.
 4. `DELETE /api/v1/acesso/sessao/` encerra a sessão.
 
-A sessão acaba depois de 7 dias sem uso. Desativar o usuário ou trocar a senha encerra as sessões na requisição
-seguinte.
+A sessão acaba depois de 7 dias sem uso. Desativar o usuário, trocar a senha ou concluir a troca do
+e-mail encerra as sessões na requisição seguinte.
 
 Os cookies são marcados como `Secure` quando `DJANGO_DEBUG=0`. Navegadores aceitam isso em `http://localhost`;
 ferramentas como o `curl` também. Bibliotecas que não enviam cookie `Secure` por HTTP precisam ser configuradas.
@@ -428,9 +460,22 @@ Sessão do aplicativo, com token de acesso (ADR-023):
    e não pedem CSRF.
 
 A sessão do aplicativo acaba depois de 30 dias sem uso, ao sair, ao ser encerrada pelo usuário ou pelo admin,
-ao redefinir a senha, ao desativar o usuário, com um login novo na mesma instalação, ou quando o usuário passa
-de 5 sessões válidas (a de último uso mais antigo sai). Ela nunca é apagada: o registro guarda quando e por
-quê.
+ao redefinir a senha, ao concluir a troca do e-mail, ao desativar o usuário, com um login novo na mesma
+instalação, ou quando o usuário passa de 5 sessões válidas (a de último uso mais antigo sai). Ela nunca é apagada:
+o registro guarda quando e por quê.
+
+Troca do e-mail (RF-182 e RF-183):
+
+1. O admin pede em `POST /api/v1/acesso/usuarios/{id}/trocar-email/`. Nada muda na conta: o endereço novo recebe um
+   link, que vale 24 horas e uma vez, e o atual, um aviso.
+2. Quem abre o link consulta a troca (`acesso/trocas-de-email/consultar/`), que devolve o endereço novo e se pede a
+   senha, e a conclui (`…/confirmar/`) com a senha da conta. Um pedido novo, ou desativar a conta, cancela o que estava em aberto.
+3. Concluir encerra todas as sessões, do site e do app, desfaz o vínculo com o Google, invalida os links de senha
+   enviados antes e avisa o endereço antigo.
+4. Quem perdeu a senha e o e-mail depende de `manage.py trocar_email <nome de usuário>`, no servidor: o link dele
+   dispensa a senha.
+
+As duas rotas do link não existem em `acesso/app/`. O link colado no app abre o site.
 
 ### Erros
 
@@ -461,13 +506,13 @@ R$ 9.999.999.999,99. Acima disso, a recusa é `VALIDATION_ERROR` em `itens` ou e
 | `CSRF_FAILED` | 403 | Escrita sem o token CSRF válido |
 | `VALIDATION_ERROR` | 400 | Campo ausente, mal formatado, arquivo inválido ou senha fora da política |
 | `NOT_FOUND` | 404 | Recurso, rota ou ativo de marca desvinculado ou inexistente |
-| `MUITAS_TENTATIVAS` | 429 | Limite de tentativas de login ou de requisições por IP |
+| `MUITAS_TENTATIVAS` | 429 | Limite de tentativas de login ou de requisições por IP; mais de 3 pedidos de troca de e-mail por hora na mesma conta |
 | `INDISPONIVEL` | 503 | O limite de tentativas não pôde ser conferido (login, cadastro, convite, recuperação de senha): nada foi feito, e basta tentar de novo em alguns minutos |
 | `CREDENCIAIS_INVALIDAS` | 401 | Identificador ou senha errados, conta inexistente ou inativa |
 | `EMAIL_NAO_VERIFICADO` | 403 | Senha certa numa conta que aguarda verificação |
 | `CONVITE_INVALIDO` | 404 | Convite usado, expirado, revogado ou inexistente |
-| `NOME_DE_USUARIO_EM_USO`, `EMAIL_EM_USO` | 409 | Cadastro com dado já usado |
-| `LINK_INVALIDO` | 400 | Link de verificação ou de recuperação inválido ou vencido |
+| `NOME_DE_USUARIO_EM_USO`, `EMAIL_EM_USO` | 409 | Cadastro com dado já usado; `EMAIL_EM_USO`, também ao pedir ou concluir a troca do e-mail |
+| `LINK_INVALIDO` | 400 | Link de verificação, de recuperação ou de troca de e-mail inválido, usado, cancelado ou vencido, sem dizer qual |
 | `GOOGLE_INVALIDO` | 401 | Credencial do Google recusada, ou login com Google não configurado |
 | `ACESSO_SO_POR_CONVITE` | 403 | Login com Google de quem não tem conta |
 | `CONTA_JA_EXISTE` | 409 | Cadastro com Google de um e-mail que já tem conta |
@@ -478,7 +523,7 @@ R$ 9.999.999.999,99. Acima disso, a recusa é `VALIDATION_ERROR` em `itens` ou e
 | `CARGO_EM_USO`, `SETOR_EM_USO` | 422 | Desativar cargo ou setor que usuários ativos têm; `details.usuarios` traz a quantidade |
 | `CARGO_INATIVO`, `SETOR_INATIVO` | 422 | Classificar com cargo ou setor inativo |
 | `JA_ESTA_ATIVO`, `JA_ESTA_INATIVO` | 422 | Reativar o que está ativo, ou desativar o que está inativo |
-| `USUARIO_NAO_ESTA_ATIVO` | 422 | Também ao classificar usuário que não está ativo |
+| `USUARIO_NAO_ESTA_ATIVO` | 422 | Também ao classificar usuário que não está ativo, ao pedir a troca do e-mail dele e ao corrigir o nome de quem aguarda verificação |
 | `ACESSO_TOTAL_SO_PARA_USUARIO` | 422 | Conceder o acesso total a cargo ou setor |
 | `CONCESSAO_JA_REVOGADA` | 422 | Revogar uma concessão já revogada |
 | `SO_O_SOLICITANTE` | 403 | Retirar, reenviar ou editar a solicitação de outra pessoa |
@@ -508,6 +553,7 @@ R$ 9.999.999.999,99. Acima disso, a recusa é `VALIDATION_ERROR` em `itens` ou e
 | `NAO_HA_EXCESSO_PARA_COMPLEMENTO`, `COMPLEMENTO_JA_EM_ANDAMENTO` | 422 | Pedir complemento sem ter gasto mais do que recebeu, ou com outro em andamento ou aprovado à espera de envio |
 | `DEVOLUCAO_PENDENTE`, `DIFERENCA_NAO_ACERTADA` | 422 | Liquidar com devolução em validação ou com a diferença da prestação sem acerto |
 | `NAO_PODE_ESTORNAR` | 422 | Estornar cobrança, entrada ou saída fora da situação que o permite |
+| `SOLICITANTE_NAO_ESTORNA`, `REGISTRADOR_NAO_ESTORNA` | 403 | Quem pediu o gasto tenta estornar a própria saída ou a devolução da sobra; quem registrou a entrada tenta estorná-la. Vale também para o admin. Se ninguém mais tem a permissão, a mensagem diz para concedê-la a outra pessoa |
 | `COMANDO_DO_MODULO_DONO` | 422 | Enviar, retirar, reenviar, editar, reabrir ou cancelar pela rota do motor uma solicitação de tipo conduzido pelo módulo dono (a do evento) |
 | `EVENTO_ENCERRADO` | 422 | Qualquer comando sobre evento realizado ou cancelado |
 | `NAO_ESTA_RECUSADO`, `NAO_ESTA_PUBLICADO` | 422 | Reabrir evento que não está recusado; realizar ou responder presença fora de publicado |
@@ -518,6 +564,7 @@ R$ 9.999.999.999,99. Acima disso, a recusa é `VALIDATION_ERROR` em `itens` ou e
 | `DOCUMENTO_ARQUIVADO`, `DOCUMENTO_JA_ARQUIVADO`, `DOCUMENTO_NAO_ESTA_ARQUIVADO` | 422 | Nova versão ou vínculo com documento arquivado; arquivar o arquivado ou desarquivar o vigente |
 | `PEDIDOS_EM_ANDAMENTO` | 409 | Pedir um relatório com três pedidos próprios na fila ou gerando |
 | `RELATORIO_NAO_DISPONIVEL` | 409 | Baixar o arquivo de um pedido que não está pronto; `details` traz a situação |
+| `LIMITE_DE_ESTILOS_ATIVOS`, `NOME_DE_ESTILO_EM_USO` | 409 | Criar ou reativar um estilo com dois ativos; criar, reativar ou renomear um ativo com o nome de outro estilo ativo |
 | `CHAVE_DE_IDEMPOTENCIA_REUTILIZADA` | 409 | A mesma `Idempotency-Key` com outra rota ou outro conteúdo; nada é gravado |
 | `ENVIO_JA_REGISTRADO` | 409 | Repetição de um envio cuja resposta tem um segredo e não é guardada (gerar convite); a lista mostra o convite, que pode ser regenerado |
 | `INTERNAL_ERROR` | 500 | Erro inesperado; o detalhe fica só no log, com o `X-Request-ID` da resposta |
@@ -537,8 +584,9 @@ convite) ou não.
 | Cadastro | `POST acesso/cadastros/`, `POST acesso/cadastros/google/` (`telefone` pode faltar ou vir vazio; `null` é `400`; o mesmo vale nas rotas do app) | Aberta, com convite |
 | Verificação de e-mail | `POST acesso/verificacoes/`, `POST acesso/verificacoes/reenviar/` | Aberta |
 | Senha | `POST acesso/senhas/recuperar/`, `POST acesso/senhas/redefinir/` | Aberta |
-| Usuários | `GET acesso/usuarios/` (`?situacao=AGUARDANDO_VERIFICACAO\|ATIVO\|INATIVO`, `?busca=`); `POST acesso/usuarios/{id}/desativar/`, `…/reativar/`, `…/tornar-admin/`, `…/remover-admin/`; `GET acesso/usuarios/{id}/historico/` | Admin |
-| Ações gerais em acesso | `GET acesso/acoes/` (`acoes`: `gerenciar_usuarios`, `gerenciar_convites`). Lista vazia a quem não pode, nunca `403`; sem auditoria (ADR-026). Os usuários do admin trazem `acoes`, `papel` e `com_cargo`, e os convites trazem `acoes` | Usuário ativo, pela sessão do site ou pelo token do app |
+| Usuários | `GET acesso/usuarios/` (`?situacao=AGUARDANDO_VERIFICACAO\|ATIVO\|INATIVO`, `?busca=`); `POST acesso/usuarios/{id}/desativar/`, `…/reativar/`, `…/tornar-admin/`, `…/remover-admin/`, `…/nome/` (só `nome`, até 120 caracteres; conta ativa ou desativada, também a própria; o mesmo nome não faz nada), `…/trocar-email/` (só `email`; `202` sem corpo; só conta ativa); `GET acesso/usuarios/{id}/historico/` | Admin |
+| Troca de e-mail pelo link | `POST acesso/trocas-de-email/consultar/` (`token`; devolve `exige_senha` e `email_novo`); `POST acesso/trocas-de-email/confirmar/` (`token`, `senha`; `204`; senha errada é `VALIDATION_ERROR` em `senha`) | Aberta, com o link; os mesmos limites do login e das rotas abertas |
+| Ações gerais em acesso | `GET acesso/acoes/` (`acoes`: `gerenciar_usuarios`, `gerenciar_convites`). Lista vazia a quem não pode, nunca `403`; sem auditoria (ADR-026). Os usuários do admin trazem `acoes` (entre elas `corrigir_nome` e `trocar_email`), `papel` e `com_cargo`, e os convites trazem `acoes` | Usuário ativo, pela sessão do site ou pelo token do app |
 | Ações gerais em permissões | `GET permissoes/acoes/` (`acoes`: `gerenciar_cargos`, `gerenciar_setores`, `gerenciar_permissoes`). Lista vazia a quem não é admin, nunca `403`; sem auditoria (ADR-026). Os cargos, os setores, as concessões e o detalhe de um usuário trazem as próprias `acoes` | Usuário ativo, pela sessão do site ou pelo token do app |
 | Referências para classificar e conceder | `GET permissoes/referencias/` (cargos e setores ativos e usuários ativos, só `id` e `nome`) | Admin |
 | Acesso total de um usuário | `POST permissoes/usuarios/{id}/acesso-total/` (201 se criou, 200 se já tinha); a revogação é a da concessão | Admin |
@@ -570,7 +618,7 @@ convite) ou não.
 | Gastos | `GET financeiro/referencias-gastos/` (categorias, setores, `diretores_ativos`, `precisa_indicar_aprovador` e `aprovadores_elegiveis`); `POST financeiro/cotacoes/` (arquivo), `GET financeiro/cotacoes/{id}/` (download); `POST financeiro/gastos/` abre a solicitação de gasto, que segue pelas rotas de aprovações | Admin ou diretor ativo com cargo |
 | Saídas: consultas | `GET financeiro/saidas/` (`?situacao=`, `?categoria_id=`, `?setor_id=`, `?solicitante_id=`, `?evento_id=`, `?de=`, `?ate=`, `?pendentes_envio=`, `?pendentes_prestacao=`, `?atrasadas=`, `?busca=`, `?antes=`, `?limite=`); `GET …/{id}/` (com `acoes`), `historico/`; `GET …/envios/{envio_id}/comprovante/`, `…/prestacoes/{prestacao_id}/comprovante/` | Admin ou diretor ativo com cargo |
 | Saídas: comandos | `POST financeiro/saidas/{id}/envios/`; `…/prestacoes/`, `…/devolucoes/`, `…/complementos/`; `…/devolver-prestacao/` e `…/liquidar/` (`prestacao_id`, por enquanto opcional: a que a pessoa conferiu; se não for a vigente, `PRESTACAO_DESATUALIZADA`) | Envio: `saidas.enviar`; prestação, devolução da sobra e complemento: só o solicitante ou, se ele foi desativado, quem tem `saidas.liquidar` (menos o complemento); devolver a prestação e liquidar: `saidas.liquidar`, nunca o solicitante nem quem prestou contas por ele |
-| Estornos | `POST financeiro/cobrancas/{id}/estornar/`, `financeiro/entradas/{id}/estornar/`, `financeiro/saidas/{id}/estornar/` (`motivo_id`, `justificativa`); `GET financeiro/estornos/` (`?alvo_tipo=`, `?antes=`, `?limite=`) | Estornar: `financeiro.estornar`; lista: admin ou diretor ativo com cargo |
+| Estornos | `POST financeiro/cobrancas/{id}/estornar/`, `financeiro/entradas/{id}/estornar/`, `financeiro/saidas/{id}/estornar/` (`motivo_id`, `justificativa`); `GET financeiro/estornos/` (`?alvo_tipo=`, `?antes=`, `?limite=`) | Estornar: `financeiro.estornar`, menos quem pediu o gasto, quem registrou a entrada e o devedor da cobrança, também sendo admin; lista: admin ou diretor ativo com cargo |
 | Ações gerais em eventos | `GET eventos/acoes/` (`acoes`: `ver_eventos`, `propor_evento` e, só ao admin, `gerenciar_categorias`). Lista vazia a quem não lê a gestão, nunca `403`; sem auditoria (ADR-026) | Usuário ativo, pela sessão do site ou pelo token do app |
 | Eventos: consultas | `GET eventos/referencias/` (categorias ativas; `precisa_indicar_aprovador` e `aprovadores_elegiveis`, só `id` e `nome` e sem o próprio usuário, pela regra do motor); `GET eventos/calendario/?mes=AAAA-MM` (publicados e realizados do mês, pela data local); `GET eventos/` (`?situacao=`, `?categoria_id=`, `?de=`, `?ate=`, `?busca=`, `?antes=`, `?limite=`); `GET eventos/{id}/` (dados, solicitações, orçamento, presenças, realização, cancelamento e `acoes`); `GET …/{id}/historico/` | Admin ou diretor ativo com cargo |
 | Eventos: comandos | `POST eventos/` (`eventos.propor`); `POST …/{id}/editar/`, `…/reabrir/` (proponente ou `eventos.aprovar`); `…/orcamento/` (`eventos.aprovar`); `…/presenca/` (diretor ativo com cargo); `…/realizar/` (proponente, `eventos.aprovar` ou admin); `…/cancelar/` (proponente, `eventos.cancelar` ou admin) | Conferido na rota e no serviço |
@@ -590,10 +638,11 @@ convite) ou não.
 | Telefone próprio | `POST acesso/telefone/` só com o campo `telefone` (outra chave é `400`); troca ou, com o texto vazio, apaga, e audita `TELEFONE_ALTERADO` sem o número. `null` ou só separadores é `400` | Usuário ativo, só o próprio |
 | Categorias de documento | `GET comunicacao/categorias/` (`?todas=1` só para o admin); `POST comunicacao/categorias/`, `POST …/{id}/editar/`, `…/desativar/`, `…/reativar/`. Cada categoria traz as próprias `acoes` | Leitura: diretor com cargo; escrita: admin |
 | Ações gerais em marca | `GET marca/acoes/` (`acoes`: `gerenciar_marca` para quem pode gerenciar a marca, incluindo admin e acesso total). Lista vazia a quem não pode, nunca `403`; sem auditoria (ADR-026) | Usuário ativo, pela sessão do site ou pelo token do app |
-| Marca e ativos | `GET`, `PUT marca/`; `POST marca/ativos/`; `GET marca/ativos/{ativo_id}/`; `POST marca/restaurar/`; `GET marca/historico/` | Leitura vigente e ativo atualmente vinculado: aberta (ativo desvinculado responde `404`); upload, edição, restauração e histórico: admin ou permissão `marca.gerenciar` |
+| Marca e ativos | `GET`, `PUT marca/`; `POST marca/ativos/`; `GET marca/ativos/{ativo_id}/`; `POST marca/restaurar/`; `GET marca/historico/` (com `ator_id` e `ator`, `id` e `nome`, nulo quando foi o sistema). A leitura da marca, e a resposta de quem a altera, trazem `estilos`: só os ativos, com `id`, `nome`, `base`, `cor`, `tokens` e `marca_no_destaque` | Leitura vigente e ativo atualmente vinculado: aberta (ativo desvinculado responde `404`); upload, edição, restauração e histórico: admin ou permissão `marca.gerenciar` |
+| Estilos do clube | `GET marca/estilos/` (os ativos e os desativados, com `ativo` e `sinal_parecido`); `POST marca/estilos/` (`nome`, `base` `claro` ou `escuro`, `cor` `#RRGGBB`; `201`); `GET marca/estilos/previa/?base=&cor=` (só calcula); `POST marca/estilos/{id}/editar/` (os três campos), `…/desativar/`, `…/reativar/` (repetir não muda nada nem audita) | Admin ou permissão `marca.gerenciar` |
 | Contrato | `GET schema/`, `GET docs/` | Admin |
 
-**Envio repetido (ADR-030).** 25 das 134 rotas `POST` aceitam o cabeçalho opcional `Idempotency-Key`, um UUID
+**Envio repetido (ADR-030).** 26 das 142 rotas `POST` aceitam o cabeçalho opcional `Idempotency-Key`, um UUID
 gerado pelo cliente para cada envio; o contrato o declara em cada uma. São as que criam registro sem uma
 situação que barre a segunda vez, mais editar comunicado, comentário e evento, e reagir. A autenticação e a
 permissão da rota são conferidas antes da chave, que vale por pessoa e por 48 horas.
@@ -639,16 +688,17 @@ Documentos usa `?titulo=`, de até 120 caracteres e sem mínimo, com a mesma com
 O total do alto de Entradas (`entradas/resumo/`) aceita a mesma `busca` e soma as validadas que a lista
 mostra com os mesmos filtros. A situação não entra nele: só a entrada validada conta.
 
-Notificação nunca é alterada nem apagada: não há rota `DELETE` nem preferência que desligue o registro; a rota `ler`
-só preenche `lida_em` na primeira leitura. A caixa vem da mais recente para a mais antiga, e `tem_mais` diz se há
-outras depois da última página; um `antes` que não é do usuário responde 400 `VALIDATION_ERROR`. Um item traz
-`id`, `tipo`, `pede_acao`, `titulo`, `texto`, `caminho`, `criada_em` e `lida_em`; o texto é sempre texto, nunca HTML.
+Notificação nunca é apagada, e só muda num caso: quando um nome é corrigido, a que o cita perde o texto
+(RN-042). Não há rota `DELETE` nem preferência que desligue o registro; a rota `ler` só preenche `lida_em`
+na primeira leitura. A caixa vem da mais recente para a mais antiga, e `tem_mais` diz se há outras depois da
+última página; um `antes` que não é do usuário responde 400 `VALIDATION_ERROR`. Um item traz `id`, `tipo`,
+`pede_acao`, `titulo`, `texto`, `caminho`, `criada_em` e `lida_em`; o texto é sempre texto, nunca HTML.
 
 Cargo, setor e concessão nunca são apagados: não há rota `DELETE` para eles; só desativar ou revogar. O histórico
 de um item (`…/historico/`) vem do mais recente para o mais antigo, com `acao`, `ator` (`id` e `nome`, ou nulo
 para o sistema), `justificativa` e `criado_em`.
 
-O token de convite, de verificação e de recuperação vai sempre no corpo, nunca na URL da API.
+O token de convite, de verificação, de recuperação e de troca de e-mail vai sempre no corpo, nunca na URL da API.
 
 Solicitação, versão, decisão e motivo nunca são apagados, e versão e decisão nunca mudam (também no banco). A ordem das conferências em toda rota de solicitação é: leitura de gestão (403), entrada (400), existência (404), quem pode (403) e situação (422); quem não lê gestão recebe 403 sem saber se o ID existe. Dinheiro vai e volta como texto com duas casas (`"150.00"`). O `conteudo` de cada versão é do módulo dono do tipo (um objeto JSON de até 64 KB) e o site o mostra como texto. O campo `acoes` do detalhe diz o que quem pergunta pode fazer agora; ele é conveniência do site, e a API confere de novo em cada comando. Não há rota para pôr em execução nem encerrar: isso é do módulo dono do tipo, pela API pública em processo.
 
@@ -666,11 +716,11 @@ fuso é lida no fuso do clube (`America/Sao_Paulo`).
 - Referência entre módulos: por ID (campo UUID), sem chave estrangeira; dentro do módulo, chave estrangeira normal.
   A auditoria guarda só IDs.
 - Dinheiro: `Decimal` com duas casas no value object `Dinheiro`; `DecimalField` no banco; texto na API (`"150.00"`).
-- Nada é apagado: usuário, cargo, setor, concessão, solicitação, versão, decisão, motivo e notificação só se
-  desativam, revogam ou cancelam; comunicado, reação, comentário, documento e categoria de documento só se
-  despublicam, retiram, ocultam, arquivam ou desativam, e as versões de comunicado, comentário e documento
-  são imutáveis, também por gatilho no banco. A trilha de auditoria é só de inserção, recusada também por
-  gatilho no banco.
+- Nada é apagado: usuário, cargo, setor, concessão, solicitação, versão, decisão, motivo, estilo do clube e
+  notificação só se desativam, revogam ou cancelam; comunicado, reação, comentário, documento e categoria de
+  documento só se despublicam, retiram, ocultam, arquivam ou desativam, e as versões de comunicado,
+  comentário e documento são imutáveis, também por gatilho no banco, que recusa ainda apagar um estilo. A
+  trilha de auditoria é só de inserção, recusada também por gatilho no banco.
 - O arquivo gerado de um relatório é derivado: expira em 7 dias e sai do armazenamento, e o pedido fica,
   como expirado (ADR-020). Anexos originais e registros do negócio nunca expiram.
 - A chave de envio e a resposta guardada com ela são registro técnico, e não dado do clube: vencem em 48
@@ -695,6 +745,16 @@ Os módulos de apoio (`acesso`, `permissoes`, `notificacoes`, `auditoria`, `comu
 pessoais tratados: nome, nome de usuário, telefone (opcional; sem ele, texto vazio, nunca nulo), e-mail e senha
 (em hash Argon2); convites, verificações e recuperações guardam só o hash do token. Detalhes e pendências de LGPD
 em [04-seguranca](04-seguranca.md).
+
+Tabelas da `v1.3.0`:
+
+- `marca_estilodoclube`: nome, fundo, cor e vaga (1 ou 2). Ativo é o que tem vaga. A vaga é única, e o nome também,
+  entre os ativos e sem diferenciar maiúsculas.
+- `acesso_trocadeemail`: a conta, quem pediu (nulo pelo servidor), as datas e a situação (`PENDENTE`, `CONFIRMADA`,
+  `CANCELADA`, `VENCIDA`). Há no máximo uma pendente por conta. O endereço novo só existe enquanto ela está pendente, e
+  o antigo, até o aviso sair, por no máximo 24 horas. Uma tarefa de hora em hora vence os pedidos e limpa os endereços.
+- `acesso_usuario.anonimizado_em`: sempre vazio. É preparo para a anonimização, que não existe: nenhuma rota, tela ou
+  comando o preenche.
 
 ## 6. Critérios de aceite por marco
 
@@ -734,8 +794,8 @@ parte, a linha diz "sem teste" e o que falta.
 
 | Requisito | Status | Testes que o cobrem |
 | --- | --- | --- |
-| `RNF-15` | Implementado | `backend/marca/tests/test_dominio_cores.py` (contraste WCAG AA nos três temas e em paletas extremas para `--marca-texto-destaque`, `--texto-sobre-erro`, `--borda-campo`, `--ok`, `--aviso` e `--erro`); `frontend/src/ui.test.tsx`, `frontend/src/moldura.test.tsx`, `frontend/src/notificacoes.test.tsx`, `frontend/src/App.test.tsx`, `frontend/src/dashboard.test.tsx`, `frontend/src/aprovacoes.test.tsx`, `frontend/src/financeiro.test.tsx`, `frontend/src/saidas.test.tsx`, `frontend/src/eventos.test.tsx`, `frontend/src/feed.test.tsx`, `frontend/src/permissoes.test.tsx` e `frontend/src/marcaAdmin.test.tsx`, `frontend/src/modal.test.tsx` (foco, Tab e Esc no diálogo) |
-| `RF-083` | Implementado | `backend/financeiro/tests/test_parte9_estornos_e_caixa.py` (CA-03, CA-27 a CA-29 e CA-32: estorno de cobrança, entrada e saída, com o lançamento ligado ao original), `backend/financeiro/tests/test_parte10_saidas_http.py` (403 na rota da saída e na da cobrança, sem gravar nada na da cobrança, e estorno repetido recusado), `backend/financeiro/tests/test_parte9_estornos_e_caixa.py`, `backend/financeiro/tests/test_estorno_de_devolucao_e_liquidacao.py` (estorno da devolução ao mesmo tempo que a liquidação), `backend/financeiro/tests/test_textos_dos_avisos.py` (o valor em reais no aviso) |
+| `RNF-15` | Implementado | `backend/marca/tests/test_dominio_cores.py` (contraste WCAG AA nos três temas e em paletas extremas para `--marca-texto-destaque`, `--texto-sobre-erro`, `--borda-campo`, `--ok`, `--aviso` e `--erro`); `frontend/src/ui.test.tsx`, `frontend/src/moldura.test.tsx`, `frontend/src/notificacoes.test.tsx`, `frontend/src/App.test.tsx`, `frontend/src/dashboard.test.tsx`, `frontend/src/aprovacoes.test.tsx`, `frontend/src/financeiro.test.tsx`, `frontend/src/saidas.test.tsx`, `frontend/src/eventos.test.tsx`, `frontend/src/feed.test.tsx`, `frontend/src/permissoes.test.tsx` e `frontend/src/marcaAdmin.test.tsx`, `frontend/src/modal.test.tsx` (foco, Tab e Esc no diálogo); com estilo do clube: `backend/marca/tests/test_estilos_dominio.py` e `frontend/src/estilosDoClube.test.tsx` |
+| `RF-083` | Implementado | `backend/financeiro/tests/test_estorno_por_outra_pessoa.py` (quem pediu o gasto ou registrou a entrada não estorna, também sendo admin), `backend/financeiro/tests/test_parte9_estornos_e_caixa.py` (CA-03, CA-27 a CA-29 e CA-32: estorno de cobrança, entrada e saída, com o lançamento ligado ao original), `backend/financeiro/tests/test_parte10_saidas_http.py` (403 na rota da saída e na da cobrança, sem gravar nada na da cobrança, e estorno repetido recusado), `backend/financeiro/tests/test_parte9_estornos_e_caixa.py`, `backend/financeiro/tests/test_estorno_de_devolucao_e_liquidacao.py` (estorno da devolução ao mesmo tempo que a liquidação), `backend/financeiro/tests/test_textos_dos_avisos.py` (o valor em reais no aviso) |
 | `RF-054, RF-055, RF-071, RF-075, RF-078` | Implementado | `backend/financeiro/tests/test_data_no_futuro.py` (data do pagamento, da entrada, do envio e da devolução), `frontend/src/comprovanteDaEntrada.test.tsx` (o campo do comprovante esvazia depois de registrar), `frontend/src/pessoasDoFinanceiro.test.tsx` (o recebedor do pagamento em mão) |
 | `RF-057, RF-058, RF-062, RF-080, RF-081` | Implementado | `backend/financeiro/tests/test_decisao_sobre_o_que_foi_lido.py` (a decisão vale só para o pagamento, o questionamento ou a prestação que a pessoa conferiu) |
 | `RF-076, RF-078, RF-081` | Implementado | `backend/financeiro/tests/test_prestacao_de_gasto_zero.py` (gasto zero com o motivo, devolução do recurso inteiro, liquidação, e o estorno, que não é oferecido porque não há valor a estornar) |
@@ -753,7 +813,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-150` | Implementado | `backend/acesso/tests/test_encerrar_sessoes_do_aplicativo.py`, `backend/acesso/tests/test_rotas_abertas_do_app.py`; app: `mobile/src/telas/mais.test.tsx`, `mobile/src/sessao/sessao.test.tsx`, `mobile/src/sessao/saidaSemEspera.test.tsx`, `mobile/src/telas/saidaSemEsperaNaTela.test.tsx` |
 | `RF-151` | Implementado | `backend/acesso/tests/test_encerrar_sessoes_do_aplicativo.py`; `frontend/src/acessoPeloApp.test.tsx` (rótulos do histórico); `frontend/src/aparelhos.test.tsx`; app: `mobile/src/telas/meusAparelhos.test.tsx`, `backend/tests/test_push_ao_encerrar_uma_sessao.py` |
 | `RF-152` | Implementado | `backend/acesso/tests/test_encerrar_sessoes_do_aplicativo.py`; `frontend/src/aparelhos.test.tsx`; app: `mobile/src/telas/aparelhosDoUsuario.test.tsx`, `mobile/src/telas/aparelhosDepoisDeDesativar.test.tsx`, `backend/tests/test_push_ao_encerrar_uma_sessao.py`, `frontend/src/confirmacaoDoAdmin.test.tsx` |
-| `RF-153` | Implementado | `backend/acesso/tests/test_encerramento_pelo_sistema.py`, `backend/acesso/tests/test_login_do_app_cruzado.py` (login que cruza com a troca de senha) |
+| `RF-153` | Implementado | `backend/acesso/tests/test_encerramento_pelo_sistema.py`, `backend/acesso/tests/test_login_do_app_cruzado.py` (login que cruza com a troca de senha), `backend/acesso/tests/test_troca_de_email.py` (a troca do e-mail encerra todas) |
 | `RN-024` | Implementado | `backend/acesso/tests/test_usuarios_admin.py`; dois admins ao mesmo tempo: `backend/acesso/tests/test_concorrencia_dos_admins.py`, `backend/permissoes/tests/test_concorrencia_das_permissoes.py` |
 | `RF-017, RF-018, RF-019` | Implementado | `backend/permissoes/tests/test_cargo_e_setor_com_trava.py` (cargo ou setor desativado ao mesmo tempo), `frontend/src/confirmacaoDoAdmin.test.tsx` |
 | `RF-015, RF-016` | Implementado | `backend/permissoes/tests/test_auditoria_de_renomear.py` (nome antigo e novo na auditoria), `frontend/src/confirmacaoDoAdmin.test.tsx` |
@@ -784,7 +844,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-160` | Implementado (caixa, notificação aberta e destino único no app no A3; telas do item do A5 ao A9) | `backend/notificacoes/tests/test_destino_na_caixa.py`; app: `mobile/src/telas/caixa.test.tsx`, `mobile/src/telas/notificacaoAberta.test.tsx`, `mobile/src/notificacoes/caminho.test.js`, `mobile/src/telas/destinoDaSolicitacao.test.tsx` (solicitação, A5), `mobile/src/telas/destinoDaCobranca.test.tsx` (cobrança, A5), `mobile/src/telas/destinoDaEntrada.test.tsx` (entrada, A5), `mobile/src/telas/destinoDaSaida.test.tsx` (saída, A6), `mobile/src/financeiro/destinoDoRegistro.test.ts` (lançamento e estorno, A6), `mobile/src/telas/destinoDoEvento.test.tsx` (evento, A7), `mobile/src/telas/destinoDoComunicado.test.tsx` (comunicado e comentário, A7), `mobile/src/telas/destinoDoRelatorio.test.tsx` (relatório, A8), `backend/notificacoes/tests/test_tipos_dos_avisos_de_usuario.py` e `mobile/src/telas/destinoDoAvisoDeUsuario.test.tsx` (novo diretor, A9), `mobile/src/links/abertura.test.ts`, `mobile/src/telas/linkDepoisDoPush.test.tsx`, `mobile/src/telas/toqueComLinkAntigo.test.tsx` e `mobile/src/telas/rotasAutomaticas.test.tsx` (link e aviso com o app encerrado, A10) |
 | `RF-161` | Implementado | `backend/notificacoes/tests/test_desativacao_do_aparelho.py`, `backend/tests/test_push_ao_encerrar_sessoes.py`, `backend/notificacoes/tests/test_envio_de_push.py`, `backend/tests/test_push_ao_encerrar_uma_sessao.py` |
 | `RN-029` | Implementado | `backend/notificacoes/tests/test_registro_do_aparelho.py`, `backend/notificacoes/tests/test_modelos_de_push.py`, `backend/tests/test_push_ao_encerrar_sessoes.py`; app: `mobile/src/telas/saidaComPush.test.tsx`, `mobile/src/sessao/encerramentoPendente.test.tsx`, `mobile/src/telas/toque.test.tsx`, `mobile/src/telas/pushDaContaSeguinte.test.tsx` |
-| `RN-030` | Implementado | `backend/notificacoes/tests/test_catalogo_do_push.py`, `backend/notificacoes/tests/test_envio_de_push.py`, `backend/notificacoes/tests/test_fcm.py`; app (só o ID lido do push): `mobile/src/notificacoes/sistema.test.ts` |
+| `RN-030` | Implementado | `backend/notificacoes/tests/test_catalogo_do_push.py`, `backend/tests/test_push_da_isencao_e_do_cancelamento.py`, `backend/notificacoes/tests/test_envio_de_push.py`, `backend/notificacoes/tests/test_fcm.py`; app (só o ID lido do push): `mobile/src/notificacoes/sistema.test.ts` |
 | `RN-031` | Implementado | `backend/financeiro/tests/test_chave_pix_repetida.py`, `backend/financeiro/tests/test_migracao_da_chave_pix_repetida.py`, `backend/financeiro/tests/test_algarismos_da_chave_pix.py`; `frontend/src/chavePixRepetida.test.tsx`, `frontend/src/cadastroDePixDepoisDaMudanca.test.tsx`; app: `mobile/src/telas/chavePixRepetida.test.tsx`, `mobile/src/telas/cadastroDePixDepoisDaMudanca.test.tsx` |
 | `RN-028` | Implementado | `backend/acesso/tests/test_encerramento_pelo_sistema.py`, `backend/acesso/tests/test_instalacao_e_limite.py`; no app, o fim da sessão em qualquer 401: `mobile/src/sessao/sessao.test.tsx`; as telas de acesso só fora da sessão: `mobile/src/telas/esquema.test.tsx` |
 | `RNF-17` | Implementado | `backend/acesso/tests/test_auditoria_e_evento_da_sessao_do_aplicativo.py`, `backend/acesso/tests/test_login_do_app.py`, `backend/acesso/tests/test_rotas_abertas_do_app.py`, `backend/kernel/tests/test_sem_cache.py`; aparelho: `mobile/src/sessao/armazenamento.test.ts`, `mobile/src/sessao/sessao.test.tsx`, `mobile/src/telas/seguranca.test.tsx`, `mobile/app.config.test.ts`, `mobile/src/notificacoes/seguranca.test.tsx`, `mobile/src/sessao/encerramentoPendente.test.tsx`, `mobile/src/telas/segurancaDoAcesso.test.tsx`, `mobile/src/telas/camposDoAcesso.test.tsx`, `mobile/src/telas/segurancaDasAprovacoes.test.tsx`, `mobile/src/telas/cotacao.test.tsx`, `mobile/src/api/semCacheEmDisco.test.ts`, `mobile/src/telas/segurancaDasCobrancas.test.tsx`, `mobile/src/telas/segurancaDasEntradas.test.tsx`, `mobile/src/telas/segurancaDasSaidas.test.tsx`, `mobile/src/telas/cotacaoDoGasto.test.tsx`, `mobile/src/telas/orcamentoDoEvento.test.tsx`, `mobile/src/telas/segurancaDosDocumentos.test.tsx`, `mobile/src/telas/segurancaDoFeed.test.tsx`, `mobile/src/telas/segurancaDoPainelEDoPerfil.test.tsx`, `mobile/src/telas/segurancaDosRelatorios.test.tsx`, `mobile/src/telas/segurancaDeUsuariosEConvites.test.tsx`, `mobile/src/telas/segurancaDeCatalogos.test.tsx`, `mobile/src/telas/segurancaDaMarca.test.tsx`, `mobile/src/arquivos/ativosDaMarca.test.ts`, `mobile/src/telas/segurancaDePermissoes.test.tsx`, `mobile/src/telas/anexoEmVooNoFimDaSessao.test.tsx`, `mobile/src/telas/envioEmPreparoNoFimDaSessao.test.tsx`, `mobile/src/telas/limpezaDasFotosNoFimDaSessao.test.tsx`, `mobile/src/telas/aberturaSemSessao.test.tsx`, `mobile/src/telas/confirmacaoAbertaNoFimDaSessao.test.tsx`, `mobile/src/telas/confirmacaoForteSessao.test.tsx`, `mobile/src/telas/bloqueioDeCaptura.test.tsx`, `mobile/src/telas/codigoDosArquivos.test.js`, `mobile/src/arquivos/selecaoNoFimDaSessao.test.ts`, `mobile/src/seguranca/confirmacaoForte.test.ts`, `mobile/src/seguranca/captura.test.tsx` |
@@ -824,10 +884,10 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-058` | Implementado | `backend/financeiro/tests/test_parte2_pagamentos.py` (CA-17) |
 | `RF-059` | Implementado | `backend/financeiro/tests/test_parte2_pagamentos.py` (CA-18 e CA-19), `backend/financeiro/tests/test_recibo_pdf.py` (nome e descrição compridos quebram em linhas), `backend/financeiro/tests/test_recibo_pela_largura.py` (letras largas não saem da folha), `backend/financeiro/tests/test_data_local_na_virada.py` (a data do recibo é a do fuso do clube), `backend/financeiro/tests/test_recibo_com_o_nome_do_clube.py` (com acentos e com o nome do clube) |
 | `RF-060` | Implementado | `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-30) |
-| `RF-061, RF-062` | Implementado | `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-31 a CA-33), `backend/financeiro/tests/test_textos_dos_avisos.py` (a decisão em português no aviso e no e-mail) |
-| `RF-063` | Implementado | `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-34 e CA-46) |
+| `RF-061, RF-062` | Implementado | `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-31 a CA-33), `backend/financeiro/tests/test_textos_dos_avisos.py` (a decisão em português no aviso e no e-mail), `backend/financeiro/tests/test_aviso_de_isencao_e_cancelamento.py` (o encerramento direto diz, num aviso só, que o questionamento acabou) |
+| `RF-063` | Implementado | `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-34 e CA-46), `backend/financeiro/tests/test_aviso_de_isencao_e_cancelamento.py` (um aviso só ao devedor, também com pedidos simultâneos) |
 | `RF-064` | Implementado | `backend/financeiro/tests/test_parte3_recorrencias.py` (CA-26 e CA-27), `backend/financeiro/tests/test_suspensao_vencida.py` (a rotina encerra a suspensão quando o período acaba, uma vez só) |
-| `RF-065` | Implementado | `backend/financeiro/tests/test_parte1_cobrancas.py` (CA-10, CA-45 e CA-47), `backend/financeiro/tests/test_datas_em_minhas_cobrancas.py` (as datas do pagamento) |
+| `RF-065` | Implementado | `backend/financeiro/tests/test_parte1_cobrancas.py` (CA-10, CA-45 e CA-47), `backend/financeiro/tests/test_datas_em_minhas_cobrancas.py` (as datas do pagamento), `backend/financeiro/tests/test_aviso_de_isencao_e_cancelamento.py` (um aviso só ao devedor, também com pedidos simultâneos) |
 | `RF-066` | Implementado | `backend/financeiro/tests/test_parte5_inadimplencia.py` (CA-35) |
 | `RF-067` | Implementado | `backend/financeiro/tests/test_parte5_inadimplencia.py` (CA-36) |
 | `RF-068` | Implementado | `backend/financeiro/tests/test_parte5_inadimplencia.py` (CA-37), `backend/financeiro/tests/test_textos_dos_avisos.py` (perdão, renegociação e dívida mantida em português) |
@@ -850,11 +910,11 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-127` | Implementado | `backend/financeiro/tests/test_parte9_estornos_e_caixa.py` (CA-03 e CA-32), `backend/financeiro/tests/test_parte10_saidas_http.py` (o aprovador lê o caixa), `backend/financeiro/tests/test_parte13_visao_do_caixa_com_cobrancas.py` |
 | `RF-128` | Implementado | `backend/financeiro/tests/test_complemento_a_enviar.py`, `backend/financeiro/tests/test_parte10_saidas_http.py` |
 | `RN-011` | Implementado | Solicitação: `backend/aprovacoes/tests/test_decisoes.py` (CA-04: sem motivo, com motivo desativado ou de outro tipo, recusa). Questionamento: `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-33: motivo de outro tipo, recusa). Pagamento, dívida e entrada: `backend/financeiro/tests/test_parte2_pagamentos.py`, `backend/financeiro/tests/test_parte5_inadimplencia.py` e `backend/financeiro/tests/test_parte6_entradas_e_public.py` (decisão sem motivo, ou com ele nulo, recusada sem gravar nada) |
-| `RN-012` | Implementado | `backend/aprovacoes/tests/test_decisoes.py` (CA-19 e CA-22 a CA-25: o solicitante não decide o próprio pedido, e a auto-aprovação fica marcada), `backend/financeiro/tests/test_parte2_pagamentos.py` (CA-15 e CA-16: o devedor não valida, nem sendo admin), `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-32 e CA-34) e `backend/financeiro/tests/test_parte5_inadimplencia.py` (CA-37 a CA-41) (o devedor não decide a própria cobrança), `backend/financeiro/tests/test_parte6_entradas_e_public.py` (CA-42 a CA-45: quem registra a entrada não a valida), `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-16 a CA-25: o solicitante não liquida), `backend/financeiro/tests/test_dominio.py` |
+| `RN-012` | Implementado | `backend/aprovacoes/tests/test_decisoes.py` (CA-19 e CA-22 a CA-25: o solicitante não decide o próprio pedido, e a auto-aprovação fica marcada), `backend/financeiro/tests/test_parte2_pagamentos.py` (CA-15 e CA-16: o devedor não valida, nem sendo admin), `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-32 e CA-34) e `backend/financeiro/tests/test_parte5_inadimplencia.py` (CA-37 a CA-41) (o devedor não decide a própria cobrança), `backend/financeiro/tests/test_parte6_entradas_e_public.py` (CA-42 a CA-45: quem registra a entrada não a valida), `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-16 a CA-25: o solicitante não liquida), `backend/financeiro/tests/test_dominio.py`, `backend/financeiro/tests/test_estorno_por_outra_pessoa.py` (quem pediu ou registrou não estorna) |
 | `RN-013` | Implementado | `backend/financeiro/tests/test_dominio.py` (INV-COB-02), `backend/financeiro/tests/test_parte7_saidas_dominio.py` (matriz de transições da saída), `backend/financeiro/tests/test_migracoes.py` (também no banco), `backend/aprovacoes/tests/test_ciclo_do_solicitante.py` (CA-16), `backend/eventos/tests/test_modelos.py` (evento encerrado, também no banco) |
 | `RN-014` | Implementado | No banco e no modelo: `backend/financeiro/tests/test_migracoes.py`, `backend/aprovacoes/tests/test_modelos.py`, `backend/eventos/tests/test_modelos.py`, `backend/comunicacao/tests/test_modelos.py`, `backend/notificacoes/tests/test_modelos.py`, `backend/auditoria/tests/test_registro.py`; ativos da marca: `backend/marca/tests/test_modelos_e_servicos.py` (CA-07 e CA-08). Para o usuário, ver RN-004 |
 | `RN-015` | Implementado | `backend/financeiro/tests/test_parte13_totais.py` (CA-01 e CA-02), `backend/financeiro/tests/test_parte6_entradas_e_public.py` (o resumo soma só as entradas validadas) |
-| `RN-016` | Implementado | Isenta: `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-34 e CA-46). A inadimplência conta só a cobrança atrasada: `backend/financeiro/tests/test_parte13_pendencias.py` (CA-07), `backend/financeiro/tests/test_parte15_relatorios.py` (CA-21: a isenta e a cancelada ficam fora). Perdoada, cancelada e renegociada sem aviso de vencimento nem de atraso: `backend/financeiro/tests/test_parte5_inadimplencia.py`; não mudam mais de estado: `backend/financeiro/tests/test_dominio.py` (INV-COB-02) |
+| `RN-016` | Implementado | Isenta: `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-34 e CA-46). A inadimplência conta só a cobrança atrasada: `backend/financeiro/tests/test_parte13_pendencias.py` (CA-07), `backend/financeiro/tests/test_parte15_relatorios.py` (CA-21: a isenta e a cancelada ficam fora). Perdoada, cancelada e renegociada sem aviso de vencimento nem de atraso: `backend/financeiro/tests/test_parte5_inadimplencia.py`; não mudam mais de estado: `backend/financeiro/tests/test_dominio.py` (INV-COB-02), `backend/financeiro/tests/test_aviso_de_isencao_e_cancelamento.py` (o aviso do próprio encerramento sai uma vez) |
 | `RN-017` | Implementado | `backend/financeiro/tests/test_parte1_cobrancas.py` (CA-05, CA-06 e CA-09), `backend/financeiro/tests/test_parte3_recorrencias.py` (CA-24 e CA-25) |
 | `RN-019` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-01 a CA-07), `backend/financeiro/tests/test_parte7_saidas_dominio.py` (CA-08 e CA-09: envio acima do aprovado, recusa), `backend/financeiro/tests/test_origem_do_complemento.py`, `backend/financeiro/tests/test_complemento_so_da_diferenca.py` |
 | `RN-023` | Implementado | Sem teste: é um limite de escopo. O sistema não tem integração com banco |
@@ -878,6 +938,13 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-185` | Em implementação (site e app) | `frontend/src/avisoDePrivacidade.test.tsx`, `mobile/src/acesso/textos.test.ts`, `mobile/src/telas/cadastro.test.tsx` (o texto, palavra por palavra) |
 | `RF-186` | Em implementação (site e app) | `frontend/src/avisoDoComprovante.test.tsx`, `mobile/src/telas/avisoDoComprovante.test.tsx` (os cinco pontos, e a ausência na cotação) |
 | `RF-194` | Em implementação (site) | `frontend/src/paginaDePrivacidade.test.tsx` |
+| `RF-181` | Em implementação (só no site) | `backend/acesso/tests/test_correcao_do_nome.py`, `backend/acesso/tests/test_acoes_dos_itens.py`, `frontend/src/corrigirConta.test.tsx`; no app, o histórico: `mobile/src/telas/historicoDoUsuario.test.tsx` |
+| `RF-182` | Em implementação (só no site) | `backend/acesso/tests/test_troca_de_email.py`, `backend/acesso/tests/test_corridas_da_troca_de_email.py`, `frontend/src/corrigirConta.test.tsx` |
+| `RF-183` | Em implementação (só no site) | `backend/acesso/tests/test_troca_de_email.py`, `backend/acesso/tests/test_corridas_da_troca_de_email.py`, `backend/acesso/tests/test_base_da_privacidade.py` (a tabela da troca), `frontend/src/confirmarEmail.test.tsx`; no app, o link abre o site: `mobile/src/telas/linkDaTrocaDeEmail.test.tsx` |
+| `RN-041` | Em implementação | `backend/acesso/tests/test_troca_de_email.py` (outro admin com o link não toma a conta), `backend/acesso/tests/test_comando_trocar_email.py` (o comando do servidor) |
+| `RN-042` | Em implementação | `backend/notificacoes/tests/test_texto_retirado.py` |
+| `RNF-26` | Em implementação | `backend/acesso/tests/test_correcao_do_nome.py`, `backend/acesso/tests/test_troca_de_email.py`, `backend/notificacoes/tests/test_texto_retirado.py` (o nome fora do log) |
+| `RNF-27` | Em implementação | Sem teste: o contrato só ganhou rotas e campos (`backend/openapi.yaml`), e falta conferir o app instalado contra a API nova |
 | `RN-001` | Implementado | `backend/acesso/tests/test_cadastro.py` e `backend/acesso/tests/test_google.py` (CA-19 e o convite inválido) |
 | `RN-002` | Implementado | `backend/acesso/tests/test_usuario.py`, `backend/acesso/tests/test_cadastro.py` (CA-13), `backend/acesso/tests/test_google.py` (CA-16 e CA-17) |
 | `RN-003` | Implementado | `backend/acesso/tests/test_cadastro.py` (CA-14) |
@@ -902,7 +969,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-030` | Implementado | `backend/notificacoes/tests/test_rotas.py` (CA-09 e CA-10), `frontend/src/notificacoes.test.tsx` (sino e caixa de entrada) |
 | `RF-032` | Implementado | `backend/notificacoes/tests/test_rotas.py` (CA-17 e CA-19), `backend/notificacoes/tests/test_notificar.py` (CA-04 e CA-19) |
 | `RF-119` | Implementado | `backend/notificacoes/tests/test_tratadores.py` (CA-21 e CA-22) |
-| `RN-009` | Implementado | `backend/notificacoes/tests/test_notificar.py` (CA-19), `backend/notificacoes/tests/test_rotas.py` (CA-09, CA-14 e CA-19), `backend/notificacoes/tests/test_modelos.py` |
+| `RN-009` | Implementado | `backend/notificacoes/tests/test_notificar.py` (CA-19), `backend/notificacoes/tests/test_rotas.py` (CA-09, CA-14 e CA-19), `backend/notificacoes/tests/test_modelos.py`, `backend/notificacoes/tests/test_texto_retirado.py` (a exceção da RN-042) |
 | `RF-033` | Implementado | `backend/aprovacoes/tests/test_motivos.py` (CA-30 e CA-31) |
 | `RF-034` | Implementado | `backend/aprovacoes/tests/test_envio.py` (CA-01) |
 | `RF-035` | Implementado | `backend/aprovacoes/tests/test_envio.py` (CA-20 e CA-21), `backend/aprovacoes/tests/test_notificacoes.py` (CA-21), `backend/permissoes/tests/test_quem_pode_com_muita_gente.py` e `backend/financeiro/tests/test_consultas_com_muita_gente.py` (o número de consultas não cresce com as pessoas) |
@@ -968,6 +1035,21 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-113` | Implementado | `frontend/src/marca.test.tsx` (CA-21 e CA-22), `backend/marca/tests/test_dominio_cores.py` (três temas derivados das cores base), `frontend/src/iconeDoClube.test.tsx` (escudo no ícone da aba e da tela inicial, e o neutro sem ele) |
 | `RF-114` | Implementado | `backend/marca/tests/test_rotas_e_seguranca.py` (CA-09), `backend/marca/tests/test_modelos_e_servicos.py` (CA-05), `frontend/src/marca.test.tsx` (CA-23) |
 | `RF-115` | Implementado | `backend/marca/tests/test_rotas_e_seguranca.py` (CA-01 e CA-11), `backend/marca/tests/test_modelos_e_servicos.py` (CA-18), `backend/relatorios/tests/test_escritores.py` (CA-19), `backend/relatorios/tests/test_parte6_geracao.py` (CA-19) |
+| `RF-187` | Em implementação (site e app) | `backend/marca/tests/test_estilos_servicos.py`, `backend/marca/tests/test_estilos_rotas.py`, `frontend/src/estilosDoClube.test.tsx`, `mobile/src/telas/estilosDoClube.test.tsx` |
+| `RF-188` | Em implementação (site e app) | `backend/marca/tests/test_estilos_rotas.py` (a prévia é igual ao salvo e não grava nada), `frontend/src/estilosDoClube.test.tsx`, `mobile/src/telas/estilosDoClube.test.tsx` |
+| `RF-189` | Em implementação (site e app) | `backend/marca/tests/test_estilos_servicos.py`, `backend/marca/tests/test_estilos_rotas.py`, `frontend/src/estilosDoClube.test.tsx`, `mobile/src/telas/estilosDoClube.test.tsx`, `mobile/src/telas/confirmacaoForteNasAcoes.test.tsx` (desativar pede a confirmação do aparelho) |
+| `RF-190` | Em implementação (site e app) | `frontend/src/marca.test.tsx`, `frontend/src/moldura.test.tsx`, `mobile/src/marca/estilos.test.tsx`, `mobile/src/telas/mais.test.tsx` |
+| `RF-191` | Em implementação (site e app) | `frontend/src/marca.test.tsx` (passa ao fundo e avisa uma vez só), `mobile/src/marca/estilos.test.tsx` |
+| `RF-192` | Em implementação (site e app) | `backend/marca/tests/test_estilos_dominio.py` (a distância de cada situação), `backend/marca/tests/test_estilos_servicos.py` (o aviso não impede criar) |
+| `RF-193` | Em implementação (site e app) | `backend/marca/tests/test_rotas_e_seguranca.py` (o nome de agora, e nulo para o sistema), `backend/marca/tests/test_estilos_servicos.py` (o estilo no histórico), `backend/permissoes/tests/test_nomes_de.py`, `frontend/src/estilosDoClube.test.tsx`, `mobile/src/telas/marcaRestaurarEHistorico.test.tsx`, `mobile/src/telas/estilosDoClube.test.tsx` |
+| `RN-043` | Em implementação | `backend/marca/tests/test_estilos_servicos.py`, `backend/marca/tests/test_estilos_concorrencia.py` (duas pessoas ao mesmo tempo, no PostgreSQL) |
+| `RN-044` | Em implementação | `backend/marca/tests/test_estilos_dominio.py`, `backend/marca/tests/test_estilos_servicos.py`, `backend/marca/tests/test_estilos_concorrencia.py` (o mesmo nome ao mesmo tempo) |
+| `RN-045` | Em implementação | `backend/marca/tests/test_estilos_dominio.py` (as cores de situação não mudam com a cor do estilo), `backend/marca/tests/test_estilos_rotas.py` |
+| `RN-046` | Em implementação | `backend/marca/tests/test_estilos_servicos.py` (criar um estilo não muda a marca nem o PDF), `mobile/src/marca/estilos.test.tsx` |
+| `RN-047` | Em implementação | `backend/marca/tests/test_estilos_servicos.py` (o modelo, a consulta e o banco recusam apagar; reativar sem vaga ou com o nome em uso) |
+| `RNF-28` | Em implementação | `backend/marca/tests/test_estilos_dominio.py` (grade de cores nos dois fundos), `mobile/src/telas/estilosDoClube.test.tsx` (as situações escritas na prévia) |
+| `RNF-29` | Em implementação | `frontend/src/marca.test.tsx` (sem a lista ou com a leitura em falha, guarda a escolha), `mobile/src/marca/estilos.test.tsx`. Sem teste do app e do site anteriores contra a API nova |
+| `RNF-30` | Em implementação | `backend/marca/tests/test_estilos_rotas.py` (a segunda leitura não calcula de novo) |
 | `RNF-02` | Pendente (M12) | `backend/tests/test_infraestrutura.py` (os limites de memória cabem em 2 GB); a medição no servidor fica no M12 |
 | `RNF-03` | Pendente (M12) | `backend/tests/test_infraestrutura.py` (toda imagem de produção fixada pelo resumo), `backend/tests/test_roteiros_da_publicacao.py` (só uma tag de versão num commit da `main` publica); `compose.yaml` sobe o ambiente local, e o ponta a ponta do app roda contra ele no CI (`.github/workflows/mobile-e2e.yml`); a publicação no servidor fica no M12 |
 | `RNF-04` | Implementado | Sem teste: `.github/workflows/`, com um filtro de caminho por pasta; o consumo de minutos é conferido à mão |

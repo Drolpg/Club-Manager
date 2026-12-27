@@ -236,7 +236,8 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [ ] Escolher o provedor de e-mail e configurar SPF e DKIM (ADR-015)
 - [ ] Testes de ponta a ponta dos fluxos críticos (RNF-14)
 - [ ] Avaliar DAST (D-03) e configurar o login do Google em produção (D-02)
-- [ ] LGPD: confirmar a base legal e o procedimento de incidente (a anonimização a pedido passou à `v1.3.0`)
+- [ ] LGPD: confirmar a base legal e o procedimento de incidente (a anonimização a pedido está
+  em "Pendências")
 - [ ] Remover os resquícios do legado
 - [ ] Revisão de segurança final e auditoria de coerência
 - [ ] Merge da `dev` na `main`, com autorização do dono, e tag `v1.0.0`
@@ -458,10 +459,24 @@ Decisão do dono de 2026-12-26, antes de convidar os diretores. O código está 
 - [ ] Revisão de segurança e auditoria de coerência
 - [ ] Aprovação do dono
 
-### v1.3.0 — Correção e anonimização
+### v1.3.0 — Estilos do clube, regras do financeiro e correção de conta
 
-- [ ] Administrador corrige o nome e pede a troca do e-mail de uma conta
-- [ ] Anonimização a pedido de uma conta desativada, mantida quando uma cópia é restaurada (débito D-28)
+- [x] Estilos do clube, até dois ativos, na API, no site e no app (`RF-187` a `RF-192`)
+- [x] Quem fez cada mudança no histórico da marca, no site e no app (`RF-193`)
+- [x] Aviso ao devedor na isenção e no cancelamento direto (`RF-063`, `RF-065`)
+- [x] Estorno só por outra pessoa, também para o admin (`RF-083`, `RN-012`)
+- [x] Correção do nome pelo administrador, no site, e texto retirado dos avisos que citam o nome antigo (`RF-181`,
+  `RN-042`)
+- [x] Troca do e-mail com link e senha, no site, e comando do servidor para quem perdeu os dois (`RF-182`, `RF-183`)
+- [x] Roteiro para recomeçar sem os lançamentos do teste (`infra/README.md`)
+- [ ] Repetir a prova do roteiro em contêineres (`infra/testes/recomecar.sh`), que ganhou a tabela da troca de e-mail
+- [ ] Provar a troca do e-mail com o sistema em contêineres, o e-mail recebido e a tarefa de hora em hora
+- [ ] Provar no app: criar e editar um estilo, letra grande, leitor de tela e um celular
+- [ ] Conferir o app instalado contra a API nova (`RNF-27`, `RNF-29`)
+- [ ] Revisão de segurança por outra pessoa e auditoria de coerência
+- [ ] Aprovação do dono
+
+Fora desta versão: a anonimização de contas, os e-mails com a marca do clube e o Pix automático.
 
 ## Pendências
 
@@ -471,4 +486,5 @@ Decisão do dono de 2026-12-26, antes de convidar os diretores. O código está 
 | Provedor de e-mail (ADR-015) | M12 | Dono do projeto |
 | CI/CD, deploy e dimensionamento da instância (ADR-016) | M12 | Dono do projeto |
 | Base legal da LGPD confirmada por alguém qualificado | Antes da produção | Dono do projeto |
+| Anonimização a pedido de uma conta desativada, mantida quando uma cópia é restaurada (débito D-28): só a estrutura do banco está pronta | Sem versão definida | Dono do projeto |
 | Decisões do enunciado ainda abertas para o marco M12 | Refinamento de cada marco | Dono do projeto |

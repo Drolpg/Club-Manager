@@ -87,15 +87,16 @@ referência entre módulos por ID, sem chave estrangeira.
   `<recurso>.<acao>`, que nunca muda de significado) e pergunta com `pode`, `quem_pode` e `le_gestao`. Sem cache:
   a mudança vale na requisição seguinte. Um módulo de baixo que precisa da resposta de um de cima define uma
   porta com padrão seguro, registrada pelo de cima ao iniciar.
-- **Notificações.** Módulos acima de `notificacoes` declaram os tipos (`registrar_tipo`) e notificam dentro da
-  transação do caso de uso (`notificar`), com uma `chave` que identifica o fato e impede a duplicata. Módulos
-  abaixo publicam um evento definido no próprio `public.py` (`kernel.events.publish`), tratado por `notificacoes`
-  na mesma transação. Eventos de hoje: `CadastroConcluido`, `PapelDeAdminAlterado`, `ClassificacaoAlterada`,
-  `ConcessaoIndividualAlterada` e `SessaoDoAplicativoEncerrada` (desativa o aparelho de push da sessão). Cada
-  tipo declara também o título e o texto fixos do push (`TextoDoPush`), conferidos contra um catálogo por
-  teste. O e-mail e o push só são enfileirados depois do commit; o envio de cada canal trava a linha, e uma
-  varredura agendada a cada 15 minutos retoma o que a fila perdeu. O push sai pela port `ProvedorDePush` (FCM
-  HTTP v1), com a conta de serviço em `FCM_CONTA_DE_SERVICO`; sem ela, o push fica dispensado.
+- **Notificações.** Módulos acima de `notificacoes` declaram os tipos (`registrar_tipo`) e notificam dentro
+  da transação do caso de uso (`notificar`), com uma `chave` que identifica o fato e impede a duplicata.
+  Módulos abaixo publicam um evento definido no próprio `public.py` (`kernel.events.publish`), tratado por
+  `notificacoes` na mesma transação. Eventos de hoje: `CadastroConcluido`, `PapelDeAdminAlterado`,
+  `ClassificacaoAlterada`, `ConcessaoIndividualAlterada`, `SessaoDoAplicativoEncerrada` (desativa o aparelho
+  de push da sessão) e `NomeDoUsuarioTrocado` (retira o texto dos avisos que citam o nome antigo, RN-042).
+  Cada tipo declara também o título e o texto fixos do push (`TextoDoPush`), conferidos contra um catálogo
+  por teste. O e-mail e o push só são enfileirados depois do commit; o envio de cada canal trava a linha, e
+  uma varredura agendada a cada 15 minutos retoma o que a fila perdeu. O push sai pela port `ProvedorDePush`
+  (FCM HTTP v1), com a conta de serviço em `FCM_CONTA_DE_SERVICO`; sem ela, o push fica dispensado.
 - **Motor de aprovações.** O módulo dono de um tipo chama `aprovacoes.public.registrar_tipo(codigo, nome,
   permissao_de_aprovar, tem_valor, preparar, ao_mudar, permissao_de_enviar, so_pelo_modulo_dono, conferir)`.
   `conferir`, opcional, recebe o conteúdo e o ID do pedido antes do `preparar`, para o que depende de qual
@@ -118,6 +119,16 @@ referência entre módulos por ID, sem chave estrangeira.
   mesma transação, as seguintes que uma varredura repõe (`reposta=True`) são puladas, com aviso no log; as
   outras continuam sendo tentadas. Quem repõe é cada módulo: uma varredura, uma rotina ou a própria pessoa,
   pedindo de novo.
+
+- **Quem não pode, mesmo com a permissão.** A segregação do financeiro (RN-012) fica numa função só, por registro,
+  usada pelo comando e pelo campo `acoes`: a recusa e o botão que não aparece vêm do mesmo lugar.
+- **Nome de quem fez, na marca.** `marca` não importa `acesso`; pede os nomes a `permissoes.public.nomes_de`, numa
+  consulta só para a página inteira do histórico.
+- **Estilos do clube.** A API calcula todas as cores, e o site e o app só as aplicam. O resultado fica
+  memorizado em cada processo, por fundo e cores, porque a leitura da marca é pública. Toda escrita trava o
+  registro único da marca, e a vaga e o nome têm índice único. Um estilo nunca substitui o tema padrão.
+- **Troca de credencial.** Quem muda o e-mail de uma conta trava a conta e depois o pedido, nesta ordem, a mesma de quem
+  desativa. A senha é conferida antes da trava, porque é lenta, e comparada de novo depois dela.
 
 ## 2. Estrutura de pastas
 
@@ -253,6 +264,7 @@ Só o dono do projeto muda um status para aceito ou resolvido.
 | Funções de decisão e value objects | Unitários, sem banco e sem framework; tabela de transições testada inteira | `<modulo>/tests/` |
 | Casos de uso e aggregates | Integração com o PostgreSQL real (sem SQLite); toda invariante tocada tem teste | `<modulo>/tests/` |
 | Rotas | `APIClient` do DRF; ordem de conferência verificada (leitura, entrada, existência, quem pode, situação); acesso negado a anexo | `<modulo>/tests/` |
+| Corridas | Duas transações reais no PostgreSQL, uma à espera da trava da outra; o teste confere quem vale, a auditoria e os avisos | `<modulo>/tests/`, por exemplo `test_estilos_concorrencia.py` e `test_corridas_da_troca_de_email.py` |
 | Arquitetura | Fronteiras de módulo, `domain` sem framework, `public.py` obrigatório, migrações pendentes | `backend/tests/`, `poe imports`, `poe migrations-check` |
 | Tarefas agendadas | Cada tarefa roda duas vezes e não duplica efeito; nos testes, rodam na hora, sem worker | `<modulo>/tests/` |
 | Site | Vitest e Testing Library, com a API simulada; nenhum teste de regra de negócio | `frontend/src/**/*.test.tsx` |
@@ -333,7 +345,7 @@ retomar. Uma decisão em aberto que bloqueia trabalho fica na tabela da seção 
 | D-25 | A consulta `historico_da_marca` retorna todos os snapshots sem paginação e faz uma consulta por ativo vinculado (N+1) | Débito | Achado na revisão do M11; o histórico da marca cresce devagar na etapa 1 | Quando o histórico da marca crescer ou na próxima alteração do módulo `marca` | Em parte, em 2026-12-26: a lista vem de uma consulta só. Falta a paginação: a página `{itens, tem_mais}` muda a resposta que o site e o app leem, e entra junto com os dois |
 | D-26 | O 401 das requisições com token sai sem o cabeçalho `WWW-Authenticate`, como o da sessão do site | Débito | O tratador de erros do `kernel` monta só o envelope; incluir o cabeçalho mudaria todas as rotas | Um cliente que dependa do cabeçalho, ou a próxima mudança no tratador comum de erros | Resolvido em 2026-12-25: o tratador comum repassa `WWW-Authenticate` e `Retry-After` |
 | D-27 | O teste de contrato só confere as respostas que a suíte exercita, e os erros de cada rota são declarados por regra geral, podendo listar códigos que a rota nunca dá | Débito | A conferência valida as respostas dos testes de API contra o esquema, sem gerar casos novos | Um erro de tipo no app que o contrato não previu, ou uma rota nova sem teste de resposta | Aberto |
-| D-28 | Anonimização a pedido do modelo, da plataforma e do ID de instalação das sessões do aplicativo | Débito | Esses dados ficam com o histórico da conta, como os demais registros | A `v1.3.0`, com a anonimização a pedido, que ainda não existe | Aberto |
+| D-28 | Anonimização a pedido do modelo, da plataforma e do ID de instalação das sessões do aplicativo | Débito | Esses dados ficam com o histórico da conta, como os demais registros | A anonimização a pedido, que não existe e ficou fora da `v1.3.0` | Aberto |
 | D-29 | O `npm audit` do app aponta 40 vulnerabilidades em 2026-12-23, nenhuma crítica: 21 moderadas (19 em ferramentas de teste e de build, mais `css-what` e `react-native-svg`) e 19 altas: 12 na cadeia `plist`, `simple-plist`, `xcode` e `@expo/config-plugins` (leitura de arquivo `plist` no prebuild), 5 na cadeia `parse5`, `jsdom` e `jest-environment-jsdom` (teste) e 2 em dependências do `react-native-svg` (`domutils` e `css-select`) | Débito | O SDK do Expo fixa essas versões; corrigir à força ou com `overrides` quebraria o preset de testes e a geração do projeto nativo. As cadeias `plist` e `parse5` não vão no aplicativo; o `react-native-svg` vai, mas o app não importa o trecho vulnerável (`react-native-svg/css`) | Uma correção publicada pelo SDK do Expo, a troca do SDK, ou a distribuição do app (A11) | Aberto; revisto no A10: altas e moderadas aceitas pelo dono (`04-seguranca.md`). Em 2026-12-24, 28 avisos, nenhum crítico: 22 moderados e 6 altos, sem os da cadeia `plist`; os altos são da cadeia `parse5` e do `react-native-svg` |
 | D-30 | Nenhum passo do CI compila o app nativo: um defeito de build (dependência nativa nova, caminho longo, CMake) só aparece na máquina de quem constrói; o build sem o arquivo do Firebase também só é conferido pelos testes | Débito | O build do Android no CI gasta minutos e exige o SDK; o CI do app roda lint, tipos, contrato, testes e auditoria | O A10 (decisão do dono no A3: o build nativo fica fora do CI até lá, e a evidência do A3 é o build de desenvolvimento local) | Resolvido no A10: o workflow `mobile-build.yml` compila o Android de desenvolvimento, sem segredo; 17 min 22 s com cache quente, acima dos 15 min da ADR-028, por isso o ponta a ponta do app nasce só na `dev` e por disparo manual (aceito pelo dono em 2026-12-26) |
 | D-31 | As rotas tipadas do Expo Router não estão ligadas: um `href` com rota inexistente só falha em execução | Melhoria | Os tipos das rotas são gerados pelo servidor de desenvolvimento, que não roda no CI | O A10 (build no CI, onde o servidor de desenvolvimento pode gerar os tipos), ou um `href` inválido chegar à `dev`. O gatilho anterior disparou no A3 (terceira aba e a rota da notificação aberta); hoje o `caminho.test.js` confere os destinos da caixa | Resolvido no A10: `typedRoutes` ligado e conferido no `verify` e no CI (aceito pelo dono em 2026-12-26) |

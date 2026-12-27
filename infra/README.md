@@ -291,6 +291,21 @@ bash infra/recomecar.sh --perfil <perfil> --apagar antes_do_recomeco_…
 As cópias de segurança com os dados do teste vencem sozinhas, 14 dias depois de feitas. A que você baixou fica no seu
 computador até você apagá-la.
 
+## Trocar o e-mail de quem perdeu a senha e o e-mail
+
+Quem ainda entra no e-mail antigo não precisa disto: cria outra senha em "Esqueci a senha", e o administrador pede
+a troca em "Usuários". Este comando é para quem perdeu os dois. O link que ele envia **não pede a senha**:
+confirme antes, fora do sistema, quem é a pessoa e qual é o endereço. Na mesma sessão do servidor em que se cria o
+administrador:
+
+```text
+sudo docker exec -it club-manager-api-1 python manage.py trocar_email <nome de usuário>
+```
+
+O comando pede o endereço novo duas vezes, na tela; ele não vai no comando, para não ficar no histórico do terminal.
+O link vale 24 horas e uma vez, o endereço antigo é avisado, e o pedido fica na auditoria. Se a mensagem não chegar,
+rode de novo: o link anterior deixa de valer.
+
 ## Atualizar o servidor, todo mês
 
 Nada atualiza o sistema do servidor sozinho, e ele fica aberto à internet. Uma vez por mês, faça uma cópia
