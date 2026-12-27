@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>{{ carta.titulo }}</title>
+<style>
+@media (prefers-color-scheme: dark) {
+  .fundo { background-color: #11131C !important; }
+  .texto { color: #F8FAFC !important; }
+  .suave { color: #CBD5E1 !important; }
+  .linha { border-color: #3B4157 !important; }
+  .link { color: {{ marca.cor_do_link_no_escuro }} !important; }
+}
+</style>
+</head>
+<body class="fundo" style="margin:0;padding:0;background-color:#FFFFFF;">
+<div style="display:none;max-height:0;overflow:hidden;font-size:1px;line-height:1px;color:#FFFFFF;">{{ carta.previa }}</div>
+<table role="presentation" class="fundo" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="width:100%;table-layout:fixed;background-color:#FFFFFF;">
+<tr>
+<td align="center" style="padding:28px 20px 36px;">
+<!--[if mso]><table role="presentation" width="520" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:520px;table-layout:fixed;">
+<tr>
+<td align="center" style="padding:0 0 26px;font-family:Roboto,'Segoe UI',Helvetica,Arial,sans-serif;">
+{% if escudo %}<img src="{{ escudo }}" width="64" height="64" alt="" style="display:block;width:64px;height:64px;margin:0 auto 10px;border:0;">
+{% endif %}<p class="suave" style="margin:0;font-size:15px;line-height:21px;font-weight:bold;text-align:center;color:#475569;">{{ marca.nome_do_clube }}</p>
+</td>
+</tr>
+<tr>
+<td align="left" style="padding:28px 0 0;border-top:3px solid {{ marca.cor }};font-family:Roboto,'Segoe UI',Helvetica,Arial,sans-serif;">
+<h1 class="texto" style="margin:0 0 14px;font-size:24px;line-height:31px;font-weight:bold;word-wrap:break-word;overflow-wrap:break-word;color:#0F172A;">{{ carta.titulo }}</h1>
+{% for linha in carta.linhas %}<p class="texto" style="margin:0 0 14px;font-size:17px;line-height:27px;color:#0F172A;word-wrap:break-word;overflow-wrap:break-word;word-break:break-word;">{% if linha.rotulo %}<strong>{{ linha.rotulo }}:</strong> {% endif %}{{ linha.texto }}</p>
+{% endfor %}{% if carta.destaques %}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:10px 0 14px;">
+{% for item in carta.destaques %}<tr>
+<td class="suave linha" align="left" valign="middle" style="padding:13px 12px 13px 0;border-top:1px solid #CBD5E1;font-family:Roboto,'Segoe UI',Helvetica,Arial,sans-serif;font-size:16px;line-height:24px;color:#475569;">{{ item.rotulo }}</td>
+<td class="texto linha" align="right" valign="middle" style="padding:13px 0;border-top:1px solid #CBD5E1;font-family:Roboto,'Segoe UI',Helvetica,Arial,sans-serif;font-size:19px;line-height:24px;font-weight:bold;color:#0F172A;">{{ item.texto }}</td>
+</tr>
+{% endfor %}<tr><td class="linha" colspan="2" height="1" style="height:1px;font-size:1px;line-height:1px;border-top:1px solid #CBD5E1;">&nbsp;</td></tr>
+</table>
+{% endif %}<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:10px auto 0;border-collapse:separate;">
+<tr>
+<td align="center" bgcolor="{{ marca.cor }}" style="border-radius:26px;background-color:{{ marca.cor }};"><a href="{{ carta.url }}" style="display:block;padding:14px 34px;font-family:Roboto,'Segoe UI',Helvetica,Arial,sans-serif;font-size:17px;line-height:22px;font-weight:bold;text-align:center;text-decoration:none;color:{{ marca.cor_do_texto }};">{{ carta.botao }}</a></td>
+</tr>
+</table>
+{% if carta.mostrar_url %}<p style="margin:20px 0 0;font-size:14px;line-height:21px;word-break:break-all;"><a class="link" href="{{ carta.url }}" style="color:{{ marca.cor_do_link }};text-decoration:underline;">{{ carta.url }}</a></p>
+{% endif %}{% for linha in carta.linhas_finais %}<p class="suave" style="margin:20px 0 0;font-size:15px;line-height:24px;color:#475569;word-wrap:break-word;overflow-wrap:break-word;word-break:break-word;">{{ linha }}</p>
+{% endfor %}</td>
+</tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td>
+</tr>
+</table>
+</body>
+</html>
