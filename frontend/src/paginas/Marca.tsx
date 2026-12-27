@@ -12,6 +12,7 @@ import {
 } from '../api/marca'
 import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { RESTAURAR_MARCA } from '../confirmacoes'
+import { letraSobre } from '../contraste'
 import { dataEHora } from '../formatos'
 import { useMarca } from '../marca'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
@@ -224,6 +225,12 @@ function PreviaDosTemas({
 }) {
   const [temaPrevia, definirTemaPrevia] = useState<TemaDaMarca>(marcaBase.tema_padrao)
   const tokens = { ...MARCA_PADRAO_NEUTRA.temas[temaPrevia], ...marcaBase.temas[temaPrevia] }
+  // O exemplo mostra a cor digitada, e não a que a API ajusta ao salvar: a letra é calculada sobre ela.
+  const sobre = (cor: string, papel: 'primaria' | 'secundaria' | 'acento') => {
+    const fundo = corValidaParaSeletor(cor, tokens[`--marca-${papel}`])
+    return { background: fundo, color: letraSobre(fundo) }
+  }
+  const daPrimaria = sobre(corPrimaria, 'primaria')
   const estiloPrevia: CSSProperties = {
     ...(tokens as CSSProperties),
     background: tokens['--tela-fundo'],
@@ -267,31 +274,14 @@ function PreviaDosTemas({
         <div className="marca-acoes-barra">
           <Botao
             variante="primario"
-            style={{
-              background: corValidaParaSeletor(corPrimaria, tokens['--marca-primaria']),
-              borderColor: corValidaParaSeletor(corPrimaria, tokens['--marca-primaria']),
-              color: tokens['--texto-sobre-primaria'],
-            }}
+            style={{ ...daPrimaria, borderColor: daPrimaria.background }}
           >
             Ação principal
           </Botao>
-          <SeloDeSituacao
-            tom="marca"
-            style={{
-              background: corValidaParaSeletor(corSecundaria, tokens['--marca-secundaria']),
-              color: tokens['--texto-sobre-secundaria'],
-            }}
-          >
+          <SeloDeSituacao tom="marca" style={sobre(corSecundaria, 'secundaria')}>
             Secundária
           </SeloDeSituacao>
-          <SeloDeSituacao
-            style={{
-              background: corValidaParaSeletor(corAcento, tokens['--marca-acento']),
-              color: tokens['--texto-sobre-acento'],
-            }}
-          >
-            Acento
-          </SeloDeSituacao>
+          <SeloDeSituacao style={sobre(corAcento, 'acento')}>Acento</SeloDeSituacao>
         </div>
         <CartaoMetrica rotulo="Saldo de exemplo" valor="R$ 1.250,00" destaque="ok" />
       </div>

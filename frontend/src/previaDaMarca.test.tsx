@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -111,5 +111,72 @@ describe('a imagem recém-enviada na tela da marca', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Imagem corrompida.')
     expect(doQuadro('Escudo')).toBe(ANTIGO)
     expect(daPrevia()).toBe(ANTIGO)
+  })
+})
+
+describe('a letra dos exemplos na pré-visualização', () => {
+  const ESCURA = 'rgb(15, 23, 42)'
+  const CLARA = 'rgb(255, 255, 255)'
+
+  const exemplo = (texto: string) =>
+    within(document.querySelector<HTMLElement>('[data-tema-previa]')!).getByText(texto).closest<HTMLElement>(
+      '[style]',
+    )!.style
+  const digitar = (campo: string, cor: string) =>
+    fireEvent.change(screen.getByLabelText(`Código hexadecimal da ${campo}`), { target: { value: cor } })
+  const verTema = (name: string) => {
+    const temas = screen.getByRole('group', { name: 'Pré-visualização de tema' })
+    fireEvent.click(within(temas).getByRole('button', { name }))
+  }
+
+  it.each([
+    ['Cor primária', 'Ação principal'],
+    ['Cor secundária', 'Secundária'],
+    ['Cor acento', 'Acento'],
+  ])('com a %s clara, é escura', async (campo, texto) => {
+    await abrir()
+    expect(exemplo(texto).color).toBe(CLARA)
+
+    digitar(campo, '#FFFF00')
+
+    expect(exemplo(texto).background).toBe('rgb(255, 255, 0)')
+    expect(exemplo(texto).color).toBe(ESCURA)
+  })
+
+  it('com a cor clara já salva, também é escura', async () => {
+    // A API guarda o amarelo e escurece o do tema, que leva letra branca; o exemplo mostra o amarelo.
+    const claro = {
+      ...MARCA_PADRAO_NEUTRA.temas.claro,
+      '--marca-primaria': '#7A7A00',
+      '--texto-sobre-primaria': '#FFFFFF',
+    }
+    await abrir({
+      'GET /marca/': {
+        ...MARCA_PADRAO_NEUTRA,
+        cor_primaria: '#FFFF00',
+        temas: { ...MARCA_PADRAO_NEUTRA.temas, claro },
+      },
+    })
+
+    expect(exemplo('Ação principal').color).toBe(ESCURA)
+  })
+
+  it('no tema escuro, a cor escura fica com letra clara', async () => {
+    await abrir()
+
+    verTema('Escuro')
+
+    expect(exemplo('Ação principal').background).toBe('rgb(29, 78, 216)')
+    expect(exemplo('Ação principal').color).toBe(CLARA)
+  })
+
+  it('com a cor pela metade, segue a cor do tema, que é a que aparece', async () => {
+    await abrir()
+    verTema('Escuro')
+
+    digitar('Cor primária', '#FFF')
+
+    expect(exemplo('Ação principal').background).toBe('rgb(84, 123, 232)')
+    expect(exemplo('Ação principal').color).toBe(ESCURA)
   })
 })
