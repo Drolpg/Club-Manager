@@ -106,4 +106,9 @@ describe('base visual do site', () => {
       expect(contraste(erro, fundo)).toBeGreaterThanOrEqual(4.5)
     },
   )
+
+  it('no celular, uma palavra longa quebra na célula, em vez de alargar a lista toda', () => {
+    const celula = /\.ds-tabela-envoltoria:has\(td\[data-label\]\) tbody td \{([\s\S]*?)\}/.exec(css)?.[1]
+    expect(celula).toMatch(/overflow-wrap:\s*anywhere/)
+  })
 })
