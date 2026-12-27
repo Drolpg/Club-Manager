@@ -189,6 +189,14 @@ export const TEXTOS = {
   rotuloEmail: 'E-mail',
   temas: { claro: 'Claro', escuro: 'Escuro', neutro: 'Neutro' },
   padraoDoClube: 'padrão do clube',
+  // Os estilos que o clube cria ao lado dos três temas (RF-187 a RF-193).
+  estilos: {
+    titulo: 'Estilos do clube',
+    opcao: (base: string) => `Estilo do clube, fundo ${base}`,
+    desativadoTitulo: 'Estilo desativado',
+    desativado: (tema: string) =>
+      `O estilo que você usava foi desativado. Agora vale o tema ${tema}.`,
+  },
   versao: (versao: string) => `Versão ${versao}`,
   botaoSair: 'Sair',
   confirmarSaidaTitulo: 'Sair do app?',

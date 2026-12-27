@@ -7,6 +7,7 @@ import { useAcoesGeraisComunicacao } from '@/documentos/acoesGerais'
 import { ProvedorDoDescarte } from '@/envio/descarte'
 import { useAcoesGeraisEventos } from '@/eventos/acoesGerais'
 import { useAcoesGeraisFinanceiro } from '@/financeiro/acoesGerais'
+import { AvisoDeEstiloDesativado } from '@/marca/AvisoDeEstiloDesativado'
 import { numeroDaAba, useResumo } from '@/notificacoes/caixa'
 import { TEXTOS } from '@/textos'
 import { BarraDeAbas } from '@/ui'
@@ -89,6 +90,7 @@ export default function AreaLogada() {
           />
         ))}
       </Tabs>
+      <AvisoDeEstiloDesativado />
     </ProvedorDoDescarte>
   )
 }

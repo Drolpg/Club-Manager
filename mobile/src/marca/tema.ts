@@ -85,12 +85,15 @@ const DA_API: Record<keyof Tema, string> = {
 
 const COR = /^#[0-9A-Fa-f]{6}$/
 
+export const ehCor = (valor: string | undefined): valor is string =>
+  valor !== undefined && COR.test(valor)
+
 // Valor ausente ou fora de #RRGGBB usa o do tema neutro; chave que o app não conhece é ignorada.
 export function temaDoApp(tokens: Record<string, string> | undefined, neutro: Record<string, string>): Tema {
   const tema = {} as Tema
   for (const [campo, chave] of Object.entries(DA_API) as [keyof Tema, string][]) {
     const valor = tokens?.[chave]
-    tema[campo] = valor && COR.test(valor) ? valor : (neutro[chave] ?? '#000000')
+    tema[campo] = ehCor(valor) ? valor : (neutro[chave] ?? '#000000')
   }
   return tema
 }
