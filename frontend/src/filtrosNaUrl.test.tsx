@@ -193,7 +193,7 @@ describe('abrir um item e voltar', () => {
   })
 
   it('quem rola durante a retomada fica onde está', async () => {
-    simularApi({
+    const chamadas = simularApi({
       ...ROTAS,
       'GET /financeiro/cobrancas/?limite=20': { itens: [cobranca('x1')], tem_mais: true },
       'GET /financeiro/cobrancas/?antes=x1&limite=20': { itens: [cobranca('x2')], tem_mais: false },
@@ -212,6 +212,8 @@ describe('abrir um item e voltar', () => {
     const pagina = segurar('GET /financeiro/cobrancas/?antes=x1&limite=20')
     await user.click(await screen.findByRole('link', { name: 'Voltar' }))
     await screen.findByRole('link', { name: 'Mensalidade x1' })
+    // A lista aparece antes de o site pedir a página seguinte, e um gesto nesse intervalo cancela o pedido.
+    await waitFor(() => expect(chamadas.filter((c) => c.caminho.includes('antes=x1'))).toHaveLength(2))
     fireEvent.wheel(window)
     pagina.soltar()
     expect(await screen.findByRole('link', { name: 'Mensalidade x2' })).toBeInTheDocument()
