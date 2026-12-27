@@ -165,6 +165,7 @@ def cancelar(
         raise erro("NOT_FOUND")
     exigir_comando_cobranca(cobranca, ator_id, ComandoCobranca.CANCELAR)
     motivo_texto = aprovacoes.motivo_aplicado(motivo_id, tipos.DECISAO_COBRANCA_CANCELAR)
+    fechou_questionamento = cobranca.tem_questionamento_aberto
     cobranca.cancelar(
         por_id=ator_id,
         motivo_id=motivo_id,
@@ -180,6 +181,7 @@ def cancelar(
         justificativa=texto.strip() or motivo_texto,
         dados={"motivo_id": str(motivo_id), "motivo_texto": motivo_texto},
     )
+    avisos.cobranca_isenta_ou_cancelada(cobranca, fechou_questionamento=fechou_questionamento)
     return cobranca
 
 
@@ -202,4 +204,5 @@ def isentar(*, ator_id: uuid.UUID, cobranca_id: uuid.UUID, justificativa: str) -
         justificativa=limpo,
     )
     questionamentos.auditar_fechamento(ator_id, questionamento)
+    avisos.cobranca_isenta_ou_cancelada(cobranca, fechou_questionamento=questionamento is not None)
     return cobranca

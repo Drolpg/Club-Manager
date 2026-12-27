@@ -10,6 +10,7 @@ _MENSAGENS: dict[str, tuple[int, str]] = {
     "DEVEDOR_NAO_VALIDA": (403, "O devedor não pode validar nem rejeitar o próprio pagamento."),
     "DEVEDOR_NAO_DECIDE": (403, "O devedor não pode decidir a própria cobrança ou dívida."),
     "REGISTRADOR_NAO_VALIDA": (403, "Quem registrou a entrada não pode validá-la nem rejeitá-la."),
+    "REGISTRADOR_NAO_ESTORNA": (403, "Quem registrou a entrada não pode estorná-la."),
     "NOT_FOUND": (404, "Registro financeiro não encontrado."),
     "CATEGORIA_JA_EXISTE": (
         409,
@@ -63,6 +64,7 @@ _MENSAGENS: dict[str, tuple[int, str]] = {
         403,
         "Quem pediu o gasto não pode conferir nem liquidar a própria saída.",
     ),
+    "SOLICITANTE_NAO_ESTORNA": (403, "Quem pediu o gasto não pode estornar a própria saída."),
     "QUEM_PRESTOU_NAO_LIQUIDA": (
         403,
         "Quem prestou as contas não pode conferi-las nem liquidar a saída.",
@@ -98,6 +100,18 @@ _MENSAGENS: dict[str, tuple[int, str]] = {
 def erro(codigo: str, *, details: Any = None, mensagem: str | None = None) -> BusinessError:
     status, padrao = _MENSAGENS[codigo]
     return BusinessError(codigo, mensagem or padrao, status=status, details=details)
+
+
+def sem_outra_pessoa_para_estornar(codigo: str) -> BusinessError:
+    """A mesma recusa, dizendo o que fazer: sem outra pessoa com a permissão, ninguém faria o estorno."""
+    _, padrao = _MENSAGENS[codigo]
+    return erro(
+        codigo,
+        mensagem=(
+            f"{padrao} Hoje ninguém mais pode estornar: um administrador precisa dar a permissão "
+            "“Estornar lançamentos” a outra pessoa."
+        ),
+    )
 
 
 def em_uso_por_recorrencias(codigo: str, quantidade: int) -> BusinessError:

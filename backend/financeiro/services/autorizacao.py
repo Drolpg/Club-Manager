@@ -1,10 +1,12 @@
 """Autorização na camada de serviço sobre as APIs públicas de `acesso` e `permissoes`."""
 
 import uuid
+from typing import NoReturn
 
 from acesso import public as acesso
 from financeiro.domain.autorizacao import (
     PERM_FINANCEIRO_ESTORNAR,
+    DecisaoAutorizacao,
     FatosCobranca,
     FatosEntrada,
     FatosSaida,
@@ -21,9 +23,11 @@ from financeiro.domain.transicoes import (
     SituacaoEntrada,
     SituacaoSaida,
 )
-from financeiro.erros import erro
+from financeiro.erros import erro, sem_outra_pessoa_para_estornar
 from financeiro.models import Cobranca, Entrada, Saida
 from permissoes import public as permissoes
+
+_IMPEDIDO_DE_ESTORNAR = frozenset({"SOLICITANTE_NAO_ESTORNA", "REGISTRADOR_NAO_ESTORNA"})
 
 
 def _usuario_ativo(usuario_id: uuid.UUID) -> acesso.UsuarioInfo:
@@ -118,10 +122,23 @@ def fatos_entrada(entrada: Entrada, ator_id: uuid.UUID) -> FatosEntrada:
     )
 
 
+def _recusar(decisao: DecisaoAutorizacao, *, impedidos: set[uuid.UUID]) -> NoReturn:
+    """Levanta a recusa. No estorno impedido, diz se não há outra pessoa que possa fazê-lo."""
+    codigo = decisao.codigo_erro or "PERMISSION_DENIED"
+    if codigo in _IMPEDIDO_DE_ESTORNAR:
+        com_permissao = set(permissoes.quem_pode(PERM_FINANCEIRO_ESTORNAR))
+        if not permissoes.quem_le_gestao(com_permissao - impedidos):
+            raise sem_outra_pessoa_para_estornar(codigo)
+    raise erro(codigo)
+
+
 def exigir_comando_entrada(entrada: Entrada, ator_id: uuid.UUID, comando: ComandoEntrada) -> None:
     decisao = avaliar_entrada(comando, fatos_entrada(entrada, ator_id))
     if not decisao.pode:
-        raise erro(decisao.codigo_erro or "PERMISSION_DENIED")
+        impedidos = {entrada.registrada_por_id}
+        if entrada.saida is not None:
+            impedidos.add(entrada.saida.solicitante_id)
+        _recusar(decisao, impedidos=impedidos)
 
 
 def _diferenca_pendente_para_liquidar(saida: Saida) -> bool:
@@ -184,4 +201,4 @@ def fatos_saida(saida: Saida, ator_id: uuid.UUID) -> FatosSaida:
 def exigir_comando_saida(saida: Saida, ator_id: uuid.UUID, comando: ComandoSaida) -> None:
     decisao = avaliar_saida(comando, fatos_saida(saida, ator_id))
     if not decisao.pode:
-        raise erro(decisao.codigo_erro or "PERMISSION_DENIED")
+        _recusar(decisao, impedidos={saida.solicitante_id})
