@@ -62,7 +62,7 @@ const LISTA_VELHA = ['CONTA_ANONIMIZADA', 'USUARIO_NAO_ESTA_INATIVO', 'ACAO_SEM_
 function Lista({ titulo, itens }: { titulo: string; itens: string[] }) {
   const id = useId()
   return (
-    <div>
+    <div className="ds-modal-topicos">
       <h3 id={id}>{titulo}</h3>
       <ul aria-labelledby={id}>
         {itens.map((item) => (

@@ -1932,6 +1932,16 @@ td .grupo-botoes {
   font-size: 1.1rem;
 }
 
+/* Texto longo num celular: a lista não gasta recuo nem margem à toa. */
+.ds-modal-topicos h3 {
+  margin: 0;
+}
+
+.ds-modal-topicos ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.25rem;
+}
+
 .ds-modal-fechar {
   min-width: 2.25rem;
   min-height: 2.25rem;
