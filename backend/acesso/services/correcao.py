@@ -109,19 +109,31 @@ def pedir_troca_de_email(*, ator: Usuario, usuario_id: uuid.UUID, email: str) ->
     _abrir_troca(alvo, novo, pedida_por=ator, acao="TROCA_DE_EMAIL_PEDIDA")
 
 
+def conta_para_trocar_pelo_servidor(nome_de_usuario: str) -> Usuario:
+    """A conta que o comando do servidor mostra, para o operador conferir de quem é antes de pedir a troca."""
+    alvo = Usuario.objects.filter(nome_de_usuario__iexact=nome_de_usuario).first()
+    if alvo is None:
+        raise BusinessError("NOT_FOUND", "Não existe conta com este nome de usuário.", status=404)
+    _exigir_que_possa_trocar(alvo)
+    return alvo
+
+
 @transaction.atomic
 def pedir_troca_pelo_servidor(*, nome_de_usuario: str, email: str) -> None:
     """Só para o comando do servidor: o link dispensa a senha, para quem a perdeu junto com o e-mail."""
-    alvo = Usuario.objects.select_for_update().filter(nome_de_usuario__iexact=nome_de_usuario).first()
-    if alvo is None:
-        raise BusinessError("NOT_FOUND", "Não existe conta com este nome de usuário.", status=404)
+    conta = conta_para_trocar_pelo_servidor(nome_de_usuario)
+    alvo = Usuario.objects.select_for_update().get(pk=conta.pk)
     _abrir_troca(alvo, _endereco_aceito(alvo, email), pedida_por=None, acao="TROCA_DE_EMAIL_PELO_SERVIDOR")
 
 
-def _endereco_aceito(alvo: Usuario, email: str) -> str:
+def _exigir_que_possa_trocar(alvo: Usuario) -> None:
     _recusar_anonimizada(alvo)
     if not alvo.is_active:
         raise BusinessError("USUARIO_NAO_ESTA_ATIVO", "Só conta ativa pode trocar de e-mail.")
+
+
+def _endereco_aceito(alvo: Usuario, email: str) -> str:
+    _exigir_que_possa_trocar(alvo)
     novo = normalizar_email(email)
     if len(novo) > _EMAIL_MAXIMO:
         raise _invalido("email", "Informe um e-mail válido.")
