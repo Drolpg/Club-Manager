@@ -356,6 +356,8 @@ def test_so_o_admin_anonimiza(client_diretor: APIClient, diretor: Usuario) -> No
     dani = criar_diretor("dani", Situacao.INATIVO)
 
     assert _anonimizar(client_diretor, dani).status_code == 403
+    # A rota recusa antes de olhar o corpo; o serviço, sozinho, recusa de novo.
+    assert client_diretor.post(f"{USUARIOS}{dani.id}/anonimizar/", {}, format="json").status_code == 403
     assert _anonimizar(APIClient(), dani).status_code == 401
     with pytest.raises(BusinessError, match="Só o admin"):
         anonimizacao.anonimizar(
