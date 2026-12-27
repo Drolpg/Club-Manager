@@ -28,7 +28,7 @@ trap limpar EXIT
 
 falhar() {
   printf 'ERRO: %s\n--- fim da última saída\n' "$*" >&2
-  tail -n 25 "$SAIDAS" >&2
+  tail -n 60 "$SAIDAS" >&2
   exit 1
 }
 
@@ -108,7 +108,12 @@ compose() {
 }
 [ "$(compose config --format json </dev/null | no_servidor jq -r .name)" = "$MARCA" ] ||
   falhar "O teste usaria o projeto errado."
-compose up --detach --wait --wait-timeout 180 </dev/null >/dev/null 2>&1 || falhar "O sistema não subiu."
+compose up --detach --wait --wait-timeout 180 </dev/null >>"$SAIDAS" 2>&1 || {
+  # Sem isto, a falha não diz qual contêiner parou nem por quê.
+  compose ps --all </dev/null >>"$SAIDAS" 2>&1
+  compose logs --no-color --tail 8 </dev/null >>"$SAIDAS" 2>&1
+  falhar "O sistema não subiu."
+}
 
 # --- Peças do teste -----------------------------------------------------------------------------------------
 # Sem -i: dentro de um laço, ele engoliria as linhas que o laço ainda ia ler.
