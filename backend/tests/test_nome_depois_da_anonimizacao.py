@@ -16,7 +16,8 @@ from rest_framework.test import APIClient
 from acesso.domain.anonimizacao import marcadores
 from acesso.services import usuarios
 from auditoria.models import RegistroDeAuditoria
-from eventos.models import CategoriaDeEvento
+from eventos.models import CategoriaDeEvento, Evento
+from eventos.tests.conftest import aprovar
 from financeiro.tests.apoio_lancamentos import Livro
 from tests import apoio
 from tests.apoio import SENHA, Usuario
@@ -65,6 +66,10 @@ class _Clube:
             categoria_id=str(CategoriaDeEvento.objects.get(nome="Jogo").id),
             envolve_custo=False,
         )
+        # À espera de decisão, o evento impediria a anonimização.
+        pedido = Evento.objects.get(pk=self.evento).solicitacao_do_evento_id
+        assert pedido is not None
+        aprovar(self.livro.admin, pedido)
         self.admin = apoio.cliente_de(self.livro.admin)
 
     def _criar(self, cliente: APIClient, rota: str, **corpo: Any) -> str:
