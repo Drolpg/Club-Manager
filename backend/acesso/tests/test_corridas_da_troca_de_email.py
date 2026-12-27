@@ -1,5 +1,6 @@
 """A troca do e-mail contra tudo o que pode acontecer ao mesmo tempo, com transações reais no PostgreSQL."""
 
+import uuid
 from collections.abc import Callable
 from typing import Any
 
@@ -273,3 +274,75 @@ def test_o_admin_que_acabou_de_perder_o_papel_nao_pede(ana: Usuario, bia: Usuari
 
     assert segunda == "PERMISSION_DENIED"
     assert not TrocaDeEmail.objects.exists()
+
+
+# O login por senha: a senha é conferida sem trava, e a conta pode mudar antes de a sessão nascer.
+
+
+def _entrar_no_site() -> None:
+    conferida = sessao.autenticar(identificador=ANTIGO, senha=SENHA, origem="198.51.100.4")
+    sessao.abrir_no_site(_requisicao(), conferida)
+
+
+def _entrar_no_app() -> None:
+    sessao_do_aplicativo.entrar_com_senha(
+        identificador=ANTIGO,
+        senha=SENHA,
+        origem="198.51.100.4",
+        instalacao_id=uuid.uuid4(),
+        plataforma="ANDROID",
+        modelo="Pixel 8",
+    )
+
+
+def _abertas(usuario: Usuario) -> int:
+    no_app = SessaoDoAplicativo.objects.filter(usuario=usuario, encerrada_em__isnull=True).count()
+    return _sessoes_do_site(usuario) + no_app
+
+
+@pytest.mark.parametrize("entrar", [_entrar_no_site, _entrar_no_app])
+@pytest.mark.parametrize("com_google", [False, True])
+def test_a_senha_conferida_antes_da_troca_nao_abre_sessao_depois_dela(
+    ana: Usuario, bia: Usuario, entrar: Callable[[], None], com_google: bool
+) -> None:
+    """Quem entrava pelo endereço antigo teria uma sessão que o encerramento das outras não alcançou."""
+    if com_google:
+        google.entrar(GOOGLE_ANTIGO)
+    token = _pedir(ana, bia)
+
+    assert cruzar(_confirmar(token), entrar) == "CREDENCIAIS_INVALIDAS"
+
+    assert _abertas(bia) == 0
+
+
+@pytest.mark.parametrize("entrar", [_entrar_no_site, _entrar_no_app])
+def test_a_senha_conferida_antes_da_redefinicao_nao_abre_sessao_depois_dela(
+    bia: Usuario, entrar: Callable[[], None]
+) -> None:
+    recuperacao = senha.gerar_token_de_recuperacao(bia)
+
+    segunda = cruzar(lambda: senha.redefinir(token=recuperacao, senha="outra-frase-bem-comprida"), entrar)
+
+    assert segunda == "CREDENCIAIS_INVALIDAS"
+    assert _abertas(bia) == 0
+
+
+@pytest.mark.parametrize("entrar", [_entrar_no_site, _entrar_no_app])
+def test_o_vinculo_com_o_google_que_muda_no_meio_do_login_o_recusa(
+    bia: Usuario, entrar: Callable[[], None]
+) -> None:
+    assert cruzar(lambda: google.entrar(GOOGLE_ANTIGO), entrar) == "CREDENCIAIS_INVALIDAS"
+
+    assert _abertas(bia) == 0
+
+
+@pytest.mark.parametrize("entrar", [_entrar_no_site, _entrar_no_app])
+def test_o_que_nao_e_credencial_pode_mudar_no_meio_do_login(
+    ana: Usuario, bia: Usuario, entrar: Callable[[], None]
+) -> None:
+    segunda = cruzar(
+        lambda: correcao.corrigir_nome(ator=ana, usuario_id=bia.id, nome="Beatriz Nóbrega"), entrar
+    )
+
+    assert segunda == SUCESSO
+    assert _abertas(bia) == 1
