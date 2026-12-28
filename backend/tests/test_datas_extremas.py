@@ -13,6 +13,14 @@ from tests import apoio
 HOJE = date(2026, 11, 20)
 DATA = "Informe uma data válida, no formato dd/mm/aaaa."
 MES = "Informe um mês válido, no formato mm/aaaa."
+LISTAS = [
+    "eventos/",
+    "financeiro/lancamentos/",
+    "financeiro/cobrancas/",
+    "financeiro/entradas/",
+    "financeiro/entradas/resumo/",
+    "financeiro/saidas/",
+]
 Validar = Callable[[Mapping[str, Any], date], dict[str, str]]
 
 
@@ -51,20 +59,23 @@ def test_a_consulta_com_o_ano_extremo_e_recusada(
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("dia", ["9999-12-31", "0001-01-01"])
-@pytest.mark.parametrize(
-    "rota",
-    [
-        "eventos/",
-        "financeiro/lancamentos/",
-        "financeiro/cobrancas/",
-        "financeiro/entradas/",
-        "financeiro/entradas/resumo/",
-        "financeiro/saidas/",
-    ],
-)
+@pytest.mark.parametrize("rota", LISTAS)
 def test_nenhuma_lista_com_periodo_da_erro_interno(cliente: APIClient, rota: str, dia: str) -> None:
     for campo in ("de", "ate"):
         assert cliente.get(f"/api/v1/{rota}", {campo: dia}).status_code in (200, 400), campo
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("valor", ["31/12/2026", "2026-02-31", "ontem"])
+@pytest.mark.parametrize("rota", LISTAS)
+def test_a_recusa_do_filtro_nao_cita_o_formato_interno(cliente: APIClient, rota: str, valor: str) -> None:
+    for campo in ("de", "ate"):
+        resposta = cliente.get(f"/api/v1/{rota}", {campo: valor})
+
+        assert resposta.status_code == 400, resposta.content
+        [recusa] = resposta.json()["error"]["details"][campo]
+        assert recusa["message"].startswith("Informe uma data válida"), recusa
+        assert "YYYY" not in recusa["message"]
 
 
 @pytest.mark.parametrize(

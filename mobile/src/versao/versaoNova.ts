@@ -2,11 +2,11 @@
 // uma falha na consulta não aparece para a pessoa (RNF-31).
 import { useQuery } from '@tanstack/react-query'
 import Constants from 'expo-constants'
-import * as Linking from 'expo-linking'
 import { useCallback, useEffect, useState } from 'react'
 
 import { resultado } from '@/api/cliente'
 import { useApi } from '@/api/ProvedorDaApi'
+import { usePaginaDoSite } from '@/links/paginaDoSite'
 import { gravarVersaoAdiada, lerVersaoAdiada } from '@/sessao/armazenamento'
 
 const UMA_HORA = 60 * 60 * 1000
@@ -54,17 +54,5 @@ export function useVersaoAdiada() {
   return { adiada, adiar }
 }
 
-/** Abre no navegador a página do site, no endereço do build: nada da resposta decide para onde ele vai. */
-export function usePaginaDoAplicativo() {
-  const { endereco } = useApi()
-  const [falhou, definirFalhou] = useState(false)
-  const abrir = useCallback(async () => {
-    try {
-      await Linking.openURL(`${endereco.replace(/\/+$/, '')}/aplicativo`)
-      definirFalhou(false)
-    } catch {
-      definirFalhou(true)
-    }
-  }, [endereco])
-  return { abrir, falhou }
-}
+/** A página do site que oferece a versão nova. */
+export const usePaginaDoAplicativo = () => usePaginaDoSite('/aplicativo')

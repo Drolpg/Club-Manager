@@ -129,14 +129,14 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-063 | Quem tem a permissão de isentar isenta uma cobrança, com justificativa; o devedor é notificado | Implementado |
 | RF-064 | Quem tem a permissão suspende, por um período e com justificativa, a geração das cobranças recorrentes de um diretor, e encerra a suspensão | Implementado |
 | RF-065 | Quem tem a permissão cancela uma cobrança, com motivo; o devedor é notificado | Implementado |
-| RF-066 | O sistema convoca o devedor quando o limite de inadimplência da cobrança acaba, e notifica quem responde pelo financeiro. O devedor desativado também é convocado, sem receber aviso, para a dívida poder ser perdoada ou renegociada | Implementado |
+| RF-066 | O sistema convoca o devedor no dia em que o limite de inadimplência da cobrança se completa (o vencimento mais os dias do limite e os dias parados por questionamento), e notifica quem responde pelo financeiro. O devedor desativado também é convocado, sem receber aviso, para a dívida poder ser perdoada ou renegociada | Implementado |
 | RF-067 | O devedor convocado registra a justificativa da dívida | Implementado |
 | RF-068 | Quem tem a permissão perdoa uma dívida atrasada, com motivo | Implementado |
 | RF-069 | Quem tem a permissão renegocia uma dívida atrasada em parcelas, com motivo | Implementado |
 | RF-070 | Quem tem a permissão mantém a dívida depois da convocação, com motivo | Implementado |
 | RF-071 | Quem tem a permissão registra uma entrada sem devedor (patrocínio, rifa, ajuda), com comprovante ou evidência em texto | Implementado |
 | RF-072 | Quem tem a permissão valida ou rejeita uma entrada, com motivo | Implementado |
-| RF-123 | O sistema lembra o devedor 3 dias antes do vencimento, se ele ainda não registrou o pagamento | Implementado |
+| RF-123 | O sistema lembra o devedor 3 dias antes do vencimento, se ele ainda não registrou o pagamento. A cobrança que já está a menos de 3 dias, porque nasceu em cima da hora ou porque a rotina não rodou, é lembrada na primeira passada, com os dias que faltam | Implementado |
 | RF-124 | O devedor consulta as próprias cobranças, mesmo sem cargo | Implementado |
 | RF-125 | O sistema avisa quem opera o financeiro quando um diretor com cobranças em aberto é desativado | Implementado |
 
@@ -296,9 +296,10 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 
 | ID | Requisito | Status |
 | --- | --- | --- |
-| RF-185 | O aviso do cadastro, igual no site e no app, diz que dados o sistema guarda, o que vai por e-mail e quem vê as cobranças, as dívidas e os comprovantes | Em implementação |
+| RF-185 | O aviso do cadastro, igual no site e no app, diz que dados o sistema guarda, o que vai por e-mail e quem vê as cobranças, as dívidas e os comprovantes, e o que sai e o que fica na anonimização | Em implementação |
 | RF-186 | Quem anexa um comprovante vê, antes de escolher o arquivo, o aviso para cobrir CPF, agência e conta | Em implementação |
 | RF-194 | O site tem uma página pública de privacidade, em `/privacidade`, aberta sem sessão, com o texto do aviso do cadastro | Em implementação |
+| RF-204 | O app leva à página de privacidade do site, no cadastro e em "Mais": um texto novo vale para quem já o instalou, sem outra versão | Em implementação |
 
 ##### Correção e anonimização de conta
 
@@ -898,7 +899,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-161` | Implementado | `backend/notificacoes/tests/test_desativacao_do_aparelho.py`, `backend/tests/test_push_ao_encerrar_sessoes.py`, `backend/notificacoes/tests/test_envio_de_push.py`, `backend/tests/test_push_ao_encerrar_uma_sessao.py` |
 | `RN-029` | Implementado | `backend/notificacoes/tests/test_registro_do_aparelho.py`, `backend/notificacoes/tests/test_modelos_de_push.py`, `backend/tests/test_push_ao_encerrar_sessoes.py`; app: `mobile/src/telas/saidaComPush.test.tsx`, `mobile/src/sessao/encerramentoPendente.test.tsx`, `mobile/src/telas/toque.test.tsx`, `mobile/src/telas/pushDaContaSeguinte.test.tsx` |
 | `RN-030` | Implementado | `backend/notificacoes/tests/test_catalogo_do_push.py`, `backend/tests/test_push_da_isencao_e_do_cancelamento.py`, `backend/notificacoes/tests/test_envio_de_push.py`, `backend/notificacoes/tests/test_fcm.py`; app (só o ID lido do push): `mobile/src/notificacoes/sistema.test.ts` |
-| `RN-031` | Implementado | `backend/financeiro/tests/test_chave_pix_repetida.py`, `backend/financeiro/tests/test_migracao_da_chave_pix_repetida.py`, `backend/financeiro/tests/test_algarismos_da_chave_pix.py`; `frontend/src/chavePixRepetida.test.tsx`, `frontend/src/cadastroDePixDepoisDaMudanca.test.tsx`; app: `mobile/src/telas/chavePixRepetida.test.tsx`, `mobile/src/telas/cadastroDePixDepoisDaMudanca.test.tsx` |
+| `RN-031` | Implementado | `backend/financeiro/tests/test_chave_pix_repetida.py`, `backend/financeiro/tests/test_migracao_da_chave_pix_repetida.py`, `backend/financeiro/tests/test_algarismos_da_chave_pix.py`, `backend/financeiro/tests/test_conferir_chaves_pix.py`; `frontend/src/chavePixRepetida.test.tsx`, `frontend/src/cadastroDePixDepoisDaMudanca.test.tsx`; app: `mobile/src/telas/chavePixRepetida.test.tsx`, `mobile/src/telas/cadastroDePixDepoisDaMudanca.test.tsx` |
 | `RN-028` | Implementado | `backend/acesso/tests/test_encerramento_pelo_sistema.py`, `backend/acesso/tests/test_instalacao_e_limite.py`; no app, o fim da sessão em qualquer 401: `mobile/src/sessao/sessao.test.tsx`; as telas de acesso só fora da sessão: `mobile/src/telas/esquema.test.tsx` |
 | `RNF-17` | Implementado | `backend/acesso/tests/test_auditoria_e_evento_da_sessao_do_aplicativo.py`, `backend/acesso/tests/test_login_do_app.py`, `backend/acesso/tests/test_rotas_abertas_do_app.py`, `backend/kernel/tests/test_sem_cache.py`; aparelho: `mobile/src/sessao/armazenamento.test.ts`, `mobile/src/sessao/sessao.test.tsx`, `mobile/src/telas/seguranca.test.tsx`, `mobile/app.config.test.ts`, `mobile/src/notificacoes/seguranca.test.tsx`, `mobile/src/sessao/encerramentoPendente.test.tsx`, `mobile/src/telas/segurancaDoAcesso.test.tsx`, `mobile/src/telas/camposDoAcesso.test.tsx`, `mobile/src/telas/segurancaDasAprovacoes.test.tsx`, `mobile/src/telas/cotacao.test.tsx`, `mobile/src/api/semCacheEmDisco.test.ts`, `mobile/src/telas/segurancaDasCobrancas.test.tsx`, `mobile/src/telas/segurancaDasEntradas.test.tsx`, `mobile/src/telas/segurancaDasSaidas.test.tsx`, `mobile/src/telas/cotacaoDoGasto.test.tsx`, `mobile/src/telas/orcamentoDoEvento.test.tsx`, `mobile/src/telas/segurancaDosDocumentos.test.tsx`, `mobile/src/telas/segurancaDoFeed.test.tsx`, `mobile/src/telas/segurancaDoPainelEDoPerfil.test.tsx`, `mobile/src/telas/segurancaDosRelatorios.test.tsx`, `mobile/src/telas/segurancaDeUsuariosEConvites.test.tsx`, `mobile/src/telas/segurancaDeCatalogos.test.tsx`, `mobile/src/telas/segurancaDaMarca.test.tsx`, `mobile/src/arquivos/ativosDaMarca.test.ts`, `mobile/src/telas/segurancaDePermissoes.test.tsx`, `mobile/src/telas/anexoEmVooNoFimDaSessao.test.tsx`, `mobile/src/telas/envioEmPreparoNoFimDaSessao.test.tsx`, `mobile/src/telas/limpezaDasFotosNoFimDaSessao.test.tsx`, `mobile/src/telas/aberturaSemSessao.test.tsx`, `mobile/src/telas/confirmacaoAbertaNoFimDaSessao.test.tsx`, `mobile/src/telas/confirmacaoForteSessao.test.tsx`, `mobile/src/telas/bloqueioDeCaptura.test.tsx`, `mobile/src/telas/codigoDosArquivos.test.js`, `mobile/src/arquivos/selecaoNoFimDaSessao.test.ts`, `mobile/src/seguranca/confirmacaoForte.test.ts`, `mobile/src/seguranca/captura.test.tsx` |
 | `RNF-18` | Implementado | `backend/tests/test_comando_do_contrato.py`, `backend/tests/test_contrato_da_api.py`; o `contrato-check` do `verify` do backend e do app; `mobile/scripts/contrato.test.js` |
@@ -956,7 +957,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-080` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-12 a CA-15), `backend/financeiro/tests/test_parte10_saidas_http.py` (403 ao solicitante), `backend/financeiro/tests/test_aviso_da_prestacao_devolvida.py` (quem é avisado, e com que texto) |
 | `RF-081` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-16 a CA-25: o solicitante não liquida a própria saída), `backend/financeiro/tests/test_parte10_saidas_http.py`, `backend/financeiro/tests/test_validar_devolucao_e_liquidar.py` (validar a devolução e liquidar ao mesmo tempo) |
 | `RF-082` | Implementado | `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-01 a CA-07), `backend/financeiro/tests/test_parte10_saidas_http.py` (depois do envio, recusa) |
-| `RF-123` | Implementado | `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-29) |
+| `RF-123` | Implementado | `backend/financeiro/tests/test_parte4_questionamentos.py` (CA-29), `backend/financeiro/tests/test_dia_do_lembrete.py` |
 | `RF-124` | Implementado | `backend/financeiro/tests/test_parte1_cobrancas.py` (CA-10), `backend/financeiro/tests/test_parte12_cobrancas_do_devedor.py` |
 | `RF-125` | Implementado | `backend/financeiro/tests/test_parte6_entradas_e_public.py` (diretor desativado com cobrança em aberto) |
 | `RF-126` | Implementado | `backend/financeiro/tests/test_parte7_saidas_dominio.py` (CA-14), `backend/financeiro/tests/test_parte8_saidas_servicos.py` (CA-12 a CA-15), `backend/financeiro/tests/test_data_local_na_virada.py` (o prazo conta do dia do envio no fuso do clube) |
@@ -991,6 +992,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-185` | Em implementação (site e app) | `frontend/src/avisoDePrivacidade.test.tsx`, `mobile/src/acesso/textos.test.ts`, `mobile/src/telas/cadastro.test.tsx` (o texto, palavra por palavra) |
 | `RF-186` | Em implementação (site e app) | `frontend/src/avisoDoComprovante.test.tsx`, `mobile/src/telas/avisoDoComprovante.test.tsx` (os cinco pontos, e a ausência na cotação) |
 | `RF-194` | Em implementação (site) | `frontend/src/paginaDePrivacidade.test.tsx` |
+| `RF-204` | Em implementação | `mobile/src/telas/privacidadeNoSite.test.tsx` |
 | `RF-181` | Em implementação (só no site) | `backend/acesso/tests/test_correcao_do_nome.py`, `backend/acesso/tests/test_acoes_dos_itens.py`, `frontend/src/corrigirConta.test.tsx`; no app, o histórico: `mobile/src/telas/historicoDoUsuario.test.tsx` |
 | `RF-182` | Em implementação (só no site) | `backend/acesso/tests/test_troca_de_email.py`, `backend/acesso/tests/test_corridas_da_troca_de_email.py`, `frontend/src/corrigirConta.test.tsx` |
 | `RF-183` | Em implementação (só no site) | `backend/acesso/tests/test_troca_de_email.py`, `backend/acesso/tests/test_corridas_da_troca_de_email.py`, `backend/acesso/tests/test_base_da_privacidade.py` (a tabela da troca), `frontend/src/confirmarEmail.test.tsx`, `frontend/src/motivoAoRecarregar.test.tsx` (o motivo na tela de entrar ao recarregar); no app, o link abre o site: `mobile/src/telas/linkDaTrocaDeEmail.test.tsx` |

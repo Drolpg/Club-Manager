@@ -267,6 +267,11 @@ export const TEXTOS = {
     navegadorNaoAbriu:
       'Não foi possível abrir o navegador. Entre no site do clube pelo navegador do celular e abra “Aplicativo”.',
   },
+  privacidadeNoSite: {
+    ver: 'Ver a privacidade no site',
+    navegadorNaoAbriu:
+      'Não foi possível abrir o navegador. No site do clube, “Privacidade” fica na tela de entrar.',
+  },
   botaoSair: 'Sair',
   confirmarSaidaTitulo: 'Sair do app?',
   confirmarSaidaTexto: 'Você vai precisar entrar de novo neste aparelho.',
@@ -327,7 +332,13 @@ export const TEXTOS = {
       'completo só é visto por você e pelo administrador.',
     'As ações feitas no sistema ficam registradas, porque a rastreabilidade é o propósito dele. Se ' +
       'você deixar a diretoria, sua conta é desativada e o histórico é mantido.',
-    'Para ver seus dados ou pedir uma correção, fale com o administrador do clube.',
+    'Depois que a conta for desativada, e sem nada seu em andamento, você pode pedir ao ' +
+      'administrador que ela seja anonimizada. Saem do cadastro o seu nome, o nome de usuário, o ' +
+      'e-mail, o telefone e o modelo dos aparelhos. Os registros financeiros e as decisões continuam, ' +
+      'sem o seu nome. O que alguém escreveu ou anexou, como um comprovante, fica como está e ainda ' +
+      'pode citar você. As cópias de segurança já feitas guardam os dados até vencerem.',
+    'Para ver seus dados, pedir uma correção ou pedir a anonimização, fale com o administrador do ' +
+      'clube.',
   ],
   verifiqueTitulo: 'Verifique seu e-mail',
   enviamosUmLink: (email: string) =>

@@ -147,12 +147,14 @@ def cobranca_criada(cobranca: Cobranca) -> None:
     )
 
 
-def lembrete_3_dias(cobranca: Cobranca) -> None:
+def lembrete_3_dias(cobranca: Cobranca, hoje: date) -> None:
+    """Quem já nasce a menos de três dias do vencimento é lembrado na primeira passada, com os dias certos."""
+    faltam = (cobranca.vencimento - hoje).days
     _enviar_cobranca(
         cobranca,
         tipo=tipos.NOTIF_LEMBRETE_3_DIAS,
         destinatarios={cobranca.devedor_id},
-        titulo="Cobrança vence em 3 dias",
+        titulo="Cobrança vence amanhã" if faltam == 1 else f"Cobrança vence em {faltam} dias",
         texto=(
             f"A cobrança “{cobranca.descricao}” ({reais(cobranca.valor)}) vence em "
             f"{_data_br(cobranca.vencimento)}."

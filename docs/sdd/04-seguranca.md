@@ -1128,7 +1128,7 @@ outro fim (divulgação, por exemplo), isso muda.
 | Princípio ou direito | Como é atendido | Marco |
 | --- | --- | --- |
 | Necessidade | Só os dados da tabela acima; sem CPF, endereço ou data de nascimento | M2 |
-| Transparência | Aviso de privacidade no cadastro e aviso ao anexar comprovante (textos abaixo); página pública `/privacidade`, em implementação | M2, `v1.2.0` |
+| Transparência | Aviso de privacidade no cadastro e aviso ao anexar comprovante (textos abaixo); página pública `/privacidade`, a que o app também leva (RF-204) | M2, `v1.2.0` |
 | Segurança | Senha em Argon2, sessão protegida, acesso negado por padrão, auditoria, logs sem dado pessoal | M2 |
 | Acesso aos próprios dados | Perfil do usuário (atendido no M9) | M9 |
 | Correção | O usuário corrige ou apaga o próprio telefone pelo perfil. O administrador corrige o nome, com aviso à pessoa, e pede a troca do e-mail, que ela conclui com um link e a senha (`v1.3.0`). **O nome de usuário não é corrigido:** não há tela, rota nem comando | M9 e `v1.3.0`, em parte |
@@ -1144,7 +1144,7 @@ não precisam ficar visíveis para sempre.
 
 Por isso o administrador anonimiza, a pedido, uma conta desativada (RF-180): o nome, o nome de usuário, o e-mail e o
 telefone viram marcadores, e os registros financeiros e de auditoria continuam, ligados ao mesmo ID. O aviso do
-cadastro ainda não fala disso. Mesmo assim a pessoa pode continuar identificável, pelo cargo, pelas datas, pelos textos
+cadastro diz isso à pessoa (RF-185). Mesmo assim a pessoa pode continuar identificável, pelo cargo, pelas datas, pelos textos
 escritos por outros e pelos arquivos anexados.
 
 ### Texto do aviso de privacidade (cadastro)
@@ -1174,7 +1174,13 @@ escritos por outros e pelos arquivos anexados.
 > As ações feitas no sistema ficam registradas, porque a rastreabilidade é o propósito dele. Se você deixar
 > a diretoria, sua conta é desativada e o histórico é mantido.
 >
-> Para ver seus dados ou pedir uma correção, fale com o administrador do clube.
+> Depois que a conta for desativada, e sem nada seu em andamento, você pode pedir ao administrador que ela
+> seja anonimizada. Saem do cadastro o seu nome, o nome de usuário, o e-mail, o telefone e o modelo dos
+> aparelhos. Os registros financeiros e as decisões continuam, sem o seu nome. O que alguém escreveu ou
+> anexou, como um comprovante, fica como está e ainda pode citar você. As cópias de segurança já feitas
+> guardam os dados até vencerem.
+>
+> Para ver seus dados, pedir uma correção ou pedir a anonimização, fale com o administrador do clube.
 
 É o texto final da `v1.2.0`, fixo e igual, palavra por palavra, no site e no aplicativo; há teste nos dois. Ele não
 traz nome nem contato do administrador. O pedido de correção é feito ao administrador, por fora do sistema, e ele o
