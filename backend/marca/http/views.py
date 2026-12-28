@@ -22,11 +22,13 @@ from marca.http.permissions import PodeGerenciarMarca
 from marca.http.serializers import (
     AtivoUploadSaidaSerializer,
     AtualizarMarcaEntradaSerializer,
+    ConsultaDoHistoricoSerializer,
     ConsultaPreviaDoEstiloSerializer,
     EstiloDaGestaoSerializer,
     EstiloEntradaSerializer,
     MarcaAcoesGeraisSerializer,
     MarcaConfiguracaoSaidaSerializer,
+    PaginaDoHistoricoSerializer,
     PreviaDoEstiloSerializer,
     RegistroHistoricoMarcaSerializer,
     RestaurarMarcaEntradaSerializer,
@@ -41,6 +43,7 @@ from marca.services.configuracao import (
     atualizar_configuracao,
     historico_da_marca,
     obter_configuracao_vigente,
+    pagina_do_historico,
     restaurar_padrao,
 )
 
@@ -285,11 +288,22 @@ class MarcaHistoricoView(APIView):
 
     @extend_schema(
         summary="Lista o histórico de alterações e uploads da marca",
-        responses=RegistroHistoricoMarcaSerializer(many=True),
+        description=(
+            "Do mais novo para o mais antigo. `antes` é o ID do último registro recebido; `limite` vai de 1 "
+            "a 50, e só com `antes` são 20. Sem nenhum dos dois, a resposta é a de antes das páginas, que o "
+            "app já instalado lê: uma lista com o histórico inteiro, em que os registros não trazem `id`."
+        ),
+        parameters=[ConsultaDoHistoricoSerializer],
+        responses=PaginaDoHistoricoSerializer,
     )
     def get(self, request: Request) -> Response:
-        registros = historico_da_marca(ator_id=_ator_id(request))
-        return Response(RegistroHistoricoMarcaSerializer(registros, many=True).data)
+        if request.query_params.keys().isdisjoint({"limite", "antes"}):
+            registros = historico_da_marca(ator_id=_ator_id(request))
+            return Response(RegistroHistoricoMarcaSerializer(registros, many=True).data)
+        consulta = ConsultaDoHistoricoSerializer(data=request.query_params)
+        consulta.is_valid(raise_exception=True)
+        pagina = pagina_do_historico(ator_id=_ator_id(request), **consulta.validated_data)
+        return Response(PaginaDoHistoricoSerializer(pagina).data)
 
 
 class MarcaAcoesGeraisView(APIView):

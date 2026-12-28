@@ -46,12 +46,14 @@ sortear() {
   fi
 }
 
+# O terceiro argumento, se vier, é a forma que o valor precisa ter.
 pedir() {
-  local valor=""
+  local valor="" forma="${3:-.}"
   printf '%s\n> ' "$2"
   read -rs valor || true
   printf '\n'
   valor="${valor%$'\r'}"
+  [ -z "$valor" ] || [[ "$valor" =~ $forma ]] || falhar "O valor de $1 não tem a forma esperada. Nada mudou nele."
   if [ -n "$valor" ]; then gravar "$1" "$valor" true; else printf '  %s: sem mudança.\n' "$1"; fi
 }
 
@@ -62,6 +64,9 @@ pedir email-url "Servidor de e-mail, na forma smtp://usuario:senha@servidor:587 
 pedir remetente "Remetente dos e-mails, na forma Club Manager <endereco>:"
 pedir google-client-id "ID de cliente do Google (opcional):"
 pedir fcm-conta-de-servico "Conta de serviço do Firebase, o JSON numa linha só (opcional):"
+# O servidor só publica o APK assinado com esta chave. O comando que gera o aplicativo mostra a impressão.
+pedir impressao-do-aplicativo "Impressão digital (SHA-256) da chave que assina o aplicativo (opcional):" \
+  '^([0-9A-Fa-f]{64}|[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){31})$'
 
 existe email-url || printf '\nAVISO: sem o servidor de e-mail, o servidor se recusa a publicar.\n'
 printf '\nPronto. Vale a partir da próxima publicação.\n'

@@ -12,7 +12,12 @@ import { acesso, type Usuario } from './api/acesso'
 import { aoDuvidarDaPessoa, aoFimDaSessao, ApiError, prenderAPessoa, tokenDaSessao } from './api/client'
 import { abrirCanalDaSessao, recarregarNoInicio, type AvisoDeSessao, type CanalDaSessao } from './entreAbas'
 import { useEsquecerFormularios } from './saidaProtegida'
-import { esquecerSessaoEncerrada, marcarSessaoEncerrada } from './sessaoEncerrada'
+import {
+  encerrarSeEstavaAberta,
+  esquecerSinalDaSessao,
+  marcarSessaoAberta,
+  marcarSessaoEncerrada,
+} from './sessaoEncerrada'
 
 interface Sessao {
   /** `undefined` enquanto a sessão ainda está sendo consultada. */
@@ -84,7 +89,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
   const conhecer = useCallback((nova: Usuario | null, token = tokenDaSessao()) => {
     pessoa.current = nova
     prenderAPessoa(nova && token)
-    if (nova) esquecerSessaoEncerrada()
+    if (nova) marcarSessaoAberta()
     definirUsuario(nova)
   }, [])
 
@@ -154,7 +159,11 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     const vale = () => ativo && esta === vez.current
     // Consultar a sessão também faz a API entregar o cookie CSRF usado nas escritas.
     quemEsta()
-      .then(({ usuario: lido, token }) => vale() && conhecer(lido, token))
+      .then(({ usuario: lido, token }) => {
+        if (!vale()) return
+        if (!lido) encerrarSeEstavaAberta()
+        conhecer(lido, token)
+      })
       .catch((falha: unknown) => vale() && definirFalhaDaConsulta(falha))
     acesso
       .configuracao()
@@ -176,6 +185,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
     const conferirCalado = () => void conferir().catch(() => undefined)
 
     function aoOuvir(aviso: AvisoDeSessao) {
+      if (aviso === 'saiu') esquecerSinalDaSessao()
       if (pessoa.current === undefined) consultarDeNovo()
       else if (aviso === 'entrou') conferirCalado()
       else if (pessoa.current) recomecar()
@@ -233,6 +243,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
       if (!semSessao(falha)) throw falha
     }
     vez.current += 1
+    esquecerSinalDaSessao()
     conhecer(null)
     definirSaiu(true)
     canal.current?.avisar('saiu')

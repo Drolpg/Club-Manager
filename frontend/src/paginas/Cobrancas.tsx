@@ -434,6 +434,7 @@ export function Cobrancas() {
           aoMudar={(devedor_id) => definirFiltros({ ...filtros, devedor_id })}
         />
         <CamposDePeriodo
+          comProntos
           de={filtros.de}
           ate={filtros.ate}
           aoMudar={(mudanca) => definirFiltros({ ...filtros, ...mudanca })}

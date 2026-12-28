@@ -36,6 +36,28 @@
 		}
 	}
 
+	# Os APKs do clube. A API confere a sessão e responde sem corpo, com o nome do arquivo em X-Accel-Redirect;
+	# quem lê e envia é este proxy, para vinte downloads lentos não ocuparem a API. O cabeçalho não sai daqui.
+	handle /api/v1/aplicativo/versoes/* {
+		# O arquivo tem até 60 MB, e quem diz isso à pessoa é a API. A sobra é a dos outros campos.
+		request_body {
+			max_size 61MB
+		}
+		reverse_proxy api:8000 {
+			request_buffers 256KB
+			@arquivo header X-Accel-Redirect *
+			handle_response @arquivo {
+				root * /aplicativo
+				rewrite * {rp.header.X-Accel-Redirect}
+				method GET
+				copy_response_headers {
+					include Content-Type Content-Disposition Cache-Control X-Content-Type-Options
+				}
+				file_server
+			}
+		}
+	}
+
 	# A API já envia os próprios cabeçalhos de segurança.
 	handle /api/* {
 		# O maior envio legítimo é um anexo de 5 MiB por pedido, mais os campos do formulário. Sem este teto, um
@@ -48,6 +70,13 @@
 		reverse_proxy api:8000 {
 			request_buffers 256KB
 		}
+	}
+
+	# O Android lê aqui, sem redirecionamento, qual app abre os links de acesso do clube. Fora deste endereço exato,
+	# /.well-known/ segue como o resto do site.
+	handle /.well-known/assetlinks.json {
+		rewrite * /api/v1/aplicativo/assetlinks/
+		reverse_proxy api:8000
 	}
 
 	handle /static/* {
@@ -72,7 +101,9 @@
 			Content-Security-Policy "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data:; font-src 'self'; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 			X-Content-Type-Options nosniff
 			X-Frame-Options DENY
-			Referrer-Policy strict-origin-when-cross-origin
+			# Só a origem, nunca o caminho, que pode levar o token de um link. Sem ela (`no-referrer`), o botão do
+			# Google e a conferência de CSRF parariam.
+			Referrer-Policy strict-origin
 		}
 		# A página não fica guardada no navegador: o "voltar", depois de sair, mostraria a da conta anterior. Os
 		# arquivos de /assets/ têm hash no nome e seguem guardados.

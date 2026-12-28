@@ -97,7 +97,7 @@ guardar dados pessoais e a controlar o acesso a dados financeiros.
 | Token de push guardado sem uso | Apagado ao desativar o aparelho; a linha fica (RNF-07) | Implementada (A3) | `notificacoes/tests/test_modelos_de_push.py` |
 | Registro do token de push de outra pessoa | O token não sai por nenhuma rota nem vai para o log | Risco aceito pelo dono; mantido em 2026-12-22 | `notificacoes/tests/test_registro_do_aparelho.py`, `notificacoes/tests/test_log_do_registro_do_aparelho.py` |
 | Transação aberta durante o pedido ao provedor | A trava de linha do envio segura a transação até o tempo limite de 10 s; com o worker em concorrência 1, ninguém mais espera a linha | Aceita no tamanho de hoje; rever se o worker crescer (ADR-006) | `notificacoes/tests/test_envio_de_push.py`, `test_trava_do_email.py` |
-| Token do link interceptado por outro app | Os links do site não abrem o app (sem filtro de intenção nem esquema próprio nos links); o usuário copia e cola; App Links verificados | Planejada (A11) | ADR-023 |
+| Token do link interceptado por outro app | O Android só entrega ao app o link do domínio do clube depois de conferir a chave que o assina (App Links verificados). O app aceita só o endereço do build e só os três caminhos; o token fica em memória, fora da rota, e não age sobre a conta de quem já entrou | No código; falta a prova em aparelho | RF-203, ADR-023; `src/acesso/linkRecebido.test.ts`, `src/telas/linkDoSite.test.tsx` |
 | Esquema `clubmanager://` como entrada de token | Nenhuma tela lê parâmetro de rota; tela de token sem o link colado volta a "Abrir um link"; rota inexistente só redireciona, sem mostrar o endereço | Implementada (A4) | `src/telas/esquema.test.tsx` |
 | Token do link, senha ou credencial do Google no aparelho | Só em memória, fora de rota, cache, armazenamento, log e URL; descartados no fim do fluxo | Implementada (A4) | `src/telas/segurancaDoAcesso.test.tsx`, `src/telas/abrirLink.test.tsx` |
 | Token do link no histórico da área de transferência do teclado | O app não lê a área de transferência sozinho nem a limpa (é do usuário e do sistema); o link vale uma vez e por pouco tempo (convite e verificação 24 horas, redefinição 1 hora); o campo do link não tem sugestão nem aprendizado do teclado | Risco aceito pelo dono em 2026-12-08 | Rever se surgir um uso real de leitura automática do link (A11) |
@@ -145,7 +145,7 @@ em processo, as preferências de alerta, o sino e o aviso flutuante no site, e o
 | --- | --- | --- | --- | --- | --- | --- |
 | Caixa e resumo (rotas) | Ler a caixa de outro com a sessão dele → só a sessão do dono; nada novo | Alterar o conteúdo de uma notificação → o modelo recusa e não há rota que grave conteúdo; `ler` só preenche `lida_em` na primeira vez | Dizer que não foi avisado → o registro guarda criação, leitura e resultado do e-mail, e não pode ser apagado | **Ler a caixa alheia:** toda consulta filtra pelo usuário logado; a de outro responde 404, igual à que não existe, inclusive para o admin; um cursor `antes` de outra pessoa responde 400. IDs são UUID 7, mas o filtro, e não o segredo do ID, é a defesa | Consulta a cada minuto por todos os diretores → duas contagens indexadas; `limite` de no máximo 50 | Admin ler a caixa dos outros → não existe rota nem permissão para isso (o admin audita pelos históricos dos itens) |
 | Criação de notificação | **Notificação forjada:** só código do sistema cria (`notificar`, `registrar_tipo`); não há rota de criação, e o tipo desconhecido é erro de programação | Duplicar para encher a caixa → `chave` única por destinatário | — | Texto com dado sensível → o texto é montado pelo código, sem campos de contato, mas pode ter nome, valor e descrição do item; na caixa, só o destinatário o lê; o site o mostra como texto, nunca como HTML | Fato repetido gera aviso em dobro → idempotente pela chave | — |
-| E-mail da notificação | Remetente falso → SPF, DKIM e DMARC (M12), como já planejado | — | Falha de envio sem registro → `email_situacao`, tentativas e `FALHOU` ficam na notificação | **Vazamento por e-mail:** só texto puro, com o título, o texto inteiro do aviso e o link do site. O texto pode ter nome, valor e descrição da cobrança ou do gasto, e o que a pessoa escreveu (risco aceito pelo dono em 2026-12-26); nenhum token, senha ou campo de contato; o link exige login; só vai ao endereço do usuário ativo. Nada de dado pessoal nos logs (só o ID e o tipo do erro) | Servidor SMTP fora do ar → 5 tentativas com espera crescente e então `FALHOU`; a notificação segue na caixa e a operação de negócio não depende do e-mail | — |
+| E-mail da notificação | Remetente falso → SPF, DKIM e DMARC (M12), como já planejado | — | Falha de envio sem registro → `email_situacao`, tentativas e `FALHOU` ficam na notificação | **Vazamento por e-mail:** o título, o texto inteiro do aviso e o link do site, em texto puro e no mesmo conteúdo em HTML, com o texto de pessoa escapado e sem imagem, fonte ou endereço de fora. O texto pode ter nome, valor e descrição da cobrança ou do gasto, e o que a pessoa escreveu (risco aceito pelo dono em 2026-12-26); nenhum token, senha ou campo de contato; o link exige login; só vai ao endereço do usuário ativo. Nada de dado pessoal nos logs (só o ID e o tipo do erro) | Servidor SMTP fora do ar → 5 tentativas com espera crescente e então `FALHOU`; a notificação segue na caixa e a operação de negócio não depende do e-mail | — |
 | Despachante de eventos | — | Um tratador malicioso ou com erro → só `notificacoes` registra tratadores, no `ready`; o erro de um tratador desfaz a operação de quem publicou (risco 4), por isso ele só monta o texto e chama `notificar` | — | — | Tratador lento → roda na transação; por isso é curto | — |
 | Preferências | — | Desligar o registro por uma chave → nenhuma chave faz isso; o `PUT` ignora campos desconhecidos e só aceita `true` ou `false` | — | Ver ou mudar a preferência de outro → só a do usuário logado | — | — |
 | Sino e aviso flutuante (site) | — | **`caminho` vindo da API:** só se navega para caminho do próprio site (`/…`, nunca `//`, `\` nem `https://…`) | — | Texto da notificação interpretado como HTML (XSS) → React o renderiza como texto, com teste | A consulta a cada 60 s só com a aba visível, e a falha não vira laço | — |
@@ -155,7 +155,7 @@ em processo, as preferências de alerta, o sino e o aviso flutuante no site, e o
 | --- | --- | --- | --- |
 | Leitura da caixa de outro usuário | Filtro por destinatário em toda consulta; 404 igual ao inexistente; sem rota de admin | Implementada (M4) | CA-14; `notificacoes/tests/test_rotas.py` |
 | Notificação forjada ou alterada | Sem rota de criação; modelo recusa alterar e apagar; a única exceção retira o texto que cita um nome corrigido (RN-042) | Implementada (M4) | NOT-R05; `notificacoes/tests/test_modelos.py` |
-| Vazamento por e-mail | Texto puro, sem token nem dado de contato; link que exige login | Implementada (M4) | CA-08; `notificacoes/tests/test_email.py` |
+| Vazamento por e-mail | Sem token nem dado de contato, no texto puro e no HTML; link que exige login | Implementada (M4) | CA-08; `notificacoes/tests/test_email.py` |
 | Nome, valor e descrição da cobrança no e-mail da notificação | O e-mail leva o texto inteiro do aviso, só ao destinatário. O aviso do cadastro diz isso à pessoa; o push segue sem valor nem nome (RN-030) | Risco aceito pelo dono em 2026-12-26 | `notificacoes/services/email.py`; `financeiro/tests/test_textos_dos_avisos.py` |
 | Notificação duplicada | Chave única por destinatário | Implementada (M4) | CA-07; NOT-R02 |
 | Falha do servidor de e-mail | Nova tentativa, `FALHOU`, a caixa continua | Implementada (M4) | CA-06 |
@@ -299,13 +299,13 @@ do feed, dos documentos e das categorias.
 | Documento, ata e versões | Enviar como outro → o ator vem da sessão | Trocar o arquivo → versão nova, a anterior intacta e imutável (gatilho de `UPDATE` no banco); chave opaca `documentos/<uuid>.<ext>` | Envio, versão e arquivamento auditados com a referência do arquivo, nunca o conteúdo | **Dado pessoal em documento:** risco aceito pelo dono (R1, R2); aviso na tela de envio; nada é apagado | Limite de 5 MB e tipos fixos; versões acumulam disco (R6, gatilho de 70%) | Nova versão e arquivar só de quem enviou ou de `comunicacao.gerenciar`; versão e vínculo com documento arquivado recusados (P23) |
 | Download de arquivo | — | Chave de outro contexto adulterada no banco → recusada (`documentos/` apenas) | Leitura e download não são auditados (P13, adendo 1) | **Sem URL pública:** só pela rota autenticada, com leitura de gestão, `nosniff`, `no-store` e nome de arquivo sanitizado; sem cargo ou sem sessão, negado | Arquivo lido pela chave do banco, não pelo cliente | Versão antiga também exige a permissão; o arquivado continua baixável por quem lê |
 | Categoria de documento | — | Renomear ou apagar categoria usada → só desativa; o nome do documento guarda o do envio | Criar, renomear, desativar e reativar auditados | — | — | Só o admin mantém |
-| Notificação de comunicado e de comentário | — | — | Chave por fato (`comunicado-publicado:<id>`, `comentario-novo:<id>`) impede duplicata | Título e nome de quem agiu, nunca o texto; e-mail só em texto, sem HTML | — | Destinatários: diretores com cargo menos o autor; o autor do comunicado |
+| Notificação de comunicado e de comentário | — | — | Chave por fato (`comunicado-publicado:<id>`, `comentario-novo:<id>`) impede duplicata | Título e nome de quem agiu, nunca o texto; no HTML do e-mail, os dois vão escapados | — | Destinatários: diretores com cargo menos o autor; o autor do comunicado |
 | Site (feed, documentos, categorias) | — | XSS em título, texto, comentário, descrição e motivos → React renderiza como texto, com `white-space: pre-wrap` (testes) | — | Aviso de dado pessoal acima do campo de arquivo; o comentário oculto só aparece a quem a API o entrega | Listas paginadas até 50 | Botões só do que vem em `acoes`; cada rota confere de novo (teste de paridade) |
 
 | Ameaça | Mitigação | Status | Registro |
 | --- | --- | --- | --- |
 | Baixar arquivo sem permissão ou sem sessão | Rota autenticada com leitura de gestão; sem URL pública; `nosniff` e `no-store` | Implementada (M9) | `comunicacao/tests/test_parte4_categorias_e_download.py`, `test_parte6_http.py` |
-| Texto com script ou HTML no comunicado, no comentário, na descrição | Guardado como veio, mostrado como texto; e-mail só em texto | Implementada (M9) | `test_parte6_http.py`, `frontend/src/feed.test.tsx`, `frontend/src/documentos.test.tsx` |
+| Texto com script ou HTML no comunicado, no comentário, na descrição | Guardado como veio, mostrado como texto; no HTML do e-mail, escapado | Implementada (M9) | `test_parte6_http.py`, `frontend/src/feed.test.tsx`, `frontend/src/documentos.test.tsx` |
 | Moderação indevida ou sem rastro | Ocultar é por quem gerencia, com motivo; o autor não reexibe o ocultado pela gerência; tudo auditado | Implementada (M9) | `test_parte2_reacoes_e_comentarios.py` |
 | Documento errado sem poder apagar | Nova versão com motivo, versão anterior consultável, arquivar | Implementada (M9) | `test_parte3_documentos_e_atas.py` |
 | Descobrir comunicado despublicado de outro | Responde 404; a leitura de gestão vem antes da existência | Implementada (M9) | `test_parte6_http.py` |
@@ -930,8 +930,8 @@ navegação. A letra a 200% e o leitor de tela não foram conferidos nele (seç�
 | Troca do destino dos recebimentos com o celular desbloqueado | Cadastrar, editar e reativar uma chave Pix e trocar a padrão pedem o diálogo e a confirmação do aparelho. Escolher outra chave já cadastrada numa cobrança ou recorrência não pede: fica na auditoria | Implementada (A10); cadastro e reativação conferidos no emulador com PIN; a edição, só por teste | `src/telas/confirmacaoForteNasAcoes.test.tsx`, `src/telas/chavesPix.test.tsx`; `financeiro/tests/test_auditoria_do_destino_da_cobranca.py`, `financeiro/tests/test_auditoria_da_recorrencia.py` |
 | Diálogo aberto agir depois do fim da sessão | O toque no diálogo confere se a sessão é a mesma; se não for, nada pede nem envia | Implementada (A10) | `src/telas/confirmacaoAbertaNoFimDaSessao.test.tsx` |
 | Valor errado, envio repetido ou envio tardio | O ponto decimal não multiplica o valor; a API recusa texto com mais de duas casas; sem rede, a escrita falha na hora; o toque duplo envia uma vez; a nova tentativa com o mesmo conteúdo repete a chave de envio ("A10: envio repetido") | Implementada (A10); valor, toque duplo e queda da rede entre a cotação e o pedido conferidos no emulador | `src/formatos/dinheiroComPonto.test.ts`, `src/telas/escritaDepoisDeDesistir.test.tsx`, `src/telas/toqueDuploNosEnvios.test.tsx`, `src/telas/toqueDuploNosRegistros.test.tsx`, `src/telas/toqueDuploNasEdicoes.test.tsx`, `src/envio/useChaveDeEnvio.test.ts`, `src/telas/envioSemResposta.test.tsx`; `kernel/tests/test_dinheiro_digitado.py` |
-| Link aberto por outro app ou por engano | O app só recebe o próprio esquema; sem sessão, vai à entrada; o segredo de um link não aparece na tela, em pedido, no console nem no armazenamento; endereço sem tela leva ao início, e o mapa de rotas está desligado | Implementada (A10); o domínio de um link não é conferido, porque o app ainda não recebe links do site (A11) | `src/telas/linkDepoisDoPush.test.tsx`, `src/telas/rotasAutomaticas.test.tsx` |
-| Push da conta anterior reaberto na conta seguinte | A API nega o item de outra pessoa, e nada é mostrado | Corrigida em 2026-12-26 para a volta pelos recentes; em aberto, um segundo push tocado com o app encerrado, que pode abrir o item do primeiro (débito D-70) | `plugins/avisoJaAberto.test.ts`; prova no emulador |
+| Link aberto por outro app ou por engano | O app só recebe o próprio esquema; sem sessão, vai à entrada; o segredo de um link não aparece na tela, em pedido, no console nem no armazenamento; endereço sem tela leva ao início, e o mapa de rotas está desligado | Implementada (A10); o link do site, desde o RF-203, só vale no endereço do build | `src/telas/linkDepoisDoPush.test.tsx`, `src/telas/rotasAutomaticas.test.tsx` |
+| Push da conta anterior reaberto na conta seguinte | A API nega o item de outra pessoa, e nada é mostrado | Corrigida em 2026-12-26 para a volta pelos recentes. O segundo push tocado durante a abertura foi corrigido em 2026-12-28, sem prova em aparelho (D-70) | `plugins/avisoJaAberto.test.ts`, `plugins/ultimoAvisoTocado.test.ts`; prova no emulador |
 
 Fora da fase: build de release assinado e App Links (A11), HTTPS (M12), iOS e verificação em duas etapas.
 
@@ -1007,12 +1007,15 @@ teste. Nenhuma permissão nova.
 | Dono da conta não saber da troca | Aviso ao endereço antigo no pedido e na conclusão; o da conclusão é reposto de hora em hora, por até 24 horas, e o endereço é apagado em seguida. O do pedido não é reposto se o envio falhar | No código (`v1.3.0`), com esse limite | `acesso/tests/test_troca_de_email.py` |
 | Descobrir contas pelas rotas abertas da troca | Link vencido, usado, cancelado, inexistente ou de conta desativada: a mesma resposta | No código (`v1.3.0`) | `acesso/tests/test_troca_de_email.py` |
 | Link usado duas vezes, ou contra uma desativação, um pedido novo ou um cadastro | A conta é travada antes da troca, e o índice único decide quem fica com o endereço | No código (`v1.3.0`) | `acesso/tests/test_corridas_da_troca_de_email.py` |
-| Nome, endereço ou token na auditoria, no log ou na fila | As tarefas e a auditoria levam só IDs; do erro de envio fica só o tipo. O endereço novo sai do banco quando o pedido termina | No código (`v1.3.0`) | RNF-26; `acesso/tests/test_troca_de_email.py`, `acesso/tests/test_correcao_do_nome.py` |
+| Nome, endereço ou token na auditoria, no log ou na fila | As tarefas e a auditoria levam só IDs; do erro de envio fica só o tipo (nos demais e-mails do sistema, com o RF-195). O endereço novo sai do banco quando o pedido termina | No código (`v1.3.0`) | RNF-26; `acesso/tests/test_troca_de_email.py`, `acesso/tests/test_correcao_do_nome.py`, `kernel/tests/test_correio.py` |
 | Trocar o nome de alguém para confundir os outros | Só o admin corrige; a pessoa é avisada por e-mail, a auditoria registra, e o nome de usuário não muda | No código (`v1.3.0`) | RF-181; `acesso/tests/test_correcao_do_nome.py` |
 | Nome antigo continuar nos avisos da caixa | O aviso que cita o nome corrigido perde o texto. O nome cortado no limite de tamanho do aviso pode deixar um pedaço, e o aviso sobre um homônimo também perde o texto | No código (`v1.3.0`), com esses limites | RN-042; `notificacoes/tests/test_texto_retirado.py` |
 | Quem opera o servidor trocar o e-mail de qualquer conta | O acesso ao servidor já é a raiz de confiança. O comando pede o endereço na tela, duas vezes, audita e avisa o endereço antigo | No código (`v1.3.0`); o risco espera o aceite do dono | `acesso/tests/test_comando_trocar_email.py` |
 | Estorno por quem pediu o gasto ou registrou a entrada | Recusado no domínio e no serviço (`SOLICITANTE_NAO_ESTORNA`, `REGISTRADOR_NAO_ESTORNA`), também para o admin; `acoes` usa a mesma função, e o botão não aparece. Na devolução da sobra, a recusa vale para quem a registrou e para quem pediu o gasto | No código (`v1.3.0`) | RN-012, RF-083; `financeiro/tests/test_estorno_por_outra_pessoa.py` |
 | Cobrança encerrada sem a pessoa saber | Um aviso só ao devedor, na mesma transação, que também diz se o questionamento dele foi encerrado. No celular, o texto neutro da área | No código (`v1.3.0`) | RF-063, RF-065, RN-030; `financeiro/tests/test_aviso_de_isencao_e_cancelamento.py`, `tests/test_push_da_isencao_e_do_cancelamento.py` |
+| Anonimizar por engano, por outra pessoa ou para esconder uma dívida | Só o admin, com a própria senha e o nome de usuário da conta digitado; só conta desativada e sem nada em andamento, nunca a de quem pede; a auditoria guarda quem fez e a data do pedido | No código | RF-180, RN-039; `acesso/tests/test_anonimizacao.py` |
+| Dado da pessoa ficar em alguma tabela, no log ou na fila depois da anonimização | A prova procura no banco inteiro, tabela por tabela. Fica o que alguém escreveu ou anexou, e a tela diz isso antes | No código, com esse limite | RNF-26; `tests/test_privacidade_sem_vazamento.py` |
+| Uma cópia restaurada trazer a pessoa de volta | O roteiro junta as listas do banco e de todas as cópias, só com IDs e datas, e refaz antes da troca; erro na lista para tudo. **Limite:** a cópia baixada à mão e os bancos `antes_…` guardam os dados até serem apagados | No código, com esse limite | RF-184; `tests/test_roteiro_da_restauracao.py`, `infra/testes/restauracao.sh` |
 | Nome de estilo lido sem entrar no sistema | A leitura pública da marca traz o nome, o fundo e as cores dos estilos ativos, e mais nada; o site e o app pedem para não usar nome de pessoa. O nome sai como texto em JSON, e o site o mostra como texto | No código (`v1.3.0`) | `marca/tests/test_estilos_rotas.py`; `frontend/src/estilosDoClube.test.tsx`; `mobile/src/telas/estilosDoClube.test.tsx` |
 | Estilo alterado por quem não gerencia a marca | `marca.gerenciar` conferida na rota e no serviço, também na lista e na prévia; auditoria na mesma transação. No app, desativar pede a confirmação do aparelho | No código (`v1.3.0`) | `marca/tests/test_estilos_servicos.py`, `marca/tests/test_estilos_rotas.py`; `mobile/src/telas/confirmacaoForteNasAcoes.test.tsx` |
 | Três estilos ativos, ou dois com o mesmo nome, por pedidos simultâneos | A escrita trava o registro único da marca; a vaga e o nome têm índice único no banco | No código (`v1.3.0`) | RN-043, RN-044; `marca/tests/test_estilos_concorrencia.py` |
@@ -1021,12 +1024,49 @@ teste. Nenhuma permissão nova.
 | Nome de quem mudou a marca visto por quem não deve | O histórico só abre para quem gerencia a marca e traz só o ID e o nome, sem contato nem situação da conta | No código (`v1.3.0`) | RF-193; `marca/tests/test_rotas_e_seguranca.py`, `permissoes/tests/test_nomes_de.py` |
 | Recomeçar o sistema no lugar errado ou perder o que devia ficar | O padrão é ensaio; só `--valer` grava. O banco anterior fica guardado até ser apagado à mão, e a auditoria registra o recomeço | No código (`v1.3.0`); falta repetir a prova em contêineres com a tabela da troca de e-mail | `tests/test_recomeco.py`, `infra/testes/recomecar.sh` |
 
+### E-mails com a marca do clube (RF-195)
+
+Elementos novos: a versão em HTML de todo e-mail, o escudo embutido e os destaques gravados na notificação. Nenhuma
+rota, permissão ou dado pessoal novo: o HTML diz o mesmo que o texto puro.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| HTML ou script escrito por uma pessoa e mostrado no e-mail | Todo texto passa pelo escape automático do template; nenhum trecho é marcado como seguro | No código | `kernel/tests/test_correio.py` |
+| Botão que leva a outro site | O HTML só é montado com link do próprio site (`SITE_URL`); com outro, sai só o texto puro | No código | `kernel/tests/test_correio.py` |
+| Rastrear quem abriu, ou carregar conteúdo de fora | Nenhum endereço externo no HTML: o escudo vai embutido na mensagem | No código | `kernel/tests/test_correio.py` |
+| Token em mais lugares | Só nos e-mails de confirmação, de senha e de troca de e-mail, que já o levam: no botão e no endereço escrito abaixo dele | No código | `acesso/tests/test_emails_de_conta.py`, `notificacoes/tests/test_email_em_html.py` |
+| Marca com erro impedindo o e-mail de senha ou de aviso | Visual neutro se a leitura da marca falha; HTML sem a imagem se o escudo falha, inclusive na hora de enviar; só texto puro se o HTML falha; o log leva só o tipo do erro | No código | `kernel/tests/test_correio.py`, `marca/tests/test_marca_para_email.py` |
+| Endereço da pessoa no log quando o servidor de e-mail recusa o envio | A falha sobe só com o tipo do erro, sem o erro original no rastro. Um só arquivo envia e-mail, conferido por teste | No código | `kernel/tests/test_correio.py`, `acesso/tests/test_emails_de_conta.py`, `notificacoes/tests/test_falha_do_email_no_log.py`, `tests/test_envio_de_email_num_lugar_so.py` |
+| Aviso de segurança da conta usado para ensinar a tocar em links | O aviso de nome alterado e os dois ao endereço antigo da troca saem sem botão nem link | No código | `acesso/tests/test_emails_de_conta.py` |
+| Destaque que sobra depois de o texto ser retirado (RN-042) | Os destaques são apagados junto com o texto | No código | `notificacoes/tests/test_texto_retirado.py` |
+| Valor errado em destaque | O valor vem de quem criou o aviso, e não de uma busca no texto, que pode citar outro valor | No código | `financeiro/tests/test_destaques_dos_avisos.py` |
+
+### Versões do aplicativo (RF-196 a RF-203)
+
+Elementos novos: o módulo `aplicativo`, com seis rotas; a leitura de um arquivo de até 60 MB; o volume dos APKs e a
+entrega deles pelo proxy; a impressão digital da chave no ambiente; e o aviso no app. Nenhuma permissão nova, na API
+ou no Android, e nenhum dado pessoal novo: não há registro de quem baixou.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Quem tomou a conta do admin publicar um aplicativo falso | Só entra o que a chave do clube assinou, e ela não está no servidor nem no repositório. A recusa pela assinatura gera um alerta no log, só com o código. **Resta** retirar a versão atual ou escrever novidades enganosas: são texto puro, e tudo fica na auditoria | No código | RN-048, RN-052; `aplicativo/tests/test_assinatura.py`, `aplicativo/tests/test_publicacao.py` |
+| Arquivo assinado, com conteúdo mudado ou acrescentado depois | O resumo cobre o arquivo inteiro. Do que a assinatura não cobre, só passam blocos de tipo conhecido, sem repetição, e o enchimento tem de ser zero. Um só assinante, um só certificado, um só algoritmo; a v3, que o Android lê antes, não pode ser de outra chave | No código | `aplicativo/tests/test_assinatura.py` |
+| Arquivo que o servidor lê de um jeito e o Android de outro | Nome repetido no ZIP, entrada que diverge do diretório, código por referência ou de 64 bits: tudo recusado | No código | `aplicativo/tests/test_leitura_do_apk.py` |
+| Trocar a impressão esperada | Vem de variável de ambiente; não há rota nem tela que a mude. Ela é pública, e o `assetlinks.json` a mostra. Quem controla a conta da AWS controla tudo, como antes | No código | RN-051; `aplicativo/tests/test_rotas.py`, `tests/test_infraestrutura_do_aplicativo.py` |
+| Outro app se declarar o do clube | O `assetlinks.json` sai da mesma impressão que confere o APK, e só pela rota exata do proxy; sem ela, `404`, e os links seguem no navegador | No código | RF-203; `aplicativo/tests/test_links_do_app.py`, `infra/testes/aplicativo.sh` |
+| Voltar a uma versão antiga com falha | O código é maior que o de todas, também das retiradas e com dois envios juntos; o próprio Android recusa voltar | No código | RN-049; `aplicativo/tests/test_corridas.py` |
+| Arquivo feito para esgotar a memória ou o disco | Teto no proxy e na API; assinatura antes de descompactar; tetos na descompactação. O arquivo recusado não fica no disco. **Resta** quem entrou, admin ou não, ocupar uma thread da API por até 2 minutos com um envio lento, como já podia com um anexo | No código | RNF-33; `aplicativo/tests/test_leitura_do_apk.py`, `infra/testes/aplicativo.sh` |
+| Baixar sem entrar | A API confere a sessão, e o caminho do arquivo não abre por fora nem sai na resposta. Um diretor pode repassar o arquivo, que não traz dado de ninguém | No código | `aplicativo/tests/test_rotas.py`, `infra/testes/aplicativo.sh` |
+| Downloads lentos parando o sistema | Quem entrega é o proxy; a API só atende a conferência de cada um | No código | RNF-32; `infra/testes/aplicativo.sh` |
+| Aviso do app levando a outro site | O app só abre o endereço do build, e nada da resposta decide para onde ele vai | No código | `mobile/src/versao/aviso.test.tsx` |
+| Servidor invadido trocar o APK guardado | O volume é só leitura para o proxy, e o Android recusa atualizar com outra assinatura. Quem instala pela primeira vez **não** tem essa proteção | No código, com esse limite | `tests/test_infraestrutura_do_aplicativo.py` |
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |
 | --- | --- |
 | Atualizado em | 2026-12-27 |
-| Decisão | Esta seção; a correção de nome e e-mail entrou na `v1.3.0`, e a anonimização a pedido segue sem versão |
+| Decisão | Esta seção; a correção de nome e e-mail entrou na `v1.3.0`, e a anonimização a pedido, depois dela |
 | Escopo | Etapa 1: diretores de um clube |
 
 > Isto é uma avaliação técnica, não um parecer jurídico. Antes de o sistema ir para
@@ -1062,7 +1102,7 @@ teste. Nenhuma permissão nova.
 | Cargo, setores, permissões efetivas com as origens e concessões de outros usuários, no app | Administrar o acesso, como já no site; só para o admin, só em memória, sem dado novo coletado nem gravado no aparelho | A9 |
 | Chaves Pix do clube no app (chave, nome do recebedor e cidade, mostrados por inteiro; CPF com o aviso do site) | Receber pagamentos, como já no site; só o admin cadastra e edita; no app ficam só em memória, sem dado novo coletado nem gravado no aparelho | A9 |
 | Personalização da marca no app (identidade institucional, ativos PNG/WebP, justificativa e histórico da marca) | Configurar a identidade visual do clube, como já no site; nenhum dado pessoal novo é coletado; o histórico, só para quem gerencia a marca, traz a ação, a justificativa, o horário e, desde a `v1.3.0`, o nome de quem fez, sem e-mail; cópias temporárias de envio ficam só em `cache/envios/` até o fim do envio | A9 |
-| Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; ficam com o histórico da conta: a anonimização a pedido não existe (D-28) | A1 |
+| Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; ficam com o histórico da conta, e a anonimização a pedido tira o modelo e o ID de instalação (D-28) | A1 |
 | Token de push, plataforma, datas e motivo da desativação do aparelho de push; situação e motivo de cada envio de push; a preferência de push | Entregar o aviso no celular certo e provar que ele foi tentado. O token fica só enquanto o aparelho está ativo e é apagado ao desativar; ninguém o vê na tela. O Google recebe o token e um texto fixo, sem dado pessoal | A3 |
 | Resposta guardada com a chave de envio (o que a API devolveu na criação, que pode trazer nome, valor e texto livre), ID de quem enviou, rota e resumo do conteúdo | Reconhecer um envio repetido e não criar outro registro. Fica até 48 horas e é apagada de hora em hora; só volta para a própria pessoa, não vai para log nem auditoria, e o link do convite nunca é guardado | A10 |
 
@@ -1088,11 +1128,11 @@ outro fim (divulgação, por exemplo), isso muda.
 | Princípio ou direito | Como é atendido | Marco |
 | --- | --- | --- |
 | Necessidade | Só os dados da tabela acima; sem CPF, endereço ou data de nascimento | M2 |
-| Transparência | Aviso de privacidade no cadastro e aviso ao anexar comprovante (textos abaixo); página pública `/privacidade`, em implementação | M2, `v1.2.0` |
+| Transparência | Aviso de privacidade no cadastro e aviso ao anexar comprovante (textos abaixo); página pública `/privacidade`, a que o app também leva (RF-204) | M2, `v1.2.0` |
 | Segurança | Senha em Argon2, sessão protegida, acesso negado por padrão, auditoria, logs sem dado pessoal | M2 |
 | Acesso aos próprios dados | Perfil do usuário (atendido no M9) | M9 |
 | Correção | O usuário corrige ou apaga o próprio telefone pelo perfil. O administrador corrige o nome, com aviso à pessoa, e pede a troca do e-mail, que ela conclui com um link e a senha (`v1.3.0`). **O nome de usuário não é corrigido:** não há tela, rota nem comando | M9 e `v1.3.0`, em parte |
-| Eliminação | **Não atendido:** a anonimização a pedido não existe. Ver a tensão abaixo | Sem versão definida |
+| Eliminação | Em parte: anonimização a pedido da conta desativada (RF-180). Ver a tensão abaixo | No código |
 | Portabilidade | "Meus dados": os dados do perfil, as cobranças com os pagamentos e os eventos, em CSV, só da própria pessoa (atendido no M10) | M10 |
 | Resposta a incidente | Procedimento de comunicação | M12 |
 
@@ -1102,12 +1142,10 @@ O enunciado manda nunca apagar (AUD-04, RN-004, RN-014), para preservar o histó
 manter dados quando há base para isso, e a prestação de contas do clube é uma. Mas o nome e o contato de quem saiu
 não precisam ficar visíveis para sempre.
 
-**Hoje a anonimização não existe:** não há tela, rota nem comando, e o aviso do cadastro não a promete. Ela ficou
-fora da `v1.3.0`: o banco só ganhou a coluna da data e a trava que recusa dado que sobre numa conta anonimizada, e
-nada no sistema preenche essa coluna. A proposta, ainda sem aprovação, é o administrador trocar por marcadores, a
-pedido, o nome, o nome de usuário, o e-mail e o telefone de uma conta desativada, sem apagar os registros financeiros
-e de auditoria, ligados ao mesmo ID. Mesmo assim a pessoa pode continuar identificável, pelo cargo, pelas datas, pelos
-textos escritos por outros e pelos arquivos anexados.
+Por isso o administrador anonimiza, a pedido, uma conta desativada (RF-180): o nome, o nome de usuário, o e-mail e o
+telefone viram marcadores, e os registros financeiros e de auditoria continuam, ligados ao mesmo ID. O aviso do
+cadastro diz isso à pessoa (RF-185). Mesmo assim a pessoa pode continuar identificável, pelo cargo, pelas datas, pelos textos
+escritos por outros e pelos arquivos anexados.
 
 ### Texto do aviso de privacidade (cadastro)
 
@@ -1136,7 +1174,13 @@ textos escritos por outros e pelos arquivos anexados.
 > As ações feitas no sistema ficam registradas, porque a rastreabilidade é o propósito dele. Se você deixar
 > a diretoria, sua conta é desativada e o histórico é mantido.
 >
-> Para ver seus dados ou pedir uma correção, fale com o administrador do clube.
+> Depois que a conta for desativada, e sem nada seu em andamento, você pode pedir ao administrador que ela
+> seja anonimizada. Saem do cadastro o seu nome, o nome de usuário, o e-mail, o telefone e o modelo dos
+> aparelhos. Os registros financeiros e as decisões continuam, sem o seu nome. O que alguém escreveu ou
+> anexou, como um comprovante, fica como está e ainda pode citar você. As cópias de segurança já feitas
+> guardam os dados até vencerem.
+>
+> Para ver seus dados, pedir uma correção ou pedir a anonimização, fale com o administrador do clube.
 
 É o texto final da `v1.2.0`, fixo e igual, palavra por palavra, no site e no aplicativo; há teste nos dois. Ele não
 traz nome nem contato do administrador. O pedido de correção é feito ao administrador, por fora do sistema, e ele o
@@ -4104,7 +4148,7 @@ As severidades foram dadas neste relatório.
 | Token no histórico do navegador | Se o link foi aberto duas vezes na mesma aba, a primeira visita continua no histórico depois da troca. O link já não vale | Baixo; espera o dono |
 | App anterior contra a API nova | Conferido no emulador: telas principais com um estilo ativo e sessão encerrada com aviso depois da troca do e-mail. O histórico da marca mostra o código das ações novas até o app ser atualizado. O site anterior não foi conferido | Prova de 2026-12-27; `backend/openapi.yaml` |
 | Aviso do pedido de troca que não sai | Não é reposto; só o da conclusão é | Espera o dono |
-| Endereço no log quando falha o envio da verificação ou da recuperação de senha | As tarefas antigas ainda podem escrevê-lo; as da troca de e-mail não | Espera o dono |
+| Endereço no log quando falha o envio da verificação ou da recuperação de senha | Resolvido no código dos e-mails com a marca (RF-195): todo e-mail sai por `kernel/correio.py`, e a falha leva só o tipo do erro. Valia também para os avisos: o log da notificação só trazia o ID, mas o rastro do erro que o worker escreve podia trazer o endereço | `backend/kernel/tests/test_correio.py`, `backend/acesso/tests/test_emails_de_conta.py`, `backend/acesso/tests/test_troca_de_email.py`, `backend/notificacoes/tests/test_falha_do_email_no_log.py` |
 | Token no endereço das outras páginas de link | "Verificar", "Redefinir senha" e "Convite" o mantêm até a pessoa sair da página; a da troca de e-mail o tira quando o link termina | Espera o dono |
 | Nome de pessoa usado como nome de estilo | O site e o app pedem para não usar, e o sistema não confere; o nome fica também na auditoria, que não se apaga | Espera o dono |
 | `npm audit` e `poe audit` | Não repetidos neste relatório | Seção 39 |

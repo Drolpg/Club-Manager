@@ -382,7 +382,7 @@ describe('a primeira carga que atrasa não apaga o que a recarga trouxe', () => 
     simularApi({
       ...COMO_ADMIN,
       'GET /marca/': MARCA_PADRAO_NEUTRA,
-      'GET /marca/historico/': () => [...historico],
+      'GET /marca/historico/?limite=20': () => ({ itens: [...historico], tem_mais: false }),
       'PUT /marca/': () => {
         historico.push({
           ator_id: 'u-0',
@@ -396,7 +396,7 @@ describe('a primeira carga que atrasa não apaga o que a recarga trouxe', () => 
         return MARCA_PADRAO_NEUTRA
       },
     })
-    const primeira = segurar('GET /marca/historico/', 1)
+    const primeira = segurar('GET /marca/historico/?limite=20', 1)
     const user = userEvent.setup()
     abrir('/admin/marca')
 

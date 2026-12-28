@@ -17,6 +17,7 @@ MODULES = (
     "permissoes",
     "notificacoes",
     "marca",
+    "aplicativo",
     "aprovacoes",
     "comunicacao",
     "financeiro",

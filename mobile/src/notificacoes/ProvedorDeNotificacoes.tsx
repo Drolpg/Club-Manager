@@ -14,7 +14,7 @@ import {
 } from 'react'
 import { AppState, Platform } from 'react-native'
 
-import { abriuPorLinkMaisNovo } from '@/links/abertura'
+import { abriuPorLinkMaisNovo, descartarLinkEmEspera } from '@/links/abertura'
 import { criarFila } from '@/sessao/fila'
 import { useSessao } from '@/sessao/ProvedorDeSessao'
 
@@ -170,14 +170,22 @@ export function ProvedorDeNotificacoes({ children }: { children: ReactNode }) {
       .then(prepararCanais)
       .catch(() => undefined)
     // Na tarefa recriada, o push que a criou volta como último toque; o link que chegou depois é mais novo.
+    // O toque recebido enquanto isso é lido é mais novo que os dois.
+    let tocouDepois = false
     ultimoToque()
       .then(async (id) => {
-        if (id && (await abriuPorLinkMaisNovo())) await esquecerUltimoToque()
+        const linkMaisNovo = id !== null && (await abriuPorLinkMaisNovo())
+        if (tocouDepois) return
+        if (linkMaisNovo) await esquecerUltimoToque()
         else guardarToque(id)
       })
       .catch(() => undefined)
     const pararTroca = aoTrocarToken((token) => void registrar(token))
-    const pararToque = aoTocar((id) => guardarToque(id))
+    const pararToque = aoTocar((id) => {
+      tocouDepois = true
+      descartarLinkEmEspera()
+      guardarToque(id)
+    })
     // Com o app aberto, o push só atualiza o número e a caixa (RF-160).
     const pararChegada = aoChegarComAppAberto(() => {
       if (estadoAtual.current === 'DENTRO') atualizarNotificacoes(cliente)

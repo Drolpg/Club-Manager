@@ -59,8 +59,8 @@ _APARELHO_FAKE: dict[str, str] = {
         (Situacao.ATIVO, True, True, ("corrigir_nome", "trocar_email")),
         (Situacao.ATIVO, False, False, (ACAO_DESATIVAR, ACAO_TORNAR_ADMIN, "corrigir_nome", "trocar_email")),
         (Situacao.ATIVO, True, False, (ACAO_DESATIVAR, ACAO_REMOVER_ADMIN, "corrigir_nome", "trocar_email")),
-        (Situacao.INATIVO, False, False, (ACAO_REATIVAR, "corrigir_nome")),
-        (Situacao.INATIVO, True, False, (ACAO_REATIVAR, ACAO_REMOVER_ADMIN, "corrigir_nome")),
+        (Situacao.INATIVO, False, False, (ACAO_REATIVAR, "corrigir_nome", "anonimizar")),
+        (Situacao.INATIVO, True, False, (ACAO_REATIVAR, ACAO_REMOVER_ADMIN, "corrigir_nome", "anonimizar")),
         (Situacao.AGUARDANDO_VERIFICACAO, False, False, ()),
         (Situacao.AGUARDANDO_VERIFICACAO, True, False, (ACAO_REMOVER_ADMIN,)),
     ],
@@ -169,10 +169,15 @@ def test_lista_de_usuarios_traz_acoes_papel_e_com_cargo(client_admin: APIClient,
     ]
 
     assert por_id[str(dir_inativo.id)]["papel"] == PAPEL_DIRETOR
-    assert por_id[str(dir_inativo.id)]["acoes"] == [ACAO_REATIVAR, "corrigir_nome"]
+    assert por_id[str(dir_inativo.id)]["acoes"] == [ACAO_REATIVAR, "corrigir_nome", "anonimizar"]
 
     assert por_id[str(adm_inativo.id)]["papel"] == PAPEL_ADMIN
-    assert por_id[str(adm_inativo.id)]["acoes"] == [ACAO_REATIVAR, ACAO_REMOVER_ADMIN, "corrigir_nome"]
+    assert por_id[str(adm_inativo.id)]["acoes"] == [
+        ACAO_REATIVAR,
+        ACAO_REMOVER_ADMIN,
+        "corrigir_nome",
+        "anonimizar",
+    ]
 
     assert por_id[str(aguardando.id)]["papel"] == PAPEL_DIRETOR
     assert por_id[str(aguardando.id)]["acoes"] == []

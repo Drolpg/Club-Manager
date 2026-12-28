@@ -1,4 +1,5 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
+import { Image } from 'react-native'
 
 import { erroDaApi, json } from '@/test/apiFalsa'
 import { guardado, limparArmazenamento } from '@/test/armazenamentoFalso'
@@ -125,6 +126,19 @@ describe('escudo, símbolo e ícones (RF-113, RF-114)', () => {
     }
     expect(screen.queryByRole('button', { name: 'Remover Ícone Financeiro' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Remover Escudo' })).toBeOnTheScreen()
+  })
+
+  it('a miniatura que não carregou é tentada de novo', async () => {
+    const buscar = jest.spyOn(Image, 'prefetch').mockResolvedValue(true)
+    await abrir()
+    const icone = { uri: `http://localhost:8000${urlDoAtivo(2)}` }
+    await fireEvent(imagemDe('inicio')!, 'error', { nativeEvent: { error: 'falhou' } })
+    expect(imagemDe('inicio')).toBeNull()
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1000)
+    })
+    expect(buscar).toHaveBeenCalledWith(icone.uri)
+    expect(imagemDe('inicio')?.props.source).toEqual(icone)
   })
 
   it('sem escudo definido, mostra o escudo padrão do app', async () => {

@@ -1,6 +1,6 @@
 // Único ponto que toca o armazenamento seguro do aparelho (Keystore). Só o token, o ID de instalação, o
-// tema ou estilo escolhido e, depois de uma saída que a API não confirmou, o token a encerrar ficam no
-// aparelho (RNF-17, ADR-023); nada da pessoa nem da API.
+// tema ou estilo escolhido, o código da versão do app que a pessoa adiou e, depois de uma saída que a API
+// não confirmou, o token a encerrar ficam no aparelho (RNF-17, ADR-023); nada da pessoa nem da API.
 import * as SecureStore from 'expo-secure-store'
 
 export type NomeDoTema = 'claro' | 'escuro' | 'neutro'
@@ -21,6 +21,7 @@ const CHAVES = {
   instalacao: 'cm.instalacao',
   tema: 'cm.tema',
   encerramento: 'cm.encerramento',
+  versaoAdiada: 'cm.versaoAdiada',
 } as const
 
 async function apagar(chave: string): Promise<void> {
@@ -74,3 +75,12 @@ export async function lerOuCriarInstalacao(gerar: () => string): Promise<string>
   await SecureStore.setItemAsync(CHAVES.instalacao, nova)
   return nova
 }
+
+// O código da versão que a pessoa deixou para depois. O aviso do "Início" só volta com um maior (RF-202).
+export async function lerVersaoAdiada(): Promise<number | null> {
+  const guardada = await ler(CHAVES.versaoAdiada)
+  return guardada && /^\d{1,10}$/.test(guardada) ? Number(guardada) : null
+}
+
+export const gravarVersaoAdiada = (codigo: number) =>
+  SecureStore.setItemAsync(CHAVES.versaoAdiada, String(codigo))

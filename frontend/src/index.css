@@ -1932,6 +1932,16 @@ td .grupo-botoes {
   font-size: 1.1rem;
 }
 
+/* Texto longo num celular: a lista não gasta recuo nem margem à toa. */
+.ds-modal-topicos h3 {
+  margin: 0;
+}
+
+.ds-modal-topicos ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.25rem;
+}
+
 .ds-modal-fechar {
   min-width: 2.25rem;
   min-height: 2.25rem;
@@ -2931,6 +2941,37 @@ button.marcado:hover:not(:disabled) {
 .seletor-de-fundo button {
   min-height: 2.875rem;
   font-size: 0.875rem;
+}
+
+.passos {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.versao-do-aplicativo {
+  display: grid;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--cartao-borda);
+  overflow-wrap: anywhere;
+}
+
+.versao-do-aplicativo:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.versao-do-aplicativo > p {
+  margin: 0;
+}
+
+.versao-do-aplicativo-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
 }
 
 .linha-do-estilo {

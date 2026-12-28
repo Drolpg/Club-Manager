@@ -37,6 +37,7 @@ export function CamposDeChavePix({ dados, aoMudar, erros }: Props) {
         valor={dados.chave}
         aoMudar={(chave) => aoMudar({ ...dados, chave })}
         maxLength={140}
+        autoCapitalize="none"
         erros={erros.chave}
       />
       <Campo

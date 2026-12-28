@@ -224,9 +224,13 @@ def test_ca32_nao_ha_rota_para_apagar(
 
 @pytest.mark.django_db(transaction=True)
 def test_migracoes_revertem_e_reaplicam_com_os_dados_iniciais() -> None:
-    call_command("migrate", "permissoes", "zero", verbosity=0)
-    assert "permissoes_cargo" not in connection.introspection.table_names()
+    try:
+        call_command("migrate", "permissoes", "zero", verbosity=0)
+        assert "permissoes_cargo" not in connection.introspection.table_names()
 
-    call_command("migrate", "permissoes", verbosity=0)
-    assert Cargo.objects.count() == 5
-    assert Setor.objects.count() == 4
+        call_command("migrate", "permissoes", verbosity=0)
+        assert Cargo.objects.count() == 5
+        assert Setor.objects.count() == 4
+    finally:
+        # Voltar ao zero desfaz também as migrações dos módulos que dependem desta.
+        call_command("migrate", verbosity=0)

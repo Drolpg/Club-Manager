@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation, useParams } from 'react-router'
 import { CadastroPorConvite, Entrar, RecuperarSenha, RedefinirSenha, VerificarEmail } from './paginas/Acesso'
 import { Moldura } from './Moldura'
 import { Convites, Usuarios } from './paginas/Admin'
+import { Aplicativo } from './paginas/Aplicativo'
 import { DetalheDeSolicitacao, FilaDePendencias, ListaDeSolicitacoes } from './paginas/Aprovacoes'
 import { MotivosDeDecisao } from './paginas/Motivos'
 import { CargosESetores, Permissoes, UsuarioDetalhe } from './paginas/Permissoes'
@@ -37,6 +38,7 @@ import { Preferencias } from './paginas/Preferencias'
 import { Privacidade } from './paginas/Privacidade'
 import { RecorrenciasESuspensoes } from './paginas/RecorrenciasESuspensoes'
 import { Saidas } from './paginas/Saidas'
+import { VersoesDoAplicativo } from './paginas/VersoesDoAplicativo'
 import { FalhaComNovaTentativa, Pagina } from './componentes'
 import { ProvedorDeMarca, useMarca } from './marca'
 import { mensagemDoErro } from './mensagens'
@@ -487,6 +489,22 @@ function App() {
               <ProtegidaPorPermissao permissao={MARCA_GERENCIAR}>
                 <EstilosDoClube />
               </ProtegidaPorPermissao>
+            }
+          />
+          <Route
+            path="/aplicativo"
+            element={
+              <Protegida>
+                <Aplicativo />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/admin/aplicativo"
+            element={
+              <Protegida soAdmin>
+                <VersoesDoAplicativo />
+              </Protegida>
             }
           />
         </Route>

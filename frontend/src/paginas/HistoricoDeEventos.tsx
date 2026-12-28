@@ -118,6 +118,7 @@ export function HistoricoDeEventos() {
           aoMudar={(categoria_id) => definirFiltros({ ...filtros, categoria_id })}
         />
         <CamposDePeriodo
+          comProntos
           de={filtros.de}
           ate={filtros.ate}
           aoMudar={(mudanca) => definirFiltros({ ...filtros, ...mudanca })}

@@ -80,6 +80,8 @@ CASOS = {
     "Estorno": lambda: {"alvo_tipo": "COBRANCA", "cobranca": primeiro(modelo("Cobranca"))},
     "EstiloDoClube": lambda: {"base": "claro", "cor": "#112233", "vaga": 1},
     "Documento": lambda: {"tipo": "ATA", "data_da_reuniao": AGORA.date()},
+    # A retirada é inteira ou nenhuma: a plantada não foi retirada.
+    "VersaoDoAplicativo": lambda: {"motivo_da_retirada": ""},
     "TrocaDeEmail": lambda: {"email_novo": f"plantado.novo@{DOMINIO}", "email_anterior": ""},
 }
 

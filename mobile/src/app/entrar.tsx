@@ -74,6 +74,7 @@ export default function Entrar() {
             valor={identificador}
             aoMudar={definirIdentificador}
             autoComplete="username"
+            autoCapitalize="none"
             erros={campos.identificador}
             testID="entrada-identificador"
           />

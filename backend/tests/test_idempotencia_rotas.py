@@ -18,6 +18,7 @@ V1 = "api/v1/"
 
 PROTEGIDAS = {
     "acesso/convites/",
+    "aplicativo/versoes/",
     "aprovacoes/solicitacoes/",
     "comunicacao/comentarios/{id}/editar/",
     "comunicacao/comunicados/",
@@ -56,8 +57,9 @@ A_SITUACAO_RECUSA_A_SEGUNDA = (
         *("aprovar", "contestar", "recusar", "retirar", "reenviar", "reabrir", "editar", "cancelar"),
     )
     | _rotas("aprovacoes/motivos/{id}/", "desativar", "reativar")
+    | _rotas("aplicativo/versoes/{id}/", "retirar")
     | _rotas("acesso/convites/{id}/", "regenerar", "revogar")
-    | _rotas("acesso/usuarios/{id}/", "desativar", "reativar", "tornar-admin", "remover-admin")
+    | _rotas("acesso/usuarios/{id}/", "desativar", "reativar", "tornar-admin", "remover-admin", "anonimizar")
     | _rotas(
         "financeiro/cobrancas/{id}/",
         *("cancelar", "isentar", "validar-pagamento", "rejeitar-pagamento", "questionamento/decidir"),

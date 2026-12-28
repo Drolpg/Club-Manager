@@ -12,6 +12,7 @@ import {
 } from '../api/marca'
 import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { RESTAURAR_MARCA } from '../confirmacoes'
+import { letraSobre } from '../contraste'
 import { dataEHora } from '../formatos'
 import { useMarca } from '../marca'
 import { errosPorCampo, mensagemDoErro } from '../mensagens'
@@ -32,7 +33,9 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
 import { useProtecao } from '../saidaProtegida'
+import { useCarregarMais } from '../useCarregarMais'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useConfirmacao } from '../useConfirmacao'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
@@ -158,6 +161,16 @@ function urlAtualDoSlot(marca: MarcaConfiguracao, chave: DefinicaoDeSlot['chave'
   return marca.icones[chave]
 }
 
+/** A imagem escolhida, como endereço que a própria página mostra. */
+function lerImagem(arquivo: File): Promise<string> {
+  return new Promise((resolver, recusar) => {
+    const leitor = new FileReader()
+    leitor.onload = () => resolver(leitor.result as string)
+    leitor.onerror = () => recusar(leitor.error)
+    leitor.readAsDataURL(arquivo)
+  })
+}
+
 interface CampoDeCorProps {
   rotulo: string
   valor: string
@@ -214,6 +227,12 @@ function PreviaDosTemas({
 }) {
   const [temaPrevia, definirTemaPrevia] = useState<TemaDaMarca>(marcaBase.tema_padrao)
   const tokens = { ...MARCA_PADRAO_NEUTRA.temas[temaPrevia], ...marcaBase.temas[temaPrevia] }
+  // O exemplo mostra a cor digitada, e não a que a API ajusta ao salvar: a letra é calculada sobre ela.
+  const sobre = (cor: string, papel: 'primaria' | 'secundaria' | 'acento') => {
+    const fundo = corValidaParaSeletor(cor, tokens[`--marca-${papel}`])
+    return { background: fundo, color: letraSobre(fundo) }
+  }
+  const daPrimaria = sobre(corPrimaria, 'primaria')
   const estiloPrevia: CSSProperties = {
     ...(tokens as CSSProperties),
     background: tokens['--tela-fundo'],
@@ -257,31 +276,14 @@ function PreviaDosTemas({
         <div className="marca-acoes-barra">
           <Botao
             variante="primario"
-            style={{
-              background: corValidaParaSeletor(corPrimaria, tokens['--marca-primaria']),
-              borderColor: corValidaParaSeletor(corPrimaria, tokens['--marca-primaria']),
-              color: tokens['--texto-sobre-primaria'],
-            }}
+            style={{ ...daPrimaria, borderColor: daPrimaria.background }}
           >
             Ação principal
           </Botao>
-          <SeloDeSituacao
-            tom="marca"
-            style={{
-              background: corValidaParaSeletor(corSecundaria, tokens['--marca-secundaria']),
-              color: tokens['--texto-sobre-secundaria'],
-            }}
-          >
+          <SeloDeSituacao tom="marca" style={sobre(corSecundaria, 'secundaria')}>
             Secundária
           </SeloDeSituacao>
-          <SeloDeSituacao
-            style={{
-              background: corValidaParaSeletor(corAcento, tokens['--marca-acento']),
-              color: tokens['--texto-sobre-acento'],
-            }}
-          >
-            Acento
-          </SeloDeSituacao>
+          <SeloDeSituacao style={sobre(corAcento, 'acento')}>Acento</SeloDeSituacao>
         </div>
         <CartaoMetrica rotulo="Saldo de exemplo" valor="R$ 1.250,00" destaque="ok" />
       </div>
@@ -336,6 +338,8 @@ function EdicaoDaMarca() {
   const [justificativa, definirJustificativa] = useState('')
   const protecao = useProtecao()
   const [historico, definirHistorico] = useState<RegistroHistoricoMarca[] | null>(null)
+  const [temMaisHistorico, definirTemMaisHistorico] = useState(false)
+  const [cargaDoHistorico, definirCargaDoHistorico] = useState(0)
   const [falhaDoHistorico, definirFalhaDoHistorico] = useState<unknown>(null)
   const [erro, definirErro] = useState<unknown>(null)
   const [mensagem, definirMensagem] = useState<string | null>(null)
@@ -357,9 +361,11 @@ function EdicaoDaMarca() {
     const ehAtual = pedirHistorico()
     return marcaApi
       .historico()
-      .then((itens) => {
+      .then((pagina) => {
         if (!ehAtual()) return
-        definirHistorico(itens)
+        definirHistorico(pagina.itens)
+        definirTemMaisHistorico(pagina.tem_mais)
+        definirCargaDoHistorico((atual) => atual + 1)
         definirFalhaDoHistorico(null)
       })
       .catch((falha: unknown) => {
@@ -371,6 +377,20 @@ function EdicaoDaMarca() {
     void carregarHistorico()
   }, [carregarHistorico])
 
+  // Cada escrita recomeça a lista: a página pedida antes disso continuaria a anterior.
+  const maisHistorico = useCarregarMais(String(cargaDoHistorico))
+  function carregarMaisHistorico() {
+    const ultimo = historico?.at(-1)
+    if (!ultimo) return
+    maisHistorico.carregarMais(
+      () => marcaApi.historico(ultimo.id),
+      (pagina) => {
+        definirHistorico((atuais) => [...(atuais ?? []), ...pagina.itens])
+        definirTemMaisHistorico(pagina.tem_mais)
+      },
+    )
+  }
+
   async function enviarArquivo(slot: DefinicaoDeSlot, arquivo: File | undefined) {
     if (!arquivo) return
     definirErro(null)
@@ -378,8 +398,11 @@ function EdicaoDaMarca() {
     definirOcupado(true)
     try {
       const enviado = await marcaApi.enviarAtivo(chave, slot.tipo, arquivo)
+      // A API só entrega a imagem em uso. Pedida antes de salvar, ela responderia 404, e o navegador não
+      // tentaria de novo depois, porque o endereço continua o mesmo.
+      const previa = await lerImagem(arquivo)
       definirAtivosPendentes((atual) => ({ ...atual, [slot.chave]: enviado.id }))
-      definirPreviasLocais((atual) => ({ ...atual, [slot.chave]: enviado.url }))
+      definirPreviasLocais((atual) => ({ ...atual, [slot.chave]: previa }))
       definirMensagem(`${slot.rotulo} enviado. Clique em "Salvar identidade" para vincular.`)
       await carregarHistorico()
     } catch (falha) {
@@ -636,7 +659,7 @@ function EdicaoDaMarca() {
               </CabecalhoDaTabela>
               <CorpoDaTabela>
                 {historico.map((registro) => (
-                  <LinhaDaTabela key={`${registro.criado_em}-${registro.acao}-${registro.item_id}`}>
+                  <LinhaDaTabela key={registro.id}>
                     <CelulaDaTabela rotulo="Ação" principal>
                       <AcaoDoHistorico registro={registro} />
                     </CelulaDaTabela>
@@ -653,6 +676,12 @@ function EdicaoDaMarca() {
             </TabelaDados>
           </Tabela>
         )}
+        <MaisDaLista
+          temMais={temMaisHistorico}
+          carregando={maisHistorico.carregando}
+          falha={maisHistorico.falha}
+          aoCarregar={carregarMaisHistorico}
+        />
       </Cartao>
       {dialogo}
     </Pagina>

@@ -11,8 +11,11 @@ from django.utils import timezone
 
 from acesso import public
 from acesso.domain.identificacao import (
+    email_sem_letra_parecida,
     nome_de_usuario_valido,
+    nome_so_com_o_que_aparece,
     normalizar_email,
+    normalizar_nome,
     normalizar_telefone,
     telefone_valido,
 )
@@ -25,26 +28,55 @@ from kernel import events
 from kernel.busca import contem
 from kernel.errors import BusinessError
 
+_NOME_MAXIMO = 120
 
-def email_valido(email: str) -> bool:
+
+def campo_invalido(campo: str, mensagem: str) -> BusinessError:
+    return BusinessError(
+        "VALIDATION_ERROR", "Os dados enviados são inválidos.", status=400, details={campo: [mensagem]}
+    )
+
+
+def nao_encontrado() -> BusinessError:
+    return BusinessError("NOT_FOUND", "Usuário não encontrado.", status=404)
+
+
+def motivo_do_email(email: str) -> str | None:
+    """Por que um e-mail, já normalizado, não pode entrar numa conta; `None` se pode."""
+    if not email_sem_letra_parecida(email):
+        return (
+            "Use um e-mail sem acento e sem letra de outro alfabeto. Domínio internacional, que também "
+            "aparece como “xn--”, não é aceito."
+        )
     try:
         validate_email(email)
     except ValidationError:
-        return False
-    return True
+        return "Informe um e-mail válido."
+    return None
+
+
+def motivo_do_nome(nome: str) -> str | None:
+    """Por que um nome, já normalizado, não pode ser gravado; `None` se pode."""
+    if not nome:
+        return "Informe o nome."
+    if not nome_so_com_o_que_aparece(nome):
+        return "O nome tem caracteres que não aparecem na tela. Apague e digite de novo, sem colar."
+    if len(nome) > _NOME_MAXIMO:
+        return f"Use até {_NOME_MAXIMO} caracteres."
+    return None
 
 
 def validar_dados(*, nome: str, nome_de_usuario: str, email: str, telefone: str, senha: str) -> None:
     """Confere formato e política de senha. Levanta `VALIDATION_ERROR` apontando cada campo."""
     erros: dict[str, list[str]] = {}
-    if not nome.strip():
-        erros["nome"] = ["Informe o nome."]
+    if motivo := motivo_do_nome(nome):
+        erros["nome"] = [motivo]
     if not nome_de_usuario_valido(nome_de_usuario):
         erros["nome_de_usuario"] = [
             "Use de 3 a 30 caracteres: letras sem acento, números, ponto, hífen ou sublinhado."
         ]
-    if not email_valido(email):
-        erros["email"] = ["Informe um e-mail válido."]
+    if motivo := motivo_do_email(email):
+        erros["email"] = [motivo]
     if telefone and not telefone_valido(telefone):
         erros["telefone"] = ["Informe um telefone com 8 a 15 dígitos."]
     try:
@@ -68,6 +100,7 @@ def criar_usuario(
     google_sub: str | None = None,
 ) -> Usuario:
     """Cria a conta depois de validar os dados e a unicidade. Chame dentro de uma transação."""
+    nome = normalizar_nome(nome)
     email = normalizar_email(email)
     telefone = normalizar_telefone(telefone)
     nome_de_usuario = nome_de_usuario.strip()
@@ -79,7 +112,7 @@ def criar_usuario(
         raise BusinessError("EMAIL_EM_USO", "Este e-mail já está em uso.", status=409)
 
     usuario = Usuario(
-        nome=nome.strip(),
+        nome=nome,
         nome_de_usuario=nome_de_usuario,
         email=email,
         telefone=telefone,
@@ -128,12 +161,7 @@ def alterar_telefone(*, ator: Usuario, telefone: str) -> Usuario:
         raise BusinessError("PERMISSION_DENIED", "Você não tem permissão para fazer isso.", status=403)
     novo = normalizar_telefone(telefone)
     if novo and not telefone_valido(novo):
-        raise BusinessError(
-            "VALIDATION_ERROR",
-            "Os dados enviados são inválidos.",
-            status=400,
-            details={"telefone": ["Informe um telefone com 8 a 15 dígitos."]},
-        )
+        raise campo_invalido("telefone", "Informe um telefone com 8 a 15 dígitos.")
     usuario = Usuario.objects.select_for_update().get(pk=ator.pk)
     if usuario.telefone != novo:
         usuario.telefone = novo
@@ -156,27 +184,35 @@ def listar(*, ator: Usuario, busca: str | None = None, situacao: str | None = No
 
 
 def travar_alvo(ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
-    """O alvo travado, com o ator conferido antes e depois da trava."""
+    """O alvo travado, com o ator conferido antes e depois da trava. A conta anonimizada não muda mais."""
     exigir_admin(ator)
     usuario = travar_admin_e_usuarios(ator.id, usuario_id).get(usuario_id)
     if usuario is None:
-        raise BusinessError("NOT_FOUND", "Usuário não encontrado.", status=404)
+        raise nao_encontrado()
+    recusar_anonimizada(usuario)
     return usuario
 
 
-def _impedir_em_si_mesmo(ator: Usuario, alvo: Usuario) -> None:
+def recusar_anonimizada(alvo: Usuario) -> None:
+    if alvo.anonimizado_em is not None:
+        raise BusinessError(
+            "CONTA_ANONIMIZADA", "Esta conta foi anonimizada e não pode mais ser alterada.", status=409
+        )
+
+
+def impedir_em_si_mesmo(ator: Usuario, alvo: Usuario) -> None:
     # Com isto e o ator conferido depois da trava, sempre existe ao menos um admin ativo (RN-024, ACE-R04).
     if ator.id == alvo.id:
         raise BusinessError("NAO_PODE_ALTERAR_A_SI_MESMO", "Esta ação precisa ser feita por outro admin.")
 
 
-def _exigir_situacao(alvo: Usuario, situacao: Situacao, codigo: str, mensagem: str) -> None:
+def exigir_situacao(alvo: Usuario, situacao: Situacao, codigo: str, mensagem: str) -> None:
     if alvo.situacao != situacao:
         raise BusinessError(codigo, mensagem)
 
 
-def _auditar(ator: Usuario, alvo: Usuario, acao: str) -> None:
-    auditoria.registrar(ator_id=ator.id, acao=acao, item_tipo="usuario", item_id=alvo.id)
+def _auditar(ator_id: uuid.UUID | None, alvo: Usuario, acao: str) -> None:
+    auditoria.registrar(ator_id=ator_id, acao=acao, item_tipo="usuario", item_id=alvo.id)
 
 
 def cancelar_troca_pendente(usuario_id: uuid.UUID, agora: datetime) -> None:
@@ -195,42 +231,47 @@ def cancelar_troca_pendente(usuario_id: uuid.UUID, agora: datetime) -> None:
 def desativar(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
     """Tira o acesso na hora: a sessão é conferida a cada requisição e só usuário ativo é reconhecido."""
     alvo = travar_alvo(ator, usuario_id)
-    _impedir_em_si_mesmo(ator, alvo)
-    _exigir_situacao(alvo, Situacao.ATIVO, "USUARIO_NAO_ESTA_ATIVO", "Só usuário ativo pode ser desativado.")
+    impedir_em_si_mesmo(ator, alvo)
+    exigir_situacao(alvo, Situacao.ATIVO, "USUARIO_NAO_ESTA_ATIVO", "Só usuário ativo pode ser desativado.")
+    aplicar_desativacao(alvo, ator_id=ator.id)
+    return alvo
+
+
+def aplicar_desativacao(alvo: Usuario, *, ator_id: uuid.UUID | None) -> None:
+    """Desativa a conta já travada. Sem ator só ao restaurar uma cópia de segurança."""
     alvo.desativar()
     alvo.save(update_fields=["situacao"])
-    _auditar(ator, alvo, "USUARIO_DESATIVADO")
+    _auditar(ator_id, alvo, "USUARIO_DESATIVADO")
     cancelar_troca_pendente(alvo.id, timezone.now())
     sessao_do_site.encerrar_todas_do_site(alvo.id)
     # O `is_active` já barra o token; o encerramento explícito deixa o registro e avisa o aparelho (RF-153).
     sessao_do_aplicativo.encerrar_todas(
-        usuario_id=alvo.id, motivo=MotivoDoEncerramento.USUARIO_DESATIVADO, ator_id=ator.id
+        usuario_id=alvo.id, motivo=MotivoDoEncerramento.USUARIO_DESATIVADO, ator_id=ator_id
     )
     events.publish(public.UsuarioDesativado(usuario_id=alvo.id, desativado_em=timezone.now()))
-    return alvo
 
 
 @transaction.atomic
 def reativar(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
     alvo = travar_alvo(ator, usuario_id)
-    _exigir_situacao(
+    exigir_situacao(
         alvo, Situacao.INATIVO, "USUARIO_NAO_ESTA_INATIVO", "Só usuário inativo pode ser reativado."
     )
     alvo.reativar()
     alvo.save(update_fields=["situacao"])
-    _auditar(ator, alvo, "USUARIO_REATIVADO")
+    _auditar(ator.id, alvo, "USUARIO_REATIVADO")
     return alvo
 
 
 @transaction.atomic
 def tornar_admin(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
     alvo = travar_alvo(ator, usuario_id)
-    _exigir_situacao(alvo, Situacao.ATIVO, "USUARIO_NAO_ESTA_ATIVO", "Só usuário ativo pode virar admin.")
+    exigir_situacao(alvo, Situacao.ATIVO, "USUARIO_NAO_ESTA_ATIVO", "Só usuário ativo pode virar admin.")
     if alvo.admin:
         raise BusinessError("USUARIO_JA_E_ADMIN", "Este usuário já é admin.")
     alvo.tornar_admin()
     alvo.save(update_fields=["admin"])
-    _auditar(ator, alvo, "PAPEL_DE_ADMIN_DADO")
+    _auditar(ator.id, alvo, "PAPEL_DE_ADMIN_DADO")
     events.publish(public.PapelDeAdminAlterado(usuario_id=alvo.id, admin=True))
     return alvo
 
@@ -238,11 +279,11 @@ def tornar_admin(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
 @transaction.atomic
 def remover_admin(*, ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
     alvo = travar_alvo(ator, usuario_id)
-    _impedir_em_si_mesmo(ator, alvo)
+    impedir_em_si_mesmo(ator, alvo)
     if not alvo.admin:
         raise BusinessError("USUARIO_NAO_E_ADMIN", "Este usuário não é admin.")
     alvo.remover_admin()
     alvo.save(update_fields=["admin"])
-    _auditar(ator, alvo, "PAPEL_DE_ADMIN_REMOVIDO")
+    _auditar(ator.id, alvo, "PAPEL_DE_ADMIN_REMOVIDO")
     events.publish(public.PapelDeAdminAlterado(usuario_id=alvo.id, admin=False))
     return alvo

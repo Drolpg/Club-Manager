@@ -23,7 +23,8 @@ case "$MODO" in
     ;;
   --valer)
     confirmar "O site vai parar por alguns minutos. TUDO o que foi registrado depois de $COPIA sai do sistema,
-e o sistema volta à versão que estava no ar naquela hora." "$COPIA"
+e o sistema volta à versão que estava no ar naquela hora. Se há contas anonimizadas, elas são anonimizadas de
+novo, e fica a versão de agora." "$COPIA"
     no_servidor "bash /opt/club-manager/atual/infra/servidor/restaurar.sh $COPIA valer"
     ;;
   *) falhar "Não conheço a opção $MODO." ;;

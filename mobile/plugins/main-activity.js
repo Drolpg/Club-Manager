@@ -70,4 +70,41 @@ function comLetraAvisada(conteudo) {
   return original.replace(CLASSE, (linha) => linha + TRECHO_DA_LETRA)
 }
 
-module.exports = { comAvisoAbertoUmaVez, comLetraAvisada }
+// Enquanto o JavaScript não está pronto, o expo-notifications guarda só o primeiro aviso tocado e descarta os
+// seguintes (NotificationManager.onNotificationResponseFromExtras). Um ouvinte que se diz atendido esvazia a
+// espera, e o aviso novo passa a ser o primeiro. Com o app já pronto, a espera está vazia e nada muda.
+const INICIO_DO_ULTIMO = '// @ultimo-aviso-tocado inicio'
+const FIM_DO_ULTIMO = '// @ultimo-aviso-tocado fim'
+const PACOTE = 'expo.modules.notifications.notifications'
+
+const TRECHO_DO_ULTIMO = `
+  ${INICIO_DO_ULTIMO}
+  override fun onNewIntent(intent: android.content.Intent) {
+    // A mesma marca que o Expo usa para reconhecer um aviso do Firebase.
+    if (intent.hasExtra("google.message_id")) {
+      val atendido = object : ${PACOTE}.interfaces.NotificationListener {
+        override fun onNotificationResponseIntentReceived(extras: Bundle): Boolean = true
+      }
+      ${PACOTE}.NotificationManager.addListener(atendido)
+      ${PACOTE}.NotificationManager.removeListener(atendido)
+    }
+    super.onNewIntent(intent)
+  }
+  ${FIM_DO_ULTIMO}`
+
+const TRECHO_ANTERIOR_DO_ULTIMO = new RegExp(`\\n[ \\t]*${INICIO_DO_ULTIMO}[^]*?${FIM_DO_ULTIMO}`, 'g')
+
+function comUltimoAvisoTocado(conteudo) {
+  const original = conteudo.replace(TRECHO_ANTERIOR_DO_ULTIMO, '')
+  const achadas = original.match(CLASSE)?.length ?? 0
+  if (achadas !== 1 || original.includes('onNewIntent')) {
+    throw new Error(
+      `MainActivity.kt: esperava uma linha "class MainActivity : ReactActivity() {" e achei ${achadas}, ou ` +
+        'o arquivo já tem onNewIntent. O que o Expo gera mudou: ajuste mobile/plugins/main-activity.js. ' +
+        'Sem isso, o segundo aviso tocado durante a abertura abre o item do primeiro.',
+    )
+  }
+  return original.replace(CLASSE, (linha) => linha + TRECHO_DO_ULTIMO)
+}
+
+module.exports = { comAvisoAbertoUmaVez, comLetraAvisada, comUltimoAvisoTocado }

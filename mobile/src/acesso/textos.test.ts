@@ -71,7 +71,7 @@ describe('textos do acesso pelo app', () => {
   })
 
   // O aviso do site, palavra por palavra, inclusive "diretores" e "diretoria" (RN-003).
-  it('o aviso de privacidade tem os sete parágrafos do site', () => {
+  it('o aviso de privacidade tem os oito parágrafos do site', () => {
     expect(TEXTOS.avisoPrivacidade).toEqual([
       'Para você participar da gestão do clube, guardamos seu nome, nome de usuário e e-mail. Eles são ' +
         'usados para identificar você nas decisões e nos registros financeiros, para o login e para avisos ' +
@@ -91,7 +91,13 @@ describe('textos do acesso pelo app', () => {
         'completo só é visto por você e pelo administrador.',
       'As ações feitas no sistema ficam registradas, porque a rastreabilidade é o propósito dele. Se ' +
         'você deixar a diretoria, sua conta é desativada e o histórico é mantido.',
-      'Para ver seus dados ou pedir uma correção, fale com o administrador do clube.',
+      'Depois que a conta for desativada, e sem nada seu em andamento, você pode pedir ao ' +
+        'administrador que ela seja anonimizada. Saem do cadastro o seu nome, o nome de usuário, o ' +
+        'e-mail, o telefone e o modelo dos aparelhos. Os registros financeiros e as decisões continuam, ' +
+        'sem o seu nome. O que alguém escreveu ou anexou, como um comprovante, fica como está e ainda ' +
+        'pode citar você. As cópias de segurança já feitas guardam os dados até vencerem.',
+      'Para ver seus dados, pedir uma correção ou pedir a anonimização, fale com o administrador do ' +
+        'clube.',
     ])
   })
 })

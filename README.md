@@ -31,6 +31,9 @@ desligado. Para ligar, ponha no `.env` o JSON da conta de serviço do Firebase n
 (ela só precisa do papel do Firebase Cloud Messaging), e suba de novo a `api` e o `worker`. A chave nunca vai
 para o git.
 
+Publicar versões do aplicativo pela API também é opcional: com `IMPRESSAO_DO_APLICATIVO` vazia, fica desligado. O
+valor é o SHA-256 do certificado que assina o APK; o servidor só aceita o arquivo assinado com essa chave.
+
 Para rodar só os testes, suba o banco e o Redis com `docker compose up -d db redis` e use `127.0.0.1` (e não
 `localhost`) para acessá-los no Windows.
 
@@ -86,8 +89,9 @@ cada versão distribuída, suba `version` e `android.versionCode` em `app.config
 
 Para cadastrar-se, verificar o e-mail ou trocar a senha pelo app, copie o link do convite (gerado pelo admin
 no site ou no app) ou do e-mail (no Mailpit, `http://127.0.0.1:8025`) e cole em "Tenho um convite ou um
-link", na entrada; "Esqueci a senha" pede o e-mail de recuperação. Os links não abrem o app sozinhos: o app
-reconhece o link colado e manda o token só à API.
+link", na entrada; "Esqueci a senha" pede o e-mail de recuperação. Na release, com o site no ar e
+`IMPRESSAO_DO_APLICATIVO` gravada antes de o app ser instalado, tocar no link já abre o app. Sem isso, ele abre no
+navegador, como sempre.
 
 O admin tem em "Mais" a seção "Administração", com os usuários, os convites, os cargos, os setores e as
 permissões; na tela de um usuário, classifica, vê as permissões com a origem e concede ou revoga o acesso
@@ -206,6 +210,7 @@ flowchart TB
   rel["relatorios"] --> evt["eventos"] --> fin["financeiro"] --> apr["aprovacoes"]
   rel --> com["comunicacao"]
   rel --> mar["marca"]
+  apl["aplicativo"] --> ace
   apr --> notif["notificacoes"]
   com --> notif
   mar --> perm["permissoes"]

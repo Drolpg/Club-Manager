@@ -103,9 +103,9 @@ def reenviar_verificacao(*, identificador: str) -> None:
     if usuario is not None and cadastro_vencido(agora=timezone.now(), criado_em=usuario.criado_em):
         usuario = None
     chave = str(usuario.id) if usuario is not None else identificador
-    if rate_limit.exceeded("reenvio-de-verificacao", chave, limit=_LIMITE_DE_REENVIO):
+    contagem = ("reenvio-de-verificacao", chave, _LIMITE_DE_REENVIO)
+    if not rate_limit.allow([contagem], window=_JANELA_DE_REENVIO):
         return
-    rate_limit.hit("reenvio-de-verificacao", chave, window=_JANELA_DE_REENVIO)
     destino = usuario.id if usuario is not None else uuid.uuid4()
     fila.agendar_agora(tasks.enviar_email_de_verificacao, str(destino))
 

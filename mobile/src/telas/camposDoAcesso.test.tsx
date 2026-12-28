@@ -98,7 +98,13 @@ describe('campos e rótulos do acesso pelo app', () => {
     expect(screen.getByLabelText('Telefone')).toHaveProp('keyboardType', 'phone-pad')
     expect(screen.getByLabelText('E-mail')).toHaveProp('autoComplete', 'email')
     expect(screen.getByLabelText('E-mail')).toHaveProp('keyboardType', 'email-address')
-    conferirBotoes(['Continuar com o Google', 'Mostrar senha', 'Cadastrar', 'Voltar'])
+    conferirBotoes([
+      'Ver a privacidade no site',
+      'Continuar com o Google',
+      'Mostrar senha',
+      'Cadastrar',
+      'Voltar',
+    ])
     await conferirSenha('Senha')
   })
 

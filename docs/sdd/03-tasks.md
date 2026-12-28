@@ -229,15 +229,14 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [ ] Deploy na instância única, HTTPS e publicação das imagens (ADR-016)
   - [x] Código da infraestrutura, da publicação por tag na `main` e das cópias, conferido por teste e por
     revisão de segurança; nenhuma versão publicada
-- [ ] Servir `https://<domínio>/.well-known/assetlinks.json` (JSON, sem redirecionamento) com o pacote do app
-  e a impressão SHA-256 do certificado que assina o app instalado, para os App Links do Android
+- [x] Servir `https://<domínio>/.well-known/assetlinks.json` (JSON, sem redirecionamento) com o pacote do app
+  e a impressão SHA-256 do certificado que assina o app instalado, para os App Links do Android (`RF-203`)
 - [ ] Backup e rollback ensaiados (RNF-05)
 - [ ] Medir a memória na instância (risco 1) e conferir o free tier (risco 2)
 - [ ] Escolher o provedor de e-mail e configurar SPF e DKIM (ADR-015)
 - [ ] Testes de ponta a ponta dos fluxos críticos (RNF-14)
 - [ ] Avaliar DAST (D-03) e configurar o login do Google em produção (D-02)
-- [ ] LGPD: confirmar a base legal e o procedimento de incidente (a anonimização a pedido está
-  em "Pendências")
+- [ ] LGPD: confirmar a base legal e o procedimento de incidente
 - [ ] Remover os resquícios do legado
 - [ ] Revisão de segurança final e auditoria de coerência
 - [ ] Merge da `dev` na `main`, com autorização do dono, e tag `v1.0.0`
@@ -423,21 +422,19 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   - [ ] Abrir a release num aparelho, com a chave definitiva, antes de distribuir
 - [ ] Login do Google de produção com outro client id web e o SHA-1 da chave de release; o cliente Android da
   chave de debug fica só no projeto Google de desenvolvimento
-- [ ] Canal de distribuição de menor custo escolhido pelo dono; guia para os diretores
-- [ ] App Links verificados do Android: o `app.config.ts` declara o filtro com verificação automática para
-  `https://<domínio>` e os caminhos `/convite/`, `/verificar/` e `/redefinir-senha/`; o
-  `+native-intent.ts` que já existe passa a traduzir esses caminhos para o estado do fluxo de acesso, sem
-  criar uma tela por caminho; o link recebido segue o mesmo fluxo do link colado, com o token só em memória;
-  conferir no aparelho com `adb shell pm get-app-links app.clubmanager` (domínio `verified`); a conferência de
-  origem e de token vale sobre o endereço que o app de fato vai abrir
-- [ ] Com a sessão confirmada, um link de convite, verificação ou redefinição não age sobre ela: o app mostra
+- [ ] Canal de distribuição de menor custo escolhido pelo dono: o site, em 2026-12-27 (ADR-029); falta o guia para os
+  diretores
+- [x] App Links do Android no código: o `app.config.ts` declara o filtro com verificação automática para
+  `https://<domínio>` e os caminhos `/convite/`, `/verificar/` e `/redefinir-senha/`; o `+native-intent.ts` os leva ao
+  fluxo do link colado, com o token só em memória, sem criar uma tela por caminho (`RF-203`)
+  - [ ] Conferir no aparelho, com o site no ar: `adb shell pm get-app-links app.clubmanager` (domínio `verified`)
+- [x] Com a sessão confirmada, um link de convite, verificação ou redefinição não age sobre ela: o app mostra
   "Este link é para usar fora da sua conta. Saia do app para continuar." com "Cancelar" e descarta o token
-- [ ] Impressão SHA-256 do `assetlinks.json`: a da chave de assinatura de apps do Google Play, se a
-  distribuição for pelo Google Play; a da chave de release, se for por arquivo instalado direto (junto com
-  a escolha do canal)
+- [x] Impressão SHA-256 do `assetlinks.json`: a da chave de release, a mesma que confere o APK publicado, lida da
+  configuração do servidor
 - [ ] Rever o risco de o link ficar no histórico da área de transferência do teclado, se o app passar a lê-lo
   automaticamente
-- [ ] Segundo push tocado com o app encerrado, que pode abrir o item do primeiro (débito D-70)
+- [x] Segundo push e link tocados enquanto o app abre (débitos D-70 e D-71); falta a prova em aparelho
 - [ ] Conferir no celular, na versão de release, o que a prova do A10 não cobriu (débitos D-34, D-38, D-44,
   D-49, D-51 e D-65): letra a 200%, leitor de tela, avisos que não são de cobrança, ZIP de "Meus dados",
   galeria em cobrança, gasto e orçamento, compartilhar convite e o aviso no modo vibrar
@@ -452,6 +449,8 @@ Decisão do dono de 2026-12-26, antes de convidar os diretores. O código está 
 - [x] Telefone opcional no cadastro e no perfil, na API, no site e no app (`RF-004`, `RF-143`, `RF-156`)
 - [x] Aviso do cadastro novo, igual no site e no app (`RF-185`)
 - [x] Aviso para cobrir CPF, agência e conta antes de anexar um comprovante, no site e no app (`RF-186`)
+- [x] Anonimização no aviso do cadastro (`RF-185`) e caminho do app para a página do site, no cadastro e em "Mais"
+  (`RF-204`)
 - [ ] Página pública `/privacidade` no site (`RF-194`): código e testes escritos; falta fechar a verificação
 - [x] Escudo do clube no ícone, na abertura e no aviso do app, e no ícone da aba e da tela inicial do site (já na
   `v1.1.0`)
@@ -475,11 +474,38 @@ Decisão do dono de 2026-12-26, antes de convidar os diretores. O código está 
 - [ ] Provar no app: criar e editar um estilo, letra grande, leitor de tela e um celular
 - [x] Conferir um app anterior à versão contra a API nova (`RNF-27`, `RNF-29`), no emulador
 - [x] Quebrar a palavra longa nas listas do celular, que escondia os dados de todas as linhas
-- [ ] Dizer o motivo na tela de entrar também a quem recarrega a página depois da troca do e-mail
+- [x] Dizer o motivo na tela de entrar também a quem recarrega a página depois da troca do e-mail
 - [ ] Revisão de segurança por outra pessoa e auditoria de coerência
 - [ ] Aprovação do dono
 
 Fora desta versão: a anonimização de contas, os e-mails com a marca do clube e o Pix automático.
+
+### E-mails com a marca do clube — versão a definir
+
+Proposta, à espera de aprovação. Fora da `v1.3.0`; já inclui os e-mails da correção de conta.
+
+- [x] Envio único em texto puro e HTML, com a marca por uma porta (`RF-195`, ADR-034)
+- [x] Falha de envio sem o endereço da pessoa no log, em todo e-mail, e escudo com erro sem impedir o envio
+- [x] Confirmação do e-mail, nova senha e todos os avisos no modelo novo
+- [x] Valor e vencimento gravados à parte na notificação, com migração reversível
+- [ ] Conferir no Gmail de verdade, em tela clara e escura, e se a mensagem cai em spam
+- [x] Passar ao modelo os quatro e-mails da correção de conta (`v1.3.0`)
+- [ ] Aprovação do dono
+
+### Versões do aplicativo — versão a definir
+
+O site guarda e oferece o APK, e o app avisa que há versão nova (ADR-035).
+
+- [x] Conferência da assinatura e leitura do APK, sem biblioteca nova (`RF-197`, `RN-048`), e o comando `conferir_apk`
+- [x] Publicar, listar, retirar e oferecer pela API (`RF-196`, `RF-198`, `RN-049` a `RN-055`)
+- [x] Entrega pelo proxy, volume fora da cópia e impressão digital no servidor (`RNF-32` a `RNF-34`)
+- [x] Aviso no "Início" e em "Mais" do app (`RF-201`, `RF-202`)
+- [x] Página "Aplicativo" e tela "Versões do aplicativo", no site (`RF-196`, `RF-198` a `RF-200`)
+- [ ] Conferir com `conferir_apk` um APK assinado com a chave definitiva
+- [ ] Gravar a impressão digital no servidor, com `infra/segredos.sh`, antes da primeira publicação
+- [ ] Publicar, baixar no celular, instalar por cima e ver o aviso com um segundo arquivo, de código maior
+- [x] O filtro dos App Links não cobre `/aplicativo`: o botão do aviso voltaria para o próprio app
+- [ ] Aprovação do dono
 
 ## Pendências
 
@@ -489,5 +515,4 @@ Fora desta versão: a anonimização de contas, os e-mails com a marca do clube 
 | Provedor de e-mail (ADR-015) | M12 | Dono do projeto |
 | CI/CD, deploy e dimensionamento da instância (ADR-016) | M12 | Dono do projeto |
 | Base legal da LGPD confirmada por alguém qualificado | Antes da produção | Dono do projeto |
-| Anonimização a pedido de uma conta desativada, mantida quando uma cópia é restaurada (débito D-28): só a estrutura do banco está pronta | Sem versão definida | Dono do projeto |
 | Decisões do enunciado ainda abertas para o marco M12 | Refinamento de cada marco | Dono do projeto |

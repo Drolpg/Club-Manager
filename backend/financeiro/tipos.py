@@ -115,7 +115,7 @@ NOTIF_ORCAMENTO_DE_EVENTO_CANCELADO = "financeiro.orcamento_de_evento_cancelado"
 
 TIPOS_DE_NOTIFICACAO: tuple[tuple[str, bool, str], ...] = (
     (NOTIF_COBRANCA_CRIADA, True, "Uma nova cobrança foi emitida para você."),
-    (NOTIF_LEMBRETE_3_DIAS, True, "Sua cobrança vence em 3 dias."),
+    (NOTIF_LEMBRETE_3_DIAS, True, "Sua cobrança vence em até 3 dias."),
     (NOTIF_VENCIMENTO_HOJE, True, "Sua cobrança vence hoje."),
     (NOTIF_PAGAMENTO_REGISTRADO, True, "Um pagamento foi registrado e aguarda validação."),
     (NOTIF_PAGAMENTO_VALIDADO, False, "Seu pagamento foi validado."),

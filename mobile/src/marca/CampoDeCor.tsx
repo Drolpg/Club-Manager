@@ -40,6 +40,7 @@ export function CampoDeCor({ rotulo, valor, vigente, aoMudar, dica, erros, testI
       dica={dica}
       erros={erros}
       maxLength={7}
+      autoCapitalize="none"
       aoLado={amostra}
     />
   )

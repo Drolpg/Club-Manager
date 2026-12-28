@@ -215,6 +215,7 @@ function Formulario({ aoConviteInvalido }: { aoConviteInvalido: () => void }) {
         valor={dados.nome_de_usuario}
         aoMudar={mudar('nome_de_usuario')}
         autoComplete="username-new"
+        autoCapitalize="none"
         dica={TEXTOS.dicaDoNomeDeUsuario}
         erros={campos.nome_de_usuario}
         testID="cadastro-nome-de-usuario"
