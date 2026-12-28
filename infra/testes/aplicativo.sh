@@ -64,6 +64,10 @@ for caminho in /versao.apk /aplicativo/versao.apk /api/v1/aplicativo/versao.apk;
   [ "$(stat -c %s "$PASTA/porfora")" -lt 1000 ] || falhar "O arquivo abriu por fora, em $caminho"
 done
 
+links="$(curl -s -o "$PASTA/links" -w '%{http_code} %{content_type}' "$SITE/.well-known/assetlinks.json")"
+[ "$links" = "200 application/json" ] || falhar "O assetlinks.json respondeu $links."
+[ "$(cat "$PASTA/links")" = "[]" ] || falhar "O assetlinks.json não veio da API."
+
 # Vinte pessoas baixando devagar: a API só atende a conferência de cada uma, e o resto do sistema responde.
 for _ in $(seq 20); do
   curl -s -o /dev/null -b sessao=1 --limit-rate 10M "$URL" &

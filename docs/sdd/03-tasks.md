@@ -229,8 +229,8 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [ ] Deploy na instância única, HTTPS e publicação das imagens (ADR-016)
   - [x] Código da infraestrutura, da publicação por tag na `main` e das cópias, conferido por teste e por
     revisão de segurança; nenhuma versão publicada
-- [ ] Servir `https://<domínio>/.well-known/assetlinks.json` (JSON, sem redirecionamento) com o pacote do app
-  e a impressão SHA-256 do certificado que assina o app instalado, para os App Links do Android
+- [x] Servir `https://<domínio>/.well-known/assetlinks.json` (JSON, sem redirecionamento) com o pacote do app
+  e a impressão SHA-256 do certificado que assina o app instalado, para os App Links do Android (`RF-203`)
 - [ ] Backup e rollback ensaiados (RNF-05)
 - [ ] Medir a memória na instância (risco 1) e conferir o free tier (risco 2)
 - [ ] Escolher o provedor de e-mail e configurar SPF e DKIM (ADR-015)
@@ -424,20 +424,17 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   chave de debug fica só no projeto Google de desenvolvimento
 - [ ] Canal de distribuição de menor custo escolhido pelo dono: o site, em 2026-12-27 (ADR-029); falta o guia para os
   diretores
-- [ ] App Links verificados do Android: o `app.config.ts` declara o filtro com verificação automática para
-  `https://<domínio>` e os caminhos `/convite/`, `/verificar/` e `/redefinir-senha/`; o
-  `+native-intent.ts` que já existe passa a traduzir esses caminhos para o estado do fluxo de acesso, sem
-  criar uma tela por caminho; o link recebido segue o mesmo fluxo do link colado, com o token só em memória;
-  conferir no aparelho com `adb shell pm get-app-links app.clubmanager` (domínio `verified`); a conferência de
-  origem e de token vale sobre o endereço que o app de fato vai abrir
-- [ ] Com a sessão confirmada, um link de convite, verificação ou redefinição não age sobre ela: o app mostra
+- [x] App Links do Android no código: o `app.config.ts` declara o filtro com verificação automática para
+  `https://<domínio>` e os caminhos `/convite/`, `/verificar/` e `/redefinir-senha/`; o `+native-intent.ts` os leva ao
+  fluxo do link colado, com o token só em memória, sem criar uma tela por caminho (`RF-203`)
+  - [ ] Conferir no aparelho, com o site no ar: `adb shell pm get-app-links app.clubmanager` (domínio `verified`)
+- [x] Com a sessão confirmada, um link de convite, verificação ou redefinição não age sobre ela: o app mostra
   "Este link é para usar fora da sua conta. Saia do app para continuar." com "Cancelar" e descarta o token
-- [ ] Impressão SHA-256 do `assetlinks.json`: a da chave de assinatura de apps do Google Play, se a
-  distribuição for pelo Google Play; a da chave de release, se for por arquivo instalado direto (junto com
-  a escolha do canal)
+- [x] Impressão SHA-256 do `assetlinks.json`: a da chave de release, a mesma que confere o APK publicado, lida da
+  configuração do servidor
 - [ ] Rever o risco de o link ficar no histórico da área de transferência do teclado, se o app passar a lê-lo
   automaticamente
-- [ ] Segundo push tocado com o app encerrado, que pode abrir o item do primeiro (débito D-70)
+- [x] Segundo push e link tocados enquanto o app abre (débitos D-70 e D-71); falta a prova em aparelho
 - [ ] Conferir no celular, na versão de release, o que a prova do A10 não cobriu (débitos D-34, D-38, D-44,
   D-49, D-51 e D-65): letra a 200%, leitor de tela, avisos que não são de cobrança, ZIP de "Meus dados",
   galeria em cobrança, gasto e orçamento, compartilhar convite e o aviso no modo vibrar
@@ -505,7 +502,7 @@ O site guarda e oferece o APK, e o app avisa que há versão nova (ADR-035).
 - [ ] Conferir com `conferir_apk` um APK assinado com a chave definitiva
 - [ ] Gravar a impressão digital no servidor, com `infra/segredos.sh`, antes da primeira publicação
 - [ ] Publicar, baixar no celular, instalar por cima e ver o aviso com um segundo arquivo, de código maior
-- [ ] O filtro dos App Links não pode cobrir `/aplicativo`: o botão do aviso voltaria para o próprio app
+- [x] O filtro dos App Links não cobre `/aplicativo`: o botão do aviso voltaria para o próprio app
 - [ ] Aprovação do dono
 
 ## Pendências

@@ -2537,6 +2537,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+  /api/v1/aplicativo/assetlinks/:
+    get:
+      operationId: aplicativo_links
+      description: O proxy a entrega em `/.well-known/assetlinks.json`, no formato
+        que o Android lê. Sem a impressão digital da chave no servidor, responde 404,
+        e os links seguem no navegador.
+      summary: Declara o aplicativo que abre os links de acesso do clube
+      tags:
+      - aplicativo
+      security:
+      - token: []
+      - sessao: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LinkDoApp'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/aplicativo/versao-atual/:
     get:
       operationId: aplicativo_versao_atual
@@ -15247,6 +15281,21 @@ components:
       required:
       - concedido
       - concessao_id
+    AlvoDoLink:
+      type: object
+      properties:
+        namespace:
+          type: string
+        package_name:
+          type: string
+        sha256_cert_fingerprints:
+          type: array
+          items:
+            type: string
+      required:
+      - namespace
+      - package_name
+      - sha256_cert_fingerprints
     AlvoTipoEnum:
       enum:
       - CARGO
@@ -18451,6 +18500,19 @@ components:
           maxLength: 200
       required:
       - token
+    LinkDoApp:
+      type: object
+      description: O formato é do Android (Digital Asset Links), e não do sistema.
+      properties:
+        relation:
+          type: array
+          items:
+            type: string
+        target:
+          $ref: '#/components/schemas/AlvoDoLink'
+      required:
+      - relation
+      - target
     LiquidarSaidaRequest:
       type: object
       properties:

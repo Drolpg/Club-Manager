@@ -4,22 +4,26 @@ import uuid
 from collections.abc import Sequence
 from typing import Any
 
-from django.http import HttpResponse
+from django.conf import settings
+from django.http import HttpResponse, JsonResponse
 from django.urls import reverse
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import NotAuthenticated
 from rest_framework.parsers import FormParser, MultiPartParser
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from acesso import public as acesso
+from aplicativo.domain.impressao import com_dois_pontos
+from aplicativo.erros import erro
 from aplicativo.http.permissoes import EhAdmin
 from aplicativo.http.serializers import (
     ConsultaDasVersoesSerializer,
     ConsultaDaVersaoAtualSerializer,
+    LinkDoAppSerializer,
     PaginaDeVersoesSerializer,
     PublicarVersaoSerializer,
     RetirarVersaoSerializer,
@@ -28,6 +32,7 @@ from aplicativo.http.serializers import (
 )
 from aplicativo.models import VersaoDoAplicativo
 from aplicativo.services import versoes
+from aplicativo.services.conferencia import PACOTE
 from kernel.contrato import erros_da_rota, resposta_de_arquivo
 from kernel.idempotencia import idempotente
 
@@ -187,5 +192,41 @@ class ArquivoDaVersaoView(APIView):
         resposta["X-Accel-Redirect"] = f"/{versoes.nome_do_arquivo(versao)}"
         resposta["Content-Disposition"] = f'attachment; filename="club-manager-{versao.versao}.apk"'
         resposta["Cache-Control"] = "private, no-store"
+        resposta["X-Content-Type-Options"] = "nosniff"
+        return resposta
+
+
+class LinksDoAppView(APIView):
+    """Diz ao Android qual app, assinado com qual chave, abre os links de acesso do site (RF-203).
+
+    O proxy o publica em `/.well-known/assetlinks.json`. A impressão digital é pública: está em todo APK.
+    """
+
+    permission_classes = (AllowAny,)
+
+    def perform_content_negotiation(self, request: Request, force: bool = False) -> Any:
+        """Um arquivo só tem uma forma: o `Accept` de quem o lê não o recusa."""
+        return super().perform_content_negotiation(request, force=True)
+
+    @extend_schema(
+        operation_id="aplicativo_links",
+        summary="Declara o aplicativo que abre os links de acesso do clube",
+        description=(
+            "O proxy a entrega em `/.well-known/assetlinks.json`, no formato que o Android lê. Sem a "
+            "impressão digital da chave no servidor, responde 404, e os links seguem no navegador."
+        ),
+        responses={200: LinkDoAppSerializer(many=True), **erros_da_rota(404)},
+    )
+    def get(self, request: Request) -> JsonResponse:
+        if not settings.IMPRESSAO_DO_APLICATIVO:
+            raise erro("NOT_FOUND", "O aplicativo ainda não abre os links do site.")
+        alvo = {
+            "namespace": "android_app",
+            "package_name": PACOTE,
+            "sha256_cert_fingerprints": [com_dois_pontos(settings.IMPRESSAO_DO_APLICATIVO)],
+        }
+        declaracao = {"relation": ["delegate_permission/common.handle_all_urls"], "target": alvo}
+        resposta = JsonResponse([declaracao], safe=False)
+        resposta["Cache-Control"] = "public, max-age=300"
         resposta["X-Content-Type-Options"] = "nosniff"
         return resposta

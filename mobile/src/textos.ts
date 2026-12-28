@@ -290,6 +290,7 @@ export const TEXTOS = {
   campoLink: 'Link',
   continuar: 'Continuar',
   linkNaoReconhecido: 'Não reconhecemos este link. Cole o link inteiro do convite ou do e-mail.',
+  linkForaDaConta: 'Este link é para usar fora da sua conta. Saia do app para continuar.',
   navegadorNaoAbriu: 'Não foi possível abrir o navegador. Abra este link pelo e-mail ou em um computador.',
   cadastroTitulo: 'Cadastro',
   verificacaoTitulo: 'Verificação',

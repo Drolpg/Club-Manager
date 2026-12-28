@@ -1,6 +1,7 @@
 """No lugar da API, em aplicativo.sh: confere o cookie, recebe o envio e manda o proxy entregar o arquivo.
 
-O cookie `sessao=1` faz as vezes da sessão. A rota `/pico/` diz quantos pedidos já foram atendidos juntos.
+O cookie `sessao=1` faz as vezes da sessão. A rota `/pico/` diz quantos pedidos já foram atendidos juntos,
+e a do `assetlinks.json` responde sem sessão, como a de verdade.
 """
 
 import threading
@@ -29,6 +30,8 @@ class Api(BaseHTTPRequestHandler):
         try:
             if self.path == "/pico/":
                 self._responder(200, str(pico).encode())
+            elif self.path == "/api/v1/aplicativo/assetlinks/":
+                self._responder(200, b"[]", Content_Type="application/json")
             elif "sessao=1" not in self.headers.get("Cookie", ""):
                 self._responder(401, b"entre")
             elif self.path.endswith("/arquivo/"):
