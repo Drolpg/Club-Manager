@@ -1013,6 +1013,9 @@ teste. Nenhuma permissão nova.
 | Quem opera o servidor trocar o e-mail de qualquer conta | O acesso ao servidor já é a raiz de confiança. O comando pede o endereço na tela, duas vezes, audita e avisa o endereço antigo | No código (`v1.3.0`); o risco espera o aceite do dono | `acesso/tests/test_comando_trocar_email.py` |
 | Estorno por quem pediu o gasto ou registrou a entrada | Recusado no domínio e no serviço (`SOLICITANTE_NAO_ESTORNA`, `REGISTRADOR_NAO_ESTORNA`), também para o admin; `acoes` usa a mesma função, e o botão não aparece. Na devolução da sobra, a recusa vale para quem a registrou e para quem pediu o gasto | No código (`v1.3.0`) | RN-012, RF-083; `financeiro/tests/test_estorno_por_outra_pessoa.py` |
 | Cobrança encerrada sem a pessoa saber | Um aviso só ao devedor, na mesma transação, que também diz se o questionamento dele foi encerrado. No celular, o texto neutro da área | No código (`v1.3.0`) | RF-063, RF-065, RN-030; `financeiro/tests/test_aviso_de_isencao_e_cancelamento.py`, `tests/test_push_da_isencao_e_do_cancelamento.py` |
+| Anonimizar por engano, por outra pessoa ou para esconder uma dívida | Só o admin, com a própria senha e o nome de usuário da conta digitado; só conta desativada e sem nada em andamento, nunca a de quem pede; a auditoria guarda quem fez e a data do pedido | No código | RF-180, RN-039; `acesso/tests/test_anonimizacao.py` |
+| Dado da pessoa ficar em alguma tabela, no log ou na fila depois da anonimização | A prova procura no banco inteiro, tabela por tabela. Fica o que alguém escreveu ou anexou, e a tela diz isso antes | No código, com esse limite | RNF-26; `tests/test_privacidade_sem_vazamento.py` |
+| Uma cópia restaurada trazer a pessoa de volta | O roteiro junta as listas do banco e de todas as cópias, só com IDs e datas, e refaz antes da troca; erro na lista para tudo. **Limite:** a cópia baixada à mão e os bancos `antes_…` guardam os dados até serem apagados | No código, com esse limite | RF-184; `tests/test_roteiro_da_restauracao.py`, `infra/testes/restauracao.sh` |
 | Nome de estilo lido sem entrar no sistema | A leitura pública da marca traz o nome, o fundo e as cores dos estilos ativos, e mais nada; o site e o app pedem para não usar nome de pessoa. O nome sai como texto em JSON, e o site o mostra como texto | No código (`v1.3.0`) | `marca/tests/test_estilos_rotas.py`; `frontend/src/estilosDoClube.test.tsx`; `mobile/src/telas/estilosDoClube.test.tsx` |
 | Estilo alterado por quem não gerencia a marca | `marca.gerenciar` conferida na rota e no serviço, também na lista e na prévia; auditoria na mesma transação. No app, desativar pede a confirmação do aparelho | No código (`v1.3.0`) | `marca/tests/test_estilos_servicos.py`, `marca/tests/test_estilos_rotas.py`; `mobile/src/telas/confirmacaoForteNasAcoes.test.tsx` |
 | Três estilos ativos, ou dois com o mesmo nome, por pedidos simultâneos | A escrita trava o registro único da marca; a vaga e o nome têm índice único no banco | No código (`v1.3.0`) | RN-043, RN-044; `marca/tests/test_estilos_concorrencia.py` |
@@ -1037,6 +1040,25 @@ rota, permissão ou dado pessoal novo: o HTML diz o mesmo que o texto puro.
 | Aviso de segurança da conta usado para ensinar a tocar em links | O aviso de nome alterado e os dois ao endereço antigo da troca saem sem botão nem link | No código | `acesso/tests/test_emails_de_conta.py` |
 | Destaque que sobra depois de o texto ser retirado (RN-042) | Os destaques são apagados junto com o texto | No código | `notificacoes/tests/test_texto_retirado.py` |
 | Valor errado em destaque | O valor vem de quem criou o aviso, e não de uma busca no texto, que pode citar outro valor | No código | `financeiro/tests/test_destaques_dos_avisos.py` |
+
+### Versões do aplicativo (RF-196 a RF-202)
+
+Elementos novos: o módulo `aplicativo`, com cinco rotas; a leitura de um arquivo de até 60 MB; o volume dos APKs e a
+entrega deles pelo proxy; a impressão digital da chave no ambiente; e o aviso no app. Nenhuma permissão nova, na API
+ou no Android, e nenhum dado pessoal novo: não há registro de quem baixou.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Quem tomou a conta do admin publicar um aplicativo falso | Só entra o que a chave do clube assinou, e ela não está no servidor nem no repositório. A recusa pela assinatura gera um alerta no log, só com o código. **Resta** retirar a versão atual ou escrever novidades enganosas: são texto puro, e tudo fica na auditoria | No código | RN-048, RN-052; `aplicativo/tests/test_assinatura.py`, `aplicativo/tests/test_publicacao.py` |
+| Arquivo assinado, com conteúdo mudado ou acrescentado depois | O resumo cobre o arquivo inteiro. Do que a assinatura não cobre, só passam blocos de tipo conhecido, sem repetição, e o enchimento tem de ser zero. Um só assinante, um só certificado, um só algoritmo; a v3, que o Android lê antes, não pode ser de outra chave | No código | `aplicativo/tests/test_assinatura.py` |
+| Arquivo que o servidor lê de um jeito e o Android de outro | Nome repetido no ZIP, entrada que diverge do diretório, código por referência ou de 64 bits: tudo recusado | No código | `aplicativo/tests/test_leitura_do_apk.py` |
+| Trocar a impressão esperada | Vem de variável de ambiente; não há rota nem tela que a mostre ou mude. Quem controla a conta da AWS controla tudo, como antes | No código | RN-051; `aplicativo/tests/test_rotas.py`, `tests/test_infraestrutura_do_aplicativo.py` |
+| Voltar a uma versão antiga com falha | O código é maior que o de todas, também das retiradas e com dois envios juntos; o próprio Android recusa voltar | No código | RN-049; `aplicativo/tests/test_corridas.py` |
+| Arquivo feito para esgotar a memória ou o disco | Teto no proxy e na API; assinatura antes de descompactar; tetos na descompactação. O arquivo recusado não fica no disco. **Resta** quem entrou, admin ou não, ocupar uma thread da API por até 2 minutos com um envio lento, como já podia com um anexo | No código | RNF-33; `aplicativo/tests/test_leitura_do_apk.py`, `infra/testes/aplicativo.sh` |
+| Baixar sem entrar | A API confere a sessão, e o caminho do arquivo não abre por fora nem sai na resposta. Um diretor pode repassar o arquivo, que não traz dado de ninguém | No código | `aplicativo/tests/test_rotas.py`, `infra/testes/aplicativo.sh` |
+| Downloads lentos parando o sistema | Quem entrega é o proxy; a API só atende a conferência de cada um | No código | RNF-32; `infra/testes/aplicativo.sh` |
+| Aviso do app levando a outro site | O app só abre o endereço do build, e nada da resposta decide para onde ele vai | No código | `mobile/src/versao/aviso.test.tsx` |
+| Servidor invadido trocar o APK guardado | O volume é só leitura para o proxy, e o Android recusa atualizar com outra assinatura. Quem instala pela primeira vez **não** tem essa proteção | No código, com esse limite | `tests/test_infraestrutura_do_aplicativo.py` |
 
 ## 2. Avaliação de LGPD
 

@@ -97,6 +97,7 @@ describe('moldura das telas logadas', () => {
       'Cargos',
       'Setores',
       'Permissões',
+      'Versões do aplicativo',
     ])
     expect(screen.getByRole('link', { name: 'Preferências' })).toHaveAttribute('href', '/preferencias')
     expect(screen.getByRole('button', { name: 'Notificações' })).toBeInTheDocument()

@@ -197,7 +197,7 @@ describe('a nova tentativa depois da queda', () => {
     simularApi({
       ...COMO_ADMIN,
       'GET /marca/': MARCA_PADRAO_NEUTRA,
-      'GET /marca/historico/': [],
+      'GET /marca/historico/?limite=20': { itens: [], tem_mais: false },
       'POST /marca/ativos/': caiAntesDe(null),
     })
     const user = userEvent.setup()

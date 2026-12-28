@@ -104,10 +104,9 @@ def test_o_log_de_acesso_nao_leva_a_consulta_nem_a_pagina_de_origem() -> None:
 
     linha = configuracao["access_log_format"] % atomos
 
-    # Os campos e a ordem são os do formato padrão, para quem já lê esse log; a página de origem vira "-".
+    # Os campos e a ordem são os do formato padrão, para quem já lê esse log; o que diz quem pediu vira "-".
     assert linha == (
-        "10.0.0.1 - - [24/Dec/2026:10:00:00 -0300] "
-        '"GET /api/v1/acesso/usuarios/ HTTP/1.1" 200 10 "-" "okhttp"'
+        '- - - [24/Dec/2026:10:00:00 -0300] "GET /api/v1/acesso/usuarios/ HTTP/1.1" 200 10 "-" "-"'
     )
 
 

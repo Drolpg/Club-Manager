@@ -38,7 +38,7 @@ esvaziar_bucket() {
 apagar_segredos() {
   local nome
   for nome in postgres-password django-secret-key email-url remetente google-client-id \
-    fcm-conta-de-servico email-dos-avisos; do
+    fcm-conta-de-servico email-dos-avisos impressao-do-aplicativo; do
     nuvem ssm delete-parameters --names "/$PROJETO/segredos/$nome" >/dev/null
   done
 }

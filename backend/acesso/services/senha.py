@@ -33,9 +33,9 @@ def pedir_recuperacao(*, email: str) -> None:
     tempo da resposta também diria quem existe.
     """
     email = normalizar_email(email)
-    if rate_limit.exceeded("recuperacao-de-senha", email, limit=_LIMITE_DE_PEDIDOS):
+    contagem = ("recuperacao-de-senha", email, _LIMITE_DE_PEDIDOS)
+    if not rate_limit.allow([contagem], window=_JANELA_DE_PEDIDOS):
         return
-    rate_limit.hit("recuperacao-de-senha", email, window=_JANELA_DE_PEDIDOS)
     usuario = Usuario.objects.filter(email__iexact=email, situacao=Situacao.ATIVO).first()
     destino = usuario.id if usuario is not None else uuid.uuid4()
     fila.agendar_agora(tasks.enviar_email_de_recuperacao, str(destino))

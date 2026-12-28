@@ -163,8 +163,18 @@ else:
 
 _JQ = """
 import json, sys
+texto = sys.stdin.buffer.read().decode()
+if "-s" in sys.argv:
+    # Junta as respostas da AWS, que vêm uma depois da outra, com um parâmetro de cada nome.
+    juntos = {}
+    while texto := texto.strip():
+        dados, fim = json.JSONDecoder().raw_decode(texto)
+        texto = texto[fim:]
+        juntos.update((p["Name"], p) for p in dados["Parameters"])
+    print(json.dumps({"Parameters": list(juntos.values())}))
+    sys.exit()
 nome = sys.argv[sys.argv.index("--arg") + 2]
-dados = json.loads(sys.stdin.buffer.read())
+dados = json.loads(texto)
 valores = [p["Value"] + "\\n" for p in dados["Parameters"] if p["Name"] == nome]
 sys.stdout.buffer.write("".join(valores).encode())
 """

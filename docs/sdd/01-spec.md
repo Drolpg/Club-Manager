@@ -300,19 +300,33 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-186 | Quem anexa um comprovante vê, antes de escolher o arquivo, o aviso para cobrir CPF, agência e conta | Em implementação |
 | RF-194 | O site tem uma página pública de privacidade, em `/privacidade`, aberta sem sessão, com o texto do aviso do cadastro | Em implementação |
 
-##### Correção de conta (v1.3.0)
+##### Correção e anonimização de conta
 
 | ID | Requisito | Status |
 | --- | --- | --- |
+| RF-180 | O admin anonimiza, a pedido da pessoa, uma conta desativada: nome, nome de usuário, e-mail, telefone, senha e vínculo com o Google saem do cadastro, e os registros antigos passam a mostrar um marcador. Não tem volta | Em implementação |
 | RF-181 | O admin corrige o nome de uma conta ativa ou desativada; a pessoa com a conta ativa é avisada por e-mail | Em implementação |
 | RF-182 | O admin pede a troca do e-mail de uma conta ativa; o endereço novo recebe um link, e o atual, um aviso. Nada muda até a pessoa confirmar | Em implementação |
 | RF-183 | A pessoa conclui a troca do e-mail com o link e a senha da conta; todas as sessões dela terminam, e o endereço antigo é avisado | Em implementação |
+| RF-184 | Restaurar uma cópia de segurança não traz de volta os dados de quem foi anonimizado depois dela | Em implementação |
 
 ##### E-mails com a marca do clube
 
 | ID | Requisito | Status |
 | --- | --- | --- |
 | RF-195 | Todo e-mail do sistema sai com o nome, a cor e o escudo do clube, numa versão visual que diz o mesmo que o texto puro, enviado junto; o valor e o vencimento, quando o aviso os traz, aparecem também em linhas próprias, e o link vira um botão. Sem marca ou com erro nela, o e-mail sai do mesmo jeito | Proposto |
+
+##### Versões do aplicativo
+
+| ID | Requisito | Status |
+| --- | --- | --- |
+| RF-196 | O admin publica uma versão do aplicativo pelo site, enviando o APK assinado e as novidades, de até 1.000 caracteres | Em implementação |
+| RF-197 | O sistema lê do arquivo o pacote, a versão e o código, e os mostra; nenhum deles é digitado | Em implementação |
+| RF-198 | O admin vê as versões publicadas e retira uma, com motivo | Em implementação |
+| RF-199 | Quem entrou no site encontra "Aplicativo" no menu e em "Meu perfil", com a versão atual, a data, o tamanho, as novidades e como instalar | Em implementação |
+| RF-200 | Quem entrou baixa a versão atual; em iPhone e computador, a página explica em vez de oferecer o arquivo | Em implementação |
+| RF-201 | O app avisa, no "Início" e em "Mais", quando há versão com código maior que o instalado, e abre a página do site no navegador | Em implementação |
+| RF-202 | A pessoa adia o aviso do "Início" até a próxima versão | Em implementação |
 
 ### Regras de negócio
 
@@ -352,6 +366,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RN-032 | A chave Pix ou a categoria usada por uma recorrência ativa não é desativada: a recusa diz quantas a usam e manda trocá-la nelas ou desativá-las antes. A recorrência que já parou por isso não gera cobrança, e a rotina diária a registra no log e a conta | Financeiro |
 | RN-033 | O fluxo de caixa cobre até 60 meses, contando o primeiro e o último. A geração de um relatório tem tempo máximo de 10 minutos: passando dele, o pedido falha e quem pediu é avisado | Relatórios |
 | RN-034 | A competência que vence sem ter sido gerada não vira cobrança depois: a rotina diária a registra no log e a conta por 31 dias, e quem opera o financeiro cria uma cobrança avulsa. A que venceu antes de a recorrência existir, ou durante uma suspensão, não conta | Financeiro |
+| RN-039 | Só conta desativada é anonimizada, nunca a de quem pede, e não com cobrança, saída, solicitação ou evento da pessoa em andamento. Depois disso, nada mais muda na conta | Identidade e Permissões |
 | RN-041 | O e-mail de uma conta só muda com o link enviado ao endereço novo e a senha da conta, também para o admin. A exceção é o comando do servidor, para quem perdeu a senha e o e-mail: o link dele dispensa a senha, e a auditoria registra o pedido | Identidade e Permissões |
 | RN-042 | Quando um nome é corrigido, a notificação que cita o nome antigo perde o texto; o registro, a data e o vínculo com o item ficam. É a única alteração aceita numa notificação, além da leitura | Notificações |
 | RN-043 | O clube tem no máximo dois estilos ativos, também quando duas pessoas agem ao mesmo tempo | Marca |
@@ -359,6 +374,14 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RN-045 | Do estilo só se escolhem o fundo e uma cor; o sistema calcula o resto, e as cores de situação são as do fundo | Marca |
 | RN-046 | O estilo nunca é o tema padrão do clube e não muda o nome, o escudo, os ícones, os recibos nem os PDFs | Marca |
 | RN-047 | O estilo desativado nunca é apagado; reativá-lo exige uma vaga e o nome livre | Marca |
+| RN-048 | Só é publicado o arquivo com o pacote `app.clubmanager` e a assinatura válida, feita com a chave cuja impressão digital está configurada no servidor | Aplicativo |
+| RN-049 | O código da versão é maior que o de toda versão já publicada, inclusive as retiradas | Aplicativo |
+| RN-050 | A versão atual é a de maior código entre as não retiradas; só ela é baixada | Aplicativo |
+| RN-051 | A impressão digital esperada só muda no servidor; nenhuma tela ou rota a altera | Aplicativo |
+| RN-052 | Publicar e retirar são só do admin e ficam na auditoria; o acesso total não basta | Aplicativo |
+| RN-053 | O registro de uma versão nunca é apagado nem editado; retirar só acrescenta quem, quando e por quê | Aplicativo |
+| RN-054 | Sem o arquivo no servidor (depois de restaurar uma cópia noutra máquina), a versão não é oferecida, e o admin pode reenviar o mesmo arquivo, conferido pelo SHA-256 | Aplicativo |
+| RN-055 | Quem decide se há versão mais nova é a API; o app só informa o próprio código | Aplicativo |
 
 ### Requisitos não funcionais
 
@@ -380,7 +403,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RNF-14 | Os fluxos críticos (aprovação, validação, permissões, recorrência) têm teste de ponta a ponta | Qualidade | Suíte de ponta a ponta no CI |
 | RNF-15 | O site aplica de forma consistente o Design System em todas as telas, sem rolagem horizontal em 375 px, 960 px e 1366 px, com alvos móveis >= 44 px, fontes servidas localmente sem CDN externa e contraste WCAG AA (>= 4,5:1 texto normal; >= 3,0:1 bordas de campo) nos três temas, nos estilos do clube e para qualquer paleta | Usabilidade e Acessibilidade | Testes de contraste em `marca/tests/test_dominio_cores.py`, suítes do site em `frontend/src/*.test.tsx` e conferência nos contêineres |
 | RNF-16 | O app não tem regra de negócio, decisão de permissão nem auditoria: o que ele mostra e permite vem da API | Arquitetura | Revisão por marco; nenhum teste de regra no app; ações a partir de `acoes` da API |
-| RNF-17 | O token de acesso fica só como hash no servidor e só no armazenamento seguro do aparelho, nunca em log ou URL; dado financeiro e pessoal não fica no aparelho além do cache privado temporário de anexos | Segurança | Testes da API e do app; revisão de segurança da fase |
+| RNF-17 | O token de acesso fica só como hash no servidor e só no armazenamento seguro do aparelho, nunca em log ou URL; dado financeiro e pessoal não fica no aparelho além do cache privado temporário de anexos. Fora o token, o aparelho guarda só o ID de instalação, o tema escolhido e o código da versão adiada | Segurança | Testes da API e do app; revisão de segurança da fase |
 | RNF-18 | O esquema OpenAPI versionado é igual ao gerado pela API, e os tipos do app são iguais aos do esquema | Arquitetura | Verificação no `verify` do backend e do app |
 | RNF-19 | O app tem lint, tipos, testes com cobertura mínima de 80% e ponta a ponta dos fluxos críticos no emulador Android | Qualidade | `npm run verify` em `mobile/` e a suíte de ponta a ponta no CI |
 | RNF-20 | Desenvolver, testar e distribuir o app no Android não tem custo recorrente, e o CI do app cabe no plano gratuito | Operação | Conferência das contas e dos minutos do CI no fechamento da fase |
@@ -392,6 +415,12 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RNF-28 | O estilo mantém o contraste WCAG AA (>= 4,5:1 no texto; >= 3,0:1 nas bordas de campo) com qualquer cor, e a situação aparece sempre escrita, e não só pela cor | Usabilidade e Acessibilidade | Teste do cálculo com uma grade de cores nos dois fundos; testes do site e do app |
 | RNF-29 | Os estilos só acrescentam campos à resposta: o app e o site anteriores funcionam com a API nova, e uma falha na leitura não apaga a escolha da pessoa | Confiabilidade | Testes do site e do app com a resposta sem a lista e com a leitura em falha |
 | RNF-30 | A leitura pública da marca não refaz o cálculo dos estilos a cada pedido | Desempenho | Teste que conta os cálculos em leituras seguidas |
+| RNF-31 | O aviso de versão nova nunca impede o uso do app, e uma falha na consulta não aparece para a pessoa | Confiabilidade | Testes do app sem rede, com erro e com uma API que não tem a rota |
+| RNF-32 | Baixar o aplicativo não ocupa a API: 20 downloads ao mesmo tempo não param o sistema | Desempenho | `infra/testes/aplicativo.sh`, com o proxy de verdade |
+| RNF-33 | O arquivo do aplicativo tem até 60 MB e é lido em partes, sem ir inteiro para a memória | Desempenho | Testes da leitura e do envio por arquivo temporário; `infra/testes/aplicativo.sh` com a memória de produção |
+| RNF-34 | O arquivo do aplicativo não entra na cópia diária | Operação | `backend/tests/test_infraestrutura_do_aplicativo.py` |
+| RNF-35 | O aviso de versão não dá ao app permissão, dependência nem instalação automática | Segurança | `mobile/scripts/release/manifesto.test.js` |
+| RNF-36 | As versões do aplicativo só acrescentam rotas ao contrato: o app já instalado continua funcionando | Confiabilidade | Comparação do contrato |
 
 
 
@@ -483,6 +512,15 @@ Troca do e-mail (RF-182 e RF-183):
 
 As duas rotas do link não existem em `acesso/app/`. O link colado no app abre o site.
 
+Anonimização (RF-180 e RF-184):
+
+1. O admin confirma em `POST /api/v1/acesso/usuarios/{id}/anonimizar/`, com a data do pedido, o nome de usuário da
+   conta e a própria senha, que tem os limites de tentativas do login. Só no site; o app mostra a conta como ela ficou.
+2. Saem também o modelo dos aparelhos, o texto dos avisos que citam o nome e os relatórios já gerados. Ficam os
+   lançamentos, as decisões e o histórico, com o marcador, e o que alguém escreveu ou anexou.
+3. Ao restaurar uma cópia, o roteiro refaz as anonimizações feitas depois dela antes de os dados entrarem no ar
+   (`infra/README.md`). Se não conseguir, nada é trocado.
+
 ### Erros
 
 Toda resposta de erro tem o mesmo envelope, com um código estável:
@@ -512,7 +550,7 @@ R$ 9.999.999.999,99. Acima disso, a recusa é `VALIDATION_ERROR` em `itens` ou e
 | `CSRF_FAILED` | 403 | Escrita sem o token CSRF válido |
 | `VALIDATION_ERROR` | 400 | Campo ausente, mal formatado, arquivo inválido ou senha fora da política |
 | `NOT_FOUND` | 404 | Recurso, rota ou ativo de marca desvinculado ou inexistente |
-| `MUITAS_TENTATIVAS` | 429 | Limite de tentativas de login ou de requisições por IP; mais de 3 pedidos de troca de e-mail por hora na mesma conta |
+| `MUITAS_TENTATIVAS` | 429 | Limite de tentativas de login ou de requisições por IP; por hora, mais de 5 correções do nome de uma conta ou 20 do mesmo admin, e mais de 3 pedidos de troca de e-mail para a mesma conta ou o mesmo endereço, ou 10 do mesmo admin |
 | `INDISPONIVEL` | 503 | O limite de tentativas não pôde ser conferido (login, cadastro, convite, recuperação de senha): nada foi feito, e basta tentar de novo em alguns minutos |
 | `CREDENCIAIS_INVALIDAS` | 401 | Identificador ou senha errados, conta inexistente ou inativa |
 | `EMAIL_NAO_VERIFICADO` | 403 | Senha certa numa conta que aguarda verificação |
@@ -525,6 +563,8 @@ R$ 9.999.999.999,99. Acima disso, a recusa é `VALIDATION_ERROR` em `itens` ou e
 | `NAO_PODE_ALTERAR_A_SI_MESMO` | 422 | Desativar a si mesmo ou tirar o próprio papel de admin |
 | `CONVITE_NAO_ESTA_ATIVO`, `CONVITE_NAO_PODE_SER_REGENERADO` | 422 | Ação fora da situação do convite |
 | `USUARIO_NAO_ESTA_ATIVO`, `USUARIO_NAO_ESTA_INATIVO`, `USUARIO_JA_E_ADMIN`, `USUARIO_NAO_E_ADMIN` | 422 | Ação fora da situação do usuário |
+| `CONTA_ANONIMIZADA` | 409 | Qualquer ação sobre uma conta já anonimizada |
+| `CONTA_COM_PENDENCIAS` | 409 | Anonimizar com algo da pessoa em andamento; `details` traz a quantidade de `cobrancas`, `saidas`, `solicitacoes` ou `eventos` |
 | `NOME_EM_USO` | 409 | Cargo ou setor com nome já usado (sem diferenciar maiúsculas) |
 | `CARGO_EM_USO`, `SETOR_EM_USO` | 422 | Desativar cargo ou setor que usuários ativos têm; `details.usuarios` traz a quantidade |
 | `CARGO_INATIVO`, `SETOR_INATIVO` | 422 | Classificar com cargo ou setor inativo |
@@ -571,6 +611,9 @@ R$ 9.999.999.999,99. Acima disso, a recusa é `VALIDATION_ERROR` em `itens` ou e
 | `PEDIDOS_EM_ANDAMENTO` | 409 | Pedir um relatório com três pedidos próprios na fila ou gerando |
 | `RELATORIO_NAO_DISPONIVEL` | 409 | Baixar o arquivo de um pedido que não está pronto; `details` traz a situação |
 | `LIMITE_DE_ESTILOS_ATIVOS`, `NOME_DE_ESTILO_EM_USO` | 409 | Criar ou reativar um estilo com dois ativos; criar, reativar ou renomear um ativo com o nome de outro estilo ativo |
+| `APLICATIVO_INVALIDO`, `ASSINATURA_DO_APLICATIVO_INVALIDA`, `APLICATIVO_DE_OUTRO_ENDERECO` | 422 | Publicar um arquivo que não é um APK legível ou é de outro pacote; sem a assinatura do clube ou com o conteúdo mudado; gerado para outro endereço. Nada é guardado |
+| `PUBLICACAO_DO_APLICATIVO_DESLIGADA` | 422 | Publicar sem a impressão digital da chave configurada no servidor |
+| `VERSAO_DO_APLICATIVO_ANTIGA`, `VERSAO_JA_RETIRADA` | 409 | Publicar um código menor ou igual ao maior já publicado; retirar duas vezes |
 | `CHAVE_DE_IDEMPOTENCIA_REUTILIZADA` | 409 | A mesma `Idempotency-Key` com outra rota ou outro conteúdo; nada é gravado |
 | `ENVIO_JA_REGISTRADO` | 409 | Repetição de um envio cuja resposta tem um segredo e não é guardada (gerar convite); a lista mostra o convite, que pode ser regenerado |
 | `INTERNAL_ERROR` | 500 | Erro inesperado; o detalhe fica só no log, com o `X-Request-ID` da resposta |
@@ -644,11 +687,13 @@ convite) ou não.
 | Telefone próprio | `POST acesso/telefone/` só com o campo `telefone` (outra chave é `400`); troca ou, com o texto vazio, apaga, e audita `TELEFONE_ALTERADO` sem o número. `null` ou só separadores é `400` | Usuário ativo, só o próprio |
 | Categorias de documento | `GET comunicacao/categorias/` (`?todas=1` só para o admin); `POST comunicacao/categorias/`, `POST …/{id}/editar/`, `…/desativar/`, `…/reativar/`. Cada categoria traz as próprias `acoes` | Leitura: diretor com cargo; escrita: admin |
 | Ações gerais em marca | `GET marca/acoes/` (`acoes`: `gerenciar_marca` para quem pode gerenciar a marca, incluindo admin e acesso total). Lista vazia a quem não pode, nunca `403`; sem auditoria (ADR-026) | Usuário ativo, pela sessão do site ou pelo token do app |
-| Marca e ativos | `GET`, `PUT marca/`; `POST marca/ativos/`; `GET marca/ativos/{ativo_id}/`; `POST marca/restaurar/`; `GET marca/historico/` (com `ator_id` e `ator`, `id` e `nome`, nulo quando foi o sistema). A leitura da marca, e a resposta de quem a altera, trazem `estilos`: só os ativos, com `id`, `nome`, `base`, `cor`, `tokens` e `marca_no_destaque` | Leitura vigente e ativo atualmente vinculado: aberta (ativo desvinculado responde `404`); upload, edição, restauração e histórico: admin ou permissão `marca.gerenciar` |
+| Marca e ativos | `GET`, `PUT marca/`; `POST marca/ativos/`; `GET marca/ativos/{ativo_id}/`; `POST marca/restaurar/`; `GET marca/historico/` (`?antes=<id do último registro recebido>`, `?limite=` de 1 a 50, 20 só com `antes`; do mais novo para o mais antigo, com o `id` de cada registro, `ator_id` e `ator`, `id` e `nome`, nulo quando foi o sistema; um `antes` que não é do histórico da marca é `400`). Sem `antes` nem `limite`, responde como antes das páginas, para o app já instalado: a lista inteira, sem o `id` dos registros. A leitura da marca, e a resposta de quem a altera, trazem `estilos`: só os ativos, com `id`, `nome`, `base`, `cor`, `tokens` e `marca_no_destaque` | Leitura vigente e ativo atualmente vinculado: aberta (ativo desvinculado responde `404`); upload, edição, restauração e histórico: admin ou permissão `marca.gerenciar` |
 | Estilos do clube | `GET marca/estilos/` (os ativos e os desativados, com `ativo` e `sinal_parecido`); `POST marca/estilos/` (`nome`, `base` `claro` ou `escuro`, `cor` `#RRGGBB`; `201`); `GET marca/estilos/previa/?base=&cor=` (só calcula); `POST marca/estilos/{id}/editar/` (os três campos), `…/desativar/`, `…/reativar/` (repetir não muda nada nem audita) | Admin ou permissão `marca.gerenciar` |
+| Versão do aplicativo | `GET aplicativo/versao-atual/?codigo=` (`versao`, nula se não houver, e `atualizar`, verdadeiro só se o código informado for menor); `GET aplicativo/versoes/{id}/arquivo/` (só a versão atual; quem entrega o arquivo é o proxy) | Usuário ativo, pela sessão do site ou pelo token do app |
+| Versões do aplicativo | `GET aplicativo/versoes/?limite=&antes=` (da mais nova para a mais antiga; `antes` é o código); `POST aplicativo/versoes/` (`arquivo`, `novidades`; `201`; até 60 MB, e acima disso o proxy recusa com 413, fora do envelope); `POST aplicativo/versoes/{id}/retirar/` (`motivo`) | Admin |
 | Contrato | `GET schema/`, `GET docs/` | Admin |
 
-**Envio repetido (ADR-030).** 26 das 142 rotas `POST` aceitam o cabeçalho opcional `Idempotency-Key`, um UUID
+**Envio repetido (ADR-030).** 27 das 144 rotas `POST` aceitam o cabeçalho opcional `Idempotency-Key`, um UUID
 gerado pelo cliente para cada envio; o contrato o declara em cada uma. São as que criam registro sem uma
 situação que barre a segunda vez, mais editar comunicado, comentário e evento, e reagir. A autenticação e a
 permissão da rota são conferidas antes da chave, que vale por pessoa e por 48 horas.
@@ -947,6 +992,8 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-181` | Em implementação (só no site) | `backend/acesso/tests/test_correcao_do_nome.py`, `backend/acesso/tests/test_acoes_dos_itens.py`, `frontend/src/corrigirConta.test.tsx`; no app, o histórico: `mobile/src/telas/historicoDoUsuario.test.tsx` |
 | `RF-182` | Em implementação (só no site) | `backend/acesso/tests/test_troca_de_email.py`, `backend/acesso/tests/test_corridas_da_troca_de_email.py`, `frontend/src/corrigirConta.test.tsx` |
 | `RF-183` | Em implementação (só no site) | `backend/acesso/tests/test_troca_de_email.py`, `backend/acesso/tests/test_corridas_da_troca_de_email.py`, `backend/acesso/tests/test_base_da_privacidade.py` (a tabela da troca), `frontend/src/confirmarEmail.test.tsx`, `frontend/src/motivoAoRecarregar.test.tsx` (o motivo na tela de entrar ao recarregar); no app, o link abre o site: `mobile/src/telas/linkDaTrocaDeEmail.test.tsx` |
+| `RF-180`, `RN-039` | Em implementação (só no site) | `backend/acesso/tests/test_anonimizacao.py`, `backend/financeiro/tests/test_anonimizacao_com_pendencias.py`, `backend/aprovacoes/tests/test_anonimizacao_com_pendencias.py`, `backend/eventos/tests/test_anonimizacao_com_pendencias.py`, `backend/relatorios/tests/test_retirar_arquivos.py`, `backend/tests/test_nome_depois_da_anonimizacao.py`, `backend/tests/test_privacidade_sem_vazamento.py`, `frontend/src/anonimizar.test.tsx`; no app, a conta como ficou: `mobile/src/telas/contaAnonimizada.test.tsx` |
+| `RF-184` | Em implementação | `backend/acesso/tests/test_reaplicar_anonimizacoes.py`, `backend/tests/test_roteiro_da_restauracao.py`, `infra/testes/restauracao.sh` (em contêineres, no CI) |
 | `RN-041` | Em implementação | `backend/acesso/tests/test_troca_de_email.py` (outro admin com o link não toma a conta), `backend/acesso/tests/test_comando_trocar_email.py` (o comando do servidor) |
 | `RN-042` | Em implementação | `backend/notificacoes/tests/test_texto_retirado.py` |
 | `RNF-26` | Em implementação | `backend/acesso/tests/test_correcao_do_nome.py`, `backend/acesso/tests/test_troca_de_email.py`, `backend/notificacoes/tests/test_texto_retirado.py` (o nome fora do log), `backend/kernel/tests/test_correio.py` (o endereço fora da falha de envio) |
@@ -1048,7 +1095,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-190` | Em implementação (site e app) | `frontend/src/marca.test.tsx`, `frontend/src/moldura.test.tsx`, `mobile/src/marca/estilos.test.tsx`, `mobile/src/telas/mais.test.tsx` |
 | `RF-191` | Em implementação (site e app) | `frontend/src/marca.test.tsx` (passa ao fundo e avisa uma vez só), `mobile/src/marca/estilos.test.tsx` |
 | `RF-192` | Em implementação (site e app) | `backend/marca/tests/test_estilos_dominio.py` (a distância de cada situação), `backend/marca/tests/test_estilos_servicos.py` (o aviso não impede criar) |
-| `RF-193` | Em implementação (site e app) | `backend/marca/tests/test_rotas_e_seguranca.py` (o nome de agora, e nulo para o sistema), `backend/marca/tests/test_estilos_servicos.py` (o estilo no histórico), `backend/permissoes/tests/test_nomes_de.py`, `frontend/src/estilosDoClube.test.tsx`, `mobile/src/telas/marcaRestaurarEHistorico.test.tsx`, `mobile/src/telas/estilosDoClube.test.tsx` |
+| `RF-193` | Em implementação (site e app) | `backend/marca/tests/test_rotas_e_seguranca.py` (o nome de agora, e nulo para o sistema), `backend/marca/tests/test_estilos_servicos.py` (o estilo no histórico), `backend/marca/tests/test_historico_em_paginas.py` (as páginas, e a lista inteira para o app já instalado), `backend/permissoes/tests/test_nomes_de.py`, `frontend/src/estilosDoClube.test.tsx`, `frontend/src/historicoDaMarca.test.tsx` (as páginas), `mobile/src/telas/marcaRestaurarEHistorico.test.tsx`, `mobile/src/telas/historicoDaMarcaEmPaginas.test.tsx` (as páginas), `mobile/src/telas/estilosDoClube.test.tsx` |
 | `RN-043` | Em implementação | `backend/marca/tests/test_estilos_servicos.py`, `backend/marca/tests/test_estilos_concorrencia.py` (duas pessoas ao mesmo tempo, no PostgreSQL) |
 | `RN-044` | Em implementação | `backend/marca/tests/test_estilos_dominio.py`, `backend/marca/tests/test_estilos_servicos.py`, `backend/marca/tests/test_estilos_concorrencia.py` (o mesmo nome ao mesmo tempo) |
 | `RN-045` | Em implementação | `backend/marca/tests/test_estilos_dominio.py` (as cores de situação não mudam com a cor do estilo), `backend/marca/tests/test_estilos_rotas.py` |
@@ -1057,6 +1104,27 @@ parte, a linha diz "sem teste" e o que falta.
 | `RNF-28` | Em implementação | `backend/marca/tests/test_estilos_dominio.py` (grade de cores nos dois fundos), `mobile/src/telas/estilosDoClube.test.tsx` (as situações escritas na prévia) |
 | `RNF-29` | Em implementação | `frontend/src/marca.test.tsx` (sem a lista ou com a leitura em falha, guarda a escolha), `mobile/src/marca/estilos.test.tsx`. App anterior contra a API nova: conferido no emulador, em 2026-12-27. Sem teste do site anterior |
 | `RNF-30` | Em implementação | `backend/marca/tests/test_estilos_rotas.py` (a segunda leitura não calcula de novo) |
+| `RF-196` | Em implementação | `backend/aplicativo/tests/test_publicacao.py`, `backend/aplicativo/tests/test_rotas.py`, `frontend/src/versoesDoAplicativo.test.tsx` |
+| `RF-197` | Em implementação (falta a tela) | `backend/aplicativo/tests/test_leitura_do_apk.py`, `backend/aplicativo/tests/test_publicacao.py`, `backend/aplicativo/tests/test_conferir_apk.py` |
+| `RF-198` | Em implementação | `backend/aplicativo/tests/test_retirada.py`, `backend/aplicativo/tests/test_rotas.py`, `frontend/src/versoesDoAplicativo.test.tsx` |
+| `RF-199` | Em implementação | `frontend/src/aplicativo.test.tsx` |
+| `RF-200` | Em implementação | `frontend/src/aplicativo.test.tsx`, `backend/aplicativo/tests/test_rotas.py`, `infra/testes/aplicativo.sh` (o arquivo chega idêntico e continua de onde parou) |
+| `RF-201` | Em implementação | `mobile/src/versao/aviso.test.tsx` (o endereço aberto é o do build, e não um da resposta) |
+| `RF-202` | Em implementação | `mobile/src/versao/aviso.test.tsx` |
+| `RN-048` | Em implementação | `backend/aplicativo/tests/test_assinatura.py` (um byte mudado ou acrescentado, dois blocos, dois assinantes, outra chave, v3 de outra chave), `backend/aplicativo/tests/test_publicacao.py` |
+| `RN-049` | Em implementação | `backend/aplicativo/tests/test_publicacao.py`, `backend/aplicativo/tests/test_corridas.py` (duas pessoas ao mesmo tempo, no PostgreSQL) |
+| `RN-050` | Em implementação | `backend/aplicativo/tests/test_retirada.py`, `backend/aplicativo/tests/test_rotas.py` |
+| `RN-051` | Em implementação | `backend/aplicativo/tests/test_impressao.py`, `backend/aplicativo/tests/test_rotas.py`, `backend/tests/test_infraestrutura_do_aplicativo.py` |
+| `RN-052` | Em implementação | `backend/aplicativo/tests/test_rotas.py` (inclusive com acesso total), `backend/aplicativo/tests/test_retirada.py` |
+| `RN-053` | Em implementação | `backend/aplicativo/tests/test_publicacao.py` (o modelo e o banco) |
+| `RN-054` | Em implementação | `backend/aplicativo/tests/test_publicacao.py` |
+| `RN-055` | Em implementação | `backend/aplicativo/tests/test_rotas.py`, `mobile/src/versao/aviso.test.tsx` |
+| `RNF-31` | Em implementação | `mobile/src/versao/aviso.test.tsx` |
+| `RNF-32` | Em implementação | `infra/testes/aplicativo.sh` |
+| `RNF-33` | Em implementação | `backend/aplicativo/tests/test_leitura_do_apk.py`, `backend/aplicativo/tests/test_publicacao.py`, `infra/testes/aplicativo.sh` |
+| `RNF-34` | Em implementação | `backend/tests/test_infraestrutura_do_aplicativo.py` |
+| `RNF-35` | Em implementação | `mobile/scripts/release/manifesto.test.js`, que já existia; o `package.json` não mudou |
+| `RNF-36` | Em implementação | `backend/openapi.yaml` só ganhou rotas e esquemas |
 | `RNF-02` | Pendente (M12) | `backend/tests/test_infraestrutura.py` (os limites de memória cabem em 2 GB); a medição no servidor fica no M12 |
 | `RNF-03` | Pendente (M12) | `backend/tests/test_infraestrutura.py` (toda imagem de produção fixada pelo resumo), `backend/tests/test_roteiros_da_publicacao.py` (só uma tag de versão num commit da `main` publica); `compose.yaml` sobe o ambiente local, e o ponta a ponta do app roda contra ele no CI (`.github/workflows/mobile-e2e.yml`); a publicação no servidor fica no M12 |
 | `RNF-04` | Implementado | Sem teste: `.github/workflows/`, com um filtro de caminho por pasta; o consumo de minutos é conferido à mão |

@@ -82,3 +82,5 @@ jobs:
         run: bash infra/testes/restauracao.sh
       - name: Tamanho máximo do envio
         run: bash infra/testes/corpo.sh
+      - name: Entrega do aplicativo pelo proxy
+        run: bash infra/testes/aplicativo.sh

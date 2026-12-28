@@ -43,18 +43,11 @@ def _contar_tentativa(conta: str, lugar: str) -> None:
 
     A tentativa barrada é descontada, porque nenhuma senha foi conferida nela.
     """
-    contadas: list[tuple[str, str]] = []
-    for escopo, chave, limite in (
-        (_POR_LUGAR, lugar, LIMITE_DE_TENTATIVAS),
-        (_POR_CONTA, conta, LIMITE_DA_CONTA),
-    ):
-        contadas.append((escopo, chave))
-        if rate_limit.hit(escopo, chave, window=JANELA_DE_TENTATIVAS) > limite:
-            for contada in contadas:
-                rate_limit.undo(*contada)
-            raise BusinessError(
-                "MUITAS_TENTATIVAS", "Muitas tentativas. Espere alguns minutos e tente de novo.", status=429
-            )
+    contagens = ((_POR_LUGAR, lugar, LIMITE_DE_TENTATIVAS), (_POR_CONTA, conta, LIMITE_DA_CONTA))
+    if not rate_limit.allow(contagens, window=JANELA_DE_TENTATIVAS):
+        raise BusinessError(
+            "MUITAS_TENTATIVAS", "Muitas tentativas. Espere alguns minutos e tente de novo.", status=429
+        )
 
 
 def autenticar(*, identificador: str, senha: str, origem: str) -> Usuario:
@@ -88,20 +81,26 @@ def autenticar(*, identificador: str, senha: str, origem: str) -> Usuario:
     raise credenciais_invalidas()
 
 
-@transaction.atomic
-def abrir_no_site(request: HttpRequest, usuario: Usuario) -> None:
-    """Abre a sessão do site para quem já provou quem é, se nada mudou na conta desde então.
+def travar_para_abrir(conferido: Usuario) -> None:
+    """Trava a conta e recusa se ela mudou desde a conferência. Chame na transação que abre a sessão.
 
-    A senha, o vínculo com o Google ou a situação podem ter mudado entre a conferência e a trava: esta sessão
-    sobreviveria ao encerramento das outras.
+    A senha é conferida sem trava, porque é lento de propósito. A senha, o e-mail, o vínculo com o Google ou a
+    situação podem mudar nesse meio, e a sessão sobreviveria ao encerramento das outras (RF-153, RF-183).
     """
-    atual = Usuario.objects.select_for_update().filter(pk=usuario.pk).first()
+    atual = Usuario.objects.select_for_update().filter(pk=conferido.pk).first()
     if (
         atual is None
         or not atual.is_active
-        or (atual.password, atual.google_sub) != (usuario.password, usuario.google_sub)
+        or (atual.password, atual.email, atual.google_sub)
+        != (conferido.password, conferido.email, conferido.google_sub)
     ):
         raise credenciais_invalidas()
+
+
+@transaction.atomic
+def abrir_no_site(request: HttpRequest, usuario: Usuario) -> None:
+    """Abre a sessão do site para quem já provou quem é, se nada mudou na conta desde então."""
+    travar_para_abrir(usuario)
     login(request, usuario)
     # O `login` só gravaria o dono da sessão no fim da requisição, fora desta transação, e quem encerra as
     # sessões da conta não a acharia. A chave nova grava já, e também impede fixação de sessão.

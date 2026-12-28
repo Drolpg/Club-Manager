@@ -39,6 +39,12 @@ describe('política de conteúdo do proxy', () => {
     expect(diretivas().get('frame-ancestors')).toEqual(["'none'"])
   })
 
+  it('não manda o caminho da página, que pode levar o token de um link, e continua mandando a origem', () => {
+    expect(CADDYFILE.match(/^\s*Referrer-Policy .+$/gm)?.map((linha) => linha.trim())).toEqual([
+      'Referrer-Policy strict-origin',
+    ])
+  })
+
   it('mantém o uso local em :8080 e manda HSTS só sobre HTTPS', () => {
     expect(CADDYFILE).toContain('{$SITE_ADDRESS::8080} {')
     expect(CADDYFILE).toMatch(/header @https Strict-Transport-Security "max-age=\d+"/)

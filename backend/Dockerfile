@@ -20,8 +20,9 @@ COPY --chown=app:app . .
 
 # Os arquivos estáticos (documentação da API) são coletados na imagem; a chave e o banco aqui são só para o comando rodar.
 RUN DJANGO_SECRET_KEY=build DATABASE_URL=postgres://build:build@localhost/build SITE_URL=http://build \
-    python manage.py collectstatic --noinput && mkdir -p /app/media && chown -R app:app /app/staticfiles /app/media
+    python manage.py collectstatic --noinput && mkdir -p /app/media /app/versoes-do-aplicativo && \
+    chown -R app:app /app/staticfiles /app/media /app/versoes-do-aplicativo
 
 USER app
 EXPOSE 8000
-CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-logfile", "-"]
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2"]

@@ -138,7 +138,7 @@ describe('as permissões que não vieram', () => {
       [SESSAO]: { usuario: COM_CARGO },
       [MINHAS]: () => (falhar ? erro(500, 'INTERNAL_ERROR') : comPermissao(codigo)),
       'GET /acesso/convites/': [],
-      'GET /marca/historico/': [],
+      'GET /marca/historico/?limite=20': { itens: [], tem_mais: false },
     })
     const endereco = abrirComEndereco(caminho)
     const tentar = await screen.findByRole('button', { name: 'Tentar de novo' })
@@ -232,7 +232,7 @@ describe('a marca do clube depois da queda', () => {
       ...COMO_ADMIN,
       [SESSAO]: () => (falhar ? semRede() : COMO_ADMIN[SESSAO]),
       [MARCA]: semRede,
-      'GET /marca/historico/': [],
+      'GET /marca/historico/?limite=20': { itens: [], tem_mais: false },
     })
     abrirComEndereco('/admin/marca')
     const tentar = await screen.findByRole('button', { name: 'Tentar de novo' })

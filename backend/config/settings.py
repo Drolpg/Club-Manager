@@ -11,6 +11,8 @@ from django.core.exceptions import ImproperlyConfigured
 from redis.backoff import NoBackoff
 from redis.retry import Retry
 
+from aplicativo.domain import impressao
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -73,6 +75,7 @@ INSTALLED_APPS = [
     "permissoes",
     "notificacoes",
     "marca",
+    "aplicativo",
     "aprovacoes",
     "comunicacao",
     "financeiro",
@@ -122,6 +125,14 @@ STORAGES = {
     },
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
+
+# Publicação do aplicativo (ADR-035). Os arquivos ficam fora de `media`, que vai inteira para a cópia diária.
+APLICATIVO_ROOT = Path(os.environ.get("APLICATIVO_ROOT", str(BASE_DIR / "versoes-do-aplicativo")))
+# O SHA-256 do certificado que assina o APK. Vazio deixa a publicação desligada; nenhuma rota o muda.
+try:
+    IMPRESSAO_DO_APLICATIVO = impressao.normalizar(os.environ.get("IMPRESSAO_DO_APLICATIVO", ""))
+except ValueError as erro:
+    raise ImproperlyConfigured(f"IMPRESSAO_DO_APLICATIVO: {erro}") from erro
 
 # Identidade e sessão (ADR-008).
 AUTH_USER_MODEL = "acesso.Usuario"

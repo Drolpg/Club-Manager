@@ -257,6 +257,16 @@ export const TEXTOS = {
         : `${campo === 'nome' ? 'Nome' : 'Cor'}: de ${antes} para ${depois}`,
   },
   versao: (versao: string) => `Versão ${versao}`,
+  versaoNova: {
+    titulo: 'Há uma versão nova do aplicativo',
+    texto: (versao: string) =>
+      `A versão ${versao} está no site. O navegador vai abrir, e talvez seja preciso entrar.`,
+    emMais: (instalada: string, nova: string) => `Versão ${instalada}. Há uma versão nova: ${nova}.`,
+    ver: 'Ver a versão nova',
+    depois: 'Depois',
+    navegadorNaoAbriu:
+      'Não foi possível abrir o navegador. Entre no site do clube pelo navegador do celular e abra “Aplicativo”.',
+  },
   botaoSair: 'Sair',
   confirmarSaidaTitulo: 'Sair do app?',
   confirmarSaidaTexto: 'Você vai precisar entrar de novo neste aparelho.',

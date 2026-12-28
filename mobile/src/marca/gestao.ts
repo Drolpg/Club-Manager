@@ -1,6 +1,7 @@
 // A configuração completa da marca, o histórico e as escritas, para quem a administra (RF-169).
 import {
   keepPreviousData,
+  useInfiniteQuery,
   useQuery,
   useQueryClient,
   type QueryClient,
@@ -106,11 +107,26 @@ export function useConfiguracaoDaMarca() {
   })
 }
 
+const POR_PAGINA = 20
+
+export type RegistroDaMarca = components['schemas']['RegistroHistoricoMarca'] & { id?: string }
+
+/** O histórico, do mais novo para o mais antigo, de 20 em 20 com o cursor `antes` (RF-193, RN-014). */
 export function useHistoricoDaMarca() {
   const api = useApi()
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: CHAVE_DO_HISTORICO_DA_MARCA,
-    queryFn: () => resultado(api.logada.GET('/api/v1/marca/historico/')),
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam }): Promise<{ itens: RegistroDaMarca[]; tem_mais: boolean }> => {
+      const historico = await resultado(
+        api.logada.GET('/api/v1/marca/historico/', {
+          params: { query: { limite: POR_PAGINA, ...(pageParam ? { antes: pageParam } : {}) } },
+        }),
+      )
+      // O servidor de antes das páginas ignora o `limite` e manda a lista inteira, sem o ID dos registros.
+      return Array.isArray(historico) ? { itens: historico, tem_mais: false } : historico
+    },
+    getNextPageParam: (ultima) => (ultima.tem_mais ? (ultima.itens.at(-1)?.id ?? null) : null),
     retry: false,
     staleTime: 0,
   })

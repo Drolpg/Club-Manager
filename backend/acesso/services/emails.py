@@ -7,6 +7,7 @@ HTML saem das mesmas partes, por `kernel.correio` (RF-195).
 import uuid
 
 from django.conf import settings
+from django.db import transaction
 from django.utils import timezone
 
 from acesso.models import Situacao, TrocaDeEmail, Usuario
@@ -111,9 +112,13 @@ def avisar_troca_pedida(troca_id: uuid.UUID) -> None:
     )
 
 
+@transaction.atomic
 def avisar_troca_concluida(troca_id: uuid.UUID) -> None:
-    """Ao endereço que deixou de valer. Só depois do envio ele é apagado: se falhar, a rotina repete."""
-    troca = TrocaDeEmail.objects.filter(pk=troca_id).exclude(email_anterior="").first()
+    """Ao endereço que deixou de valer. Só depois do envio ele é apagado: se falhar, a rotina repete.
+
+    A linha fica travada no envio: a rotina e a nova tentativa, juntas, mandam um aviso só.
+    """
+    troca = TrocaDeEmail.objects.select_for_update().filter(pk=troca_id).exclude(email_anterior="").first()
     if troca is None:
         return
     _enviar_aviso(

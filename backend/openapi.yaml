@@ -1916,7 +1916,8 @@ paths:
     post:
       operationId: acesso_usuarios_nome_create
       description: De conta ativa ou desativada, inclusive a de quem pede. O nome
-        novo aparece também nos registros antigos, e a pessoa é avisada por e-mail.
+        novo aparece também nos registros antigos. Só a conta ativa é avisada, por
+        e-mail. Até 5 correções por hora por conta e 20 por quem pede.
       summary: Corrigir o nome de um usuário
       parameters:
       - in: path
@@ -1943,6 +1944,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/UsuarioDoAdmin'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Muitas tentativas (`MUITAS_TENTATIVAS`).
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
+            tente de novo em alguns minutos.
         '400':
           description: Entrada inválida (`VALIDATION_ERROR`).
           content:
@@ -2346,7 +2360,8 @@ paths:
       operationId: acesso_usuarios_trocar_email_create
       description: 'Nada muda ainda: o endereço novo recebe um link, que só conclui
         com a senha da conta, e o atual recebe um aviso. Um pedido novo cancela o
-        anterior. Até 3 pedidos por hora por conta.'
+        anterior. Até 3 pedidos por hora por conta e por endereço novo, e 10 por quem
+        pede.'
       summary: Pedir a troca do e-mail de um usuário
       parameters:
       - in: path
@@ -2518,6 +2533,322 @@ paths:
         '503':
           description: O limite de tentativas não pôde ser conferido (`INDISPONIVEL`);
             tente de novo em alguns minutos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /api/v1/aplicativo/versao-atual/:
+    get:
+      operationId: aplicativo_versao_atual
+      description: '`versao` é nula se não há nenhuma para baixar. `atualizar` só
+        é verdadeiro se `codigo` vier e for menor que o da versão oferecida: quem
+        decide é o servidor, e não o aplicativo.'
+      summary: Consulta a versão do aplicativo oferecida agora
+      parameters:
+      - in: query
+        name: codigo
+        schema:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        description: O código do aplicativo instalado. Sem ele, `atualizar` é sempre
+          falso.
+      tags:
+      - aplicativo
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersaoAtualDoAplicativo'
+          description: ''
+        '400':
+          description: Entrada inválida (`VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /api/v1/aplicativo/versoes/:
+    get:
+      operationId: aplicativo_versoes
+      description: Inclusive as retiradas. `limite` vai de 1 a 50, e sem ele são 20
+        por vez.
+      summary: Lista as versões do aplicativo, da mais nova para a mais antiga
+      parameters:
+      - in: query
+        name: antes
+        schema:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+        description: O código da última versão recebida, para a página seguinte.
+      - in: query
+        name: limite
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 20
+      tags:
+      - aplicativo
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersoesDoAplicativo'
+          description: ''
+        '400':
+          description: Entrada inválida (`VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+    post:
+      operationId: aplicativo_publicar
+      description: 'O servidor confere a assinatura do arquivo inteiro e lê dele o
+        pacote, a versão e o código; nada disso é digitado. Recusas: `ASSINATURA_DO_APLICATIVO_INVALIDA`,
+        `APLICATIVO_INVALIDO`, `APLICATIVO_DE_OUTRO_ENDERECO` e `PUBLICACAO_DO_APLICATIVO_DESLIGADA`
+        (422) e `VERSAO_DO_APLICATIVO_ANTIGA` (409). Acima de 60 MB, o proxy recusa
+        antes, com 413.'
+      summary: Publica uma versão do aplicativo
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: UUID gerado pelo cliente para o envio. Repetir o envio com a
+          mesma chave não cria outro registro. A mesma chave com outra rota ou outro
+          conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas.
+      tags:
+      - aplicativo
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PublicarVersaoRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PublicarVersaoRequest'
+        required: true
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersaoDoAplicativoParaAdmin'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+          description: Tipo de conteúdo do corpo não aceito pela rota (`UNSUPPORTED_MEDIA_TYPE`).
+        '400':
+          description: Entrada inválida (`VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '409':
+          description: Conflito com o que já existe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Regra de negócio violada pela situação atual do item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /api/v1/aplicativo/versoes/{versao_id}/arquivo/:
+    get:
+      operationId: aplicativo_arquivo
+      description: Só a versão atual. Qualquer outra responde 404, também a que foi
+        retirada.
+      summary: Baixa o APK da versão oferecida
+      parameters:
+      - in: path
+        name: versao_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - aplicativo
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '200':
+          content:
+            application/vnd.android.package-archive:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+  /api/v1/aplicativo/versoes/{versao_id}/retirar/:
+    post:
+      operationId: aplicativo_retirar
+      description: Deixa de oferecer uma versão. O registro e o arquivo ficam.
+      summary: Retira uma versão do aplicativo, com motivo
+      parameters:
+      - in: path
+        name: versao_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - aplicativo
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetirarVersaoRequest'
+        required: true
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VersaoDoAplicativoParaAdmin'
+          description: ''
+        '400':
+          description: Entrada inválida (`VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '404':
+          description: Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '409':
+          description: Conflito com o que já existe.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '422':
+          description: Regra de negócio violada pela situação atual do item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
           content:
             application/json:
               schema:
@@ -12474,9 +12805,24 @@ paths:
                 $ref: '#/components/schemas/Erro'
   /api/v1/marca/historico/:
     get:
-      operationId: marca_historico_list
-      description: Histórico de auditoria da configuração e dos ativos de marca enviados.
+      operationId: marca_historico_retrieve
+      description: 'Do mais novo para o mais antigo. `antes` é o ID do último registro
+        recebido; `limite` vai de 1 a 50, e só com `antes` são 20. Sem nenhum dos
+        dois, a resposta é a de antes das páginas, que o app já instalado lê: uma
+        lista com o histórico inteiro, em que os registros não trazem `id`.'
       summary: Lista o histórico de alterações e uploads da marca
+      parameters:
+      - in: query
+        name: antes
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limite
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
       tags:
       - marca
       security:
@@ -12487,10 +12833,14 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/RegistroHistoricoMarca'
+                $ref: '#/components/schemas/HistoricoDaMarca'
           description: ''
+        '400':
+          description: Entrada inválida (`VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
         '401':
           description: Sem credencial válida (`NOT_AUTHENTICATED`).
           content:
@@ -17760,6 +18110,22 @@ components:
       required:
       - database
       - status
+    HistoricoDaMarca:
+      type:
+      - object
+      - array
+      properties:
+        itens:
+          type: array
+          items:
+            $ref: '#/components/schemas/RegistroDaPaginaDaMarca'
+        tem_mais:
+          type: boolean
+      required:
+      - itens
+      - tem_mais
+      items:
+        $ref: '#/components/schemas/RegistroHistoricoMarca'
     Hoje:
       type: object
       properties:
@@ -19415,6 +19781,20 @@ components:
       - id
       - inicio
       - titulo
+    PublicarVersaoRequest:
+      type: object
+      properties:
+        arquivo:
+          type: string
+          format: binary
+          description: O APK assinado, de até 60 MB.
+        novidades:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - arquivo
+      - novidades
     QuantidadeETotal:
       type: object
       properties:
@@ -19784,6 +20164,47 @@ components:
           format: binary
       required:
       - valor
+    RegistroDaPaginaDaMarca:
+      type: object
+      description: O mesmo registro, com o ID que serve de `antes` para a página seguinte.
+      properties:
+        ator_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        ator:
+          oneOf:
+          - $ref: '#/components/schemas/MarcaAtor'
+          - type: 'null'
+        acao:
+          type: string
+        item_tipo:
+          type: string
+        item_id:
+          type: string
+          format: uuid
+        justificativa:
+          type: string
+        dados:
+          type: object
+          additionalProperties: {}
+        criado_em:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+      required:
+      - acao
+      - ator
+      - ator_id
+      - criado_em
+      - dados
+      - id
+      - item_id
+      - item_tipo
+      - justificativa
     RegistroDecisaoPor:
       type: object
       properties:
@@ -19951,6 +20372,15 @@ components:
       required:
       - quantidade
       - total
+    RetirarVersaoRequest:
+      type: object
+      properties:
+        motivo:
+          type: string
+          minLength: 1
+          maxLength: 300
+      required:
+      - motivo
     SaidaDetalhe:
       type: object
       properties:
@@ -20675,6 +21105,104 @@ components:
       - numero
       - situacao
       - tamanho
+    VersaoAtualDoAplicativo:
+      type: object
+      properties:
+        versao:
+          oneOf:
+          - $ref: '#/components/schemas/VersaoDoAplicativo'
+          - type: 'null'
+        atualizar:
+          type: boolean
+      required:
+      - atualizar
+      - versao
+    VersaoDoAplicativo:
+      type: object
+      description: O que qualquer pessoa que entrou vê da versão oferecida.
+      properties:
+        id:
+          type: string
+          format: uuid
+        versao:
+          type: string
+          maxLength: 30
+        codigo:
+          type: integer
+        novidades:
+          type: string
+        tamanho:
+          type: integer
+          description: Em bytes.
+        publicada_em:
+          type: string
+          format: date-time
+        arquivo_url:
+          type: string
+          description: O caminho do arquivo neste mesmo endereço.
+      required:
+      - arquivo_url
+      - codigo
+      - id
+      - novidades
+      - publicada_em
+      - tamanho
+      - versao
+    VersaoDoAplicativoParaAdmin:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        versao:
+          type: string
+          maxLength: 30
+        codigo:
+          type: integer
+        novidades:
+          type: string
+        tamanho:
+          type: integer
+          description: Em bytes.
+        sha256:
+          type: string
+        atual:
+          type: boolean
+          description: Se é a versão oferecida agora.
+        arquivo_no_servidor:
+          type: boolean
+          description: 'Falso depois de restaurar uma cópia noutra máquina: basta
+            reenviar o mesmo arquivo.'
+        publicada_por:
+          type: string
+        publicada_em:
+          type: string
+          format: date-time
+        retirada_por:
+          type:
+          - string
+          - 'null'
+        retirada_em:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        motivo_da_retirada:
+          type: string
+      required:
+      - arquivo_no_servidor
+      - atual
+      - codigo
+      - id
+      - motivo_da_retirada
+      - novidades
+      - publicada_em
+      - publicada_por
+      - retirada_em
+      - retirada_por
+      - sha256
+      - tamanho
+      - versao
     VersaoInfo:
       type: object
       properties:
@@ -20709,6 +21237,18 @@ components:
       - numero
       - resumo
       - valor
+    VersoesDoAplicativo:
+      type: object
+      properties:
+        itens:
+          type: array
+          items:
+            $ref: '#/components/schemas/VersaoDoAplicativoParaAdmin'
+        tem_mais:
+          type: boolean
+      required:
+      - itens
+      - tem_mais
     VisaoDoCaixa:
       type: object
       properties:

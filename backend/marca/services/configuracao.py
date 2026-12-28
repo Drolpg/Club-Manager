@@ -367,13 +367,35 @@ class RegistroDaMarca(auditoria.Registro):
     ator: Ator | None
 
 
+@dataclass(frozen=True)
+class PaginaDoHistorico:
+    itens: list[RegistroDaMarca]
+    tem_mais: bool
+
+
+LIMITE_PADRAO = 20
+_ITENS_DA_MARCA = ("marca.configuracao", "marca.ativo", "marca.estilo")
+
+
 def historico_da_marca(*, ator_id: uuid.UUID) -> list[RegistroDaMarca]:
     """Lista a auditoria da configuração, dos ativos enviados e dos estilos (mais novo primeiro).
 
     O nome é o do cadastro de agora, inclusive de conta desativada: a auditoria guarda só o ID.
     """
     exigir_permissao_gerenciar(ator_id)
-    registros = auditoria.historico_dos_tipos(("marca.configuracao", "marca.ativo", "marca.estilo"))
+    return _com_quem_fez(auditoria.historico_dos_tipos(_ITENS_DA_MARCA))
+
+
+def pagina_do_historico(
+    *, ator_id: uuid.UUID, antes: uuid.UUID | None = None, limite: int = LIMITE_PADRAO
+) -> PaginaDoHistorico:
+    """O mesmo histórico, `limite` registros por vez. `antes` é o ID do último registro já recebido."""
+    exigir_permissao_gerenciar(ator_id)
+    pagina = auditoria.pagina_dos_tipos(_ITENS_DA_MARCA, antes=antes, limite=limite)
+    return PaginaDoHistorico(itens=_com_quem_fez(pagina.itens), tem_mais=pagina.tem_mais)
+
+
+def _com_quem_fez(registros: list[auditoria.Registro]) -> list[RegistroDaMarca]:
     nomes = permissoes.nomes_de(r.ator_id for r in registros if r.ator_id is not None)
     return [
         RegistroDaMarca(
