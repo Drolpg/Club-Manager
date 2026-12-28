@@ -296,9 +296,10 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 
 | ID | Requisito | Status |
 | --- | --- | --- |
-| RF-185 | O aviso do cadastro, igual no site e no app, diz que dados o sistema guarda, o que vai por e-mail e quem vê as cobranças, as dívidas e os comprovantes | Em implementação |
+| RF-185 | O aviso do cadastro, igual no site e no app, diz que dados o sistema guarda, o que vai por e-mail e quem vê as cobranças, as dívidas e os comprovantes, e o que sai e o que fica na anonimização | Em implementação |
 | RF-186 | Quem anexa um comprovante vê, antes de escolher o arquivo, o aviso para cobrir CPF, agência e conta | Em implementação |
 | RF-194 | O site tem uma página pública de privacidade, em `/privacidade`, aberta sem sessão, com o texto do aviso do cadastro | Em implementação |
+| RF-204 | O app leva à página de privacidade do site, no cadastro e em "Mais": um texto novo vale para quem já o instalou, sem outra versão | Em implementação |
 
 ##### Correção e anonimização de conta
 
@@ -991,6 +992,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-185` | Em implementação (site e app) | `frontend/src/avisoDePrivacidade.test.tsx`, `mobile/src/acesso/textos.test.ts`, `mobile/src/telas/cadastro.test.tsx` (o texto, palavra por palavra) |
 | `RF-186` | Em implementação (site e app) | `frontend/src/avisoDoComprovante.test.tsx`, `mobile/src/telas/avisoDoComprovante.test.tsx` (os cinco pontos, e a ausência na cotação) |
 | `RF-194` | Em implementação (site) | `frontend/src/paginaDePrivacidade.test.tsx` |
+| `RF-204` | Em implementação | `mobile/src/telas/privacidadeNoSite.test.tsx` |
 | `RF-181` | Em implementação (só no site) | `backend/acesso/tests/test_correcao_do_nome.py`, `backend/acesso/tests/test_acoes_dos_itens.py`, `frontend/src/corrigirConta.test.tsx`; no app, o histórico: `mobile/src/telas/historicoDoUsuario.test.tsx` |
 | `RF-182` | Em implementação (só no site) | `backend/acesso/tests/test_troca_de_email.py`, `backend/acesso/tests/test_corridas_da_troca_de_email.py`, `frontend/src/corrigirConta.test.tsx` |
 | `RF-183` | Em implementação (só no site) | `backend/acesso/tests/test_troca_de_email.py`, `backend/acesso/tests/test_corridas_da_troca_de_email.py`, `backend/acesso/tests/test_base_da_privacidade.py` (a tabela da troca), `frontend/src/confirmarEmail.test.tsx`, `frontend/src/motivoAoRecarregar.test.tsx` (o motivo na tela de entrar ao recarregar); no app, o link abre o site: `mobile/src/telas/linkDaTrocaDeEmail.test.tsx` |

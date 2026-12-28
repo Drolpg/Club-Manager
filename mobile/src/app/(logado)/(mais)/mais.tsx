@@ -2,6 +2,7 @@ import { router, type Href } from 'expo-router'
 import type { ReactNode } from 'react'
 import { Alert, ScrollView, StyleSheet, View } from 'react-native'
 
+import { PrivacidadeNoSite } from '@/acesso/PrivacidadeNoSite'
 import { TelefoneDaConta } from '@/acesso/TelefoneDaConta'
 import {
   GERENCIAR_CONVITES,
@@ -286,6 +287,7 @@ export default function Mais() {
         <SecaoDeNotificacoes />
         <Secao titulo={TEXTOS.secaoSobre}>
           <VersaoInstalada />
+          <PrivacidadeNoSite />
         </Secao>
         <Botao rotulo={TEXTOS.botaoSair} variante="secundario" aoTocar={confirmarSaida} testID="mais-sair" />
       </ScrollView>

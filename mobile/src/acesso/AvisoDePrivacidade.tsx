@@ -1,6 +1,8 @@
 import { TEXTOS } from '@/textos'
 import { Cartao, Texto } from '@/ui'
 
+import { PrivacidadeNoSite } from './PrivacidadeNoSite'
+
 // O aviso de privacidade do cadastro, inteiro e com o mesmo texto do site (RN-003).
 export function AvisoDePrivacidade() {
   return (
@@ -13,6 +15,7 @@ export function AvisoDePrivacidade() {
           {paragrafo}
         </Texto>
       ))}
+      <PrivacidadeNoSite />
     </Cartao>
   )
 }
