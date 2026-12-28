@@ -169,8 +169,9 @@ const CASOS: Caso[] = [
   },
 ]
 
-// O app abre o gasto e o evento pelas rotas próprias; esta é a genérica do motor.
-const O_APP_NAO_USA = ['/api/v1/aprovacoes/solicitacoes/']
+// O app abre o gasto e o evento pelas rotas próprias; a segunda é a genérica do motor. Quem publica o
+// aplicativo é o site.
+const O_APP_NAO_USA = ['/api/v1/aplicativo/versoes/', '/api/v1/aprovacoes/solicitacoes/']
 
 const { readdirSync, readFileSync, statSync } = jest.requireActual('node:fs') as {
   readdirSync: (pasta: string) => string[]
