@@ -81,3 +81,16 @@ class VersaoParaAdminSerializer(serializers.Serializer[Any]):
 class PaginaDeVersoesSerializer(serializers.Serializer[Any]):
     itens = VersaoParaAdminSerializer(many=True)
     tem_mais = serializers.BooleanField()
+
+
+class AlvoDoLinkSerializer(serializers.Serializer[Any]):
+    namespace = serializers.CharField()
+    package_name = serializers.CharField()
+    sha256_cert_fingerprints = serializers.ListField(child=serializers.CharField())
+
+
+class LinkDoAppSerializer(serializers.Serializer[Any]):
+    """O formato é do Android (Digital Asset Links), e não do sistema."""
+
+    relation = serializers.ListField(child=serializers.CharField())
+    target = AlvoDoLinkSerializer()

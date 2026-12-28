@@ -30,6 +30,14 @@ describe('links do site que o app abre', () => {
     expect(JSON.stringify(filtrosCom('https://clube.exemplo.org'))).not.toMatch(/confirmar-email|"\/"/)
   })
 
+  // O botão do aviso de versão voltaria para o próprio app.
+  it('deixa no navegador a página do aplicativo', () => {
+    const dados = filtrosCom('https://clube.exemplo.org')?.flatMap(({ data }) => data)
+    const caminhos = dados as { pathPrefix: string }[]
+    expect(caminhos).toHaveLength(3)
+    expect(caminhos.filter(({ pathPrefix }) => '/aplicativo'.startsWith(pathPrefix))).toEqual([])
+  })
+
   it.each([[''], ['http://localhost:8000'], ['http://10.0.0.2:8000'], ['https://clube.exemplo.org:8443']])(
     'sem domínio público (%j), não declara nenhum',
     (endereco) => {

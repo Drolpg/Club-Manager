@@ -41,6 +41,7 @@ ABERTAS = {
     ("post", "/acesso/app/senhas/recuperar/"),
     ("post", "/acesso/app/senhas/redefinir/"),
     ("get", "/marca/"),
+    ("get", "/aplicativo/assetlinks/"),
     ("get", "/marca/ativos/{ativo_id}/"),
 }
 

@@ -820,6 +820,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/aplicativo/assetlinks/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Declara o aplicativo que abre os links de acesso do clube
+         * @description O proxy a entrega em `/.well-known/assetlinks.json`, no formato que o Android lê. Sem a impressão digital da chave no servidor, responde 404, e os links seguem no navegador.
+         */
+        get: operations["aplicativo_links"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/aplicativo/versao-atual/": {
         parameters: {
             query?: never;
@@ -4120,6 +4140,11 @@ export interface components {
             /** Format: uuid */
             concessao_id: string | null;
         };
+        AlvoDoLink: {
+            namespace: string;
+            package_name: string;
+            sha256_cert_fingerprints: string[];
+        };
         /**
          * @description * `CARGO` - CARGO
          *     * `SETOR` - SETOR
@@ -5334,6 +5359,11 @@ export interface components {
         /** @description O token do link recebido no endereço novo. */
         LinkDaTrocaDeEmailRequest: {
             token: string;
+        };
+        /** @description O formato é do Android (Digital Asset Links), e não do sistema. */
+        LinkDoApp: {
+            relation: string[];
+            target: components["schemas"]["AlvoDoLink"];
         };
         LiquidarSaidaRequest: {
             /**
@@ -9730,6 +9760,43 @@ export interface operations {
             };
             /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    aplicativo_links: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkDoApp"][];
+                };
+            };
+            /** @description Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

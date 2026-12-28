@@ -14,3 +14,8 @@ def normalizar(texto: str) -> str:
     if limpo and not _HEXA.fullmatch(limpo):
         raise ValueError("A impressão digital precisa ter 64 dígitos hexadecimais, com ou sem dois-pontos.")
     return limpo
+
+
+def com_dois_pontos(impressao: str) -> str:
+    """A forma que o Android lê no `assetlinks.json`: pares em maiúsculas, separados por dois-pontos."""
+    return ":".join(impressao[inicio : inicio + 2] for inicio in range(0, len(impressao), 2)).upper()

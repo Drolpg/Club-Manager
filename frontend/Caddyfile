@@ -72,6 +72,13 @@
 		}
 	}
 
+	# O Android lê aqui, sem redirecionamento, qual app abre os links de acesso do clube. Fora deste endereço exato,
+	# /.well-known/ segue como o resto do site.
+	handle /.well-known/assetlinks.json {
+		rewrite * /api/v1/aplicativo/assetlinks/
+		reverse_proxy api:8000
+	}
+
 	handle /static/* {
 		reverse_proxy api:8000
 	}

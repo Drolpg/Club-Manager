@@ -363,6 +363,9 @@ Para conferir um APK antes de publicar, do mesmo jeito que o servidor confere, e
 uv run python manage.py conferir_apk <arquivo> --settings=config.settings_test --impressao <SHA-256> --endereco https://<endereço>
 ```
 
+A impressão digital também vai no `https://<endereço>/.well-known/assetlinks.json`, que faz o Android abrir no app os
+links de acesso. O Android a lê ao instalar ou atualizar o app: grave-a e publique o servidor antes.
+
 ## Mudar alguma coisa
 
 - **Endereço ou outro valor:** mude em `infra/local/<perfil>.env`, rode `prever.sh servidor`, `subir.sh servidor` e
