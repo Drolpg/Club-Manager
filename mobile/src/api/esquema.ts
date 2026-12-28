@@ -3275,9 +3275,9 @@ export interface paths {
         };
         /**
          * Lista o histórico de alterações e uploads da marca
-         * @description Histórico de auditoria da configuração e dos ativos de marca enviados.
+         * @description Do mais novo para o mais antigo. `antes` é o ID do último registro recebido; `limite` vai de 1 a 50, e só com `antes` são 20. Sem nenhum dos dois, a resposta é a de antes das páginas, que o app já instalado lê: uma lista com o histórico inteiro, em que os registros não trazem `id`.
          */
-        get: operations["marca_historico_list"];
+        get: operations["marca_historico_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5093,6 +5093,10 @@ export interface components {
             status: string;
             database: string;
         };
+        HistoricoDaMarca: {
+            itens: components["schemas"]["RegistroDaPaginaDaMarca"][];
+            tem_mais: boolean;
+        } | components["schemas"]["RegistroHistoricoMarca"][];
         Hoje: {
             /** Format: date */
             data: string;
@@ -5878,6 +5882,24 @@ export interface components {
             descricao: string;
             /** Format: binary */
             comprovante?: string | null;
+        };
+        /** @description O mesmo registro, com o ID que serve de `antes` para a página seguinte. */
+        RegistroDaPaginaDaMarca: {
+            /** Format: uuid */
+            ator_id: string | null;
+            ator: components["schemas"]["MarcaAtor"] | null;
+            acao: string;
+            item_tipo: string;
+            /** Format: uuid */
+            item_id: string;
+            justificativa: string;
+            dados: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            criado_em: string;
+            /** Format: uuid */
+            id: string;
         };
         RegistroDecisaoPor: {
             por: components["schemas"]["FinanceiroPessoa"];
@@ -20818,9 +20840,12 @@ export interface operations {
             };
         };
     };
-    marca_historico_list: {
+    marca_historico_retrieve: {
         parameters: {
-            query?: never;
+            query?: {
+                antes?: string;
+                limite?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -20832,7 +20857,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegistroHistoricoMarca"][];
+                    "application/json": components["schemas"]["HistoricoDaMarca"];
+                };
+            };
+            /** @description Entrada inválida (`VALIDATION_ERROR`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
                 };
             };
             /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */

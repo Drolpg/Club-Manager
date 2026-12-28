@@ -2,7 +2,8 @@
 
 from typing import Any
 
-from drf_spectacular.utils import extend_schema_serializer
+from drf_spectacular.extensions import OpenApiSerializerExtension
+from drf_spectacular.utils import Direction, extend_schema_serializer
 from rest_framework import serializers
 
 from marca.domain.ativos import TipoDeAtivo
@@ -122,3 +123,34 @@ class RegistroHistoricoMarcaSerializer(serializers.Serializer[Any]):
     justificativa = serializers.CharField()
     dados = serializers.DictField()
     criado_em = serializers.DateTimeField()
+
+
+class ConsultaDoHistoricoSerializer(serializers.Serializer[Any]):
+    limite = serializers.IntegerField(min_value=1, max_value=50, required=False)
+    antes = serializers.UUIDField(required=False)
+
+
+@extend_schema_serializer(component_name="RegistroDaPaginaDaMarca")
+class RegistroDaPaginaSerializer(RegistroHistoricoMarcaSerializer):
+    """O mesmo registro, com o ID que serve de `antes` para a página seguinte."""
+
+    id = serializers.UUIDField()
+
+
+@extend_schema_serializer(component_name="HistoricoDaMarca")
+class PaginaDoHistoricoSerializer(serializers.Serializer[Any]):
+    itens = RegistroDaPaginaSerializer(many=True)
+    tem_mais = serializers.BooleanField()
+
+
+# O `__init_subclass__` das extensões do drf-spectacular não tem tipo.
+class EsquemaDoHistorico(OpenApiSerializerExtension):  # type: ignore[no-untyped-call]
+    """No contrato, a página ou, para quem não manda `limite` nem `antes`, a lista inteira de antes dela."""
+
+    target_class = "marca.http.serializers.PaginaDoHistoricoSerializer"
+
+    def map_serializer(self, auto_schema: Any, direction: Direction) -> dict[str, Any]:
+        pagina: dict[str, Any] = auto_schema._map_serializer(self.target, direction, bypass_extensions=True)
+        registro = auto_schema.resolve_serializer(RegistroHistoricoMarcaSerializer, direction)
+        # `properties` só vale para o objeto, e `items`, só para a lista.
+        return {**pagina, "type": ["object", "array"], "items": registro.ref}

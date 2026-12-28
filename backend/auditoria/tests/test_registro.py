@@ -54,6 +54,19 @@ def test_historico_do_item_devolve_os_registros_em_ordem_sem_expor_o_modelo() ->
     assert not isinstance(historico[0], RegistroDeAuditoria)
 
 
+def test_pagina_dos_tipos_vai_do_mais_novo_ao_mais_antigo_so_com_os_tipos_pedidos() -> None:
+    for acao, tipo in (("A", "marca.ativo"), ("B", "cobranca"), ("C", "marca.estilo"), ("D", "marca.ativo")):
+        public.registrar(ator_id=None, acao=acao, item_tipo=tipo, item_id=uuid.uuid7())
+    tipos = ("marca.ativo", "marca.estilo")
+
+    primeira = public.pagina_dos_tipos(tipos, limite=2)
+    segunda = public.pagina_dos_tipos(tipos, antes=primeira.itens[-1].id, limite=2)
+
+    assert ([r.acao for r in primeira.itens], primeira.tem_mais) == (["D", "C"], True)
+    assert ([r.acao for r in segunda.itens], segunda.tem_mais) == (["A"], False)
+    assert not isinstance(primeira.itens[0], RegistroDeAuditoria)
+
+
 def test_registro_nao_pode_ser_alterado_pelo_modelo() -> None:
     _registrar()
     registro = RegistroDeAuditoria.objects.get()

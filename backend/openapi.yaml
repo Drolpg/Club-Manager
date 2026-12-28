@@ -12385,9 +12385,24 @@ paths:
                 $ref: '#/components/schemas/Erro'
   /api/v1/marca/historico/:
     get:
-      operationId: marca_historico_list
-      description: Histórico de auditoria da configuração e dos ativos de marca enviados.
+      operationId: marca_historico_retrieve
+      description: 'Do mais novo para o mais antigo. `antes` é o ID do último registro
+        recebido; `limite` vai de 1 a 50, e só com `antes` são 20. Sem nenhum dos
+        dois, a resposta é a de antes das páginas, que o app já instalado lê: uma
+        lista com o histórico inteiro, em que os registros não trazem `id`.'
       summary: Lista o histórico de alterações e uploads da marca
+      parameters:
+      - in: query
+        name: antes
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: limite
+        schema:
+          type: integer
+          maximum: 50
+          minimum: 1
       tags:
       - marca
       security:
@@ -12398,10 +12413,14 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/RegistroHistoricoMarca'
+                $ref: '#/components/schemas/HistoricoDaMarca'
           description: ''
+        '400':
+          description: Entrada inválida (`VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
         '401':
           description: Sem credencial válida (`NOT_AUTHENTICATED`).
           content:
@@ -17648,6 +17667,22 @@ components:
       required:
       - database
       - status
+    HistoricoDaMarca:
+      type:
+      - object
+      - array
+      properties:
+        itens:
+          type: array
+          items:
+            $ref: '#/components/schemas/RegistroDaPaginaDaMarca'
+        tem_mais:
+          type: boolean
+      required:
+      - itens
+      - tem_mais
+      items:
+        $ref: '#/components/schemas/RegistroHistoricoMarca'
     Hoje:
       type: object
       properties:
@@ -19672,6 +19707,47 @@ components:
           format: binary
       required:
       - valor
+    RegistroDaPaginaDaMarca:
+      type: object
+      description: O mesmo registro, com o ID que serve de `antes` para a página seguinte.
+      properties:
+        ator_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        ator:
+          oneOf:
+          - $ref: '#/components/schemas/MarcaAtor'
+          - type: 'null'
+        acao:
+          type: string
+        item_tipo:
+          type: string
+        item_id:
+          type: string
+          format: uuid
+        justificativa:
+          type: string
+        dados:
+          type: object
+          additionalProperties: {}
+        criado_em:
+          type: string
+          format: date-time
+        id:
+          type: string
+          format: uuid
+      required:
+      - acao
+      - ator
+      - ator_id
+      - criado_em
+      - dados
+      - id
+      - item_id
+      - item_tipo
+      - justificativa
     RegistroDecisaoPor:
       type: object
       properties:

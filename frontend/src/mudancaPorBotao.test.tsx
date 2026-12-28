@@ -46,7 +46,7 @@ describe('mudança feita por botão', () => {
     simularApi({
       ...COMO_ADMIN,
       'GET /marca/': comEscudo,
-      'GET /marca/historico/': [],
+      'GET /marca/historico/?limite=20': { itens: [], tem_mais: false },
       'PUT /marca/': MARCA_PADRAO_NEUTRA,
     })
     abrirComEndereco('/admin/marca')
@@ -59,7 +59,11 @@ describe('mudança feita por botão', () => {
   })
 
   it('a justificativa da restauração da marca', async () => {
-    simularApi({ ...COMO_ADMIN, 'GET /marca/': MARCA_PADRAO_NEUTRA, 'GET /marca/historico/': [] })
+    simularApi({
+      ...COMO_ADMIN,
+      'GET /marca/': MARCA_PADRAO_NEUTRA,
+      'GET /marca/historico/?limite=20': { itens: [], tem_mais: false },
+    })
     abrirComEndereco('/admin/marca')
     await userEvent.type(await screen.findByLabelText(/Justificativa da restauração/), 'Troca de gestão')
     expect(fecharPergunta()).toBe(true)

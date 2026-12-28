@@ -46,7 +46,7 @@ describe('personalização da marca', () => {
     simularApi({
       ...COMO_ADMIN,
       'GET /marca/': () => (falha ? falhar() : { ...MARCA_PADRAO_NEUTRA, nome_do_clube: 'Clube do Bairro' }),
-      'GET /marca/historico/': [],
+      'GET /marca/historico/?limite=20': { itens: [], tem_mais: false },
     })
     abrir('/admin/marca')
     const tentar = await screen.findByRole('button', { name: 'Tentar de novo' })
@@ -59,7 +59,11 @@ describe('personalização da marca', () => {
   })
 
   it('enquanto a identidade não chega, também não', async () => {
-    simularApi({ ...COMO_ADMIN, 'GET /marca/': MARCA_PADRAO_NEUTRA, 'GET /marca/historico/': [] })
+    simularApi({
+      ...COMO_ADMIN,
+      'GET /marca/': MARCA_PADRAO_NEUTRA,
+      'GET /marca/historico/?limite=20': { itens: [], tem_mais: false },
+    })
     const marca = segurar('GET /marca/')
     abrir('/admin/marca')
     await screen.findByRole('heading', { name: 'Personalização da marca' })
