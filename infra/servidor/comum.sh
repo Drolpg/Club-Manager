@@ -63,12 +63,17 @@ resumo_guardado() {
 
 # --- Parâmetros ----------------------------------------------------------------------------------------------
 carregar_parametros() {
-  PARAMETROS="$(aws ssm get-parameters --with-decryption --output json --names \
+  local primeiros outros
+  # A AWS aceita até 10 nomes por chamada.
+  primeiros="$(aws ssm get-parameters --with-decryption --output json --names \
     "/$PROJETO/config/endereco" "/$PROJETO/config/registro" "/$PROJETO/config/bucket" \
     "/$PROJETO/segredos/postgres-password" "/$PROJETO/segredos/django-secret-key" \
     "/$PROJETO/segredos/email-url" "/$PROJETO/segredos/remetente" \
     "/$PROJETO/segredos/google-client-id" "/$PROJETO/segredos/fcm-conta-de-servico" \
     "/$PROJETO/segredos/email-dos-avisos")"
+  outros="$(aws ssm get-parameters --with-decryption --output json --names \
+    "/$PROJETO/segredos/impressao-do-aplicativo")"
+  PARAMETROS="$(jq -s '{Parameters: (map(.Parameters) | add)}' <<<"$primeiros$outros")"
   ENDERECO="$(parametro config/endereco)"
   BUCKET="$(parametro config/bucket)"
 }
@@ -102,6 +107,7 @@ gravar_env() {
     linha_do_env EMAIL_URL "$(parametro segredos/email-url)"
     linha_do_env DEFAULT_FROM_EMAIL "${remetente:-Club Manager <nao-responda@$ENDERECO>}"
     linha_do_env GOOGLE_CLIENT_ID "$(parametro segredos/google-client-id)"
+    linha_do_env IMPRESSAO_DO_APLICATIVO "$(parametro segredos/impressao-do-aplicativo)"
     linha_do_env FCM_CONTA_DE_SERVICO "$(parametro segredos/fcm-conta-de-servico)"
   } >"$TEMPORARIA/segredos.env"
   chmod 600 "$TEMPORARIA/segredos.env"
