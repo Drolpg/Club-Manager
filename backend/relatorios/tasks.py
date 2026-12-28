@@ -50,6 +50,14 @@ def gerar_relatorio(pedido_id: str) -> None:
     geracao.gerar(uuid.UUID(pedido_id))
 
 
+@shared_task(name="relatorios.retirar_arquivos")
+def retirar_arquivos() -> dict[str, int]:
+    """Depois de uma anonimização: os arquivos gerados antes dela saem. Idempotente."""
+    from relatorios.services import rotina_diaria
+
+    return rotina_diaria.retirar_todos()
+
+
 @shared_task(name="relatorios.encerrar_pedidos_presos", base=_TarefaQueSabeQuandoEntrou, bind=True)
 def encerrar_pedidos_presos(self: Any) -> dict[str, int]:
     """De hora em hora: dá como falha o pedido que a fila perdeu e o que parou de gerar. Idempotente."""

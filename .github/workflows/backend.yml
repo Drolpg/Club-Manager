@@ -78,6 +78,8 @@ jobs:
         run: bash infra/testes/copia.sh
       - name: Recomeço sem os lançamentos, volta e limpeza
         run: bash infra/testes/recomecar.sh
+      - name: Restauração sem trazer de volta quem foi anonimizado
+        run: bash infra/testes/restauracao.sh
       - name: Tamanho máximo do envio
         run: bash infra/testes/corpo.sh
       - name: Entrega do aplicativo pelo proxy

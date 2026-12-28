@@ -2,6 +2,7 @@
 # Restaura uma cópia. Uso: restaurar.sh <cópia> ensaio|valer
 # ensaio: banco temporário, compara a contagem das tabelas, confere os anexos e apaga tudo.
 # valer: o banco atual é guardado com outro nome, e não apagado; os anexos da cópia são acrescentados.
+# As contas anonimizadas depois da cópia são anonimizadas de novo antes de o banco restaurado entrar no ar.
 source "$(dirname "${BASH_SOURCE[0]}")/comum.sh"
 
 COPIA="${1:-}"
@@ -56,26 +57,52 @@ gzip --test "$PASTA/anexos.tar.gz"
 ANEXOS="$(tar -tzf "$PASTA/anexos.tar.gz" | grep -vc '/$' || true)"
 echo "Tabelas conferidas: $(wc -l <"$TEMPORARIA/contagens.txt"). Anexos na cópia: $ANEXOS."
 
+LISTA="$TEMPORARIA/lista.txt"
+juntar_anonimizadas "$VERSAO" "$LISTA"
+QUANTAS="$(cut -d '|' -f 1 "$LISTA" | sort -u | wc -l)"
+
 if [ "$MODO" = ensaio ]; then
+  [ "$QUANTAS" -eq 0 ] || echo "Contas que seriam anonimizadas de novo, se a cópia as tiver: $QUANTAS."
   echo "Ensaio certo, em $((SECONDS - INICIO)) segundos. Nada do sistema mudou."
   exit 0
 fi
 
 ATUAL="$(banco_do_sistema "$VERSAO")"
 GUARDADO="antes_$MARCA"
-preparar_versao "$VERSAO_DA_COPIA" "$(resumo_guardado RESUMO_DA_API "$PASTA/imagens.txt")" \
-  "$(resumo_guardado RESUMO_DO_SITE "$PASTA/imagens.txt")"
-composicao "$VERSAO_DA_COPIA" pull --quiet
+if [ "$QUANTAS" -eq 0 ]; then
+  preparar_versao "$VERSAO_DA_COPIA" "$(resumo_guardado RESUMO_DA_API "$PASTA/imagens.txt")" \
+    "$(resumo_guardado RESUMO_DO_SITE "$PASTA/imagens.txt")"
+  composicao "$VERSAO_DA_COPIA" pull --quiet
+else
+  exigir_quem_anonimiza "$VERSAO" "$NOVO"
+fi
 
 echo "Parando a API e o worker"
 PARADO=sim
 composicao "$VERSAO" stop api worker
+
+# De novo, com a API parada: alguém pode ter sido anonimizado desde a primeira leitura.
+juntar_anonimizadas "$VERSAO" "$LISTA"
+VERSAO_QUE_SOBE="$VERSAO_DA_COPIA"
+if [ -s "$LISTA" ]; then
+  # Com a versão no ar, e não com a da cópia, que pode não saber anonimizar. Antes dos anexos e da troca: se
+  # falhar, o banco novo sai e nada mudou. Os avisos aos outros módulos esperam na fila até o worker voltar.
+  exigir_quem_anonimiza "$VERSAO" "$NOVO"
+  echo "Anonimizando de novo as contas anonimizadas depois da cópia"
+  no_banco "$VERSAO" "$NOVO" migrate --noinput </dev/null >/dev/null 2>"$ERRO" ||
+    falhar "O banco da cópia não foi atualizado. Nada foi trocado. O motivo está no servidor, em $ERRO."
+  no_banco "$VERSAO" "$NOVO" reaplicar_anonimizacoes <"$LISTA" 2>"$ERRO" ||
+    falhar "As contas não foram anonimizadas de novo. Nada foi trocado. O motivo está no servidor, em $ERRO."
+  rm -f "$ERRO"
+  VERSAO_QUE_SOBE="$VERSAO"
+fi
+
 composicao "$VERSAO" run --rm --no-deps -T api tar -C /app/media -xzf - <"$PASTA/anexos.tar.gz"
 trocar_bancos "$VERSAO" "$ATUAL" "$NOVO" "$GUARDADO"
 PARADO=nao
 
-echo "Subindo a versão da cópia, $VERSAO_DA_COPIA"
-marcar_atual "$VERSAO_DA_COPIA"
-subir_versao "$VERSAO_DA_COPIA" ||
+echo "Subindo a versão $VERSAO_QUE_SOBE"
+marcar_atual "$VERSAO_QUE_SOBE"
+subir_versao "$VERSAO_QUE_SOBE" ||
   falhar "Os dados foram restaurados, mas o sistema não respondeu. O banco anterior está guardado: $GUARDADO"
 echo "Restaurada $COPIA em $((SECONDS - INICIO)) segundos. O banco anterior ficou guardado como $GUARDADO."

@@ -32,11 +32,11 @@ import {
 } from '../ui'
 import {
   ROTULO_DO_ALVO,
-  SITUACAO_DO_USUARIO,
   descreverOrigem,
   mensagemDoErro,
   mensagemDosErros,
   rotuloDaAcao,
+  situacaoDoUsuario,
 } from '../mensagens'
 import { useProtecao } from '../saidaProtegida'
 import { useDescarte } from '../useDescarte'
@@ -534,6 +534,7 @@ export function UsuarioDetalhe() {
   }
 
   const ativo = dados?.usuario?.situacao === 'ATIVO'
+  const anonimizado = dados?.usuario?.anonimizado === true
   const nome = dados?.usuario?.nome ?? 'Usuário'
 
   function classificar(evento: FormEvent) {
@@ -574,7 +575,7 @@ export function UsuarioDetalhe() {
           <div className="grupo-botoes">
             {dados.usuario && (
               <SeloDeSituacao tom={dados.usuario.situacao === 'ATIVO' ? 'ok' : 'neutro'}>
-                {SITUACAO_DO_USUARIO[dados.usuario.situacao]}
+                {situacaoDoUsuario(dados.usuario)}
               </SeloDeSituacao>
             )}
             {dados.usuario?.admin && <SeloDeSituacao tom="marca">Admin</SeloDeSituacao>}
@@ -635,7 +636,11 @@ export function UsuarioDetalhe() {
                   <Alerta variante="ok">{salva ? 'Classificação salva.' : null}</Alerta>
                 </form>
               ) : (
-                <p>Só usuário ativo pode ser classificado.</p>
+                <p>
+                  {anonimizado
+                    ? 'Uma conta anonimizada não pode ser classificada.'
+                    : 'Só usuário ativo pode ser classificado.'}
+                </p>
               )}
             </div>
           </section>
@@ -664,40 +669,42 @@ export function UsuarioDetalhe() {
                 Acesso total: {dados.acessoTotal ? 'concedido' : 'não concedido'}.
                 <Informacao sobre="acessoTotal" />
               </p>
-              <div className="grupo-botoes">
-                {dados.acessoTotal ? (
-                  <Botao
-                    variante="perigo"
-                    onClick={() =>
-                      pedirConfirmacao({
-                        rotulo: 'Revogar acesso total',
-                        texto: DA_PERMISSAO.revogarAcessoTotal(nome),
-                        perigo: true,
-                        acao: () => executar(() => permissoes.revogar(dados.acessoTotal?.id ?? '')),
-                      })
-                    }
-                  >
-                    Revogar acesso total
-                  </Botao>
-                ) : (
-                  <Botao
-                    variante="secundario"
-                    onClick={() =>
-                      pedirConfirmacao({
-                        rotulo: 'Conceder acesso total',
-                        texto: DA_PERMISSAO.concederAcessoTotal(nome),
-                        acao: () => executar(() => permissoes.conceder(ACESSO_TOTAL, 'USUARIO', id)),
-                      })
-                    }
-                  >
-                    Conceder acesso total
-                  </Botao>
-                )}
-              </div>
+              {!anonimizado && (
+                <div className="grupo-botoes">
+                  {dados.acessoTotal ? (
+                    <Botao
+                      variante="perigo"
+                      onClick={() =>
+                        pedirConfirmacao({
+                          rotulo: 'Revogar acesso total',
+                          texto: DA_PERMISSAO.revogarAcessoTotal(nome),
+                          perigo: true,
+                          acao: () => executar(() => permissoes.revogar(dados.acessoTotal?.id ?? '')),
+                        })
+                      }
+                    >
+                      Revogar acesso total
+                    </Botao>
+                  ) : (
+                    <Botao
+                      variante="secundario"
+                      onClick={() =>
+                        pedirConfirmacao({
+                          rotulo: 'Conceder acesso total',
+                          texto: DA_PERMISSAO.concederAcessoTotal(nome),
+                          acao: () => executar(() => permissoes.conceder(ACESSO_TOTAL, 'USUARIO', id)),
+                        })
+                      }
+                    >
+                      Conceder acesso total
+                    </Botao>
+                  )}
+                </div>
+              )}
             </div>
           </section>
 
-          {dados.usuario && <AparelhosDoApp key={id} outro={dados.usuario} />}
+          {dados.usuario && !anonimizado && <AparelhosDoApp key={id} outro={dados.usuario} />}
 
           <section aria-labelledby="historico" className="ds-cartao">
             <header className="ds-cartao-cabecalho">

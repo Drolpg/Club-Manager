@@ -7,6 +7,7 @@ from django.db import models
 from django.db.models.functions import Lower
 
 from acesso.domain import sessao_do_aplicativo
+from acesso.domain.anonimizacao import Marcadores
 from acesso.domain.convite import SituacaoDoConvite, situacao_do_convite
 
 
@@ -104,6 +105,18 @@ class Usuario(AbstractBaseUser):
         self.email = email
         self.email_verificado_em = agora
         self.google_sub = None
+
+    def anonimizar(self, marcadores: Marcadores, agora: datetime) -> None:
+        """Tira tudo o que é da pessoa. Não tem volta: o que havia antes não fica em lugar nenhum."""
+        self.nome = marcadores.nome
+        self.nome_de_usuario = marcadores.nome_de_usuario
+        self.email = marcadores.email
+        self.telefone = ""
+        self.google_sub = None
+        self.last_login = None
+        self.admin = False
+        self.set_unusable_password()
+        self.anonimizado_em = agora
 
 
 class Convite(models.Model):
@@ -234,8 +247,8 @@ class MotivoDoEncerramento(models.TextChoices):
 class SessaoDoAplicativo(models.Model):
     """Acesso de um usuário por uma instalação do app, provado em cada requisição pelo token (ADR-023).
 
-    O banco guarda só o hash do token. A sessão nunca é apagada: encerrar só registra quando e por quê, e só
-    muda pelo método `encerrar`.
+    O banco guarda só o hash do token. A sessão nunca é apagada: encerrar só registra quando e por quê. Só
+    muda pelos métodos `encerrar` e `anonimizar`.
     """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
@@ -285,6 +298,11 @@ class SessaoDoAplicativo(models.Model):
         self.encerrada_em = agora
         self.motivo_do_encerramento = motivo
         return True
+
+    def anonimizar(self) -> None:
+        """O ID novo não liga mais a sessão ao aparelho, nem às outras sessões da mesma pessoa."""
+        self.modelo = "Aparelho removido"
+        self.instalacao_id = uuid.uuid4()
 
     def vale_em(self, agora: datetime) -> bool:
         return sessao_do_aplicativo.vale(

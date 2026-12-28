@@ -59,7 +59,7 @@ A_SITUACAO_RECUSA_A_SEGUNDA = (
     | _rotas("aprovacoes/motivos/{id}/", "desativar", "reativar")
     | _rotas("aplicativo/versoes/{id}/", "retirar")
     | _rotas("acesso/convites/{id}/", "regenerar", "revogar")
-    | _rotas("acesso/usuarios/{id}/", "desativar", "reativar", "tornar-admin", "remover-admin")
+    | _rotas("acesso/usuarios/{id}/", "desativar", "reativar", "tornar-admin", "remover-admin", "anonimizar")
     | _rotas(
         "financeiro/cobrancas/{id}/",
         *("cancelar", "isentar", "validar-pagamento", "rejeitar-pagamento", "questionamento/decidir"),

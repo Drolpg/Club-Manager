@@ -300,13 +300,15 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-186 | Quem anexa um comprovante vê, antes de escolher o arquivo, o aviso para cobrir CPF, agência e conta | Em implementação |
 | RF-194 | O site tem uma página pública de privacidade, em `/privacidade`, aberta sem sessão, com o texto do aviso do cadastro | Em implementação |
 
-##### Correção de conta (v1.3.0)
+##### Correção e anonimização de conta
 
 | ID | Requisito | Status |
 | --- | --- | --- |
+| RF-180 | O admin anonimiza, a pedido da pessoa, uma conta desativada: nome, nome de usuário, e-mail, telefone, senha e vínculo com o Google saem do cadastro, e os registros antigos passam a mostrar um marcador. Não tem volta | Em implementação |
 | RF-181 | O admin corrige o nome de uma conta ativa ou desativada; a pessoa com a conta ativa é avisada por e-mail | Em implementação |
 | RF-182 | O admin pede a troca do e-mail de uma conta ativa; o endereço novo recebe um link, e o atual, um aviso. Nada muda até a pessoa confirmar | Em implementação |
 | RF-183 | A pessoa conclui a troca do e-mail com o link e a senha da conta; todas as sessões dela terminam, e o endereço antigo é avisado | Em implementação |
+| RF-184 | Restaurar uma cópia de segurança não traz de volta os dados de quem foi anonimizado depois dela | Em implementação |
 
 ##### E-mails com a marca do clube
 
@@ -364,6 +366,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RN-032 | A chave Pix ou a categoria usada por uma recorrência ativa não é desativada: a recusa diz quantas a usam e manda trocá-la nelas ou desativá-las antes. A recorrência que já parou por isso não gera cobrança, e a rotina diária a registra no log e a conta | Financeiro |
 | RN-033 | O fluxo de caixa cobre até 60 meses, contando o primeiro e o último. A geração de um relatório tem tempo máximo de 10 minutos: passando dele, o pedido falha e quem pediu é avisado | Relatórios |
 | RN-034 | A competência que vence sem ter sido gerada não vira cobrança depois: a rotina diária a registra no log e a conta por 31 dias, e quem opera o financeiro cria uma cobrança avulsa. A que venceu antes de a recorrência existir, ou durante uma suspensão, não conta | Financeiro |
+| RN-039 | Só conta desativada é anonimizada, nunca a de quem pede, e não com cobrança, saída, solicitação ou evento da pessoa em andamento. Depois disso, nada mais muda na conta | Identidade e Permissões |
 | RN-041 | O e-mail de uma conta só muda com o link enviado ao endereço novo e a senha da conta, também para o admin. A exceção é o comando do servidor, para quem perdeu a senha e o e-mail: o link dele dispensa a senha, e a auditoria registra o pedido | Identidade e Permissões |
 | RN-042 | Quando um nome é corrigido, a notificação que cita o nome antigo perde o texto; o registro, a data e o vínculo com o item ficam. É a única alteração aceita numa notificação, além da leitura | Notificações |
 | RN-043 | O clube tem no máximo dois estilos ativos, também quando duas pessoas agem ao mesmo tempo | Marca |
@@ -509,6 +512,15 @@ Troca do e-mail (RF-182 e RF-183):
 
 As duas rotas do link não existem em `acesso/app/`. O link colado no app abre o site.
 
+Anonimização (RF-180 e RF-184):
+
+1. O admin confirma em `POST /api/v1/acesso/usuarios/{id}/anonimizar/`, com a data do pedido, o nome de usuário da
+   conta e a própria senha, que tem os limites de tentativas do login. Só no site; o app mostra a conta como ela ficou.
+2. Saem também o modelo dos aparelhos, o texto dos avisos que citam o nome e os relatórios já gerados. Ficam os
+   lançamentos, as decisões e o histórico, com o marcador, e o que alguém escreveu ou anexou.
+3. Ao restaurar uma cópia, o roteiro refaz as anonimizações feitas depois dela antes de os dados entrarem no ar
+   (`infra/README.md`). Se não conseguir, nada é trocado.
+
 ### Erros
 
 Toda resposta de erro tem o mesmo envelope, com um código estável:
@@ -538,7 +550,7 @@ R$ 9.999.999.999,99. Acima disso, a recusa é `VALIDATION_ERROR` em `itens` ou e
 | `CSRF_FAILED` | 403 | Escrita sem o token CSRF válido |
 | `VALIDATION_ERROR` | 400 | Campo ausente, mal formatado, arquivo inválido ou senha fora da política |
 | `NOT_FOUND` | 404 | Recurso, rota ou ativo de marca desvinculado ou inexistente |
-| `MUITAS_TENTATIVAS` | 429 | Limite de tentativas de login ou de requisições por IP; mais de 3 pedidos de troca de e-mail por hora na mesma conta |
+| `MUITAS_TENTATIVAS` | 429 | Limite de tentativas de login ou de requisições por IP; por hora, mais de 5 correções do nome de uma conta ou 20 do mesmo admin, e mais de 3 pedidos de troca de e-mail para a mesma conta ou o mesmo endereço, ou 10 do mesmo admin |
 | `INDISPONIVEL` | 503 | O limite de tentativas não pôde ser conferido (login, cadastro, convite, recuperação de senha): nada foi feito, e basta tentar de novo em alguns minutos |
 | `CREDENCIAIS_INVALIDAS` | 401 | Identificador ou senha errados, conta inexistente ou inativa |
 | `EMAIL_NAO_VERIFICADO` | 403 | Senha certa numa conta que aguarda verificação |
@@ -551,6 +563,8 @@ R$ 9.999.999.999,99. Acima disso, a recusa é `VALIDATION_ERROR` em `itens` ou e
 | `NAO_PODE_ALTERAR_A_SI_MESMO` | 422 | Desativar a si mesmo ou tirar o próprio papel de admin |
 | `CONVITE_NAO_ESTA_ATIVO`, `CONVITE_NAO_PODE_SER_REGENERADO` | 422 | Ação fora da situação do convite |
 | `USUARIO_NAO_ESTA_ATIVO`, `USUARIO_NAO_ESTA_INATIVO`, `USUARIO_JA_E_ADMIN`, `USUARIO_NAO_E_ADMIN` | 422 | Ação fora da situação do usuário |
+| `CONTA_ANONIMIZADA` | 409 | Qualquer ação sobre uma conta já anonimizada |
+| `CONTA_COM_PENDENCIAS` | 409 | Anonimizar com algo da pessoa em andamento; `details` traz a quantidade de `cobrancas`, `saidas`, `solicitacoes` ou `eventos` |
 | `NOME_EM_USO` | 409 | Cargo ou setor com nome já usado (sem diferenciar maiúsculas) |
 | `CARGO_EM_USO`, `SETOR_EM_USO` | 422 | Desativar cargo ou setor que usuários ativos têm; `details.usuarios` traz a quantidade |
 | `CARGO_INATIVO`, `SETOR_INATIVO` | 422 | Classificar com cargo ou setor inativo |
@@ -790,8 +804,8 @@ Tabelas da `v1.3.0`:
 - `acesso_trocadeemail`: a conta, quem pediu (nulo pelo servidor), as datas e a situação (`PENDENTE`, `CONFIRMADA`,
   `CANCELADA`, `VENCIDA`). Há no máximo uma pendente por conta. O endereço novo só existe enquanto ela está pendente, e
   o antigo, até o aviso sair, por no máximo 24 horas. Uma tarefa de hora em hora vence os pedidos e limpa os endereços.
-- `acesso_usuario.anonimizado_em`: sempre vazio. É preparo para a anonimização, que não existe: nenhuma rota, tela ou
-  comando o preenche.
+- `acesso_usuario.anonimizado_em`: a data em que a conta foi anonimizada (RF-180); vazio nas outras. Uma trava do
+  banco recusa dado da pessoa que sobre numa conta com essa data.
 
 ## 6. Critérios de aceite por marco
 
@@ -978,6 +992,8 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-181` | Em implementação (só no site) | `backend/acesso/tests/test_correcao_do_nome.py`, `backend/acesso/tests/test_acoes_dos_itens.py`, `frontend/src/corrigirConta.test.tsx`; no app, o histórico: `mobile/src/telas/historicoDoUsuario.test.tsx` |
 | `RF-182` | Em implementação (só no site) | `backend/acesso/tests/test_troca_de_email.py`, `backend/acesso/tests/test_corridas_da_troca_de_email.py`, `frontend/src/corrigirConta.test.tsx` |
 | `RF-183` | Em implementação (só no site) | `backend/acesso/tests/test_troca_de_email.py`, `backend/acesso/tests/test_corridas_da_troca_de_email.py`, `backend/acesso/tests/test_base_da_privacidade.py` (a tabela da troca), `frontend/src/confirmarEmail.test.tsx`, `frontend/src/motivoAoRecarregar.test.tsx` (o motivo na tela de entrar ao recarregar); no app, o link abre o site: `mobile/src/telas/linkDaTrocaDeEmail.test.tsx` |
+| `RF-180`, `RN-039` | Em implementação (só no site) | `backend/acesso/tests/test_anonimizacao.py`, `backend/financeiro/tests/test_anonimizacao_com_pendencias.py`, `backend/aprovacoes/tests/test_anonimizacao_com_pendencias.py`, `backend/eventos/tests/test_anonimizacao_com_pendencias.py`, `backend/relatorios/tests/test_retirar_arquivos.py`, `backend/tests/test_nome_depois_da_anonimizacao.py`, `backend/tests/test_privacidade_sem_vazamento.py`, `frontend/src/anonimizar.test.tsx`; no app, a conta como ficou: `mobile/src/telas/contaAnonimizada.test.tsx` |
+| `RF-184` | Em implementação | `backend/acesso/tests/test_reaplicar_anonimizacoes.py`, `backend/tests/test_roteiro_da_restauracao.py`, `infra/testes/restauracao.sh` (em contêineres, no CI) |
 | `RN-041` | Em implementação | `backend/acesso/tests/test_troca_de_email.py` (outro admin com o link não toma a conta), `backend/acesso/tests/test_comando_trocar_email.py` (o comando do servidor) |
 | `RN-042` | Em implementação | `backend/notificacoes/tests/test_texto_retirado.py` |
 | `RNF-26` | Em implementação | `backend/acesso/tests/test_correcao_do_nome.py`, `backend/acesso/tests/test_troca_de_email.py`, `backend/notificacoes/tests/test_texto_retirado.py` (o nome fora do log), `backend/kernel/tests/test_correio.py` (o endereço fora da falha de envio) |

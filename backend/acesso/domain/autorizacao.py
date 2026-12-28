@@ -1,7 +1,8 @@
 """Funções puras de autorização de `acesso` (RF-169, ADR-026).
 
 Decide as ações gerais do módulo, as ações disponíveis em cada usuário para o admin e as ações disponíveis em
-cada convite. As condições espelham os serviços (`usuarios.py`, `correcao.py` e `convites.py`).
+cada convite. As condições espelham os serviços (`usuarios.py`, `correcao.py`, `anonimizacao.py` e
+`convites.py`).
 """
 
 from acesso.domain.convite import SituacaoDoConvite
@@ -15,6 +16,7 @@ ACAO_TORNAR_ADMIN = "tornar_admin"
 ACAO_REMOVER_ADMIN = "remover_admin"
 ACAO_CORRIGIR_NOME = "corrigir_nome"
 ACAO_TROCAR_EMAIL = "trocar_email"
+ACAO_ANONIMIZAR = "anonimizar"
 
 PAPEL_ADMIN = "ADMIN"
 PAPEL_DIRETOR = "DIRETOR"
@@ -43,10 +45,20 @@ def papel_do_usuario(admin: bool) -> str:
 
 
 def acoes_do_usuario(
-    *, situacao: str, alvo_admin: bool, e_o_proprio: bool, ator_ativo: bool, ator_admin: bool
+    *,
+    situacao: str,
+    alvo_admin: bool,
+    e_o_proprio: bool,
+    ator_ativo: bool,
+    ator_admin: bool,
+    anonimizado: bool = False,
 ) -> tuple[str, ...]:
-    """Ações de administração disponíveis sobre um usuário, conforme o estado e o ator (RF-169, RN-024)."""
-    if not (ator_ativo and ator_admin):
+    """Ações de administração disponíveis sobre um usuário, conforme o estado e o ator (RF-169, RN-024).
+
+    A de anonimizar aparece mesmo com cobrança ou saída em andamento, que `acesso` não conhece: a rota as
+    recusa.
+    """
+    if anonimizado or not (ator_ativo and ator_admin):
         return ()
     acoes: list[str] = []
     if situacao == _USUARIO_ATIVO and not e_o_proprio:
@@ -61,6 +73,8 @@ def acoes_do_usuario(
         acoes.append(ACAO_CORRIGIR_NOME)
     if situacao == _USUARIO_ATIVO:
         acoes.append(ACAO_TROCAR_EMAIL)
+    if situacao == _USUARIO_INATIVO and not e_o_proprio:
+        acoes.append(ACAO_ANONIMIZAR)
     return tuple(acoes)
 
 

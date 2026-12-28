@@ -43,12 +43,6 @@ _ESPERA_PARA_REPOR = timedelta(minutes=10)
 _CAMPOS_DO_ENCERRAMENTO = ("situacao", "encerrada_em", "email_novo", "email_anterior")
 
 
-def _invalido(campo: str, mensagem: str) -> BusinessError:
-    return BusinessError(
-        "VALIDATION_ERROR", "Os dados enviados são inválidos.", status=400, details={campo: [mensagem]}
-    )
-
-
 def _email_em_uso() -> BusinessError:
     return BusinessError("EMAIL_EM_USO", "Este e-mail já está em uso.", status=409)
 
@@ -60,23 +54,15 @@ def _limitar(*contagens: tuple[str, str, int]) -> None:
         )
 
 
-def _recusar_anonimizada(alvo: Usuario) -> None:
-    if alvo.anonimizado_em is not None:
-        raise BusinessError(
-            "CONTA_ANONIMIZADA", "Esta conta foi anonimizada e não pode mais ser alterada.", status=409
-        )
-
-
 @transaction.atomic
 def corrigir_nome(*, ator: Usuario, usuario_id: uuid.UUID, nome: str) -> Usuario:
     """Troca o nome de conta ativa ou desativada, até a do próprio admin. O mesmo nome não muda nada."""
     alvo = usuarios.travar_alvo(ator, usuario_id)
-    _recusar_anonimizada(alvo)
     if alvo.situacao == Situacao.AGUARDANDO_VERIFICACAO:
         raise BusinessError("USUARIO_NAO_ESTA_ATIVO", "Quem ainda não verificou o e-mail não é corrigido.")
     novo = normalizar_nome(nome)
     if motivo := usuarios.motivo_do_nome(novo):
-        raise _invalido("nome", motivo)
+        raise usuarios.campo_invalido("nome", motivo)
     anterior = alvo.nome
     if novo == anterior:
         return alvo
@@ -127,7 +113,7 @@ def pedir_troca_pelo_servidor(*, nome_de_usuario: str, email: str) -> None:
 
 
 def _exigir_que_possa_trocar(alvo: Usuario) -> None:
-    _recusar_anonimizada(alvo)
+    usuarios.recusar_anonimizada(alvo)
     if not alvo.is_active:
         raise BusinessError("USUARIO_NAO_ESTA_ATIVO", "Só conta ativa pode trocar de e-mail.")
 
@@ -136,9 +122,9 @@ def _endereco_aceito(alvo: Usuario, email: str) -> str:
     _exigir_que_possa_trocar(alvo)
     novo = normalizar_email(email)
     if len(novo) > _EMAIL_MAXIMO:
-        raise _invalido("email", "Informe um e-mail válido.")
+        raise usuarios.campo_invalido("email", "Informe um e-mail válido.")
     if motivo := usuarios.motivo_do_email(novo):
-        raise _invalido("email", motivo)
+        raise usuarios.campo_invalido("email", motivo)
     # O cadastro vencido que a rotina ainda não descartou não pode prender o endereço.
     cadastro.descartar_cadastros_vencidos()
     if Usuario.objects.filter(email__iexact=novo).exists():
@@ -192,7 +178,7 @@ def confirmar_troca_de_email(*, token: str, senha: str, origem: str) -> uuid.UUI
 def _conferir_senha(conta: Usuario, senha: str, origem: str) -> Usuario:
     """A mesma conferência do login, com os mesmos limites de tentativas (ADR-032)."""
     if not senha:
-        raise _invalido("senha", "Informe a senha da conta.")
+        raise usuarios.campo_invalido("senha", "Informe a senha da conta.")
     try:
         conferida = sessao.autenticar(identificador=conta.email, senha=senha, origem=origem)
     except BusinessError as erro:
@@ -207,7 +193,7 @@ def _conferir_senha(conta: Usuario, senha: str, origem: str) -> Usuario:
 
 
 def _senha_recusada() -> BusinessError:
-    return _invalido(
+    return usuarios.campo_invalido(
         "senha", "Senha incorreta. Se você não lembra dela, use “Esqueci a senha” e abra este link de novo."
     )
 

@@ -584,6 +584,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/acesso/usuarios/{usuario_id}/anonimizar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Anonimizar um usuário
+         * @description Só de conta desativada, sem cobrança nem saída em andamento, e nunca a de quem pede. **Não tem volta:** o nome, o nome de usuário, o e-mail, o telefone e o vínculo com o Google saem do cadastro, e os registros antigos passam a mostrar um marcador. A senha errada volta no campo `senha`, com 400.
+         */
+        post: operations["acesso_usuarios_anonimizar_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/acesso/usuarios/{usuario_id}/desativar/": {
         parameters: {
             query?: never;
@@ -4107,6 +4127,18 @@ export interface components {
          * @enum {string}
          */
         AlvoTipoEnum: "CARGO" | "SETOR" | "USUARIO";
+        /** @description A data do pedido e a confirmação. Sem campo de texto livre, para ninguém escrever o nome da pessoa. */
+        AnonimizacaoRequest: {
+            /**
+             * Format: date
+             * @description Quando a pessoa pediu. Até hoje.
+             */
+            pedido_em: string;
+            /** @description O nome de usuário da conta, digitado para confirmar. */
+            nome_de_usuario: string;
+            /** @description A senha de quem está anonimizando. */
+            senha: string;
+        };
         /** @description O aparelho do app: o ID de instalação, a plataforma e o modelo (nunca o nome dado pelo dono). */
         AparelhoRequest: {
             /** Format: uuid */
@@ -6342,6 +6374,7 @@ export interface components {
             readonly tem_cargo: boolean;
             readonly papel: string;
             readonly com_cargo: boolean;
+            readonly anonimizado: boolean;
             readonly acoes: string[];
         };
         Versao: {
@@ -8682,6 +8715,112 @@ export interface operations {
             };
             /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    acesso_usuarios_anonimizar_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                usuario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnonimizacaoRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsuarioDoAdmin"];
+                };
+            };
+            /** @description Entrada inválida (`VALIDATION_ERROR`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflito com o que já existe. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Regra de negócio violada pela situação atual do item. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Muitas tentativas (`MUITAS_TENTATIVAS`). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
