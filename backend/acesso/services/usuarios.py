@@ -11,8 +11,11 @@ from django.utils import timezone
 
 from acesso import public
 from acesso.domain.identificacao import (
+    email_sem_letra_parecida,
     nome_de_usuario_valido,
+    nome_so_com_o_que_aparece,
     normalizar_email,
+    normalizar_nome,
     normalizar_telefone,
     telefone_valido,
 )
@@ -25,26 +28,45 @@ from kernel import events
 from kernel.busca import contem
 from kernel.errors import BusinessError
 
+_NOME_MAXIMO = 120
 
-def email_valido(email: str) -> bool:
+
+def motivo_do_email(email: str) -> str | None:
+    """Por que um e-mail, já normalizado, não pode entrar numa conta; `None` se pode."""
+    if not email_sem_letra_parecida(email):
+        return (
+            "Use um e-mail sem acento e sem letra de outro alfabeto. Domínio internacional, que também "
+            "aparece como “xn--”, não é aceito."
+        )
     try:
         validate_email(email)
     except ValidationError:
-        return False
-    return True
+        return "Informe um e-mail válido."
+    return None
+
+
+def motivo_do_nome(nome: str) -> str | None:
+    """Por que um nome, já normalizado, não pode ser gravado; `None` se pode."""
+    if not nome:
+        return "Informe o nome."
+    if not nome_so_com_o_que_aparece(nome):
+        return "O nome tem caracteres que não aparecem na tela. Apague e digite de novo, sem colar."
+    if len(nome) > _NOME_MAXIMO:
+        return f"Use até {_NOME_MAXIMO} caracteres."
+    return None
 
 
 def validar_dados(*, nome: str, nome_de_usuario: str, email: str, telefone: str, senha: str) -> None:
     """Confere formato e política de senha. Levanta `VALIDATION_ERROR` apontando cada campo."""
     erros: dict[str, list[str]] = {}
-    if not nome.strip():
-        erros["nome"] = ["Informe o nome."]
+    if motivo := motivo_do_nome(nome):
+        erros["nome"] = [motivo]
     if not nome_de_usuario_valido(nome_de_usuario):
         erros["nome_de_usuario"] = [
             "Use de 3 a 30 caracteres: letras sem acento, números, ponto, hífen ou sublinhado."
         ]
-    if not email_valido(email):
-        erros["email"] = ["Informe um e-mail válido."]
+    if motivo := motivo_do_email(email):
+        erros["email"] = [motivo]
     if telefone and not telefone_valido(telefone):
         erros["telefone"] = ["Informe um telefone com 8 a 15 dígitos."]
     try:
@@ -68,6 +90,7 @@ def criar_usuario(
     google_sub: str | None = None,
 ) -> Usuario:
     """Cria a conta depois de validar os dados e a unicidade. Chame dentro de uma transação."""
+    nome = normalizar_nome(nome)
     email = normalizar_email(email)
     telefone = normalizar_telefone(telefone)
     nome_de_usuario = nome_de_usuario.strip()
@@ -79,7 +102,7 @@ def criar_usuario(
         raise BusinessError("EMAIL_EM_USO", "Este e-mail já está em uso.", status=409)
 
     usuario = Usuario(
-        nome=nome.strip(),
+        nome=nome,
         nome_de_usuario=nome_de_usuario,
         email=email,
         telefone=telefone,

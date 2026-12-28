@@ -15,9 +15,9 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from acesso import public, tasks
-from acesso.domain.identificacao import normalizar_email
+from acesso.domain.identificacao import normalizar_email, normalizar_nome
 from acesso.models import MotivoDoEncerramento, Situacao, SituacaoDaTroca, TrocaDeEmail, Usuario
-from acesso.services import sessao, sessao_do_aplicativo, usuarios
+from acesso.services import cadastro, sessao, sessao_do_aplicativo, usuarios
 from acesso.services.tokens import PRAZO_DA_TROCA_DE_EMAIL, ler_token_da_troca, link_invalido
 from auditoria import public as auditoria
 from kernel import events, fila, rate_limit
@@ -25,8 +25,14 @@ from kernel.errors import BusinessError
 
 logger = logging.getLogger(__name__)
 
-_LIMITE_DE_PEDIDOS = 3
-_JANELA_DE_PEDIDOS = 60 * 60
+# Por hora. Cada correção manda e-mail e fica na auditoria: sem limite, uma enxurrada esconderia o aviso que
+# importa. Cada pedido de troca é um link novo, e um link é uma chance de tentar a senha.
+_JANELA = 60 * 60
+_NOMES_POR_CONTA = 5
+_NOMES_POR_QUEM_PEDE = 20
+_TROCAS_POR_CONTA = 3
+_TROCAS_POR_QUEM_PEDE = 10
+_TROCAS_POR_DESTINO = 3
 _EMAIL_MAXIMO = 254
 
 # Quanto tempo o endereço antigo fica guardado à espera do aviso, e quando a rotina passa a repor o envio. A
@@ -47,6 +53,13 @@ def _email_em_uso() -> BusinessError:
     return BusinessError("EMAIL_EM_USO", "Este e-mail já está em uso.", status=409)
 
 
+def _limitar(*contagens: tuple[str, str, int]) -> None:
+    if not rate_limit.allow(contagens, window=_JANELA):
+        raise BusinessError(
+            "MUITAS_TENTATIVAS", "Muitos pedidos na última hora. Espere para pedir de novo.", status=429
+        )
+
+
 def _recusar_anonimizada(alvo: Usuario) -> None:
     if alvo.anonimizado_em is not None:
         raise BusinessError(
@@ -61,12 +74,16 @@ def corrigir_nome(*, ator: Usuario, usuario_id: uuid.UUID, nome: str) -> Usuario
     _recusar_anonimizada(alvo)
     if alvo.situacao == Situacao.AGUARDANDO_VERIFICACAO:
         raise BusinessError("USUARIO_NAO_ESTA_ATIVO", "Quem ainda não verificou o e-mail não é corrigido.")
-    novo = nome.strip()
-    if not novo:
-        raise _invalido("nome", "Informe o nome.")
+    novo = normalizar_nome(nome)
+    if motivo := usuarios.motivo_do_nome(novo):
+        raise _invalido("nome", motivo)
     anterior = alvo.nome
     if novo == anterior:
         return alvo
+    _limitar(
+        ("correcao-de-nome", str(alvo.id), _NOMES_POR_CONTA),
+        ("correcao-de-nome-por-quem-pede", str(ator.id), _NOMES_POR_QUEM_PEDE),
+    )
     alvo.corrigir_nome(novo)
     alvo.save(update_fields=["nome"])
     auditoria.registrar(ator_id=ator.id, acao="NOME_CORRIGIDO", item_tipo="usuario", item_id=alvo.id)
@@ -84,30 +101,46 @@ def pedir_troca_de_email(*, ator: Usuario, usuario_id: uuid.UUID, email: str) ->
     """O admin pede; nada muda na conta. O endereço novo recebe o link, e o atual, um aviso."""
     alvo = usuarios.travar_alvo(ator, usuario_id)
     novo = _endereco_aceito(alvo, email)
-    # Cada pedido é um link novo, e um link é uma chance de tentar a senha.
-    if rate_limit.hit("troca-de-email", str(alvo.id), window=_JANELA_DE_PEDIDOS) > _LIMITE_DE_PEDIDOS:
-        raise BusinessError(
-            "MUITAS_TENTATIVAS", "Muitos pedidos para esta conta. Tente de novo em uma hora.", status=429
-        )
+    _limitar(
+        ("troca-de-email", str(alvo.id), _TROCAS_POR_CONTA),
+        ("troca-de-email-por-quem-pede", str(ator.id), _TROCAS_POR_QUEM_PEDE),
+        ("troca-de-email-por-destino", novo, _TROCAS_POR_DESTINO),
+    )
     _abrir_troca(alvo, novo, pedida_por=ator, acao="TROCA_DE_EMAIL_PEDIDA")
+
+
+def conta_para_trocar_pelo_servidor(nome_de_usuario: str) -> Usuario:
+    """A conta que o comando do servidor mostra, para o operador conferir de quem é antes de pedir a troca."""
+    alvo = Usuario.objects.filter(nome_de_usuario__iexact=nome_de_usuario).first()
+    if alvo is None:
+        raise BusinessError("NOT_FOUND", "Não existe conta com este nome de usuário.", status=404)
+    _exigir_que_possa_trocar(alvo)
+    return alvo
 
 
 @transaction.atomic
 def pedir_troca_pelo_servidor(*, nome_de_usuario: str, email: str) -> None:
     """Só para o comando do servidor: o link dispensa a senha, para quem a perdeu junto com o e-mail."""
-    alvo = Usuario.objects.select_for_update().filter(nome_de_usuario__iexact=nome_de_usuario).first()
-    if alvo is None:
-        raise BusinessError("NOT_FOUND", "Não existe conta com este nome de usuário.", status=404)
+    conta = conta_para_trocar_pelo_servidor(nome_de_usuario)
+    alvo = Usuario.objects.select_for_update().get(pk=conta.pk)
     _abrir_troca(alvo, _endereco_aceito(alvo, email), pedida_por=None, acao="TROCA_DE_EMAIL_PELO_SERVIDOR")
 
 
-def _endereco_aceito(alvo: Usuario, email: str) -> str:
+def _exigir_que_possa_trocar(alvo: Usuario) -> None:
     _recusar_anonimizada(alvo)
     if not alvo.is_active:
         raise BusinessError("USUARIO_NAO_ESTA_ATIVO", "Só conta ativa pode trocar de e-mail.")
+
+
+def _endereco_aceito(alvo: Usuario, email: str) -> str:
+    _exigir_que_possa_trocar(alvo)
     novo = normalizar_email(email)
-    if len(novo) > _EMAIL_MAXIMO or not usuarios.email_valido(novo):
+    if len(novo) > _EMAIL_MAXIMO:
         raise _invalido("email", "Informe um e-mail válido.")
+    if motivo := usuarios.motivo_do_email(novo):
+        raise _invalido("email", motivo)
+    # O cadastro vencido que a rotina ainda não descartou não pode prender o endereço.
+    cadastro.descartar_cadastros_vencidos()
     if Usuario.objects.filter(email__iexact=novo).exists():
         raise _email_em_uso()
     return novo
@@ -191,6 +224,7 @@ def _concluir(lida: TrocaDeEmail, conferida: Usuario | None) -> bool:
     if troca.exige_senha and (conferida is None or conferida.password != usuario.password):
         raise _senha_recusada()
 
+    cadastro.descartar_cadastros_vencidos()
     anterior = usuario.email
     usuario.trocar_email(troca.email_novo, agora)
     if not _gravar_email(usuario):

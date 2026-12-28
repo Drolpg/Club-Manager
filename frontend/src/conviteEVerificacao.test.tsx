@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { abrir } from './test/abrir'
@@ -34,6 +34,35 @@ describe('convite', () => {
     abrir('/convite/abc')
     expect(await screen.findByText('Convite inválido ou expirado.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Tentar de novo' })).not.toBeInTheDocument()
+  })
+})
+
+describe('cadastro com o Google', () => {
+  it('o e-mail da conta Google recusado diz o motivo, mesmo sem o campo dele na tela', async () => {
+    let aoReceber: (resposta: { credential: string }) => void = () => {}
+    const renderButton = vi.fn()
+    const initialize = (opcoes: { callback: typeof aoReceber }) => {
+      aoReceber = opcoes.callback
+    }
+    vi.stubGlobal('google', { accounts: { id: { initialize, renderButton } } })
+    const motivo = 'Use um e-mail sem acento e sem letra de outro alfabeto.'
+    simularApi({
+      'GET /acesso/sessao/': { usuario: null },
+      'GET /acesso/configuracao/': { google_client_id: 'id-do-clube' },
+      [CONSULTA]: [204, null],
+      'POST /acesso/cadastros/google/': erro(400, 'VALIDATION_ERROR', 'x', { email: [motivo] }),
+    })
+    abrir('/convite/abc')
+    await screen.findByTestId('botao-google')
+    await waitFor(() => expect(renderButton).toHaveBeenCalled())
+    act(() => aoReceber({ credential: 'credencial-do-google' }))
+    await screen.findByText(/Conta Google confirmada/)
+    await userEvent.type(screen.getByLabelText('Nome'), 'Caio')
+    await userEvent.type(screen.getByLabelText('Nome de usuário'), 'caio')
+    await userEvent.type(screen.getByLabelText('Senha'), 'correta-bateria-grampo')
+    await userEvent.click(screen.getByRole('button', { name: 'Cadastrar' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(motivo)
   })
 })
 

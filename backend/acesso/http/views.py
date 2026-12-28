@@ -321,10 +321,11 @@ class NomeDoUsuarioView(APIView):
         summary="Corrigir o nome de um usuário",
         description=(
             "De conta ativa ou desativada, inclusive a de quem pede. O nome novo aparece também nos "
-            "registros antigos, e a pessoa é avisada por e-mail."
+            "registros antigos. Só a conta ativa é avisada, por e-mail. Até 5 correções por hora por conta e "
+            "20 por quem pede."
         ),
         request=NomeDoUsuarioSerializer,
-        responses=UsuarioDoAdminSerializer,
+        responses={200: UsuarioDoAdminSerializer, **erros_da_rota(429, 503)},
     )
     def post(self, request: Request, usuario_id: uuid.UUID) -> Response:
         ator = _ator(request)
@@ -341,7 +342,8 @@ class PedirTrocaDeEmailView(APIView):
         summary="Pedir a troca do e-mail de um usuário",
         description=(
             "Nada muda ainda: o endereço novo recebe um link, que só conclui com a senha da conta, e o atual "
-            "recebe um aviso. Um pedido novo cancela o anterior. Até 3 pedidos por hora por conta."
+            "recebe um aviso. Um pedido novo cancela o anterior. Até 3 pedidos por hora por conta e por "
+            "endereço novo, e 10 por quem pede."
         ),
         request=PedidoDeTrocaDeEmailSerializer,
         responses={202: None, **erros_da_rota(429, 503)},

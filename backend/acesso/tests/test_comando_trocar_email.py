@@ -27,10 +27,15 @@ def _executar_na_hora_o_que_roda_depois_do_commit() -> Iterator[None]:
         yield
 
 
-def _rodar(nome_de_usuario: str = "bia", digitado: tuple[str, str] = (NOVO, NOVO)) -> str:
+def _rodar(
+    nome_de_usuario: str = "bia",
+    digitado: tuple[str, str] = (NOVO, NOVO),
+    de_novo: str = "bia",
+    saida: StringIO | None = None,
+) -> str:
     mail.outbox.clear()
-    saida = StringIO()
-    with mock.patch("builtins.input", side_effect=digitado):
+    saida = saida or StringIO()
+    with mock.patch("builtins.input", side_effect=[*digitado, de_novo]):
         call_command("trocar_email", nome_de_usuario, stdout=saida)
     return saida.getvalue()
 
@@ -55,8 +60,47 @@ def test_o_comando_avisa_os_dois_enderecos_audita_e_nao_muda_nada(diretor: Usuar
     (registro,) = auditoria.historico_do_item("usuario", diretor.id)
     assert (registro.acao, registro.ator_id) == ("TROCA_DE_EMAIL_PELO_SERVIDOR", None)
     assert registro.dados == {"troca_id": str(troca.id)}
-    for pessoal in (ANTIGO, NOVO, _token()):
+    for pessoal in (NOVO, _token()):
         assert pessoal not in saida
+
+
+def test_o_comando_mostra_de_quem_e_a_conta_antes_de_pedir_qualquer_coisa(diretor: Usuario) -> None:
+    saida = StringIO()
+    visto: list[str] = []
+
+    def digitar(_pergunta: str) -> str:
+        visto.append(saida.getvalue())
+        return [NOVO, NOVO, "bia"][len(visto) - 1]
+
+    with mock.patch("builtins.input", side_effect=digitar):
+        call_command("trocar_email", "bia", stdout=saida)
+
+    assert diretor.nome in visto[0]
+    assert ANTIGO in visto[0]
+
+
+@pytest.mark.parametrize("de_novo", ["bi", "", "dani", ANTIGO])
+def test_sem_repetir_o_nome_de_usuario_nada_e_gravado(diretor: Usuario, de_novo: str) -> None:
+    """O nome mostrado não é o da pessoa que pediu ajuda: aqui o operador ainda desiste."""
+    criar_diretor("dani")
+
+    with pytest.raises(CommandError, match=r"não confere.*Nada foi pedido"):
+        _rodar(de_novo=de_novo)
+
+    assert mail.outbox == []
+    assert not TrocaDeEmail.objects.exists()
+    assert list(auditoria.historico_do_item("usuario", diretor.id)) == []
+
+
+def test_o_nome_da_conta_nao_mexe_no_terminal(diretor: Usuario) -> None:
+    """Um nome antigo pode ter um comando de terminal, que esconderia de quem é a conta."""
+    Usuario.objects.filter(pk=diretor.pk).update(nome="Ana\x1b[2K\u202eaiB")
+
+    saida = _rodar()
+
+    assert "\x1b" not in saida
+    assert "\u202e" not in saida
+    assert "Ana" in saida
 
 
 def test_o_link_do_servidor_dispensa_a_senha_e_a_tela_sabe_disso(diretor: Usuario) -> None:

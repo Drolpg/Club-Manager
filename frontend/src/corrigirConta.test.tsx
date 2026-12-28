@@ -101,6 +101,17 @@ describe('corrigir o nome', () => {
     )
   })
 
+  it('correções demais: diz que o limite é por hora, e o nome digitado continua', async () => {
+    await abrirUsuarios({ [NOME]: erro(429, 'MUITAS_TENTATIVAS') })
+    const dialogo = await abrirFormulario('Corrigir nome')
+    await preencher(dialogo.getByLabelText('Nome'), 'Beatriz')
+    await userEvent.click(dialogo.getByRole('button', { name: 'Corrigir nome' }))
+    expect(await dialogo.findByRole('alert')).toHaveTextContent(
+      'Muitas correções na última hora. Espere para corrigir de novo.',
+    )
+    expect(dialogo.getByLabelText('Nome')).toHaveValue('Beatriz')
+  })
+
   it('a própria conta corrigida muda também o nome no alto da página', async () => {
     let eu = { ...ADMIN, acoes: ['corrigir_nome'] }
     await abrirUsuarios({
@@ -143,7 +154,7 @@ describe('trocar o e-mail', () => {
     [
       'pedidos demais',
       erro(429, 'MUITAS_TENTATIVAS'),
-      'Já houve 3 pedidos para esta conta na última hora. Espere para pedir de novo.',
+      'Muitos pedidos de troca na última hora. Espere para pedir de novo.',
     ],
     ['conta inativa', erro(409, 'USUARIO_NAO_ESTA_ATIVO'), 'Só uma conta ativa pode trocar de e-mail.'],
     [

@@ -9,7 +9,7 @@ tenta adivinhar uma senha.
 
 import hashlib
 import logging
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 
 from django.core.cache import cache
@@ -71,6 +71,20 @@ def undo(scope: str, identifier: str) -> None:
         except ValueError:
             # A janela acabou: não há o que descontar.
             return
+
+
+def allow(counts: Sequence[tuple[str, str, int]], *, window: int) -> bool:
+    """Conta uma ocorrência em cada `(escopo, chave, limite)` e diz se nenhum limite foi passado.
+
+    Conta antes de conferir: conferindo antes, pedidos simultâneos passavam do limite. O que é recusado sai de
+    todas as contagens, para um limite não gastar o outro.
+    """
+    for position, (scope, identifier, limit) in enumerate(counts, 1):
+        if hit(scope, identifier, window=window) > limit:
+            for counted_scope, counted_identifier, _ in counts[:position]:
+                undo(counted_scope, counted_identifier)
+            return False
+    return True
 
 
 def exceeded(scope: str, identifier: str, *, limit: int) -> bool:

@@ -12,10 +12,11 @@ import { useTravaDeEnvio } from '../useTravaDeEnvio'
 const RECUSA: Record<Correcao, Record<string, string>> = {
   corrigir_nome: {
     USUARIO_NAO_ESTA_ATIVO: 'Quem ainda não verificou o e-mail não pode ter o nome corrigido.',
+    MUITAS_TENTATIVAS: 'Muitas correções na última hora. Espere para corrigir de novo.',
   },
   trocar_email: {
     USUARIO_NAO_ESTA_ATIVO: 'Só uma conta ativa pode trocar de e-mail.',
-    MUITAS_TENTATIVAS: 'Já houve 3 pedidos para esta conta na última hora. Espere para pedir de novo.',
+    MUITAS_TENTATIVAS: 'Muitos pedidos de troca na última hora. Espere para pedir de novo.',
   },
 }
 

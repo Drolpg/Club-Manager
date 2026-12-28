@@ -98,7 +98,7 @@ plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
 exclude = ["\\.venv", "migrations"]
 
 [[tool.mypy.overrides]]
-module = ["celery.*", "grimp.*", "google.*", "reportlab.*", "jsonschema.*"]
+module = ["celery.*", "grimp.*", "google.*", "gunicorn.*", "reportlab.*", "jsonschema.*"]
 ignore_missing_imports = true
 
 # O Celery não tem tipos: o decorador de tarefa deixa a função sem tipo.
