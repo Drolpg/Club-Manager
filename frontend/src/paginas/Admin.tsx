@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import {
   acesso,
@@ -15,7 +15,7 @@ import { Alerta, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import { DO_CONVITE, DO_USUARIO } from '../confirmacoes'
 import { CORRECOES, ROTULO_DA_CORRECAO, type Correcao } from '../correcoes'
 import { dataEHora } from '../formatos'
-import { SITUACAO_DO_CONVITE, SITUACAO_DO_USUARIO, mensagemDoErro, mensagemDosErros } from '../mensagens'
+import { SITUACAO_DO_CONVITE, SITUACAO_DO_USUARIO, mensagemDoErro, mensagemDosErros, situacaoDoUsuario } from '../mensagens'
 import { useSessao } from '../sessao'
 import { tomDaSituacao } from '../situacoes'
 import {
@@ -37,6 +37,7 @@ import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useLista } from '../useLista'
 import { useLugarNaLista } from '../useLugarNaLista'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
+import { AnonimizarConta } from './AnonimizarConta'
 import { CorrecaoDaConta } from './CorrecaoDaConta'
 
 export function Convites() {
@@ -179,10 +180,13 @@ const ROTULO_DA_ACAO: Record<AcaoDeUsuario, string> = {
 const tiraAcesso = (acao: AcaoDeUsuario) => acao === 'desativar' || acao === 'remover-admin'
 
 function acoesPara(usuario: Usuario): AcaoDeUsuario[] {
+  if (usuario.anonimizado) return []
   if (usuario.situacao === 'INATIVO') return ['reativar']
   if (usuario.situacao !== 'ATIVO') return []
   return ['desativar', usuario.admin ? 'remover-admin' : 'tornar-admin']
 }
+
+const idDoLink = (usuario: Usuario) => `usuario-${usuario.id}`
 
 /** A lista de usuários vem inteira, sem páginas. */
 const NADA_A_CARREGAR = () => {}
@@ -202,6 +206,8 @@ function filtrosDaUrl(parametros: URLSearchParams): FiltrosDeUsuarios {
 export function Usuarios() {
   const { usuario: eu, recarregar: recarregarSessao } = useSessao()
   const [emCorrecao, definirEmCorrecao] = useState<{ usuario: Usuario; correcao: Correcao } | null>(null)
+  const [emAnonimizacao, definirEmAnonimizacao] = useState<Usuario | null>(null)
+  const anonimizada = useRef<Usuario | null>(null)
   const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl, NA_MEMORIA)
   const carregar = useCallback(() => acesso.usuarios(filtros), [filtros])
   const { itens, pronta, erro, definirErro, recarregar, erroDaCarga, tentarDeNovo } =
@@ -213,6 +219,14 @@ export function Usuarios() {
     carregando: false,
     carregarSeguinte: NADA_A_CARREGAR,
   })
+
+  // O botão que abriu o diálogo some com a ação: sem isto, o foco voltaria ao começo da página.
+  useEffect(() => {
+    if (!emAnonimizacao && anonimizada.current && document.activeElement === document.body) {
+      document.getElementById(idDoLink(anonimizada.current))?.focus()
+    }
+    anonimizada.current = emAnonimizacao
+  }, [emAnonimizacao])
 
   async function executar(usuario: Usuario, acao: AcaoDeUsuario) {
     definirErro(null)
@@ -283,12 +297,14 @@ export function Usuarios() {
             {itens.map((usuario) => (
               <LinhaDaTabela key={usuario.id}>
                 <CelulaDaTabela rotulo="Nome" principal>
-                  <Link to={`/admin/usuarios/${usuario.id}`}>{usuario.nome}</Link>
+                  <Link id={idDoLink(usuario)} to={`/admin/usuarios/${usuario.id}`}>
+                    {usuario.nome}
+                  </Link>
                 </CelulaDaTabela>
                 <CelulaDaTabela rotulo="Nome de usuário">{usuario.nome_de_usuario}</CelulaDaTabela>
                 <CelulaDaTabela rotulo="Situação">
                   <SeloDeSituacao tom={usuario.situacao === 'ATIVO' ? 'ok' : 'neutro'}>
-                    {SITUACAO_DO_USUARIO[usuario.situacao]}
+                    {situacaoDoUsuario(usuario)}
                   </SeloDeSituacao>
                 </CelulaDaTabela>
                 <CelulaDaTabela rotulo="Papel">{usuario.admin ? 'Admin' : 'Diretor'}</CelulaDaTabela>
@@ -329,6 +345,16 @@ export function Usuarios() {
                         {ROTULO_DA_CORRECAO[correcao]}
                       </Botao>
                     ))}
+                    {usuario.acoes?.includes('anonimizar') && (
+                      <Botao
+                        variante="perigo"
+                        tamanho="pequeno"
+                        aria-label={`Anonimizar a conta de ${usuario.nome}`}
+                        onClick={() => definirEmAnonimizacao(usuario)}
+                      >
+                        Anonimizar
+                      </Botao>
+                    )}
                   </div>
                 </CelulaDaTabela>
               </LinhaDaTabela>
@@ -338,6 +364,13 @@ export function Usuarios() {
       </Tabela>
       {emCorrecao && (
         <CorrecaoDaConta {...emCorrecao} aoCorrigir={corrigiu} aoFechar={() => definirEmCorrecao(null)} />
+      )}
+      {emAnonimizacao && (
+        <AnonimizarConta
+          usuario={emAnonimizacao}
+          aoMudar={recarregar}
+          aoFechar={() => definirEmAnonimizacao(null)}
+        />
       )}
       {dialogo}
     </Pagina>

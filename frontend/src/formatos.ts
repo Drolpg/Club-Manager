@@ -144,3 +144,8 @@ export function somarCentavos(valores: string[]): string {
   const centParte = String(total % 100).padStart(2, '0')
   return `${reaisParte}.${centParte}`
 }
+
+/** O tamanho de um arquivo, de bytes para "35 MB". */
+export function megabytes(bytes: number): string {
+  return `${Math.max(1, Math.round(bytes / 1_000_000))} MB`
+}

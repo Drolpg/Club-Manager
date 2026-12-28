@@ -235,6 +235,7 @@ describe('chaves Pix (RF-169)', () => {
       nome_recebedor: 'Clube Exemplo',
       cidade: 'Curitiba',
     })
+    expect(screen.getByText('Pronto: a alteração foi salva.')).toBeOnTheScreen()
   })
 
   it('o erro de campo da edição aparece no item editado, não no cadastro', async () => {

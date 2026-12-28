@@ -1013,6 +1013,9 @@ teste. Nenhuma permissão nova.
 | Quem opera o servidor trocar o e-mail de qualquer conta | O acesso ao servidor já é a raiz de confiança. O comando pede o endereço na tela, duas vezes, audita e avisa o endereço antigo | No código (`v1.3.0`); o risco espera o aceite do dono | `acesso/tests/test_comando_trocar_email.py` |
 | Estorno por quem pediu o gasto ou registrou a entrada | Recusado no domínio e no serviço (`SOLICITANTE_NAO_ESTORNA`, `REGISTRADOR_NAO_ESTORNA`), também para o admin; `acoes` usa a mesma função, e o botão não aparece. Na devolução da sobra, a recusa vale para quem a registrou e para quem pediu o gasto | No código (`v1.3.0`) | RN-012, RF-083; `financeiro/tests/test_estorno_por_outra_pessoa.py` |
 | Cobrança encerrada sem a pessoa saber | Um aviso só ao devedor, na mesma transação, que também diz se o questionamento dele foi encerrado. No celular, o texto neutro da área | No código (`v1.3.0`) | RF-063, RF-065, RN-030; `financeiro/tests/test_aviso_de_isencao_e_cancelamento.py`, `tests/test_push_da_isencao_e_do_cancelamento.py` |
+| Anonimizar por engano, por outra pessoa ou para esconder uma dívida | Só o admin, com a própria senha e o nome de usuário da conta digitado; só conta desativada e sem nada em andamento, nunca a de quem pede; a auditoria guarda quem fez e a data do pedido | No código | RF-180, RN-039; `acesso/tests/test_anonimizacao.py` |
+| Dado da pessoa ficar em alguma tabela, no log ou na fila depois da anonimização | A prova procura no banco inteiro, tabela por tabela. Fica o que alguém escreveu ou anexou, e a tela diz isso antes | No código, com esse limite | RNF-26; `tests/test_privacidade_sem_vazamento.py` |
+| Uma cópia restaurada trazer a pessoa de volta | O roteiro junta as listas do banco e de todas as cópias, só com IDs e datas, e refaz antes da troca; erro na lista para tudo. **Limite:** a cópia baixada à mão e os bancos `antes_…` guardam os dados até serem apagados | No código, com esse limite | RF-184; `tests/test_roteiro_da_restauracao.py`, `infra/testes/restauracao.sh` |
 | Nome de estilo lido sem entrar no sistema | A leitura pública da marca traz o nome, o fundo e as cores dos estilos ativos, e mais nada; o site e o app pedem para não usar nome de pessoa. O nome sai como texto em JSON, e o site o mostra como texto | No código (`v1.3.0`) | `marca/tests/test_estilos_rotas.py`; `frontend/src/estilosDoClube.test.tsx`; `mobile/src/telas/estilosDoClube.test.tsx` |
 | Estilo alterado por quem não gerencia a marca | `marca.gerenciar` conferida na rota e no serviço, também na lista e na prévia; auditoria na mesma transação. No app, desativar pede a confirmação do aparelho | No código (`v1.3.0`) | `marca/tests/test_estilos_servicos.py`, `marca/tests/test_estilos_rotas.py`; `mobile/src/telas/confirmacaoForteNasAcoes.test.tsx` |
 | Três estilos ativos, ou dois com o mesmo nome, por pedidos simultâneos | A escrita trava o registro único da marca; a vaga e o nome têm índice único no banco | No código (`v1.3.0`) | RN-043, RN-044; `marca/tests/test_estilos_concorrencia.py` |
@@ -1038,12 +1041,31 @@ rota, permissão ou dado pessoal novo: o HTML diz o mesmo que o texto puro.
 | Destaque que sobra depois de o texto ser retirado (RN-042) | Os destaques são apagados junto com o texto | No código | `notificacoes/tests/test_texto_retirado.py` |
 | Valor errado em destaque | O valor vem de quem criou o aviso, e não de uma busca no texto, que pode citar outro valor | No código | `financeiro/tests/test_destaques_dos_avisos.py` |
 
+### Versões do aplicativo (RF-196 a RF-202)
+
+Elementos novos: o módulo `aplicativo`, com cinco rotas; a leitura de um arquivo de até 60 MB; o volume dos APKs e a
+entrega deles pelo proxy; a impressão digital da chave no ambiente; e o aviso no app. Nenhuma permissão nova, na API
+ou no Android, e nenhum dado pessoal novo: não há registro de quem baixou.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Quem tomou a conta do admin publicar um aplicativo falso | Só entra o que a chave do clube assinou, e ela não está no servidor nem no repositório. A recusa pela assinatura gera um alerta no log, só com o código. **Resta** retirar a versão atual ou escrever novidades enganosas: são texto puro, e tudo fica na auditoria | No código | RN-048, RN-052; `aplicativo/tests/test_assinatura.py`, `aplicativo/tests/test_publicacao.py` |
+| Arquivo assinado, com conteúdo mudado ou acrescentado depois | O resumo cobre o arquivo inteiro. Do que a assinatura não cobre, só passam blocos de tipo conhecido, sem repetição, e o enchimento tem de ser zero. Um só assinante, um só certificado, um só algoritmo; a v3, que o Android lê antes, não pode ser de outra chave | No código | `aplicativo/tests/test_assinatura.py` |
+| Arquivo que o servidor lê de um jeito e o Android de outro | Nome repetido no ZIP, entrada que diverge do diretório, código por referência ou de 64 bits: tudo recusado | No código | `aplicativo/tests/test_leitura_do_apk.py` |
+| Trocar a impressão esperada | Vem de variável de ambiente; não há rota nem tela que a mostre ou mude. Quem controla a conta da AWS controla tudo, como antes | No código | RN-051; `aplicativo/tests/test_rotas.py`, `tests/test_infraestrutura_do_aplicativo.py` |
+| Voltar a uma versão antiga com falha | O código é maior que o de todas, também das retiradas e com dois envios juntos; o próprio Android recusa voltar | No código | RN-049; `aplicativo/tests/test_corridas.py` |
+| Arquivo feito para esgotar a memória ou o disco | Teto no proxy e na API; assinatura antes de descompactar; tetos na descompactação. O arquivo recusado não fica no disco. **Resta** quem entrou, admin ou não, ocupar uma thread da API por até 2 minutos com um envio lento, como já podia com um anexo | No código | RNF-33; `aplicativo/tests/test_leitura_do_apk.py`, `infra/testes/aplicativo.sh` |
+| Baixar sem entrar | A API confere a sessão, e o caminho do arquivo não abre por fora nem sai na resposta. Um diretor pode repassar o arquivo, que não traz dado de ninguém | No código | `aplicativo/tests/test_rotas.py`, `infra/testes/aplicativo.sh` |
+| Downloads lentos parando o sistema | Quem entrega é o proxy; a API só atende a conferência de cada um | No código | RNF-32; `infra/testes/aplicativo.sh` |
+| Aviso do app levando a outro site | O app só abre o endereço do build, e nada da resposta decide para onde ele vai | No código | `mobile/src/versao/aviso.test.tsx` |
+| Servidor invadido trocar o APK guardado | O volume é só leitura para o proxy, e o Android recusa atualizar com outra assinatura. Quem instala pela primeira vez **não** tem essa proteção | No código, com esse limite | `tests/test_infraestrutura_do_aplicativo.py` |
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |
 | --- | --- |
 | Atualizado em | 2026-12-27 |
-| Decisão | Esta seção; a correção de nome e e-mail entrou na `v1.3.0`, e a anonimização a pedido segue sem versão |
+| Decisão | Esta seção; a correção de nome e e-mail entrou na `v1.3.0`, e a anonimização a pedido, depois dela |
 | Escopo | Etapa 1: diretores de um clube |
 
 > Isto é uma avaliação técnica, não um parecer jurídico. Antes de o sistema ir para
@@ -1079,7 +1101,7 @@ rota, permissão ou dado pessoal novo: o HTML diz o mesmo que o texto puro.
 | Cargo, setores, permissões efetivas com as origens e concessões de outros usuários, no app | Administrar o acesso, como já no site; só para o admin, só em memória, sem dado novo coletado nem gravado no aparelho | A9 |
 | Chaves Pix do clube no app (chave, nome do recebedor e cidade, mostrados por inteiro; CPF com o aviso do site) | Receber pagamentos, como já no site; só o admin cadastra e edita; no app ficam só em memória, sem dado novo coletado nem gravado no aparelho | A9 |
 | Personalização da marca no app (identidade institucional, ativos PNG/WebP, justificativa e histórico da marca) | Configurar a identidade visual do clube, como já no site; nenhum dado pessoal novo é coletado; o histórico, só para quem gerencia a marca, traz a ação, a justificativa, o horário e, desde a `v1.3.0`, o nome de quem fez, sem e-mail; cópias temporárias de envio ficam só em `cache/envios/` até o fim do envio | A9 |
-| Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; ficam com o histórico da conta: a anonimização a pedido não existe (D-28) | A1 |
+| Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; ficam com o histórico da conta, e a anonimização a pedido tira o modelo e o ID de instalação (D-28) | A1 |
 | Token de push, plataforma, datas e motivo da desativação do aparelho de push; situação e motivo de cada envio de push; a preferência de push | Entregar o aviso no celular certo e provar que ele foi tentado. O token fica só enquanto o aparelho está ativo e é apagado ao desativar; ninguém o vê na tela. O Google recebe o token e um texto fixo, sem dado pessoal | A3 |
 | Resposta guardada com a chave de envio (o que a API devolveu na criação, que pode trazer nome, valor e texto livre), ID de quem enviou, rota e resumo do conteúdo | Reconhecer um envio repetido e não criar outro registro. Fica até 48 horas e é apagada de hora em hora; só volta para a própria pessoa, não vai para log nem auditoria, e o link do convite nunca é guardado | A10 |
 
@@ -1109,7 +1131,7 @@ outro fim (divulgação, por exemplo), isso muda.
 | Segurança | Senha em Argon2, sessão protegida, acesso negado por padrão, auditoria, logs sem dado pessoal | M2 |
 | Acesso aos próprios dados | Perfil do usuário (atendido no M9) | M9 |
 | Correção | O usuário corrige ou apaga o próprio telefone pelo perfil. O administrador corrige o nome, com aviso à pessoa, e pede a troca do e-mail, que ela conclui com um link e a senha (`v1.3.0`). **O nome de usuário não é corrigido:** não há tela, rota nem comando | M9 e `v1.3.0`, em parte |
-| Eliminação | **Não atendido:** a anonimização a pedido não existe. Ver a tensão abaixo | Sem versão definida |
+| Eliminação | Em parte: anonimização a pedido da conta desativada (RF-180). Ver a tensão abaixo | No código |
 | Portabilidade | "Meus dados": os dados do perfil, as cobranças com os pagamentos e os eventos, em CSV, só da própria pessoa (atendido no M10) | M10 |
 | Resposta a incidente | Procedimento de comunicação | M12 |
 
@@ -1119,12 +1141,10 @@ O enunciado manda nunca apagar (AUD-04, RN-004, RN-014), para preservar o histó
 manter dados quando há base para isso, e a prestação de contas do clube é uma. Mas o nome e o contato de quem saiu
 não precisam ficar visíveis para sempre.
 
-**Hoje a anonimização não existe:** não há tela, rota nem comando, e o aviso do cadastro não a promete. Ela ficou
-fora da `v1.3.0`: o banco só ganhou a coluna da data e a trava que recusa dado que sobre numa conta anonimizada, e
-nada no sistema preenche essa coluna. A proposta, ainda sem aprovação, é o administrador trocar por marcadores, a
-pedido, o nome, o nome de usuário, o e-mail e o telefone de uma conta desativada, sem apagar os registros financeiros
-e de auditoria, ligados ao mesmo ID. Mesmo assim a pessoa pode continuar identificável, pelo cargo, pelas datas, pelos
-textos escritos por outros e pelos arquivos anexados.
+Por isso o administrador anonimiza, a pedido, uma conta desativada (RF-180): o nome, o nome de usuário, o e-mail e o
+telefone viram marcadores, e os registros financeiros e de auditoria continuam, ligados ao mesmo ID. O aviso do
+cadastro ainda não fala disso. Mesmo assim a pessoa pode continuar identificável, pelo cargo, pelas datas, pelos textos
+escritos por outros e pelos arquivos anexados.
 
 ### Texto do aviso de privacidade (cadastro)
 

@@ -1,4 +1,3 @@
-import Constants from 'expo-constants'
 import { router, type Href } from 'expo-router'
 import type { ReactNode } from 'react'
 import { Alert, ScrollView, StyleSheet, View } from 'react-native'
@@ -31,6 +30,7 @@ import type { NomeDoTema } from '@/sessao/armazenamento'
 import { useSessao } from '@/sessao/ProvedorDeSessao'
 import { TEXTOS } from '@/textos'
 import { Botao, ItemDeEscolha, Linha, LinhaDeItem, Secao, Tela, Texto, type Icone } from '@/ui'
+import { VersaoInstalada } from '@/versao/VersaoInstalada'
 
 const TEMAS: readonly NomeDoTema[] = ['claro', 'escuro', 'neutro']
 
@@ -285,7 +285,7 @@ export default function Mais() {
         </Secao>
         <SecaoDeNotificacoes />
         <Secao titulo={TEXTOS.secaoSobre}>
-          <Texto>{TEXTOS.versao(Constants.expoConfig?.version ?? '')}</Texto>
+          <VersaoInstalada />
         </Secao>
         <Botao rotulo={TEXTOS.botaoSair} variante="secundario" aoTocar={confirmarSaida} testID="mais-sair" />
       </ScrollView>

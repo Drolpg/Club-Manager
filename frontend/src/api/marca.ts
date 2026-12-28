@@ -106,6 +106,7 @@ export interface AtivoEnviado {
 }
 
 export interface RegistroHistoricoMarca {
+  id: string
   ator_id: string | null
   /** Quem fez. Nulo quando foi o sistema. */
   ator: { id: string; nome: string } | null
@@ -116,6 +117,13 @@ export interface RegistroHistoricoMarca {
   dados: Record<string, unknown>
   criado_em: string
 }
+
+export interface PaginaDoHistoricoDaMarca {
+  itens: RegistroHistoricoMarca[]
+  tem_mais: boolean
+}
+
+export const POR_PAGINA = 20
 
 export const MARCA_PADRAO_NEUTRA: MarcaConfiguracao = {
   nome_do_clube: 'Club Manager',
@@ -277,5 +285,9 @@ export const marcaApi = {
   reativarEstilo: (id: string) => apiPost<EstiloDaGestao>(`${base}/estilos/${id}/reativar/`),
   restaurar: (justificativa = '') =>
     apiPost<MarcaConfiguracao>(`${base}/restaurar/`, { justificativa }),
-  historico: () => apiGet<RegistroHistoricoMarca[]>(`${base}/historico/`),
+  /** Do mais novo para o mais antigo. `antes` é o ID do último registro já recebido. */
+  historico: (antes?: string) =>
+    apiGet<PaginaDoHistoricoDaMarca>(
+      `${base}/historico/?limite=${POR_PAGINA}${antes ? `&antes=${encodeURIComponent(antes)}` : ''}`,
+    ),
 }

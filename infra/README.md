@@ -70,6 +70,10 @@ A senha do banco e a chave do sistema são sorteadas. As outras você digita, e 
 servidor de e-mail tem a forma `smtp://usuario:senha@servidor:587`. Se o usuário tiver `@`, escreva `%40` no
 lugar.
 
+A impressão digital da chave que assina o aplicativo é o SHA-256 do certificado, mostrado pelo comando que monta a
+release. Não é segredo, mas só se muda aqui: é ela que impede publicar pelo site um APK de outra chave. Sem ela,
+publicar versões do aplicativo fica desligado, e o resto funciona.
+
 ### 3. Travar o GitHub (uma vez, antes do servidor)
 
 O papel que o próximo passo cria na AWS confia no ambiente `producao` do GitHub. Por isso o ambiente, com as
@@ -230,6 +234,19 @@ Uma vez, abra também um anexo de dentro de uma cópia baixada (`anexos.tar.gz`)
 bash infra/restaurar.sh --perfil <perfil> <cópia> --valer
 ```
 
+**Contas anonimizadas.** Quem foi anonimizado depois da cópia não volta: o roteiro anonimiza essas contas de novo
+antes de os dados entrarem no ar. Se não conseguir, nada é trocado. Ele sabe quem são pelo banco em uso e pelas
+cópias que estão na AWS: cada uma leva uma lista só com códigos e datas.
+
+- Se há alguma conta anonimizada, fica no ar a versão de agora, e não a da cópia.
+- A versão no ar precisa saber anonimizar. Se você voltou a uma antiga, publique a mais nova antes de restaurar.
+- **Logo depois de anonimizar alguém, faça uma cópia** (`bash infra/copiar.sh --perfil <perfil>`). Se o servidor se
+  perder antes da próxima, ninguém mais sabe que aquela conta tinha de sair.
+- Nomes e e-mails corrigidos depois da cópia voltam ao que eram: refaça à mão.
+- Guardam os dados de antes, e não vencem sozinhos: os bancos `antes_…` e `antes_do_recomeco_…`, e as cópias que
+  você baixou. Apague-os. As cópias na AWS vencem em 14 dias, e a lista vai com elas: uma cópia baixada e enviada
+  de novo a um servidor novo, depois disso, traz a pessoa de volta.
+
 O banco anterior não é apagado: fica guardado com o nome `antes_…`, mostrado no fim. Depois de conferir tudo,
 apague-o numa sessão do Session Manager, porque ele ocupa disco e tem dados:
 
@@ -332,6 +349,18 @@ curl -fsSL -o /tmp/compose https://github.com/docker/compose/releases/download/v
 echo "<sha256>  /tmp/compose" | sha256sum --check
 sudo install -m 755 /tmp/compose /usr/local/lib/docker/cli-plugins/docker-compose
 sudo docker compose version
+```
+
+## Versões do aplicativo
+
+Os APKs publicados pelo site ficam num volume próprio (`aplicativo-data`), que **não** vai na cópia diária: o
+registro vai, com o banco, e o arquivo está na máquina que o gerou. Depois de restaurar noutra máquina, a versão deixa
+de ser oferecida até o administrador enviar o mesmo arquivo de novo.
+
+Para conferir um APK antes de publicar, do mesmo jeito que o servidor confere, em `backend/`:
+
+```text
+uv run python manage.py conferir_apk <arquivo> --settings=config.settings_test --impressao <SHA-256> --endereco https://<endereço>
 ```
 
 ## Mudar alguma coisa

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { acesso } from './api/acesso'
+import { aplicativo } from './api/aplicativo'
 import { criarGuardador, type GuardadorDeChave } from './api/chaveDeEnvio'
 import { comunicacao } from './api/comunicacao'
 import { eventos } from './api/eventos'
@@ -29,6 +30,7 @@ const C = '/api/v1/comunicacao'
 
 const CASOS: [rota: string, enviar: Enviar][] = [
   ['/api/v1/acesso/convites/', (chave) => acesso.gerarConvite(chave)],
+  ['/api/v1/aplicativo/versoes/', (chave) => aplicativo.publicar(chave, FOTO, 'Melhorias.')],
   [`${C}/comentarios/{comentario_id}/editar/`, (chave) => comunicacao.editarComentario(chave, 'id', 'Texto')],
   [`${C}/comunicados/`, (chave) => comunicacao.publicar(chave, { tipo: 'COMUNICADO', ...COMUNICADO })],
   [`${C}/comunicados/{comunicado_id}/comentarios/`, (chave) => comunicacao.comentar(chave, 'id', 'Texto')],
@@ -246,7 +248,8 @@ describe('rotas protegidas da repetição', () => {
   ]
 
   it('toda rota de editar, reagir, chave Pix e versão está entre as que mudam o que já existe', () => {
-    const mudam = /\/(editar|reacao|chaves-pix|versoes)\/$/
+    // A versão de um item que existe, como a do documento. A do aplicativo é um registro novo.
+    const mudam = /\/(editar|reacao|chaves-pix)\/$|\}\/versoes\/$/
     const noContrato = protegidasNoContrato().filter((rota) => mudam.test(rota))
 
     expect(MUDAM_O_QUE_EXISTE.map(([rota]) => rota).sort()).toEqual(noContrato.sort())

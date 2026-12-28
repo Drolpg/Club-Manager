@@ -133,7 +133,8 @@ describe('ações da entrada (RF-072, RF-083, RN-011)', () => {
     await fireEvent.press(await screen.findByRole('radio', { name: MOTIVO.texto }))
     await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }))
 
-    expect(await screen.findByText('Quem registrou a entrada não pode validá-la.')).toBeOnTheScreen()
+    const texto = 'Quem registrou a entrada não pode validá-la nem rejeitá-la.'
+    expect(await screen.findByText(texto)).toBeOnTheScreen()
     await waitFor(() => expect(contar(falsa, DETALHE)).toBeGreaterThan(antes))
   })
 

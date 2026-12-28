@@ -26,7 +26,11 @@ function linksDoSite(): Pick<NonNullable<ExpoConfig['android']>, 'intentFilters'
   }
 }
 
-// Nome e identificador neutros: a identidade do clube vem da API, nunca do build (RNF-12).
+// O nome que o celular mostra embaixo do ícone e nos avisos. É fixo no build, como o escudo do ícone: são as
+// duas exceções à regra de que a identidade do clube vem da API (RNF-12). O pacote, o esquema e o slug seguem
+// neutros; mudar o pacote faria o Android tratar o app como outro.
+const NOME_NO_CELULAR = 'Unidos do Seis'
+
 export default function configuracaoDoApp(): ExpoConfig {
   // Caminho local do arquivo do Firebase, fora do repositório (mobile/.env.local). Sem ele, o build não tem
   // push e o resto do app funciona igual (ADR-024).
@@ -35,7 +39,7 @@ export default function configuracaoDoApp(): ExpoConfig {
   const soNaRelease: ExpoConfig['plugins'] =
     process.env.CM_RELEASE === '1' ? [['expo-dev-client', { addGeneratedScheme: false }]] : []
   return {
-    name: 'Club Manager',
+    name: NOME_NO_CELULAR,
     slug: 'club-manager',
     scheme: 'clubmanager',
     version: '1.2.0',
@@ -110,7 +114,7 @@ export default function configuracaoDoApp(): ExpoConfig {
       [
         'expo-image-picker',
         {
-          cameraPermission: 'O Club Manager usa a câmera para fotografar comprovantes de pagamento.',
+          cameraPermission: `O ${NOME_NO_CELULAR} usa a câmera para fotografar comprovantes de pagamento.`,
           microphonePermission: false,
         },
       ],

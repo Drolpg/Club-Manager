@@ -265,6 +265,12 @@ export function Perfil() {
         />
       </Cartao>
 
+      {proprio && (
+        <Cartao titulo="Aplicativo">
+          <p>O aplicativo do clube para Android está nesta página, com o passo a passo para instalar.</p>
+          <Link to="/aplicativo">Baixar o aplicativo</Link>
+        </Cartao>
+      )}
       {proprio && <AparelhosDoApp />}
 
       {mostrarNotificacoes && (

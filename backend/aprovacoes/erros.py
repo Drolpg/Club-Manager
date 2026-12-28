@@ -42,3 +42,12 @@ _MENSAGENS = {
 def erro(codigo: str) -> BusinessError:
     status, mensagem = _MENSAGENS[codigo]
     return BusinessError(codigo, mensagem, status=status)
+
+
+def conta_com_pendencias(solicitacoes: int) -> BusinessError:
+    return BusinessError(
+        "CONTA_COM_PENDENCIAS",
+        "Esta conta tem solicitação à espera de decisão. Conclua o que falta antes de anonimizar.",
+        status=409,
+        details={"solicitacoes": solicitacoes},
+    )

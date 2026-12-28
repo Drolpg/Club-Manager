@@ -32,12 +32,11 @@ class PodeGerenciarConvites(BasePermission):
 
 def limitar_por_ip(request: Request) -> None:
     """Conta a requisição e recusa quando o IP passa do limite das rotas abertas."""
-    lugar = origem(request._request)
-    if rate_limit.exceeded("rotas-abertas", lugar, limit=_LIMITE_POR_IP):
+    contagem = ("rotas-abertas", origem(request._request), _LIMITE_POR_IP)
+    if not rate_limit.allow([contagem], window=_JANELA_POR_IP):
         raise BusinessError(
             "MUITAS_TENTATIVAS", "Muitas tentativas. Espere um minuto e tente de novo.", status=429
         )
-    rate_limit.hit("rotas-abertas", lugar, window=_JANELA_POR_IP)
 
 
 class SessaoDoAppAtual(BasePermission):

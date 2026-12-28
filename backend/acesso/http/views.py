@@ -20,6 +20,7 @@ from acesso import portas
 from acesso.http.permissions import EhAdmin, PodeGerenciarConvites, limitar_por_ip
 from acesso.http.serializers import (
     AcoesGeraisSerializer,
+    AnonimizacaoSerializer,
     CadastroGoogleSerializer,
     CadastroSerializer,
     ConfiguracaoSerializer,
@@ -48,6 +49,7 @@ from acesso.http.serializers import (
 )
 from acesso.models import Convite, SessaoDoAplicativo, Usuario
 from acesso.services import (
+    anonimizacao,
     autorizacao,
     cadastro,
     convites,
@@ -321,16 +323,41 @@ class NomeDoUsuarioView(APIView):
         summary="Corrigir o nome de um usuário",
         description=(
             "De conta ativa ou desativada, inclusive a de quem pede. O nome novo aparece também nos "
-            "registros antigos, e a pessoa é avisada por e-mail."
+            "registros antigos. Só a conta ativa é avisada, por e-mail. Até 5 correções por hora por conta e "
+            "20 por quem pede."
         ),
         request=NomeDoUsuarioSerializer,
-        responses=UsuarioDoAdminSerializer,
+        responses={200: UsuarioDoAdminSerializer, **erros_da_rota(429, 503)},
     )
     def post(self, request: Request, usuario_id: uuid.UUID) -> Response:
         ator = _ator(request)
         entrada = NomeDoUsuarioSerializer(data=request.data)
         entrada.is_valid(raise_exception=True)
         usuario = correcao.corrigir_nome(ator=ator, usuario_id=usuario_id, **entrada.validated_data)
+        return _usuario_do_admin(usuario, ator)
+
+
+class AnonimizarUsuarioView(APIView):
+    permission_classes = (EhAdmin,)
+
+    @extend_schema(
+        summary="Anonimizar um usuário",
+        description=(
+            "Só de conta desativada, sem cobrança nem saída em andamento, e nunca a de quem pede. **Não tem "
+            "volta:** o nome, o nome de usuário, o e-mail, o telefone e o vínculo com o Google saem do "
+            "cadastro, e os registros antigos passam a mostrar um marcador. A senha errada volta no campo "
+            "`senha`, com 400."
+        ),
+        request=AnonimizacaoSerializer,
+        responses={200: UsuarioDoAdminSerializer, **erros_da_rota(429, 503)},
+    )
+    def post(self, request: Request, usuario_id: uuid.UUID) -> Response:
+        ator = _ator(request)
+        entrada = AnonimizacaoSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        usuario = anonimizacao.anonimizar(
+            ator=ator, usuario_id=usuario_id, **entrada.validated_data, origem=origem(request._request)
+        )
         return _usuario_do_admin(usuario, ator)
 
 
@@ -341,7 +368,8 @@ class PedirTrocaDeEmailView(APIView):
         summary="Pedir a troca do e-mail de um usuário",
         description=(
             "Nada muda ainda: o endereço novo recebe um link, que só conclui com a senha da conta, e o atual "
-            "recebe um aviso. Um pedido novo cancela o anterior. Até 3 pedidos por hora por conta."
+            "recebe um aviso. Um pedido novo cancela o anterior. Até 3 pedidos por hora por conta e por "
+            "endereço novo, e 10 por quem pede."
         ),
         request=PedidoDeTrocaDeEmailSerializer,
         responses={202: None, **erros_da_rota(429, 503)},

@@ -63,12 +63,17 @@ resumo_guardado() {
 
 # --- Parâmetros ----------------------------------------------------------------------------------------------
 carregar_parametros() {
-  PARAMETROS="$(aws ssm get-parameters --with-decryption --output json --names \
+  local primeiros outros
+  # A AWS aceita até 10 nomes por chamada.
+  primeiros="$(aws ssm get-parameters --with-decryption --output json --names \
     "/$PROJETO/config/endereco" "/$PROJETO/config/registro" "/$PROJETO/config/bucket" \
     "/$PROJETO/segredos/postgres-password" "/$PROJETO/segredos/django-secret-key" \
     "/$PROJETO/segredos/email-url" "/$PROJETO/segredos/remetente" \
     "/$PROJETO/segredos/google-client-id" "/$PROJETO/segredos/fcm-conta-de-servico" \
     "/$PROJETO/segredos/email-dos-avisos")"
+  outros="$(aws ssm get-parameters --with-decryption --output json --names \
+    "/$PROJETO/segredos/impressao-do-aplicativo")"
+  PARAMETROS="$(jq -s '{Parameters: (map(.Parameters[]) | unique_by(.Name))}' <<<"$primeiros$outros")"
   ENDERECO="$(parametro config/endereco)"
   BUCKET="$(parametro config/bucket)"
 }
@@ -102,6 +107,7 @@ gravar_env() {
     linha_do_env EMAIL_URL "$(parametro segredos/email-url)"
     linha_do_env DEFAULT_FROM_EMAIL "${remetente:-Club Manager <nao-responda@$ENDERECO>}"
     linha_do_env GOOGLE_CLIENT_ID "$(parametro segredos/google-client-id)"
+    linha_do_env IMPRESSAO_DO_APLICATIVO "$(parametro segredos/impressao-do-aplicativo)"
     linha_do_env FCM_CONTA_DE_SERVICO "$(parametro segredos/fcm-conta-de-servico)"
   } >"$TEMPORARIA/segredos.env"
   chmod 600 "$TEMPORARIA/segredos.env"
@@ -166,6 +172,64 @@ trocar_bancos() {
     commit"
 }
 
+# --- Contas anonimizadas -------------------------------------------------------------------------------------
+# Uma cópia feita antes da anonimização traria a pessoa de volta. Qualquer erro aqui para tudo: uma lista vazia
+# por engano faria isso sem ninguém saber.
+
+# Uso: anonimizadas_do_banco <versão>. A lista do banco em uso, na saída.
+anonimizadas_do_banco() {
+  local tem
+  tem="$(consultar "$1" "" "$TEM_ANONIMIZADAS")" || return 1
+  case "$tem" in
+    0) ;;
+    1) consultar "$1" "" "$ANONIMIZADAS" ;;
+    *) return 1 ;;
+  esac
+}
+
+# Uso: juntar_anonimizadas <versão> <arquivo>. Junta a do banco em uso e as de todas as cópias completas. Uma só não
+# basta: num servidor novo, o banco e a cópia do dia têm a lista vazia, e só as cópias de antes sabem quem saiu.
+juntar_anonimizadas() {
+  local pasta="$TEMPORARIA/anonimizadas" somas copia
+  rm -rf "$pasta"
+  mkdir -p "$pasta/copias"
+  anonimizadas_do_banco "$1" >"$pasta/todas.txt" ||
+    falhar "Não deu para ler as contas anonimizadas do banco em uso. Nada foi trocado."
+  aws s3 cp --recursive --only-show-errors --exclude '*' --include '*/anonimizadas.txt' --include '*/somas.txt' \
+    "s3://$BUCKET/backups/" "$pasta/copias" ||
+    falhar "Não deu para baixar as contas anonimizadas das cópias. Nada foi trocado."
+  # O somas.txt é o último a ser enviado: sem ele, a cópia não terminou.
+  for somas in "$pasta"/copias/*/somas.txt; do
+    [ -f "$somas" ] || continue
+    copia="$(dirname "$somas")"
+    # As cópias de antes da anonimização não têm a lista.
+    if [ ! -e "$copia/anonimizadas.txt" ] && ! grep -q '[ *]anonimizadas\.txt$' "$somas"; then continue; fi
+    (cd "$copia" && grep '[ *]anonimizadas\.txt$' somas.txt | sha256sum --check --quiet) ||
+      falhar "A lista de contas anonimizadas da cópia $(basename "$copia") está corrompida. Nada foi trocado."
+    cat "$copia/anonimizadas.txt" >>"$pasta/todas.txt"
+  done
+  sort -u "$pasta/todas.txt" >"$2"
+  if grep -qvE "$LINHA_DE_ANONIMIZADA" "$2"; then
+    falhar "A lista de contas anonimizadas tem uma linha estragada. Nada foi trocado."
+  fi
+}
+
+# Uso: no_banco <versão> <banco> <argumentos do manage.py>. O nome do banco só muda nesse contêiner.
+no_banco() {
+  local versao="$1" banco="$2"
+  shift 2
+  (
+    export POSTGRES_DB="$banco"
+    composicao "$versao" run --rm --no-deps -T api python manage.py "$@"
+  )
+}
+
+exigir_quem_anonimiza() {
+  no_banco "$1" "$2" help reaplicar_anonimizacoes </dev/null >/dev/null 2>&1 ||
+    falhar "Há contas anonimizadas, e a versão no ar não sabe anonimizá-las de novo. Publique antes uma versão \
+mais nova do sistema e restaure com ela no ar. Nada foi trocado."
+}
+
 # --- Cópia ---------------------------------------------------------------------------------------------------
 # Uso: copiar_banco <versão> <pasta>. Deixa na pasta o banco.dump e o contagens.txt, do mesmo retrato.
 copiar_banco() {
@@ -186,10 +250,14 @@ fazer_copia() {
   mkdir "$pasta"
   copiar_banco "$versao" "$pasta"
   composicao "$versao" run --rm --no-deps -T api tar -C /app/media -czf - . </dev/null >"$pasta/anexos.tar.gz"
+  # Depois do banco: quem foi anonimizado durante a cópia entra na lista, e não o contrário.
+  anonimizadas_do_banco "$versao" >"$pasta/anonimizadas.txt" ||
+    falhar "Não deu para listar as contas anonimizadas. A cópia não foi guardada."
   printf '%s\n' "$versao" >"$pasta/versao.txt"
   cp "$RAIZ/versoes/$versao/versao.env" "$pasta/imagens.txt"
-  (cd "$pasta" && sha256sum banco.dump anexos.tar.gz versao.txt imagens.txt contagens.txt >somas.txt)
-  for arquivo in banco.dump anexos.tar.gz versao.txt imagens.txt contagens.txt somas.txt; do
+  (cd "$pasta" &&
+    sha256sum banco.dump anexos.tar.gz versao.txt imagens.txt contagens.txt anonimizadas.txt >somas.txt)
+  for arquivo in banco.dump anexos.tar.gz versao.txt imagens.txt contagens.txt anonimizadas.txt somas.txt; do
     aws s3 cp --only-show-errors "$pasta/$arquivo" "s3://$BUCKET/backups/$id/$arquivo"
   done
   rm -rf "$pasta"

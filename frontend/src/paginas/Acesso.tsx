@@ -338,7 +338,8 @@ export function CadastroPorConvite() {
             autoComplete="new-password"
             required
           />
-          <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+          {/* Com a conta Google, o e-mail não tem campo na tela: o motivo da recusa dele sai aqui. */}
+          <Alerta>{erro ? (credencial && campos.email?.[0]) || mensagemDoErro(erro) : null}</Alerta>
           <Botao type="submit" variante="primario" bloco>
             Cadastrar
           </Botao>

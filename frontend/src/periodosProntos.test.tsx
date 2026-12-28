@@ -145,7 +145,8 @@ describe('períodos prontos nos filtros', () => {
     return abrirComEndereco(caminho)
   }
 
-  it.each(['/entradas', '/saidas'])('em %s, escolher filtra na hora, e mudar a data desmarca', async (tela) => {
+  const TELAS = ['/entradas', '/saidas', '/cobrancas', '/eventos/historico']
+  it.each(TELAS)('em %s, escolher filtra na hora, e mudar a data desmarca', async (tela) => {
     const endereco = abrirLista(tela)
     await screen.findByLabelText('De')
     expect(escolhido()).toHaveDisplayValue('Pelas datas')

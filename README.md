@@ -31,6 +31,9 @@ desligado. Para ligar, ponha no `.env` o JSON da conta de serviço do Firebase n
 (ela só precisa do papel do Firebase Cloud Messaging), e suba de novo a `api` e o `worker`. A chave nunca vai
 para o git.
 
+Publicar versões do aplicativo pela API também é opcional: com `IMPRESSAO_DO_APLICATIVO` vazia, fica desligado. O
+valor é o SHA-256 do certificado que assina o APK; o servidor só aceita o arquivo assinado com essa chave.
+
 Para rodar só os testes, suba o banco e o Redis com `docker compose up -d db redis` e use `127.0.0.1` (e não
 `localhost`) para acessá-los no Windows.
 
@@ -206,6 +209,7 @@ flowchart TB
   rel["relatorios"] --> evt["eventos"] --> fin["financeiro"] --> apr["aprovacoes"]
   rel --> com["comunicacao"]
   rel --> mar["marca"]
+  apl["aplicativo"] --> ace
   apr --> notif["notificacoes"]
   com --> notif
   mar --> perm["permissoes"]

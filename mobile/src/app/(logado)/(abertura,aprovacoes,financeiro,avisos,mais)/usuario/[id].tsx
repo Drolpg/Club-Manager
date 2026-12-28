@@ -162,7 +162,8 @@ function DadosDoUsuario({ usuario, falha, atualizando, aoAtualizar }: Props) {
       {falha}
       <Secao titulo={textos.cadastro}>
         <Linha rotulo={TEXTOS.rotuloNomeDeUsuario} valor={usuario.nome_de_usuario} />
-        <Linha rotulo={TEXTOS.rotuloEmail} valor={usuario.email} />
+        {/* O da conta anonimizada é um marcador, e não um endereço. */}
+        {!usuario.anonimizado && <Linha rotulo={TEXTOS.rotuloEmail} valor={usuario.email} />}
       </Secao>
       <SecoesDePermissoesDoUsuario usuarioId={usuario.id} usuarioNome={usuario.nome} />
       <ListaDeAparelhos

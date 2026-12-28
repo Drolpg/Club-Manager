@@ -24,6 +24,10 @@ _MENSAGENS: dict[str, tuple[int, str]] = {
         409,
         "Outra chave Pix foi definida como padrão ao mesmo tempo. Atualize a lista e tente de novo.",
     ),
+    "CONTA_COM_PENDENCIAS": (
+        409,
+        "Esta conta tem cobrança ou saída em andamento. Conclua o que falta antes de anonimizar.",
+    ),
     "CHAVE_PIX_PADRAO_NAO_CONFIGURADA": (
         422,
         "Nenhuma chave Pix padrão ativa está configurada para o clube.",
