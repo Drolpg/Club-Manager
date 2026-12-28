@@ -3,6 +3,7 @@ import { Image, StyleSheet, View } from 'react-native'
 import { useApi } from '@/api/ProvedorDaApi'
 import { TEXTOS } from '@/textos'
 import { Botao, GrupoDeBotoes, Secao, Texto } from '@/ui'
+import { useNovaTentativa } from '@/ui/useNovaTentativa'
 
 import {
   SLOTS_DE_MARCA,
@@ -24,6 +25,23 @@ interface Props {
   aoRemover: (slot: SlotDeMarca) => void
 }
 
+function Miniatura(props: { endereco: string | null; padrao: number | null; rotulo: string }) {
+  const { falhou, aoFalhar } = useNovaTentativa(props.endereco)
+  const fonte = props.endereco && !falhou ? { uri: props.endereco } : props.padrao
+  if (!fonte) return null
+  return (
+    <Image
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={props.rotulo}
+      source={fonte}
+      onError={aoFalhar}
+      style={estilos.miniatura}
+      resizeMode="contain"
+    />
+  )
+}
+
 /** Os oito slots de imagem. Um envio só aparece na interface depois de salvo (ADR-021). */
 export function SecaoDeAtivos({ vigente, pendentes, bloqueado, aoEnviar, aoRemover }: Props) {
   const api = useApi()
@@ -38,7 +56,6 @@ export function SecaoDeAtivos({ vigente, pendentes, bloqueado, aoEnviar, aoRemov
         const pendente = pendentes[chave]
         const vinculada = urlDoSlot(vigente, chave)
         const endereco = escudoNaApi(api.endereco, vinculada)
-        const fonte = endereco ? { uri: endereco } : chave === 'escudo' ? ESCUDO_PADRAO : null
         const removivel = pendente !== undefined ? pendente !== null : vinculada !== null
         return (
           <View
@@ -48,14 +65,11 @@ export function SecaoDeAtivos({ vigente, pendentes, bloqueado, aoEnviar, aoRemov
           >
             <Texto variante="forte">{rotulo}</Texto>
             <Texto variante="suave">{limite}</Texto>
-            {pendente === undefined && fonte && (
-              <Image
-                accessible
-                accessibilityRole="image"
-                accessibilityLabel={chave === 'escudo' ? TEXTOS.escudoDoClube : rotulo}
-                source={fonte}
-                style={estilos.miniatura}
-                resizeMode="contain"
+            {pendente === undefined && (
+              <Miniatura
+                endereco={endereco}
+                padrao={chave === 'escudo' ? ESCUDO_PADRAO : null}
+                rotulo={chave === 'escudo' ? TEXTOS.escudoDoClube : rotulo}
               />
             )}
             {pendente && <Texto>{textos.enviadoNoSlot(pendente.largura, pendente.altura)}</Texto>}
