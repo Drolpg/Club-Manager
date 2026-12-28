@@ -125,6 +125,10 @@ def _versao_longa() -> bytes:
     return apk.sem_assinatura(do_manifesto=apk.manifesto(versao="1" * 31))
 
 
+def _versao_que_quebraria_o_cabecalho() -> bytes:
+    return apk.sem_assinatura(do_manifesto=apk.manifesto(versao='1.0"\r\nX: 1'))
+
+
 @pytest.mark.parametrize(
     "montar",
     [
@@ -145,6 +149,7 @@ def _versao_longa() -> bytes:
         _codigo_que_aponta_para_um_recurso,
         _codigo_zero,
         _versao_longa,
+        _versao_que_quebraria_o_cabecalho,
     ],
 )
 def test_recusa_o_que_o_android_leria_de_outro_jeito(montar: Callable[[], bytes]) -> None:

@@ -4,6 +4,7 @@ O ZIP é lido pelo diretório, como o Android lê, e recusado se houver mais de 
 repetido, ou arquivo que diz uma coisa no diretório e outra na própria entrada.
 """
 
+import re
 import struct
 import zlib
 from collections.abc import Iterator
@@ -20,6 +21,8 @@ _CODIGO_MAXIMO = 60 * _MB
 _ENTRADAS_MAXIMAS = 20_000
 _GUARDADO, _COMPRIMIDO = 0, 8
 VERSAO_MAXIMA = 30
+# Ela vai para a tela e para o nome do arquivo baixado.
+_VERSAO = re.compile(rf"[0-9A-Za-z._+-]{{1,{VERSAO_MAXIMA}}}")
 
 
 class ApkIlegivel(ValueError):
@@ -245,7 +248,7 @@ def _identidade(atributos: _Atributos) -> Identidade:
     tipo, codigo, _ = atributos.get(_ATRIBUTO_DO_CODIGO, nada)
     # Com ele, o código que o Android compara teria 64 bits, e não o que se lê aqui.
     longo = atributos.get(_ATRIBUTO_DO_CODIGO_LONGO, nada)[1]
-    if not pacote or not 0 < len(versao) <= VERSAO_MAXIMA:
+    if not pacote or not _VERSAO.fullmatch(versao):
         raise ApkIlegivel("sem pacote ou versão")
     if tipo not in _TIPOS_INTEIROS or not 0 < codigo < 2**31 or longo:
         raise ApkIlegivel("código da versão")
