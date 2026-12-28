@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { dataEHora } from '@/administracao/datas'
 import { FalhaDaArea } from '@/financeiro/FalhaDaArea'
+import { PaginasSeguintes } from '@/perfil/PaginasSeguintes'
 import { useConectado } from '@/rede/conexao'
 import { TEXTOS } from '@/textos'
 import { Botao, Secao, Texto } from '@/ui'
@@ -52,17 +53,18 @@ function Registros() {
   useEffect(() => aoRecusar(consulta.error), [aoRecusar, consulta.error])
   const { tema } = useMarca()
   const rotulos = TEXTOS.marca.acoesDoHistorico
+  const registros = consulta.data?.pages.flatMap((pagina) => pagina.itens)
 
   return (
     <View>
       {consulta.isLoading && <Texto variante="suave">{TEXTOS.carregando}</Texto>}
-      {consulta.isError && (
+      {consulta.isError && !consulta.isFetchNextPageError && (
         <FalhaDaArea erro={consulta.error} aoTentar={() => void consulta.refetch()} />
       )}
-      {consulta.data?.length === 0 && <Texto>{TEXTOS.marca.semHistorico}</Texto>}
-      {consulta.data?.map((registro, indice) => (
+      {registros?.length === 0 && <Texto>{TEXTOS.marca.semHistorico}</Texto>}
+      {registros?.map((registro, indice) => (
         <View
-          key={`${registro.acao}-${registro.item_id}-${registro.criado_em}`}
+          key={registro.id ?? `${registro.acao}-${registro.item_id}-${registro.criado_em}`}
           testID="registro-da-marca"
           style={[
             estilos.registro,
@@ -78,6 +80,15 @@ function Registros() {
           <Texto variante="suave">{dataEHora(registro.criado_em)}</Texto>
         </View>
       ))}
+      {consulta.hasNextPage && (
+        <PaginasSeguintes
+          rotulo={TEXTOS.carregarMais}
+          erro={consulta.isFetchNextPageError ? consulta.error : null}
+          // Também na releitura depois de salvar: pedir a página ali a interromperia.
+          carregando={consulta.isFetching}
+          aoCarregar={() => void consulta.fetchNextPage()}
+        />
+      )}
     </View>
   )
 }
