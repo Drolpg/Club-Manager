@@ -73,7 +73,7 @@ carregar_parametros() {
     "/$PROJETO/segredos/email-dos-avisos")"
   outros="$(aws ssm get-parameters --with-decryption --output json --names \
     "/$PROJETO/segredos/impressao-do-aplicativo")"
-  PARAMETROS="$(jq -s '{Parameters: (map(.Parameters) | add)}' <<<"$primeiros$outros")"
+  PARAMETROS="$(jq -s '{Parameters: (map(.Parameters[]) | unique_by(.Name))}' <<<"$primeiros$outros")"
   ENDERECO="$(parametro config/endereco)"
   BUCKET="$(parametro config/bucket)"
 }
