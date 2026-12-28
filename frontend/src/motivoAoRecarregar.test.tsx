@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CANAL_DA_SESSAO, recarregarNoInicio } from './entreAbas'
@@ -104,7 +104,8 @@ describe('quem recarrega depois de a sessão acabar em outro lugar', () => {
     abrir(PAGINA)
     await screen.findByText(MENSAGEM)
     expect(comASessao).toBe('[{"club-manager:sessao":"aberta"},{}]')
-    expect(guardado()).toBe('[{},{}]')
+    // A mensagem aparece antes de o efeito da tela apagar o sinal.
+    await waitFor(() => expect(guardado()).toBe('[{},{}]'))
   })
 })
 
