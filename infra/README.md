@@ -325,8 +325,8 @@ rode de novo: o link anterior deixa de valer.
 
 ## Conferir as chaves Pix já gravadas
 
-A API recusa, desde a v1.4.0, a chave com algarismos de outra escrita, que parecem comuns e não são. Uma vez, depois
-de publicar essa versão, confira as que já estavam gravadas, na mesma sessão do servidor:
+A API recusa a chave com algarismos de outra escrita, que parecem comuns e não são. As cadastradas antes da recusa
+podem tê-los. Uma vez, depois de publicar a v1.4.0, confira, na mesma sessão do servidor:
 
 ```text
 sudo docker exec club-manager-api-1 python manage.py conferir_chaves_pix
