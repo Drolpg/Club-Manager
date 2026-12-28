@@ -43,8 +43,12 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-clubmanager}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-clubmanager}
       REDIS_URL: redis://redis:6379/0
       MEDIA_ROOT: /app/media
+      APLICATIVO_ROOT: /app/versoes-do-aplicativo
+      IMPRESSAO_DO_APLICATIVO: ${IMPRESSAO_DO_APLICATIVO:-}
     volumes:
       - media-data:/app/media
+      # Os APKs ficam fora de media, que vai inteira para a cópia diária.
+      - aplicativo-data:/app/versoes-do-aplicativo
     command:
       - sh
       - -c
@@ -76,6 +80,9 @@ services:
     image: club-manager-web:${IMAGE_TAG:-dev}
     ports:
       - "${WEB_PORT:-8080}:8080"
+    # Quem entrega o APK é o proxy, depois de a API conferir a sessão. Ele só lê.
+    volumes:
+      - aplicativo-data:/aplicativo:ro
     depends_on:
       api:
         condition: service_healthy
@@ -83,3 +90,4 @@ services:
 volumes:
   db-data:
   media-data:
+  aplicativo-data:

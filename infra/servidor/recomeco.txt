@@ -34,6 +34,10 @@ auditoria fica marca.configuracao
 auditoria fica marca.ativo
 auditoria fica marca.estilo
 
+# --- Versões do aplicativo: o arquivo se chama pelo ID do registro, e nenhuma coluna guarda o caminho
+tabela fica aplicativo_versaodoaplicativo
+auditoria fica aplicativo.versao
+
 # --- Avisos: ficam só as preferências
 tabela fica notificacoes_preferenciadealerta
 tabela sai notificacoes_notificacao

@@ -423,7 +423,8 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
   - [ ] Abrir a release num aparelho, com a chave definitiva, antes de distribuir
 - [ ] Login do Google de produção com outro client id web e o SHA-1 da chave de release; o cliente Android da
   chave de debug fica só no projeto Google de desenvolvimento
-- [ ] Canal de distribuição de menor custo escolhido pelo dono; guia para os diretores
+- [ ] Canal de distribuição de menor custo escolhido pelo dono: o site, em 2026-12-27 (ADR-029); falta o guia para os
+  diretores
 - [ ] App Links verificados do Android: o `app.config.ts` declara o filtro com verificação automática para
   `https://<domínio>` e os caminhos `/convite/`, `/verificar/` e `/redefinir-senha/`; o
   `+native-intent.ts` que já existe passa a traduzir esses caminhos para o estado do fluxo de acesso, sem
@@ -491,6 +492,21 @@ Proposta, à espera de aprovação. Fora da `v1.3.0`; já inclui os e-mails da c
 - [x] Valor e vencimento gravados à parte na notificação, com migração reversível
 - [ ] Conferir no Gmail de verdade, em tela clara e escura, e se a mensagem cai em spam
 - [x] Passar ao modelo os quatro e-mails da correção de conta (`v1.3.0`)
+- [ ] Aprovação do dono
+
+### Versões do aplicativo — versão a definir
+
+O site guarda e oferece o APK, e o app avisa que há versão nova (ADR-035).
+
+- [x] Conferência da assinatura e leitura do APK, sem biblioteca nova (`RF-197`, `RN-048`), e o comando `conferir_apk`
+- [x] Publicar, listar, retirar e oferecer pela API (`RF-196`, `RF-198`, `RN-049` a `RN-055`)
+- [x] Entrega pelo proxy, volume fora da cópia e impressão digital no servidor (`RNF-32` a `RNF-34`)
+- [x] Aviso no "Início" e em "Mais" do app (`RF-201`, `RF-202`)
+- [x] Página "Aplicativo" e tela "Versões do aplicativo", no site (`RF-196`, `RF-198` a `RF-200`)
+- [ ] Conferir com `conferir_apk` um APK assinado com a chave definitiva
+- [ ] Gravar a impressão digital no servidor, com `infra/segredos.sh`, antes da primeira publicação
+- [ ] Publicar, baixar no celular, instalar por cima e ver o aviso com um segundo arquivo, de código maior
+- [ ] O filtro dos App Links não pode cobrir `/aplicativo`: o botão do aviso voltaria para o próprio app
 - [ ] Aprovação do dono
 
 ## Pendências

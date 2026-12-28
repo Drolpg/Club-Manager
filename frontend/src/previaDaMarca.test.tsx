@@ -22,7 +22,7 @@ async function abrir(rotas: Parameters<typeof simularApi>[0] = {}) {
     'GET /notificacoes/resumo/': { nao_lidas: 0, mais_recente_id: null },
     ...SEM_GOOGLE,
     'GET /marca/': MARCA_PADRAO_NEUTRA,
-    'GET /marca/historico/': [],
+    'GET /marca/historico/?limite=20': { itens: [], tem_mais: false },
     ...rotas,
   })
   render(

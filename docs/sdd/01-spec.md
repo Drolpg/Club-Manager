@@ -314,6 +314,18 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | --- | --- | --- |
 | RF-195 | Todo e-mail do sistema sai com o nome, a cor e o escudo do clube, numa versão visual que diz o mesmo que o texto puro, enviado junto; o valor e o vencimento, quando o aviso os traz, aparecem também em linhas próprias, e o link vira um botão. Sem marca ou com erro nela, o e-mail sai do mesmo jeito | Proposto |
 
+##### Versões do aplicativo
+
+| ID | Requisito | Status |
+| --- | --- | --- |
+| RF-196 | O admin publica uma versão do aplicativo pelo site, enviando o APK assinado e as novidades, de até 1.000 caracteres | Em implementação |
+| RF-197 | O sistema lê do arquivo o pacote, a versão e o código, e os mostra; nenhum deles é digitado | Em implementação |
+| RF-198 | O admin vê as versões publicadas e retira uma, com motivo | Em implementação |
+| RF-199 | Quem entrou no site encontra "Aplicativo" no menu e em "Meu perfil", com a versão atual, a data, o tamanho, as novidades e como instalar | Em implementação |
+| RF-200 | Quem entrou baixa a versão atual; em iPhone e computador, a página explica em vez de oferecer o arquivo | Em implementação |
+| RF-201 | O app avisa, no "Início" e em "Mais", quando há versão com código maior que o instalado, e abre a página do site no navegador | Em implementação |
+| RF-202 | A pessoa adia o aviso do "Início" até a próxima versão | Em implementação |
+
 ### Regras de negócio
 
 | ID | Regra | Contexto |
@@ -359,6 +371,14 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RN-045 | Do estilo só se escolhem o fundo e uma cor; o sistema calcula o resto, e as cores de situação são as do fundo | Marca |
 | RN-046 | O estilo nunca é o tema padrão do clube e não muda o nome, o escudo, os ícones, os recibos nem os PDFs | Marca |
 | RN-047 | O estilo desativado nunca é apagado; reativá-lo exige uma vaga e o nome livre | Marca |
+| RN-048 | Só é publicado o arquivo com o pacote `app.clubmanager` e a assinatura válida, feita com a chave cuja impressão digital está configurada no servidor | Aplicativo |
+| RN-049 | O código da versão é maior que o de toda versão já publicada, inclusive as retiradas | Aplicativo |
+| RN-050 | A versão atual é a de maior código entre as não retiradas; só ela é baixada | Aplicativo |
+| RN-051 | A impressão digital esperada só muda no servidor; nenhuma tela ou rota a altera | Aplicativo |
+| RN-052 | Publicar e retirar são só do admin e ficam na auditoria; o acesso total não basta | Aplicativo |
+| RN-053 | O registro de uma versão nunca é apagado nem editado; retirar só acrescenta quem, quando e por quê | Aplicativo |
+| RN-054 | Sem o arquivo no servidor (depois de restaurar uma cópia noutra máquina), a versão não é oferecida, e o admin pode reenviar o mesmo arquivo, conferido pelo SHA-256 | Aplicativo |
+| RN-055 | Quem decide se há versão mais nova é a API; o app só informa o próprio código | Aplicativo |
 
 ### Requisitos não funcionais
 
@@ -380,7 +400,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RNF-14 | Os fluxos críticos (aprovação, validação, permissões, recorrência) têm teste de ponta a ponta | Qualidade | Suíte de ponta a ponta no CI |
 | RNF-15 | O site aplica de forma consistente o Design System em todas as telas, sem rolagem horizontal em 375 px, 960 px e 1366 px, com alvos móveis >= 44 px, fontes servidas localmente sem CDN externa e contraste WCAG AA (>= 4,5:1 texto normal; >= 3,0:1 bordas de campo) nos três temas, nos estilos do clube e para qualquer paleta | Usabilidade e Acessibilidade | Testes de contraste em `marca/tests/test_dominio_cores.py`, suítes do site em `frontend/src/*.test.tsx` e conferência nos contêineres |
 | RNF-16 | O app não tem regra de negócio, decisão de permissão nem auditoria: o que ele mostra e permite vem da API | Arquitetura | Revisão por marco; nenhum teste de regra no app; ações a partir de `acoes` da API |
-| RNF-17 | O token de acesso fica só como hash no servidor e só no armazenamento seguro do aparelho, nunca em log ou URL; dado financeiro e pessoal não fica no aparelho além do cache privado temporário de anexos | Segurança | Testes da API e do app; revisão de segurança da fase |
+| RNF-17 | O token de acesso fica só como hash no servidor e só no armazenamento seguro do aparelho, nunca em log ou URL; dado financeiro e pessoal não fica no aparelho além do cache privado temporário de anexos. Fora o token, o aparelho guarda só o ID de instalação, o tema escolhido e o código da versão adiada | Segurança | Testes da API e do app; revisão de segurança da fase |
 | RNF-18 | O esquema OpenAPI versionado é igual ao gerado pela API, e os tipos do app são iguais aos do esquema | Arquitetura | Verificação no `verify` do backend e do app |
 | RNF-19 | O app tem lint, tipos, testes com cobertura mínima de 80% e ponta a ponta dos fluxos críticos no emulador Android | Qualidade | `npm run verify` em `mobile/` e a suíte de ponta a ponta no CI |
 | RNF-20 | Desenvolver, testar e distribuir o app no Android não tem custo recorrente, e o CI do app cabe no plano gratuito | Operação | Conferência das contas e dos minutos do CI no fechamento da fase |
@@ -392,6 +412,12 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RNF-28 | O estilo mantém o contraste WCAG AA (>= 4,5:1 no texto; >= 3,0:1 nas bordas de campo) com qualquer cor, e a situação aparece sempre escrita, e não só pela cor | Usabilidade e Acessibilidade | Teste do cálculo com uma grade de cores nos dois fundos; testes do site e do app |
 | RNF-29 | Os estilos só acrescentam campos à resposta: o app e o site anteriores funcionam com a API nova, e uma falha na leitura não apaga a escolha da pessoa | Confiabilidade | Testes do site e do app com a resposta sem a lista e com a leitura em falha |
 | RNF-30 | A leitura pública da marca não refaz o cálculo dos estilos a cada pedido | Desempenho | Teste que conta os cálculos em leituras seguidas |
+| RNF-31 | O aviso de versão nova nunca impede o uso do app, e uma falha na consulta não aparece para a pessoa | Confiabilidade | Testes do app sem rede, com erro e com uma API que não tem a rota |
+| RNF-32 | Baixar o aplicativo não ocupa a API: 20 downloads ao mesmo tempo não param o sistema | Desempenho | `infra/testes/aplicativo.sh`, com o proxy de verdade |
+| RNF-33 | O arquivo do aplicativo tem até 60 MB e é lido em partes, sem ir inteiro para a memória | Desempenho | Testes da leitura e do envio por arquivo temporário; `infra/testes/aplicativo.sh` com a memória de produção |
+| RNF-34 | O arquivo do aplicativo não entra na cópia diária | Operação | `backend/tests/test_infraestrutura_do_aplicativo.py` |
+| RNF-35 | O aviso de versão não dá ao app permissão, dependência nem instalação automática | Segurança | `mobile/scripts/release/manifesto.test.js` |
+| RNF-36 | As versões do aplicativo só acrescentam rotas ao contrato: o app já instalado continua funcionando | Confiabilidade | Comparação do contrato |
 
 
 
@@ -571,6 +597,9 @@ R$ 9.999.999.999,99. Acima disso, a recusa é `VALIDATION_ERROR` em `itens` ou e
 | `PEDIDOS_EM_ANDAMENTO` | 409 | Pedir um relatório com três pedidos próprios na fila ou gerando |
 | `RELATORIO_NAO_DISPONIVEL` | 409 | Baixar o arquivo de um pedido que não está pronto; `details` traz a situação |
 | `LIMITE_DE_ESTILOS_ATIVOS`, `NOME_DE_ESTILO_EM_USO` | 409 | Criar ou reativar um estilo com dois ativos; criar, reativar ou renomear um ativo com o nome de outro estilo ativo |
+| `APLICATIVO_INVALIDO`, `ASSINATURA_DO_APLICATIVO_INVALIDA`, `APLICATIVO_DE_OUTRO_ENDERECO` | 422 | Publicar um arquivo que não é um APK legível ou é de outro pacote; sem a assinatura do clube ou com o conteúdo mudado; gerado para outro endereço. Nada é guardado |
+| `PUBLICACAO_DO_APLICATIVO_DESLIGADA` | 422 | Publicar sem a impressão digital da chave configurada no servidor |
+| `VERSAO_DO_APLICATIVO_ANTIGA`, `VERSAO_JA_RETIRADA` | 409 | Publicar um código menor ou igual ao maior já publicado; retirar duas vezes |
 | `CHAVE_DE_IDEMPOTENCIA_REUTILIZADA` | 409 | A mesma `Idempotency-Key` com outra rota ou outro conteúdo; nada é gravado |
 | `ENVIO_JA_REGISTRADO` | 409 | Repetição de um envio cuja resposta tem um segredo e não é guardada (gerar convite); a lista mostra o convite, que pode ser regenerado |
 | `INTERNAL_ERROR` | 500 | Erro inesperado; o detalhe fica só no log, com o `X-Request-ID` da resposta |
@@ -644,11 +673,13 @@ convite) ou não.
 | Telefone próprio | `POST acesso/telefone/` só com o campo `telefone` (outra chave é `400`); troca ou, com o texto vazio, apaga, e audita `TELEFONE_ALTERADO` sem o número. `null` ou só separadores é `400` | Usuário ativo, só o próprio |
 | Categorias de documento | `GET comunicacao/categorias/` (`?todas=1` só para o admin); `POST comunicacao/categorias/`, `POST …/{id}/editar/`, `…/desativar/`, `…/reativar/`. Cada categoria traz as próprias `acoes` | Leitura: diretor com cargo; escrita: admin |
 | Ações gerais em marca | `GET marca/acoes/` (`acoes`: `gerenciar_marca` para quem pode gerenciar a marca, incluindo admin e acesso total). Lista vazia a quem não pode, nunca `403`; sem auditoria (ADR-026) | Usuário ativo, pela sessão do site ou pelo token do app |
-| Marca e ativos | `GET`, `PUT marca/`; `POST marca/ativos/`; `GET marca/ativos/{ativo_id}/`; `POST marca/restaurar/`; `GET marca/historico/` (com `ator_id` e `ator`, `id` e `nome`, nulo quando foi o sistema). A leitura da marca, e a resposta de quem a altera, trazem `estilos`: só os ativos, com `id`, `nome`, `base`, `cor`, `tokens` e `marca_no_destaque` | Leitura vigente e ativo atualmente vinculado: aberta (ativo desvinculado responde `404`); upload, edição, restauração e histórico: admin ou permissão `marca.gerenciar` |
+| Marca e ativos | `GET`, `PUT marca/`; `POST marca/ativos/`; `GET marca/ativos/{ativo_id}/`; `POST marca/restaurar/`; `GET marca/historico/` (`?antes=<id do último registro recebido>`, `?limite=` de 1 a 50, 20 só com `antes`; do mais novo para o mais antigo, com o `id` de cada registro, `ator_id` e `ator`, `id` e `nome`, nulo quando foi o sistema; um `antes` que não é do histórico da marca é `400`). Sem `antes` nem `limite`, responde como antes das páginas, para o app já instalado: a lista inteira, sem o `id` dos registros. A leitura da marca, e a resposta de quem a altera, trazem `estilos`: só os ativos, com `id`, `nome`, `base`, `cor`, `tokens` e `marca_no_destaque` | Leitura vigente e ativo atualmente vinculado: aberta (ativo desvinculado responde `404`); upload, edição, restauração e histórico: admin ou permissão `marca.gerenciar` |
 | Estilos do clube | `GET marca/estilos/` (os ativos e os desativados, com `ativo` e `sinal_parecido`); `POST marca/estilos/` (`nome`, `base` `claro` ou `escuro`, `cor` `#RRGGBB`; `201`); `GET marca/estilos/previa/?base=&cor=` (só calcula); `POST marca/estilos/{id}/editar/` (os três campos), `…/desativar/`, `…/reativar/` (repetir não muda nada nem audita) | Admin ou permissão `marca.gerenciar` |
+| Versão do aplicativo | `GET aplicativo/versao-atual/?codigo=` (`versao`, nula se não houver, e `atualizar`, verdadeiro só se o código informado for menor); `GET aplicativo/versoes/{id}/arquivo/` (só a versão atual; quem entrega o arquivo é o proxy) | Usuário ativo, pela sessão do site ou pelo token do app |
+| Versões do aplicativo | `GET aplicativo/versoes/?limite=&antes=` (da mais nova para a mais antiga; `antes` é o código); `POST aplicativo/versoes/` (`arquivo`, `novidades`; `201`; até 60 MB, e acima disso o proxy recusa com 413, fora do envelope); `POST aplicativo/versoes/{id}/retirar/` (`motivo`) | Admin |
 | Contrato | `GET schema/`, `GET docs/` | Admin |
 
-**Envio repetido (ADR-030).** 26 das 142 rotas `POST` aceitam o cabeçalho opcional `Idempotency-Key`, um UUID
+**Envio repetido (ADR-030).** 27 das 144 rotas `POST` aceitam o cabeçalho opcional `Idempotency-Key`, um UUID
 gerado pelo cliente para cada envio; o contrato o declara em cada uma. São as que criam registro sem uma
 situação que barre a segunda vez, mais editar comunicado, comentário e evento, e reagir. A autenticação e a
 permissão da rota são conferidas antes da chave, que vale por pessoa e por 48 horas.
@@ -1048,7 +1079,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-190` | Em implementação (site e app) | `frontend/src/marca.test.tsx`, `frontend/src/moldura.test.tsx`, `mobile/src/marca/estilos.test.tsx`, `mobile/src/telas/mais.test.tsx` |
 | `RF-191` | Em implementação (site e app) | `frontend/src/marca.test.tsx` (passa ao fundo e avisa uma vez só), `mobile/src/marca/estilos.test.tsx` |
 | `RF-192` | Em implementação (site e app) | `backend/marca/tests/test_estilos_dominio.py` (a distância de cada situação), `backend/marca/tests/test_estilos_servicos.py` (o aviso não impede criar) |
-| `RF-193` | Em implementação (site e app) | `backend/marca/tests/test_rotas_e_seguranca.py` (o nome de agora, e nulo para o sistema), `backend/marca/tests/test_estilos_servicos.py` (o estilo no histórico), `backend/permissoes/tests/test_nomes_de.py`, `frontend/src/estilosDoClube.test.tsx`, `mobile/src/telas/marcaRestaurarEHistorico.test.tsx`, `mobile/src/telas/estilosDoClube.test.tsx` |
+| `RF-193` | Em implementação (site e app) | `backend/marca/tests/test_rotas_e_seguranca.py` (o nome de agora, e nulo para o sistema), `backend/marca/tests/test_estilos_servicos.py` (o estilo no histórico), `backend/marca/tests/test_historico_em_paginas.py` (as páginas, e a lista inteira para o app já instalado), `backend/permissoes/tests/test_nomes_de.py`, `frontend/src/estilosDoClube.test.tsx`, `frontend/src/historicoDaMarca.test.tsx` (as páginas), `mobile/src/telas/marcaRestaurarEHistorico.test.tsx`, `mobile/src/telas/historicoDaMarcaEmPaginas.test.tsx` (as páginas), `mobile/src/telas/estilosDoClube.test.tsx` |
 | `RN-043` | Em implementação | `backend/marca/tests/test_estilos_servicos.py`, `backend/marca/tests/test_estilos_concorrencia.py` (duas pessoas ao mesmo tempo, no PostgreSQL) |
 | `RN-044` | Em implementação | `backend/marca/tests/test_estilos_dominio.py`, `backend/marca/tests/test_estilos_servicos.py`, `backend/marca/tests/test_estilos_concorrencia.py` (o mesmo nome ao mesmo tempo) |
 | `RN-045` | Em implementação | `backend/marca/tests/test_estilos_dominio.py` (as cores de situação não mudam com a cor do estilo), `backend/marca/tests/test_estilos_rotas.py` |
@@ -1057,6 +1088,27 @@ parte, a linha diz "sem teste" e o que falta.
 | `RNF-28` | Em implementação | `backend/marca/tests/test_estilos_dominio.py` (grade de cores nos dois fundos), `mobile/src/telas/estilosDoClube.test.tsx` (as situações escritas na prévia) |
 | `RNF-29` | Em implementação | `frontend/src/marca.test.tsx` (sem a lista ou com a leitura em falha, guarda a escolha), `mobile/src/marca/estilos.test.tsx`. App anterior contra a API nova: conferido no emulador, em 2026-12-27. Sem teste do site anterior |
 | `RNF-30` | Em implementação | `backend/marca/tests/test_estilos_rotas.py` (a segunda leitura não calcula de novo) |
+| `RF-196` | Em implementação | `backend/aplicativo/tests/test_publicacao.py`, `backend/aplicativo/tests/test_rotas.py`, `frontend/src/versoesDoAplicativo.test.tsx` |
+| `RF-197` | Em implementação (falta a tela) | `backend/aplicativo/tests/test_leitura_do_apk.py`, `backend/aplicativo/tests/test_publicacao.py`, `backend/aplicativo/tests/test_conferir_apk.py` |
+| `RF-198` | Em implementação | `backend/aplicativo/tests/test_retirada.py`, `backend/aplicativo/tests/test_rotas.py`, `frontend/src/versoesDoAplicativo.test.tsx` |
+| `RF-199` | Em implementação | `frontend/src/aplicativo.test.tsx` |
+| `RF-200` | Em implementação | `frontend/src/aplicativo.test.tsx`, `backend/aplicativo/tests/test_rotas.py`, `infra/testes/aplicativo.sh` (o arquivo chega idêntico e continua de onde parou) |
+| `RF-201` | Em implementação | `mobile/src/versao/aviso.test.tsx` (o endereço aberto é o do build, e não um da resposta) |
+| `RF-202` | Em implementação | `mobile/src/versao/aviso.test.tsx` |
+| `RN-048` | Em implementação | `backend/aplicativo/tests/test_assinatura.py` (um byte mudado ou acrescentado, dois blocos, dois assinantes, outra chave, v3 de outra chave), `backend/aplicativo/tests/test_publicacao.py` |
+| `RN-049` | Em implementação | `backend/aplicativo/tests/test_publicacao.py`, `backend/aplicativo/tests/test_corridas.py` (duas pessoas ao mesmo tempo, no PostgreSQL) |
+| `RN-050` | Em implementação | `backend/aplicativo/tests/test_retirada.py`, `backend/aplicativo/tests/test_rotas.py` |
+| `RN-051` | Em implementação | `backend/aplicativo/tests/test_impressao.py`, `backend/aplicativo/tests/test_rotas.py`, `backend/tests/test_infraestrutura_do_aplicativo.py` |
+| `RN-052` | Em implementação | `backend/aplicativo/tests/test_rotas.py` (inclusive com acesso total), `backend/aplicativo/tests/test_retirada.py` |
+| `RN-053` | Em implementação | `backend/aplicativo/tests/test_publicacao.py` (o modelo e o banco) |
+| `RN-054` | Em implementação | `backend/aplicativo/tests/test_publicacao.py` |
+| `RN-055` | Em implementação | `backend/aplicativo/tests/test_rotas.py`, `mobile/src/versao/aviso.test.tsx` |
+| `RNF-31` | Em implementação | `mobile/src/versao/aviso.test.tsx` |
+| `RNF-32` | Em implementação | `infra/testes/aplicativo.sh` |
+| `RNF-33` | Em implementação | `backend/aplicativo/tests/test_leitura_do_apk.py`, `backend/aplicativo/tests/test_publicacao.py`, `infra/testes/aplicativo.sh` |
+| `RNF-34` | Em implementação | `backend/tests/test_infraestrutura_do_aplicativo.py` |
+| `RNF-35` | Em implementação | `mobile/scripts/release/manifesto.test.js`, que já existia; o `package.json` não mudou |
+| `RNF-36` | Em implementação | `backend/openapi.yaml` só ganhou rotas e esquemas |
 | `RNF-02` | Pendente (M12) | `backend/tests/test_infraestrutura.py` (os limites de memória cabem em 2 GB); a medição no servidor fica no M12 |
 | `RNF-03` | Pendente (M12) | `backend/tests/test_infraestrutura.py` (toda imagem de produção fixada pelo resumo), `backend/tests/test_roteiros_da_publicacao.py` (só uma tag de versão num commit da `main` publica); `compose.yaml` sobe o ambiente local, e o ponta a ponta do app roda contra ele no CI (`.github/workflows/mobile-e2e.yml`); a publicação no servidor fica no M12 |
 | `RNF-04` | Implementado | Sem teste: `.github/workflows/`, com um filtro de caminho por pasta; o consumo de minutos é conferido à mão |

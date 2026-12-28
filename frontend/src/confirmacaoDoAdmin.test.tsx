@@ -399,7 +399,10 @@ const CASOS: Caso[] = [
   {
     nome: 'restaurar a marca',
     caminho: '/admin/marca',
-    rotas: { 'GET /marca/': MARCA_PADRAO_NEUTRA, 'GET /marca/historico/': [] },
+    rotas: {
+      'GET /marca/': MARCA_PADRAO_NEUTRA,
+      'GET /marca/historico/?limite=20': { itens: [], tem_mais: false },
+    },
     antes: async (user) => {
       const campo = await screen.findByLabelText('Justificativa da restauração (opcional)')
       await user.type(campo, 'Fim da campanha')

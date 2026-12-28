@@ -75,6 +75,10 @@ export const RESTAURAR_MARCA =
   'Nome, cores e tema padrão voltam ao neutro e o escudo, o símbolo e os ícones atuais são ' +
   'desvinculados. Os registros continuam na auditoria. Os estilos do clube não mudam.'
 
+export const RETIRAR_VERSAO_DO_APLICATIVO = (versao: string) =>
+  `Retirar a versão ${versao}? Ela deixa de ser oferecida. Quem já instalou continua com ela. Para corrigir, ` +
+  'publique outra com código maior.'
+
 export const DESATIVAR_ESTILO = (nome: string, base: 'claro' | 'escuro') =>
   `Desativar "${nome}"? Quem usa este estilo volta para o tema ${base === 'claro' ? 'Claro' : 'Escuro'}. ` +
   'Você pode reativar depois.'

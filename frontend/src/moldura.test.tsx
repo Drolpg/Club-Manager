@@ -139,9 +139,10 @@ describe('Menu no desenho do modelo', () => {
       'Relatórios',
       'Meu perfil',
       'Preferências',
+      'Aplicativo',
     ])
     expect(screen.queryByText('Geral')).not.toBeInTheDocument()
-    expect(geral).toHaveTextContent(/^InícioRelatóriosMeu perfilPreferências$/)
+    expect(geral).toHaveTextContent(/^InícioRelatóriosMeu perfilPreferênciasAplicativo$/)
     const menu = document.getElementById('menu-lateral')!
     const itens = within(menu)
       .getAllByRole('navigation')

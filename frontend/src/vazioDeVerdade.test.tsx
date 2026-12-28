@@ -82,8 +82,8 @@ const CASOS = [
   {
     nome: 'histórico da marca',
     caminho: '/admin/marca',
-    rota: 'GET /marca/historico/',
-    vazia: [],
+    rota: 'GET /marca/historico/?limite=20',
+    vazia: VAZIA,
     frase: 'Nenhuma alteração registrada ainda.',
     outras: { 'GET /marca/': MARCA_PADRAO_NEUTRA },
   },

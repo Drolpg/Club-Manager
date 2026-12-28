@@ -52,13 +52,15 @@ flowchart TB
   rel["relatorios"] --> evt["eventos"] --> fin["financeiro"] --> apr["aprovacoes"]
   rel --> com["comunicacao"]
   rel --> mar["marca"]
+  apl["aplicativo"] --> ace
   apr --> notif["notificacoes"]
   com --> notif
   mar --> perm["permissoes"]
   notif --> perm --> ace["acesso"] --> aud["auditoria"]
 ```
 
-`aprovacoes`, `comunicacao` e `marca` estão no mesmo nível e não se importam. `comunicacao` importa a API
+`aplicativo`, `aprovacoes`, `comunicacao` e `marca` estão no mesmo nível e não se importam. `aplicativo` guarda e
+oferece as versões do app Android, e só importa `acesso` e `auditoria`. `comunicacao` importa a API
 pública de `notificacoes`, `permissoes`, `acesso` e `auditoria`, e só delas; o contrato `layers` já permite
 isso. `kernel` (erros, saúde, logs, despachante de eventos) não conhece nenhum módulo. `relatorios` é o
 módulo de cima e só lê, pela API pública, `acesso`, `permissoes`, `marca`, `aprovacoes`, `financeiro`,
@@ -149,7 +151,7 @@ referência entre módulos por ID, sem chave estrangeira.
 ├── backend/                  API e worker (uma imagem, dois comandos)
 │   ├── config/               Configuração do Django, rotas de topo, aplicação Celery
 │   ├── kernel/               Base técnica; não conhece nenhum módulo
-│   ├── auditoria/ acesso/ permissoes/ notificacoes/ marca/
+│   ├── auditoria/ acesso/ permissoes/ notificacoes/ marca/ aplicativo/
 │   ├── aprovacoes/ comunicacao/ financeiro/ eventos/ relatorios/
 │   ├── tests/                Testes da base técnica e de arquitetura
 │   └── scripts/              Utilitários de desenvolvimento
@@ -172,7 +174,7 @@ referência entre módulos por ID, sem chave estrangeira.
 │                             administracao/, aparelhos/, permissoes/, catalogos/, aprovacoes/, financeiro/,
 │                             eventos/, documentos/, comunicados/, painel/, perfil/, relatorios/, inicio/,
 │                             arquivos/, envio/, links/, formatos/, config/, sessao/, seguranca/, marca/,
-│                             notificacoes/, rede/, ui/, textos.ts
+│                             notificacoes/, rede/, ui/, versao/, textos.ts
 └── docs/sdd/                 Esta documentação
 ```
 
@@ -259,11 +261,12 @@ Só o dono do projeto muda um status para aceito ou resolvido.
 | ADR-026 | Ações gerais do usuário por módulo | Cada módulo com área no app expõe `GET <modulo>/acoes/`, com os códigos do que quem pergunta pode ver ou iniciar ali, calculados com as mesmas conferências das rotas; lista vazia a quem não pode, nunca `403`; o app mostra áreas e botões só por essa rota e pelo `acoes` dos itens | O app ler as permissões e repetir as condições do site; mostrar tudo e deixar a API recusar; um campo no usuário da sessão; uma rota única em `relatorios` | Aceita |
 | ADR-027 | Confirmação forte do aparelho e bloqueio de captura | No app, as ações sensíveis do admin e da marca pedem a biometria ou a credencial de tela do aparelho antes do pedido, com janela curta só em memória; sem bloqueio de tela, a ação é recusada. É um controle local: a API continua conferindo a permissão e não sabe se houve confirmação. A captura de tela é bloqueada só onde há link, token ou senha | Reautenticação por senha no servidor; manter só o diálogo; bloquear também as telas financeiras ou o app inteiro | Aceita |
 | ADR-028 | Ponta a ponta do aplicativo | Maestro num emulador Android contra a API do compose, em workflow próprio, só em `push` na `dev` e por disparo manual (adendo 1: o build passou da meta de 15 minutos); dados de uma semente atrás de flag; nenhum segredo de produção | Rodar em todo pull request; Maestro só local; Detox ou Appium | Aceita |
-| ADR-029 | Distribuição, assinatura e release do aplicativo | Release montada na máquina do dono por um comando, com a chave e a configuração fora do repositório e a senha pedida na hora; só `https://`; sem a chave, sai sem assinatura; a primeira versão distribuída é a `1.0.0`, com código 1; canal proposto: Firebase App Distribution | Google Play agora, que tem custo; APK enviado direto; credenciais no EAS ou nos segredos do GitHub | Proposta; aguarda o aceite do dono |
+| ADR-029 | Distribuição, assinatura e release do aplicativo | Release montada na máquina do dono por um comando, com a chave e a configuração fora do repositório e a senha pedida na hora; só `https://`; sem a chave, sai sem assinatura; a primeira versão distribuída é a `1.0.0`, com código 1; canal: o próprio site, para quem entrou (ADR-035) | Google Play agora, que tem custo; Firebase App Distribution, que pede um convite e uma conta para cada diretor; APK enviado direto; credenciais no EAS ou nos segredos do GitHub | Canal aceito pelo dono em 2026-12-27; o resto segue proposto |
 | ADR-032 | Limite de senhas erradas no login | Cinco erros em 15 minutos bloqueiam a conta só no lugar de onde vieram (o endereço, ou o prefixo de 64 bits no IPv6); somando todos os lugares, a conta para em 50. Redefinir a senha recomeça a contagem | Só por conta, como era: qualquer um deixava o admin sem entrar; só por endereço: sem teto para quem tenta de muitos; pedir um teste de humano | Proposta; aguarda o aceite do dono |
 | ADR-030 | Chave de idempotência nas criações | Chave gerada pelo cliente (`Idempotency-Key`), gravada no banco na mesma transação da criação, por pessoa, com o resumo do conteúdo e a resposta de sucesso; vale 48 horas e é apagada de hora em hora; opcional na API, e o site e o app a mandam sempre | Chave no Redis; recusar criações iguais num intervalo curto; só o texto de erro pedindo para conferir a lista | Aceita |
 | ADR-031 | Acerto de contas de quem foi desativado | Quem tem `saidas.liquidar`, ou o admin, presta contas e devolve a sobra pelo solicitante desativado; a auditoria guarda em nome de quem, e quem prestou não confere nem liquida. O complemento segue só do solicitante | Reativar a pessoa só para fechar a conta; o admin liquidar sem prestação; passar a saída para outro solicitante | Proposta; aguarda o aceite do dono |
 | ADR-034 | E-mail com a marca do clube | HTML de tabelas com estilo na própria tag, montado por um template do Django no `kernel`, sempre com o texto puro junto; escudo embutido na mensagem, reduzido a 128 px em PNG sobre placa clara; marca lida por uma porta; valor e vencimento gravados à parte na notificação; falha de envio só com o tipo do erro | Escudo por endereço público: só o que está em uso é entregue, então trocar a marca quebraria os e-mails antigos, e abrir o e-mail avisaria o servidor; sem imagem; `notificacoes` importar `marca`, que está acima dela; achar o valor no texto por expressão regular; biblioteca de e-mail | Proposta; aguarda o aceite do dono |
+| ADR-035 | Guarda, conferência e entrega do APK | O servidor confere a assinatura v2 (e a v3, se houver) do arquivo inteiro contra a impressão digital da chave, que vem do ambiente, e só depois lê o manifesto e o endereço embutido; código próprio, com a biblioteca padrão e `cryptography`, já instalada pelo `google-auth`; arquivo num volume próprio, fora da cópia diária; a API confere a sessão e responde com `X-Accel-Redirect`, e o Caddy entrega | `apksigner`, que pede Java na imagem; pacote de terceiros que lê o arquivo antes de confiar nele; só comparar o certificado, que qualquer um copia para outro APK; número e link digitados, em que a conta do admin tomada levaria a outro aplicativo; entregar pela API, em que oito downloads lentos parariam o sistema; guardar em `media`, com 28 cópias de cada versão no S3 | Proposta; aguarda o aceite do dono |
 
 ## 5. Estratégia de testes
 
@@ -350,7 +353,7 @@ retomar. Uma decisão em aberto que bloqueia trabalho fica na tabela da seção 
 | D-22 | Testes do site que estouram os 5 s com a máquina ocupada: `saidas.test.tsx` ("executa envio, prestação, devolução, complemento, liquidação e estorno") e `App.test.tsx` ("entra com a credencial devolvida pelo Google"); passam sozinhos | Débito | Achado no PR do perfil (M9); fora do escopo do marco | Próxima mudança em `frontend/src/saidas.test.tsx` | Consolidado no D-57: o caso do Google foi corrigido (PR #86), e resta o de `saidas.test.tsx` |
 | D-23 | A visão do caixa (RF-127) somava só as entradas sem devedor e deixava de fora as cobranças pagas | Débito | Achado no M10: o código diverge do glossário ("uma cobrança paga é uma entrada") e do CA-32 do M7, cujo teste só usava entrada sem devedor | M10, feature `relatorios/dashboard-e-lancamentos` | Resolvido no M10: a visão do caixa usa o cálculo único do realizado e conta as cobranças pagas |
 | D-24 | O log JSON do kernel (`JsonFormatter`) grava só a mensagem e descarta os campos de `extra`: os IDs dos erros das rotinas e as medidas da geração de relatório (`duracao_ms`, `linhas`, `memoria_max_kb`) não chegam ao log | Débito | Achado no M10, ao medir a memória nos contêineres; a correção muda o log do projeto inteiro | Decisão do dono: incluir os campos de `extra` no JSON, só com IDs e medidas | Resolvido em 2026-12-25: incluídos os IDs e as medidas de uma lista fechada; outro campo é ignorado |
-| D-25 | A consulta `historico_da_marca` retorna todos os snapshots sem paginação e faz uma consulta por ativo vinculado (N+1) | Débito | Achado na revisão do M11; o histórico da marca cresce devagar na etapa 1 | Quando o histórico da marca crescer ou na próxima alteração do módulo `marca` | Em parte, em 2026-12-26: a lista vem de uma consulta só. Falta a paginação: a página `{itens, tem_mais}` muda a resposta que o site e o app leem, e entra junto com os dois |
+| D-25 | A consulta `historico_da_marca` retorna todos os snapshots sem paginação e faz uma consulta por ativo vinculado (N+1) | Débito | Achado na revisão do M11; o histórico da marca cresce devagar na etapa 1 | Quando o histórico da marca crescer ou na próxima alteração do módulo `marca` | Resolvido em 2026-12-28: o site e o app pedem 20 por vez, com "Carregar mais", e o número de consultas não cresce com as páginas. Sem `antes` nem `limite`, a rota ainda responde a lista inteira, que o app anterior à 1.2.0 lê; isso sai quando ninguém mais o usar |
 | D-26 | O 401 das requisições com token sai sem o cabeçalho `WWW-Authenticate`, como o da sessão do site | Débito | O tratador de erros do `kernel` monta só o envelope; incluir o cabeçalho mudaria todas as rotas | Um cliente que dependa do cabeçalho, ou a próxima mudança no tratador comum de erros | Resolvido em 2026-12-25: o tratador comum repassa `WWW-Authenticate` e `Retry-After` |
 | D-27 | O teste de contrato só confere as respostas que a suíte exercita, e os erros de cada rota são declarados por regra geral, podendo listar códigos que a rota nunca dá | Débito | A conferência valida as respostas dos testes de API contra o esquema, sem gerar casos novos | Um erro de tipo no app que o contrato não previu, ou uma rota nova sem teste de resposta | Aberto |
 | D-28 | Anonimização a pedido do modelo, da plataforma e do ID de instalação das sessões do aplicativo | Débito | Esses dados ficam com o histórico da conta, como os demais registros | A anonimização a pedido, que não existe e ficou fora da `v1.3.0` | Aberto |

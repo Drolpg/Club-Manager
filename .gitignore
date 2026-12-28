@@ -226,3 +226,6 @@ frontend/coverage/
 
 # Infraestrutura: valores de cada conta, planos e cópias baixadas nunca vão para o git.
 infra/local/
+
+# APKs publicados num servidor local, fora do contêiner
+backend/versoes-do-aplicativo/

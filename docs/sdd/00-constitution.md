@@ -84,6 +84,7 @@ Regras de dependência:
 | Identidade e Permissões | Supporting | `acesso`, `permissoes` | `auditoria` |
 | Notificações | Generic | `notificacoes` | `permissoes`, `acesso`, `auditoria` |
 | Marca | Generic | `marca` | `permissoes`, `auditoria` |
+| Aplicativo | Generic | `aplicativo` | `acesso`, `auditoria` |
 | Aprovações | Core | `aprovacoes` | `notificacoes`, `permissoes`, `acesso`, `auditoria` |
 | Financeiro | Core | `financeiro` | `aprovacoes` e os de cima |
 | Eventos | Core | `eventos` | `financeiro`, `aprovacoes` e os de cima |
@@ -196,7 +197,7 @@ Refs: RF-NN
 | Parâmetro | Regra |
 | --- | --- |
 | Tipos | `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`, `style`, `revert` |
-| Escopos | `acesso`, `permissoes`, `auditoria`, `notificacoes`, `aprovacoes`, `financeiro`, `eventos`, `comunicacao`, `marca`, `relatorios`, `web`, `mobile`, `metodo`, `sdd`, `platform`, `deps`, `readme` — obrigatório |
+| Escopos | `acesso`, `permissoes`, `auditoria`, `notificacoes`, `aprovacoes`, `financeiro`, `eventos`, `comunicacao`, `marca`, `aplicativo`, `relatorios`, `web`, `mobile`, `metodo`, `sdd`, `platform`, `deps`, `readme` — obrigatório |
 | Assunto | Português, imperativo, minúsculo, sem ponto final, até 72 caracteres |
 | Corpo | Quebra em 72–100 colunas; explica o porquê |
 | Rodapé | `Refs: RF-NN`, `RNF-NN` ou `RN-NN` quando houver requisito; `BREAKING CHANGE: …` quando quebrar contrato |

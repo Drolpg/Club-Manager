@@ -6,6 +6,7 @@ import { CartaoDePermissao } from '@/notificacoes/CartaoDePermissao'
 import { usePainel } from '@/painel/consultas'
 import { Painel } from '@/painel/Painel'
 import { Atalhos, Tela } from '@/ui'
+import { CartaoDaVersaoNova } from '@/versao/CartaoDaVersaoNova'
 
 export default function Inicio() {
   const painel = usePainel()
@@ -19,6 +20,7 @@ export default function Inicio() {
       >
         <Cabecalho />
         <CartaoDePermissao />
+        <CartaoDaVersaoNova />
         <Painel consulta={painel} atalhos={<Atalhos itens={atalhos} />} />
       </ScrollView>
     </Tela>
