@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { acesso } from './api/acesso'
+import { aplicativo } from './api/aplicativo'
 import { criarGuardador, type GuardadorDeChave } from './api/chaveDeEnvio'
 import { comunicacao } from './api/comunicacao'
 import { eventos } from './api/eventos'
@@ -29,6 +30,7 @@ const C = '/api/v1/comunicacao'
 
 const CASOS: [rota: string, enviar: Enviar][] = [
   ['/api/v1/acesso/convites/', (chave) => acesso.gerarConvite(chave)],
+  ['/api/v1/aplicativo/versoes/', (chave) => aplicativo.publicar(chave, FOTO, 'Melhorias.')],
   [`${C}/comentarios/{comentario_id}/editar/`, (chave) => comunicacao.editarComentario(chave, 'id', 'Texto')],
   [`${C}/comunicados/`, (chave) => comunicacao.publicar(chave, { tipo: 'COMUNICADO', ...COMUNICADO })],
   [`${C}/comunicados/{comunicado_id}/comentarios/`, (chave) => comunicacao.comentar(chave, 'id', 'Texto')],
@@ -97,13 +99,8 @@ const CASOS: [rota: string, enviar: Enviar][] = [
   ],
 ]
 
-// O site abre o gasto e o evento pelas rotas próprias, e pede o relatório de novo com um pedido novo. A tela
-// que publica o aplicativo ainda não existe.
-const O_SITE_NAO_USA = [
-  '/api/v1/aplicativo/versoes/',
-  '/api/v1/aprovacoes/solicitacoes/',
-  '/api/v1/relatorios/pedidos/{pedido_id}/repetir/',
-]
+// O site abre o gasto e o evento pelas rotas próprias, e pede o relatório de novo com um pedido novo.
+const O_SITE_NAO_USA = ['/api/v1/aprovacoes/solicitacoes/', '/api/v1/relatorios/pedidos/{pedido_id}/repetir/']
 
 const { readFileSync, readdirSync } = await vi.importActual<{
   readFileSync: (caminho: string, codificacao: 'utf8') => string
