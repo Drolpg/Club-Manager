@@ -301,6 +301,7 @@ export function Moldura() {
                 <LinkMenu to="/relatorios" icone="grafico" modulo="relatorios">Relatórios</LinkMenu>
                 <LinkMenu to="/perfil" icone="pessoas">Meu perfil</LinkMenu>
                 <LinkMenu to="/preferencias" icone="sino">Preferências</LinkMenu>
+                <LinkMenu to="/aplicativo" icone="baixo">Aplicativo</LinkMenu>
               </nav>
             </div>
 
@@ -322,6 +323,7 @@ export function Moldura() {
                   <LinkMenu to="/admin/cargos" icone="pessoas">Cargos</LinkMenu>
                   <LinkMenu to="/admin/setores" icone="pessoas">Setores</LinkMenu>
                   <LinkMenu to="/admin/permissoes" icone="escudo">Permissões</LinkMenu>
+                  <LinkMenu to="/admin/aplicativo" icone="cima">Versões do aplicativo</LinkMenu>
                 </nav>
               </div>
             )}

@@ -502,7 +502,7 @@ O site guarda e oferece o APK, e o app avisa que há versão nova (ADR-035).
 - [x] Publicar, listar, retirar e oferecer pela API (`RF-196`, `RF-198`, `RN-049` a `RN-055`)
 - [x] Entrega pelo proxy, volume fora da cópia e impressão digital no servidor (`RNF-32` a `RNF-34`)
 - [x] Aviso no "Início" e em "Mais" do app (`RF-201`, `RF-202`)
-- [ ] Página "Aplicativo" e tela "Versões do aplicativo", no site (`RF-199`, `RF-200`)
+- [x] Página "Aplicativo" e tela "Versões do aplicativo", no site (`RF-196`, `RF-198` a `RF-200`)
 - [ ] Conferir com `conferir_apk` um APK assinado com a chave definitiva
 - [ ] Gravar a impressão digital no servidor, com `infra/segredos.sh`, antes da primeira publicação
 - [ ] Publicar, baixar no celular, instalar por cima e ver o aviso com um segundo arquivo, de código maior

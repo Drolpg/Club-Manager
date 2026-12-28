@@ -321,7 +321,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-196 | O admin publica uma versão do aplicativo pelo site, enviando o APK assinado e as novidades, de até 1.000 caracteres | Em implementação |
 | RF-197 | O sistema lê do arquivo o pacote, a versão e o código, e os mostra; nenhum deles é digitado | Em implementação |
 | RF-198 | O admin vê as versões publicadas e retira uma, com motivo | Em implementação |
-| RF-199 | Quem entrou no site encontra "Aplicativo" no menu e em "Meu perfil", com a versão atual, a data, o tamanho, as novidades e como instalar | Proposto |
+| RF-199 | Quem entrou no site encontra "Aplicativo" no menu e em "Meu perfil", com a versão atual, a data, o tamanho, as novidades e como instalar | Em implementação |
 | RF-200 | Quem entrou baixa a versão atual; em iPhone e computador, a página explica em vez de oferecer o arquivo | Em implementação |
 | RF-201 | O app avisa, no "Início" e em "Mais", quando há versão com código maior que o instalado, e abre a página do site no navegador | Em implementação |
 | RF-202 | A pessoa adia o aviso do "Início" até a próxima versão | Em implementação |
@@ -1088,11 +1088,11 @@ parte, a linha diz "sem teste" e o que falta.
 | `RNF-28` | Em implementação | `backend/marca/tests/test_estilos_dominio.py` (grade de cores nos dois fundos), `mobile/src/telas/estilosDoClube.test.tsx` (as situações escritas na prévia) |
 | `RNF-29` | Em implementação | `frontend/src/marca.test.tsx` (sem a lista ou com a leitura em falha, guarda a escolha), `mobile/src/marca/estilos.test.tsx`. App anterior contra a API nova: conferido no emulador, em 2026-12-27. Sem teste do site anterior |
 | `RNF-30` | Em implementação | `backend/marca/tests/test_estilos_rotas.py` (a segunda leitura não calcula de novo) |
-| `RF-196` | Em implementação (falta a tela) | `backend/aplicativo/tests/test_publicacao.py`, `backend/aplicativo/tests/test_rotas.py` |
+| `RF-196` | Em implementação | `backend/aplicativo/tests/test_publicacao.py`, `backend/aplicativo/tests/test_rotas.py`, `frontend/src/versoesDoAplicativo.test.tsx` |
 | `RF-197` | Em implementação (falta a tela) | `backend/aplicativo/tests/test_leitura_do_apk.py`, `backend/aplicativo/tests/test_publicacao.py`, `backend/aplicativo/tests/test_conferir_apk.py` |
-| `RF-198` | Em implementação (falta a tela) | `backend/aplicativo/tests/test_retirada.py`, `backend/aplicativo/tests/test_rotas.py` |
-| `RF-199` | Proposto | A página do site vem num pull request próprio |
-| `RF-200` | Em implementação (falta a página) | `backend/aplicativo/tests/test_rotas.py`, `infra/testes/aplicativo.sh` (o arquivo chega idêntico e continua de onde parou) |
+| `RF-198` | Em implementação | `backend/aplicativo/tests/test_retirada.py`, `backend/aplicativo/tests/test_rotas.py`, `frontend/src/versoesDoAplicativo.test.tsx` |
+| `RF-199` | Em implementação | `frontend/src/aplicativo.test.tsx` |
+| `RF-200` | Em implementação | `frontend/src/aplicativo.test.tsx`, `backend/aplicativo/tests/test_rotas.py`, `infra/testes/aplicativo.sh` (o arquivo chega idêntico e continua de onde parou) |
 | `RF-201` | Em implementação | `mobile/src/versao/aviso.test.tsx` (o endereço aberto é o do build, e não um da resposta) |
 | `RF-202` | Em implementação | `mobile/src/versao/aviso.test.tsx` |
 | `RN-048` | Em implementação | `backend/aplicativo/tests/test_assinatura.py` (um byte mudado ou acrescentado, dois blocos, dois assinantes, outra chave, v3 de outra chave), `backend/aplicativo/tests/test_publicacao.py` |
