@@ -39,7 +39,7 @@ describe('Tela /admin/marca (CA-26)', () => {
     simularApi({
       'GET /acesso/sessao/': { usuario: ADMIN },
       'GET /marca/': MARCA_PADRAO_NEUTRA,
-      'GET /marca/historico/': [],
+      'GET /marca/historico/?limite=20': { itens: [], tem_mais: false },
       ...SEM_GOOGLE,
       ...RESUMO,
     })
@@ -107,7 +107,7 @@ describe('Tela /admin/marca (CA-26)', () => {
         permissoes: [{ codigo: 'marca.gerenciar', nome: 'Gerenciar marca', origens: [] }],
       },
       'GET /marca/': MARCA_PADRAO_NEUTRA,
-      'GET /marca/historico/': HISTORICO_INICIAL,
+      'GET /marca/historico/?limite=20': { itens: HISTORICO_INICIAL, tem_mais: false },
       'POST /marca/ativos/': [
         201,
         {
@@ -188,7 +188,7 @@ describe('Tela /admin/marca (CA-26)', () => {
     simularApi({
       'GET /acesso/sessao/': { usuario: ADMIN },
       'GET /marca/': MARCA_PADRAO_NEUTRA,
-      'GET /marca/historico/': [],
+      'GET /marca/historico/?limite=20': { itens: [], tem_mais: false },
       'POST /marca/ativos/': erro(400, 'VALIDATION_ERROR', 'Formato inválido.', {
         arquivo: ['Envie apenas PNG ou WebP válido.'],
       }),
@@ -215,17 +215,20 @@ describe('Feedback e histórico da marca', () => {
       ...RESUMO,
       'GET /marca/': { ...MARCA_PADRAO_NEUTRA },
       'PUT /marca/': { ...MARCA_PADRAO_NEUTRA, nome_do_clube: 'Clube Atualizado' },
-      'GET /marca/historico/': [
-        {
-          ator_id: ADMIN.id,
-          acao: 'ATUALIZADA',
-          item_tipo: 'MARCA',
-          item_id: 'm-1',
-          justificativa: 'Ajuste de paleta',
-          dados: {},
-          criado_em: '2026-10-12T15:00:00-03:00',
-        },
-      ],
+      'GET /marca/historico/?limite=20': {
+        itens: [
+          {
+            ator_id: ADMIN.id,
+            acao: 'ATUALIZADA',
+            item_tipo: 'MARCA',
+            item_id: 'm-1',
+            justificativa: 'Ajuste de paleta',
+            dados: {},
+            criado_em: '2026-10-12T15:00:00-03:00',
+          },
+        ],
+        tem_mais: false,
+      },
     })
     const user = userEvent.setup()
 

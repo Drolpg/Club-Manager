@@ -76,7 +76,7 @@ afterEach(() => {
 
 describe('quem chega à gestão dos estilos', () => {
   it('abre a partir da Personalização', async () => {
-    comEstilos([], { 'GET /marca/historico/': [] })
+    comEstilos([], { 'GET /marca/historico/?limite=20': { itens: [], tem_mais: false } })
     abrir('/admin/marca')
     await userEvent.click(await screen.findByRole('link', { name: 'Abrir os estilos do clube' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Estilos do clube' })).toBeInTheDocument()
@@ -421,6 +421,7 @@ describe('editar, desativar e reativar', () => {
 
 describe('o histórico e a restauração da marca', () => {
   const registro = (acao: string, dados: object) => ({
+    id: acao,
     ator_id: 'u-0',
     acao,
     item_tipo: 'marca.estilo',
@@ -432,19 +433,22 @@ describe('o histórico e a restauração da marca', () => {
 
   it('mostra a ação, o nome do estilo e o que mudou', async () => {
     comEstilos([], {
-      'GET /marca/historico/': [
-        registro('ESTILO_CRIADO', { nome: 'Copa', base: 'claro', cor: '#0369A1' }),
-        registro('ESTILO_ALTERADO', {
-          nome: 'Copa 2027',
-          base: 'escuro',
-          cor: '#0369A1',
-          nome_anterior: 'Copa',
-          base_anterior: 'claro',
-          cor_anterior: '#0369A1',
-        }),
-        registro('ESTILO_DESATIVADO', { nome: 'Copa 2027' }),
-        registro('ESTILO_REATIVADO', { nome: 'Copa 2027' }),
-      ],
+      'GET /marca/historico/?limite=20': {
+        itens: [
+          registro('ESTILO_CRIADO', { nome: 'Copa', base: 'claro', cor: '#0369A1' }),
+          registro('ESTILO_ALTERADO', {
+            nome: 'Copa 2027',
+            base: 'escuro',
+            cor: '#0369A1',
+            nome_anterior: 'Copa',
+            base_anterior: 'claro',
+            cor_anterior: '#0369A1',
+          }),
+          registro('ESTILO_DESATIVADO', { nome: 'Copa 2027' }),
+          registro('ESTILO_REATIVADO', { nome: 'Copa 2027' }),
+        ],
+        tem_mais: false,
+      },
     })
     abrir('/admin/marca')
     const tabela = within(await screen.findByRole('table', { name: 'Histórico da marca' }))
@@ -459,10 +463,13 @@ describe('o histórico e a restauração da marca', () => {
 
   it('diz quem fez, e "Sistema" quando não foi uma pessoa', async () => {
     comEstilos([], {
-      'GET /marca/historico/': [
-        { ...registro('ESTILO_CRIADO', { nome: 'Copa' }), ator: { id: 'u-0', nome: 'Ana Admin' } },
-        { ...registro('ESTILO_DESATIVADO', { nome: 'Copa' }), ator_id: null, ator: null },
-      ],
+      'GET /marca/historico/?limite=20': {
+        itens: [
+          { ...registro('ESTILO_CRIADO', { nome: 'Copa' }), ator: { id: 'u-0', nome: 'Ana Admin' } },
+          { ...registro('ESTILO_DESATIVADO', { nome: 'Copa' }), ator_id: null, ator: null },
+        ],
+        tem_mais: false,
+      },
     })
     abrir('/admin/marca')
     const tabela = within(await screen.findByRole('table', { name: 'Histórico da marca' }))
@@ -473,7 +480,7 @@ describe('o histórico e a restauração da marca', () => {
   })
 
   it('restaurar o padrão diz que os estilos não mudam', async () => {
-    comEstilos([], { 'GET /marca/historico/': [] })
+    comEstilos([], { 'GET /marca/historico/?limite=20': { itens: [], tem_mais: false } })
     abrir('/admin/marca')
     await userEvent.click(await screen.findByRole('button', { name: 'Restaurar padrão' }))
     expect(screen.getByRole('dialog')).toHaveTextContent('Os estilos do clube não mudam.')

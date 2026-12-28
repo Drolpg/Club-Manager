@@ -33,7 +33,9 @@ import {
   Tabela,
   TabelaDados,
 } from '../ui'
+import { MaisDaLista } from '../MaisDaLista'
 import { useProtecao } from '../saidaProtegida'
+import { useCarregarMais } from '../useCarregarMais'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useConfirmacao } from '../useConfirmacao'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
@@ -336,6 +338,8 @@ function EdicaoDaMarca() {
   const [justificativa, definirJustificativa] = useState('')
   const protecao = useProtecao()
   const [historico, definirHistorico] = useState<RegistroHistoricoMarca[] | null>(null)
+  const [temMaisHistorico, definirTemMaisHistorico] = useState(false)
+  const [cargaDoHistorico, definirCargaDoHistorico] = useState(0)
   const [falhaDoHistorico, definirFalhaDoHistorico] = useState<unknown>(null)
   const [erro, definirErro] = useState<unknown>(null)
   const [mensagem, definirMensagem] = useState<string | null>(null)
@@ -357,9 +361,11 @@ function EdicaoDaMarca() {
     const ehAtual = pedirHistorico()
     return marcaApi
       .historico()
-      .then((itens) => {
+      .then((pagina) => {
         if (!ehAtual()) return
-        definirHistorico(itens)
+        definirHistorico(pagina.itens)
+        definirTemMaisHistorico(pagina.tem_mais)
+        definirCargaDoHistorico((atual) => atual + 1)
         definirFalhaDoHistorico(null)
       })
       .catch((falha: unknown) => {
@@ -370,6 +376,20 @@ function EdicaoDaMarca() {
   useEffect(() => {
     void carregarHistorico()
   }, [carregarHistorico])
+
+  // Cada escrita recomeça a lista: a página pedida antes disso continuaria a anterior.
+  const maisHistorico = useCarregarMais(String(cargaDoHistorico))
+  function carregarMaisHistorico() {
+    const ultimo = historico?.at(-1)
+    if (!ultimo) return
+    maisHistorico.carregarMais(
+      () => marcaApi.historico(ultimo.id),
+      (pagina) => {
+        definirHistorico((atuais) => [...(atuais ?? []), ...pagina.itens])
+        definirTemMaisHistorico(pagina.tem_mais)
+      },
+    )
+  }
 
   async function enviarArquivo(slot: DefinicaoDeSlot, arquivo: File | undefined) {
     if (!arquivo) return
@@ -639,7 +659,7 @@ function EdicaoDaMarca() {
               </CabecalhoDaTabela>
               <CorpoDaTabela>
                 {historico.map((registro) => (
-                  <LinhaDaTabela key={`${registro.criado_em}-${registro.acao}-${registro.item_id}`}>
+                  <LinhaDaTabela key={registro.id}>
                     <CelulaDaTabela rotulo="Ação" principal>
                       <AcaoDoHistorico registro={registro} />
                     </CelulaDaTabela>
@@ -656,6 +676,12 @@ function EdicaoDaMarca() {
             </TabelaDados>
           </Tabela>
         )}
+        <MaisDaLista
+          temMais={temMaisHistorico}
+          carregando={maisHistorico.carregando}
+          falha={maisHistorico.falha}
+          aoCarregar={carregarMaisHistorico}
+        />
       </Cartao>
       {dialogo}
     </Pagina>
