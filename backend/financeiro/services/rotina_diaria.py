@@ -265,7 +265,7 @@ def _enviar_lembretes_3_dias(passada: _Passada) -> None:
         with passada.isolar("lembretes_3_dias", cid), transaction.atomic():
             cobranca = Cobranca.objects.select_for_update().get(pk=cid)
             if cobranca.marcar_lembrete_3_dias(hoje):
-                avisos.lembrete_3_dias(cobranca)
+                avisos.lembrete_3_dias(cobranca, hoje)
                 passada.contagem["lembretes_3_dias"] += 1
 
 

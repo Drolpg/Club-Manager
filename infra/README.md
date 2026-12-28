@@ -323,6 +323,18 @@ O comando pede o endereço novo duas vezes, na tela; ele não vai no comando, pa
 O link vale 24 horas e uma vez, o endereço antigo é avisado, e o pedido fica na auditoria. Se a mensagem não chegar,
 rode de novo: o link anterior deixa de valer.
 
+## Conferir as chaves Pix já gravadas
+
+A API recusa, desde a v1.4.0, a chave com algarismos de outra escrita, que parecem comuns e não são. Uma vez, depois
+de publicar essa versão, confira as que já estavam gravadas, na mesma sessão do servidor:
+
+```text
+sudo docker exec club-manager-api-1 python manage.py conferir_chaves_pix
+```
+
+O comando não muda nada e não mostra as chaves. Se acusar alguma ativa, cadastre-a de novo em "Chaves Pix",
+digitando, e desative a antiga.
+
 ## Atualizar o servidor, todo mês
 
 Nada atualiza o sistema do servidor sozinho, e ele fica aberto à internet. Uma vez por mês, faça uma cópia
