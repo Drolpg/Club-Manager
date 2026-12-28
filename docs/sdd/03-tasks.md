@@ -236,8 +236,7 @@ notificada, paga, validada e encerrada) é atendido ao fim da terceira.
 - [ ] Escolher o provedor de e-mail e configurar SPF e DKIM (ADR-015)
 - [ ] Testes de ponta a ponta dos fluxos críticos (RNF-14)
 - [ ] Avaliar DAST (D-03) e configurar o login do Google em produção (D-02)
-- [ ] LGPD: confirmar a base legal e o procedimento de incidente (a anonimização a pedido está
-  em "Pendências")
+- [ ] LGPD: confirmar a base legal e o procedimento de incidente
 - [ ] Remover os resquícios do legado
 - [ ] Revisão de segurança final e auditoria de coerência
 - [ ] Merge da `dev` na `main`, com autorização do dono, e tag `v1.0.0`
@@ -517,5 +516,4 @@ O site guarda e oferece o APK, e o app avisa que há versão nova (ADR-035).
 | Provedor de e-mail (ADR-015) | M12 | Dono do projeto |
 | CI/CD, deploy e dimensionamento da instância (ADR-016) | M12 | Dono do projeto |
 | Base legal da LGPD confirmada por alguém qualificado | Antes da produção | Dono do projeto |
-| Anonimização a pedido de uma conta desativada, mantida quando uma cópia é restaurada (débito D-28): só a estrutura do banco está pronta | Sem versão definida | Dono do projeto |
 | Decisões do enunciado ainda abertas para o marco M12 | Refinamento de cada marco | Dono do projeto |

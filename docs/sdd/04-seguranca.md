@@ -1065,7 +1065,7 @@ ou no Android, e nenhum dado pessoal novo: não há registro de quem baixou.
 | Campo | Valor |
 | --- | --- |
 | Atualizado em | 2026-12-27 |
-| Decisão | Esta seção; a correção de nome e e-mail entrou na `v1.3.0`, e a anonimização a pedido segue sem versão |
+| Decisão | Esta seção; a correção de nome e e-mail entrou na `v1.3.0`, e a anonimização a pedido, depois dela |
 | Escopo | Etapa 1: diretores de um clube |
 
 > Isto é uma avaliação técnica, não um parecer jurídico. Antes de o sistema ir para
@@ -1101,7 +1101,7 @@ ou no Android, e nenhum dado pessoal novo: não há registro de quem baixou.
 | Cargo, setores, permissões efetivas com as origens e concessões de outros usuários, no app | Administrar o acesso, como já no site; só para o admin, só em memória, sem dado novo coletado nem gravado no aparelho | A9 |
 | Chaves Pix do clube no app (chave, nome do recebedor e cidade, mostrados por inteiro; CPF com o aviso do site) | Receber pagamentos, como já no site; só o admin cadastra e edita; no app ficam só em memória, sem dado novo coletado nem gravado no aparelho | A9 |
 | Personalização da marca no app (identidade institucional, ativos PNG/WebP, justificativa e histórico da marca) | Configurar a identidade visual do clube, como já no site; nenhum dado pessoal novo é coletado; o histórico, só para quem gerencia a marca, traz a ação, a justificativa, o horário e, desde a `v1.3.0`, o nome de quem fez, sem e-mail; cópias temporárias de envio ficam só em `cache/envios/` até o fim do envio | A9 |
-| Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; ficam com o histórico da conta: a anonimização a pedido não existe (D-28) | A1 |
+| Modelo e plataforma do aparelho, ID de instalação, datas de uso e de encerramento das sessões do aplicativo | Mostrar "meus aparelhos" e encerrar o acesso de um aparelho perdido; prazo sem uso. Visto só pelo próprio usuário e pelo admin; sem IP, localização nem identificador de hardware; ficam com o histórico da conta, e a anonimização a pedido tira o modelo e o ID de instalação (D-28) | A1 |
 | Token de push, plataforma, datas e motivo da desativação do aparelho de push; situação e motivo de cada envio de push; a preferência de push | Entregar o aviso no celular certo e provar que ele foi tentado. O token fica só enquanto o aparelho está ativo e é apagado ao desativar; ninguém o vê na tela. O Google recebe o token e um texto fixo, sem dado pessoal | A3 |
 | Resposta guardada com a chave de envio (o que a API devolveu na criação, que pode trazer nome, valor e texto livre), ID de quem enviou, rota e resumo do conteúdo | Reconhecer um envio repetido e não criar outro registro. Fica até 48 horas e é apagada de hora em hora; só volta para a própria pessoa, não vai para log nem auditoria, e o link do convite nunca é guardado | A10 |
 
@@ -1131,7 +1131,7 @@ outro fim (divulgação, por exemplo), isso muda.
 | Segurança | Senha em Argon2, sessão protegida, acesso negado por padrão, auditoria, logs sem dado pessoal | M2 |
 | Acesso aos próprios dados | Perfil do usuário (atendido no M9) | M9 |
 | Correção | O usuário corrige ou apaga o próprio telefone pelo perfil. O administrador corrige o nome, com aviso à pessoa, e pede a troca do e-mail, que ela conclui com um link e a senha (`v1.3.0`). **O nome de usuário não é corrigido:** não há tela, rota nem comando | M9 e `v1.3.0`, em parte |
-| Eliminação | **Não atendido:** a anonimização a pedido não existe. Ver a tensão abaixo | Sem versão definida |
+| Eliminação | Em parte: anonimização a pedido da conta desativada (RF-180). Ver a tensão abaixo | No código |
 | Portabilidade | "Meus dados": os dados do perfil, as cobranças com os pagamentos e os eventos, em CSV, só da própria pessoa (atendido no M10) | M10 |
 | Resposta a incidente | Procedimento de comunicação | M12 |
 
@@ -1141,12 +1141,10 @@ O enunciado manda nunca apagar (AUD-04, RN-004, RN-014), para preservar o histó
 manter dados quando há base para isso, e a prestação de contas do clube é uma. Mas o nome e o contato de quem saiu
 não precisam ficar visíveis para sempre.
 
-**Hoje a anonimização não existe:** não há tela, rota nem comando, e o aviso do cadastro não a promete. Ela ficou
-fora da `v1.3.0`: o banco só ganhou a coluna da data e a trava que recusa dado que sobre numa conta anonimizada, e
-nada no sistema preenche essa coluna. A proposta, ainda sem aprovação, é o administrador trocar por marcadores, a
-pedido, o nome, o nome de usuário, o e-mail e o telefone de uma conta desativada, sem apagar os registros financeiros
-e de auditoria, ligados ao mesmo ID. Mesmo assim a pessoa pode continuar identificável, pelo cargo, pelas datas, pelos
-textos escritos por outros e pelos arquivos anexados.
+Por isso o administrador anonimiza, a pedido, uma conta desativada (RF-180): o nome, o nome de usuário, o e-mail e o
+telefone viram marcadores, e os registros financeiros e de auditoria continuam, ligados ao mesmo ID. O aviso do
+cadastro ainda não fala disso. Mesmo assim a pessoa pode continuar identificável, pelo cargo, pelas datas, pelos textos
+escritos por outros e pelos arquivos anexados.
 
 ### Texto do aviso de privacidade (cadastro)
 

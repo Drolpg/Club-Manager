@@ -804,8 +804,8 @@ Tabelas da `v1.3.0`:
 - `acesso_trocadeemail`: a conta, quem pediu (nulo pelo servidor), as datas e a situação (`PENDENTE`, `CONFIRMADA`,
   `CANCELADA`, `VENCIDA`). Há no máximo uma pendente por conta. O endereço novo só existe enquanto ela está pendente, e
   o antigo, até o aviso sair, por no máximo 24 horas. Uma tarefa de hora em hora vence os pedidos e limpa os endereços.
-- `acesso_usuario.anonimizado_em`: sempre vazio. É preparo para a anonimização, que não existe: nenhuma rota, tela ou
-  comando o preenche.
+- `acesso_usuario.anonimizado_em`: a data em que a conta foi anonimizada (RF-180); vazio nas outras. Uma trava do
+  banco recusa dado da pessoa que sobre numa conta com essa data.
 
 ## 6. Critérios de aceite por marco
 
