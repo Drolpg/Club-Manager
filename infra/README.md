@@ -70,6 +70,10 @@ A senha do banco e a chave do sistema são sorteadas. As outras você digita, e 
 servidor de e-mail tem a forma `smtp://usuario:senha@servidor:587`. Se o usuário tiver `@`, escreva `%40` no
 lugar.
 
+A impressão digital da chave que assina o aplicativo é o SHA-256 do certificado, mostrado pelo comando que monta a
+release. Não é segredo, mas só se muda aqui: é ela que impede publicar pelo site um APK de outra chave. Sem ela,
+publicar versões do aplicativo fica desligado, e o resto funciona.
+
 ### 3. Travar o GitHub (uma vez, antes do servidor)
 
 O papel que o próximo passo cria na AWS confia no ambiente `producao` do GitHub. Por isso o ambiente, com as
@@ -332,6 +336,18 @@ curl -fsSL -o /tmp/compose https://github.com/docker/compose/releases/download/v
 echo "<sha256>  /tmp/compose" | sha256sum --check
 sudo install -m 755 /tmp/compose /usr/local/lib/docker/cli-plugins/docker-compose
 sudo docker compose version
+```
+
+## Versões do aplicativo
+
+Os APKs publicados pelo site ficam num volume próprio (`aplicativo-data`), que **não** vai na cópia diária: o
+registro vai, com o banco, e o arquivo está na máquina que o gerou. Depois de restaurar noutra máquina, a versão deixa
+de ser oferecida até o administrador enviar o mesmo arquivo de novo.
+
+Para conferir um APK antes de publicar, do mesmo jeito que o servidor confere, em `backend/`:
+
+```text
+uv run python manage.py conferir_apk <arquivo> --settings=config.settings_test --impressao <SHA-256> --endereco https://<endereço>
 ```
 
 ## Mudar alguma coisa

@@ -1038,6 +1038,25 @@ rota, permissão ou dado pessoal novo: o HTML diz o mesmo que o texto puro.
 | Destaque que sobra depois de o texto ser retirado (RN-042) | Os destaques são apagados junto com o texto | No código | `notificacoes/tests/test_texto_retirado.py` |
 | Valor errado em destaque | O valor vem de quem criou o aviso, e não de uma busca no texto, que pode citar outro valor | No código | `financeiro/tests/test_destaques_dos_avisos.py` |
 
+### Versões do aplicativo (RF-196 a RF-202)
+
+Elementos novos: o módulo `aplicativo`, com cinco rotas; a leitura de um arquivo de até 60 MB; o volume dos APKs e a
+entrega deles pelo proxy; a impressão digital da chave no ambiente; e o aviso no app. Nenhuma permissão nova, na API
+ou no Android, e nenhum dado pessoal novo: não há registro de quem baixou.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Quem tomou a conta do admin publicar um aplicativo falso | Só entra o que a chave do clube assinou, e ela não está no servidor nem no repositório. A recusa pela assinatura gera um alerta no log, só com o código. **Resta** retirar a versão atual ou escrever novidades enganosas: são texto puro, e tudo fica na auditoria | No código | RN-048, RN-052; `aplicativo/tests/test_assinatura.py`, `aplicativo/tests/test_publicacao.py` |
+| Arquivo assinado, com conteúdo mudado ou acrescentado depois | O resumo cobre o arquivo inteiro. Do que a assinatura não cobre, só passam blocos de tipo conhecido, sem repetição, e o enchimento tem de ser zero. Um só assinante, um só certificado, um só algoritmo; a v3, que o Android lê antes, não pode ser de outra chave | No código | `aplicativo/tests/test_assinatura.py` |
+| Arquivo que o servidor lê de um jeito e o Android de outro | Nome repetido no ZIP, entrada que diverge do diretório, código por referência ou de 64 bits: tudo recusado | No código | `aplicativo/tests/test_leitura_do_apk.py` |
+| Trocar a impressão esperada | Vem de variável de ambiente; não há rota nem tela que a mostre ou mude. Quem controla a conta da AWS controla tudo, como antes | No código | RN-051; `aplicativo/tests/test_rotas.py`, `tests/test_infraestrutura_do_aplicativo.py` |
+| Voltar a uma versão antiga com falha | O código é maior que o de todas, também das retiradas e com dois envios juntos; o próprio Android recusa voltar | No código | RN-049; `aplicativo/tests/test_corridas.py` |
+| Arquivo feito para esgotar a memória ou o disco | Teto no proxy e na API; assinatura antes de descompactar; tetos na descompactação. O arquivo recusado não fica no disco. **Resta** quem entrou, admin ou não, ocupar uma thread da API por até 2 minutos com um envio lento, como já podia com um anexo | No código | RNF-33; `aplicativo/tests/test_leitura_do_apk.py`, `infra/testes/aplicativo.sh` |
+| Baixar sem entrar | A API confere a sessão, e o caminho do arquivo não abre por fora nem sai na resposta. Um diretor pode repassar o arquivo, que não traz dado de ninguém | No código | `aplicativo/tests/test_rotas.py`, `infra/testes/aplicativo.sh` |
+| Downloads lentos parando o sistema | Quem entrega é o proxy; a API só atende a conferência de cada um | No código | RNF-32; `infra/testes/aplicativo.sh` |
+| Aviso do app levando a outro site | O app só abre o endereço do build, e nada da resposta decide para onde ele vai | No código | `mobile/src/versao/aviso.test.tsx` |
+| Servidor invadido trocar o APK guardado | O volume é só leitura para o proxy, e o Android recusa atualizar com outra assinatura. Quem instala pela primeira vez **não** tem essa proteção | No código, com esse limite | `tests/test_infraestrutura_do_aplicativo.py` |
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |

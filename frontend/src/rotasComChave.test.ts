@@ -97,8 +97,13 @@ const CASOS: [rota: string, enviar: Enviar][] = [
   ],
 ]
 
-// O site abre o gasto e o evento pelas rotas próprias, e pede o relatório de novo com um pedido novo.
-const O_SITE_NAO_USA = ['/api/v1/aprovacoes/solicitacoes/', '/api/v1/relatorios/pedidos/{pedido_id}/repetir/']
+// O site abre o gasto e o evento pelas rotas próprias, e pede o relatório de novo com um pedido novo. A tela
+// que publica o aplicativo ainda não existe.
+const O_SITE_NAO_USA = [
+  '/api/v1/aplicativo/versoes/',
+  '/api/v1/aprovacoes/solicitacoes/',
+  '/api/v1/relatorios/pedidos/{pedido_id}/repetir/',
+]
 
 const { readFileSync, readdirSync } = await vi.importActual<{
   readFileSync: (caminho: string, codificacao: 'utf8') => string
@@ -246,7 +251,8 @@ describe('rotas protegidas da repetição', () => {
   ]
 
   it('toda rota de editar, reagir, chave Pix e versão está entre as que mudam o que já existe', () => {
-    const mudam = /\/(editar|reacao|chaves-pix|versoes)\/$/
+    // A versão de um item que existe, como a do documento. A do aplicativo é um registro novo.
+    const mudam = /\/(editar|reacao|chaves-pix)\/$|\}\/versoes\/$/
     const noContrato = protegidasNoContrato().filter((rota) => mudam.test(rota))
 
     expect(MUDAM_O_QUE_EXISTE.map(([rota]) => rota).sort()).toEqual(noContrato.sort())

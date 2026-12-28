@@ -800,6 +800,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/aplicativo/versao-atual/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulta a versão do aplicativo oferecida agora
+         * @description `versao` é nula se não há nenhuma para baixar. `atualizar` só é verdadeiro se `codigo` vier e for menor que o da versão oferecida: quem decide é o servidor, e não o aplicativo.
+         */
+        get: operations["aplicativo_versao_atual"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aplicativo/versoes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista as versões do aplicativo, da mais nova para a mais antiga
+         * @description Inclusive as retiradas. `limite` vai de 1 a 50, e sem ele são 20 por vez.
+         */
+        get: operations["aplicativo_versoes"];
+        put?: never;
+        /**
+         * Publica uma versão do aplicativo
+         * @description O servidor confere a assinatura do arquivo inteiro e lê dele o pacote, a versão e o código; nada disso é digitado. Recusas: `ASSINATURA_DO_APLICATIVO_INVALIDA`, `APLICATIVO_INVALIDO`, `APLICATIVO_DE_OUTRO_ENDERECO` e `PUBLICACAO_DO_APLICATIVO_DESLIGADA` (422) e `VERSAO_DO_APLICATIVO_ANTIGA` (409). Acima de 60 MB, o proxy recusa antes, com 413.
+         */
+        post: operations["aplicativo_publicar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aplicativo/versoes/{versao_id}/arquivo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Baixa o APK da versão oferecida
+         * @description Só a versão atual. Qualquer outra responde 404, também a que foi retirada.
+         */
+        get: operations["aplicativo_arquivo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aplicativo/versoes/{versao_id}/retirar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retira uma versão do aplicativo, com motivo
+         * @description Deixa de oferecer uma versão. O registro e o arquivo ficam.
+         */
+        post: operations["aplicativo_retirar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/aprovacoes/acoes/": {
         parameters: {
             query?: never;
@@ -5738,6 +5822,14 @@ export interface components {
             inicio: string;
             categoria_nome: string;
         };
+        PublicarVersaoRequest: {
+            /**
+             * Format: binary
+             * @description O APK assinado, de até 60 MB.
+             */
+            arquivo: string;
+            novidades: string;
+        };
         QuantidadeETotal: {
             quantidade: number;
             /** Format: decimal */
@@ -5975,6 +6067,9 @@ export interface components {
             quantidade: number;
             /** Format: decimal */
             total: string;
+        };
+        RetirarVersaoRequest: {
+            motivo: string;
         };
         SaidaDetalhe: {
             /** Format: uuid */
@@ -6260,6 +6355,45 @@ export interface components {
             enviada_em: string;
             situacao: string;
         };
+        VersaoAtualDoAplicativo: {
+            versao: components["schemas"]["VersaoDoAplicativo"] | null;
+            atualizar: boolean;
+        };
+        /** @description O que qualquer pessoa que entrou vê da versão oferecida. */
+        VersaoDoAplicativo: {
+            /** Format: uuid */
+            id: string;
+            versao: string;
+            codigo: number;
+            novidades: string;
+            /** @description Em bytes. */
+            tamanho: number;
+            /** Format: date-time */
+            publicada_em: string;
+            /** @description O caminho do arquivo neste mesmo endereço. */
+            arquivo_url: string;
+        };
+        VersaoDoAplicativoParaAdmin: {
+            /** Format: uuid */
+            id: string;
+            versao: string;
+            codigo: number;
+            novidades: string;
+            /** @description Em bytes. */
+            tamanho: number;
+            sha256: string;
+            /** @description Se é a versão oferecida agora. */
+            atual: boolean;
+            /** @description Falso depois de restaurar uma cópia noutra máquina: basta reenviar o mesmo arquivo. */
+            arquivo_no_servidor: boolean;
+            publicada_por: string;
+            /** Format: date-time */
+            publicada_em: string;
+            retirada_por: string | null;
+            /** Format: date-time */
+            retirada_em: string | null;
+            motivo_da_retirada: string;
+        };
         VersaoInfo: {
             numero: number;
             conteudo: unknown;
@@ -6271,6 +6405,10 @@ export interface components {
             /** Format: date-time */
             criada_em: string;
             decisao: components["schemas"]["DecisaoInfo"] | null;
+        };
+        VersoesDoAplicativo: {
+            itens: components["schemas"]["VersaoDoAplicativoParaAdmin"][];
+            tem_mais: boolean;
         };
         VisaoDoCaixa: {
             /** Format: decimal */
@@ -9435,6 +9573,358 @@ export interface operations {
             };
             /** @description O limite de tentativas não pôde ser conferido (`INDISPONIVEL`); tente de novo em alguns minutos. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    aplicativo_versao_atual: {
+        parameters: {
+            query?: {
+                /** @description O código do aplicativo instalado. Sem ele, `atualizar` é sempre falso. */
+                codigo?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersaoAtualDoAplicativo"];
+                };
+            };
+            /** @description Entrada inválida (`VALIDATION_ERROR`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    aplicativo_versoes: {
+        parameters: {
+            query?: {
+                /** @description O código da última versão recebida, para a página seguinte. */
+                antes?: number;
+                limite?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersoesDoAplicativo"];
+                };
+            };
+            /** @description Entrada inválida (`VALIDATION_ERROR`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    aplicativo_publicar: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description UUID gerado pelo cliente para o envio. Repetir o envio com a mesma chave não cria outro registro. A mesma chave com outra rota ou outro conteúdo recebe 409 (`CHAVE_DE_IDEMPOTENCIA_REUTILIZADA`). Vale por 48 horas. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["PublicarVersaoRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PublicarVersaoRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersaoDoAplicativoParaAdmin"];
+                };
+            };
+            /** @description Entrada inválida (`VALIDATION_ERROR`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflito com o que já existe. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Tipo de conteúdo do corpo não aceito pela rota (`UNSUPPORTED_MEDIA_TYPE`). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Regra de negócio violada pela situação atual do item. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    aplicativo_arquivo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                versao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.android.package-archive": string;
+                };
+            };
+            /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    aplicativo_retirar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                versao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetirarVersaoRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersaoDoAplicativoParaAdmin"];
+                };
+            };
+            /** @description Entrada inválida (`VALIDATION_ERROR`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Item inexistente ou fora do alcance de quem pede (`NOT_FOUND`). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Conflito com o que já existe. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Regra de negócio violada pela situação atual do item. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
