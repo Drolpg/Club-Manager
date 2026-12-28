@@ -449,6 +449,8 @@ Decisão do dono de 2026-12-26, antes de convidar os diretores. O código está 
 - [x] Telefone opcional no cadastro e no perfil, na API, no site e no app (`RF-004`, `RF-143`, `RF-156`)
 - [x] Aviso do cadastro novo, igual no site e no app (`RF-185`)
 - [x] Aviso para cobrir CPF, agência e conta antes de anexar um comprovante, no site e no app (`RF-186`)
+- [x] Anonimização no aviso do cadastro (`RF-185`) e caminho do app para a página do site, no cadastro e em "Mais"
+  (`RF-204`)
 - [ ] Página pública `/privacidade` no site (`RF-194`): código e testes escritos; falta fechar a verificação
 - [x] Escudo do clube no ícone, na abertura e no aviso do app, e no ícone da aba e da tela inicial do site (já na
   `v1.1.0`)
