@@ -1061,6 +1061,22 @@ ou no Android, e nenhum dado pessoal novo: não há registro de quem baixou.
 | Aviso do app levando a outro site | O app só abre o endereço do build, e nada da resposta decide para onde ele vai | No código | `mobile/src/versao/aviso.test.tsx` |
 | Servidor invadido trocar o APK guardado | O volume é só leitura para o proxy, e o Android recusa atualizar com outra assinatura. Quem instala pela primeira vez **não** tem essa proteção | No código, com esse limite | `tests/test_infraestrutura_do_aplicativo.py` |
 
+### v1.5.0: cadastro pendente e relatório na tela (RF-205 a RF-207)
+
+Elementos novos: duas rotas do admin sobre quem ainda não verificou o e-mail e uma rota de leitura em `relatorios`.
+Nenhum dado pessoal novo, nenhuma permissão nova e nenhuma tabela nova.
+
+| Ameaça | Mitigação | Status | Registro |
+| --- | --- | --- | --- |
+| Excluir uma conta de verdade pela rota do cadastro pendente | A situação é conferida com a linha travada; ativa, desativada ou anonimizada é recusada, e `Usuario.delete` continua recusando | Planejada | RN-004, RN-056 |
+| Excluir enquanto a pessoa verifica o e-mail | A mesma trava de linha: quem chega depois encontra a situação nova, ou nenhuma linha, e é recusado | Planejada | RN-056 |
+| Usar o reenvio para encher a caixa de alguém | O limite é o mesmo do reenvio público, somado, e há outro por quem pede | Planejada | RN-057 |
+| Admin ativar uma conta com um e-mail que ninguém provou | Não há rota para isso: quem controla o e-mail redefine a senha | Fora de propósito | RN-041 |
+| Apagar o rastro de quem se cadastrou | A exclusão entra na auditoria com quem fez, no usuário e no convite, sem nome nem e-mail | Planejada | RN-056 |
+| Ver na tela um relatório que a pessoa não poderia pedir | A mesma função decide o pedido e a tela, e `403` vem antes de validar os parâmetros | Planejada | RN-022 |
+| Prender a API com relatórios pesados | Até 12 meses, só leitura e 100 linhas por tabela em cada resposta. **Resta** quem lê a gestão repetir o pedido, como já pode fazer em Lançamentos | Planejada | RN-058, RNF-37 |
+| Relatório do clube guardado no aparelho | Só em memória, sem cache no disco, e limpo ao sair e em `401` (ADR-025) | Planejada | ADR-025 |
+
 ## 2. Avaliação de LGPD
 
 | Campo | Valor |

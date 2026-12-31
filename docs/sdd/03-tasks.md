@@ -507,6 +507,27 @@ O site guarda e oferece o APK, e o app avisa que há versão nova (ADR-035).
 - [x] O filtro dos App Links não cobre `/aplicativo`: o botão do aviso voltaria para o próprio app
 - [ ] Aprovação do dono
 
+### v1.5.0 — Relatórios na tela e cadastro pendente (app 1.3.0)
+
+Plano aprovado pelo dono em 2026-12-31, com os achados do teste no celular de 2026-12-29. Sem migração.
+
+Decisões dele: relatórios na tela no site e no app; corrigir o nome e pedir a troca do e-mail também no app, com a
+anonimização só no site; excluir de vez o cadastro que não verificou o e-mail; e o primeiro aviso de realização na
+manhã seguinte ao evento.
+
+- [ ] API: reenviar o link e excluir o cadastro que aguarda verificação (`RF-206`, `RF-207`, `RN-056`, `RN-057`)
+- [ ] API: relatório na tela (`RF-205`, `RN-058`, ADR-036), com a medição do `RNF-37`
+- [ ] API: aviso de realização sem a etapa do próprio dia (`RF-091`, `RF-131`)
+- [ ] App: a seta das abas não cobre o nome com a letra no máximo
+- [ ] App: o aviso de permissão, de classificação, de papel de admin e de diretor desativado leva ao lugar certo
+- [ ] App: corrigir o nome e pedir a troca do e-mail (`RF-181`, `RF-182`)
+- [ ] Site e app: as telas do cadastro pendente e do relatório
+- [ ] Tirar o que sobrou de `aprovadores_gastos` no site e no app
+- [ ] Atualizar os débitos com o que o teste no celular provou
+- [ ] Conferir o app `1.2.0` contra a API nova (`RNF-38`)
+- [ ] QA e revisão de segurança por outra pessoa, e auditoria de coerência
+- [ ] Aprovação do dono
+
 ## Pendências
 
 | Pendência | Quando | Dono |

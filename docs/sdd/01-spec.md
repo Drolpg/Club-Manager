@@ -53,6 +53,8 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-014 | O primeiro admin é criado por um procedimento seguro, sem senha padrão | Implementado |
 | RF-116 | O admin dá e tira o papel de admin de outro usuário | Implementado |
 | RF-117 | O admin consulta os convites e os usuários, com a situação de cada um | Implementado |
+| RF-206 | O admin reenvia o link de verificação a quem ainda não verificou o e-mail, no site e no app, e vê até quando o cadastro vale | Proposto |
+| RF-207 | O admin exclui, no site e no app, o cadastro de quem ainda não verificou o e-mail, e o nome de usuário e o e-mail voltam a ficar livres | Proposto |
 
 ##### Identidade e Permissões — permissões; Auditoria (M3)
 
@@ -170,12 +172,12 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-088 | O diretor consulta o calendário, em que cada evento publicado é um card que abre o detalhe | Implementado |
 | RF-089 | O proponente, ou quem tem a permissão, edita um evento; se estava publicado, ele sai do calendário até nova aprovação | Implementado |
 | RF-090 | O diretor consulta o histórico de eventos (publicados, recusados, cancelados e realizados), com as decisões e os motivos | Implementado |
-| RF-091 | O sistema notifica, na data do evento, quem pode confirmar a realização | Implementado |
+| RF-091 | O sistema avisa, na manhã seguinte à data do evento, quem pode confirmar a realização. Até a `v1.4.0` o primeiro aviso saía na manhã do próprio dia, antes de o evento acontecer | Proposto (mudança) |
 | RF-092 | O proponente, quem responde por eventos ou o admin confirma que o evento aconteceu; se foi antes da data, informa a data e o motivo | Implementado |
 | RF-093 | O proponente, o admin ou quem tem a permissão cancela um evento, com motivo; ele sai do calendário e todos os diretores são notificados | Implementado |
 | RF-129 | O diretor ativo com cargo confirma se vai ou não a um evento publicado, e o evento mostra as respostas | Implementado |
 | RF-130 | O sistema cancela o evento que não foi publicado até a data dele, e avisa o proponente | Implementado |
-| RF-131 | O sistema lembra quem pode confirmar a realização 1 e 3 dias depois da data, se ninguém confirmou nem cancelou | Implementado |
+| RF-131 | O sistema lembra quem pode confirmar a realização no terceiro dia depois da data, se ninguém confirmou nem cancelou | Proposto (mudança) |
 
 ##### Comunicação e perfil (M9)
 
@@ -220,6 +222,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-145 | O sistema registra na auditoria cada pedido de relatório, com tipo, formato e parâmetros, e cada expiração de arquivo, sem o conteúdo | Implementado |
 | RF-146 | O arquivo gerado fica disponível só para quem pediu, por 7 dias, e depois expira; o pedido continua no histórico como expirado | Implementado |
 | RF-147 | O usuário acompanha os próprios pedidos de relatório e baixa os prontos | Implementado |
+| RF-205 | O usuário vê na tela, no site e no app, os seis relatórios do clube, com os mesmos números do arquivo, e dali pede o PDF ou o CSV | Proposto |
 
 ##### Marca (M11)
 
@@ -306,8 +309,8 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | ID | Requisito | Status |
 | --- | --- | --- |
 | RF-180 | O admin anonimiza, a pedido da pessoa, uma conta desativada: nome, nome de usuário, e-mail, telefone, senha e vínculo com o Google saem do cadastro, e os registros antigos passam a mostrar um marcador. Não tem volta | Em implementação |
-| RF-181 | O admin corrige o nome de uma conta ativa ou desativada; a pessoa com a conta ativa é avisada por e-mail | Em implementação |
-| RF-182 | O admin pede a troca do e-mail de uma conta ativa; o endereço novo recebe um link, e o atual, um aviso. Nada muda até a pessoa confirmar | Em implementação |
+| RF-181 | O admin corrige, no site e no app, o nome de uma conta ativa ou desativada; a pessoa com a conta ativa é avisada por e-mail | Em implementação |
+| RF-182 | O admin pede, no site e no app, a troca do e-mail de uma conta ativa; o endereço novo recebe um link, e o atual, um aviso. Nada muda até a pessoa confirmar | Em implementação |
 | RF-183 | A pessoa conclui a troca do e-mail com o link e a senha da conta; todas as sessões dela terminam, e o endereço antigo é avisado | Em implementação |
 | RF-184 | Restaurar uma cópia de segurança não traz de volta os dados de quem foi anonimizado depois dela | Em implementação |
 
@@ -337,7 +340,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RN-001 | O acesso é só por convite | Identidade e Permissões |
 | RN-002 | O mesmo e-mail nunca resulta em dois usuários | Identidade e Permissões |
 | RN-003 | O sistema não coleta CPF | Identidade e Permissões |
-| RN-004 | Um usuário é desativado, nunca apagado | Identidade e Permissões |
+| RN-004 | Um usuário é desativado, nunca apagado. O cadastro que não verificou o e-mail ainda não é um usuário: sai sozinho em 24 horas, ou antes, pelo admin (RN-056) | Identidade e Permissões |
 | RN-005 | Só o admin gerencia usuários, cargos, setores, categorias, motivos de decisão e concessões | Identidade e Permissões |
 | RN-006 | Presidente é um cargo como os outros, sem poder especial | Identidade e Permissões |
 | RN-007 | Acesso total não inclui a permissão de auto-aprovação | Identidade e Permissões |
@@ -384,6 +387,9 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RN-053 | O registro de uma versão nunca é apagado nem editado; retirar só acrescenta quem, quando e por quê | Aplicativo |
 | RN-054 | Sem o arquivo no servidor (depois de restaurar uma cópia noutra máquina), a versão não é oferecida, e o admin pode reenviar o mesmo arquivo, conferido pelo SHA-256 | Aplicativo |
 | RN-055 | Quem decide se há versão mais nova é a API; o app só informa o próprio código | Aplicativo |
+| RN-056 | Só o cadastro que aguarda verificação é excluído, só pelo admin, e a auditoria guarda quem excluiu, sem nome nem e-mail. O convite que ele usou continua usado: a pessoa precisa de outro | Identidade e Permissões |
+| RN-057 | Reenviar o link não estende o prazo de 24 horas, contado do cadastro. O reenvio do admin e o da própria pessoa somam no mesmo limite, de 3 por hora por conta | Identidade e Permissões |
+| RN-058 | O relatório na tela cobre até 12 meses, contando o primeiro e o último; acima disso, só em arquivo. Ver na tela não grava pedido nem arquivo, não conta no limite de pedidos e não entra na auditoria, como em Lançamentos e em Cobranças | Relatórios |
 
 ### Requisitos não funcionais
 
@@ -423,6 +429,8 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RNF-34 | O arquivo do aplicativo não entra na cópia diária | Operação | `backend/tests/test_infraestrutura_do_aplicativo.py` |
 | RNF-35 | O aviso de versão não dá ao app permissão, dependência nem instalação automática | Segurança | `mobile/scripts/release/manifesto.test.js` |
 | RNF-36 | As versões do aplicativo só acrescentam rotas ao contrato: o app já instalado continua funcionando | Confiabilidade | Comparação do contrato |
+| RNF-37 | O relatório na tela responde em até 2 segundos com 800 lançamentos no mês e 12 meses de fluxo de caixa, e sai em partes de 100 linhas por tabela | Desempenho | Medição registrada em [03-tasks](03-tasks.md); teste do tamanho da parte e da contagem de consultas |
+| RNF-38 | A `v1.5.0` só acrescenta rotas, campos e códigos de ação ao contrato: o app `1.2.0` instalado continua funcionando | Confiabilidade | Comparação do contrato e o app anterior contra a API nova |
 
 
 
@@ -523,6 +531,18 @@ Anonimização (RF-180 e RF-184):
 3. Ao restaurar uma cópia, o roteiro refaz as anonimizações feitas depois dela antes de os dados entrarem no ar
    (`infra/README.md`). Se não conseguir, nada é trocado.
 
+Cadastro que aguarda verificação (RF-206 e RF-207):
+
+1. O admin reenvia o link em `POST /api/v1/acesso/usuarios/{id}/reenviar-verificacao/`. O e-mail diz até quando o
+   link vale de verdade, porque o prazo é o do cadastro (RN-057). A API confirma o pedido, não a entrega: uma caixa
+   cheia só devolve o erro depois, ao e-mail do clube.
+2. O admin exclui o cadastro em `POST …/{id}/excluir-cadastro/`. A linha sai do mesmo jeito que no descarte de 24
+   horas. O registro, com quem excluiu, fica também no histórico do convite, porque o do usuário deixa de abrir.
+3. Excluir e verificar ao mesmo tempo: vale o que chegar primeiro. A conta que acabou de ser verificada não é
+   excluída.
+
+Ninguém ativa uma conta sem o e-mail verificado, nem o admin: é por ele que a senha é redefinida (RN-041).
+
 ### Erros
 
 Toda resposta de erro tem o mesmo envelope, com um código estável:
@@ -565,6 +585,8 @@ R$ 9.999.999.999,99. Acima disso, a recusa é `VALIDATION_ERROR` em `itens` ou e
 | `NAO_PODE_ALTERAR_A_SI_MESMO` | 422 | Desativar a si mesmo ou tirar o próprio papel de admin |
 | `CONVITE_NAO_ESTA_ATIVO`, `CONVITE_NAO_PODE_SER_REGENERADO` | 422 | Ação fora da situação do convite |
 | `USUARIO_NAO_ESTA_ATIVO`, `USUARIO_NAO_ESTA_INATIVO`, `USUARIO_JA_E_ADMIN`, `USUARIO_NAO_E_ADMIN` | 422 | Ação fora da situação do usuário |
+| `USUARIO_NAO_AGUARDA_VERIFICACAO` | 422 | Reenviar o link ou excluir o cadastro de quem já verificou o e-mail |
+| `PRAZO_DE_VERIFICACAO_VENCIDO` | 422 | Reenviar o link de um cadastro com mais de 24 horas |
 | `CONTA_ANONIMIZADA` | 409 | Qualquer ação sobre uma conta já anonimizada |
 | `CONTA_COM_PENDENCIAS` | 409 | Anonimizar com algo da pessoa em andamento; `details` traz a quantidade de `cobrancas`, `saidas`, `solicitacoes` ou `eventos` |
 | `NOME_EM_USO` | 409 | Cargo ou setor com nome já usado (sem diferenciar maiúsculas) |
@@ -635,9 +657,9 @@ convite) ou não.
 | Cadastro | `POST acesso/cadastros/`, `POST acesso/cadastros/google/` (`telefone` pode faltar ou vir vazio; `null` é `400`; o mesmo vale nas rotas do app) | Aberta, com convite |
 | Verificação de e-mail | `POST acesso/verificacoes/`, `POST acesso/verificacoes/reenviar/` | Aberta |
 | Senha | `POST acesso/senhas/recuperar/`, `POST acesso/senhas/redefinir/` | Aberta |
-| Usuários | `GET acesso/usuarios/` (`?situacao=AGUARDANDO_VERIFICACAO\|ATIVO\|INATIVO`, `?busca=`); `POST acesso/usuarios/{id}/desativar/`, `…/reativar/`, `…/tornar-admin/`, `…/remover-admin/`, `…/nome/` (só `nome`, até 120 caracteres; conta ativa ou desativada, também a própria; o mesmo nome não faz nada), `…/trocar-email/` (só `email`; `202` sem corpo; só conta ativa); `GET acesso/usuarios/{id}/historico/` | Admin |
+| Usuários | `GET acesso/usuarios/` (`?situacao=AGUARDANDO_VERIFICACAO\|ATIVO\|INATIVO`, `?busca=`); `POST acesso/usuarios/{id}/desativar/`, `…/reativar/`, `…/tornar-admin/`, `…/remover-admin/`, `…/nome/` (só `nome`, até 120 caracteres; conta ativa ou desativada, também a própria; o mesmo nome não faz nada), `…/trocar-email/` (só `email`; `202` sem corpo; só conta ativa), `…/reenviar-verificacao/` (`202` sem corpo) e `…/excluir-cadastro/` (`204`), os dois sem corpo no pedido e só para quem aguarda verificação; `GET acesso/usuarios/{id}/historico/`. Quem aguarda verificação sai com `verificar_ate`, o fim do prazo; os outros, com `null` | Admin |
 | Troca de e-mail pelo link | `POST acesso/trocas-de-email/consultar/` (`token`; devolve `exige_senha` e `email_novo`); `POST acesso/trocas-de-email/confirmar/` (`token`, `senha`; `204`; senha errada é `VALIDATION_ERROR` em `senha`) | Aberta, com o link; os mesmos limites do login e das rotas abertas |
-| Ações gerais em acesso | `GET acesso/acoes/` (`acoes`: `gerenciar_usuarios`, `gerenciar_convites`). Lista vazia a quem não pode, nunca `403`; sem auditoria (ADR-026). Os usuários do admin trazem `acoes` (entre elas `corrigir_nome` e `trocar_email`), `papel` e `com_cargo`, e os convites trazem `acoes` | Usuário ativo, pela sessão do site ou pelo token do app |
+| Ações gerais em acesso | `GET acesso/acoes/` (`acoes`: `gerenciar_usuarios`, `gerenciar_convites`). Lista vazia a quem não pode, nunca `403`; sem auditoria (ADR-026). Os usuários do admin trazem `acoes` (entre elas `corrigir_nome`, `trocar_email`, `reenviar_verificacao` e `excluir_cadastro`), `papel` e `com_cargo`, e os convites trazem `acoes` | Usuário ativo, pela sessão do site ou pelo token do app |
 | Ações gerais em permissões | `GET permissoes/acoes/` (`acoes`: `gerenciar_cargos`, `gerenciar_setores`, `gerenciar_permissoes`). Lista vazia a quem não é admin, nunca `403`; sem auditoria (ADR-026). Os cargos, os setores, as concessões e o detalhe de um usuário trazem as próprias `acoes` | Usuário ativo, pela sessão do site ou pelo token do app |
 | Referências para classificar e conceder | `GET permissoes/referencias/` (cargos e setores ativos e usuários ativos, só `id` e `nome`) | Admin |
 | Acesso total de um usuário | `POST permissoes/usuarios/{id}/acesso-total/` (201 se criou, 200 se já tinha); a revogação é a da concessão | Admin |
@@ -681,6 +703,7 @@ convite) ou não.
 | Perfil | `GET relatorios/perfil/` (o próprio) e `GET relatorios/perfil/{usuario_id}/` (dados, primeira página de cobranças e de eventos, e a contagem de notificações só no próprio); `GET …/cobrancas/` e `…/eventos/` (`?antes=`, `?limite=` até 50), também por usuário. Só leitura: sem rota de escrita em `relatorios` | Dono ou admin, conferido no serviço antes de qualquer consulta; outro diretor recebe `403`, até para ID inexistente; só o admin recebe `404`; a consulta do admin ao perfil de outro é auditada (`PERFIL_CONSULTADO`) |
 | Dashboard | `GET relatorios/dashboard/` (`?mes=AAAA-MM`, padrão o corrente; mês futuro ou inválido é `400`): o completo (`tipo: COMPLETO`) com os números do mês e de hoje, próximos eventos, últimos comunicados e as próprias cobranças (`do_mes.proporcao` e `hoje.proporcao`: as duas partes de cada gráfico em milésimos, ou `null` quando não há o que desenhar; `do_mes.saldo_acumulado` é o do mês escolhido, e `hoje.saldo_acumulado`, o de hoje, que não muda com o mês), ou o básico (`tipo: BASICO`) com as próprias cobranças e as notificações não lidas. Só leitura | Usuário ativo; o completo para quem lê gestão, o básico para o ativo sem cargo, escolhido no serviço |
 | Relatórios em PDF e CSV | `GET relatorios/tipos/` (os tipos que o usuário pode gerar: código, nome, formatos e a forma dos parâmetros, `PERIODO`, `PERIODO_E_PENDENTES`, `MESES` ou `NENHUM`); `POST relatorios/pedidos/` (`tipo`, `formato`, `parametros`; `202` com o pedido na fila); `GET relatorios/pedidos/` (`?antes=`, `?limite=` de 1 a 50, padrão 20: os próprios, mais novos primeiro); `GET …/{id}/`; `GET …/{id}/arquivo/` (`attachment`, `nosniff`, `private, no-store`); `POST …/{id}/repetir/` (sem corpo; cria um pedido novo com o mesmo tipo, formato e parâmetros do próprio; `202`; valem as regras de um pedido novo, e o tipo que saiu do catálogo ou o parâmetro que deixou de valer é `400`). O pedido sai com `id`, `tipo`, `tipo_nome`, `formato`, `parametros`, `situacao`, `pedido_em`, `concluido_em`, `expira_em`, `disponivel`, `codigo_da_falha` e `acoes` (`baixar`, `pedir_de_novo`, conforme a situação, a disponibilidade e a permissão de quem pergunta), nunca a chave do arquivo | Usuário ativo; os seis do clube para quem lê gestão, "Meus dados" para todo ativo; pedido de outro ou inexistente é `403`, até para o admin; a permissão do tipo é conferida de novo no download; o pedido é auditado (`RELATORIO_PEDIDO`), o download não |
+| Relatório na tela | `GET relatorios/em-tela/` (`?tipo=` e os parâmetros do tipo, os mesmos do pedido: `de`, `ate`, `mes` e `so_pendentes`, `true` ou `false`; `?tabela=`, a posição de uma tabela, com `?a_partir_de=`, para pedir só ela, a partir de uma linha). Traz `tipo`, `titulo`, `parametros` (o texto do período), `resumo` (`rotulo`, `valor` e `tipo`) e `tabelas` (`posicao`, `titulo`, `colunas` com `nome` e `tipo`, `linhas`, `a_partir_de` e `total_de_linhas`), sem nada formatado: `DINHEIRO` como texto decimal, `DATA` em ISO, `SIM_NAO` como booleano. Até 100 linhas por tabela em cada resposta. "Meus dados" é `400` em `tipo`, e o período acima de 12 meses, `400` em `ate` | Usuário ativo que lê a gestão, conferido no serviço pela mesma regra do pedido |
 | Lançamentos | `GET financeiro/lancamentos/` (`?de=`, `?ate=`, `?categoria_id=`, `?tipo=COBRANCA\|ENTRADA\|SAIDA\|ESTORNO`, `?estado=EM_ABERTO\|EM_VALIDACAO\|REALIZADO\|ENCERRADO_SEM_VALOR\|ESTORNADO`, `?busca=`, `?antes=<tipo>:<id>`, `?limite=` de 1 a 50): cobranças, entradas, saídas e estornos, do mais novo para o mais antigo pela data de referência; o estorno sai negativo e aponta o `original` | Admin ou diretor ativo com cargo |
 | Sessão do aplicativo | `POST`, `GET`, `DELETE acesso/app/sessao/`; `POST acesso/app/sessao/google/` | Login aberto; `GET` e `DELETE` só com o token |
 | Rotas abertas do app | `POST acesso/app/convites/consultar/`, `acesso/app/cadastros/`, `acesso/app/cadastros/google/` (devolve o token), `acesso/app/verificacoes/`, `acesso/app/verificacoes/reenviar/`, `acesso/app/senhas/recuperar/`, `acesso/app/senhas/redefinir/` | Abertas, sem cookie e sem CSRF; os mesmos limites das do site |
@@ -988,13 +1011,15 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-014` | Implementado | `backend/acesso/tests/test_criar_admin.py` |
 | `RF-116` | Implementado | `backend/acesso/tests/test_usuarios_admin.py` (CA-31 e CA-32) |
 | `RF-117` | Implementado | `backend/acesso/tests/test_usuarios_admin.py` (CA-27), `backend/acesso/tests/test_convites.py` (CA-08) |
+| `RF-206`, `RN-057` | Proposto | Sem teste ainda |
+| `RF-207`, `RN-056` | Proposto | Sem teste ainda |
 | `RF-143` | Implementado | `backend/acesso/tests/test_telefone.py` (só o próprio telefone, e a auditoria sem o número), `backend/acesso/tests/test_telefone_opcional.py` (apagar), `frontend/src/telefoneOpcional.test.tsx`, `mobile/src/telas/telefoneOpcional.test.tsx` |
 | `RF-185` | Em implementação (site e app) | `frontend/src/avisoDePrivacidade.test.tsx`, `mobile/src/acesso/textos.test.ts`, `mobile/src/telas/cadastro.test.tsx` (o texto, palavra por palavra) |
 | `RF-186` | Em implementação (site e app) | `frontend/src/avisoDoComprovante.test.tsx`, `mobile/src/telas/avisoDoComprovante.test.tsx` (os cinco pontos, e a ausência na cotação) |
 | `RF-194` | Em implementação (site) | `frontend/src/paginaDePrivacidade.test.tsx` |
 | `RF-204` | Em implementação | `mobile/src/telas/privacidadeNoSite.test.tsx` |
-| `RF-181` | Em implementação (só no site) | `backend/acesso/tests/test_correcao_do_nome.py`, `backend/acesso/tests/test_acoes_dos_itens.py`, `frontend/src/corrigirConta.test.tsx`; no app, o histórico: `mobile/src/telas/historicoDoUsuario.test.tsx` |
-| `RF-182` | Em implementação (só no site) | `backend/acesso/tests/test_troca_de_email.py`, `backend/acesso/tests/test_corridas_da_troca_de_email.py`, `frontend/src/corrigirConta.test.tsx` |
+| `RF-181` | Em implementação (no site; no app, proposto) | `backend/acesso/tests/test_correcao_do_nome.py`, `backend/acesso/tests/test_acoes_dos_itens.py`, `frontend/src/corrigirConta.test.tsx`; no app, o histórico: `mobile/src/telas/historicoDoUsuario.test.tsx` |
+| `RF-182` | Em implementação (no site; no app, proposto) | `backend/acesso/tests/test_troca_de_email.py`, `backend/acesso/tests/test_corridas_da_troca_de_email.py`, `frontend/src/corrigirConta.test.tsx` |
 | `RF-183` | Em implementação (só no site) | `backend/acesso/tests/test_troca_de_email.py`, `backend/acesso/tests/test_corridas_da_troca_de_email.py`, `backend/acesso/tests/test_base_da_privacidade.py` (a tabela da troca), `frontend/src/confirmarEmail.test.tsx`, `frontend/src/motivoAoRecarregar.test.tsx` (o motivo na tela de entrar ao recarregar); no app, o link abre o site: `mobile/src/telas/linkDaTrocaDeEmail.test.tsx` |
 | `RF-180`, `RN-039` | Em implementação (só no site) | `backend/acesso/tests/test_anonimizacao.py`, `backend/financeiro/tests/test_anonimizacao_com_pendencias.py`, `backend/aprovacoes/tests/test_anonimizacao_com_pendencias.py`, `backend/eventos/tests/test_anonimizacao_com_pendencias.py`, `backend/relatorios/tests/test_retirar_arquivos.py`, `backend/tests/test_nome_depois_da_anonimizacao.py`, `backend/tests/test_privacidade_sem_vazamento.py`, `frontend/src/anonimizar.test.tsx`; no app, a conta como ficou: `mobile/src/telas/contaAnonimizada.test.tsx` |
 | `RF-184` | Em implementação | `backend/acesso/tests/test_reaplicar_anonimizacoes.py`, `backend/tests/test_roteiro_da_restauracao.py`, `infra/testes/restauracao.sh` (em contêineres, no CI) |
@@ -1052,7 +1077,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-088` | Implementado | `backend/eventos/tests/test_parte6_http.py` (CA-11 e CA-12), `backend/eventos/tests/test_consultas_com_muita_gente.py` (o número de consultas não cresce com as pessoas) |
 | `RF-089` | Implementado | `backend/eventos/tests/test_parte2_edicao_e_presenca.py` (CA-15 a CA-17) |
 | `RF-090` | Implementado | `backend/eventos/tests/test_parte6_http.py` (CA-26, CA-12 e o detalhe do cancelado e do realizado) |
-| `RF-091, RF-131` | Implementado | `backend/eventos/tests/test_parte4_rotina_diaria.py` (CA-18) |
+| `RF-091, RF-131` | Mudança proposta: sem o aviso do próprio dia | `backend/eventos/tests/test_parte4_rotina_diaria.py` (CA-18) |
 | `RF-092` | Implementado | `backend/eventos/tests/test_parte3_encerramento.py` (CA-19 e CA-20) |
 | `RF-093` | Implementado | `backend/eventos/tests/test_parte3_encerramento.py` (CA-22 a CA-24) |
 | `RF-129` | Implementado | `backend/eventos/tests/test_parte2_edicao_e_presenca.py` (CA-13 e CA-14) |
@@ -1088,6 +1113,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-145` | Implementado | `backend/relatorios/tests/test_parte5_pedidos.py` (CA-01), `backend/relatorios/tests/test_parte7_rotina_diaria.py` (CA-13) |
 | `RF-146` | Implementado | `backend/relatorios/tests/test_parte7_rotina_diaria.py` (CA-13 e CA-14), `backend/relatorios/tests/test_parte9_relatorios_http.py` (CA-09) |
 | `RF-147` | Implementado | `backend/relatorios/tests/test_parte9_relatorios_http.py` (CA-09, CA-11 e CA-12) |
+| `RF-205`, `RN-058` | Proposto | Sem teste ainda |
 | `RN-022` | Implementado | `backend/relatorios/tests/test_parte5_pedidos.py` (CA-02), `backend/relatorios/tests/test_parte8_conteudo.py` (CA-22), `backend/relatorios/tests/test_parte9_relatorios_http.py` (CA-10) |
 | `RF-112` | Implementado | `backend/marca/tests/test_rotas_e_seguranca.py` (CA-09 e CA-14), `backend/marca/tests/test_modelos_e_servicos.py` (CA-05, CA-09 e CA-14) |
 | `RF-113` | Implementado | `frontend/src/marca.test.tsx` (CA-21 e CA-22), `backend/marca/tests/test_dominio_cores.py` (três temas derivados das cores base), `frontend/src/iconeDoClube.test.tsx` (escudo no ícone da aba e da tela inicial, e o neutro sem ele) |
@@ -1130,6 +1156,8 @@ parte, a linha diz "sem teste" e o que falta.
 | `RNF-34` | Em implementação | `backend/tests/test_infraestrutura_do_aplicativo.py` |
 | `RNF-35` | Em implementação | `mobile/scripts/release/manifesto.test.js`, que já existia; o `package.json` não mudou |
 | `RNF-36` | Em implementação | `backend/openapi.yaml` só ganhou rotas e esquemas |
+| `RNF-37` | Proposto | Sem teste ainda |
+| `RNF-38` | Proposto | Sem teste ainda |
 | `RNF-02` | Pendente (M12) | `backend/tests/test_infraestrutura.py` (os limites de memória cabem em 2 GB); a medição no servidor fica no M12 |
 | `RNF-03` | Pendente (M12) | `backend/tests/test_infraestrutura.py` (toda imagem de produção fixada pelo resumo), `backend/tests/test_roteiros_da_publicacao.py` (só uma tag de versão num commit da `main` publica); `compose.yaml` sobe o ambiente local, e o ponta a ponta do app roda contra ele no CI (`.github/workflows/mobile-e2e.yml`); a publicação no servidor fica no M12 |
 | `RNF-04` | Implementado | Sem teste: `.github/workflows/`, com um filtro de caminho por pasta; o consumo de minutos é conferido à mão |
