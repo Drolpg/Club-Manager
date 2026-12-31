@@ -24,7 +24,11 @@ interface Props<Valor extends string> {
   prefixo: string
 }
 
-/** Leva a opção escolhida ao meio da linha e diz de que lado há mais opções. */
+const LARGURA_DA_COLUNA = 30
+
+type Lado = 'antes' | 'depois'
+
+/** Leva a opção escolhida ao meio da linha, diz de que lado há mais opções e anda para ele. */
 function useLinhaQueAcompanha(escolhida: string) {
   const rolagem = useRef<ComponentRef<typeof ScrollView>>(null)
   // `linha` é a largura toda; `largura`, a da área que rola, menor quando há as colunas das setas.
@@ -57,11 +61,29 @@ function useLinhaQueAcompanha(escolhida: string) {
     definirCabe(linha === 0 || conteudo <= linha + 1)
   }
 
+  // Traz para a ponta a primeira opção que não cabia inteira daquele lado, sem passar do fim nem do começo.
+  const andar = (lado: Lado) => {
+    const { rolado, largura, conteudo } = medidas.current
+    const emOrdem = [...opcoes.current.values()].sort((uma, outra) => uma.x - outra.x)
+    let x: number
+    if (lado === 'depois') {
+      const cortada = emOrdem.find((opcao) => opcao.x + opcao.width > rolado + largura + 1)
+      // A opção mais larga que a área não anda: a linha avança uma largura.
+      x = cortada && cortada.x > rolado + 1 ? cortada.x : rolado + largura
+    } else {
+      const cortada = emOrdem.findLast((opcao) => opcao.x < rolado - 1)
+      const ateElaCaber = cortada ? cortada.x + cortada.width - largura : 0
+      x = ateElaCaber < rolado - 1 ? ateElaCaber : rolado - largura
+    }
+    rolagem.current?.scrollTo({ x: Math.max(0, Math.min(x, conteudo - largura)), animated: true })
+  }
+
   return {
     rolagem,
     haMais,
     cabe,
     medir,
+    andar,
     medirALinha: (largura: number) => {
       medir({ largura })
       rolarAteAEscolhida(false)
@@ -78,14 +100,15 @@ function useLinhaQueAcompanha(escolhida: string) {
 // as setas ficam em colunas próprias, uma de cada lado: por cima da linha, cobriam o nome da ponta.
 export function Opcoes<Valor extends string>({ opcoes, escolhida, aoEscolher, prefixo }: Props<Valor>) {
   const { tema } = useMarca()
-  const { rolagem, haMais, cabe, medir, medirALinha, medirAOpcao } = useLinhaQueAcompanha(escolhida)
+  const linha = useLinhaQueAcompanha(escolhida)
+  const { rolagem, haMais, cabe, medir, andar, medirALinha, medirAOpcao } = linha
   return (
     <View
       testID={`${prefixo}-opcoes-linha`}
       style={estilos.linha}
       onLayout={({ nativeEvent }) => medir({ linha: nativeEvent.layout.width })}
     >
-      {!cabe && <Coluna lado="antes" prefixo={prefixo} haMais={haMais.antes} />}
+      {!cabe && <Coluna lado="antes" prefixo={prefixo} haMais={haMais.antes} aoAndar={andar} />}
       <ScrollView
         ref={rolagem}
         horizontal
@@ -125,25 +148,40 @@ export function Opcoes<Valor extends string>({ opcoes, escolhida, aoEscolher, pr
           )
         })}
       </ScrollView>
-      {!cabe && <Coluna lado="depois" prefixo={prefixo} haMais={haMais.depois} />}
+      {!cabe && <Coluna lado="depois" prefixo={prefixo} haMais={haMais.depois} aoAndar={andar} />}
     </View>
   )
 }
 
-type Lado = 'antes' | 'depois'
+interface PropsDaColuna {
+  lado: Lado
+  prefixo: string
+  haMais: boolean
+  aoAndar: (lado: Lado) => void
+}
 
-// Fica mesmo sem a seta, para a linha não mudar de tamanho enquanto rola. Só um sinal: o leitor de tela já
-// percorre as opções todas.
-function Coluna({ lado, prefixo, haMais }: { lado: Lado; prefixo: string; haMais: boolean }) {
+// Fica mesmo sem a seta, para a linha não mudar de tamanho enquanto rola. O leitor de tela já percorre as
+// opções e rola a linha: para ele, a seta não existe. A área de toque passa da coluna para a margem da tela,
+// não para cima dos nomes.
+function Coluna({ lado, prefixo, haMais, aoAndar }: PropsDaColuna) {
+  const antes = lado === 'antes'
   return (
     <View
       testID={`${prefixo}-opcoes-coluna-${lado}`}
-      pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[estilos.coluna, lado === 'antes' ? estilos.colunaEsquerda : estilos.colunaDireita]}
+      style={estilos.coluna}
     >
-      {haMais && <Seta lado={lado} testID={`${prefixo}-opcoes-ha-${lado}`} />}
+      {haMais && (
+        <Pressable
+          testID={`${prefixo}-opcoes-toque-${lado}`}
+          focusable={false}
+          onPress={() => aoAndar(lado)}
+          style={[estilos.toque, antes ? estilos.toqueEsquerdo : estilos.toqueDireito]}
+        >
+          <Seta lado={lado} testID={`${prefixo}-opcoes-ha-${lado}`} />
+        </Pressable>
+      )}
     </View>
   )
 }
@@ -172,9 +210,11 @@ const estilos = StyleSheet.create({
   // O alvo é maior que o desenho.
   opcao: { minHeight: 48, minWidth: ALVO_MINIMO, justifyContent: 'center' },
   pilula: { borderRadius: 12, paddingVertical: 11, paddingHorizontal: 16 },
-  coluna: { width: 30, justifyContent: 'center' },
-  colunaEsquerda: { alignItems: 'flex-start' },
-  colunaDireita: { alignItems: 'flex-end' },
+  coluna: { width: LARGURA_DA_COLUNA },
+  toque: { position: 'absolute', top: 0, bottom: 0, width: ALVO_MINIMO, justifyContent: 'center' },
+  // O desenho fica na ponta da coluna, como sem a área de toque.
+  toqueEsquerdo: { right: 0, alignItems: 'flex-start', paddingLeft: ALVO_MINIMO - LARGURA_DA_COLUNA },
+  toqueDireito: { left: 0, alignItems: 'flex-end', paddingRight: ALVO_MINIMO - LARGURA_DA_COLUNA },
   seta: {
     width: 26,
     height: 26,
