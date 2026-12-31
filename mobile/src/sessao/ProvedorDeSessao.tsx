@@ -50,6 +50,8 @@ interface Sessao {
   /** Para depois que a própria API confirmou que a sessão deste aparelho acabou: só limpa o que é local. */
   sairDesteAparelho: () => Promise<void>
   tentarDeNovo: () => Promise<void>
+  /** Relê os dados da própria conta, para quando um deles muda com o app aberto. */
+  atualizar: () => Promise<void>
   /** Quem acompanha a repetição de um encerramento pendente (por exemplo, para esquecer o token de push). */
   aoRepetirEncerramento: (ouvinte: () => void) => () => void
 }
@@ -336,6 +338,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
       sair,
       sairDesteAparelho,
       tentarDeNovo,
+      atualizar: conferir,
       aoRepetirEncerramento,
     }),
     [
@@ -348,6 +351,7 @@ export function ProvedorDeSessao({ children }: { children: ReactNode }) {
       sair,
       sairDesteAparelho,
       tentarDeNovo,
+      conferir,
       aoRepetirEncerramento,
     ],
   )

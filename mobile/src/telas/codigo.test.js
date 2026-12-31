@@ -30,9 +30,12 @@ const PROIBIDO = new RegExp(
 // neste arquivo, e só como valor da lista, um "financeiro.*" é aceito; outro código continua proibido.
 const TIPOS_DE_DECISAO = join('financeiro', 'tiposDeDecisao.ts')
 const VALOR_DE_TIPO_DE_DECISAO = /: 'financeiro\.[a-z_]+',/g
-// O tipo de um aviso também não é permissão. Só este, e só no arquivo de destinos.
+// O tipo de um aviso também não é permissão. Só estes dois, e só no arquivo de destinos.
 const DESTINO = join('notificacoes', 'destino.ts')
-const AVISO_COM_LISTA = "'financeiro.diretor_desativado_com_saidas'"
+const AVISOS_COM_LISTA = [
+  "'financeiro.diretor_desativado_com_saidas'",
+  "'financeiro.diretor_desativado_com_cobrancas'",
+]
 
 function arquivosDoApp(pasta) {
   return readdirSync(pasta).flatMap((nome) => {
@@ -45,7 +48,9 @@ function arquivosDoApp(pasta) {
 function usosProibidos(caminho) {
   const texto = readFileSync(caminho, 'utf8')
   let conferido = caminho.endsWith(TIPOS_DE_DECISAO) ? texto.replace(VALOR_DE_TIPO_DE_DECISAO, '') : texto
-  if (caminho.endsWith(DESTINO)) conferido = conferido.replace(AVISO_COM_LISTA, '')
+  if (caminho.endsWith(DESTINO)) {
+    for (const aviso of AVISOS_COM_LISTA) conferido = conferido.replace(aviso, '')
+  }
   return (conferido.match(PROIBIDO) ?? []).map((uso) => `${relative(RAIZ, caminho)}: ${uso}`)
 }
 

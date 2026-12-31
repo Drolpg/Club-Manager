@@ -4,6 +4,12 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { useAoRecusar } from '@/administracao/acoesGerais'
+import {
+  CORRECOES,
+  CorrecaoDaConta,
+  ROTULO_DA_CORRECAO,
+  type Correcao,
+} from '@/administracao/CorrecaoDaConta'
 import { confirmar, useEnvio } from '@/administracao/envio'
 import { EsperaDaConsulta } from '@/administracao/gestao'
 import { chaveDoHistorico, Historico } from '@/administracao/Historico'
@@ -13,6 +19,7 @@ import { resultado } from '@/api/cliente'
 import { useApi } from '@/api/ProvedorDaApi'
 import { chaveDosAparelhos } from '@/aparelhos/consultas'
 import { ListaDeAparelhos } from '@/aparelhos/ListaDeAparelhos'
+import { useAntesDeFecharAcao } from '@/envio/descarte'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { chaveDoDetalhe } from '@/permissoes/detalheDoUsuario'
 import { CHAVE_DAS_REFERENCIAS } from '@/permissoes/referencias'
@@ -90,15 +97,20 @@ function DadosDoUsuario({ usuario, falha, atualizando, aoAtualizar }: Props) {
   const doUsuario = { params: { path: { usuario_id: usuario.id } } }
   const { enviar, erro, bloqueado } = useEnvio()
   const [aviso, definirAviso] = useState<string | null>(null)
+  const [aberta, definirAberta] = useState<Correcao | null>(null)
+  const antesDeFechar = useAntesDeFecharAcao()
   const textos = TEXTOS.administracao
   const { situacao, tom, papelECargo } = rotulosDoUsuario(usuario)
 
   // A resposta já traz o usuário como ficou: a tela reflete antes de a lista ser recarregada.
-  async function executar(acao: (typeof ACOES)[number]) {
-    const atualizado = await comandos[acao]()
+  function mostrar(atualizado: Usuario) {
     cliente.setQueryData<Usuario[]>(CHAVE_DOS_USUARIOS, (atual) =>
       atual?.map((item) => (item.id === atualizado.id ? atualizado : item)),
     )
+  }
+
+  async function executar(acao: (typeof ACOES)[number]) {
+    mostrar(await comandos[acao]())
     definirAviso(TEXTOS.alteracaoSalva)
   }
 
@@ -133,6 +145,22 @@ function DadosDoUsuario({ usuario, falha, atualizando, aoAtualizar }: Props) {
       testID: `usuario-${acao}`,
     }
   })
+  const correcoes = CORRECOES.filter((correcao) => usuario.acoes.includes(correcao))
+  const atual = correcoes.find((correcao) => correcao === aberta) ?? null
+  const botoesDeCorrecao = correcoes.map((correcao) => ({
+    acao: correcao,
+    rotulo: ROTULO_DA_CORRECAO[correcao],
+    variante: 'secundario' as const,
+    aoTocar: () => {
+      // Com o formulário já aberto, tocar de novo não é trocar de ação.
+      if (correcao === atual) return
+      antesDeFechar(() => {
+        definirAviso(null)
+        definirAberta(correcao)
+      })
+    },
+    testID: `usuario-${correcao}`,
+  }))
 
   return (
     <DetalheComAcoes
@@ -148,7 +176,25 @@ function DadosDoUsuario({ usuario, falha, atualizando, aoAtualizar }: Props) {
         />
       }
       aviso={aviso}
-      linhas={acoesEmLinhas(botoes)}
+      chaveDoFormulario={atual}
+      // O usuário mudou com o formulário aberto: ele não serve mais, e a pessoa precisa saber por quê.
+      naoValeMais={aberta !== null && atual === null ? TEXTOS.acaoDoItemNaoValeMais : null}
+      formulario={
+        atual && (
+          <CorrecaoDaConta
+            key={atual}
+            correcao={atual}
+            usuario={usuario}
+            aoFechar={() => antesDeFechar(() => definirAberta(null))}
+            aoConcluir={(texto, atualizado) => {
+              if (atualizado) mostrar(atualizado)
+              definirAberta(null)
+              definirAviso(texto)
+            }}
+          />
+        )
+      }
+      linhas={acoesEmLinhas([...botoesDeCorrecao, ...botoes])}
       testIDDaBarra="acoes-do-usuario"
       // Junto dos botões: a recusa fica à vista de quem acabou de tocar.
       notaDaBarra={
