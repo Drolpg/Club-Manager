@@ -76,6 +76,7 @@ export function usuarioDoAdmin(numero: number, parcial: Partial<UsuarioFalso> = 
     com_cargo: true,
     anonimizado: false,
     acoes: ['desativar', 'tornar_admin'],
+    verificar_ate: null,
     ...parcial,
   }
 }

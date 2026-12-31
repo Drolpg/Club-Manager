@@ -7,6 +7,7 @@ from rest_framework import serializers
 
 from acesso import portas
 from acesso.domain import autorizacao as dominio_autorizacao
+from acesso.domain import cadastro as dominio_cadastro
 from acesso.models import Convite, Plataforma, SessaoDoAplicativo, Situacao, Usuario
 from kernel.busca import campo_de_busca
 
@@ -48,6 +49,14 @@ class UsuarioDoAdminSerializer(UsuarioSerializer):
     com_cargo = serializers.SerializerMethodField()
     anonimizado = serializers.SerializerMethodField()
     acoes = serializers.SerializerMethodField()
+    verificar_ate = serializers.SerializerMethodField(
+        help_text="Até quando o cadastro vale; nulo para quem não aguarda verificação."
+    )
+
+    def get_verificar_ate(self, usuario: Usuario) -> datetime | None:
+        if usuario.situacao != Situacao.AGUARDANDO_VERIFICACAO:
+            return None
+        return dominio_cadastro.verificar_ate(usuario.criado_em)
 
     def get_anonimizado(self, usuario: Usuario) -> bool:
         return usuario.anonimizado_em is not None
@@ -70,6 +79,9 @@ class UsuarioDoAdminSerializer(UsuarioSerializer):
                 ator_ativo=ator.is_active,
                 ator_admin=ator.admin,
                 anonimizado=usuario.anonimizado_em is not None,
+                cadastro_vencido=dominio_cadastro.cadastro_vencido(
+                    agora=timezone.now(), criado_em=usuario.criado_em
+                ),
             )
         )
 

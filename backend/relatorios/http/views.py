@@ -31,10 +31,11 @@ from relatorios.http.serializers import (
     PedidoDeRelatorioSerializer,
     PedirRelatorioSerializer,
     PerfilSerializer,
+    RelatorioNaTelaSerializer,
     TipoDeRelatorioSerializer,
 )
 from relatorios.models import PedidoDeRelatorio
-from relatorios.services import dashboard, download, pedidos, perfil
+from relatorios.services import dashboard, download, em_tela, pedidos, perfil
 
 _PARAMETROS = [
     OpenApiParameter("antes", OpenApiTypes.UUID, description="ID do último item da página anterior"),
@@ -216,6 +217,7 @@ def _tipo(tipo: tipos.TipoDeRelatorio) -> dict[str, Any]:
         "nome": tipo.nome,
         "formatos": [formato.value for formato in tipo.formatos],
         "parametros": _FORMAS_DOS_PARAMETROS.get(tipo.validar_parametros, "OUTRO"),
+        "em_tela": tipo.em_tela,
     }
 
 
@@ -255,6 +257,50 @@ class TiposDeRelatorioView(APIView):
     def get(self, request: Request) -> Response:
         ator_id = _ator_id(request)
         return Response([_tipo(tipo) for tipo in tipos.disponiveis_para(ator_id)])
+
+
+def _inteiro(texto: str | None) -> int | None:
+    """O que não se lê vira um valor que o serviço recusa, depois do 403."""
+    if texto is None:
+        return None
+    try:
+        return int(texto)
+    except ValueError:
+        return -1
+
+
+class RelatorioNaTelaView(APIView):
+    """O relatório na hora, sem pedido, fila nem arquivo (RF-205, ADR-036)."""
+
+    permission_classes = (UsuarioAtivo,)
+
+    @extend_schema(
+        operation_id="relatorios_em_tela",
+        summary="Ver um relatório na tela",
+        description=(
+            "Os mesmos números do arquivo, sem formatação. Os parâmetros são os do tipo, como no pedido, com "
+            "período de até 12 meses. Cada tabela traz até 100 linhas: com `tabela` e `a_partir_de`, vem só "
+            "a parte seguinte dela. Não grava nada."
+        ),
+        parameters=[
+            OpenApiParameter("tipo", OpenApiTypes.STR, required=True, description="O código do tipo"),
+            OpenApiParameter("mes", OpenApiTypes.STR, description="AAAA-MM, no lugar de `de` e `ate`"),
+            OpenApiParameter("de", OpenApiTypes.STR, description="AAAA-MM-DD, ou AAAA-MM em MESES"),
+            OpenApiParameter("ate", OpenApiTypes.STR, description="AAAA-MM-DD, ou AAAA-MM em MESES"),
+            OpenApiParameter("so_pendentes", OpenApiTypes.BOOL, description="Só em PERIODO_E_PENDENTES"),
+            OpenApiParameter("tabela", OpenApiTypes.INT, description="A `posicao` de uma tabela"),
+            OpenApiParameter("a_partir_de", OpenApiTypes.INT, description="A primeira linha, com `tabela`"),
+        ],
+        responses=RelatorioNaTelaSerializer,
+    )
+    def get(self, request: Request) -> Response:
+        consulta: dict[str, Any] = dict(request.query_params.items())
+        tipo = consulta.pop("tipo", "")
+        parte = {campo: _inteiro(consulta.pop(campo, None)) for campo in ("tabela", "a_partir_de")}
+        if consulta.get("so_pendentes") in ("true", "false"):
+            consulta["so_pendentes"] = consulta["so_pendentes"] == "true"
+        relatorio = em_tela.ver(_ator_id(request), tipo=tipo, parametros=consulta, **parte)
+        return Response(RelatorioNaTelaSerializer(relatorio).data)
 
 
 class PedidosDeRelatorioView(APIView):

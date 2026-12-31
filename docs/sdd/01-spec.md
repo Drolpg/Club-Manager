@@ -53,8 +53,8 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-014 | O primeiro admin é criado por um procedimento seguro, sem senha padrão | Implementado |
 | RF-116 | O admin dá e tira o papel de admin de outro usuário | Implementado |
 | RF-117 | O admin consulta os convites e os usuários, com a situação de cada um | Implementado |
-| RF-206 | O admin reenvia o link de verificação a quem ainda não verificou o e-mail, no site e no app, e vê até quando o cadastro vale | Proposto |
-| RF-207 | O admin exclui, no site e no app, o cadastro de quem ainda não verificou o e-mail, e o nome de usuário e o e-mail voltam a ficar livres | Proposto |
+| RF-206 | O admin reenvia o link de verificação a quem ainda não verificou o e-mail, no site e no app, e vê até quando o cadastro vale | Em implementação |
+| RF-207 | O admin exclui, no site e no app, o cadastro de quem ainda não verificou o e-mail, e o nome de usuário e o e-mail voltam a ficar livres | Em implementação |
 
 ##### Identidade e Permissões — permissões; Auditoria (M3)
 
@@ -222,7 +222,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-145 | O sistema registra na auditoria cada pedido de relatório, com tipo, formato e parâmetros, e cada expiração de arquivo, sem o conteúdo | Implementado |
 | RF-146 | O arquivo gerado fica disponível só para quem pediu, por 7 dias, e depois expira; o pedido continua no histórico como expirado | Implementado |
 | RF-147 | O usuário acompanha os próprios pedidos de relatório e baixa os prontos | Implementado |
-| RF-205 | O usuário vê na tela, no site e no app, os seis relatórios do clube, com os mesmos números do arquivo, e dali pede o PDF ou o CSV | Proposto |
+| RF-205 | O usuário vê na tela, no site e no app, os seis relatórios do clube, com os mesmos números do arquivo, e dali pede o PDF ou o CSV | Em implementação |
 
 ##### Marca (M11)
 
@@ -389,7 +389,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RN-055 | Quem decide se há versão mais nova é a API; o app só informa o próprio código | Aplicativo |
 | RN-056 | Só o cadastro que aguarda verificação é excluído, só pelo admin, e a auditoria guarda quem excluiu, sem nome nem e-mail. O convite que ele usou continua usado: a pessoa precisa de outro | Identidade e Permissões |
 | RN-057 | Reenviar o link não estende o prazo de 24 horas, contado do cadastro. O reenvio do admin e o da própria pessoa somam no mesmo limite, de 3 por hora por conta | Identidade e Permissões |
-| RN-058 | O relatório na tela cobre até 12 meses, contando o primeiro e o último; acima disso, só em arquivo. Ver na tela não grava pedido nem arquivo, não conta no limite de pedidos e não entra na auditoria, como em Lançamentos e em Cobranças | Relatórios |
+| RN-058 | O relatório na tela cobre até 12 meses, de um dia ao mesmo dia do ano seguinte; acima disso, só em arquivo. Ver na tela não grava pedido nem arquivo, não conta no limite de pedidos e não entra na auditoria, como em Lançamentos e em Cobranças | Relatórios |
 
 ### Requisitos não funcionais
 
@@ -702,7 +702,7 @@ convite) ou não.
 | Documentos e atas | `GET comunicacao/documentos/` (`?categoria_id=`, `?tipo=`, `?titulo=`, `?arquivados=1`, `?antes=`, `?limite=`); `GET …/{id}/` (versões e comunicados que o indexam); `GET …/{id}/arquivo/` e `…/{id}/versoes/{numero}/arquivo/` (download pela rota autenticada, `nosniff` e `no-store`, sem URL pública); `POST …/` (`comunicacao.enviar_documentos`), `POST …/atas/` (`comunicacao.registrar_atas`), ambos em multipart; `POST …/{id}/versoes/` (multipart), `…/arquivar/`, `…/desarquivar/` (quem enviou, ou `comunicacao.gerenciar`) | Leitura e download: diretor com cargo |
 | Perfil | `GET relatorios/perfil/` (o próprio) e `GET relatorios/perfil/{usuario_id}/` (dados, primeira página de cobranças e de eventos, e a contagem de notificações só no próprio); `GET …/cobrancas/` e `…/eventos/` (`?antes=`, `?limite=` até 50), também por usuário. Só leitura: sem rota de escrita em `relatorios` | Dono ou admin, conferido no serviço antes de qualquer consulta; outro diretor recebe `403`, até para ID inexistente; só o admin recebe `404`; a consulta do admin ao perfil de outro é auditada (`PERFIL_CONSULTADO`) |
 | Dashboard | `GET relatorios/dashboard/` (`?mes=AAAA-MM`, padrão o corrente; mês futuro ou inválido é `400`): o completo (`tipo: COMPLETO`) com os números do mês e de hoje, próximos eventos, últimos comunicados e as próprias cobranças (`do_mes.proporcao` e `hoje.proporcao`: as duas partes de cada gráfico em milésimos, ou `null` quando não há o que desenhar; `do_mes.saldo_acumulado` é o do mês escolhido, e `hoje.saldo_acumulado`, o de hoje, que não muda com o mês), ou o básico (`tipo: BASICO`) com as próprias cobranças e as notificações não lidas. Só leitura | Usuário ativo; o completo para quem lê gestão, o básico para o ativo sem cargo, escolhido no serviço |
-| Relatórios em PDF e CSV | `GET relatorios/tipos/` (os tipos que o usuário pode gerar: código, nome, formatos e a forma dos parâmetros, `PERIODO`, `PERIODO_E_PENDENTES`, `MESES` ou `NENHUM`); `POST relatorios/pedidos/` (`tipo`, `formato`, `parametros`; `202` com o pedido na fila); `GET relatorios/pedidos/` (`?antes=`, `?limite=` de 1 a 50, padrão 20: os próprios, mais novos primeiro); `GET …/{id}/`; `GET …/{id}/arquivo/` (`attachment`, `nosniff`, `private, no-store`); `POST …/{id}/repetir/` (sem corpo; cria um pedido novo com o mesmo tipo, formato e parâmetros do próprio; `202`; valem as regras de um pedido novo, e o tipo que saiu do catálogo ou o parâmetro que deixou de valer é `400`). O pedido sai com `id`, `tipo`, `tipo_nome`, `formato`, `parametros`, `situacao`, `pedido_em`, `concluido_em`, `expira_em`, `disponivel`, `codigo_da_falha` e `acoes` (`baixar`, `pedir_de_novo`, conforme a situação, a disponibilidade e a permissão de quem pergunta), nunca a chave do arquivo | Usuário ativo; os seis do clube para quem lê gestão, "Meus dados" para todo ativo; pedido de outro ou inexistente é `403`, até para o admin; a permissão do tipo é conferida de novo no download; o pedido é auditado (`RELATORIO_PEDIDO`), o download não |
+| Relatórios em PDF e CSV | `GET relatorios/tipos/` (os tipos que o usuário pode gerar: código, nome, formatos e a forma dos parâmetros, `PERIODO`, `PERIODO_E_PENDENTES`, `MESES` ou `NENHUM`, e `em_tela`, se também abre na tela); `POST relatorios/pedidos/` (`tipo`, `formato`, `parametros`; `202` com o pedido na fila); `GET relatorios/pedidos/` (`?antes=`, `?limite=` de 1 a 50, padrão 20: os próprios, mais novos primeiro); `GET …/{id}/`; `GET …/{id}/arquivo/` (`attachment`, `nosniff`, `private, no-store`); `POST …/{id}/repetir/` (sem corpo; cria um pedido novo com o mesmo tipo, formato e parâmetros do próprio; `202`; valem as regras de um pedido novo, e o tipo que saiu do catálogo ou o parâmetro que deixou de valer é `400`). O pedido sai com `id`, `tipo`, `tipo_nome`, `formato`, `parametros`, `situacao`, `pedido_em`, `concluido_em`, `expira_em`, `disponivel`, `codigo_da_falha` e `acoes` (`baixar`, `pedir_de_novo`, conforme a situação, a disponibilidade e a permissão de quem pergunta), nunca a chave do arquivo | Usuário ativo; os seis do clube para quem lê gestão, "Meus dados" para todo ativo; pedido de outro ou inexistente é `403`, até para o admin; a permissão do tipo é conferida de novo no download; o pedido é auditado (`RELATORIO_PEDIDO`), o download não |
 | Relatório na tela | `GET relatorios/em-tela/` (`?tipo=` e os parâmetros do tipo, os mesmos do pedido: `de`, `ate`, `mes` e `so_pendentes`, `true` ou `false`; `?tabela=`, a posição de uma tabela, com `?a_partir_de=`, para pedir só ela, a partir de uma linha). Traz `tipo`, `titulo`, `parametros` (o texto do período), `resumo` (`rotulo`, `valor` e `tipo`) e `tabelas` (`posicao`, `titulo`, `colunas` com `nome` e `tipo`, `linhas`, `a_partir_de` e `total_de_linhas`), sem nada formatado: `DINHEIRO` como texto decimal, `DATA` em ISO, `SIM_NAO` como booleano. Até 100 linhas por tabela em cada resposta. "Meus dados" é `400` em `tipo`, e o período acima de 12 meses, `400` em `ate` | Usuário ativo que lê a gestão, conferido no serviço pela mesma regra do pedido |
 | Lançamentos | `GET financeiro/lancamentos/` (`?de=`, `?ate=`, `?categoria_id=`, `?tipo=COBRANCA\|ENTRADA\|SAIDA\|ESTORNO`, `?estado=EM_ABERTO\|EM_VALIDACAO\|REALIZADO\|ENCERRADO_SEM_VALOR\|ESTORNADO`, `?busca=`, `?antes=<tipo>:<id>`, `?limite=` de 1 a 50): cobranças, entradas, saídas e estornos, do mais novo para o mais antigo pela data de referência; o estorno sai negativo e aponta o `original` | Admin ou diretor ativo com cargo |
 | Sessão do aplicativo | `POST`, `GET`, `DELETE acesso/app/sessao/`; `POST acesso/app/sessao/google/` | Login aberto; `GET` e `DELETE` só com o token |
@@ -1011,8 +1011,8 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-014` | Implementado | `backend/acesso/tests/test_criar_admin.py` |
 | `RF-116` | Implementado | `backend/acesso/tests/test_usuarios_admin.py` (CA-31 e CA-32) |
 | `RF-117` | Implementado | `backend/acesso/tests/test_usuarios_admin.py` (CA-27), `backend/acesso/tests/test_convites.py` (CA-08) |
-| `RF-206`, `RN-057` | Proposto | Sem teste ainda |
-| `RF-207`, `RN-056` | Proposto | Sem teste ainda |
+| `RF-206`, `RN-057` | Em implementação (na API) | `backend/acesso/tests/test_cadastro_pendente.py` (o link vale, o prazo não estica, os limites somados e por quem pede), `backend/acesso/tests/test_acoes_dos_itens.py` |
+| `RF-207`, `RN-056` | Em implementação (na API) | `backend/acesso/tests/test_cadastro_pendente.py` (nome de usuário e e-mail livres, convite usado, auditoria nos dois itens, e as corridas com a verificação e com o descarte, no PostgreSQL) |
 | `RF-143` | Implementado | `backend/acesso/tests/test_telefone.py` (só o próprio telefone, e a auditoria sem o número), `backend/acesso/tests/test_telefone_opcional.py` (apagar), `frontend/src/telefoneOpcional.test.tsx`, `mobile/src/telas/telefoneOpcional.test.tsx` |
 | `RF-185` | Em implementação (site e app) | `frontend/src/avisoDePrivacidade.test.tsx`, `mobile/src/acesso/textos.test.ts`, `mobile/src/telas/cadastro.test.tsx` (o texto, palavra por palavra) |
 | `RF-186` | Em implementação (site e app) | `frontend/src/avisoDoComprovante.test.tsx`, `mobile/src/telas/avisoDoComprovante.test.tsx` (os cinco pontos, e a ausência na cotação) |
@@ -1030,7 +1030,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RN-001` | Implementado | `backend/acesso/tests/test_cadastro.py` e `backend/acesso/tests/test_google.py` (CA-19 e o convite inválido) |
 | `RN-002` | Implementado | `backend/acesso/tests/test_usuario.py`, `backend/acesso/tests/test_cadastro.py` (CA-13), `backend/acesso/tests/test_google.py` (CA-16 e CA-17) |
 | `RN-003` | Implementado | `backend/acesso/tests/test_cadastro.py` (CA-14) |
-| `RN-004` | Implementado | `backend/acesso/tests/test_usuarios_admin.py` (CA-28 e CA-29: o desativado volta com o mesmo ID e o histórico; nenhuma rota da API apaga usuário). O modelo recusa apagar: `backend/acesso/tests/test_usuario.py`. O cadastro não verificado no prazo é descartado (ACE-R06): `backend/acesso/tests/test_cadastro.py` (CA-12) |
+| `RN-004` | Implementado | `backend/acesso/tests/test_usuarios_admin.py` (CA-28 e CA-29: o desativado volta com o mesmo ID e o histórico; nenhuma rota da API apaga usuário). O modelo recusa apagar: `backend/acesso/tests/test_usuario.py`. O cadastro não verificado no prazo é descartado (ACE-R06): `backend/acesso/tests/test_cadastro.py` (CA-12); antes disso, só pelo admin: `backend/acesso/tests/test_cadastro_pendente.py` |
 | `RF-015, RF-016` | Implementado | `backend/permissoes/tests/test_cargos_e_setores.py` (CA-02 e CA-04 a CA-06) |
 | `RF-017` | Implementado | `backend/permissoes/tests/test_classificacao.py` (CA-07 a CA-09 e CA-12) |
 | `RF-018, RF-019` | Implementado | `backend/permissoes/tests/test_concessoes.py` (conceder, revogar e CA-24), `backend/permissoes/tests/test_consulta.py` (CA-14, CA-15 e CA-17: a permissão passa a valer e deixa de valer) |
@@ -1113,7 +1113,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-145` | Implementado | `backend/relatorios/tests/test_parte5_pedidos.py` (CA-01), `backend/relatorios/tests/test_parte7_rotina_diaria.py` (CA-13) |
 | `RF-146` | Implementado | `backend/relatorios/tests/test_parte7_rotina_diaria.py` (CA-13 e CA-14), `backend/relatorios/tests/test_parte9_relatorios_http.py` (CA-09) |
 | `RF-147` | Implementado | `backend/relatorios/tests/test_parte9_relatorios_http.py` (CA-09, CA-11 e CA-12) |
-| `RF-205`, `RN-058` | Proposto | Sem teste ainda |
+| `RF-205`, `RN-058` | Em implementação (na API) | `backend/relatorios/tests/test_em_tela.py` (cada um dos seis igual ao CSV, com estorno no meio; quem pode; os 12 meses; as partes; nada gravado) |
 | `RN-022` | Implementado | `backend/relatorios/tests/test_parte5_pedidos.py` (CA-02), `backend/relatorios/tests/test_parte8_conteudo.py` (CA-22), `backend/relatorios/tests/test_parte9_relatorios_http.py` (CA-10) |
 | `RF-112` | Implementado | `backend/marca/tests/test_rotas_e_seguranca.py` (CA-09 e CA-14), `backend/marca/tests/test_modelos_e_servicos.py` (CA-05, CA-09 e CA-14) |
 | `RF-113` | Implementado | `frontend/src/marca.test.tsx` (CA-21 e CA-22), `backend/marca/tests/test_dominio_cores.py` (três temas derivados das cores base), `frontend/src/iconeDoClube.test.tsx` (escudo no ícone da aba e da tela inicial, e o neutro sem ele) |
@@ -1156,7 +1156,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RNF-34` | Em implementação | `backend/tests/test_infraestrutura_do_aplicativo.py` |
 | `RNF-35` | Em implementação | `mobile/scripts/release/manifesto.test.js`, que já existia; o `package.json` não mudou |
 | `RNF-36` | Em implementação | `backend/openapi.yaml` só ganhou rotas e esquemas |
-| `RNF-37` | Proposto | Sem teste ainda |
+| `RNF-37` | Em implementação | `backend/relatorios/tests/test_em_tela.py` (as partes de 100 linhas e as consultas que não crescem com as pessoas); tempo medido em [03-tasks](03-tasks.md), na versão `v1.5.0` |
 | `RNF-38` | Proposto | Sem teste ainda |
 | `RNF-02` | Pendente (M12) | `backend/tests/test_infraestrutura.py` (os limites de memória cabem em 2 GB); a medição no servidor fica no M12 |
 | `RNF-03` | Pendente (M12) | `backend/tests/test_infraestrutura.py` (toda imagem de produção fixada pelo resumo), `backend/tests/test_roteiros_da_publicacao.py` (só uma tag de versão num commit da `main` publica); `compose.yaml` sobe o ambiente local, e o ponta a ponta do app roda contra ele no CI (`.github/workflows/mobile-e2e.yml`); a publicação no servidor fica no M12 |

@@ -1068,13 +1068,13 @@ Nenhum dado pessoal novo, nenhuma permissão nova e nenhuma tabela nova.
 
 | Ameaça | Mitigação | Status | Registro |
 | --- | --- | --- | --- |
-| Excluir uma conta de verdade pela rota do cadastro pendente | A situação é conferida com a linha travada; ativa, desativada ou anonimizada é recusada, e `Usuario.delete` continua recusando | Planejada | RN-004, RN-056 |
-| Excluir enquanto a pessoa verifica o e-mail | A mesma trava de linha: quem chega depois encontra a situação nova, ou nenhuma linha, e é recusado | Planejada | RN-056 |
-| Usar o reenvio para encher a caixa de alguém | O limite é o mesmo do reenvio público, somado, e há outro por quem pede | Planejada | RN-057 |
+| Excluir uma conta de verdade pela rota do cadastro pendente | A situação é conferida com a linha travada; ativa, desativada ou anonimizada é recusada, e `Usuario.delete` continua recusando | No código | RN-004, RN-056; `acesso/tests/test_cadastro_pendente.py` |
+| Excluir enquanto a pessoa verifica o e-mail | A mesma trava de linha: quem chega depois encontra a situação nova, ou nenhuma linha, e é recusado | No código | RN-056; `acesso/tests/test_cadastro_pendente.py` |
+| Usar o reenvio para encher a caixa de alguém | O limite é o mesmo do reenvio público, somado, e há outro por quem pede | No código | RN-057; `acesso/tests/test_cadastro_pendente.py` |
 | Admin ativar uma conta com um e-mail que ninguém provou | Não há rota para isso: quem controla o e-mail redefine a senha | Fora de propósito | RN-041 |
-| Apagar o rastro de quem se cadastrou | A exclusão entra na auditoria com quem fez, no usuário e no convite, sem nome nem e-mail | Planejada | RN-056 |
-| Ver na tela um relatório que a pessoa não poderia pedir | A mesma função decide o pedido e a tela, e `403` vem antes de validar os parâmetros | Planejada | RN-022 |
-| Prender a API com relatórios pesados | Até 12 meses, só leitura e 100 linhas por tabela em cada resposta. **Resta** quem lê a gestão repetir o pedido, como já pode fazer em Lançamentos | Planejada | RN-058, RNF-37 |
+| Apagar o rastro de quem se cadastrou | A exclusão entra na auditoria com quem fez, no usuário e no convite, sem nome nem e-mail | No código | RN-056; `acesso/tests/test_cadastro_pendente.py` |
+| Ver na tela um relatório que a pessoa não poderia pedir | A mesma função decide o pedido e a tela, e `403` vem antes de validar os parâmetros | No código | RN-022; `relatorios/tests/test_em_tela.py` |
+| Prender a API com relatórios pesados | Até 12 meses, só leitura e 100 linhas por tabela em cada resposta. **Resta** quem lê a gestão repetir o pedido, como já pode fazer em Lançamentos | No código | RN-058, RNF-37; `relatorios/tests/test_em_tela.py` |
 | Relatório do clube guardado no aparelho | Só em memória, sem cache no disco, e limpo ao sair e em `401` (ADR-025) | Planejada | ADR-025 |
 
 ## 2. Avaliação de LGPD

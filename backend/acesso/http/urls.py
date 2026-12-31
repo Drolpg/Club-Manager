@@ -92,6 +92,16 @@ urlpatterns = [
         views.AnonimizarUsuarioView.as_view(),
         name="acesso-usuario-anonimizar",
     ),
+    path(
+        "usuarios/<uuid:usuario_id>/reenviar-verificacao/",
+        views.ReenviarVerificacaoDoUsuarioView.as_view(),
+        name="acesso-usuario-reenviar-verificacao",
+    ),
+    path(
+        "usuarios/<uuid:usuario_id>/excluir-cadastro/",
+        views.ExcluirCadastroView.as_view(),
+        name="acesso-usuario-excluir-cadastro",
+    ),
     path("usuarios/<uuid:usuario_id>/nome/", views.NomeDoUsuarioView.as_view(), name="acesso-usuario-nome"),
     *(
         path(
