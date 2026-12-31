@@ -132,6 +132,29 @@ describe('cadastro que aguarda verificação', () => {
     expect(await screen.findByRole('header', { name: 'Convites' })).toBeOnTheScreen()
   })
 
+  it.each([
+    ['Reenviar o link', REENVIAR],
+    ['Excluir cadastro', EXCLUIR],
+  ])('"%s" de um cadastro que já saiu diz que ele não existe mais', async (botao, rota) => {
+    const api = await abrir(pendente, { [rota]: erroDaApi(404, 'NOT_FOUND', 'Usuário não encontrado.') })
+    api.rotas[USUARIOS] = listaDeUsuarios()
+    await tocar(botao)
+    await confirmar()
+    await waitFor(() => expect(screen.queryByRole('header', { name: 'Diego Lima' })).toBeNull())
+    expect(screen.getByText(/^Este cadastro não existe mais/)).toBeOnTheScreen()
+    expect(screen.queryByText(/Algo deu errado|Não encontrado/)).toBeNull()
+    await tocar('Ir para Convites')
+    expect(await screen.findByRole('header', { name: 'Convites' })).toBeOnTheScreen()
+  })
+
+  it('se a lista não recarregar, a recusa já diz que ele não existe mais', async () => {
+    const api = await abrir(pendente, { [EXCLUIR]: erroDaApi(404, 'NOT_FOUND', 'Usuário não encontrado.') })
+    api.rotas[USUARIOS] = erroDaApi(500, 'INTERNAL_ERROR')
+    await tocar('Excluir cadastro')
+    await confirmar()
+    expect(await screen.findByText(/^Este cadastro não existe mais/)).toBeOnTheScreen()
+  })
+
   it('sem bloqueio de tela, nada é excluído', async () => {
     const api = await abrir(pendente, { [EXCLUIR]: semConteudo })
     definirNivel(NIVEL.NENHUM)

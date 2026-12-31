@@ -27,6 +27,11 @@ export const EXCLUIR_CADASTRO = (nome: string) =>
 export const CADASTRO_EXCLUIDO =
   'Cadastro excluído. O nome de usuário e o e-mail ficaram livres. Gere outro convite.'
 
+/** Outro admin excluiu, ou o sistema descartou, enquanto a lista estava aberta. */
+export const CADASTRO_JA_SAIU =
+  'Este cadastro não existe mais: ele foi excluído ou o prazo para verificar o e-mail acabou. Se a pessoa ainda ' +
+  'precisar do acesso, gere outro convite.'
+
 export const DO_CONVITE = {
   regenerar: 'O link atual deixa de funcionar e um novo é criado, com 24 horas.',
   revogar: 'O link deixa de funcionar.',

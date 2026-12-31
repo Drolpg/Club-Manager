@@ -14,6 +14,7 @@ import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
 import { Alerta, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
 import {
   CADASTRO_EXCLUIDO,
+  CADASTRO_JA_SAIU,
   DO_CONVITE,
   DO_USUARIO,
   EXCLUIR_CADASTRO,
@@ -196,11 +197,14 @@ function acoesPara(usuario: Usuario): AcaoDeUsuario[] {
 const REENVIAR = 'reenviar_verificacao'
 const EXCLUIR = 'excluir_cadastro'
 
-/** O texto geral deste código fala de quem está entrando no site. */
-const MUITOS_REENVIOS = 'Muitos envios na última hora. Espere para pedir de novo.'
+/** Os textos gerais destes códigos falam de quem está entrando no site e de um link errado. */
+const RECUSAS: Record<string, string> = {
+  MUITAS_TENTATIVAS: 'Muitos envios na última hora. Espere para pedir de novo.',
+  NOT_FOUND: CADASTRO_JA_SAIU,
+}
 
 const motivoDaFalha = (falha: unknown) =>
-  falha instanceof ApiError && falha.code === 'MUITAS_TENTATIVAS' ? MUITOS_REENVIOS : mensagemDoErro(falha)
+  (falha instanceof ApiError && RECUSAS[falha.code]) || mensagemDoErro(falha)
 
 /** Até quando a pessoa pode verificar o e-mail. Vencido o prazo, a API não oferece mais o reenvio. */
 function PrazoDaVerificacao({ usuario }: { usuario: Usuario }) {

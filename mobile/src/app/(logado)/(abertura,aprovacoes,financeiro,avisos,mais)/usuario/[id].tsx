@@ -49,6 +49,11 @@ export default function TelaDoUsuario() {
   const aoRecusar = useAoRecusar()
   useEffect(() => aoRecusar(lista.error), [aoRecusar, lista.error])
   const usuario = lista.data?.find((item) => item.id === id)
+  // Só o cadastro pendente sai do sistema: quem estava nesta tela e sumiu da lista foi excluído ou descartado.
+  const [visto, definirVisto] = useState<string | null>(null)
+  if (usuario && visto !== usuario.id) definirVisto(usuario.id)
+  const jaSaiu = !usuario && visto === id && lista.data !== undefined && !lista.isError
+  const textos = TEXTOS.administracao.cadastroPendente
 
   return (
     <Tela>
@@ -57,11 +62,19 @@ export default function TelaDoUsuario() {
         testID="usuario-voltar"
         semHistorico="/mais"
       />
-      {excluido ? (
+      {excluido || jaSaiu ? (
         <View style={estilos.conteudo}>
-          <Confirmacao texto={TEXTOS.administracao.cadastroPendente.excluido} testID="cadastro-excluido" />
+          {excluido ? (
+            <Confirmacao texto={textos.excluido} testID="cadastro-excluido" />
+          ) : (
+            <Cartao>
+              <Texto variante="erro" accessibilityRole="alert">
+                {textos.jaSaiu}
+              </Texto>
+            </Cartao>
+          )}
           <Botao
-            rotulo={TEXTOS.administracao.cadastroPendente.irAosConvites}
+            rotulo={textos.irAosConvites}
             aoTocar={() => router.replace('/convites')}
             testID="cadastro-excluido-convites"
           />
