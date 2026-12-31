@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { RefreshControl, ScrollView, StyleSheet } from 'react-native'
 
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
+import { AtalhosDosRelatorios } from '@/relatorios/AtalhosDosRelatorios'
 import { CHAVE_DOS_PEDIDOS, usePedidos } from '@/relatorios/consultas'
 import { FormularioDoPedido } from '@/relatorios/FormularioDoPedido'
 import { MeusRelatorios } from '@/relatorios/MeusRelatorios'
@@ -36,6 +37,7 @@ export default function Relatorios() {
         refreshControl={<RefreshControl refreshing={puxando} onRefresh={() => void atualizar()} />}
       >
         {pedido && <PedidoDoAviso key={pedido} id={pedido} />}
+        <AtalhosDosRelatorios />
         <FormularioDoPedido />
         <MeusRelatorios lista={lista} />
       </ScrollView>
