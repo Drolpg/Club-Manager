@@ -521,10 +521,14 @@ manhã seguinte ao evento.
   0,41 s; balancete de 12 meses, 0,33 s; fluxo de caixa de 12 meses, 0,36 s; os outros, até 0,05 s
 - [ ] Repetir a medição do `RNF-37` nos contêineres, com o limite de memória de produção
 - [x] API: aviso de realização sem a etapa do próprio dia (`RF-091`, `RF-131`)
+- [x] App: a seta das abas não cobre o nome com a letra no máximo
+- [x] App: o aviso de permissão, de classificação, de papel de admin e de diretor desativado leva ao lugar certo
+- [x] App: corrigir o nome e pedir a troca do e-mail (`RF-181`, `RF-182`)
 - [x] Site: as telas do cadastro pendente e do relatório, sem o que sobrou de `aprovadores_gastos`
 - [x] App: as telas do cadastro pendente e do relatório, sem o que sobrou de `aprovadores_gastos`
 - [x] Atualizar os débitos com o que o teste no celular provou
-- [ ] Conferir o app `1.2.0` contra a API nova (`RNF-38`)
+- [ ] Conferir o app `1.2.0` contra a API nova (`RNF-38`). O contrato da `v1.4.0` foi comparado com o novo em 2026-12-31:
+  só há acréscimos. Falta abrir o app instalado contra a API nova
 - [ ] QA e revisão de segurança por outra pessoa, e auditoria de coerência
 - [ ] Aprovação do dono
 
