@@ -250,6 +250,8 @@ const ACAO_AUDITADA: Record<string, string> = {
   CONVITE_REVOGADO: 'Convite revogado',
   CONVITE_USADO: 'Convite usado',
   CADASTRO_CONCLUIDO: 'Cadastro concluído',
+  VERIFICACAO_REENVIADA: 'Link de verificação reenviado',
+  CADASTRO_DESCARTADO: 'Cadastro sem verificação excluído',
   SENHA_REDEFINIDA: 'Senha redefinida',
   TELEFONE_ALTERADO: 'Telefone alterado',
   NOME_CORRIGIDO: 'Nome corrigido',
