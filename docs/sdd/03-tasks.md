@@ -517,7 +517,7 @@ manhã seguinte ao evento.
 
 - [ ] API: reenviar o link e excluir o cadastro que aguarda verificação (`RF-206`, `RF-207`, `RN-056`, `RN-057`)
 - [ ] API: relatório na tela (`RF-205`, `RN-058`, ADR-036), com a medição do `RNF-37`
-- [ ] API: aviso de realização sem a etapa do próprio dia (`RF-091`, `RF-131`)
+- [x] API: aviso de realização sem a etapa do próprio dia (`RF-091`, `RF-131`)
 - [ ] App: a seta das abas não cobre o nome com a letra no máximo
 - [ ] App: o aviso de permissão, de classificação, de papel de admin e de diretor desativado leva ao lugar certo
 - [ ] App: corrigir o nome e pedir a troca do e-mail (`RF-181`, `RF-182`)

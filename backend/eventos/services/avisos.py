@@ -102,9 +102,8 @@ def despublicado(evento: Evento) -> None:
 
 
 def realizacao_pendente(evento: Evento, etapa: str) -> None:
-    """Na data do evento, e 1 e 3 dias depois sem confirmação → proponente, quem aprova eventos e admins."""
+    """Na manhã seguinte ao evento e 3 dias depois, sem confirmação → proponente, quem aprova e admins."""
     textos = {
-        "NA_DATA": "chegou",
         "UM_DIA": "foi ontem",
         "TRES_DIAS": "foi há 3 dias",
     }

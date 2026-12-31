@@ -204,11 +204,12 @@ SEM_MARCAS: dict[EtapaDeAviso, date | None] = dict.fromkeys(EtapaDeAviso)
     ("dias_depois", "esperadas"),
     [
         (-1, ()),
-        (0, (EtapaDeAviso.NA_DATA,)),
-        (1, (EtapaDeAviso.NA_DATA, EtapaDeAviso.UM_DIA)),
-        (2, (EtapaDeAviso.NA_DATA, EtapaDeAviso.UM_DIA)),
-        (3, (EtapaDeAviso.NA_DATA, EtapaDeAviso.UM_DIA, EtapaDeAviso.TRES_DIAS)),
-        (10, (EtapaDeAviso.NA_DATA, EtapaDeAviso.UM_DIA, EtapaDeAviso.TRES_DIAS)),
+        # No dia, a rotina roda de manhã, e o evento ainda não aconteceu (RF-091).
+        (0, ()),
+        (1, (EtapaDeAviso.UM_DIA,)),
+        (2, (EtapaDeAviso.UM_DIA,)),
+        (3, (EtapaDeAviso.UM_DIA, EtapaDeAviso.TRES_DIAS)),
+        (10, (EtapaDeAviso.UM_DIA, EtapaDeAviso.TRES_DIAS)),
     ],
 )
 def test_etapas_devidas_sem_marcas(dias_depois: int, esperadas: tuple[EtapaDeAviso, ...]) -> None:
@@ -218,13 +219,24 @@ def test_etapas_devidas_sem_marcas(dias_depois: int, esperadas: tuple[EtapaDeAvi
 
 
 def test_etapa_ja_marcada_nao_se_repete() -> None:
+    marcas = {**SEM_MARCAS, EtapaDeAviso.UM_DIA: PLANEJADA + timedelta(days=1)}
+
+    devidas = avisos_de_realizacao_devidos(
+        data_do_evento=PLANEJADA, hoje=PLANEJADA + timedelta(days=3), marcas=marcas
+    )
+
+    assert devidas == (EtapaDeAviso.TRES_DIAS,)
+
+
+def test_quem_ja_foi_avisado_no_dia_ainda_recebe_os_dois_de_depois() -> None:
+    """A marca de antes da mudança continua no banco e não atrapalha."""
     marcas = {**SEM_MARCAS, EtapaDeAviso.NA_DATA: PLANEJADA}
 
     devidas = avisos_de_realizacao_devidos(
-        data_do_evento=PLANEJADA, hoje=PLANEJADA + timedelta(days=1), marcas=marcas
+        data_do_evento=PLANEJADA, hoje=PLANEJADA + timedelta(days=3), marcas=marcas
     )
 
-    assert devidas == (EtapaDeAviso.UM_DIA,)
+    assert devidas == (EtapaDeAviso.UM_DIA, EtapaDeAviso.TRES_DIAS)
 
 
 # --- avaliar e acoes_disponiveis ---

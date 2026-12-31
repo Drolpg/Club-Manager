@@ -111,38 +111,58 @@ def test_virada_de_dia_no_fuso_local(papeis: dict[str, Usuario]) -> None:
     assert recarregado(de_hoje).situacao == S.EM_APROVACAO
 
 
-# --- aviso na data e lembretes (CA-18) ---
+# --- os dois avisos depois da data (CA-18) ---
 
 
-def test_ca18_aviso_na_data_e_lembretes_de_1_e_3_dias_uma_vez_cada(papeis: dict[str, Usuario]) -> None:
+def test_ca18_nada_no_dia_e_um_aviso_na_manha_seguinte_e_no_terceiro_dia(
+    papeis: dict[str, Usuario],
+) -> None:
     admin = apoio.criar_admin("admin.lembra")
     evento = _em(_publicado(papeis), _local(HOJE, 19))
 
-    for dia, esperado in ((-1, 0), (0, 1), (0, 0), (1, 1), (2, 0), (3, 1), (4, 0)):
+    for dia, esperado in ((-1, 0), (0, 0), (0, 0), (1, 1), (1, 0), (2, 0), (3, 1), (4, 0)):
         resultado = rotina_diaria.executar(HOJE + timedelta(days=dia))
         assert resultado["avisos"] == esperado, dia
 
     for usuario in (papeis["proponente"], papeis["aprovador"], admin):
-        assert len(caixa(usuario, "eventos.realizacao_pendente")) == 3
+        avisos = caixa(usuario, "eventos.realizacao_pendente")
+        assert len(avisos) == 2
+        assert sorted("foi ontem" in a["texto"] for a in avisos) == [False, True]
+        assert sorted("foi há 3 dias" in a["texto"] for a in avisos) == [False, True]
     assert caixa(papeis["comum"], "eventos.realizacao_pendente") == []
     acoes = [r.acao for r in auditoria.historico_do_item("evento", evento.id)]
-    assert acoes.count("AVISO_DE_REALIZACAO_ENVIADO") == 3
+    assert acoes.count("AVISO_DE_REALIZACAO_ENVIADO") == 2
 
 
-def test_ca18_evento_realizado_para_os_lembretes(papeis: dict[str, Usuario]) -> None:
+@pytest.mark.parametrize(("hora", "minuto"), [(0, 15), (23, 30)])
+def test_a_hora_do_evento_nao_muda_o_dia_do_aviso(papeis: dict[str, Usuario], hora: int, minuto: int) -> None:
+    _em(_publicado(papeis), _local(HOJE, hora, minuto))
+
+    assert rotina_diaria.executar(HOJE)["avisos"] == 0
+    assert rotina_diaria.executar(HOJE + timedelta(days=1))["avisos"] == 1
+
+
+def test_ca18_evento_realizado_no_dia_nao_gera_aviso_e_depois_do_primeiro_para(
+    papeis: dict[str, Usuario],
+) -> None:
     hoje = timezone.localdate()
-    evento = _em(_publicado(papeis), timezone.localtime().replace(hour=0, minute=30))
-    rotina_diaria.executar(hoje)
-    eventos.realizar(papeis["proponente"].id, evento.id)
-
+    no_dia = _em(_publicado(papeis), timezone.localtime().replace(hour=0, minute=30))
+    eventos.realizar(papeis["proponente"].id, no_dia.id)
     assert rotina_diaria.executar(hoje + timedelta(days=1))["avisos"] == 0
+
+    ontem = timezone.localtime() - timedelta(days=1)
+    depois = _em(_publicado(papeis), ontem.replace(hour=0, minute=30))
+    assert rotina_diaria.executar(hoje)["avisos"] == 1
+    eventos.realizar(papeis["proponente"].id, depois.id, data=depois.data_do_evento)
+
+    assert rotina_diaria.executar(hoje + timedelta(days=2))["avisos"] == 0
     assert len(caixa(papeis["proponente"], "eventos.realizacao_pendente")) == 1
 
 
 def test_atraso_de_varios_dias_manda_as_etapas_devidas_de_uma_vez(papeis: dict[str, Usuario]) -> None:
     _em(_publicado(papeis), _local(HOJE, 19))
 
-    assert rotina_diaria.executar(HOJE + timedelta(days=5))["avisos"] == 3
+    assert rotina_diaria.executar(HOJE + timedelta(days=5))["avisos"] == 2
     assert rotina_diaria.executar(HOJE + timedelta(days=5))["avisos"] == 0
 
 
