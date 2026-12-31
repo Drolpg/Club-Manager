@@ -79,7 +79,7 @@ export const EXPLICACOES = {
   },
   diaDoVencimento: {
     campo: 'Dia do vencimento',
-    texto: 'O dia em que cada cobrança vence. Na semanal, vai de 1 (segunda) a 7 (domingo).',
+    texto: 'O dia em que cada cobrança vence. Na semanal, é o dia da semana.',
   },
   antecedencia: {
     campo: 'Antecedência',

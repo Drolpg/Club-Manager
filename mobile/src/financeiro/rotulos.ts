@@ -78,6 +78,24 @@ export function textoDaPeriodicidade(periodicidade: string): string {
   return TEXTOS.periodicidades[periodicidade] ?? periodicidade
 }
 
+/** O dia da recorrência semanal: a API conta de 1 (segunda-feira) a 7 (domingo). */
+export function nomeDoDiaDaSemana(dia: number): string {
+  // O catálogo começa no domingo.
+  return TEXTOS.calendario.diasDaSemana[dia % 7] ?? String(dia)
+}
+
+/** Quando a recorrência vence, em pedaços: "Semanal" e "sexta-feira", ou "Mensal" e "Dia 10". */
+export function vencimentoDaRecorrencia(recorrencia: {
+  periodicidade: string
+  dia_vencimento: number
+  mes_vencimento: number | null
+}): string[] {
+  const { periodicidade, dia_vencimento: dia, mes_vencimento: mes } = recorrencia
+  const nome = textoDaPeriodicidade(periodicidade)
+  if (periodicidade === 'SEMANAL') return [nome, nomeDoDiaDaSemana(dia)]
+  return [nome, TEXTOS.diaDoVencimento(dia), ...(mes === null ? [] : [TEXTOS.mesDoVencimento(mes)])]
+}
+
 export function textoDaAcaoNoHistoricoRecorrencia(acao: string): string {
   return TEXTOS.acoesDoHistoricoRecorrencia[acao] ?? acao
 }

@@ -95,6 +95,15 @@ describe('lista de recorrências (RF-050, RF-164)', () => {
     expect(screen.queryByTestId(`recorrencia-${INATIVA.id}`)).toBeNull()
   })
 
+  it('na semanal, escreve o dia da semana, e não um número que parece dia do mês', async () => {
+    const semanal = recorrenciaFalsa({ periodicidade: 'SEMANAL', dia_vencimento: 5 })
+    await abrirRecorrencias(criarApi(undefined, { [RECORRENCIAS]: () => json(200, [semanal]) }))
+    const cartao = within(await screen.findByTestId(`recorrencia-${semanal.id}`))
+    expect(cartao.getByText('Semanal')).toBeOnTheScreen()
+    expect(cartao.getByText('sexta-feira')).toBeOnTheScreen()
+    expect(cartao.queryByText(/^Dia /)).toBeNull()
+  })
+
   it('Todas inclui as inativas com o selo Inativa; Ativas volta ao padrão', async () => {
     const falsa = criarApi()
     await abrirRecorrencias(falsa)

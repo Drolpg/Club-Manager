@@ -53,6 +53,11 @@ export const MESES = Array.from({ length: 12 }, (_, mes) =>
   comMaiuscula(nomeDoMes.format(new Date(Date.UTC(2026, mes, 1)))),
 )
 
+/** De "segunda-feira" a "domingo": a posição mais um é o número do dia na API. 5 de janeiro de 2026 é segunda. */
+export const DIAS_DA_SEMANA = Array.from({ length: 7 }, (_, dia) =>
+  diaDaSemana.format(new Date(Date.UTC(2026, 0, 5 + dia))),
+)
+
 /** Um instante da API em "05/12, 19:00", na hora de quem lê. */
 export function diaEHora(instante: string): string {
   const data = new Date(instante)

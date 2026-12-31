@@ -137,6 +137,45 @@ describe('nova recorrência (RF-050)', () => {
     })
   })
 
+  it('na semanal, o dia é escolhido pelo nome e vai à API como o número dela', async () => {
+    const falsa = criarApi()
+    await abrirEm(falsa, '/recorrencia/nova')
+    await preencherNova()
+    await fireEvent.press(screen.getByRole('radio', { name: 'Semanal' }))
+    // O dia 10 do mês não vale como dia da semana: a escolha recomeça.
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Dia do vencimento, Escolha o dia da semana' }),
+    )
+    const dias = screen.getAllByRole('radio', { name: /-feira$|^sábado$|^domingo$/ })
+    expect(dias.map((dia) => dia.props.accessibilityLabel)).toEqual([
+      'segunda-feira',
+      'terça-feira',
+      'quarta-feira',
+      'quinta-feira',
+      'sexta-feira',
+      'sábado',
+      'domingo',
+    ])
+    await fireEvent.press(screen.getByRole('radio', { name: 'sexta-feira' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Criar recorrência' }))
+
+    await screen.findByText('Recorrência criada.')
+    expect(falsa.pedidos.find((p) => p.rota === CRIAR)?.corpo).toMatchObject({
+      periodicidade: 'SEMANAL',
+      dia_vencimento: 5,
+      mes_vencimento: null,
+    })
+  })
+
+  it('de volta à mensal, o dia da semana não vira dia do mês', async () => {
+    await abrirEm(criarApi(), '/recorrencia/nova')
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Semanal' }))
+    await fireEvent.press(screen.getByRole('button', { name: /^Dia do vencimento, / }))
+    await fireEvent.press(screen.getByRole('radio', { name: 'domingo' }))
+    await fireEvent.press(screen.getByRole('radio', { name: 'Mensal' }))
+    expect(screen.getByLabelText('Dia do vencimento').props.value).toBe('')
+  })
+
   it('mostra os erros da API nos campos e mantém o digitado', async () => {
     await abrirEm(
       criarApi({
@@ -204,6 +243,12 @@ describe('editar recorrência (RF-050)', () => {
       chave_pix_id: EXISTENTE.chave_pix_id,
     })
     await waitFor(() => expect(falsa.pedidos.filter((p) => p.rota === LISTA).length).toBeGreaterThan(1))
+  })
+
+  it('a semanal abre com o dia da semana salvo', async () => {
+    const semanal = { ...EXISTENTE, periodicidade: 'SEMANAL', dia_vencimento: 7, mes_vencimento: null }
+    await abrirEm(criarApi({ [LISTA]: () => json(200, [semanal]) }), `/recorrencia/${EXISTENTE.id}/editar`)
+    expect(await screen.findByRole('button', { name: 'Dia do vencimento, domingo' })).toBeOnTheScreen()
   })
 
   it('sem o item na lista mostra Não encontrado. e não mostra o formulário', async () => {
