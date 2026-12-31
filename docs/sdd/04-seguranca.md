@@ -4178,3 +4178,72 @@ As severidades foram dadas neste relatório.
 | Financeiro | `backend/financeiro/tests/test_estorno_por_outra_pessoa.py`, `backend/financeiro/tests/test_aviso_de_isencao_e_cancelamento.py` |
 | Estilos | `backend/marca/tests/test_estilos_rotas.py`, `backend/marca/tests/test_estilos_concorrencia.py`, `frontend/src/estilosDoClube.test.tsx`, `mobile/src/telas/estilosDoClube.test.tsx` |
 | Recomeço | `backend/tests/test_recomeco.py`, `infra/testes/recomecar.sh` |
+
+## 41. Relatório de vulnerabilidades — v1.5.0 (cadastro pendente e relatório na tela)
+
+| Campo | Valor |
+| --- | --- |
+| Projeto | Club Manager |
+| Escopo | PRs #170 a #175, no commit `878a813`, comparados com a `v1.4.0` |
+| Data da execução | 2026-12-31 |
+| Responsável | o dono do projeto; conferência separada de quem escreveu o código |
+| Ferramentas | `poe verify` e `npm run verify`, em partes; `poe audit` e `npm audit`; leitura de segurança do código; quebra proposital das proteções; pedidos reais contra o sistema em contêineres, com os limites de memória de produção e dados sintéticos |
+| Especificação | RF-091, RF-131, RF-181, RF-182, RF-205 a RF-207; RN-004, RN-022, RN-056 a RN-058; RNF-37 e RNF-38; [01-spec](01-spec.md) |
+| Achados aceitos sem correção | Nenhum novo aceito. Os riscos da seção 5 esperam o dono |
+
+### 1. Contexto e escopo
+
+A rota de excluir o cadastro pendente é a única que apaga a linha de um usuário, e recebeu a revisão mais funda. O
+relatório na tela leva os números do clube a uma rota nova de leitura. Nenhuma permissão nova e nenhum dado pessoal
+novo.
+
+### 2. Ameaças tratadas e LGPD
+
+As ameaças estão na seção 1, em "v1.5.0". Excluir o cadastro tira nome, nome de usuário, e-mail e telefone; na
+auditoria ficam só os IDs e quem excluiu. Os relatórios na tela mostram os mesmos dados pessoais do arquivo, às mesmas
+pessoas.
+
+### 3. Como reproduzir
+
+```text
+# em backend/
+uv run poe verify
+uv run poe audit
+# em frontend/ e em mobile/
+npm run verify
+npm audit
+```
+
+### 4. Resultado: inicial → correções → final
+
+| Frente | Severidade | Inicial | Correções | Final |
+| --- | --- | --- | --- | --- |
+| Excluir conta que já verificou o e-mail | Alta | Ameaça da própria mudança | A situação é conferida com a linha travada | Recusada, também com a verificação e a entrada pelo Google no mesmo instante |
+| Excluir com o papel de admin perdido no meio | Média | Ameaça da própria mudança | Quem pede é conferido de novo depois da trava | Recusado, tanto ao perder o papel quanto ao ser desativado |
+| Relatório na tela a quem não lê a gestão | Média | Ameaça da própria mudança | A mesma função decide o arquivo e a tela | `401` sem sessão ou desativado, `403` sem cargo |
+| Entrada malformada em `em-tela/` | Baixa | — | — | 18 combinações, com datas extremas, caractere nulo e números enormes: nenhuma deu `500` |
+| Proteções novas | — | — | 8 proteções quebradas de propósito, uma a uma | Todas foram acusadas por ao menos um teste |
+| Dependências | — | — | — | API e site sem falha nova. No app, 11 altas em ferramentas de build, a exceção já aceita (D-67); os pacotes não mudaram desde a `v1.4.0` |
+| Análise estática e testes | Funcional | — | — | Em partes: backend, 5.199 testes; site, 2.021; app, 4.042. Lint, tipos, fronteiras, migrações e contrato sem erro |
+
+As severidades foram dadas neste relatório.
+
+### 5. Controles verificados e lacunas
+
+| Controle ou lacuna | Resultado / Situação | Evidência |
+| --- | --- | --- |
+| Sistema em contêineres | Conferido por pedidos à API: cadastro, reenvio, exclusão, link antigo recusado, nome e e-mail livres e convite ainda usado. Nenhum endereço no log da API nem do worker | Prova de 2026-12-31 |
+| Tempo do relatório na tela, com os limites de memória de produção | Conferido, com cerca de 800 lançamentos por mês e 12 meses: até 0,89 s. Com oito pedidos do mais pesado ao mesmo tempo, até 3,6 s, todos respondidos | RNF-37 |
+| Repetir o pedido de relatório | Sem limite por pessoa. Só quem lê a gestão chega à rota | RN-058; espera o dono |
+| Limite de reenvio somado | Quem souber o nome de usuário pode gastar os três pedidos da hora pela rota aberta, e o admin espera. O admin ainda pode excluir o cadastro e gerar outro convite | RN-057; espera o dono |
+| Contrato com o app anterior | Só acréscimos. As telas de usuário pendente, histórico e relatórios do app `1.2.0` abriram com respostas reais da API nova, em teste | RNF-38; falta o app instalado |
+| Telas novas em navegador e em aparelho | Não conferidas | Falta antes de publicar |
+
+### 6. Evidências
+
+| Evidência | Onde |
+| --- | --- |
+| Cadastro pendente | `backend/acesso/tests/test_cadastro_pendente.py`, `frontend/src/cadastroPendente.test.tsx`, `mobile/src/telas/cadastroPendente.test.tsx` |
+| Relatório na tela | `backend/relatorios/tests/test_em_tela.py`, `frontend/src/relatorios.test.tsx`, `mobile/src/telas/relatorioNaTela.test.tsx` |
+| Nome e e-mail pelo app | `mobile/src/telas/corrigirConta.test.tsx`, `mobile/src/telas/confirmacaoForteNasAcoes.test.tsx` |
+| Aviso de realização | `backend/eventos/tests/test_dominio.py`, `backend/eventos/tests/test_parte4_rotina_diaria.py` |
