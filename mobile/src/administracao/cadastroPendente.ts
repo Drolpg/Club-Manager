@@ -78,6 +78,9 @@ export function usePendente({ usuario, enviar, bloqueado, antes, aoReenviar, aoE
     botoes,
     // Vencido o prazo, a API deixa de oferecer o reenvio.
     prazo: podeExcluir && !podeReenviar ? textos.prazoVencido : ate,
-    recusas: podeReenviar ? textos.recusasDoReenvio : undefined,
+    recusas: {
+      ...(podeReenviar && textos.recusasDoReenvio),
+      ...(podeExcluir && { NOT_FOUND: textos.jaSaiu }),
+    },
   }
 }

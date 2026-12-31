@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { diaEHora } from './formatos'
@@ -119,6 +119,26 @@ describe('cadastro que aguarda verificação', () => {
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reenviar o link' }))
     expect(await screen.findByText(mostrado ?? mensagem)).toBeInTheDocument()
     expect(feitos(chamadas, 'GET /acesso/usuarios/')).toBe(listas + 1)
+  })
+
+  it.each([
+    ['reenviar', /^Reenviar o link/, 'Reenviar o link', REENVIAR],
+    ['excluir', /^Excluir o cadastro/, 'Excluir cadastro', EXCLUIR],
+  ])('ao %s, se o cadastro já saiu, diz que ele não existe mais', async (_, botao, confirma, rota) => {
+    let usuarios = [ADMIN, PENDENTE]
+    comUsuarios(PENDENTE, {
+      'GET /acesso/usuarios/': () => usuarios,
+      [rota]: () => {
+        usuarios = [ADMIN]
+        return erro(404, 'NOT_FOUND', 'Usuário não encontrado.')
+      },
+    })
+    abrir('/admin/usuarios')
+    await userEvent.click((await linha()).getByRole('button', { name: botao }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: confirma }))
+    expect(await screen.findByText(/^Este cadastro não existe mais/)).toBeInTheDocument()
+    expect(screen.queryByText(/Não encontrado/)).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('link', { name: DIRETOR.nome })).toBeNull())
   })
 
   it('o histórico dá nome às duas ações', () => {

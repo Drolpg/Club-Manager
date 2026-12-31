@@ -1936,6 +1936,10 @@ export const TEXTOS = {
         `Pedimos o envio de outro link para ${email}. Se ele não chegar, confira com a pessoa se a caixa dela ` +
         'está cheia ou se o e-mail foi digitado errado.',
       recusasDoReenvio: { MUITAS_TENTATIVAS: 'Muitos envios na última hora. Espere para pedir de novo.' },
+      // Outro admin excluiu, ou o sistema descartou, enquanto a tela estava aberta.
+      jaSaiu:
+        'Este cadastro não existe mais: ele foi excluído ou o prazo para verificar o e-mail acabou. Se a pessoa ' +
+        'ainda precisar do acesso, gere outro convite.',
       excluir: 'Excluir cadastro',
       confirmarExclusao: (nome: string) =>
         `O cadastro de ${nome} sai do sistema, e não dá para desfazer. O nome de usuário e o e-mail ficam ` +
