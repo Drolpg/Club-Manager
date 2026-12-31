@@ -55,7 +55,6 @@ describe('formulários longos: cartões com título por assunto e o envio no fim
         categorias_saida: [],
         categorias_entrada: [],
         setores: [],
-        aprovadores_gastos: [ANA],
         diretores_ativos: [],
         precisa_indicar_aprovador: true,
         aprovadores_elegiveis: [ANA],

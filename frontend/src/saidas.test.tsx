@@ -42,7 +42,6 @@ const REFS_GASTOS = {
   categorias_saida: [{ id: 'cat-s1', nome: 'Transporte' }],
   categorias_entrada: [{ id: 'cat-e1', nome: 'Diversos' }],
   setores: [{ id: 'set-1', nome: 'Logística' }],
-  aprovadores_gastos: [CARLOS, DORA],
   diretores_ativos: [BIA, CARLOS, DORA],
   precisa_indicar_aprovador: false,
   aprovadores_elegiveis: [],
@@ -1185,7 +1184,6 @@ describe('Apresentação e variantes de ação em saídas', () => {
         categorias_saida: [],
         setores: [],
         diretores_ativos: [],
-        aprovadores_gastos: [],
       },
       'GET /financeiro/saidas/?limite=20': {
         itens: [
