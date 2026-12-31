@@ -53,10 +53,16 @@ SAIDA = "SAIDA"
 
 
 class _Nomes:
-    """Os nomes das pessoas, um por consulta ao `acesso`."""
+    """Os nomes das pessoas. Quem monta uma lista carrega os dela de uma vez, e não um por consulta."""
 
     def __init__(self) -> None:
         self._cache: dict[uuid.UUID, str] = {}
+
+    def carregar(self, pessoas: Iterable[uuid.UUID | None]) -> None:
+        faltam = {pessoa for pessoa in pessoas if pessoa is not None} - self._cache.keys()
+        if faltam:
+            achados = acesso.usuarios_por_ids(faltam)
+            self._cache |= {p: achados[p].nome if p in achados else "" for p in faltam}
 
     def de(self, pessoa_id: uuid.UUID | None) -> str:
         if pessoa_id is None:
@@ -98,6 +104,7 @@ def _cobrancas_pagas(
         .filter(_no_intervalo("paga_em", de, ate))
         .annotate(data_informada=Subquery(data_informada))
     )
+    nomes.carregar(c.devedor_id for c in cobrancas)
     return [
         (
             c.paga_em,
@@ -155,6 +162,7 @@ def _saidas_liquidadas(
         Saida.objects.filter(liquidada_em__isnull=False).filter(_no_intervalo("liquidada_em", de, ate))
     )
     realizados = realizado_por_saida([s.id for s in saidas])
+    nomes.carregar(s.solicitante_id for s in saidas)
     linhas = []
     for s in saidas:
         if s.liquidada_em is None:
@@ -212,6 +220,8 @@ def _estornos(de: date, ate: date, nomes: _Nomes) -> list[tuple[datetime, uuid.U
         .filter(_no_intervalo("registrado_em", de, ate))
         .select_related("saida", "cobranca", "entrada")
     )
+    nomes.carregar(e.saida.solicitante_id for e in estornos if e.saida is not None)
+    nomes.carregar(e.cobranca.devedor_id for e in estornos if e.cobranca is not None)
     return [(e.registrado_em, e.id, _estorno(e, nomes)) for e in estornos]
 
 
@@ -303,6 +313,7 @@ def inadimplencia_detalhada(hoje: date) -> list[CobrancaInadimplente]:
         .order_by("vencimento", "id")
     )
     nomes = _Nomes()
+    nomes.carregar(c.devedor_id for c in cobrancas)
     return [
         CobrancaInadimplente(
             devedor=nomes.de(c.devedor_id),
@@ -368,6 +379,7 @@ def prestacoes_de_contas(de: date, ate: date, *, so_pendentes: bool, hoje: date)
         r_comprovante=Exists(vigentes.exclude(comprovante_chave="")),
     ).order_by("primeiro_envio_em", "id")
     nomes = _Nomes()
+    nomes.carregar(s.solicitante_id for s in saidas)
     linhas = []
     for s in saidas:
         if s.primeiro_envio_em is None:

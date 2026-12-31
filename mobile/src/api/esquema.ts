@@ -3952,6 +3952,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/relatorios/em-tela/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ver um relatório na tela
+         * @description Os mesmos números do arquivo, sem formatação. Os parâmetros são os do tipo, como no pedido, com período de até 12 meses. Cada tabela traz até 100 linhas: com `tabela` e `a_partir_de`, vem só a parte seguinte dela. Não grava nada.
+         */
+        get: operations["relatorios_em_tela"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/relatorios/pedidos/": {
         parameters: {
             query?: never;
@@ -4484,6 +4504,11 @@ export interface components {
             cobranca_origem_id: string | null;
             /** Format: date-time */
             criada_em: string;
+        };
+        ColunaDoRelatorio: {
+            nome: string;
+            /** @description TEXTO, DINHEIRO, DATA, INTEIRO ou SIM_NAO */
+            tipo: string;
         };
         Comentario: {
             /** Format: uuid */
@@ -5355,6 +5380,13 @@ export interface components {
             descricao: string;
             valor: string;
         };
+        ItemDoResumo: {
+            rotulo: string;
+            /** @description Sem formatação: DINHEIRO em texto decimal, DATA em ISO, INTEIRO em número e SIM_NAO em booleano. */
+            valor: string | number | boolean | null;
+            /** @description TEXTO, DINHEIRO, DATA, INTEIRO ou SIM_NAO */
+            tipo: string;
+        };
         ItemGasto: {
             descricao: string;
             /** Format: decimal */
@@ -6125,6 +6157,14 @@ export interface components {
             /** Format: date-time */
             criado_em: string;
         };
+        RelatorioNaTela: {
+            tipo: string;
+            titulo: string;
+            /** @description O período ou a data, por extenso */
+            parametros: string;
+            resumo: components["schemas"]["ItemDoResumo"][];
+            tabelas: components["schemas"]["TabelaNaTela"][];
+        };
         RelatoriosPagamento: {
             forma: string;
             /** Format: date */
@@ -6347,6 +6387,16 @@ export interface components {
             encerrada_em: string | null;
             acoes: string[];
         };
+        TabelaNaTela: {
+            /** @description Para pedir o resto dela em `tabela` */
+            posicao: number;
+            titulo: string;
+            colunas: components["schemas"]["ColunaDoRelatorio"][];
+            /** @description Até 100 por resposta, com um valor por coluna */
+            linhas: (string | number | boolean | null)[][];
+            a_partir_de: number;
+            total_de_linhas: number;
+        };
         /** @description Só `telefone`: qualquer outra chave é recusada, para ninguém mudar nome ou e-mail por esta rota. */
         Telefone: {
             telefone: string;
@@ -6380,6 +6430,8 @@ export interface components {
             formatos: string[];
             /** @description PERIODO, PERIODO_E_PENDENTES, MESES ou NENHUM */
             parametros: string;
+            /** @description Se também abre na tela, em `relatorios/em-tela/` */
+            em_tela: boolean;
         };
         TipoDeSolicitacao: {
             codigo: string;
@@ -23815,6 +23867,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+            /** @description Entrada inválida (`VALIDATION_ERROR`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem credencial válida (`NOT_AUTHENTICATED`). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita com o cookie do site). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+            /** @description Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Erro"];
+                };
+            };
+        };
+    };
+    relatorios_em_tela: {
+        parameters: {
+            query: {
+                /** @description A primeira linha, com `tabela` */
+                a_partir_de?: number;
+                /** @description AAAA-MM-DD, ou AAAA-MM em MESES */
+                ate?: string;
+                /** @description AAAA-MM-DD, ou AAAA-MM em MESES */
+                de?: string;
+                /** @description AAAA-MM, no lugar de `de` e `ate` */
+                mes?: string;
+                /** @description Só em PERIODO_E_PENDENTES */
+                so_pendentes?: boolean;
+                /** @description A `posicao` de uma tabela */
+                tabela?: number;
+                /** @description O código do tipo */
+                tipo: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioNaTela"];
                 };
             };
             /** @description Entrada inválida (`VALIDATION_ERROR`). */

@@ -14668,6 +14668,88 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erro'
+  /api/v1/relatorios/em-tela/:
+    get:
+      operationId: relatorios_em_tela
+      description: 'Os mesmos números do arquivo, sem formatação. Os parâmetros são
+        os do tipo, como no pedido, com período de até 12 meses. Cada tabela traz
+        até 100 linhas: com `tabela` e `a_partir_de`, vem só a parte seguinte dela.
+        Não grava nada.'
+      summary: Ver um relatório na tela
+      parameters:
+      - in: query
+        name: a_partir_de
+        schema:
+          type: integer
+        description: A primeira linha, com `tabela`
+      - in: query
+        name: ate
+        schema:
+          type: string
+        description: AAAA-MM-DD, ou AAAA-MM em MESES
+      - in: query
+        name: de
+        schema:
+          type: string
+        description: AAAA-MM-DD, ou AAAA-MM em MESES
+      - in: query
+        name: mes
+        schema:
+          type: string
+        description: AAAA-MM, no lugar de `de` e `ate`
+      - in: query
+        name: so_pendentes
+        schema:
+          type: boolean
+        description: Só em PERIODO_E_PENDENTES
+      - in: query
+        name: tabela
+        schema:
+          type: integer
+        description: A `posicao` de uma tabela
+      - in: query
+        name: tipo
+        schema:
+          type: string
+        description: O código do tipo
+        required: true
+      tags:
+      - relatorios
+      security:
+      - token: []
+      - sessao: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RelatorioNaTela'
+          description: ''
+        '400':
+          description: Entrada inválida (`VALIDATION_ERROR`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '401':
+          description: Sem credencial válida (`NOT_AUTHENTICATED`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '403':
+          description: Sem permissão (`PERMISSION_DENIED`, ou `CSRF_FAILED` na escrita
+            com o cookie do site).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+        '500':
+          description: Erro inesperado (`INTERNAL_ERROR`); o detalhe fica só no log.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
   /api/v1/relatorios/pedidos/:
     get:
       operationId: relatorios_pedidos_listar
@@ -16244,6 +16326,17 @@ components:
       - tem_questionamento_aberto
       - valor
       - vencimento
+    ColunaDoRelatorio:
+      type: object
+      properties:
+        nome:
+          type: string
+        tipo:
+          type: string
+          description: TEXTO, DINHEIRO, DATA, INTEIRO ou SIM_NAO
+      required:
+      - nome
+      - tipo
     Comentario:
       type: object
       properties:
@@ -18509,6 +18602,26 @@ components:
       required:
       - descricao
       - valor
+    ItemDoResumo:
+      type: object
+      properties:
+        rotulo:
+          type: string
+        valor:
+          oneOf:
+          - type: string
+          - type: integer
+          - type: boolean
+          - type: 'null'
+          description: 'Sem formatação: DINHEIRO em texto decimal, DATA em ISO, INTEIRO
+            em número e SIM_NAO em booleano.'
+        tipo:
+          type: string
+          description: TEXTO, DINHEIRO, DATA, INTEIRO ou SIM_NAO
+      required:
+      - rotulo
+      - tipo
+      - valor
     ItemGasto:
       type: object
       properties:
@@ -20465,6 +20578,30 @@ components:
       - item_id
       - item_tipo
       - justificativa
+    RelatorioNaTela:
+      type: object
+      properties:
+        tipo:
+          type: string
+        titulo:
+          type: string
+        parametros:
+          type: string
+          description: O período ou a data, por extenso
+        resumo:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemDoResumo'
+        tabelas:
+          type: array
+          items:
+            $ref: '#/components/schemas/TabelaNaTela'
+      required:
+      - parametros
+      - resumo
+      - tabelas
+      - tipo
+      - titulo
     RelatoriosPagamento:
       type: object
       properties:
@@ -21036,6 +21173,42 @@ components:
       - justificativa
       - recorrencia_id
       - situacao
+    TabelaNaTela:
+      type: object
+      properties:
+        posicao:
+          type: integer
+          description: Para pedir o resto dela em `tabela`
+        titulo:
+          type: string
+        colunas:
+          type: array
+          items:
+            $ref: '#/components/schemas/ColunaDoRelatorio'
+        linhas:
+          type: array
+          items:
+            type: array
+            items:
+              oneOf:
+              - type: string
+              - type: integer
+              - type: boolean
+              - type: 'null'
+              description: 'Sem formatação: DINHEIRO em texto decimal, DATA em ISO,
+                INTEIRO em número e SIM_NAO em booleano.'
+          description: Até 100 por resposta, com um valor por coluna
+        a_partir_de:
+          type: integer
+        total_de_linhas:
+          type: integer
+      required:
+      - a_partir_de
+      - colunas
+      - linhas
+      - posicao
+      - titulo
+      - total_de_linhas
     Telefone:
       type: object
       description: 'Só `telefone`: qualquer outra chave é recusada, para ninguém mudar
@@ -21111,8 +21284,12 @@ components:
         parametros:
           type: string
           description: PERIODO, PERIODO_E_PENDENTES, MESES ou NENHUM
+        em_tela:
+          type: boolean
+          description: Se também abre na tela, em `relatorios/em-tela/`
       required:
       - codigo
+      - em_tela
       - formatos
       - nome
       - parametros

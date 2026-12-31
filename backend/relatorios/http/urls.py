@@ -18,6 +18,7 @@ urlpatterns = [
         views.EventosDoUsuarioView.as_view(),
         name="relatorios-perfil-eventos",
     ),
+    path("em-tela/", views.RelatorioNaTelaView.as_view(), name="relatorios-em-tela"),
     path("tipos/", views.TiposDeRelatorioView.as_view(), name="relatorios-tipos"),
     path("pedidos/", views.PedidosDeRelatorioView.as_view(), name="relatorios-pedidos"),
     path("pedidos/<uuid:pedido_id>/", views.PedidoDeRelatorioView.as_view(), name="relatorios-pedido"),
