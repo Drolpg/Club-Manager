@@ -3,13 +3,14 @@ import { useEffect, useState } from 'react'
 import { confirmar, useEnvio } from '@/administracao/envio'
 import { EdicaoDaLinha, LinhaDaGestao, ListaDaGestao } from '@/administracao/gestao'
 import { useRascunhoDaGestao } from '@/administracao/rascunho'
-import { mensagemDoErro, TEXTOS } from '@/textos'
+import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
 import { Botao, Campo, Cartao } from '@/ui'
 
 import { useAoRecusarDePermissoes } from './acoesGerais'
 import { chavesAoMudarItem, useComandosDeItem, useItens, type Item, type TipoDeItem } from './cargosESetores'
 
 const MAXIMO_DO_NOME = 60
+const NOVO = 'novo'
 const ICONES = { cargos: 'briefcase-outline', setores: 'business-outline' } as const
 
 /** "Cargos" e "Setores" (RF-169), abertas de "Mais": os botões são os que a API traz. */
@@ -21,8 +22,11 @@ export function TelaDeItens({ tipo }: { tipo: TipoDeItem }) {
   const [aviso, definirAviso] = useState<string | null>(null)
   const [nome, definirNome] = useState('')
   const [editando, definirEditando] = useState<{ id: string; nome: string; atual: string } | null>(null)
+  // De qual formulário saiu o último pedido: é nele que o erro do campo aparece.
+  const [origem, definirOrigem] = useState<string | null>(null)
   const textos = TEXTOS.permissoes
   const doTipo = textos.itens[tipo]
+  const errosDoNome = (formulario: string) => (origem === formulario ? errosPorCampo(erro).nome : undefined)
 
   const abrirOutra = useRascunhoDaGestao({
     novo: nome !== '',
@@ -32,20 +36,21 @@ export function TelaDeItens({ tipo }: { tipo: TipoDeItem }) {
 
   useEffect(() => aoRecusar(lista.error), [aoRecusar, lista.error])
 
-  const executar = (comando: () => Promise<void>) => {
+  const executar = (formulario: string | null, comando: () => Promise<void>) => {
+    definirOrigem(formulario)
     definirAviso(null)
     void enviar(comando, chavesAoMudarItem(tipo))
   }
 
   const criar = () =>
-    executar(async () => {
+    executar(NOVO, async () => {
       await comandos.criar(nome)
       definirNome('')
       definirAviso(TEXTOS.itemNaLista)
     })
 
   const salvar = ({ id, nome: novoNome }: { id: string; nome: string }) =>
-    executar(async () => {
+    executar(id, async () => {
       await comandos.renomear(id, novoNome)
       definirEditando(null)
       definirAviso(TEXTOS.alteracaoSalva)
@@ -54,7 +59,7 @@ export function TelaDeItens({ tipo }: { tipo: TipoDeItem }) {
   const alterarSituacao = (item: Item, acao: 'desativar' | 'reativar') => {
     const { rotulo, confirmacao } = textos.situacaoDoItem[acao]
     confirmar(rotulo, confirmacao(doTipo.item, item.nome), () =>
-      executar(async () => {
+      executar(null, async () => {
         await comandos[acao](item.id)
         definirAviso(TEXTOS.alteracaoSalva)
       }),
@@ -94,6 +99,7 @@ export function TelaDeItens({ tipo }: { tipo: TipoDeItem }) {
                     valor={aberta.nome}
                     aoMudar={(valor) => definirEditando({ ...aberta, nome: valor })}
                     maxLength={MAXIMO_DO_NOME}
+                    erros={errosDoNome(item.id)}
                   />
                 </EdicaoDaLinha>
               )
@@ -103,9 +109,10 @@ export function TelaDeItens({ tipo }: { tipo: TipoDeItem }) {
                 rotulo: textos.renomear,
                 visivel: !aberta && item.acoes.includes('renomear'),
                 aoTocar: () =>
-                  abrirOutra(() =>
-                    definirEditando({ id: item.id, nome: item.nome, atual: item.nome }),
-                  ),
+                  abrirOutra(() => {
+                    definirOrigem(null)
+                    definirEditando({ id: item.id, nome: item.nome, atual: item.nome })
+                  }),
                 testID: `item-renomear-${item.id}`,
               },
               ...(['desativar', 'reativar'] as const).map((acao) => ({
@@ -122,7 +129,13 @@ export function TelaDeItens({ tipo }: { tipo: TipoDeItem }) {
       }}
     >
       <Cartao>
-        <Campo rotulo={doTipo.novo} valor={nome} aoMudar={definirNome} maxLength={MAXIMO_DO_NOME} />
+        <Campo
+          rotulo={doTipo.novo}
+          valor={nome}
+          aoMudar={definirNome}
+          maxLength={MAXIMO_DO_NOME}
+          erros={errosDoNome(NOVO)}
+        />
         <Botao rotulo={textos.criar} aoTocar={criar} desabilitado={bloqueado} testID={`${tipo}-criar`} />
       </Cartao>
     </ListaDaGestao>

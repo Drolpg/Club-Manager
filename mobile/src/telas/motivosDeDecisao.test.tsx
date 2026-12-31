@@ -101,7 +101,7 @@ describe('motivos de decisão (RF-169)', () => {
     await screen.findByRole('header', { name: 'Recusa de teste' })
     expect(screen.getByLabelText('Novo motivo').props.maxLength).toBe(200)
     expect(screen.getByRole('button', { name: /^Tipo de decisão, Escolha o tipo$/ })).toBeOnTheScreen()
-    expect(screen.getByRole('button', { name: 'Criar' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Criar' })).not.toBeDisabled()
 
     await escolherTipo('Estorno de teste')
     await fireEvent.changeText(screen.getByLabelText('Novo motivo'), 'Lançado em duplicidade')

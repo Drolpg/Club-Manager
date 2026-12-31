@@ -11,7 +11,7 @@ import {
 import { useRascunhoDaGestao } from '@/administracao/rascunho'
 import { CHAVE_DAS_ACOES_GERAIS } from '@/aprovacoes/acoesGerais'
 import { errosPorCampo, mensagemDoErro, TEXTOS } from '@/textos'
-import { Botao, Campo, Cartao, FalhaDaLista, ListaCarregando, SeletorDeOpcao } from '@/ui'
+import { Botao, Campo, Cartao, ErrosDoCampo, FalhaDaLista, ListaCarregando, SeletorDeOpcao } from '@/ui'
 
 import { CHAVES_AO_MUDAR_MOTIVO, useComandosDeMotivo } from './comandos'
 import { useAoRecusarDoModulo, useTiposDeDecisao, useTodosOsMotivos } from './consultas'
@@ -35,6 +35,7 @@ export function TelaDeMotivos() {
   const textos = TEXTOS.catalogos.motivos
   const errosDoTexto = (formulario: string) =>
     origem === formulario ? errosPorCampo(erro).texto : undefined
+  const errosDoTipo = origem === NOVO ? errosPorCampo(erro).tipo_de_decisao : undefined
   const falha = tipos.error ?? motivos.error
 
   const abrirOutra = useRascunhoDaGestao({
@@ -99,7 +100,9 @@ export function TelaDeMotivos() {
           opcoes={(tipos.data ?? []).map(({ codigo, nome }) => ({ valor: codigo, nome }))}
           valor={tipo}
           aoEscolher={definirTipo}
+          comErro={Boolean(errosDoTipo?.length)}
         />
+        <ErrosDoCampo erros={errosDoTipo} />
         <Campo
           rotulo={textos.novo}
           valor={texto}
@@ -110,7 +113,7 @@ export function TelaDeMotivos() {
         <Botao
           rotulo={textos.criar}
           aoTocar={criar}
-          desabilitado={bloqueado || tipo === ''}
+          desabilitado={bloqueado}
           testID="motivos-criar"
         />
       </Cartao>
