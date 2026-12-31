@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { hoje } from './formatos'
 import { DIRETOR, SEM_GOOGLE, erro, simularApi, type Chamada } from './test/api'
 
 const RESUMO = { 'GET /notificacoes/resumo/': { nao_lidas: 0, mais_recente_id: null } }
@@ -258,5 +259,170 @@ describe('Relatórios', () => {
     expect(screen.getByRole('link', { name: 'Baixar' })).toBeInTheDocument()
     await passar(9000)
     expect(consultas()).toBe(3)
+  })
+})
+
+// RF-205: os mesmos relatórios, lidos na tela.
+describe('Relatório na tela', () => {
+  const NA_TELA = DO_CLUBE.map((t) => ({ ...t, em_tela: t.codigo !== 'MEUS_DADOS' }))
+  const COLUNAS = [
+    { nome: 'Realizado em', tipo: 'DATA' },
+    { nome: 'Tipo', tipo: 'TEXTO' },
+    { nome: 'Contraparte', tipo: 'TEXTO' },
+    { nome: 'Valor', tipo: 'DINHEIRO' },
+    { nome: 'Dias', tipo: 'INTEIRO' },
+    { nome: 'Em atraso', tipo: 'SIM_NAO' },
+    { nome: 'Novidade', tipo: 'TIPO_NOVO' },
+  ]
+  const linha = (n: number) => ['2026-10-05', `Entrada ${n}`, null, '-1234.50', 1200, false, 'cru']
+  const linhas = (de: number, quantas: number) => Array.from({ length: quantas }, (_, i) => linha(de + i))
+
+  function extrato(tabela: Record<string, unknown> = {}) {
+    return {
+      tipo: 'EXTRATO',
+      titulo: 'Extrato',
+      parametros: '01/10/2026 a 31/10/2026',
+      resumo: [
+        { rotulo: 'Saldo no início', valor: '10.00', tipo: 'DINHEIRO' },
+        { rotulo: 'Lançamentos', valor: 1500, tipo: 'INTEIRO' },
+      ],
+      tabelas: [
+        {
+          posicao: 0,
+          titulo: 'Lançamentos',
+          colunas: COLUNAS,
+          linhas: linhas(1, 2),
+          a_partir_de: 0,
+          total_de_linhas: 2,
+          ...tabela,
+        },
+      ],
+    }
+  }
+
+  const comTela = (rotas: Record<string, unknown>) => comCargo({ 'GET /relatorios/tipos/': NA_TELA, ...rotas })
+  const OUTUBRO = 'GET /relatorios/em-tela/?tipo=EXTRATO&mes=2026-10'
+
+  async function verOutubro() {
+    await escolher('EXTRATO')
+    await userEvent.selectOptions(screen.getByLabelText('Mês'), 'Outubro')
+    await userEvent.selectOptions(screen.getByLabelText('Mês: ano'), '2026')
+    await userEvent.click(screen.getByRole('button', { name: 'Ver na tela' }))
+  }
+
+  it('mostra o resumo e a tabela, cada valor pelo tipo da coluna, sem pedir arquivo', async () => {
+    const chamadas = comTela({ [OUTUBRO]: extrato() })
+    abrir()
+    await verOutubro()
+
+    const resultado = within(await screen.findByRole('region', { name: 'Extrato na tela' }))
+    expect(resultado.getByRole('heading', { name: 'Extrato' })).toHaveFocus()
+    expect(resultado.getByText('01/10/2026 a 31/10/2026')).toBeInTheDocument()
+    expect(resultado.getByText('Saldo no início').closest('.ds-metrica')).toHaveTextContent('R$ 10,00')
+    expect(resultado.getByText('1.500')).toBeInTheDocument()
+    const primeira = resultado.getAllByRole('row')[1]
+    expect(within(primeira).getAllByRole('cell').map((celula) => celula.textContent)).toEqual([
+      '05/10/2026',
+      'Entrada 1',
+      '—',
+      '-R$ 1.234,50',
+      '1.200',
+      'Não',
+      'cru',
+    ])
+    expect(resultado.queryByRole('button', { name: 'Carregar mais' })).toBeNull()
+    expect(pedidos(chamadas)).toHaveLength(0)
+  })
+
+  it('dali, pede o arquivo com os mesmos parâmetros, mesmo com o formulário já mudado', async () => {
+    const chamadas = comTela({ [OUTUBRO]: extrato(), 'POST /relatorios/pedidos/': [202, pedido({})] })
+    abrir()
+    await verOutubro()
+    await screen.findByRole('region', { name: 'Extrato na tela' })
+    await userEvent.selectOptions(screen.getByLabelText('Relatório'), 'INADIMPLENCIA')
+    await userEvent.click(screen.getByRole('button', { name: 'Pedir em CSV' }))
+
+    expect(await screen.findByText(/Pedido na fila/)).toBeInTheDocument()
+    expect(pedidos(chamadas)[0].corpo).toEqual({
+      tipo: 'EXTRATO',
+      formato: 'CSV',
+      parametros: { mes: '2026-10' },
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+    expect(screen.queryByRole('region', { name: 'Extrato na tela' })).toBeNull()
+  })
+
+  it('carrega o resto da tabela em partes', async () => {
+    const grande = { linhas: linhas(1, 100), total_de_linhas: 1102 }
+    const parte = extrato({ linhas: linhas(101, 100), a_partir_de: 100, total_de_linhas: 1102 })
+    comTela({ [OUTUBRO]: extrato(grande), [`${OUTUBRO}&tabela=0&a_partir_de=100`]: parte })
+    abrir()
+    await verOutubro()
+    expect(await screen.findByText('Mostrando 100 de 1.102 linhas.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Carregar mais' }))
+    expect(await screen.findByText('Mostrando 200 de 1.102 linhas.')).toBeInTheDocument()
+    expect(screen.getByText('Entrada 200')).toBeInTheDocument()
+  })
+
+  it('se o relatório mudou entre as partes, avisa em vez de emendar', async () => {
+    const parte = extrato({ linhas: linhas(101, 3), a_partir_de: 100, total_de_linhas: 103 })
+    comTela({
+      [OUTUBRO]: extrato({ linhas: linhas(1, 100), total_de_linhas: 102 }),
+      [`${OUTUBRO}&tabela=0&a_partir_de=100`]: parte,
+    })
+    abrir()
+    await verOutubro()
+    await userEvent.click(await screen.findByRole('button', { name: 'Carregar mais' }))
+    expect(await screen.findByText(/mudou enquanto você lia/)).toBeInTheDocument()
+    expect(screen.queryByText('Entrada 101')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Carregar mais' })).toBeNull()
+  })
+
+  it('o período vazio diz isso, e não mostra tabela em branco', async () => {
+    comTela({ [OUTUBRO]: extrato({ linhas: [], total_de_linhas: 0 }) })
+    abrir()
+    await verOutubro()
+    expect(await screen.findByText('Nenhum registro neste relatório.')).toBeInTheDocument()
+    expect(screen.getByText('Saldo no início')).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Lançamentos' })).toBeNull()
+  })
+
+  it('o período maior que o da tela é recusado no campo, com a saída pelo arquivo', async () => {
+    const texto = 'Na tela cabem até 12 meses. Para um período maior, peça o PDF ou o CSV.'
+    comTela({
+      'GET /relatorios/em-tela/?tipo=FLUXO_DE_CAIXA&de=2024-09&ate=2026-11': erro(400, 'VALIDATION_ERROR', 'x', {
+        ate: [texto],
+      }),
+    })
+    abrir()
+    await escolher('FLUXO_DE_CAIXA')
+    await userEvent.selectOptions(screen.getByLabelText('Do mês'), 'Setembro')
+    await userEvent.selectOptions(screen.getByLabelText('Do mês: ano'), '2024')
+    await userEvent.selectOptions(screen.getByLabelText('Até o mês'), 'Novembro')
+    await userEvent.selectOptions(screen.getByLabelText('Até o mês: ano'), '2026')
+    await userEvent.click(screen.getByRole('button', { name: 'Ver na tela' }))
+    expect(await screen.findByText(texto)).toBeInTheDocument()
+  })
+
+  it('os atalhos abrem o extrato do mês e a inadimplência sem escolher nada', async () => {
+    const mes = hoje().slice(0, 7)
+    const chamadas = comTela({
+      [`GET /relatorios/em-tela/?tipo=EXTRATO&mes=${mes}`]: extrato(),
+      'GET /relatorios/em-tela/?tipo=INADIMPLENCIA': { ...extrato(), tipo: 'INADIMPLENCIA', titulo: 'Inadimplência' },
+    })
+    abrir()
+    await userEvent.click(await screen.findByRole('button', { name: 'Extrato do mês' }))
+    await screen.findByRole('region', { name: 'Extrato na tela' })
+    await userEvent.click(screen.getByRole('button', { name: 'Inadimplência de hoje' }))
+    await screen.findByRole('region', { name: 'Inadimplência na tela' })
+    expect(chamadas.filter((c) => c.caminho.startsWith('/relatorios/em-tela/'))).toHaveLength(2)
+  })
+
+  it('"Meus dados" só sai em arquivo, e quem não lê a gestão não vê atalho', async () => {
+    comCargo({ 'GET /relatorios/tipos/': [{ ...MEUS_DADOS, em_tela: false }] })
+    abrir()
+    await screen.findByRole('option', { name: 'Meus dados' })
+    expect(screen.queryByRole('button', { name: 'Ver na tela' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Ver agora' })).toBeNull()
   })
 })
