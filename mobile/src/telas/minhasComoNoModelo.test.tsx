@@ -186,9 +186,9 @@ describe('"Minhas" como no modelo aprovado (RF-164, RNF-21)', () => {
   it('só a atrasada diz "venceu", e a situação que não é aberta mostra só a data', async () => {
     await abrirMinhas()
 
-    expect((await linha(0)).getByText('· venceu 10/11')).toBeOnTheScreen()
-    expect((await linha(1)).getByText('· 26/11')).toBeOnTheScreen()
-    expect((await linha(2)).getByText('· vence 10/12')).toBeOnTheScreen()
+    expect((await linha(0)).getByText('venceu 10/11')).toBeOnTheScreen()
+    expect((await linha(1)).getByText('26/11')).toBeOnTheScreen()
+    expect((await linha(2)).getByText('vence 10/12')).toBeOnTheScreen()
     expect((await linha(0)).getByText('Mensalidade')).toBeOnTheScreen()
     expect(estilo((await linha(0)).getByText('R$ 95,00'))).toMatchObject({ fontSize: 16 })
   })
@@ -206,12 +206,12 @@ describe('"Minhas" como no modelo aprovado (RF-164, RNF-21)', () => {
     })
 
     it.each([
-      ['EM_VALIDACAO', DATAS, '· enviado 27/11', 'Vence em 10/12/2026, Enviado em 27/11/2026'],
-      ['PAGA', DATAS, '· 25/11', 'Vence em 10/12/2026, Pago em 25/11/2026'],
-      ['PAGA', SEM_DATAS, '· 10/12', 'Vence em 10/12/2026, Situação'],
-      ['ESTORNADA', DATAS, '· 10/12', 'Vence em 10/12/2026, Situação'],
-      ['ABERTA', SEM_DATAS, '· vence 10/12', 'Vence em 10/12/2026, Situação'],
-      ['ATRASADA', SEM_DATAS, '· venceu 10/12', 'Venceu em 10/12/2026, Situação'],
+      ['EM_VALIDACAO', DATAS, 'enviado 27/11', 'Vence em 10/12/2026, Enviado em 27/11/2026'],
+      ['PAGA', DATAS, '25/11', 'Vence em 10/12/2026, Pago em 25/11/2026'],
+      ['PAGA', SEM_DATAS, '10/12', 'Vence em 10/12/2026, Situação'],
+      ['ESTORNADA', DATAS, '10/12', 'Vence em 10/12/2026, Situação'],
+      ['ABERTA', SEM_DATAS, 'vence 10/12', 'Vence em 10/12/2026, Situação'],
+      ['ATRASADA', SEM_DATAS, 'venceu 10/12', 'Venceu em 10/12/2026, Situação'],
     ] as const)('%s com %j mostra "%s"', async (situacao, datas, visivel, lido) => {
       const item = numerada(1, situacao, datas)
       await abrirMinhas({ [MINHAS]: paginaDeCobrancas([item]) })

@@ -48,8 +48,8 @@ export function ItemDoLancamento({
       aoTocar={destino ? () => router.push(destino) : undefined}
       titulo={item.descricao}
       detalhes={[
-        [tipo, ' · ', dataDaApi(item.data_referencia)],
-        [item.categoria.nome, ' · ', item.contraparte],
+        [tipo, dataDaApi(item.data_referencia)],
+        [item.categoria.nome, item.contraparte],
         ...(realizado ? [[realizado]] : []),
         ...(realizadoEm ? [[realizadoEm]] : []),
       ]}

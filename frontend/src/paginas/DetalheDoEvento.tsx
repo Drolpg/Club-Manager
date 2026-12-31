@@ -66,7 +66,7 @@ function Solicitacao({ titulo, id, versao }: { titulo: string; id: string; versa
       {detalhe && (
         <>
           <p>
-            {SITUACAO_DA_SOLICITACAO[detalhe.situacao] ?? detalhe.situacao} ·{' '}
+            {SITUACAO_DA_SOLICITACAO[detalhe.situacao] ?? detalhe.situacao}&nbsp;·{' '}
             <Link to={`/solicitacoes/${id}`}>Ver a solicitação</Link>
           </p>
           <ul className="lista">
@@ -115,7 +115,7 @@ function Saida({ eventoId, versao }: { eventoId: string; versao: number }) {
         {saidas.map((saida) => (
           <li key={saida.id}>
             Saída {SITUACAO_DA_SAIDA[saida.situacao] ?? saida.situacao}: aprovado{' '}
-            {reais(saida.valor_aprovado)}, enviado {reais(saida.total_enviado)} ·{' '}
+            {reais(saida.valor_aprovado)}, enviado {reais(saida.total_enviado)}&nbsp;·{' '}
             <Link to={`/saidas/${saida.id}`}>Ver a saída</Link>
           </li>
         ))}
@@ -393,7 +393,7 @@ export function DetalheDoEvento() {
           {registros.map((registro, indice) => (
             <li key={`${registro.criado_em}-${indice}`} className="lista-item-linha">
               <span>
-                {rotuloDaAcaoNoEvento(registro.acao)} · {registro.ator?.nome ?? 'o sistema'}
+                {rotuloDaAcaoNoEvento(registro.acao)}&nbsp;· {registro.ator?.nome ?? 'o sistema'}
                 {registro.justificativa ? ` — ${registro.justificativa}` : ''}
               </span>
               <span className="lista-item-meta">{dataEHora.format(new Date(registro.criado_em))}</span>

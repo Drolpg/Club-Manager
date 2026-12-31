@@ -6,6 +6,7 @@ import { TEXTOS } from '@/textos'
 
 import { ALVO_MINIMO } from './Botao'
 import { LinhaDoCartao } from './LinhaDoCartao'
+import { Pedacos } from './Pedacos'
 import { Selo } from './Selo'
 import { Texto } from './Texto'
 
@@ -23,7 +24,7 @@ interface PropsDoConteudo {
   titulo: string
   /** O título da linha de uma lista é texto comum; o de um cartão separado, 16. */
   emCartao?: boolean
-  /** Cada linha é um grupo de pedaços que quebram inteiros. */
+  /** Cada linha é um grupo de pedaços que quebram inteiros, com um ponto entre eles. */
   detalhes?: readonly (readonly string[])[]
   valor?: string
   selos?: readonly SeloDoRegistro[]
@@ -43,13 +44,7 @@ function Conteudo(props: PropsDoConteudo) {
       <View style={!embaixo && estilos.meio}>
         <Texto variante={emCartao ? 'subtitulo' : 'texto'}>{titulo}</Texto>
         {detalhes.map((pedacos, linha) => (
-          <View key={linha} style={estilos.detalhe}>
-            {pedacos.map((pedaco, indice) => (
-              <Texto key={indice} variante="suave">
-                {pedaco}
-              </Texto>
-            ))}
-          </View>
+          <Pedacos key={linha} pedacos={pedacos} />
         ))}
         {children}
       </View>
@@ -134,6 +129,5 @@ const estilos = StyleSheet.create({
   divisoria: { borderTopWidth: 1 },
   pressionado: { opacity: 0.85 },
   meio: { flex: 1 },
-  detalhe: { flexDirection: 'row', flexWrap: 'wrap' },
   direita: { flexShrink: 0, maxWidth: '50%', alignItems: 'flex-end', gap: 2 },
 })

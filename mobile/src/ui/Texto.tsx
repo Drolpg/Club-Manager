@@ -54,7 +54,12 @@ function Titulo(props: TextProps) {
 
 type PropsDoDesenho = TextProps & { variante: Variante; tamanho: number }
 
-function Desenho({ variante, tamanho, style, ...resto }: PropsDoDesenho) {
+// O " · " fica preso ao que vem antes dele: a linha quebra depois do ponto, nunca antes.
+function semPontoOrfao(conteudo: TextProps['children']): TextProps['children'] {
+  return typeof conteudo === 'string' ? conteudo.replaceAll(' · ', '\u00a0· ') : conteudo
+}
+
+function Desenho({ variante, tamanho, style, children, ...resto }: PropsDoDesenho) {
   const { tema } = useMarca()
   const { fonte, cor } = ESTILOS[variante]
   const daOutfit = fonte === FONTES.titulo || fonte === FONTES.valor
@@ -68,6 +73,8 @@ function Desenho({ variante, tamanho, style, ...resto }: PropsDoDesenho) {
         daOutfit && { letterSpacing: tamanho * APERTO },
         style,
       ]}
-    />
+    >
+      {semPontoOrfao(children)}
+    </Text>
   )
 }

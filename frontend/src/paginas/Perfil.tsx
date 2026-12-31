@@ -102,12 +102,12 @@ function SecaoDeDados({
     <Cartao aria-label="Dados" titulo="Dados">
       <p>{dados.nome}</p>
       <p>
-        {dados.nome_de_usuario} · {dados.email} · {dados.ativo ? 'Ativo' : 'Desativado'}
-        {dados.admin ? ' · Admin' : ''}
+        {dados.nome_de_usuario}&nbsp;· {dados.email}&nbsp;· {dados.ativo ? 'Ativo' : 'Desativado'}
+        {dados.admin ? '\u00a0· Admin' : ''}
       </p>
       <p>
         {dados.cargo ? `Cargo: ${dados.cargo}` : 'Sem cargo'}
-        {dados.setores.length ? ` · Setores: ${dados.setores.join(', ')}` : ''}
+        {dados.setores.length ? `\u00a0· Setores: ${dados.setores.join(', ')}` : ''}
       </p>
       <p>Cadastro em {dataEHora.format(new Date(dados.cadastrado_em))}</p>
       {(!proprio || !dados.telefone) && <p>Telefone: {dados.telefone || 'Não informado'}</p>}
@@ -120,14 +120,15 @@ function ItemDeCobranca({ cobranca }: { cobranca: CobrancaDoPerfil }) {
   return (
     <li className="lista-item-linha">
       <span>
-        {cobranca.descricao} · {SITUACAO_DA_COBRANCA[cobranca.situacao] ?? cobranca.situacao} ·{' '}
-        {reais(cobranca.valor)} · vence em {dataCurta(cobranca.vencimento)}
+        {cobranca.descricao}&nbsp;·{' '}
+        {SITUACAO_DA_COBRANCA[cobranca.situacao] ?? cobranca.situacao}&nbsp;·{' '}
+        {reais(cobranca.valor)}&nbsp;· vence em {dataCurta(cobranca.vencimento)}
         {cobranca.pagamentos.length > 0 && (
           <ul>
             {cobranca.pagamentos.map((pagamento, indice) => (
               <li key={`${pagamento.data_pagamento}-${indice}`}>
-                {FORMA_DO_PAGAMENTO[pagamento.forma] ?? pagamento.forma} ·{' '}
-                {dataCurta(pagamento.data_pagamento)} ·{' '}
+                {FORMA_DO_PAGAMENTO[pagamento.forma] ?? pagamento.forma}&nbsp;·{' '}
+                {dataCurta(pagamento.data_pagamento)}&nbsp;·{' '}
                 {SITUACAO_DO_PAGAMENTO[pagamento.situacao] ?? pagamento.situacao}
               </li>
             ))}
@@ -143,9 +144,9 @@ function ItemDeEvento({ evento }: { evento: EventoDoPerfil }) {
   return (
     <li className="lista-item-linha">
       <span>
-        <Link to={`/eventos/${evento.id}`}>{evento.titulo}</Link> ·{' '}
-        {dataEHora.format(new Date(evento.inicio))} · {evento.local} ·{' '}
-        {SITUACAO_DO_EVENTO[evento.situacao] ?? evento.situacao} ·{' '}
+        <Link to={`/eventos/${evento.id}`}>{evento.titulo}</Link>&nbsp;·{' '}
+        {dataEHora.format(new Date(evento.inicio))}&nbsp;· {evento.local}&nbsp;·{' '}
+        {SITUACAO_DO_EVENTO[evento.situacao] ?? evento.situacao}&nbsp;·{' '}
         {PAPEL_NO_EVENTO[evento.papel] ?? evento.papel}
         {evento.resposta ? ` (${RESPOSTA_DE_PRESENCA[evento.resposta] ?? evento.resposta})` : ''}
       </span>

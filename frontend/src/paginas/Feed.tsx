@@ -23,9 +23,9 @@ export function ItemDoFeed({ inicial }: { inicial: Comunicado }) {
         <Link to={`/feed/${comunicado.id}`}>{comunicado.titulo}</Link>
       </h2>
       <p className="ajuda">
-        {TIPO_DE_COMUNICADO[comunicado.tipo] ?? comunicado.tipo} · {comunicado.autor.nome} ·{' '}
+        {TIPO_DE_COMUNICADO[comunicado.tipo] ?? comunicado.tipo}&nbsp;· {comunicado.autor.nome}&nbsp;·{' '}
         {dataEHora.format(new Date(comunicado.publicado_em))}
-        {comunicado.editado ? ' · editado' : ''}
+        {comunicado.editado ? '\u00a0· editado' : ''}
       </p>
       <TextoLivre texto={comunicado.texto} />
       <DocumentosLigados documentos={comunicado.documentos} />

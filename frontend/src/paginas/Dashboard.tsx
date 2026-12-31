@@ -357,7 +357,7 @@ function EventosEComunicados({ painel }: { painel: DashboardCompleto }) {
                 key={e.id}
                 icone="calendario"
                 titulo={<Link to={`/eventos/${e.id}`}>{e.titulo}</Link>}
-                detalhe={`${diaEHora(e.inicio)} · ${e.categoria_nome}`}
+                detalhe={`${diaEHora(e.inicio)}\u00a0· ${e.categoria_nome}`}
               />
             ))}
           </ul>
@@ -379,7 +379,7 @@ function EventosEComunicados({ painel }: { painel: DashboardCompleto }) {
                     <span>{diaEHora(c.publicado_em)}</span>
                     {c.fixado && (
                       <>
-                        {' · '}
+                        {'\u00a0· '}
                         <span>fixado</span>
                       </>
                     )}
@@ -420,7 +420,7 @@ function DestaqueDasMinhas({ minhas }: { minhas: MinhasCobrancasDoPainel }) {
   if (proxima) {
     return (
       <Destaque
-        rotulo={`Sua próxima cobrança · vence ${diaCurto(proxima.vencimento)}`}
+        rotulo={`Sua próxima cobrança\u00a0· vence ${diaCurto(proxima.vencimento)}`}
         valor={reais(proxima.valor)}
       >
         <p>{proxima.descricao}</p>

@@ -144,7 +144,7 @@ export function Calendario() {
                 <Link key={item.id} to={`/eventos/${item.id}`} className="cartao-de-evento">
                   <strong>{item.titulo}</strong>
                   <span>
-                    {horaDe(item.inicio)} · {item.local}
+                    {horaDe(item.inicio)}&nbsp;· {item.local}
                   </span>
                   <span>{item.categoria_nome}</span>
                   {item.situacao === 'REALIZADO' && (

@@ -177,8 +177,9 @@ export function DetalheDoDocumento() {
           {documento.versoes.map((versao) => (
             <li key={versao.numero} className="lista-item-linha">
               <span>
-                Versão {versao.numero} · {SITUACAO_DA_VERSAO[versao.situacao]} · {versao.nome} ·{' '}
-                {versao.enviada_por.nome} · {dataEHora.format(new Date(versao.enviada_em))}
+                Versão {versao.numero}&nbsp;· {SITUACAO_DA_VERSAO[versao.situacao]}&nbsp;·{' '}
+                {versao.nome}&nbsp;·{' '}
+                {versao.enviada_por.nome}&nbsp;· {dataEHora.format(new Date(versao.enviada_em))}
                 {versao.motivo ? ` — ${versao.motivo}` : ''}
               </span>
               <a href={enderecoDoArquivo(documento.id, versao.numero)}>Baixar</a>

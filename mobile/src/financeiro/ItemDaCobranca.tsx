@@ -61,7 +61,7 @@ export function ItemDaCobranca({ item, mostrarDevedor, primeira, ultima }: Props
       titulo={item.descricao}
       detalhes={[
         ...(mostrarDevedor ? [[item.devedor.nome]] : []),
-        [item.categoria_nome, ` · ${dataCurtaDoItem(item)}`],
+        [item.categoria_nome, dataCurtaDoItem(item)],
       ]}
       valor={valor}
       selos={[{ texto: situacao, tom: tomDaSituacaoDaCobranca(item.situacao) }]}

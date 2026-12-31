@@ -58,7 +58,7 @@ function LinkDaSolicitacao({ item }: { item: ItemDaLista }) {
 
 /** Quem pediu e, quando a API manda, o setor do pedido. */
 function solicitanteESetor({ solicitante, setor_nome: setor }: ItemDaLista): string {
-  return setor ? `${solicitante.nome} · ${setor}` : solicitante.nome
+  return setor ? `${solicitante.nome}\u00a0· ${setor}` : solicitante.nome
 }
 
 /** O selo diz em texto o que a cor mostra. */

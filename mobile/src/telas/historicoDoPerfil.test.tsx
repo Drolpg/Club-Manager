@@ -59,10 +59,10 @@ describe('histórico de pagamentos no perfil (RF-167, RF-100)', () => {
 
     await screen.findByRole('header', { name: 'Histórico de pagamentos' })
     for (const texto of [
-      'Paga · R$\u00a01.234,50 · vence em 10/12/2026',
-      'Comprovante · 02/12/2026 · Rejeitado',
-      'Em mão · 05/12/2026 · Validado',
-      'Aberta · R$\u00a030,00 · vence em 10/12/2026',
+      'Paga\u00a0· R$\u00a01.234,50\u00a0· vence em 10/12/2026',
+      'Comprovante\u00a0· 02/12/2026\u00a0· Rejeitado',
+      'Em mão\u00a0· 05/12/2026\u00a0· Validado',
+      'Aberta\u00a0· R$\u00a030,00\u00a0· vence em 10/12/2026',
     ]) {
       expect(screen.getByText(texto, { normalizer: (bruto) => bruto })).toBeOnTheScreen()
     }

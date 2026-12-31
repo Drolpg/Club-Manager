@@ -43,10 +43,10 @@ export function CartaoDeRecorrencia({
         titulo={item.descricao}
         detalhes={[
           [item.devedor.nome],
-          [item.categoria_nome, ' · ', textoDaPeriodicidade(item.periodicidade)],
+          [item.categoria_nome, textoDaPeriodicidade(item.periodicidade)],
           [
             TEXTOS.diaDoVencimento(item.dia_vencimento),
-            ...(item.mes_vencimento === null ? [] : [' · ', TEXTOS.mesDoVencimento(item.mes_vencimento)]),
+            ...(item.mes_vencimento === null ? [] : [TEXTOS.mesDoVencimento(item.mes_vencimento)]),
           ],
         ]}
         valor={reais(item.valor)}

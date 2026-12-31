@@ -52,8 +52,9 @@ export function AparelhosDoApp({ outro }: { outro?: { id: string; nome: string }
             {sessoes.map((sessao) => (
               <li key={sessao.id} className="lista-item-linha">
                 <span>
-                  {sessao.modelo} · {PLATAFORMA[sessao.plataforma] ?? sessao.plataforma} · Entrou em{' '}
-                  {quando(sessao.criada_em)} · Último uso em {quando(sessao.ultimo_uso_em)}
+                  {sessao.modelo}&nbsp;· {PLATAFORMA[sessao.plataforma] ?? sessao.plataforma}&nbsp;·{' '}
+                  Entrou em {quando(sessao.criada_em)}&nbsp;·{' '}
+                  Último uso em {quando(sessao.ultimo_uso_em)}
                 </span>
                 <Botao
                   tamanho="pequeno"
