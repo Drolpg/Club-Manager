@@ -4,6 +4,13 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { useAoRecusar } from '@/administracao/acoesGerais'
+import {
+  CORRECOES,
+  CorrecaoDaConta,
+  ROTULO_DA_CORRECAO,
+  type Correcao,
+} from '@/administracao/CorrecaoDaConta'
+import { usePendente } from '@/administracao/cadastroPendente'
 import { confirmar, useEnvio } from '@/administracao/envio'
 import { EsperaDaConsulta } from '@/administracao/gestao'
 import { chaveDoHistorico, Historico } from '@/administracao/Historico'
@@ -13,6 +20,7 @@ import { resultado } from '@/api/cliente'
 import { useApi } from '@/api/ProvedorDaApi'
 import { chaveDosAparelhos } from '@/aparelhos/consultas'
 import { ListaDeAparelhos } from '@/aparelhos/ListaDeAparelhos'
+import { useAntesDeFecharAcao } from '@/envio/descarte'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { chaveDoDetalhe } from '@/permissoes/detalheDoUsuario'
 import { CHAVE_DAS_REFERENCIAS } from '@/permissoes/referencias'
@@ -22,6 +30,7 @@ import {
   acoesEmLinhas,
   Botao,
   Cartao,
+  Confirmacao,
   DestaqueDoDetalhe,
   DetalheComAcoes,
   Linha,
@@ -35,20 +44,45 @@ import {
 export default function TelaDoUsuario() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const lista = useUsuarios()
+  // Excluído o cadastro, a pessoa sai da lista, e a tela diz isso no lugar dela.
+  const [excluido, definirExcluido] = useState(false)
   const aoRecusar = useAoRecusar()
   useEffect(() => aoRecusar(lista.error), [aoRecusar, lista.error])
   const usuario = lista.data?.find((item) => item.id === id)
+  // Só o cadastro pendente sai do sistema: quem estava nesta tela e sumiu da lista foi excluído ou descartado.
+  const [visto, definirVisto] = useState<string | null>(null)
+  if (usuario && visto !== usuario.id) definirVisto(usuario.id)
+  const jaSaiu = !usuario && visto === id && lista.data !== undefined && !lista.isError
+  const textos = TEXTOS.administracao.cadastroPendente
 
   return (
     <Tela>
       <TopoComVoltar
-        titulo={usuario ? undefined : TEXTOS.administracao.usuarios}
+        titulo={usuario && !excluido ? undefined : TEXTOS.administracao.usuarios}
         testID="usuario-voltar"
         semHistorico="/mais"
       />
-      {usuario ? (
+      {excluido || jaSaiu ? (
+        <View style={estilos.conteudo}>
+          {excluido ? (
+            <Confirmacao texto={textos.excluido} testID="cadastro-excluido" />
+          ) : (
+            <Cartao>
+              <Texto variante="erro" accessibilityRole="alert">
+                {textos.jaSaiu}
+              </Texto>
+            </Cartao>
+          )}
+          <Botao
+            rotulo={textos.irAosConvites}
+            aoTocar={() => router.replace('/convites')}
+            testID="cadastro-excluido-convites"
+          />
+        </View>
+      ) : usuario ? (
         <DadosDoUsuario
           usuario={usuario}
+          aoExcluir={() => definirExcluido(true)}
           falha={lista.isError && <EsperaDaConsulta consulta={lista} />}
           atualizando={lista.isRefetching}
           aoAtualizar={() => void lista.refetch()}
@@ -77,28 +111,35 @@ const VARIANTES = {
 
 interface Props {
   usuario: Usuario
+  /** O cadastro que aguardava verificação saiu do sistema. */
+  aoExcluir: () => void
   /** A recarga que não deu certo: os dados na tela podem estar velhos. */
   falha: ReactNode
   atualizando: boolean
   aoAtualizar: () => void
 }
 
-function DadosDoUsuario({ usuario, falha, atualizando, aoAtualizar }: Props) {
+function DadosDoUsuario({ usuario, aoExcluir, falha, atualizando, aoAtualizar }: Props) {
   const cliente = useQueryClient()
   const comandos = useComandosDeUsuario(usuario.id)
   const api = useApi()
   const doUsuario = { params: { path: { usuario_id: usuario.id } } }
   const { enviar, erro, bloqueado } = useEnvio()
   const [aviso, definirAviso] = useState<string | null>(null)
+  const [aberta, definirAberta] = useState<Correcao | null>(null)
+  const antesDeFechar = useAntesDeFecharAcao()
   const textos = TEXTOS.administracao
   const { situacao, tom, papelECargo } = rotulosDoUsuario(usuario)
 
   // A resposta já traz o usuário como ficou: a tela reflete antes de a lista ser recarregada.
-  async function executar(acao: (typeof ACOES)[number]) {
-    const atualizado = await comandos[acao]()
+  function mostrar(atualizado: Usuario) {
     cliente.setQueryData<Usuario[]>(CHAVE_DOS_USUARIOS, (atual) =>
       atual?.map((item) => (item.id === atualizado.id ? atualizado : item)),
     )
+  }
+
+  async function executar(acao: (typeof ACOES)[number]) {
+    mostrar(await comandos[acao]())
     definirAviso(TEXTOS.alteracaoSalva)
   }
 
@@ -133,6 +174,30 @@ function DadosDoUsuario({ usuario, falha, atualizando, aoAtualizar }: Props) {
       testID: `usuario-${acao}`,
     }
   })
+  const pendente = usePendente({
+    usuario,
+    enviar,
+    bloqueado,
+    antes: () => definirAviso(null),
+    aoReenviar: definirAviso,
+    aoExcluir,
+  })
+  const correcoes = CORRECOES.filter((correcao) => usuario.acoes.includes(correcao))
+  const atual = correcoes.find((correcao) => correcao === aberta) ?? null
+  const botoesDeCorrecao = correcoes.map((correcao) => ({
+    acao: correcao,
+    rotulo: ROTULO_DA_CORRECAO[correcao],
+    variante: 'secundario' as const,
+    aoTocar: () => {
+      // Com o formulário já aberto, tocar de novo não é trocar de ação.
+      if (correcao === atual) return
+      antesDeFechar(() => {
+        definirAviso(null)
+        definirAberta(correcao)
+      })
+    },
+    testID: `usuario-${correcao}`,
+  }))
 
   return (
     <DetalheComAcoes
@@ -148,13 +213,31 @@ function DadosDoUsuario({ usuario, falha, atualizando, aoAtualizar }: Props) {
         />
       }
       aviso={aviso}
-      linhas={acoesEmLinhas(botoes)}
+      chaveDoFormulario={atual}
+      // O usuário mudou com o formulário aberto: ele não serve mais, e a pessoa precisa saber por quê.
+      naoValeMais={aberta !== null && atual === null ? TEXTOS.acaoDoItemNaoValeMais : null}
+      formulario={
+        atual && (
+          <CorrecaoDaConta
+            key={atual}
+            correcao={atual}
+            usuario={usuario}
+            aoFechar={() => antesDeFechar(() => definirAberta(null))}
+            aoConcluir={(texto, atualizado) => {
+              if (atualizado) mostrar(atualizado)
+              definirAberta(null)
+              definirAviso(texto)
+            }}
+          />
+        )
+      }
+      linhas={acoesEmLinhas([...pendente.botoes, ...botoesDeCorrecao, ...botoes])}
       testIDDaBarra="acoes-do-usuario"
       // Junto dos botões: a recusa fica à vista de quem acabou de tocar.
       notaDaBarra={
         erro !== null && (
           <Texto variante="erro" accessibilityRole="alert">
-            {mensagemDoErro(erro)}
+            {mensagemDoErro(erro, pendente.recusas)}
           </Texto>
         )
       }
@@ -164,6 +247,9 @@ function DadosDoUsuario({ usuario, falha, atualizando, aoAtualizar }: Props) {
         <Linha rotulo={TEXTOS.rotuloNomeDeUsuario} valor={usuario.nome_de_usuario} />
         {/* O da conta anonimizada é um marcador, e não um endereço. */}
         {!usuario.anonimizado && <Linha rotulo={TEXTOS.rotuloEmail} valor={usuario.email} />}
+        {pendente.prazo !== null && (
+          <Linha rotulo={textos.cadastroPendente.prazo} valor={pendente.prazo} />
+        )}
       </Secao>
       <SecoesDePermissoesDoUsuario usuarioId={usuario.id} usuarioNome={usuario.nome} />
       <ListaDeAparelhos

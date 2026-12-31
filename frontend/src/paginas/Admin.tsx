@@ -12,9 +12,17 @@ import { ApiError } from '../api/client'
 import { CampoParaCopiar } from '../CampoParaCopiar'
 import { BuscaDaLista, ResultadoDaBusca } from '../CampoDeBusca'
 import { Alerta, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
-import { DO_CONVITE, DO_USUARIO } from '../confirmacoes'
+import {
+  CADASTRO_EXCLUIDO,
+  CADASTRO_JA_SAIU,
+  DO_CONVITE,
+  DO_USUARIO,
+  EXCLUIR_CADASTRO,
+  REENVIAR_VERIFICACAO,
+  VERIFICACAO_REENVIADA,
+} from '../confirmacoes'
 import { CORRECOES, ROTULO_DA_CORRECAO, type Correcao } from '../correcoes'
-import { dataEHora } from '../formatos'
+import { dataEHora, diaEHora } from '../formatos'
 import { SITUACAO_DO_CONVITE, SITUACAO_DO_USUARIO, mensagemDoErro, mensagemDosErros, situacaoDoUsuario } from '../mensagens'
 import { useSessao } from '../sessao'
 import { tomDaSituacao } from '../situacoes'
@@ -186,6 +194,30 @@ function acoesPara(usuario: Usuario): AcaoDeUsuario[] {
   return ['desativar', usuario.admin ? 'remover-admin' : 'tornar-admin']
 }
 
+const REENVIAR = 'reenviar_verificacao'
+const EXCLUIR = 'excluir_cadastro'
+
+/** Os textos gerais destes códigos falam de quem está entrando no site e de um link errado. */
+const RECUSAS: Record<string, string> = {
+  MUITAS_TENTATIVAS: 'Muitos envios na última hora. Espere para pedir de novo.',
+  NOT_FOUND: CADASTRO_JA_SAIU,
+}
+
+const motivoDaFalha = (falha: unknown) =>
+  (falha instanceof ApiError && RECUSAS[falha.code]) || mensagemDoErro(falha)
+
+/** Até quando a pessoa pode verificar o e-mail. Vencido o prazo, a API não oferece mais o reenvio. */
+function PrazoDaVerificacao({ usuario }: { usuario: Usuario }) {
+  if (!usuario.verificar_ate) return null
+  return (
+    <small>
+      {usuario.acoes?.includes(EXCLUIR) && !usuario.acoes.includes(REENVIAR)
+        ? 'O prazo para verificar acabou.'
+        : `Verificar até ${diaEHora(usuario.verificar_ate)}`}
+    </small>
+  )
+}
+
 const idDoLink = (usuario: Usuario) => `usuario-${usuario.id}`
 
 /** A lista de usuários vem inteira, sem páginas. */
@@ -208,6 +240,7 @@ export function Usuarios() {
   const [emCorrecao, definirEmCorrecao] = useState<{ usuario: Usuario; correcao: Correcao } | null>(null)
   const [emAnonimizacao, definirEmAnonimizacao] = useState<Usuario | null>(null)
   const anonimizada = useRef<Usuario | null>(null)
+  const [aviso, definirAviso] = useState('')
   const [filtros, definirFiltros] = useFiltroDaUrl(filtrosDaUrl, NA_MEMORIA)
   const carregar = useCallback(() => acesso.usuarios(filtros), [filtros])
   const { itens, pronta, erro, definirErro, recarregar, erroDaCarga, tentarDeNovo } =
@@ -230,6 +263,7 @@ export function Usuarios() {
 
   async function executar(usuario: Usuario, acao: AcaoDeUsuario) {
     definirErro(null)
+    definirAviso('')
     try {
       await acesso.acaoDeUsuario(usuario.id, acao)
       recarregar()
@@ -237,6 +271,35 @@ export function Usuarios() {
       definirErro(falha)
     }
   }
+
+  /** Sobre quem aguarda verificação: a recusa quer dizer que a lista da tela já é antiga. */
+  async function resolverCadastro(acao: () => Promise<null>, feito: string) {
+    definirErro(null)
+    definirAviso('')
+    try {
+      await acao()
+      definirAviso(feito)
+    } catch (falha) {
+      definirErro(falha)
+    }
+    recarregar()
+  }
+
+  const pedirReenvio = (usuario: Usuario) =>
+    pedirConfirmacao({
+      rotulo: 'Reenviar o link',
+      texto: REENVIAR_VERIFICACAO(usuario.nome, usuario.email, diaEHora(usuario.verificar_ate ?? '')),
+      acao: () =>
+        resolverCadastro(() => acesso.reenviarVerificacaoDe(usuario.id), VERIFICACAO_REENVIADA(usuario.email)),
+    })
+
+  const pedirExclusao = (usuario: Usuario) =>
+    pedirConfirmacao({
+      rotulo: 'Excluir cadastro',
+      texto: EXCLUIR_CADASTRO(usuario.nome),
+      perigo: true,
+      acao: () => resolverCadastro(() => acesso.excluirCadastro(usuario.id), CADASTRO_EXCLUIDO),
+    })
 
   function corrigiu() {
     recarregar()
@@ -271,7 +334,8 @@ export function Usuarios() {
         </Selecao>
       </BarraDeFiltros>
       <FalhaComNovaTentativa aoTentar={tentarDeNovo}>{mensagemDosErros(erroDaCarga)}</FalhaComNovaTentativa>
-      <Alerta>{erro ? mensagemDoErro(erro) : null}</Alerta>
+      <Alerta>{erro ? motivoDaFalha(erro) : null}</Alerta>
+      <Alerta variante="ok">{aviso || null}</Alerta>
       <ResultadoDaBusca
         busca={filtros.busca}
         quantos={itens.length}
@@ -303,9 +367,12 @@ export function Usuarios() {
                 </CelulaDaTabela>
                 <CelulaDaTabela rotulo="Nome de usuário">{usuario.nome_de_usuario}</CelulaDaTabela>
                 <CelulaDaTabela rotulo="Situação">
-                  <SeloDeSituacao tom={usuario.situacao === 'ATIVO' ? 'ok' : 'neutro'}>
-                    {situacaoDoUsuario(usuario)}
-                  </SeloDeSituacao>
+                  <div className="situacao-com-data">
+                    <SeloDeSituacao tom={usuario.situacao === 'ATIVO' ? 'ok' : 'neutro'}>
+                      {situacaoDoUsuario(usuario)}
+                    </SeloDeSituacao>
+                    <PrazoDaVerificacao usuario={usuario} />
+                  </div>
                 </CelulaDaTabela>
                 <CelulaDaTabela rotulo="Papel">{usuario.admin ? 'Admin' : 'Diretor'}</CelulaDaTabela>
                 <CelulaDaTabela rotulo="Cargo">
@@ -345,6 +412,27 @@ export function Usuarios() {
                         {ROTULO_DA_CORRECAO[correcao]}
                       </Botao>
                     ))}
+                    {usuario.acoes?.includes(REENVIAR) && (
+                      <Botao
+                        type="button"
+                        tamanho="pequeno"
+                        aria-label={`Reenviar o link de verificação de ${usuario.nome}`}
+                        onClick={() => pedirReenvio(usuario)}
+                      >
+                        Reenviar o link
+                      </Botao>
+                    )}
+                    {usuario.acoes?.includes(EXCLUIR) && (
+                      <Botao
+                        type="button"
+                        variante="perigo"
+                        tamanho="pequeno"
+                        aria-label={`Excluir o cadastro de ${usuario.nome}`}
+                        onClick={() => pedirExclusao(usuario)}
+                      >
+                        Excluir cadastro
+                      </Botao>
+                    )}
                     {usuario.acoes?.includes('anonimizar') && (
                       <Botao
                         variante="perigo"

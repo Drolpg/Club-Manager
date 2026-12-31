@@ -86,6 +86,7 @@ def _codigo(resposta: Any) -> tuple[int, str]:
     ("metodo", "caminho"),
     [
         ("get", "tipos/"),
+        ("get", "em-tela/"),
         ("get", "pedidos/"),
         ("post", "pedidos/"),
         ("get", "pedidos/01a00000-0000-7000-8000-000000000000/"),
@@ -112,6 +113,7 @@ def test_tipos_do_diretor_sem_cargo_so_meus_dados() -> None:
         "nome": "Meus dados",
         "formatos": ["CSV"],
         "parametros": "NENHUM",
+        "em_tela": False,
     }
 
 

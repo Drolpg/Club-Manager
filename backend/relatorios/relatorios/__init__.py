@@ -55,7 +55,13 @@ TIPOS = (
         parametros_para_repetir=parametros.repetir_meses,
     ),
     tipos.TipoDeRelatorio(
-        "MEUS_DADOS", "Meus dados", (Formato.CSV,), comum.ativo, parametros.nenhum, meus_dados.meus_dados
+        "MEUS_DADOS",
+        "Meus dados",
+        (Formato.CSV,),
+        comum.ativo,
+        parametros.nenhum,
+        meus_dados.meus_dados,
+        em_tela=False,
     ),
 )
 

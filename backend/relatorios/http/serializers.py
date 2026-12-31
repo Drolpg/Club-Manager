@@ -1,5 +1,7 @@
 """Serializers do perfil: só de saída, com os campos declarados (ADR-004). O modelo nunca sai como está."""
 
+from datetime import date
+from decimal import Decimal
 from typing import Any
 
 from drf_spectacular.utils import extend_schema_field, extend_schema_serializer
@@ -214,6 +216,61 @@ class TipoDeRelatorioSerializer(serializers.Serializer[Any]):
     nome = serializers.CharField()
     formatos = serializers.ListField(child=serializers.CharField())
     parametros = serializers.CharField(help_text="PERIODO, PERIODO_E_PENDENTES, MESES ou NENHUM")
+    em_tela = serializers.BooleanField(help_text="Se também abre na tela, em `relatorios/em-tela/`")
+
+
+@extend_schema_field(
+    {
+        "oneOf": [{"type": "string"}, {"type": "integer"}, {"type": "boolean"}],
+        "nullable": True,
+        "description": (
+            "Sem formatação: DINHEIRO em texto decimal, DATA em ISO, INTEIRO em número e SIM_NAO em booleano."
+        ),
+    }
+)
+class ValorDoRelatorioField(serializers.Field[Any, Any, Any, Any]):
+    """O valor de uma célula ou do resumo. Quem formata é o cliente, pelo tipo da coluna."""
+
+    def to_representation(self, valor: Any) -> str | int | bool | None:
+        if isinstance(valor, Decimal):
+            return f"{valor:.2f}"
+        if isinstance(valor, date):
+            return valor.isoformat()
+        return valor  # type: ignore[no-any-return]
+
+
+class ItemDoResumoSerializer(serializers.Serializer[Any]):
+    rotulo = serializers.CharField()
+    valor = ValorDoRelatorioField(allow_null=True)
+    tipo = serializers.CharField(help_text="TEXTO, DINHEIRO, DATA, INTEIRO ou SIM_NAO")
+
+
+class ColunaDoRelatorioSerializer(serializers.Serializer[Any]):
+    nome = serializers.CharField()
+    tipo = serializers.CharField(help_text="TEXTO, DINHEIRO, DATA, INTEIRO ou SIM_NAO")
+
+
+class TabelaNaTelaSerializer(serializers.Serializer[Any]):
+    posicao = serializers.IntegerField(help_text="Para pedir o resto dela em `tabela`")
+    titulo = serializers.CharField()
+    colunas = ColunaDoRelatorioSerializer(many=True)
+    linhas = serializers.ListField(
+        child=serializers.ListField(child=ValorDoRelatorioField(allow_null=True)),
+        help_text="Até 100 por resposta, com um valor por coluna",
+    )
+    a_partir_de = serializers.IntegerField()
+    total_de_linhas = serializers.IntegerField()
+    versao = serializers.CharField(
+        help_text="Muda quando qualquer linha da tabela muda: só emende partes com a mesma versão"
+    )
+
+
+class RelatorioNaTelaSerializer(serializers.Serializer[Any]):
+    tipo = serializers.CharField()
+    titulo = serializers.CharField()
+    parametros = serializers.CharField(help_text="O período ou a data, por extenso")
+    resumo = ItemDoResumoSerializer(many=True)
+    tabelas = TabelaNaTelaSerializer(many=True)
 
 
 class PedirRelatorioSerializer(serializers.Serializer[Any]):

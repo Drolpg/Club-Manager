@@ -11,6 +11,27 @@ export const DO_USUARIO: Record<AcaoDeUsuario, (nome: string) => string> = {
   'remover-admin': (nome) => `${nome} deixa de ser admin agora.`,
 }
 
+// O cadastro que aguarda verificação (RF-206 e RF-207).
+
+export const REENVIAR_VERIFICACAO = (nome: string, email: string, ate: string) =>
+  `Enviamos outro link de verificação para ${email}, o e-mail de ${nome}. O prazo continua o mesmo: ${ate}.`
+
+export const VERIFICACAO_REENVIADA = (email: string) =>
+  `Pedimos o envio de outro link para ${email}. Se ele não chegar, confira com a pessoa se a caixa dela está ` +
+  'cheia ou se o e-mail foi digitado errado.'
+
+export const EXCLUIR_CADASTRO = (nome: string) =>
+  `O cadastro de ${nome} sai do sistema, e não dá para desfazer. O nome de usuário e o e-mail ficam livres, ` +
+  'e a pessoa precisa de outro convite.'
+
+export const CADASTRO_EXCLUIDO =
+  'Cadastro excluído. O nome de usuário e o e-mail ficaram livres. Gere outro convite.'
+
+/** Outro admin excluiu, ou o sistema descartou, enquanto a lista estava aberta. */
+export const CADASTRO_JA_SAIU =
+  'Este cadastro não existe mais: ele foi excluído ou o prazo para verificar o e-mail acabou. Se a pessoa ainda ' +
+  'precisar do acesso, gere outro convite.'
+
 export const DO_CONVITE = {
   regenerar: 'O link atual deixa de funcionar e um novo é criado, com 24 horas.',
   revogar: 'O link deixa de funcionar.',

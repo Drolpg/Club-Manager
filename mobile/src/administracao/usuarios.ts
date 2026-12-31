@@ -43,6 +43,21 @@ export function useComandosDeUsuario(id: string) {
         resultado(api.logada.POST('/api/v1/acesso/usuarios/{usuario_id}/tornar-admin/', doUsuario)),
       remover_admin: () =>
         resultado(api.logada.POST('/api/v1/acesso/usuarios/{usuario_id}/remover-admin/', doUsuario)),
+      reenviar_verificacao: () =>
+        resultado(api.logada.POST('/api/v1/acesso/usuarios/{usuario_id}/reenviar-verificacao/', doUsuario)),
+      excluir_cadastro: () =>
+        resultado(api.logada.POST('/api/v1/acesso/usuarios/{usuario_id}/excluir-cadastro/', doUsuario)),
+      corrigir_nome: (nome: string) =>
+        resultado(
+          api.logada.POST('/api/v1/acesso/usuarios/{usuario_id}/nome/', { ...doUsuario, body: { nome } }),
+        ),
+      trocar_email: (email: string) =>
+        resultado(
+          api.logada.POST('/api/v1/acesso/usuarios/{usuario_id}/trocar-email/', {
+            ...doUsuario,
+            body: { email },
+          }),
+        ),
     }
   }, [api, id])
 }

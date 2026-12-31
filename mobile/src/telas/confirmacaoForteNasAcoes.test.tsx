@@ -1,4 +1,4 @@
-// As 22 ações sensíveis do admin e da marca: nenhum pedido sai antes da confirmação do aparelho (ADR-027).
+// As ações sensíveis do admin e da marca: nenhum pedido sai antes da confirmação do aparelho (ADR-027).
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { Alert, type AlertButton } from 'react-native'
 
@@ -225,11 +225,32 @@ async function preencherChaveNova() {
 
 const marcaDePadrao = () => screen.getByRole('checkbox', { name: 'Definir como chave padrão' })
 
+/** Abre o formulário da correção e o preenche; o botão é o de enviar. */
+function correcaoDaConta(
+  nome: string,
+  acao: string,
+  caminho: string,
+  { abrir: rotulo, campo, valor, enviar }: { abrir: string; campo: string; valor: string; enviar: string },
+): Acao {
+  const rota = rotaDaAcaoNoUsuario(ID, caminho)
+  return {
+    nome,
+    rota,
+    abrir: async (resposta) => {
+      const api = await usuarioAberto({ [rota]: resposta }, [acao])
+      await fireEvent.press(screen.getByRole('button', { name: rotulo }))
+      await fireEvent.changeText(screen.getByLabelText(campo), valor)
+      return { api, botao: porNome(enviar) }
+    },
+  }
+}
+
 const ACOES: Acao[] = [
   acaoDoUsuario('1. desativar usuário', 'desativar', 'desativar', 'Desativar'),
   acaoDoUsuario('2. reativar usuário', 'reativar', 'reativar', 'Reativar'),
   acaoDoUsuario('3. tornar admin', 'tornar_admin', 'tornar-admin', 'Tornar admin'),
   acaoDoUsuario('4. tirar o papel de admin', 'remover_admin', 'remover-admin', 'Tirar o papel de admin'),
+  acaoDoUsuario('27. excluir um cadastro pendente', 'excluir_cadastro', 'excluir-cadastro', 'Excluir cadastro'),
   acaoDoAparelho(
     '5. encerrar a sessão de outro',
     rotaDeEncerrarSessao(idDoAparelho(1), ID),
@@ -364,6 +385,18 @@ const ACOES: Acao[] = [
       return { api, botao: porNome('Desativar') }
     },
   },
+  correcaoDaConta('25. corrigir o nome de um usuário', 'corrigir_nome', 'nome', {
+    abrir: 'Corrigir nome',
+    campo: 'Nome',
+    valor: 'Diego de Lima',
+    enviar: 'Salvar nome',
+  }),
+  correcaoDaConta('26. pedir a troca do e-mail de um usuário', 'trocar_email', 'trocar-email', {
+    abrir: 'Trocar e-mail',
+    campo: 'E-mail novo',
+    valor: 'novo@example.org',
+    enviar: 'Enviar o link',
+  }),
   {
     nome: '21. salvar a edição de uma chave Pix',
     rota: rotaDaChavePix(ID_ATIVO, 'editar'),

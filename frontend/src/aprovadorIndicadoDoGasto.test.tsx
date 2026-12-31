@@ -24,8 +24,6 @@ function referencias(precisaIndicar: boolean) {
     categorias_saida: [{ id: 'cat-s1', nome: 'Transporte' }],
     categorias_entrada: [],
     setores: [{ id: 'set-1', nome: 'Logística' }],
-    // A lista antiga: a tela não pode mais montar o campo com ela.
-    aprovadores_gastos: [BIA, CARLOS, DORA],
     diretores_ativos: [BIA, CARLOS, DORA, ELIANE],
     precisa_indicar_aprovador: precisaIndicar,
     aprovadores_elegiveis: precisaIndicar ? [DORA, ELIANE] : [],

@@ -50,7 +50,7 @@ CATALOGO: dict[str, tuple[str, str]] = {
     ),
     "eventos.realizacao_pendente": (
         "Confirmar evento",
-        "A data de um evento chegou: confirme se ele aconteceu.",
+        "A data de um evento passou: confirme se ele aconteceu.",
     ),
     "eventos.realizado": ("Evento realizado", "Um evento seu foi confirmado como realizado."),
     "eventos.cancelado": ("Evento cancelado", "Um evento foi cancelado."),

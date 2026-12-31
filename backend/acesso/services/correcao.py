@@ -20,14 +20,13 @@ from acesso.models import MotivoDoEncerramento, Situacao, SituacaoDaTroca, Troca
 from acesso.services import cadastro, sessao, sessao_do_aplicativo, usuarios
 from acesso.services.tokens import PRAZO_DA_TROCA_DE_EMAIL, ler_token_da_troca, link_invalido
 from auditoria import public as auditoria
-from kernel import events, fila, rate_limit
+from kernel import events, fila
 from kernel.errors import BusinessError
 
 logger = logging.getLogger(__name__)
 
 # Por hora. Cada correção manda e-mail e fica na auditoria: sem limite, uma enxurrada esconderia o aviso que
 # importa. Cada pedido de troca é um link novo, e um link é uma chance de tentar a senha.
-_JANELA = 60 * 60
 _NOMES_POR_CONTA = 5
 _NOMES_POR_QUEM_PEDE = 20
 _TROCAS_POR_CONTA = 3
@@ -47,13 +46,6 @@ def _email_em_uso() -> BusinessError:
     return BusinessError("EMAIL_EM_USO", "Este e-mail já está em uso.", status=409)
 
 
-def _limitar(*contagens: tuple[str, str, int]) -> None:
-    if not rate_limit.allow(contagens, window=_JANELA):
-        raise BusinessError(
-            "MUITAS_TENTATIVAS", "Muitos pedidos na última hora. Espere para pedir de novo.", status=429
-        )
-
-
 @transaction.atomic
 def corrigir_nome(*, ator: Usuario, usuario_id: uuid.UUID, nome: str) -> Usuario:
     """Troca o nome de conta ativa ou desativada, até a do próprio admin. O mesmo nome não muda nada."""
@@ -66,7 +58,7 @@ def corrigir_nome(*, ator: Usuario, usuario_id: uuid.UUID, nome: str) -> Usuario
     anterior = alvo.nome
     if novo == anterior:
         return alvo
-    _limitar(
+    usuarios.limitar_por_hora(
         ("correcao-de-nome", str(alvo.id), _NOMES_POR_CONTA),
         ("correcao-de-nome-por-quem-pede", str(ator.id), _NOMES_POR_QUEM_PEDE),
     )
@@ -87,7 +79,7 @@ def pedir_troca_de_email(*, ator: Usuario, usuario_id: uuid.UUID, email: str) ->
     """O admin pede; nada muda na conta. O endereço novo recebe o link, e o atual, um aviso."""
     alvo = usuarios.travar_alvo(ator, usuario_id)
     novo = _endereco_aceito(alvo, email)
-    _limitar(
+    usuarios.limitar_por_hora(
         ("troca-de-email", str(alvo.id), _TROCAS_POR_CONTA),
         ("troca-de-email-por-quem-pede", str(ator.id), _TROCAS_POR_QUEM_PEDE),
         ("troca-de-email-por-destino", novo, _TROCAS_POR_DESTINO),

@@ -1,7 +1,7 @@
 // Fábricas e rotas falsas de saídas, estornos e lançamentos, com datas fixas, sobre os falsos do financeiro.
 import type { components } from '@/api/esquema'
 import { json, type Responder } from '@/test/apiFalsa'
-import { PESSOA_ANA, PESSOA_BRUNO, PESSOA_CARLA } from '@/test/financeiroFalso'
+import { PESSOA_ANA, PESSOA_BRUNO } from '@/test/financeiroFalso'
 
 type Esquemas = components['schemas']
 export type SaidaFalsa = Esquemas['SaidaItem']
@@ -149,7 +149,6 @@ export const REFERENCIAS_DE_GASTOS = {
   categorias_saida: [CATEGORIA_TRANSPORTE],
   categorias_entrada: [],
   setores: [SETOR_FUTEBOL],
-  aprovadores_gastos: [PESSOA_CARLA],
   diretores_ativos: [PESSOA_ANA, PESSOA_BRUNO],
 }
 

@@ -79,12 +79,15 @@ def avaliar_realizacao(*, data_planejada: date, data_real: date, hoje: date, mot
 
 
 class EtapaDeAviso(StrEnum):
+    # Sem uso desde a v1.5.0: saía na manhã do próprio dia, antes do evento. A marca continua no banco.
     NA_DATA = "NA_DATA"
     UM_DIA = "UM_DIA"
     TRES_DIAS = "TRES_DIAS"
 
 
-_DIAS_DEPOIS = {EtapaDeAviso.NA_DATA: 0, EtapaDeAviso.UM_DIA: 1, EtapaDeAviso.TRES_DIAS: 3}
+# A rotina roda de manhã: o primeiro aviso é o da manhã seguinte ao evento (RF-091), e o outro, do terceiro
+# dia (RF-131).
+_DIAS_DEPOIS = {EtapaDeAviso.UM_DIA: 1, EtapaDeAviso.TRES_DIAS: 3}
 
 
 def avisos_de_realizacao_devidos(

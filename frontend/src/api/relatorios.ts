@@ -146,6 +146,8 @@ export interface TipoDeRelatorio {
   nome: string
   formatos: string[]
   parametros: FormaDosParametros
+  /** Se também abre na tela. A API anterior não manda. */
+  em_tela?: boolean
 }
 
 export type SituacaoDoPedido = 'NA_FILA' | 'GERANDO' | 'PRONTO' | 'FALHOU' | 'EXPIRADO'
@@ -168,6 +170,46 @@ export interface NovoPedido {
   tipo: string
   formato: string
   parametros: Record<string, unknown>
+}
+
+// Relatório na tela (`/relatorios/em-tela/`): os mesmos números do arquivo, sem pedido nem fila. Cada valor
+// chega sem formatação; o tipo da coluna diz como mostrar.
+
+/** DINHEIRO em texto decimal, DATA em ISO, INTEIRO em número, SIM_NAO em booleano; o resto é texto. */
+export type ValorDoRelatorio = string | number | boolean | null
+
+export interface TabelaDoRelatorio {
+  posicao: number
+  titulo: string
+  colunas: { nome: string; tipo: string }[]
+  linhas: ValorDoRelatorio[][]
+  a_partir_de: number
+  total_de_linhas: number
+  /** Muda quando qualquer linha da tabela muda. */
+  versao: string
+}
+
+export interface RelatorioNaTela {
+  tipo: string
+  titulo: string
+  parametros: string
+  resumo: { rotulo: string; valor: ValorDoRelatorio; tipo: string }[]
+  tabelas: TabelaDoRelatorio[]
+}
+
+/** Um relatório e os parâmetros dele, como no pedido do arquivo. */
+export type ConsultaDeRelatorio = Omit<NovoPedido, 'formato'>
+
+/** Todas as tabelas, com o começo de cada uma; com `parte`, só uma delas, a partir de uma linha. */
+export function relatorioNaTela(
+  { tipo, parametros }: ConsultaDeRelatorio,
+  parte?: { tabela: number; a_partir_de: number },
+) {
+  const consulta = new URLSearchParams({ tipo })
+  for (const [nome, valor] of Object.entries({ ...parametros, ...parte })) {
+    if (valor !== undefined) consulta.set(nome, String(valor))
+  }
+  return apiGet<RelatorioNaTela>(`/relatorios/em-tela/?${consulta}`)
 }
 
 export const pedidosDeRelatorio = {

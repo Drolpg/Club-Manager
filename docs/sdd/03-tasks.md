@@ -507,6 +507,35 @@ O site guarda e oferece o APK, e o app avisa que há versão nova (ADR-035).
 - [x] O filtro dos App Links não cobre `/aplicativo`: o botão do aviso voltaria para o próprio app
 - [ ] Aprovação do dono
 
+### v1.5.0 — Relatórios na tela e cadastro pendente (app 1.3.0)
+
+Plano aprovado pelo dono em 2026-12-31, com os achados do teste no celular de 2026-12-29. Sem migração.
+
+Decisões dele: relatórios na tela no site e no app; corrigir o nome e pedir a troca do e-mail também no app, com a
+anonimização só no site; excluir de vez o cadastro que não verificou o e-mail; e o primeiro aviso de realização na
+manhã seguinte ao evento.
+
+- [x] API: reenviar o link e excluir o cadastro que aguarda verificação (`RF-206`, `RF-207`, `RN-056`, `RN-057`)
+- [x] API: relatório na tela (`RF-205`, `RN-058`, ADR-036). Medido em 2026-12-31 na máquina de testes, sem os
+  contêineres, com 341 pessoas e cerca de 800 lançamentos por mês: extrato do mês, 0,08 s; de 12 meses (8.805 linhas),
+  0,41 s; balancete de 12 meses, 0,33 s; fluxo de caixa de 12 meses, 0,36 s; os outros, até 0,05 s
+- [x] Repetir a medição do `RNF-37` nos contêineres, com o limite de memória de produção: até 0,89 s, na seção 41 de
+  [04-seguranca](04-seguranca.md)
+- [x] API: aviso de realização sem a etapa do próprio dia (`RF-091`, `RF-131`)
+- [x] App: a seta das abas não cobre o nome com a letra no máximo
+- [x] App: o aviso de permissão, de classificação, de papel de admin e de diretor desativado leva ao lugar certo
+- [x] App: corrigir o nome e pedir a troca do e-mail (`RF-181`, `RF-182`)
+- [x] Site: as telas do cadastro pendente e do relatório, sem o que sobrou de `aprovadores_gastos`
+- [x] App: as telas do cadastro pendente e do relatório, sem o que sobrou de `aprovadores_gastos`
+- [x] Atualizar os débitos com o que o teste no celular provou
+- [ ] Conferir o app `1.2.0` contra a API nova (`RNF-38`). O contrato da `v1.4.0` foi comparado com o novo em 2026-12-31:
+  só há acréscimos. Falta abrir o app instalado contra a API nova
+- [x] QA e revisão de segurança por quem não escreveu o código, em 2026-12-31: nenhum defeito alto ou médio
+- [x] Os dois defeitos leves dessa conferência: o cadastro pendente que já saiu, agora com o motivo no lugar do texto
+  geral, e a emenda do relatório na tela quando uma linha sai e outra entra
+- [ ] Conferir as telas novas em navegador e em aparelho
+- [ ] Aprovação do dono
+
 ## Pendências
 
 | Pendência | Quando | Dono |

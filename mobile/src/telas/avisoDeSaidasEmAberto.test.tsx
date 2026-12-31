@@ -1,4 +1,5 @@
-// "Diretor desativado com saídas em aberto" fala de várias saídas: abre a lista delas, na aba Financeiro.
+// "Diretor desativado com saídas em aberto" e "com cobranças em aberto" falam de várias: abrem a lista delas, na
+// aba Financeiro.
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
 
 import { json } from '@/test/apiFalsa'
@@ -36,13 +37,13 @@ const criarApi = (item = DE_SAIDAS) =>
     rotasBaseFinanceiro({
       ...caixaFalsa([item]).rotas,
       ...rotasDeSaidas([saidaFalsa()]),
-      'GET /api/v1/financeiro/acoes/': () => json(200, { acoes: ['ver_saidas'] }),
+      'GET /api/v1/financeiro/acoes/': () => json(200, { acoes: ['ver_saidas', 'ver_cobrancas'] }),
     }),
   )
 
-async function conferirLista() {
+async function conferirLista(opcao = 'saidas') {
   await waitFor(() => expect(screen).toHavePathname('/financeiro'))
-  await waitFor(() => expect(screen.getByTestId('financeiro-opcao-saidas')).toBeSelected())
+  await waitFor(() => expect(screen.getByTestId(`financeiro-opcao-${opcao}`)).toBeSelected())
 }
 
 /** A aba Avisos tem de estar na caixa: a notificação aberta levaria à lista de novo. */
@@ -80,11 +81,14 @@ describe('aviso de diretor desativado com saídas em aberto (RF-160)', () => {
     await conferirCaixaEmAvisos()
   })
 
-  it('o aviso de cobranças continua na própria notificação', async () => {
+  it('o de cobranças abre a lista de cobranças do clube, pela caixa e pelo push', async () => {
     await abrirApp(criarApi(DE_COBRANCAS))
     await abrirPelaCaixa()
+    await conferirLista('gestao')
+    await conferirCaixaEmAvisos()
 
-    expect(await screen.findByText(DE_COBRANCAS.texto)).toBeOnTheScreen()
-    expect(screen).toHavePathname(`/notificacoes/${DE_COBRANCAS.id}`)
+    await act(async () => tocarNoAviso(DE_COBRANCAS.id))
+    await conferirLista('gestao')
+    await conferirCaixaEmAvisos()
   })
 })

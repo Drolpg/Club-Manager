@@ -61,8 +61,13 @@ _APARELHO_FAKE: dict[str, str] = {
         (Situacao.ATIVO, True, False, (ACAO_DESATIVAR, ACAO_REMOVER_ADMIN, "corrigir_nome", "trocar_email")),
         (Situacao.INATIVO, False, False, (ACAO_REATIVAR, "corrigir_nome", "anonimizar")),
         (Situacao.INATIVO, True, False, (ACAO_REATIVAR, ACAO_REMOVER_ADMIN, "corrigir_nome", "anonimizar")),
-        (Situacao.AGUARDANDO_VERIFICACAO, False, False, ()),
-        (Situacao.AGUARDANDO_VERIFICACAO, True, False, (ACAO_REMOVER_ADMIN,)),
+        (Situacao.AGUARDANDO_VERIFICACAO, False, False, ("reenviar_verificacao", "excluir_cadastro")),
+        (
+            Situacao.AGUARDANDO_VERIFICACAO,
+            True,
+            False,
+            (ACAO_REMOVER_ADMIN, "reenviar_verificacao", "excluir_cadastro"),
+        ),
     ],
 )
 def test_funcao_pura_acoes_do_usuario(
@@ -180,7 +185,7 @@ def test_lista_de_usuarios_traz_acoes_papel_e_com_cargo(client_admin: APIClient,
     ]
 
     assert por_id[str(aguardando.id)]["papel"] == PAPEL_DIRETOR
-    assert por_id[str(aguardando.id)]["acoes"] == []
+    assert por_id[str(aguardando.id)]["acoes"] == ["reenviar_verificacao", "excluir_cadastro"]
 
 
 @pytest.mark.parametrize(
@@ -294,7 +299,7 @@ def test_respostas_de_convite_trazem_acoes_por_situacao_e_em_paridade(
 
 
 def test_sessao_e_login_do_site_e_do_app_nao_ganham_os_campos_novos(admin: Usuario) -> None:
-    campos_do_admin = {"acoes", "papel", "com_cargo"}
+    campos_do_admin = {"acoes", "papel", "com_cargo", "verificar_ate"}
 
     site = APIClient()
     login_site = site.post(SESSAO_SITE, {"identificador": admin.nome_de_usuario, "senha": apoio.SENHA})

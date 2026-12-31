@@ -36,6 +36,8 @@ class TipoDeRelatorio:
     montar: Callable[[dict[str, Any], Contexto], list[Documento]]
     # Converte os parâmetros guardados para o formato aceito por `validar_parametros` (RNF-16).
     parametros_para_repetir: Callable[[Mapping[str, Any]], dict[str, Any]] = dict
+    # Se também abre na tela (RF-205). Só o de um documento.
+    em_tela: bool = True
 
 
 _CATALOGO: dict[str, TipoDeRelatorio] = {}

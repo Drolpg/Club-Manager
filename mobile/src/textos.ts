@@ -154,7 +154,7 @@ export const TEXTOS = {
   soNaoLidas: 'Só não lidas',
   nenhumaNaoLida: 'Nenhuma notificação não lida.',
   notificacaoTitulo: 'Notificação',
-  itemAindaNaoAbreNoApp: 'Este item ainda não abre no app.',
+  verMeuAcesso: 'Ver meu acesso',
   voltar: 'Voltar',
   cartaoPermissaoTitulo: 'Ative as notificações',
   cartaoPermissaoTexto: 'Saiba na hora quando algo pede a sua ação.',
@@ -1589,7 +1589,20 @@ export const TEXTOS = {
     ateOMes: 'Até o mês',
     soPendentes: 'Só pendentes',
     prazoDoArquivo: 'O arquivo fica disponível por 7 dias depois de pronto.',
+    limiteDaTela: 'Na tela cabem até 12 meses.',
     pedir: 'Pedir',
+    verNaTela: 'Ver na tela',
+    verAgora: 'Ver agora',
+    extratoDoMes: 'Extrato do mês',
+    inadimplenciaDeHoje: 'Inadimplência de hoje',
+    pedirEm: (formato: string) => `Pedir em ${formato}`,
+    resumo: 'Resumo',
+    semRegistros: 'Nenhum registro.',
+    relatorioVazio: 'Nenhum registro neste relatório.',
+    linhasMostradas: (vistas: string, total: string) => `Mostrando ${vistas} de ${total} linhas.`,
+    mudouNoMeio: 'Este relatório mudou enquanto você lia. Puxe a tela para baixo para carregar de novo.',
+    sim: 'Sim',
+    nao: 'Não',
     pedidoNaFila: 'Pedido na fila. Você recebe um aviso quando o arquivo ficar pronto.',
     formaDesconhecida: 'Este relatório ainda não pode ser pedido pelo app.',
     meusRelatorios: 'Meus relatórios',
@@ -1912,6 +1925,64 @@ export const TEXTOS = {
         confirmacao: (nome: string) => `${nome} deixa de ser admin agora.`,
       },
     },
+    // Quem aguarda verificação, com os mesmos dizeres do site (RF-206 e RF-207).
+    cadastroPendente: {
+      prazo: 'Verificar até',
+      prazoVencido: 'O prazo acabou.',
+      reenviar: 'Reenviar o link',
+      confirmarReenvio: (nome: string, email: string, ate: string) =>
+        `Enviamos outro link de verificação para ${email}, o e-mail de ${nome}. O prazo continua o mesmo: ${ate}.`,
+      reenviado: (email: string) =>
+        `Pedimos o envio de outro link para ${email}. Se ele não chegar, confira com a pessoa se a caixa dela ` +
+        'está cheia ou se o e-mail foi digitado errado.',
+      recusasDoReenvio: { MUITAS_TENTATIVAS: 'Muitos envios na última hora. Espere para pedir de novo.' },
+      // Outro admin excluiu, ou o sistema descartou, enquanto a tela estava aberta.
+      jaSaiu:
+        'Este cadastro não existe mais: ele foi excluído ou o prazo para verificar o e-mail acabou. Se a pessoa ' +
+        'ainda precisar do acesso, gere outro convite.',
+      excluir: 'Excluir cadastro',
+      confirmarExclusao: (nome: string) =>
+        `O cadastro de ${nome} sai do sistema, e não dá para desfazer. O nome de usuário e o e-mail ficam ` +
+        'livres, e a pessoa precisa de outro convite.',
+      excluido: 'Cadastro excluído. O nome de usuário e o e-mail ficaram livres. Gere outro convite.',
+      irAosConvites: 'Ir para Convites',
+    },
+    // Os mesmos dizeres do site (RF-181 e RF-182).
+    corrigirNome: {
+      titulo: 'Corrigir nome',
+      explicacao:
+        'O nome novo aparece em todo o sistema, também nos registros antigos. O nome de usuário não muda.',
+      avisoPorEmail: 'A pessoa recebe um e-mail avisando da correção.',
+      campo: 'Nome',
+      igual: 'Digite um nome diferente do atual.',
+      enviar: 'Salvar nome',
+      confirmacao: (atual: string, novo: string) => `${atual} passa a aparecer como ${novo} em todo o sistema.`,
+      feito: (nome: string) => `Nome corrigido para ${nome}.`,
+      recusas: {
+        USUARIO_NAO_ESTA_ATIVO: 'Quem ainda não verificou o e-mail não pode ter o nome corrigido.',
+        MUITAS_TENTATIVAS: 'Muitas correções na última hora. Espere para corrigir de novo.',
+      },
+    },
+    trocarEmail: {
+      titulo: 'Trocar e-mail',
+      atual: (nome: string, email: string) => `E-mail atual de ${nome}: ${email}`,
+      nadaMudaAgora:
+        'Nada muda agora. Enviamos um link ao e-mail novo, e a troca só acontece quando a pessoa o abrir e ' +
+        'digitar a senha da conta. O link vale 24 horas, e um pedido novo cancela o anterior.',
+      depoisDaTroca:
+        'O e-mail atual recebe um aviso. Quando a troca acontecer, as sessões da pessoa terminam, e ela entra ' +
+        'de novo.',
+      campo: 'E-mail novo',
+      enviar: 'Enviar o link',
+      confirmacao: (email: string) => `O link vai para ${email}. Confira o endereço antes de enviar.`,
+      feito: (email: string) =>
+        `Enviamos o link para ${email}. Ele vale 24 horas. O e-mail só muda quando a pessoa abrir o link e ` +
+        'digitar a senha da conta.',
+      recusas: {
+        USUARIO_NAO_ESTA_ATIVO: 'Só uma conta ativa pode trocar de e-mail.',
+        MUITAS_TENTATIVAS: 'Muitos pedidos de troca na última hora. Espere para pedir de novo.',
+      },
+    },
     gerarConvite: 'Gerar convite',
     explicacaoDoLink:
       'Copie o link e envie ao convidado. Ele só aparece agora, vale 24 horas e serve para um cadastro.',
@@ -1950,6 +2021,8 @@ export const TEXTOS = {
       SESSAO_DO_APLICATIVO_ENCERRADA: 'Saiu do aplicativo',
       CONVITE_USADO: 'Convite usado',
       CADASTRO_CONCLUIDO: 'Cadastro concluído',
+      VERIFICACAO_REENVIADA: 'Link de verificação reenviado',
+      CADASTRO_DESCARTADO: 'Cadastro sem verificação excluído',
       SENHA_REDEFINIDA: 'Senha redefinida',
       TELEFONE_ALTERADO: 'Telefone alterado',
       NOME_CORRIGIDO: 'Nome corrigido',

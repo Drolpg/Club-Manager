@@ -136,11 +136,14 @@ class Clube:
 
     def cobranca_paga(self, valor: str = "100.00", *, validada_em: datetime | None = None) -> str:
         cobranca_id = self.cobranca(valor)
+        self.pagar(cobranca_id, validada_em=validada_em)
+        return cobranca_id
+
+    def pagar(self, cobranca_id: str, *, validada_em: datetime | None = None) -> None:
         self.registrar_pagamento(cobranca_id)
         corpo = {"motivo_id": self._motivos["financeiro.pagamento_validar"]}
         with no_instante(validada_em):
             _ok(self._c_val.post(f"{FIN}cobrancas/{cobranca_id}/validar-pagamento/", corpo, format="json"))
-        return cobranca_id
 
     def entrada_validada(self, valor: str = "1000.00", *, validada_em: datetime | None = None) -> str:
         corpo = {

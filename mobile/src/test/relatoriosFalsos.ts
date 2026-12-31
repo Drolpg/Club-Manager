@@ -15,6 +15,44 @@ export const TIPOS = 'GET /api/v1/relatorios/tipos/'
 export const PEDIDOS = 'GET /api/v1/relatorios/pedidos/'
 export const PEDIR = 'POST /api/v1/relatorios/pedidos/'
 
+export const NA_TELA = 'GET /api/v1/relatorios/em-tela/'
+export type RelatorioFalso = components['schemas']['RelatorioNaTela']
+
+/** Uma linha por número, com um valor de cada tipo de coluna, um vazio e um tipo que o app não conhece. */
+const linhaDoExtrato = (numero: number) => ['2026-10-05', `Entrada ${numero}`, null, '-1234.50', 1200, false, 'cru']
+
+export const linhasDoExtrato = (de: number, quantas: number) =>
+  Array.from({ length: quantas }, (_, i) => linhaDoExtrato(de + i))
+
+export function extratoNaTela(tabela: Partial<RelatorioFalso['tabelas'][number]> = {}): RelatorioFalso {
+  return {
+    tipo: 'EXTRATO',
+    titulo: 'Extrato',
+    parametros: '01/10/2026 a 31/10/2026',
+    resumo: [{ rotulo: 'Saldo no início', valor: '10.00', tipo: 'DINHEIRO' }],
+    tabelas: [
+      {
+        posicao: 0,
+        titulo: 'Lançamentos',
+        colunas: [
+          { nome: 'Realizado em', tipo: 'DATA' },
+          { nome: 'Tipo', tipo: 'TEXTO' },
+          { nome: 'Contraparte', tipo: 'TEXTO' },
+          { nome: 'Valor', tipo: 'DINHEIRO' },
+          { nome: 'Dias', tipo: 'INTEIRO' },
+          { nome: 'Em atraso', tipo: 'SIM_NAO' },
+          { nome: 'Novidade', tipo: 'TIPO_NOVO' as never },
+        ],
+        linhas: linhasDoExtrato(1, 2),
+        a_partir_de: 0,
+        total_de_linhas: 2,
+        versao: 'v1',
+        ...tabela,
+      },
+    ],
+  }
+}
+
 export const rotaDoPedido = (id: string) => `GET /api/v1/relatorios/pedidos/${id}/`
 export const rotaDoArquivo = (id: string) => `GET /api/v1/relatorios/pedidos/${id}/arquivo/`
 
@@ -27,24 +65,35 @@ export const EXTRATO: TipoFalso = {
   nome: 'Extrato',
   formatos: ['PDF', 'CSV'],
   parametros: 'PERIODO',
+  em_tela: true,
+}
+export const INADIMPLENCIA: TipoFalso = {
+  codigo: 'INADIMPLENCIA',
+  nome: 'Inadimplência',
+  formatos: ['PDF', 'CSV'],
+  parametros: 'NENHUM',
+  em_tela: true,
 }
 export const PRESTACAO: TipoFalso = {
   codigo: 'PRESTACAO',
   nome: 'Prestação de contas',
   formatos: ['PDF', 'CSV'],
   parametros: 'PERIODO_E_PENDENTES',
+  em_tela: true,
 }
 export const FLUXO: TipoFalso = {
   codigo: 'FLUXO_DE_CAIXA',
   nome: 'Fluxo de caixa',
   formatos: ['PDF', 'CSV'],
   parametros: 'MESES',
+  em_tela: true,
 }
 export const MEUS_DADOS: TipoFalso = {
   codigo: 'MEUS_DADOS',
   nome: 'Meus dados',
   formatos: ['CSV'],
   parametros: 'NENHUM',
+  em_tela: false,
 }
 
 export const TODOS_OS_TIPOS = [EXTRATO, PRESTACAO, FLUXO, MEUS_DADOS]

@@ -11,13 +11,11 @@ import re
 import time
 import unicodedata
 import uuid
-from collections.abc import Iterator
-from contextlib import contextmanager
 
 from celery.exceptions import SoftTimeLimitExceeded
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
-from django.db import connection, transaction
+from django.db import transaction
 from django.utils import timezone
 
 from acesso import public as acesso
@@ -29,28 +27,12 @@ from relatorios.escritores.csv import escrever_csv
 from relatorios.escritores.pdf import escrever_pdf
 from relatorios.escritores.zip import escrever_zip
 from relatorios.models import PedidoDeRelatorio
-from relatorios.services import avisos, pedidos
+from relatorios.services import avisos, leitura, pedidos
 
 logger = logging.getLogger(__name__)
 
 PREFIXO = "relatorios/"
 _MIME = {"pdf": "application/pdf", "csv": "text/csv; charset=utf-8", "zip": "application/zip"}
-
-
-@contextmanager
-def _leitura_do_mesmo_instante() -> Iterator[None]:
-    """Todos os números do arquivo do mesmo instante (D2, R9).
-
-    O PostgreSQL só aceita mudar o nível como primeiro comando da transação; dentro de um bloco atômico (os
-    testes), a leitura segue nele.
-    """
-    if connection.in_atomic_block:
-        yield
-        return
-    with transaction.atomic():
-        with connection.cursor() as cursor:
-            cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
-        yield
 
 
 def _slug(texto: str) -> str:
@@ -133,7 +115,7 @@ def gerar(pedido_id: uuid.UUID) -> None:
         contexto = tipos.Contexto(
             hoje=timezone.localdate(agora), agora=agora, usuario_id=pedido.pedido_por_id
         )
-        with _leitura_do_mesmo_instante():
+        with leitura.do_mesmo_instante():
             documentos = montar_documentos(tipo, pedido, contexto)
             quem = acesso.usuario_por_id(pedido.pedido_por_id)
             dados_marca = marca.marca_para_pdf()

@@ -63,7 +63,7 @@ describe('segurança da caixa e do push', () => {
       expect(api.pedidos.filter((pedido) => pedido.rota.endsWith('/aparelhos/'))).toHaveLength(2),
     )
     await act(async () => tocarNoAviso(AVISO.id))
-    await screen.findByText('Este item ainda não abre no app.')
+    await screen.findByText(AVISO.texto)
     api.desligarRede()
     await act(async () => definirRede(false))
     await fireEvent.press(screen.getByRole('tab', { name: 'Mais' }))

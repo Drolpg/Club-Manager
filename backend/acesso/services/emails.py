@@ -5,14 +5,19 @@ HTML saem das mesmas partes, por `kernel.correio` (RF-195).
 """
 
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from acesso.domain.cadastro import verificar_ate
 from acesso.models import Situacao, TrocaDeEmail, Usuario
 from acesso.services.tokens import gerar_token_da_troca, gerar_token_de_verificacao
 from kernel import correio
+
+# Até aqui, dizer "24 horas" ainda é verdade para quem lê.
+_LINK_RECENTE = timedelta(minutes=30)
 
 
 def _enviar_com_link(
@@ -133,6 +138,13 @@ def avisar_troca_concluida(troca_id: uuid.UUID) -> None:
     TrocaDeEmail.objects.filter(pk=troca.pk).update(email_anterior="")
 
 
+def _prazo_do_link(usuario: Usuario) -> str:
+    """No reenvio, quando o link vence de verdade: o prazo conta do cadastro (RN-057)."""
+    if timezone.now() - usuario.criado_em < _LINK_RECENTE:
+        return "Ele vale por 24 horas."
+    return f"Ele vale até {timezone.localtime(verificar_ate(usuario.criado_em)):%d/%m/%Y, às %H:%M}."
+
+
 def enviar_verificacao(usuario_id: uuid.UUID) -> None:
     usuario = Usuario.objects.filter(pk=usuario_id, situacao=Situacao.AGUARDANDO_VERIFICACAO).first()
     if usuario is None:
@@ -143,7 +155,7 @@ def enviar_verificacao(usuario_id: uuid.UUID) -> None:
         saudacao=f"Olá, {usuario.nome}.",
         explicacao=(
             "Para concluir o seu cadastro no Club Manager, confirme o seu e-mail abrindo o link abaixo. "
-            "Ele vale por 24 horas."
+            f"{_prazo_do_link(usuario)}"
         ),
         caminho=f"/verificar/{gerar_token_de_verificacao(usuario)}",
         botao="Confirmar o e-mail",
