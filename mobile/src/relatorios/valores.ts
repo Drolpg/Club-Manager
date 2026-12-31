@@ -5,15 +5,15 @@ import { TEXTOS } from '@/textos'
 
 import type { Linha, TabelaNaTela } from './naTela'
 
-/** Inteiro com o ponto de milhar, sem passar pelo idioma do aparelho. */
-export const inteiro = (valor: number) => String(valor).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+/** Inteiro com o ponto de milhar, sem conta e sem o idioma do aparelho. */
+export const inteiro = (valor: number | string) => String(valor).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 
 /** O valor como a pessoa lê; vazio, null. O tipo que este app ainda não conhece sai como veio. */
 export function comoTexto(tipo: string, valor: Linha[number] | undefined): string | null {
   if (valor === null || valor === undefined || valor === '') return null
   if (tipo === 'DINHEIRO') return reais(String(valor))
   if (tipo === 'DATA') return dataDaApi(String(valor))
-  if (tipo === 'INTEIRO') return inteiro(Number(valor))
+  if (tipo === 'INTEIRO') return inteiro(String(valor))
   if (tipo === 'SIM_NAO') return valor ? TEXTOS.relatorios.sim : TEXTOS.relatorios.nao
   return String(valor)
 }

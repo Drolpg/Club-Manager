@@ -65,7 +65,10 @@ async function abrir(usuario: UsuarioFalso = pendente, extras: Record<string, Re
 }
 
 const tocar = (nome: string) => fireEvent.press(screen.getByRole('button', { name: nome }))
-const confirmar = () => act(async () => (alerta.mock.calls.at(-1)?.[2] as AlertButton[])[1]?.onPress?.())
+const confirmar = () => {
+  const [, , botoes] = alerta.mock.calls.at(-1) as [string, string, AlertButton[]]
+  return act(async () => botoes[1]?.onPress?.())
+}
 
 describe('cadastro que aguarda verificação', () => {
   it('mostra até quando vale e os botões da API', async () => {
