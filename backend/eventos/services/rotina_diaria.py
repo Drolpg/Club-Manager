@@ -6,7 +6,7 @@ evento é tratado na própria transação; o erro de um vai para o log e não im
 
 import logging
 import uuid
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time
 
 from django.db import transaction
 from django.utils import timezone
@@ -60,7 +60,7 @@ def executar(hoje: date) -> dict[str, int]:
             logger.exception("eventos.rotina_diaria.cancelar_falhou", extra={"evento_id": str(evento_id)})
             contagem["erros"] += 1
     publicados = Evento.objects.filter(
-        situacao=S.PUBLICADO.value, inicio__lt=_inicio_do_dia(hoje + timedelta(days=1))
+        situacao=S.PUBLICADO.value, inicio__lt=_inicio_do_dia(hoje)
     ).values_list("id", flat=True)
     for evento_id in list(publicados):
         try:
