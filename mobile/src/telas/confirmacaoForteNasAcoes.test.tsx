@@ -250,6 +250,7 @@ const ACOES: Acao[] = [
   acaoDoUsuario('2. reativar usuário', 'reativar', 'reativar', 'Reativar'),
   acaoDoUsuario('3. tornar admin', 'tornar_admin', 'tornar-admin', 'Tornar admin'),
   acaoDoUsuario('4. tirar o papel de admin', 'remover_admin', 'remover-admin', 'Tirar o papel de admin'),
+  acaoDoUsuario('27. excluir um cadastro pendente', 'excluir_cadastro', 'excluir-cadastro', 'Excluir cadastro'),
   acaoDoAparelho(
     '5. encerrar a sessão de outro',
     rotaDeEncerrarSessao(idDoAparelho(1), ID),

@@ -1589,7 +1589,20 @@ export const TEXTOS = {
     ateOMes: 'Até o mês',
     soPendentes: 'Só pendentes',
     prazoDoArquivo: 'O arquivo fica disponível por 7 dias depois de pronto.',
+    limiteDaTela: 'Na tela cabem até 12 meses.',
     pedir: 'Pedir',
+    verNaTela: 'Ver na tela',
+    verAgora: 'Ver agora',
+    extratoDoMes: 'Extrato do mês',
+    inadimplenciaDeHoje: 'Inadimplência de hoje',
+    pedirEm: (formato: string) => `Pedir em ${formato}`,
+    resumo: 'Resumo',
+    semRegistros: 'Nenhum registro.',
+    relatorioVazio: 'Nenhum registro neste relatório.',
+    linhasMostradas: (vistas: string, total: string) => `Mostrando ${vistas} de ${total} linhas.`,
+    mudouNoMeio: 'Este relatório mudou enquanto você lia. Puxe a tela para baixo para carregar de novo.',
+    sim: 'Sim',
+    nao: 'Não',
     pedidoNaFila: 'Pedido na fila. Você recebe um aviso quando o arquivo ficar pronto.',
     formaDesconhecida: 'Este relatório ainda não pode ser pedido pelo app.',
     meusRelatorios: 'Meus relatórios',
@@ -1912,6 +1925,24 @@ export const TEXTOS = {
         confirmacao: (nome: string) => `${nome} deixa de ser admin agora.`,
       },
     },
+    // Quem aguarda verificação, com os mesmos dizeres do site (RF-206 e RF-207).
+    cadastroPendente: {
+      prazo: 'Verificar até',
+      prazoVencido: 'O prazo acabou.',
+      reenviar: 'Reenviar o link',
+      confirmarReenvio: (nome: string, email: string, ate: string) =>
+        `Enviamos outro link de verificação para ${email}, o e-mail de ${nome}. O prazo continua o mesmo: ${ate}.`,
+      reenviado: (email: string) =>
+        `Pedimos o envio de outro link para ${email}. Se ele não chegar, confira com a pessoa se a caixa dela ` +
+        'está cheia ou se o e-mail foi digitado errado.',
+      recusasDoReenvio: { MUITAS_TENTATIVAS: 'Muitos envios na última hora. Espere para pedir de novo.' },
+      excluir: 'Excluir cadastro',
+      confirmarExclusao: (nome: string) =>
+        `O cadastro de ${nome} sai do sistema, e não dá para desfazer. O nome de usuário e o e-mail ficam ` +
+        'livres, e a pessoa precisa de outro convite.',
+      excluido: 'Cadastro excluído. O nome de usuário e o e-mail ficaram livres. Gere outro convite.',
+      irAosConvites: 'Ir para Convites',
+    },
     // Os mesmos dizeres do site (RF-181 e RF-182).
     corrigirNome: {
       titulo: 'Corrigir nome',
@@ -1986,6 +2017,8 @@ export const TEXTOS = {
       SESSAO_DO_APLICATIVO_ENCERRADA: 'Saiu do aplicativo',
       CONVITE_USADO: 'Convite usado',
       CADASTRO_CONCLUIDO: 'Cadastro concluído',
+      VERIFICACAO_REENVIADA: 'Link de verificação reenviado',
+      CADASTRO_DESCARTADO: 'Cadastro sem verificação excluído',
       SENHA_REDEFINIDA: 'Senha redefinida',
       TELEFONE_ALTERADO: 'Telefone alterado',
       NOME_CORRIGIDO: 'Nome corrigido',
