@@ -33,7 +33,7 @@ TIPOS_DE_NOTIFICACAO: dict[str, tuple[bool, str]] = {
     ),
     NOTIF_PUBLICADO: (False, "Um evento entrou no calendário."),
     NOTIF_DESPUBLICADO: (False, "Um evento em que você disse que vai saiu do calendário."),
-    NOTIF_REALIZACAO_PENDENTE: (True, "A data de um evento chegou: confirme se ele aconteceu."),
+    NOTIF_REALIZACAO_PENDENTE: (True, "A data de um evento passou: confirme se ele aconteceu."),
     NOTIF_REALIZADO: (False, "O seu evento foi confirmado como realizado."),
     NOTIF_CANCELADO: (False, "Um evento foi cancelado."),
     NOTIF_CANCELADO_PELA_DATA: (False, "O seu evento foi cancelado porque a data passou sem aprovação."),
@@ -48,7 +48,7 @@ TEXTOS_DO_PUSH: dict[str, notificacoes.TextoDoPush] = {
         "Evento fora do calendário", "Um evento em que você disse que vai saiu do calendário."
     ),
     NOTIF_REALIZACAO_PENDENTE: notificacoes.TextoDoPush(
-        "Confirmar evento", "A data de um evento chegou: confirme se ele aconteceu."
+        "Confirmar evento", "A data de um evento passou: confirme se ele aconteceu."
     ),
     NOTIF_REALIZADO: notificacoes.TextoDoPush(
         "Evento realizado", "Um evento seu foi confirmado como realizado."
