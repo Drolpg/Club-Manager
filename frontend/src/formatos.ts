@@ -53,7 +53,7 @@ export const MESES = Array.from({ length: 12 }, (_, mes) =>
   comMaiuscula(nomeDoMes.format(new Date(Date.UTC(2026, mes, 1)))),
 )
 
-/** De "segunda-feira" a "domingo": a posição mais um é o número do dia na API. 5 de janeiro de 2026 é segunda. */
+/** De "segunda-feira" a "domingo": a posição mais um é o número do dia na API. 05/01/2026 é segunda. */
 export const DIAS_DA_SEMANA = Array.from({ length: 7 }, (_, dia) =>
   diaDaSemana.format(new Date(Date.UTC(2026, 0, 5 + dia))),
 )
@@ -75,9 +75,9 @@ export function dataPorExtenso(valor: string): string {
   return comMaiuscula(`${diaDaSemana.format(data)}, ${data.getUTCDate()} de ${nomeDoMes.format(data)}`)
 }
 
-/** "2026-11" em "Novembro 2026". */
+/** "2026-11" em "Novembro de 2026", para um título. */
 export function mesPorExtenso(mes: string): string {
-  return comMaiuscula(`${nomeDoMes.format(new Date(`${mes}-01T00:00:00Z`))} ${mes.slice(0, 4)}`)
+  return comMaiuscula(`${nomeDoMes.format(new Date(`${mes}-01T00:00:00Z`))} de ${mes.slice(0, 4)}`)
 }
 
 /** A parte que a API manda em milésimos, em porcentagem: 977 vira "97,7%" e 800, "80%". Não arredonda. */

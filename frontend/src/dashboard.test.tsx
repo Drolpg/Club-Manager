@@ -133,9 +133,9 @@ describe('dashboard completo', () => {
 
     const seletor = await screen.findByRole('combobox', { name: 'Mês' })
     expect(within(seletor).getAllByRole('option').map((o) => o.textContent)).toEqual([
-      'Novembro 2026',
-      'Outubro 2026',
-      'Setembro 2026',
+      'Novembro de 2026',
+      'Outubro de 2026',
+      'Setembro de 2026',
     ])
     await userEvent.selectOptions(seletor, '2026-10')
 

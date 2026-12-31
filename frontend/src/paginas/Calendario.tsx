@@ -2,25 +2,12 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { eventos, type EventoNoCalendario } from '../api/eventos'
 import { FalhaComNovaTentativa, Pagina } from '../componentes'
+import { mesPorExtenso } from '../formatos'
 import { mensagemDosErros } from '../mensagens'
 import { useErroDaLista } from '../useErroDaLista'
 import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { Botao, EstadoVazio, IconeSetaDireita, IconeSetaEsquerda, SeloDeSituacao } from '../ui'
 
-const MESES = [
-  'janeiro',
-  'fevereiro',
-  'março',
-  'abril',
-  'maio',
-  'junho',
-  'julho',
-  'agosto',
-  'setembro',
-  'outubro',
-  'novembro',
-  'dezembro',
-]
 const DIAS_DA_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
 interface Mes {
@@ -89,9 +76,7 @@ export function Calendario() {
         <Botao type="button" tamanho="pequeno" onClick={() => mudarMes(-1)}>
           <IconeSetaEsquerda /> Mês anterior
         </Botao>
-        <h2>
-          {MESES[mes.mes]} de {mes.ano}
-        </h2>
+        <h2>{mesPorExtenso(noMes)}</h2>
         <Botao type="button" tamanho="pequeno" onClick={() => mudarMes(1)}>
           Próximo mês <IconeSetaDireita />
         </Botao>
@@ -108,7 +93,7 @@ export function Calendario() {
       <div
         className="calendario largura-do-calendario"
         role="grid"
-        aria-label={`${MESES[mes.mes]} de ${mes.ano}`}
+        aria-label={mesPorExtenso(noMes)}
       >
         {DIAS_DA_SEMANA.map((dia) => (
           <div key={dia} className="calendario-cabecalho" role="columnheader">
