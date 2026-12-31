@@ -67,10 +67,11 @@ describe('a solicitação aberta pela notificação', () => {
     expect(await screen.findByRole('button', { name: 'Marcar todas como lidas' })).toBeOnTheScreen()
   })
 
-  it('outro tipo de item continua na notificação aberta, com o aviso de que não abre no app', async () => {
+  it('um tipo que o app não conhece fica na notificação aberta, sem dizer que falta algo', async () => {
     await abrirCaixa(api())
     await fireEvent.press(await screen.findByText('Papel de administrador'))
-    expect(await screen.findByText('Este item ainda não abre no app.')).toBeOnTheScreen()
+    expect(await screen.findByText(DE_OUTRO_TIPO.texto)).toBeOnTheScreen()
+    expect(screen.queryByText(/ainda não abre/)).toBeNull()
   })
 
   it('o toque no push abre o detalhe, e voltar leva à caixa', async () => {

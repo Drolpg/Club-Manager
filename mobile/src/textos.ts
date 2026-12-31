@@ -154,7 +154,7 @@ export const TEXTOS = {
   soNaoLidas: 'Só não lidas',
   nenhumaNaoLida: 'Nenhuma notificação não lida.',
   notificacaoTitulo: 'Notificação',
-  itemAindaNaoAbreNoApp: 'Este item ainda não abre no app.',
+  verMeuAcesso: 'Ver meu acesso',
   voltar: 'Voltar',
   cartaoPermissaoTitulo: 'Ative as notificações',
   cartaoPermissaoTexto: 'Saiba na hora quando algo pede a sua ação.',
@@ -1910,6 +1910,42 @@ export const TEXTOS = {
       remover_admin: {
         rotulo: 'Tirar o papel de admin',
         confirmacao: (nome: string) => `${nome} deixa de ser admin agora.`,
+      },
+    },
+    // Os mesmos dizeres do site (RF-181 e RF-182).
+    corrigirNome: {
+      titulo: 'Corrigir nome',
+      explicacao:
+        'O nome novo aparece em todo o sistema, também nos registros antigos. O nome de usuário não muda.',
+      avisoPorEmail: 'A pessoa recebe um e-mail avisando da correção.',
+      campo: 'Nome',
+      igual: 'Digite um nome diferente do atual.',
+      enviar: 'Salvar nome',
+      confirmacao: (atual: string, novo: string) => `${atual} passa a aparecer como ${novo} em todo o sistema.`,
+      feito: (nome: string) => `Nome corrigido para ${nome}.`,
+      recusas: {
+        USUARIO_NAO_ESTA_ATIVO: 'Quem ainda não verificou o e-mail não pode ter o nome corrigido.',
+        MUITAS_TENTATIVAS: 'Muitas correções na última hora. Espere para corrigir de novo.',
+      },
+    },
+    trocarEmail: {
+      titulo: 'Trocar e-mail',
+      atual: (nome: string, email: string) => `E-mail atual de ${nome}: ${email}`,
+      nadaMudaAgora:
+        'Nada muda agora. Enviamos um link ao e-mail novo, e a troca só acontece quando a pessoa o abrir e ' +
+        'digitar a senha da conta. O link vale 24 horas, e um pedido novo cancela o anterior.',
+      depoisDaTroca:
+        'O e-mail atual recebe um aviso. Quando a troca acontecer, as sessões da pessoa terminam, e ela entra ' +
+        'de novo.',
+      campo: 'E-mail novo',
+      enviar: 'Enviar o link',
+      confirmacao: (email: string) => `O link vai para ${email}. Confira o endereço antes de enviar.`,
+      feito: (email: string) =>
+        `Enviamos o link para ${email}. Ele vale 24 horas. O e-mail só muda quando a pessoa abrir o link e ` +
+        'digitar a senha da conta.',
+      recusas: {
+        USUARIO_NAO_ESTA_ATIVO: 'Só uma conta ativa pode trocar de e-mail.',
+        MUITAS_TENTATIVAS: 'Muitos pedidos de troca na última hora. Espere para pedir de novo.',
       },
     },
     gerarConvite: 'Gerar convite',

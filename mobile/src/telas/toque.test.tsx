@@ -90,7 +90,7 @@ describe('toque no push', () => {
     const falsa = api()
     await abrirDentro(falsa)
     expect(await screen.findByText('Seu papel de administrador mudou.')).toBeOnTheScreen()
-    expect(screen.getByText('Este item ainda não abre no app.')).toBeOnTheScreen()
+    expect(screen.getByRole('header', { name: 'Notificação' })).toBeOnTheScreen()
     expect(contar(falsa, LER)).toBe(1)
     expect(sistemaFalso.esquecerUltimoToque).toHaveBeenCalled()
   })
@@ -114,7 +114,7 @@ describe('toque no push', () => {
     await fireEvent.press(screen.getByRole('tab', { name: 'Início' }))
     await fireEvent.press(screen.getByRole('tab', { name: /^Avisos/ }))
     expect(await screen.findByRole('button', { name: 'Marcar todas como lidas' })).toBeOnTheScreen()
-    expect(screen.queryByText('Este item ainda não abre no app.')).toBeNull()
+    expect(screen.queryByRole('header', { name: 'Notificação' })).toBeNull()
   })
 
   it('enquanto a abertura confere a sessão, o toque espera e é atendido depois da confirmação', async () => {
