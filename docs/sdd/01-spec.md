@@ -1011,8 +1011,8 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-014` | Implementado | `backend/acesso/tests/test_criar_admin.py` |
 | `RF-116` | Implementado | `backend/acesso/tests/test_usuarios_admin.py` (CA-31 e CA-32) |
 | `RF-117` | Implementado | `backend/acesso/tests/test_usuarios_admin.py` (CA-27), `backend/acesso/tests/test_convites.py` (CA-08) |
-| `RF-206`, `RN-057` | Em implementação (na API) | `backend/acesso/tests/test_cadastro_pendente.py` (o link vale, o prazo não estica, os limites somados e por quem pede), `backend/acesso/tests/test_acoes_dos_itens.py` |
-| `RF-207`, `RN-056` | Em implementação (na API) | `backend/acesso/tests/test_cadastro_pendente.py` (nome de usuário e e-mail livres, convite usado, auditoria nos dois itens, e as corridas com a verificação e com o descarte, no PostgreSQL) |
+| `RF-206`, `RN-057` | Em implementação (na API e no site) | `backend/acesso/tests/test_cadastro_pendente.py` (o link vale, o prazo não estica, os limites somados e por quem pede), `backend/acesso/tests/test_acoes_dos_itens.py`, `frontend/src/cadastroPendente.test.tsx` |
+| `RF-207`, `RN-056` | Em implementação (na API e no site) | `backend/acesso/tests/test_cadastro_pendente.py` (nome de usuário e e-mail livres, convite usado, auditoria nos dois itens, e as corridas com a verificação e com o descarte, no PostgreSQL), `frontend/src/cadastroPendente.test.tsx` |
 | `RF-143` | Implementado | `backend/acesso/tests/test_telefone.py` (só o próprio telefone, e a auditoria sem o número), `backend/acesso/tests/test_telefone_opcional.py` (apagar), `frontend/src/telefoneOpcional.test.tsx`, `mobile/src/telas/telefoneOpcional.test.tsx` |
 | `RF-185` | Em implementação (site e app) | `frontend/src/avisoDePrivacidade.test.tsx`, `mobile/src/acesso/textos.test.ts`, `mobile/src/telas/cadastro.test.tsx` (o texto, palavra por palavra) |
 | `RF-186` | Em implementação (site e app) | `frontend/src/avisoDoComprovante.test.tsx`, `mobile/src/telas/avisoDoComprovante.test.tsx` (os cinco pontos, e a ausência na cotação) |
@@ -1113,7 +1113,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-145` | Implementado | `backend/relatorios/tests/test_parte5_pedidos.py` (CA-01), `backend/relatorios/tests/test_parte7_rotina_diaria.py` (CA-13) |
 | `RF-146` | Implementado | `backend/relatorios/tests/test_parte7_rotina_diaria.py` (CA-13 e CA-14), `backend/relatorios/tests/test_parte9_relatorios_http.py` (CA-09) |
 | `RF-147` | Implementado | `backend/relatorios/tests/test_parte9_relatorios_http.py` (CA-09, CA-11 e CA-12) |
-| `RF-205`, `RN-058` | Em implementação (na API) | `backend/relatorios/tests/test_em_tela.py` (cada um dos seis igual ao CSV, com estorno no meio; quem pode; os 12 meses; as partes; nada gravado) |
+| `RF-205`, `RN-058` | Em implementação (na API e no site) | `backend/relatorios/tests/test_em_tela.py` (cada um dos seis igual ao CSV, com estorno no meio; quem pode; os 12 meses; as partes; nada gravado), `frontend/src/relatorios.test.tsx` |
 | `RN-022` | Implementado | `backend/relatorios/tests/test_parte5_pedidos.py` (CA-02), `backend/relatorios/tests/test_parte8_conteudo.py` (CA-22), `backend/relatorios/tests/test_parte9_relatorios_http.py` (CA-10) |
 | `RF-112` | Implementado | `backend/marca/tests/test_rotas_e_seguranca.py` (CA-09 e CA-14), `backend/marca/tests/test_modelos_e_servicos.py` (CA-05, CA-09 e CA-14) |
 | `RF-113` | Implementado | `frontend/src/marca.test.tsx` (CA-21 e CA-22), `backend/marca/tests/test_dominio_cores.py` (três temas derivados das cores base), `frontend/src/iconeDoClube.test.tsx` (escudo no ícone da aba e da tela inicial, e o neutro sem ele) |

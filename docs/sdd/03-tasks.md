@@ -524,8 +524,8 @@ manhã seguinte ao evento.
 - [ ] App: a seta das abas não cobre o nome com a letra no máximo
 - [ ] App: o aviso de permissão, de classificação, de papel de admin e de diretor desativado leva ao lugar certo
 - [ ] App: corrigir o nome e pedir a troca do e-mail (`RF-181`, `RF-182`)
-- [ ] Site e app: as telas do cadastro pendente e do relatório
-- [ ] Tirar o que sobrou de `aprovadores_gastos` no site e no app
+- [x] Site: as telas do cadastro pendente e do relatório, sem o que sobrou de `aprovadores_gastos`
+- [ ] App: as telas do cadastro pendente e do relatório, sem o que sobrou de `aprovadores_gastos`
 - [ ] Atualizar os débitos com o que o teste no celular provou
 - [ ] Conferir o app `1.2.0` contra a API nova (`RNF-38`)
 - [ ] QA e revisão de segurança por outra pessoa, e auditoria de coerência
