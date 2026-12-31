@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
   pedidosDeRelatorio,
+  relatorioNaTela,
+  type ConsultaDeRelatorio,
   type FormaDosParametros,
   type NovoPedido,
   type PedidoDeRelatorio,
+  type RelatorioNaTela,
   type TipoDeRelatorio,
 } from '../api/relatorios'
 import { CamposDePeriodo } from '../CampoDeData'
@@ -41,6 +44,7 @@ import { useErroDaLista } from '../useErroDaLista'
 import { useChaveDeEnvio } from '../useChaveDeEnvio'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
+import { ResultadoNaTela } from './ResultadoNaTela'
 
 /** Enquanto há pedido na fila ou gerando, a lista é consultada de novo neste intervalo. */
 export const INTERVALO_DOS_PEDIDOS_MS = 3000
@@ -57,6 +61,12 @@ interface Rascunho {
 const MES_DE_FIM_ANTES = 'O mês de fim vem antes do de início.'
 
 const VAZIO: Rascunho = { soPendentes: false }
+
+/** Os relatórios que se abrem com um toque, sem escolher nada. */
+const ATALHOS: { codigo: string; rotulo: string; parametros: () => Record<string, unknown> }[] = [
+  { codigo: 'EXTRATO', rotulo: 'Extrato do mês', parametros: () => ({ mes: hoje().slice(0, 7) }) },
+  { codigo: 'INADIMPLENCIA', rotulo: 'Inadimplência de hoje', parametros: () => ({}) },
+]
 
 /** Os parâmetros que a API espera, pela forma do tipo; quem valida é a API. */
 function parametrosDe(forma: FormaDosParametros, rascunho: Rascunho): Record<string, unknown> {
@@ -108,6 +118,12 @@ export function Relatorios() {
   const [temMais, definirTemMais] = useState<boolean | null>(null)
   const pedirLista = useOrdemDasRespostas()
   const maisPedidos = useCarregarMais('')
+  // Fica na tela até outro ser pedido: mexer no formulário não troca os números que a pessoa está lendo.
+  const [aberto, definirAberto] = useState<{
+    vez: number
+    consulta: ConsultaDeRelatorio
+    relatorio: RelatorioNaTela
+  } | null>(null)
   const chave = useChaveDeEnvio()
   const { enviando, travar } = useTravaDeEnvio()
   const protecao = useProtecao(enviando)
@@ -178,6 +194,19 @@ export function Relatorios() {
     })
   }
 
+  function verNaTela(consulta: ConsultaDeRelatorio) {
+    void travar(async () => {
+      definirAviso('')
+      try {
+        const relatorio = await relatorioNaTela(consulta)
+        definirErro(null)
+        definirAberto((atual) => ({ vez: (atual?.vez ?? 0) + 1, consulta, relatorio }))
+      } catch (falha) {
+        definirErro(falha)
+      }
+    })
+  }
+
   function pedir(evento: FormEvent) {
     evento.preventDefault()
     if (!tipo) return
@@ -209,8 +238,26 @@ export function Relatorios() {
     mudarPeriodo({ mes: undefined, ...datas, pronto })
   }
 
+  const atalhos = ATALHOS.filter(({ codigo: doAtalho }) =>
+    tipos.some((t) => t.codigo === doAtalho && t.em_tela),
+  )
+
   return (
     <Pagina titulo="Relatórios">
+      {atalhos.length > 0 && (
+        <div className="grupo-botoes" role="group" aria-label="Ver agora">
+          {atalhos.map(({ codigo: doAtalho, rotulo, parametros }) => (
+            <Botao
+              key={doAtalho}
+              type="button"
+              disabled={enviando}
+              onClick={() => verNaTela({ tipo: doAtalho, parametros: parametros() })}
+            >
+              {rotulo}
+            </Botao>
+          ))}
+        </div>
+      )}
       <Cartao titulo="Pedir relatório">
         <form onSubmit={pedir} aria-label="Pedir relatório" className="pilha">
           <div className="grade-duas-colunas">
@@ -304,9 +351,23 @@ export function Relatorios() {
               </div>
             </fieldset>
           )}
-          <p className="ajuda">O arquivo fica disponível por 7 dias depois de pronto.</p>
+          <p className="ajuda">
+            {tipo?.em_tela && 'Na tela cabem até 12 meses. '}O arquivo fica disponível por 7 dias depois de pronto.
+          </p>
           <div className="grupo-botoes">
-            <Botao type="submit" variante="primario" disabled={!tipo || enviando}>
+            {tipo?.em_tela && (
+              <Botao
+                type="button"
+                variante="primario"
+                disabled={enviando}
+                onClick={() =>
+                  verNaTela({ tipo: tipo.codigo, parametros: parametrosDe(tipo.parametros, rascunho) })
+                }
+              >
+                Ver na tela
+              </Botao>
+            )}
+            <Botao type="submit" variante={tipo?.em_tela ? undefined : 'primario'} disabled={!tipo || enviando}>
               Pedir
             </Botao>
           </div>
@@ -318,6 +379,18 @@ export function Relatorios() {
       </FalhaComNovaTentativa>
       <Alerta>{mensagemDosErros(erro)}</Alerta>
       <Alerta variante="ok">{aviso || null}</Alerta>
+
+      {aberto && (
+        <ResultadoNaTela
+          key={aberto.vez}
+          consulta={aberto.consulta}
+          relatorio={aberto.relatorio}
+          formatos={tipos.find((t) => t.codigo === aberto.consulta.tipo)?.formatos ?? []}
+          enviando={enviando}
+          aoExportar={(novo) => enviar({ ...aberto.consulta, formato: novo })}
+          aoFechar={() => definirAberto(null)}
+        />
+      )}
 
       <h2>Meus relatórios</h2>
       {temMais !== null && !pedidos.length && (

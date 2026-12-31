@@ -130,8 +130,6 @@ describe('aprovador indicado no orçamento do evento', () => {
       categorias_saida: [{ id: 'cat-s1', nome: 'Eventos' }],
       categorias_entrada: [],
       setores: [{ id: 'set-1', nome: 'Eventos' }],
-      // A lista antiga inclui quem abre o orçamento: a tela não pode mais montar o campo com ela.
-      aprovadores_gastos: [BIA, CAIO, DORA],
       diretores_ativos: [BIA, CAIO, DORA, ELIANE],
       precisa_indicar_aprovador: precisaIndicar,
       aprovadores_elegiveis: precisaIndicar ? [DORA, ELIANE] : [],

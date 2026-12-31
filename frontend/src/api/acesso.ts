@@ -11,6 +11,8 @@ export interface Usuario {
   tem_cargo: boolean
   /** O que quem consulta pode fazer com esta conta. Só vem na lista de usuários. */
   acoes?: string[]
+  /** Até quando quem aguarda verificação pode confirmar o e-mail. Só vem na lista de usuários. */
+  verificar_ate?: string | null
   /** Os dados da pessoa saíram a pedido dela. Só vem na lista de usuários. */
   anonimizado?: boolean
 }
@@ -128,6 +130,9 @@ export const acesso = {
   acaoDeUsuario: (id: string, acao: AcaoDeUsuario) => apiPost<Usuario>(`${base}/usuarios/${id}/${acao}/`),
   corrigirNome: (id: string, nome: string) => apiPost<Usuario>(`${base}/usuarios/${id}/nome/`, { nome }),
   trocarEmail: (id: string, email: string) => apiPost<null>(`${base}/usuarios/${id}/trocar-email/`, { email }),
+  reenviarVerificacaoDe: (id: string) =>
+    apiPost<null>(`${base}/usuarios/${id}/reenviar-verificacao/`),
+  excluirCadastro: (id: string) => apiPost<null>(`${base}/usuarios/${id}/excluir-cadastro/`),
   anonimizar: (id: string, pedido: PedidoDeAnonimizacao) =>
     apiPost<Usuario>(`${base}/usuarios/${id}/anonimizar/`, pedido),
   consultarTrocaDeEmail: (token: string) =>

@@ -53,8 +53,8 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-014 | O primeiro admin é criado por um procedimento seguro, sem senha padrão | Implementado |
 | RF-116 | O admin dá e tira o papel de admin de outro usuário | Implementado |
 | RF-117 | O admin consulta os convites e os usuários, com a situação de cada um | Implementado |
-| RF-206 | O admin reenvia o link de verificação a quem ainda não verificou o e-mail, no site e no app, e vê até quando o cadastro vale | Em implementação |
-| RF-207 | O admin exclui, no site e no app, o cadastro de quem ainda não verificou o e-mail, e o nome de usuário e o e-mail voltam a ficar livres | Em implementação |
+| RF-206 | O admin reenvia o link de verificação a quem ainda não verificou o e-mail, no site e no app, e vê até quando o cadastro vale | Implementado |
+| RF-207 | O admin exclui, no site e no app, o cadastro de quem ainda não verificou o e-mail, e o nome de usuário e o e-mail voltam a ficar livres | Implementado |
 
 ##### Identidade e Permissões — permissões; Auditoria (M3)
 
@@ -222,7 +222,7 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-145 | O sistema registra na auditoria cada pedido de relatório, com tipo, formato e parâmetros, e cada expiração de arquivo, sem o conteúdo | Implementado |
 | RF-146 | O arquivo gerado fica disponível só para quem pediu, por 7 dias, e depois expira; o pedido continua no histórico como expirado | Implementado |
 | RF-147 | O usuário acompanha os próprios pedidos de relatório e baixa os prontos | Implementado |
-| RF-205 | O usuário vê na tela, no site e no app, os seis relatórios do clube, com os mesmos números do arquivo, e dali pede o PDF ou o CSV | Em implementação |
+| RF-205 | O usuário vê na tela, no site e no app, os seis relatórios do clube, com os mesmos números do arquivo, e dali pede o PDF ou o CSV | Implementado |
 
 ##### Marca (M11)
 
@@ -1011,8 +1011,8 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-014` | Implementado | `backend/acesso/tests/test_criar_admin.py` |
 | `RF-116` | Implementado | `backend/acesso/tests/test_usuarios_admin.py` (CA-31 e CA-32) |
 | `RF-117` | Implementado | `backend/acesso/tests/test_usuarios_admin.py` (CA-27), `backend/acesso/tests/test_convites.py` (CA-08) |
-| `RF-206`, `RN-057` | Em implementação (na API) | `backend/acesso/tests/test_cadastro_pendente.py` (o link vale, o prazo não estica, os limites somados e por quem pede), `backend/acesso/tests/test_acoes_dos_itens.py` |
-| `RF-207`, `RN-056` | Em implementação (na API) | `backend/acesso/tests/test_cadastro_pendente.py` (nome de usuário e e-mail livres, convite usado, auditoria nos dois itens, e as corridas com a verificação e com o descarte, no PostgreSQL) |
+| `RF-206`, `RN-057` | Implementado | `backend/acesso/tests/test_cadastro_pendente.py` (o link vale, o prazo não estica, os limites somados e por quem pede), `backend/acesso/tests/test_acoes_dos_itens.py`, `frontend/src/cadastroPendente.test.tsx`, `mobile/src/telas/cadastroPendente.test.tsx` |
+| `RF-207`, `RN-056` | Implementado | `backend/acesso/tests/test_cadastro_pendente.py` (nome de usuário e e-mail livres, convite usado, auditoria nos dois itens, e as corridas com a verificação e com o descarte, no PostgreSQL), `frontend/src/cadastroPendente.test.tsx`, `mobile/src/telas/cadastroPendente.test.tsx` |
 | `RF-143` | Implementado | `backend/acesso/tests/test_telefone.py` (só o próprio telefone, e a auditoria sem o número), `backend/acesso/tests/test_telefone_opcional.py` (apagar), `frontend/src/telefoneOpcional.test.tsx`, `mobile/src/telas/telefoneOpcional.test.tsx` |
 | `RF-185` | Em implementação (site e app) | `frontend/src/avisoDePrivacidade.test.tsx`, `mobile/src/acesso/textos.test.ts`, `mobile/src/telas/cadastro.test.tsx` (o texto, palavra por palavra) |
 | `RF-186` | Em implementação (site e app) | `frontend/src/avisoDoComprovante.test.tsx`, `mobile/src/telas/avisoDoComprovante.test.tsx` (os cinco pontos, e a ausência na cotação) |
@@ -1113,7 +1113,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-145` | Implementado | `backend/relatorios/tests/test_parte5_pedidos.py` (CA-01), `backend/relatorios/tests/test_parte7_rotina_diaria.py` (CA-13) |
 | `RF-146` | Implementado | `backend/relatorios/tests/test_parte7_rotina_diaria.py` (CA-13 e CA-14), `backend/relatorios/tests/test_parte9_relatorios_http.py` (CA-09) |
 | `RF-147` | Implementado | `backend/relatorios/tests/test_parte9_relatorios_http.py` (CA-09, CA-11 e CA-12) |
-| `RF-205`, `RN-058` | Em implementação (na API) | `backend/relatorios/tests/test_em_tela.py` (cada um dos seis igual ao CSV, com estorno no meio; quem pode; os 12 meses; as partes; nada gravado) |
+| `RF-205`, `RN-058` | Implementado | `backend/relatorios/tests/test_em_tela.py` (cada um dos seis igual ao CSV, com estorno no meio; quem pode; os 12 meses; as partes; nada gravado), `frontend/src/relatorios.test.tsx`, `mobile/src/telas/relatorioNaTela.test.tsx` |
 | `RN-022` | Implementado | `backend/relatorios/tests/test_parte5_pedidos.py` (CA-02), `backend/relatorios/tests/test_parte8_conteudo.py` (CA-22), `backend/relatorios/tests/test_parte9_relatorios_http.py` (CA-10) |
 | `RF-112` | Implementado | `backend/marca/tests/test_rotas_e_seguranca.py` (CA-09 e CA-14), `backend/marca/tests/test_modelos_e_servicos.py` (CA-05, CA-09 e CA-14) |
 | `RF-113` | Implementado | `frontend/src/marca.test.tsx` (CA-21 e CA-22), `backend/marca/tests/test_dominio_cores.py` (três temas derivados das cores base), `frontend/src/iconeDoClube.test.tsx` (escudo no ícone da aba e da tela inicial, e o neutro sem ele) |

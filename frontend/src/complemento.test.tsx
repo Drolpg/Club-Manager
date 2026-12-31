@@ -24,7 +24,6 @@ const REFS_GASTOS = {
   categorias_saida: [{ id: 'cat-s1', nome: 'Transporte' }],
   categorias_entrada: [],
   setores: [{ id: 'set-1', nome: 'Logística' }],
-  aprovadores_gastos: [],
   diretores_ativos: [BIA],
 }
 
