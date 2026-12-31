@@ -47,8 +47,8 @@ async function abrirEm(initialUrl: string) {
   await renderRouter('./src/app', { initialUrl })
 }
 
-it('a lista tem as 50 telas com sessão e as 7 públicas', () => {
-  expect(comSessao).toHaveLength(50)
+it('a lista tem as 51 telas com sessão e as 7 públicas', () => {
+  expect(comSessao).toHaveLength(51)
   expect(publicas).toHaveLength(7)
 })
 
