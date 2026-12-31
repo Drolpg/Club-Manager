@@ -277,6 +277,40 @@ def test_cada_tabela_sai_em_partes_de_100_linhas(diretor: Usuario, relatorio_gra
 
 
 @pytest.mark.django_db
+def test_a_versao_da_tabela_e_a_mesma_em_cada_parte_dela(diretor: Usuario, relatorio_grande: None) -> None:
+    primeira, segunda, _ = _ver(diretor, GRANDE).json()["tabelas"]
+
+    for a_partir_de in (0, 100, 200, 300):
+        [parte] = _ver(diretor, GRANDE, tabela=0, a_partir_de=a_partir_de).json()["tabelas"]
+        assert parte["versao"] == primeira["versao"]
+    assert segunda["versao"] != primeira["versao"]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("tipo", PERIODOS)
+def test_sem_mudanca_a_versao_nao_muda(massa: Massa, tipo: str) -> None:
+    antes, depois = (_ver(massa.estornador, tipo, **PERIODOS[tipo]).json()["tabelas"] for _ in range(2))
+
+    assert [t["versao"] for t in antes] == [t["versao"] for t in depois]
+
+
+@pytest.mark.django_db
+def test_a_versao_muda_quando_uma_linha_sai_e_outra_entra(massa: Massa) -> None:
+    """Uma dívida é paga e outra de mesmo valor vence: nem o total de linhas nem o resumo mudam."""
+    antes = _ver(massa.estornador, "INADIMPLENCIA").json()
+    massa.pagar(massa.atrasada, validada_em=local(2026, 11, 20, 9))
+    massa._cobranca_antiga("50.00", date(2026, 10, 3), massa.devedor)
+    massa.rodar_rotina_do_financeiro(local(2026, 11, 20, 9))
+    depois = _ver(massa.estornador, "INADIMPLENCIA").json()
+
+    tabela_antes, tabela_depois = antes["tabelas"][0], depois["tabelas"][0]
+    assert depois["resumo"] == antes["resumo"]
+    assert tabela_depois["total_de_linhas"] == tabela_antes["total_de_linhas"]
+    assert tabela_depois["linhas"] != tabela_antes["linhas"]
+    assert tabela_depois["versao"] != tabela_antes["versao"]
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize(
     ("tipo", "consulta"),
     [("EXTRATO", OUT), ("INADIMPLENCIA", {}), ("PRESTACAO_DE_CONTAS", {"mes": "2026-11"})],

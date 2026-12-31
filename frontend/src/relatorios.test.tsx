@@ -294,6 +294,7 @@ describe('Relatório na tela', () => {
           linhas: linhas(1, 2),
           a_partir_de: 0,
           total_de_linhas: 2,
+          versao: 'v1',
           ...tabela,
         },
       ],
@@ -364,8 +365,14 @@ describe('Relatório na tela', () => {
     expect(screen.getByText('Entrada 200')).toBeInTheDocument()
   })
 
-  it('se o relatório mudou entre as partes, avisa em vez de emendar', async () => {
-    const parte = extrato({ linhas: linhas(101, 3), a_partir_de: 100, total_de_linhas: 103 })
+  // O segundo caso é o de uma linha que saiu e outra que entrou: só a versão conta.
+  it.each([103, 102])('se o relatório mudou entre as partes, avisa em vez de emendar (%i)', async (total) => {
+    const parte = extrato({
+      linhas: linhas(101, 2),
+      a_partir_de: 100,
+      total_de_linhas: total,
+      versao: 'v2',
+    })
     comTela({
       [OUTUBRO]: extrato({ linhas: linhas(1, 100), total_de_linhas: 102 }),
       [`${OUTUBRO}&tabela=0&a_partir_de=100`]: parte,

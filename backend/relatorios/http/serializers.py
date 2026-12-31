@@ -260,6 +260,9 @@ class TabelaNaTelaSerializer(serializers.Serializer[Any]):
     )
     a_partir_de = serializers.IntegerField()
     total_de_linhas = serializers.IntegerField()
+    versao = serializers.CharField(
+        help_text="Muda quando qualquer linha da tabela muda: só emende partes com a mesma versão"
+    )
 
 
 class RelatorioNaTelaSerializer(serializers.Serializer[Any]):

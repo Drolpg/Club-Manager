@@ -41,7 +41,7 @@ function TabelaNaTela({ consulta, inicial }: { consulta: ConsultaDeRelatorio; in
   const [linhas, definirLinhas] = useState(inicial.linhas)
   const [mudou, definirMudou] = useState(false)
   const maisLinhas = useCarregarMais('')
-  const { posicao, titulo, colunas, total_de_linhas: total } = inicial
+  const { posicao, titulo, colunas, total_de_linhas: total, versao } = inicial
   // No celular cada linha vira um cartão, e este é o título dele.
   const principal = colunas.findIndex(({ tipo }) => tipo === 'TEXTO')
 
@@ -50,7 +50,8 @@ function TabelaNaTela({ consulta, inicial }: { consulta: ConsultaDeRelatorio; in
       () => relatorioNaTela(consulta, { tabela: posicao, a_partir_de: linhas.length }),
       ({ tabelas: [parte] }) => {
         // O relatório é montado de novo a cada parte: se ele mudou, a emenda repetiria ou pularia linhas.
-        if (parte.total_de_linhas !== total) definirMudou(true)
+        // O total não basta: uma linha que sai e outra que entra o deixam igual.
+        if (parte.versao !== versao) definirMudou(true)
         else definirLinhas((atuais) => [...atuais, ...parte.linhas])
       },
     )

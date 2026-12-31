@@ -46,6 +46,7 @@ export function extratoNaTela(tabela: Partial<RelatorioFalso['tabelas'][number]>
         linhas: linhasDoExtrato(1, 2),
         a_partir_de: 0,
         total_de_linhas: 2,
+        versao: 'v1',
         ...tabela,
       },
     ],

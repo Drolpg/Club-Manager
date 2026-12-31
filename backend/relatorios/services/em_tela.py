@@ -4,6 +4,7 @@ Quem pode, os parâmetros e o conteúdo são os do catálogo: a tela não tem co
 de novo a cada parte; por isso o período é menor que o do arquivo. Não grava nada, nem na auditoria.
 """
 
+import hashlib
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -29,6 +30,7 @@ class ParteDaTabela:
     linhas: tuple[tuple[Valor, ...], ...]
     a_partir_de: int
     total_de_linhas: int
+    versao: str
 
 
 @dataclass(frozen=True)
@@ -40,6 +42,14 @@ class RelatorioNaTela:
     tabelas: tuple[ParteDaTabela, ...]
 
 
+def _versao(tabela: Tabela) -> str:
+    """Uma marca das linhas todas: a parte seguinte só emenda na anterior se as duas têm a mesma.
+
+    O total não basta: uma linha que sai e outra que entra o deixam igual.
+    """
+    return hashlib.sha256(repr(tabela.linhas).encode()).hexdigest()
+
+
 def _parte(posicao: int, tabela: Tabela, a_partir_de: int) -> ParteDaTabela:
     return ParteDaTabela(
         posicao=posicao,
@@ -48,6 +58,7 @@ def _parte(posicao: int, tabela: Tabela, a_partir_de: int) -> ParteDaTabela:
         linhas=tabela.linhas[a_partir_de : a_partir_de + LINHAS_POR_PARTE],
         a_partir_de=a_partir_de,
         total_de_linhas=len(tabela.linhas),
+        versao=_versao(tabela),
     )
 
 

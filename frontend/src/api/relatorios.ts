@@ -185,6 +185,8 @@ export interface TabelaDoRelatorio {
   linhas: ValorDoRelatorio[][]
   a_partir_de: number
   total_de_linhas: number
+  /** Muda quando qualquer linha da tabela muda. */
+  versao: string
 }
 
 export interface RelatorioNaTela {

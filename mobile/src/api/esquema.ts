@@ -6396,6 +6396,8 @@ export interface components {
             linhas: (string | number | boolean | null)[][];
             a_partir_de: number;
             total_de_linhas: number;
+            /** @description Muda quando qualquer linha da tabela muda: só emende partes com a mesma versão */
+            versao: string;
         };
         /** @description Só `telefone`: qualquer outra chave é recusada, para ninguém mudar nome ou e-mail por esta rota. */
         Telefone: {

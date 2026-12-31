@@ -115,8 +115,9 @@ export function useRelatorioNaTela(consulta: ConsultaDeRelatorio) {
 }
 
 /**
- * As linhas de cada tabela que já chegaram. O relatório é montado de novo a cada parte: se o total mudou, a
- * emenda repetiria ou pularia linhas, e a tabela para de crescer.
+ * As linhas de cada tabela que já chegaram. O relatório é montado de novo a cada parte: se ele mudou, a
+ * emenda repetiria ou pularia linhas, e a tabela para de crescer. O total de linhas não basta para saber: uma que
+ * sai e outra que entra o deixam igual.
  */
 export function usePartes(consulta: ConsultaDeRelatorio, relatorio: RelatorioNaTela) {
   const api = useApi()
@@ -137,7 +138,7 @@ export function usePartes(consulta: ConsultaDeRelatorio, relatorio: RelatorioNaT
     try {
       const parte = { tabela: tabela.posicao, a_partir_de: atual.linhas.length }
       const chegou = (await buscar(api, consulta, parte)).tabelas[0]
-      const mudou = chegou?.total_de_linhas !== tabela.total_de_linhas
+      const mudou = chegou?.versao !== tabela.versao
       const linhas = mudou ? atual.linhas : [...atual.linhas, ...(chegou?.linhas ?? [])]
       definirPartes((antes) => antes.map((uma, i) => (i === indice ? { linhas, mudou } : uma)))
     } catch (erro) {

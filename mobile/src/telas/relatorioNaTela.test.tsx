@@ -112,13 +112,19 @@ describe('relatório na tela', () => {
     expect(consultas.at(-1)).toBe('tipo=EXTRATO&mes=2026-10&tabela=0&a_partir_de=3')
   })
 
-  it('se ele mudou entre as partes, avisa em vez de emendar', async () => {
+  // O segundo caso é o de uma linha que saiu e outra que entrou: só a versão conta.
+  it.each([4, 5])('se ele mudou entre as partes, avisa em vez de emendar (%i)', async (total) => {
     await verOutubro({
       [NA_TELA]: naTela((consulta) =>
         json(
           200,
           consulta.has('tabela')
-            ? extratoNaTela({ linhas: linhasDoExtrato(4, 1), a_partir_de: 3, total_de_linhas: 4 })
+            ? extratoNaTela({
+                linhas: linhasDoExtrato(4, 1),
+                a_partir_de: 3,
+                total_de_linhas: total,
+                versao: 'v2',
+              })
             : extratoNaTela({ linhas: linhasDoExtrato(1, 3), total_de_linhas: 5 }),
         ),
       ),
