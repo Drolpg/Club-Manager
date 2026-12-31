@@ -1,4 +1,4 @@
-"""Cadastro pelo convite, com senha, e verificação do e-mail (RF-004, RF-005)."""
+"""Cadastro pelo convite, com senha, e verificação do e-mail (RF-004, RF-005, RF-206, RF-207)."""
 
 import uuid
 
@@ -14,10 +14,12 @@ from acesso.models import Convite, Situacao, Usuario
 from acesso.services import convites, tokens, usuarios
 from auditoria import public as auditoria
 from kernel import events, fila, rate_limit
+from kernel.errors import BusinessError
 
 # Reenvio do link de verificação: 3 por hora por conta (technical-spec, "Limites").
 _LIMITE_DE_REENVIO = 3
 _JANELA_DE_REENVIO = 60 * 60
+_REENVIOS_POR_QUEM_PEDE = 20
 
 
 def reservar_convite(token: str) -> Convite:
@@ -89,6 +91,11 @@ def verificar(*, token: str) -> Usuario:
     return usuario
 
 
+def _reenvios_da_conta(chave: str) -> tuple[str, str, int]:
+    """A mesma contagem para a própria pessoa e para o admin (RN-057)."""
+    return "reenvio-de-verificacao", chave, _LIMITE_DE_REENVIO
+
+
 def reenviar_verificacao(*, identificador: str) -> None:
     """Reenvia o link a quem aguarda verificação. Nunca diz se a conta existe (RN-025).
 
@@ -103,11 +110,53 @@ def reenviar_verificacao(*, identificador: str) -> None:
     if usuario is not None and cadastro_vencido(agora=timezone.now(), criado_em=usuario.criado_em):
         usuario = None
     chave = str(usuario.id) if usuario is not None else identificador
-    contagem = ("reenvio-de-verificacao", chave, _LIMITE_DE_REENVIO)
-    if not rate_limit.allow([contagem], window=_JANELA_DE_REENVIO):
+    if not rate_limit.allow([_reenvios_da_conta(chave)], window=_JANELA_DE_REENVIO):
         return
     destino = usuario.id if usuario is not None else uuid.uuid4()
     fila.agendar_agora(tasks.enviar_email_de_verificacao, str(destino))
+
+
+def _travar_pendente(ator: Usuario, usuario_id: uuid.UUID) -> Usuario:
+    alvo = usuarios.travar_alvo(ator, usuario_id)
+    usuarios.exigir_situacao(
+        alvo,
+        Situacao.AGUARDANDO_VERIFICACAO,
+        "USUARIO_NAO_AGUARDA_VERIFICACAO",
+        "Este usuário já verificou o e-mail.",
+    )
+    return alvo
+
+
+@transaction.atomic
+def reenviar_pelo_admin(*, ator: Usuario, usuario_id: uuid.UUID) -> None:
+    """O admin pede outro link para quem aguarda verificação (RF-206). O prazo continua o do cadastro."""
+    alvo = _travar_pendente(ator, usuario_id)
+    if cadastro_vencido(agora=timezone.now(), criado_em=alvo.criado_em):
+        raise BusinessError(
+            "PRAZO_DE_VERIFICACAO_VENCIDO",
+            "O prazo de 24 horas deste cadastro acabou. Exclua-o e gere outro convite.",
+        )
+    usuarios.limitar_por_hora(
+        _reenvios_da_conta(str(alvo.id)),
+        ("reenvio-de-verificacao-por-quem-pede", str(ator.id), _REENVIOS_POR_QUEM_PEDE),
+    )
+    auditoria.registrar(ator_id=ator.id, acao="VERIFICACAO_REENVIADA", item_tipo="usuario", item_id=alvo.id)
+    fila.agendar(tasks.enviar_email_de_verificacao, str(alvo.id))
+
+
+@transaction.atomic
+def excluir_pendente(*, ator: Usuario, usuario_id: uuid.UUID) -> None:
+    """O admin tira um cadastro que não verificou o e-mail, sem esperar as 24 horas (RF-207, RN-056).
+
+    O registro vai também para o convite: o histórico do usuário deixa de abrir quando a linha sai.
+    """
+    alvo = _travar_pendente(ator, usuario_id)
+    itens = [("usuario", alvo.id)]
+    itens += [("convite", convite_id) for convite_id in alvo.convites_usados.values_list("id", flat=True)]
+    for item_tipo, item_id in itens:
+        auditoria.registrar(ator_id=ator.id, acao="CADASTRO_DESCARTADO", item_tipo=item_tipo, item_id=item_id)
+    # Pela consulta, como no descarte: o modelo recusa apagar uma conta (RN-004).
+    Usuario.objects.filter(pk=alvo.pk, situacao=Situacao.AGUARDANDO_VERIFICACAO).delete()
 
 
 @transaction.atomic

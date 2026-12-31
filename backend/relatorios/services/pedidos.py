@@ -6,8 +6,9 @@ conferem a situação de novo, com o pedido travado: aplicar fora de ordem não 
 """
 
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 
 from django.db import transaction
@@ -50,26 +51,38 @@ class Arquivo:
     tamanho: int
 
 
-def _tipo_e_formato(tipo: str, formato: str) -> tuple[tipos.TipoDeRelatorio, Formato]:
+def tipo_que_pode_gerar(ator_id: uuid.UUID, tipo: str, formato: str | None = None) -> tipos.TipoDeRelatorio:
+    """O tipo do catálogo, se quem pede está ativo e pode gerá-lo. Vale para o arquivo e para a tela."""
+    _exigir_ativo(ator_id)
     encontrado = tipos.obter(tipo)
     if encontrado is None:
         raise campo_invalido("tipo", "Tipo de relatório desconhecido.")
-    if formato not in {f.value for f in encontrado.formatos}:
+    if formato is not None and formato not in {f.value for f in encontrado.formatos}:
         raise campo_invalido("formato", "Este relatório não sai neste formato.")
-    return encontrado, Formato(formato)
+    if not encontrado.pode_gerar(ator_id):
+        raise erro("PERMISSION_DENIED")
+    return encontrado
+
+
+def validar(
+    tipo: tipos.TipoDeRelatorio,
+    parametros: Mapping[str, Any],
+    hoje: date,
+    limitar: Callable[[Mapping[str, Any]], None] | None = None,
+) -> dict[str, Any]:
+    """Os parâmetros normalizados, ou a recusa no campo."""
+    try:
+        normalizados = tipo.validar_parametros(parametros, hoje)
+        if limitar is not None:
+            limitar(normalizados)
+    except ParametroInvalido as invalido:
+        raise campo_invalido(invalido.campo, invalido.mensagem) from None
+    return normalizados
 
 
 def pedir(ator_id: uuid.UUID, *, tipo: str, formato: str, parametros: Mapping[str, Any]) -> PedidoDeRelatorio:
-    ator = acesso.usuario_por_id(ator_id)
-    if ator is None or not ator.ativo:
-        raise erro("PERMISSION_DENIED")
-    tipo_de_relatorio, formato_valido = _tipo_e_formato(tipo, formato)
-    if not tipo_de_relatorio.pode_gerar(ator_id):
-        raise erro("PERMISSION_DENIED")
-    try:
-        normalizados = tipo_de_relatorio.validar_parametros(parametros, timezone.localdate())
-    except ParametroInvalido as invalido:
-        raise campo_invalido(invalido.campo, invalido.mensagem) from None
+    tipo_de_relatorio = tipo_que_pode_gerar(ator_id, tipo, formato)
+    normalizados = validar(tipo_de_relatorio, parametros, timezone.localdate())
 
     with transaction.atomic():
         # Sem trava: dois pedidos simultâneos podem passar juntos do limite (D6, R12).
@@ -78,7 +91,7 @@ def pedir(ator_id: uuid.UUID, *, tipo: str, formato: str, parametros: Mapping[st
             raise pedidos_em_andamento(MAXIMO_EM_ANDAMENTO)
         pedido = PedidoDeRelatorio.objects.create(
             tipo=tipo_de_relatorio.codigo,
-            formato=formato_valido,
+            formato=Formato(formato),
             parametros=normalizados,
             pedido_por_id=ator_id,
             pedido_em=timezone.now(),

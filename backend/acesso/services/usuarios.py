@@ -24,11 +24,12 @@ from acesso.services import sessao as sessao_do_site
 from acesso.services import sessao_do_aplicativo
 from acesso.services.autorizacao import exigir_admin, travar_admin_e_usuarios
 from auditoria import public as auditoria
-from kernel import events
+from kernel import events, rate_limit
 from kernel.busca import contem
 from kernel.errors import BusinessError
 
 _NOME_MAXIMO = 120
+_UMA_HORA = 60 * 60
 
 
 def campo_invalido(campo: str, mensagem: str) -> BusinessError:
@@ -209,6 +210,14 @@ def impedir_em_si_mesmo(ator: Usuario, alvo: Usuario) -> None:
 def exigir_situacao(alvo: Usuario, situacao: Situacao, codigo: str, mensagem: str) -> None:
     if alvo.situacao != situacao:
         raise BusinessError(codigo, mensagem)
+
+
+def limitar_por_hora(*contagens: tuple[str, str, int]) -> None:
+    """Recusa o que o admin pede quando um dos limites da última hora passa."""
+    if not rate_limit.allow(contagens, window=_UMA_HORA):
+        raise BusinessError(
+            "MUITAS_TENTATIVAS", "Muitos pedidos na última hora. Espere para pedir de novo.", status=429
+        )
 
 
 def _auditar(ator_id: uuid.UUID | None, alvo: Usuario, acao: str) -> None:

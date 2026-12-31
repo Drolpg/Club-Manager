@@ -515,8 +515,11 @@ Decisões dele: relatórios na tela no site e no app; corrigir o nome e pedir a 
 anonimização só no site; excluir de vez o cadastro que não verificou o e-mail; e o primeiro aviso de realização na
 manhã seguinte ao evento.
 
-- [ ] API: reenviar o link e excluir o cadastro que aguarda verificação (`RF-206`, `RF-207`, `RN-056`, `RN-057`)
-- [ ] API: relatório na tela (`RF-205`, `RN-058`, ADR-036), com a medição do `RNF-37`
+- [x] API: reenviar o link e excluir o cadastro que aguarda verificação (`RF-206`, `RF-207`, `RN-056`, `RN-057`)
+- [x] API: relatório na tela (`RF-205`, `RN-058`, ADR-036). Medido em 2026-12-31 na máquina de testes, sem os
+  contêineres, com 341 pessoas e cerca de 800 lançamentos por mês: extrato do mês, 0,08 s; de 12 meses (8.805 linhas),
+  0,41 s; balancete de 12 meses, 0,33 s; fluxo de caixa de 12 meses, 0,36 s; os outros, até 0,05 s
+- [ ] Repetir a medição do `RNF-37` nos contêineres, com o limite de memória de produção
 - [x] API: aviso de realização sem a etapa do próprio dia (`RF-091`, `RF-131`)
 - [ ] App: a seta das abas não cobre o nome com a letra no máximo
 - [ ] App: o aviso de permissão, de classificação, de papel de admin e de diretor desativado leva ao lugar certo

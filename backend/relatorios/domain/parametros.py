@@ -112,6 +112,23 @@ def meses(parametros: Mapping[str, Any], hoje: date) -> dict[str, str]:
     return {"de": inicio.isoformat(), "ate": _ultimo_dia(fim_inicio).isoformat()}
 
 
+def _um_ano_depois(dia: date) -> date:
+    """O mesmo dia no ano seguinte; 29 de fevereiro vira o último do mês."""
+    ultimo = calendar.monthrange(dia.year + 1, dia.month)[1]
+    return dia.replace(year=dia.year + 1, day=min(dia.day, ultimo))
+
+
+def limitar_na_tela(normalizados: Mapping[str, Any]) -> None:
+    """Na tela, até 12 meses (RN-058): a API monta o relatório na hora, e o arquivo sai do worker."""
+    if "ate" not in normalizados:
+        return
+    de, ate = (date.fromisoformat(str(normalizados[campo])) for campo in ("de", "ate"))
+    if ate > _um_ano_depois(de):
+        raise ParametroInvalido(
+            "ate", "Na tela cabem até 12 meses. Para um período maior, peça o PDF ou o CSV."
+        )
+
+
 def repetir_meses(guardados: Mapping[str, Any]) -> dict[str, str]:
     """Converte datas ISO guardadas de volta para o intervalo AAAA-MM aceito por `meses` (RNF-16)."""
     return {"de": str(guardados["de"])[:7], "ate": str(guardados["ate"])[:7]}

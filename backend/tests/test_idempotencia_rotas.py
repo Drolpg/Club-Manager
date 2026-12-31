@@ -60,6 +60,7 @@ A_SITUACAO_RECUSA_A_SEGUNDA = (
     | _rotas("aplicativo/versoes/{id}/", "retirar")
     | _rotas("acesso/convites/{id}/", "regenerar", "revogar")
     | _rotas("acesso/usuarios/{id}/", "desativar", "reativar", "tornar-admin", "remover-admin", "anonimizar")
+    | _rotas("acesso/usuarios/{id}/", "excluir-cadastro")
     | _rotas(
         "financeiro/cobrancas/{id}/",
         *("cancelar", "isentar", "validar-pagamento", "rejeitar-pagamento", "questionamento/decidir"),
@@ -95,7 +96,7 @@ REPETIR_DEIXA_O_MESMO_ESTADO = (
     {"acesso/telefone/", "marca/restaurar/", "permissoes/concessoes/"}
     | _rotas("acesso/sessoes-do-aplicativo/", "encerrar-todas", "{id}/encerrar")
     | _rotas("acesso/usuarios/{id}/sessoes-do-aplicativo/", "encerrar-todas", "{id}/encerrar")
-    | _rotas("acesso/usuarios/{id}/", "nome", "trocar-email")
+    | _rotas("acesso/usuarios/{id}/", "nome", "trocar-email", "reenviar-verificacao")
     | _rotas("notificacoes/", "{id}/ler", "ler-todas", "aparelhos")
     | _rotas("permissoes/usuarios/{id}/", "acesso-total")
     | _rotas("eventos/{id}/", "presenca")

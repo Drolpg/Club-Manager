@@ -27,24 +27,28 @@ export const EXTRATO: TipoFalso = {
   nome: 'Extrato',
   formatos: ['PDF', 'CSV'],
   parametros: 'PERIODO',
+  em_tela: true,
 }
 export const PRESTACAO: TipoFalso = {
   codigo: 'PRESTACAO',
   nome: 'Prestação de contas',
   formatos: ['PDF', 'CSV'],
   parametros: 'PERIODO_E_PENDENTES',
+  em_tela: true,
 }
 export const FLUXO: TipoFalso = {
   codigo: 'FLUXO_DE_CAIXA',
   nome: 'Fluxo de caixa',
   formatos: ['PDF', 'CSV'],
   parametros: 'MESES',
+  em_tela: true,
 }
 export const MEUS_DADOS: TipoFalso = {
   codigo: 'MEUS_DADOS',
   nome: 'Meus dados',
   formatos: ['CSV'],
   parametros: 'NENHUM',
+  em_tela: false,
 }
 
 export const TODOS_OS_TIPOS = [EXTRATO, PRESTACAO, FLUXO, MEUS_DADOS]

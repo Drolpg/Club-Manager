@@ -361,6 +361,41 @@ class AnonimizarUsuarioView(APIView):
         return _usuario_do_admin(usuario, ator)
 
 
+class ReenviarVerificacaoDoUsuarioView(APIView):
+    permission_classes = (EhAdmin,)
+
+    @extend_schema(
+        summary="Reenviar o link de verificação de um usuário",
+        description=(
+            "Só de quem aguarda verificação, e dentro das 24 horas do cadastro, que não são estendidas. "
+            "Confirma o pedido, e não a entrega. Até 3 por hora por conta, somados aos da própria pessoa, e "
+            "20 por quem pede."
+        ),
+        request=None,
+        responses={202: None, **erros_da_rota(429, 503)},
+    )
+    def post(self, request: Request, usuario_id: uuid.UUID) -> Response:
+        cadastro.reenviar_pelo_admin(ator=_ator(request), usuario_id=usuario_id)
+        return Response(status=202)
+
+
+class ExcluirCadastroView(APIView):
+    permission_classes = (EhAdmin,)
+
+    @extend_schema(
+        summary="Excluir um cadastro que aguarda verificação",
+        description=(
+            "**Não tem volta.** O nome de usuário e o e-mail ficam livres, e o convite que a pessoa usou "
+            "continua usado. Quem já verificou o e-mail nunca é excluído: é desativado."
+        ),
+        request=None,
+        responses={204: None},
+    )
+    def post(self, request: Request, usuario_id: uuid.UUID) -> Response:
+        cadastro.excluir_pendente(ator=_ator(request), usuario_id=usuario_id)
+        return Response(status=204)
+
+
 class PedirTrocaDeEmailView(APIView):
     permission_classes = (EhAdmin,)
 
