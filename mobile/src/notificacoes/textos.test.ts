@@ -13,7 +13,7 @@ describe('textos das notificações', () => {
     ['carregarMais', 'Carregar mais'],
     ['caixaVazia', 'Nenhuma notificação.'],
     ['notificacaoTitulo', 'Notificação'],
-    ['itemAindaNaoAbreNoApp', 'Este item ainda não abre no app.'],
+    ['verMeuAcesso', 'Ver meu acesso'],
     ['voltar', 'Voltar'],
     ['cartaoPermissaoTitulo', 'Ative as notificações'],
     ['cartaoPermissaoTexto', 'Saiba na hora quando algo pede a sua ação.'],

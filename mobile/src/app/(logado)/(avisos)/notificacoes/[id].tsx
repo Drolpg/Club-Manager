@@ -8,9 +8,9 @@ import { useNavegarNoFoco } from '@/envio/useNavegarNoFoco'
 import { TopoComVoltar } from '@/financeiro/TopoComVoltar'
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { atualizarNotificacoes, dataCurta, useNotificacao } from '@/notificacoes/caixa'
-import { destinoDoItem, listaDaNotificacao } from '@/notificacoes/destino'
+import { destinoDoItem, falaDoProprioAcesso, listaDaNotificacao } from '@/notificacoes/destino'
 import { mensagemDoErro, TEXTOS } from '@/textos'
-import { Cartao, Destaque, Tela, Texto } from '@/ui'
+import { Botao, Cartao, Destaque, Tela, Texto } from '@/ui'
 
 // Abrir pela caixa e abrir pelo push chegam aqui: a tela lê a notificação na API (o que a marca como lida) e
 // segue para o destino do tipo de item, se houver um.
@@ -82,8 +82,15 @@ export default function NotificacaoAberta() {
             </Destaque>
             <Cartao>
               <Texto>{lida.texto}</Texto>
-              {/* Com destino, a tela segue para ele logo: o aviso piscaria e não seria verdade. */}
-              {!destino && !lista && <Texto variante="suave">{TEXTOS.itemAindaNaoAbreNoApp}</Texto>}
+              {/* Fica aberta: só este texto diz o que mudou, e "Meu acesso" mostra como ficou. */}
+              {falaDoProprioAcesso(lida.item_tipo) && (
+                <Botao
+                  rotulo={TEXTOS.verMeuAcesso}
+                  variante="secundario"
+                  aoTocar={() => router.push('/perfil')}
+                  testID="notificacao-ver-meu-acesso"
+                />
+              )}
             </Cartao>
           </>
         )}
