@@ -42,13 +42,13 @@ export default function configuracaoDoApp(): ExpoConfig {
     name: NOME_NO_CELULAR,
     slug: 'club-manager',
     scheme: 'clubmanager',
-    version: '1.2.0',
+    version: '1.3.0',
     orientation: 'portrait',
     icon: './assets/icone.png',
     android: {
       package: 'app.clubmanager',
       // Sobe a cada versão distribuída: o Android recusa instalar por cima um código menor (ADR-029).
-      versionCode: 3,
+      versionCode: 4,
       adaptiveIcon: { foregroundImage: './assets/icone-adaptativo.png', backgroundColor: '#FFFFFF' },
       // O token e o ID de instalação não podem voltar em outro aparelho por backup.
       allowBackup: false,
