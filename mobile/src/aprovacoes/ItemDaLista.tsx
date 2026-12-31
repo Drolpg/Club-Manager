@@ -1,11 +1,11 @@
 import { router } from 'expo-router'
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import { diasDesde } from '@/formatos/data'
 import { reais } from '@/formatos/dinheiro'
 import { dataCurta } from '@/notificacoes/caixa'
 import { TEXTOS } from '@/textos'
-import { ALVO_MINIMO, Cartao, DesenhoDeBotao, Pedacos, Selo, Texto } from '@/ui'
+import { ALVO_MINIMO, Cartao, DesenhoDeBotao, Pedacos, Selo, Texto, Tocavel } from '@/ui'
 
 import type { ItemDaLista as Item } from './consultas'
 import { textoDaSituacao, tomDaSituacao } from './rotulos'
@@ -40,11 +40,11 @@ export function ItemDaLista({ item, posicao }: Props) {
       : TEXTOS.atualizadaEm(dataCurta(item.atualizada_em)),
   ].join(', ')
   return (
-    <Pressable
+    <Tocavel
       testID={`solicitacao-${item.id}`}
       accessibilityRole="button"
       accessibilityLabel={rotulo}
-      onPress={() =>
+      aoTocar={() =>
         router.push({ pathname: '/solicitacao/[id]', params: { id: item.id } })
       }
       style={({ pressed }) => [estilos.item, pressed && estilos.pressionado]}
@@ -56,7 +56,7 @@ export function ItemDaLista({ item, posicao }: Props) {
           <ParaDecidir item={item} cheio={destaque === 'cheio'} />
         )}
       </Cartao>
-    </Pressable>
+    </Tocavel>
   )
 }
 

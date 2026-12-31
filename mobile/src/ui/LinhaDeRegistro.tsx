@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { TEXTOS } from '@/textos'
@@ -9,6 +9,7 @@ import { LinhaDoCartao } from './LinhaDoCartao'
 import { Pedacos } from './Pedacos'
 import { Selo } from './Selo'
 import { Texto } from './Texto'
+import { Tocavel } from './Tocavel'
 
 // Acima disto, o que está à direita tomaria o lugar do título: desce para baixo dele (RNF-21).
 const FONTE_GRANDE = 1.3
@@ -107,16 +108,16 @@ export function LinhaDeRegistro(props: Props) {
           <Conteudo {...conteudo} />
         </View>
       ) : (
-        <Pressable
+        <Tocavel
           testID={testID}
           accessibilityRole="button"
           accessibilityLabel={rotulo}
           disabled={!aoTocar}
-          onPress={aoTocar}
+          aoTocar={aoTocar}
           style={({ pressed }) => [estilo, pressed && estilos.pressionado]}
         >
           <Conteudo {...conteudo} />
-        </Pressable>
+        </Tocavel>
       )}
     </LinhaDoCartao>
   )
