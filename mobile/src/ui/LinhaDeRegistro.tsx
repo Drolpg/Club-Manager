@@ -61,7 +61,13 @@ function Conteudo(props: PropsDoConteudo) {
             </Texto>
           )}
           {selos.map(({ texto, tom, rotulo }) => (
-            <Selo key={texto} texto={texto} tom={tom} rotulo={rotulo ?? TEXTOS.seloDeSituacao(texto)} />
+            <Selo
+              key={texto}
+              texto={texto}
+              tom={tom}
+              rotulo={rotulo ?? TEXTOS.seloDeSituacao(texto)}
+              aDireita={!embaixo}
+            />
           ))}
         </View>
       )}

@@ -125,6 +125,7 @@ function Compacto({ item, naFila }: { item: Item; naFila: boolean }) {
             texto={situacao}
             tom={tomDaSituacao(item.situacao)}
             rotulo={TEXTOS.seloDeSituacao(situacao)}
+            aDireita={!embaixo}
           />
         )}
       </View>
