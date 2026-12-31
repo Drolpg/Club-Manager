@@ -140,9 +140,8 @@ function Formulario({ tipos }: { tipos: TipoDeRelatorio[] }) {
               ate={campo('ate', textos.ateOMes)}
             />
           )}
-          <Texto variante="suave">
-            {tipo.em_tela ? `${textos.limiteDaTela} ${textos.prazoDoArquivo}` : textos.prazoDoArquivo}
-          </Texto>
+          {tipo.em_tela && <Texto variante="suave">{textos.limiteDaTela}</Texto>}
+          <Texto variante="suave">{textos.prazoDoArquivo}</Texto>
           {tipo.em_tela && (
             <Botao
               rotulo={textos.verNaTela}
