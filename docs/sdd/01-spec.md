@@ -53,8 +53,8 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-014 | O primeiro admin é criado por um procedimento seguro, sem senha padrão | Implementado |
 | RF-116 | O admin dá e tira o papel de admin de outro usuário | Implementado |
 | RF-117 | O admin consulta os convites e os usuários, com a situação de cada um | Implementado |
-| RF-206 | O admin reenvia o link de verificação a quem ainda não verificou o e-mail, no site e no app, e vê até quando o cadastro vale | Proposto |
-| RF-207 | O admin exclui, no site e no app, o cadastro de quem ainda não verificou o e-mail, e o nome de usuário e o e-mail voltam a ficar livres | Proposto |
+| RF-206 | O admin reenvia o link de verificação a quem ainda não verificou o e-mail, no site e no app, e vê até quando o cadastro vale | Em implementação |
+| RF-207 | O admin exclui, no site e no app, o cadastro de quem ainda não verificou o e-mail, e o nome de usuário e o e-mail voltam a ficar livres | Em implementação |
 
 ##### Identidade e Permissões — permissões; Auditoria (M3)
 
@@ -1011,8 +1011,8 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-014` | Implementado | `backend/acesso/tests/test_criar_admin.py` |
 | `RF-116` | Implementado | `backend/acesso/tests/test_usuarios_admin.py` (CA-31 e CA-32) |
 | `RF-117` | Implementado | `backend/acesso/tests/test_usuarios_admin.py` (CA-27), `backend/acesso/tests/test_convites.py` (CA-08) |
-| `RF-206`, `RN-057` | Proposto | Sem teste ainda |
-| `RF-207`, `RN-056` | Proposto | Sem teste ainda |
+| `RF-206`, `RN-057` | Em implementação (na API) | `backend/acesso/tests/test_cadastro_pendente.py` (o link vale, o prazo não estica, os limites somados e por quem pede), `backend/acesso/tests/test_acoes_dos_itens.py` |
+| `RF-207`, `RN-056` | Em implementação (na API) | `backend/acesso/tests/test_cadastro_pendente.py` (nome de usuário e e-mail livres, convite usado, auditoria nos dois itens, e as corridas com a verificação e com o descarte, no PostgreSQL) |
 | `RF-143` | Implementado | `backend/acesso/tests/test_telefone.py` (só o próprio telefone, e a auditoria sem o número), `backend/acesso/tests/test_telefone_opcional.py` (apagar), `frontend/src/telefoneOpcional.test.tsx`, `mobile/src/telas/telefoneOpcional.test.tsx` |
 | `RF-185` | Em implementação (site e app) | `frontend/src/avisoDePrivacidade.test.tsx`, `mobile/src/acesso/textos.test.ts`, `mobile/src/telas/cadastro.test.tsx` (o texto, palavra por palavra) |
 | `RF-186` | Em implementação (site e app) | `frontend/src/avisoDoComprovante.test.tsx`, `mobile/src/telas/avisoDoComprovante.test.tsx` (os cinco pontos, e a ausência na cotação) |
@@ -1030,7 +1030,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RN-001` | Implementado | `backend/acesso/tests/test_cadastro.py` e `backend/acesso/tests/test_google.py` (CA-19 e o convite inválido) |
 | `RN-002` | Implementado | `backend/acesso/tests/test_usuario.py`, `backend/acesso/tests/test_cadastro.py` (CA-13), `backend/acesso/tests/test_google.py` (CA-16 e CA-17) |
 | `RN-003` | Implementado | `backend/acesso/tests/test_cadastro.py` (CA-14) |
-| `RN-004` | Implementado | `backend/acesso/tests/test_usuarios_admin.py` (CA-28 e CA-29: o desativado volta com o mesmo ID e o histórico; nenhuma rota da API apaga usuário). O modelo recusa apagar: `backend/acesso/tests/test_usuario.py`. O cadastro não verificado no prazo é descartado (ACE-R06): `backend/acesso/tests/test_cadastro.py` (CA-12) |
+| `RN-004` | Implementado | `backend/acesso/tests/test_usuarios_admin.py` (CA-28 e CA-29: o desativado volta com o mesmo ID e o histórico; nenhuma rota da API apaga usuário). O modelo recusa apagar: `backend/acesso/tests/test_usuario.py`. O cadastro não verificado no prazo é descartado (ACE-R06): `backend/acesso/tests/test_cadastro.py` (CA-12); antes disso, só pelo admin: `backend/acesso/tests/test_cadastro_pendente.py` |
 | `RF-015, RF-016` | Implementado | `backend/permissoes/tests/test_cargos_e_setores.py` (CA-02 e CA-04 a CA-06) |
 | `RF-017` | Implementado | `backend/permissoes/tests/test_classificacao.py` (CA-07 a CA-09 e CA-12) |
 | `RF-018, RF-019` | Implementado | `backend/permissoes/tests/test_concessoes.py` (conceder, revogar e CA-24), `backend/permissoes/tests/test_consulta.py` (CA-14, CA-15 e CA-17: a permissão passa a valer e deixa de valer) |
