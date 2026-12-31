@@ -16,6 +16,7 @@ import {
 
 import { usePedir, useTipos, type TipoDeRelatorio } from './consultas'
 import { corpoDoPedido, formaConhecida, RASCUNHO_VAZIO, type Rascunho } from './corpoDoPedido'
+import { useVerNaTela } from './naTela'
 
 const textos = TEXTOS.relatorios
 
@@ -38,6 +39,7 @@ export function FormularioDoPedido() {
 
 function Formulario({ tipos }: { tipos: TipoDeRelatorio[] }) {
   const pedir = usePedir()
+  const ver = useVerNaTela()
   const conectado = useConectado()
   const [codigo, definirCodigo] = useState('')
   const [formatoEscolhido, definirFormato] = useState('')
@@ -46,13 +48,17 @@ function Formulario({ tipos }: { tipos: TipoDeRelatorio[] }) {
   if (!tipo) return null
   const formato = tipo.formatos.includes(formatoEscolhido) ? formatoEscolhido : (tipo.formatos[0] ?? '')
   const forma = formaConhecida(tipo.parametros) ? tipo.parametros : null
-  const erros = errosPorCampo(pedir.error)
+  // Uma recusa por vez: a do último botão tocado.
+  const erro = ver.erro ?? pedir.error
+  const erros = errosPorCampo(erro)
+  const ocupado = pedir.isPending || ver.carregando
 
   function escolherTipo(novo: string) {
     definirCodigo(novo)
     definirFormato('')
     definirRascunho(RASCUNHO_VAZIO)
     pedir.reset()
+    ver.limpar()
   }
 
   const mudar = (parcial: Partial<Rascunho>) => definirRascunho((atual) => ({ ...atual, ...parcial }))
@@ -134,16 +140,29 @@ function Formulario({ tipos }: { tipos: TipoDeRelatorio[] }) {
               ate={campo('ate', textos.ateOMes)}
             />
           )}
+          {tipo.em_tela && <Texto variante="suave">{textos.limiteDaTela}</Texto>}
           <Texto variante="suave">{textos.prazoDoArquivo}</Texto>
+          {tipo.em_tela && (
+            <Botao
+              rotulo={textos.verNaTela}
+              aoTocar={() => {
+                pedir.reset()
+                void ver.abrir({ tipo: tipo.codigo, parametros: corpoDoPedido(forma, rascunho) })
+              }}
+              desabilitado={!conectado || ocupado}
+            />
+          )}
           <Botao
             rotulo={textos.pedir}
-            aoTocar={() =>
+            variante={tipo.em_tela ? 'secundario' : 'principal'}
+            aoTocar={() => {
+              ver.limpar()
               pedir.mutate({ tipo: tipo.codigo, formato, parametros: corpoDoPedido(forma, rascunho) })
-            }
-            desabilitado={!conectado || pedir.isPending}
+            }}
+            desabilitado={!conectado || ocupado}
           />
           {pedir.isSuccess && <Texto accessibilityRole="alert">{textos.pedidoNaFila}</Texto>}
-          {pedir.isError && <Texto variante="erro">{mensagemDoErro(pedir.error)}</Texto>}
+          {erro !== null && <Texto variante="erro">{mensagemDoErro(erro)}</Texto>}
         </>
       )}
     </View>

@@ -135,7 +135,6 @@ const DO_EVENTO = {
     categorias_saida: [],
     categorias_entrada: [],
     setores: [],
-    aprovadores_gastos: [],
     diretores_ativos: [],
     precisa_indicar_aprovador: false,
     aprovadores_elegiveis: [],

@@ -361,7 +361,6 @@ export interface ReferenciasGastos {
   categorias_saida: ReferenciaItem[]
   categorias_entrada: ReferenciaItem[]
   setores: ReferenciaItem[]
-  aprovadores_gastos: PessoaFinanceira[]
   diretores_ativos: PessoaFinanceira[]
   /** A API decide se quem pede precisa indicar o aprovador e quem pode ser indicado. */
   precisa_indicar_aprovador: boolean

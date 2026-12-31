@@ -10,6 +10,7 @@ import {
   ROTULO_DA_CORRECAO,
   type Correcao,
 } from '@/administracao/CorrecaoDaConta'
+import { usePendente } from '@/administracao/cadastroPendente'
 import { confirmar, useEnvio } from '@/administracao/envio'
 import { EsperaDaConsulta } from '@/administracao/gestao'
 import { chaveDoHistorico, Historico } from '@/administracao/Historico'
@@ -29,6 +30,7 @@ import {
   acoesEmLinhas,
   Botao,
   Cartao,
+  Confirmacao,
   DestaqueDoDetalhe,
   DetalheComAcoes,
   Linha,
@@ -42,6 +44,8 @@ import {
 export default function TelaDoUsuario() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const lista = useUsuarios()
+  // Excluído o cadastro, a pessoa sai da lista, e a tela diz isso no lugar dela.
+  const [excluido, definirExcluido] = useState(false)
   const aoRecusar = useAoRecusar()
   useEffect(() => aoRecusar(lista.error), [aoRecusar, lista.error])
   const usuario = lista.data?.find((item) => item.id === id)
@@ -49,13 +53,23 @@ export default function TelaDoUsuario() {
   return (
     <Tela>
       <TopoComVoltar
-        titulo={usuario ? undefined : TEXTOS.administracao.usuarios}
+        titulo={usuario && !excluido ? undefined : TEXTOS.administracao.usuarios}
         testID="usuario-voltar"
         semHistorico="/mais"
       />
-      {usuario ? (
+      {excluido ? (
+        <View style={estilos.conteudo}>
+          <Confirmacao texto={TEXTOS.administracao.cadastroPendente.excluido} testID="cadastro-excluido" />
+          <Botao
+            rotulo={TEXTOS.administracao.cadastroPendente.irAosConvites}
+            aoTocar={() => router.replace('/convites')}
+            testID="cadastro-excluido-convites"
+          />
+        </View>
+      ) : usuario ? (
         <DadosDoUsuario
           usuario={usuario}
+          aoExcluir={() => definirExcluido(true)}
           falha={lista.isError && <EsperaDaConsulta consulta={lista} />}
           atualizando={lista.isRefetching}
           aoAtualizar={() => void lista.refetch()}
@@ -84,13 +98,15 @@ const VARIANTES = {
 
 interface Props {
   usuario: Usuario
+  /** O cadastro que aguardava verificação saiu do sistema. */
+  aoExcluir: () => void
   /** A recarga que não deu certo: os dados na tela podem estar velhos. */
   falha: ReactNode
   atualizando: boolean
   aoAtualizar: () => void
 }
 
-function DadosDoUsuario({ usuario, falha, atualizando, aoAtualizar }: Props) {
+function DadosDoUsuario({ usuario, aoExcluir, falha, atualizando, aoAtualizar }: Props) {
   const cliente = useQueryClient()
   const comandos = useComandosDeUsuario(usuario.id)
   const api = useApi()
@@ -145,6 +161,14 @@ function DadosDoUsuario({ usuario, falha, atualizando, aoAtualizar }: Props) {
       testID: `usuario-${acao}`,
     }
   })
+  const pendente = usePendente({
+    usuario,
+    enviar,
+    bloqueado,
+    antes: () => definirAviso(null),
+    aoReenviar: definirAviso,
+    aoExcluir,
+  })
   const correcoes = CORRECOES.filter((correcao) => usuario.acoes.includes(correcao))
   const atual = correcoes.find((correcao) => correcao === aberta) ?? null
   const botoesDeCorrecao = correcoes.map((correcao) => ({
@@ -194,13 +218,13 @@ function DadosDoUsuario({ usuario, falha, atualizando, aoAtualizar }: Props) {
           />
         )
       }
-      linhas={acoesEmLinhas([...botoesDeCorrecao, ...botoes])}
+      linhas={acoesEmLinhas([...pendente.botoes, ...botoesDeCorrecao, ...botoes])}
       testIDDaBarra="acoes-do-usuario"
       // Junto dos botões: a recusa fica à vista de quem acabou de tocar.
       notaDaBarra={
         erro !== null && (
           <Texto variante="erro" accessibilityRole="alert">
-            {mensagemDoErro(erro)}
+            {mensagemDoErro(erro, pendente.recusas)}
           </Texto>
         )
       }
@@ -210,6 +234,9 @@ function DadosDoUsuario({ usuario, falha, atualizando, aoAtualizar }: Props) {
         <Linha rotulo={TEXTOS.rotuloNomeDeUsuario} valor={usuario.nome_de_usuario} />
         {/* O da conta anonimizada é um marcador, e não um endereço. */}
         {!usuario.anonimizado && <Linha rotulo={TEXTOS.rotuloEmail} valor={usuario.email} />}
+        {pendente.prazo !== null && (
+          <Linha rotulo={textos.cadastroPendente.prazo} valor={pendente.prazo} />
+        )}
       </Secao>
       <SecoesDePermissoesDoUsuario usuarioId={usuario.id} usuarioNome={usuario.nome} />
       <ListaDeAparelhos

@@ -2,7 +2,7 @@
 // financeiro, das saídas e das aprovações.
 import { json, type Responder } from '@/test/apiFalsa'
 import { CONTEUDO_DO_GASTO, detalhe, versao } from '@/test/aprovacoesFalsas'
-import { PESSOA_ANA, PESSOA_BRUNO, PESSOA_CARLA } from '@/test/financeiroFalso'
+import { PESSOA_ANA, PESSOA_BRUNO } from '@/test/financeiroFalso'
 import { CATEGORIA_TRANSPORTE, SETOR_FUTEBOL } from '@/test/saidasELancamentosFalso'
 
 export const CATEGORIA_MATERIAL = { id: '0190d000-0000-7000-8000-0000000000c3', nome: 'Material esportivo' }
@@ -20,7 +20,6 @@ export function referenciasDoGasto(parcial: Record<string, unknown> = {}) {
     categorias_saida: [CATEGORIA_TRANSPORTE, CATEGORIA_MATERIAL],
     categorias_entrada: [],
     setores: [SETOR_FUTEBOL, SETOR_BASE],
-    aprovadores_gastos: [PESSOA_CARLA],
     diretores_ativos: [PESSOA_ANA, PESSOA_BRUNO],
     precisa_indicar_aprovador: false,
     aprovadores_elegiveis: [],

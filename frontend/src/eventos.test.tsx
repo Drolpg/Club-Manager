@@ -309,7 +309,6 @@ describe('detalhe', () => {
         categorias_saida: [{ id: 'cat-s1', nome: 'Eventos' }],
         categorias_entrada: [],
         setores: [{ id: 'set-1', nome: 'Eventos' }],
-        aprovadores_gastos: [],
         diretores_ativos: [],
       },
       'POST /eventos/ev-1/orcamento/': [201, detalhe()],
