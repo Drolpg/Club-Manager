@@ -172,12 +172,12 @@ Status: `Proposto`, `Aprovado`, `Em implementação`, `Implementado`, `Removido 
 | RF-088 | O diretor consulta o calendário, em que cada evento publicado é um card que abre o detalhe | Implementado |
 | RF-089 | O proponente, ou quem tem a permissão, edita um evento; se estava publicado, ele sai do calendário até nova aprovação | Implementado |
 | RF-090 | O diretor consulta o histórico de eventos (publicados, recusados, cancelados e realizados), com as decisões e os motivos | Implementado |
-| RF-091 | O sistema avisa, na manhã seguinte à data do evento, quem pode confirmar a realização. Até a `v1.4.0` o primeiro aviso saía na manhã do próprio dia, antes de o evento acontecer | Proposto (mudança) |
+| RF-091 | O sistema avisa, na manhã seguinte à data do evento, quem pode confirmar a realização. Até a `v1.4.0` o primeiro aviso saía na manhã do próprio dia, antes de o evento acontecer | Implementado |
 | RF-092 | O proponente, quem responde por eventos ou o admin confirma que o evento aconteceu; se foi antes da data, informa a data e o motivo | Implementado |
 | RF-093 | O proponente, o admin ou quem tem a permissão cancela um evento, com motivo; ele sai do calendário e todos os diretores são notificados | Implementado |
 | RF-129 | O diretor ativo com cargo confirma se vai ou não a um evento publicado, e o evento mostra as respostas | Implementado |
 | RF-130 | O sistema cancela o evento que não foi publicado até a data dele, e avisa o proponente | Implementado |
-| RF-131 | O sistema lembra quem pode confirmar a realização no terceiro dia depois da data, se ninguém confirmou nem cancelou | Proposto (mudança) |
+| RF-131 | O sistema lembra quem pode confirmar a realização no terceiro dia depois da data, se ninguém confirmou nem cancelou | Implementado |
 
 ##### Comunicação e perfil (M9)
 
@@ -1077,7 +1077,7 @@ parte, a linha diz "sem teste" e o que falta.
 | `RF-088` | Implementado | `backend/eventos/tests/test_parte6_http.py` (CA-11 e CA-12), `backend/eventos/tests/test_consultas_com_muita_gente.py` (o número de consultas não cresce com as pessoas) |
 | `RF-089` | Implementado | `backend/eventos/tests/test_parte2_edicao_e_presenca.py` (CA-15 a CA-17) |
 | `RF-090` | Implementado | `backend/eventos/tests/test_parte6_http.py` (CA-26, CA-12 e o detalhe do cancelado e do realizado) |
-| `RF-091, RF-131` | Mudança proposta: sem o aviso do próprio dia | `backend/eventos/tests/test_parte4_rotina_diaria.py` (CA-18) |
+| `RF-091, RF-131` | Implementado | `backend/eventos/tests/test_parte4_rotina_diaria.py` (CA-18: nada no dia, um na manhã seguinte e um no terceiro dia), `backend/eventos/tests/test_dominio.py` |
 | `RF-092` | Implementado | `backend/eventos/tests/test_parte3_encerramento.py` (CA-19 e CA-20) |
 | `RF-093` | Implementado | `backend/eventos/tests/test_parte3_encerramento.py` (CA-22 a CA-24) |
 | `RF-129` | Implementado | `backend/eventos/tests/test_parte2_edicao_e_presenca.py` (CA-13 e CA-14) |
