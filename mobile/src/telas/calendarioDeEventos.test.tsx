@@ -58,7 +58,7 @@ describe('calendário do mês como agenda (RF-088, RN-021)', () => {
 
     expect(await screen.findByText('Amistoso')).toBeOnTheScreen()
     expect(mesesPedidos(falsa)).toEqual(['2026-12'])
-    expect(screen.getByRole('header', { name: 'dezembro de 2026' })).toBeOnTheScreen()
+    expect(screen.getByRole('header', { name: 'Dezembro de 2026' })).toBeOnTheScreen()
     expect(screen.getByRole('header', { name: 'Sáb, 05/12/2026' })).toBeOnTheScreen()
     const doDia12 = screen.getByTestId('agenda-dia-2026-12-12')
     expect(within(doDia12).getByText('Sáb, 12/12/2026')).toBeOnTheScreen()
@@ -80,10 +80,10 @@ describe('calendário do mês como agenda (RF-088, RN-021)', () => {
     expect(await screen.findByText('Nenhum evento neste mês.')).toBeOnTheScreen()
 
     await fireEvent.press(screen.getByRole('button', { name: 'Próximo mês' }))
-    expect(await screen.findByRole('header', { name: 'janeiro de 2027' })).toBeOnTheScreen()
+    expect(await screen.findByRole('header', { name: 'Janeiro de 2027' })).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Mês anterior' }))
     await fireEvent.press(screen.getByRole('button', { name: 'Mês anterior' }))
-    expect(await screen.findByRole('header', { name: 'novembro de 2026' })).toBeOnTheScreen()
+    expect(await screen.findByRole('header', { name: 'Novembro de 2026' })).toBeOnTheScreen()
 
     await waitFor(() => expect(mesesPedidos(falsa)).toEqual(['2026-12', '2027-01', '2026-11']))
   })

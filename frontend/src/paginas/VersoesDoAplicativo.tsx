@@ -193,7 +193,7 @@ function ItemDaVersao({
         {versao.retirada_em && <SeloDeSituacao tom="erro">Retirada</SeloDeSituacao>}
       </div>
       <p className="ajuda">
-        {`Código ${versao.codigo} · ${megabytes(versao.tamanho)} · ` +
+        {`Código ${versao.codigo}\u00a0· ${megabytes(versao.tamanho)}\u00a0· ` +
           `publicada por ${versao.publicada_por} em ${diaDoInstante(versao.publicada_em)}`}
       </p>
       <p className="texto-livre">{versao.novidades}</p>

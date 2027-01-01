@@ -13,7 +13,7 @@ import {
   diaDeHoje,
   mesDaData,
   mesParaApi,
-  nomeDoMes,
+  tituloDoMes,
 } from './agenda'
 import { useCalendario } from './consultas'
 import { ItemDoEvento } from './ItemDoEvento'
@@ -49,7 +49,7 @@ export function AgendaDoMes({ children }: { children?: ReactNode }) {
         />
       </GrupoDeBotoes>
       <Texto variante="subtitulo" accessibilityRole="header" testID="agenda-mes">
-        {nomeDoMes(mes)}
+        {tituloDoMes(mes)}
       </Texto>
       {calendario.isError && (
         <FalhaDaLista

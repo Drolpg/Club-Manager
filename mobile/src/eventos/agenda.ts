@@ -1,6 +1,6 @@
 // O mês do calendário e o agrupamento por dia, só sobre texto e números (RNF-16): o dia e a hora de cada
 // evento são recortados do início que a API devolve no fuso do clube, sem converter com `new Date(texto)`.
-import { diaDaSemanaDe, type Mes } from '@/formatos/calendario'
+import { comMaiuscula, diaDaSemanaDe, type Mes } from '@/formatos/calendario'
 import { TEXTOS } from '@/textos'
 
 export { deslocarMes, diaDeHoje, mesParaApi, type Mes } from '@/formatos/calendario'
@@ -19,8 +19,14 @@ export function mesDaData(agora: Date): Mes {
   return { ano: agora.getFullYear(), mes: agora.getMonth() + 1 }
 }
 
+/** "dezembro de 2026", para o meio de uma frase. */
 export function nomeDoMes({ ano, mes }: Mes): string {
   return TEXTOS.nomeDoMes(TEXTOS.meses[mes - 1] ?? String(mes), ano)
+}
+
+/** "Dezembro de 2026", para um título. */
+export function tituloDoMes(mes: Mes): string {
+  return comMaiuscula(nomeDoMes(mes))
 }
 
 /** O dia da semana de "AAAA-MM-DD", em UTC só com ano, mês e dia: não depende do fuso do aparelho. */

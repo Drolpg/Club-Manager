@@ -9,7 +9,7 @@ import { Botao, Cartao, CorpoDoRegistro, GrupoDeBotoes, Texto } from '@/ui'
 import { useDesativarRecorrencia } from './comandos'
 import { ConfirmacaoNoCartao } from './ConfirmacaoNoCartao'
 import type { ItemDeRecorrencia } from './consultas'
-import { textoDaPeriodicidade } from './rotulos'
+import { vencimentoDaRecorrencia } from './rotulos'
 
 // Os botões seguem só `item.acoes`, calculadas na API (ADR-026); "Histórico" vale para quem vê a lista.
 export function CartaoDeRecorrencia({
@@ -43,11 +43,8 @@ export function CartaoDeRecorrencia({
         titulo={item.descricao}
         detalhes={[
           [item.devedor.nome],
-          [item.categoria_nome, ' · ', textoDaPeriodicidade(item.periodicidade)],
-          [
-            TEXTOS.diaDoVencimento(item.dia_vencimento),
-            ...(item.mes_vencimento === null ? [] : [' · ', TEXTOS.mesDoVencimento(item.mes_vencimento)]),
-          ],
+          [item.categoria_nome],
+          vencimentoDaRecorrencia(item),
         ]}
         valor={reais(item.valor)}
         selos={[{ texto: situacao, tom: item.ativa ? 'ok' : 'neutro' }]}

@@ -426,7 +426,7 @@ export function Entradas() {
               tag="div"
               icone="baixo"
               titulo={<strong>{item.origem}</strong>}
-              detalhe={`${item.categoria_nome} · ${dataCurta(item.data)}`}
+              detalhe={`${item.categoria_nome}\u00a0· ${dataCurta(item.data)}`}
               valor={reais(item.valor)}
               acao={
                 <SeloDeSituacao tom={tomDaSituacao(item.situacao)}>

@@ -121,7 +121,7 @@ describe('quadro do calendário', () => {
   it('abre no mês da data, diz cada dia por extenso e marca o escolhido e o de hoje', async () => {
     await mostrar({ valor: '24/12/2026' })
     await abrir()
-    expect(screen.getByText('dezembro')).toBeOnTheScreen()
+    expect(screen.getByText('Dezembro')).toBeOnTheScreen()
     expect(screen.getByText('2026')).toBeOnTheScreen()
     const escolhido = botao('quinta-feira, 24 de dezembro de 2026, escolhido')
     const hoje = botao('sábado, 26 de dezembro de 2026, hoje')
@@ -151,7 +151,7 @@ describe('quadro do calendário', () => {
     const aoMudar = await mostrar({ valor: '10/12/2026' })
     await abrir()
     await fireEvent.press(botao('Próximo mês'))
-    expect(screen.getByText('janeiro')).toBeOnTheScreen()
+    expect(screen.getByText('Janeiro')).toBeOnTheScreen()
     expect(screen.getByText('2027')).toBeOnTheScreen()
     await fireEvent.press(botao('Ano anterior'))
     await fireEvent.press(botao('Mês anterior'))
@@ -247,7 +247,7 @@ describe('quadro do calendário', () => {
       expect(Number(estilo(alvo).minHeight)).toBeGreaterThanOrEqual(44)
     }
     expect(Number(estilo(screen.getByTestId('venc-calendario')).minWidth)).toBeGreaterThanOrEqual(44)
-    for (const texto of ['Vencimento', 'dezembro', '2026', '10', 'Hoje', 'Limpar', 'Fechar']) {
+    for (const texto of ['Vencimento', 'Dezembro', '2026', '10', 'Hoje', 'Limpar', 'Fechar']) {
       expect(within(quadro()!).getByText(texto).props.allowFontScaling).not.toBe(false)
     }
   })

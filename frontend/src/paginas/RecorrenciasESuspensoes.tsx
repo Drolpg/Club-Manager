@@ -10,7 +10,16 @@ import {
 } from '../api/financeiro'
 import { CampoDeData } from '../CampoDeData'
 import { Alerta, Campo, FalhaComNovaTentativa, Pagina, Selecao } from '../componentes'
-import { MESES, avisoDoPeriodo, comVirgula, dataCurta, hoje, reais, valorParaApi } from '../formatos'
+import {
+  DIAS_DA_SEMANA,
+  MESES,
+  avisoDoPeriodo,
+  comVirgula,
+  dataCurta,
+  hoje,
+  reais,
+  valorParaApi,
+} from '../formatos'
 import {
   PERIODICIDADE_FINANCEIRA,
   SITUACAO_DA_SUSPENSAO,
@@ -27,6 +36,39 @@ import { lerFiltros, useFiltroDaUrl } from '../useFiltroDaUrl'
 import { useTravaDeEnvio } from '../useTravaDeEnvio'
 import { FalhaDasPessoas, FiltroDePessoa, SeletorDePessoa } from './apoioFinanceiro'
 import { useOrdemDasRespostas } from '../useOrdemDasRespostas'
+
+/** O número da recorrência semanal é o dia da semana ("sexta-feira"), não o do mês ("dia 5"). */
+function vencimentoDa({ periodicidade, dia_vencimento: dia }: Recorrencia): string {
+  const quando = periodicidade === 'SEMANAL' ? (DIAS_DA_SEMANA[dia - 1] ?? dia) : `dia ${dia}`
+  return `${PERIODICIDADE_FINANCEIRA[periodicidade] ?? periodicidade}\u00a0· ${quando}`
+}
+
+function DiaDoVencimento({
+  semanal,
+  valor,
+  aoMudar,
+  erros,
+  explicacao,
+}: {
+  semanal: boolean
+  valor: string
+  aoMudar: (dia: string) => void
+  erros?: string[]
+  explicacao?: 'diaDoVencimento'
+}) {
+  const props = { rotulo: 'Dia do vencimento', explicacao, value: valor, aoMudar, erros }
+  if (!semanal) return <Campo type="number" {...props} />
+  return (
+    <Selecao {...props}>
+      <option value="">Escolha</option>
+      {DIAS_DA_SEMANA.map((nome, indice) => (
+        <option key={nome} value={indice + 1}>
+          {nome}
+        </option>
+      ))}
+    </Selecao>
+  )
+}
 
 function LinhaRecorrencia({
   recorrencia,
@@ -109,10 +151,9 @@ function LinhaRecorrencia({
             aoMudar={definirValor}
             erros={erros.valor}
           />
-          <Campo
-            rotulo="Dia do vencimento"
-            type="number"
-            value={dia}
+          <DiaDoVencimento
+            semanal={recorrencia.periodicidade === 'SEMANAL'}
+            valor={dia}
             aoMudar={definirDia}
             erros={erros.dia_vencimento}
           />
@@ -134,8 +175,7 @@ function LinhaRecorrencia({
       <div className="grupo-opcoes">
         <span>
           {recorrencia.descricao} — {recorrencia.devedor.nome} — {reais(recorrencia.valor)} (
-          {PERIODICIDADE_FINANCEIRA[recorrencia.periodicidade] ?? recorrencia.periodicidade}, dia{' '}
-          {recorrencia.dia_vencimento})
+          {vencimentoDa(recorrencia)})
         </span>
         {!recorrencia.ativa && <SeloDeSituacao tom="neutro">Inativa</SeloDeSituacao>}
       </div>
@@ -265,6 +305,12 @@ export function RecorrenciasESuspensoes() {
       definirErro(falha)
       return false
     }
+  }
+
+  // O dia da semana e o do mês são o mesmo número para a API: de um para o outro, a escolha recomeça.
+  function mudarPeriodicidade(nova: string) {
+    if ((nova === 'SEMANAL') !== (periodicidade === 'SEMANAL')) definirDia('')
+    definirPeriodicidade(nova as Periodicidade)
   }
 
   async function criarRecorrencia() {
@@ -410,7 +456,7 @@ export function RecorrenciasESuspensoes() {
             <Selecao
               rotulo="Periodicidade"
               value={periodicidade}
-              aoMudar={(v) => definirPeriodicidade(v as Periodicidade)}
+              aoMudar={mudarPeriodicidade}
             >
               {Object.entries(PERIODICIDADE_FINANCEIRA).map(([codigo, rotulo]) => (
                 <option key={codigo} value={codigo}>
@@ -418,11 +464,10 @@ export function RecorrenciasESuspensoes() {
                 </option>
               ))}
             </Selecao>
-            <Campo
-              rotulo="Dia do vencimento"
+            <DiaDoVencimento
+              semanal={periodicidade === 'SEMANAL'}
               explicacao="diaDoVencimento"
-              type="number"
-              value={dia}
+              valor={dia}
               aoMudar={definirDia}
               erros={campos.dia_vencimento}
             />

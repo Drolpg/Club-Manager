@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 
 import {
+  comMaiuscula,
   deslocarMes,
   diaDaSemanaDe,
   diaDeHoje,
@@ -64,7 +65,7 @@ export function Calendario({ titulo, tipo, valor, aoEscolher, aoFechar, limite, 
           </View>
           {tipo === 'dia' && (
             <Passo
-              nome={TEXTOS.meses[aberto.mes - 1] ?? ''}
+              nome={comMaiuscula(TEXTOS.meses[aberto.mes - 1] ?? '')}
               anterior={TEXTOS.mesAnterior}
               proximo={TEXTOS.proximoMes}
               mes={aberto}

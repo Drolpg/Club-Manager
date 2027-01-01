@@ -20,7 +20,10 @@ from kernel.dinheiro import Dinheiro
 def _validar_agenda(periodicidade: Periodicidade, dia: int, mes: int | None) -> None:
     if periodicidade == Periodicidade.SEMANAL:
         if not 1 <= dia <= 7:
-            raise erro_validacao("dia_vencimento", "Na recorrência semanal, informe um dia de 1 a 7.")
+            raise erro_validacao(
+                "dia_vencimento",
+                "Na recorrência semanal, informe um dia de 1 (segunda-feira) a 7 (domingo).",
+            )
         if mes is not None:
             raise erro_validacao("mes_vencimento", "Mês de vencimento só se aplica à recorrência anual.")
         return

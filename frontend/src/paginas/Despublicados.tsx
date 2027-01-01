@@ -73,7 +73,7 @@ export function Despublicados() {
             <Link to={`/feed/${comunicado.id}`}>{comunicado.titulo}</Link>
           </h2>
           <p className="ajuda">
-            {TIPO_DE_COMUNICADO[comunicado.tipo] ?? comunicado.tipo} · {comunicado.autor.nome}
+            {TIPO_DE_COMUNICADO[comunicado.tipo] ?? comunicado.tipo}&nbsp;· {comunicado.autor.nome}
           </p>
           <TextoLivre texto={comunicado.texto} />
           <DocumentosLigados documentos={comunicado.documentos} />

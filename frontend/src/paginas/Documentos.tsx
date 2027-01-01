@@ -229,8 +229,8 @@ function ItemDoDocumento({ documento }: { documento: Documento }) {
         <Link to={`/documentos/${documento.id}`}>{documento.titulo}</Link>
       </h2>
       <p className="ajuda">
-        {TIPO_DE_DOCUMENTO[documento.tipo] ?? documento.tipo} · {origem} · versão{' '}
-        {documento.versao_atual} · enviado por {documento.enviado_por.nome} ·{' '}
+        {TIPO_DE_DOCUMENTO[documento.tipo] ?? documento.tipo}&nbsp;· {origem}&nbsp;· versão{' '}
+        {documento.versao_atual}&nbsp;· enviado por {documento.enviado_por.nome}&nbsp;·{' '}
         {SITUACAO_DO_DOCUMENTO[documento.situacao]}
       </p>
       {documento.descricao && <TextoLivre texto={documento.descricao} />}

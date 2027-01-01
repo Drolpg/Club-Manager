@@ -41,7 +41,7 @@ export function ItemDaEntrada({
       aoTocar={() => router.push({ pathname: '/entrada/[id]', params: { id: item.id } })}
       titulo={item.origem}
       detalhes={[
-        [item.categoria_nome, ' · ', data],
+        [item.categoria_nome, data],
         ...(devolucao ? [[TEXTOS.devolucaoVinculada]] : []),
       ]}
       valor={valor}

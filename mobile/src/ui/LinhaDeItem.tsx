@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import type { ComponentProps, ReactNode } from 'react'
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import type { Tema } from '@/marca/tema'
@@ -8,6 +8,7 @@ import type { Tema } from '@/marca/tema'
 import { ALVO_MINIMO } from './Botao'
 import { IconeDeInformacao, type Explicacao } from './IconeDeInformacao'
 import { Texto } from './Texto'
+import { Tocavel } from './Tocavel'
 
 export type Icone = ComponentProps<typeof Ionicons>['name']
 
@@ -101,18 +102,18 @@ function Item(props: Omit<Props, 'informacao'>) {
     )
   }
   return (
-    <Pressable
+    <Tocavel
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={rotulo ?? [titulo, ...detalhes, valor].filter(Boolean).join(', ')}
       accessibilityState={desabilitado ? { disabled: true } : undefined}
       disabled={desabilitado}
-      onPress={aoTocar}
+      aoTocar={aoTocar}
       style={estilos.linha}
     >
       {conteudo}
       {valor === undefined && <Ionicons name="chevron-forward" size={18} color={tema.textoSuave} />}
-    </Pressable>
+    </Tocavel>
   )
 }
 

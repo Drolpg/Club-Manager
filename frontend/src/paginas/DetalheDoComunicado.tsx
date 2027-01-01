@@ -88,11 +88,11 @@ function ItemDoComentario({
       className={oculto ? 'comentario comentario-oculto' : 'comentario'}
     >
       <p className="ajuda">
-        {comentario.autor.nome} · {dataEHora.format(new Date(comentario.criado_em))}
-        {comentario.editado ? ' · editado' : ''}
+        {comentario.autor.nome}&nbsp;· {dataEHora.format(new Date(comentario.criado_em))}
+        {comentario.editado ? '\u00a0· editado' : ''}
         {oculto && (
           <>
-            {' · '}
+            {'\u00a0· '}
             <SeloDeSituacao tom="neutro">Oculto</SeloDeSituacao>
           </>
         )}
@@ -357,10 +357,11 @@ export function DetalheDoComunicado() {
     >
       <Cartao>
         <p className="ajuda">
-          {TIPO_DE_COMUNICADO[comunicado.tipo] ?? comunicado.tipo} · {comunicado.autor.nome} ·{' '}
+          {TIPO_DE_COMUNICADO[comunicado.tipo] ?? comunicado.tipo}&nbsp;·{' '}
+          {comunicado.autor.nome}&nbsp;·{' '}
           {dataEHora.format(new Date(comunicado.publicado_em))}
-          {comunicado.editado ? ' · editado' : ''}
-          {comunicado.fixado ? ' · fixado' : ''}
+          {comunicado.editado ? '\u00a0· editado' : ''}
+          {comunicado.fixado ? '\u00a0· fixado' : ''}
         </p>
         {comunicado.despublicado && (
           <p className="alerta">

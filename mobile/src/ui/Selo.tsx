@@ -32,16 +32,22 @@ interface Props {
   tom: Tom
   rotulo?: string
   noDestaque?: boolean
+  /** Encosta na borda direita, embaixo de um valor que pode ser mais largo que ela. */
+  aDireita?: boolean
   testID?: string
 }
 
 // A situação está sempre escrita, nunca só na cor; a API garante o contraste de cada tom (RNF-21).
-export function Selo({ texto, tom, rotulo, noDestaque = false, testID }: Props) {
+export function Selo({ texto, tom, rotulo, noDestaque = false, aDireita = false, testID }: Props) {
   const { tema } = useMarca()
   const cor = tema[(noDestaque ? COR_NO_DESTAQUE : COR_DO_TOM)[tom]]
   return (
     <View
-      style={[estilos.selo, { borderColor: `${cor}${OPACIDADE_DO_CONTORNO}` }]}
+      style={[
+        estilos.selo,
+        aDireita && estilos.aDireita,
+        { borderColor: `${cor}${OPACIDADE_DO_CONTORNO}` },
+      ]}
       accessible
       accessibilityLabel={rotulo ?? texto}
       testID={testID}
@@ -61,5 +67,6 @@ const estilos = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 10,
   },
+  aDireita: { alignSelf: 'flex-end' },
   texto: { fontSize: 12 },
 })

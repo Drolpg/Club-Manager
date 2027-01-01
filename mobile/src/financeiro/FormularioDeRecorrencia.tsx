@@ -19,12 +19,15 @@ import {
   type ItemDeRecorrencia,
 } from './consultas'
 import { EstadoDaLista } from './EstadoDaLista'
-import { textoDaPeriodicidade } from './rotulos'
+import { nomeDoDiaDaSemana, textoDaPeriodicidade } from './rotulos'
 import { SeletorDePessoas } from './SeletorDePessoas'
 
 type Periodicidade = 'MENSAL' | 'SEMANAL' | 'ANUAL'
 
 const PERIODICIDADES: Periodicidade[] = ['MENSAL', 'SEMANAL', 'ANUAL']
+
+// De segunda-feira a domingo, com o número que a API espera.
+const DIAS_DA_SEMANA = [1, 2, 3, 4, 5, 6, 7].map((dia) => ({ id: String(dia), nome: nomeDoDiaDaSemana(dia) }))
 
 // Número inteiro digitado. Vazio usa o padrão; o que não for número vai como -1 e a API devolve o erro do
 // campo, sem a regra repetida no app.
@@ -98,9 +101,16 @@ export function FormularioDeRecorrencia({ recorrencia }: { recorrencia?: ItemDeR
     mudou(valores, iniciais) || Boolean(pessoaId || aPartirDe) || periodicidade !== 'MENSAL'
   usePerguntarAntesDeDescartar(preenchido && !enviando)
   const anual = (recorrencia?.periodicidade ?? periodicidade) === 'ANUAL'
+  const semanal = (recorrencia?.periodicidade ?? periodicidade) === 'SEMANAL'
 
   function mudar<Campo extends keyof Valores>(campo: Campo, valor: Valores[Campo]) {
     definirValores((atuais) => ({ ...atuais, [campo]: valor }))
+  }
+
+  // O dia da semana e o do mês são o mesmo número para a API: de um para o outro, a escolha recomeça.
+  function mudarPeriodicidade(nova: Periodicidade) {
+    if ((nova === 'SEMANAL') !== semanal) mudar('dia', '')
+    definirPeriodicidade(nova)
   }
 
   function comuns() {
@@ -224,7 +234,7 @@ export function FormularioDeRecorrencia({ recorrencia }: { recorrencia?: ItemDeR
           titulo={TEXTOS.campoPeriodicidade}
           opcoes={PERIODICIDADES.map((opcao) => ({ id: opcao, nome: textoDaPeriodicidade(opcao) }))}
           escolhido={periodicidade}
-          aoEscolher={definirPeriodicidade}
+          aoEscolher={mudarPeriodicidade}
           erros={campos.periodicidade}
           prefixo="recorrencia-periodicidade"
           emCartao
@@ -232,15 +242,28 @@ export function FormularioDeRecorrencia({ recorrencia }: { recorrencia?: ItemDeR
       )}
 
       <Secao titulo={TEXTOS.campoVencimento}>
-        <Campo
-          rotulo={TEXTOS.campoDiaDoVencimento}
-          informacao={TEXTOS.explicacoes.campos.diaDoVencimento}
-          valor={valores.dia}
-          aoMudar={(texto) => mudar('dia', texto)}
-          keyboardType="number-pad"
-          erros={campos.dia_vencimento}
-          testID="recorrencia-dia"
-        />
+        {semanal ? (
+          <CampoDeEscolha
+            titulo={TEXTOS.campoDiaDoVencimento}
+            informacao={TEXTOS.explicacoes.campos.diaDoVencimento}
+            opcoes={DIAS_DA_SEMANA}
+            escolhido={valores.dia}
+            aoEscolher={(dia) => mudar('dia', dia)}
+            dica={TEXTOS.escolhaODiaDaSemana}
+            erros={campos.dia_vencimento}
+            prefixo="recorrencia-dia"
+          />
+        ) : (
+          <Campo
+            rotulo={TEXTOS.campoDiaDoVencimento}
+            informacao={TEXTOS.explicacoes.campos.diaDoVencimento}
+            valor={valores.dia}
+            aoMudar={(texto) => mudar('dia', texto)}
+            keyboardType="number-pad"
+            erros={campos.dia_vencimento}
+            testID="recorrencia-dia"
+          />
+        )}
         {anual && (
           <Campo
             rotulo={TEXTOS.campoMesDoVencimento}

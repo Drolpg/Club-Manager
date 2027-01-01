@@ -134,7 +134,7 @@ describe('Aprovações como no modelo aprovado (RF-163, RNF-21)', () => {
 
     expect(estilo(terceiro.getByText('Manutenção da quadra')).fontSize).toBe(16)
     expect(estilo(terceiro.getByText('R$ 640,00')).fontSize).toBe(16)
-    expect(terceiro.getByText(/^· (hoje|há \d+ dias?)$/)).toBeOnTheScreen()
+    expect(terceiro.getByText(/^(hoje|há \d+ dias?)$/)).toBeOnTheScreen()
     expect(terceiro.queryByText('Gasto')).toBeNull()
     expect(terceiro.queryByTestId('analisar', ESCONDIDOS)).toBeNull()
     expect(screen.getByTestId(`solicitacao-${TRES[2]!.id}`).props.accessibilityLabel).toMatch(
@@ -196,7 +196,7 @@ describe('Aprovações como no modelo aprovado (RF-163, RNF-21)', () => {
     const linha = within(await screen.findByTestId(`solicitacao-${item.id}`))
 
     expect(linha.getByText('Contestada')).toBeOnTheScreen()
-    expect(linha.getByText(' · Gasto')).toBeOnTheScreen()
+    expect(linha.getByText('Gasto')).toBeOnTheScreen()
     expect(linha.queryByTestId('analisar', ESCONDIDOS)).toBeNull()
     await fireEvent.press(screen.getByRole('button', { name: 'Filtros' }))
     expect(estilo(screen.getByTestId('aprovacoes-painel-de-filtros'))).toMatchObject({ borderRadius: 22 })

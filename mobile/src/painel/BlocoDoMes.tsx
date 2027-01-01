@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { router } from 'expo-router'
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
 
-import { deslocarMes, mesParaApi, nomeDoMes } from '@/eventos/agenda'
+import { deslocarMes, mesParaApi, nomeDoMes, tituloDoMes } from '@/eventos/agenda'
 import { useVeLancamentos } from '@/financeiro/acoesGerais'
 import { limitesDoMes, mesDaApi } from '@/formatos/data'
 import { reais } from '@/formatos/dinheiro'
@@ -26,11 +26,6 @@ import type { DadosDoPainelCompleto } from './consultas'
 
 // Acima disto, um cartão não cabe ao lado do outro em 360 dp (RNF-21).
 const FONTE_GRANDE = 1.6
-
-function titulo(mes: string): string {
-  const nome = nomeDoMes(mesDaApi(mes))
-  return `${nome.charAt(0).toUpperCase()}${nome.slice(1)}`
-}
 
 interface PropsDoNumero {
   nome: string
@@ -139,7 +134,7 @@ export function TrocaDeMes({
         testID="painel-mes-anterior"
       />
       <Texto variante="suave" accessibilityRole="header" style={estilos.mes}>
-        {titulo(mes)}
+        {tituloDoMes(mesDaApi(mes))}
       </Texto>
       <Seta
         rotulo={TEXTOS.proximoMes}

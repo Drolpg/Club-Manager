@@ -9,6 +9,6 @@ export function historicoNaTela(testID: string): string[] {
       const [acao, quemEQuando] = within(registro)
         .getAllByText(/./)
         .map((texto) => String(texto.props.children))
-      return `${acao}, ${quemEQuando?.split(' · ')[0]}`
+      return `${acao}, ${quemEQuando?.split(/\s· /)[0]}`
     })
 }

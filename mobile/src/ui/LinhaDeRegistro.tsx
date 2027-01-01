@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react'
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import { useMarca } from '@/marca/ProvedorDeMarca'
 import { TEXTOS } from '@/textos'
 
 import { ALVO_MINIMO } from './Botao'
 import { LinhaDoCartao } from './LinhaDoCartao'
+import { Pedacos } from './Pedacos'
 import { Selo } from './Selo'
 import { Texto } from './Texto'
+import { Tocavel } from './Tocavel'
 
 // Acima disto, o que está à direita tomaria o lugar do título: desce para baixo dele (RNF-21).
 const FONTE_GRANDE = 1.3
@@ -23,7 +25,7 @@ interface PropsDoConteudo {
   titulo: string
   /** O título da linha de uma lista é texto comum; o de um cartão separado, 16. */
   emCartao?: boolean
-  /** Cada linha é um grupo de pedaços que quebram inteiros. */
+  /** Cada linha é um grupo de pedaços que quebram inteiros, com um ponto entre eles. */
   detalhes?: readonly (readonly string[])[]
   valor?: string
   selos?: readonly SeloDoRegistro[]
@@ -43,13 +45,7 @@ function Conteudo(props: PropsDoConteudo) {
       <View style={!embaixo && estilos.meio}>
         <Texto variante={emCartao ? 'subtitulo' : 'texto'}>{titulo}</Texto>
         {detalhes.map((pedacos, linha) => (
-          <View key={linha} style={estilos.detalhe}>
-            {pedacos.map((pedaco, indice) => (
-              <Texto key={indice} variante="suave">
-                {pedaco}
-              </Texto>
-            ))}
-          </View>
+          <Pedacos key={linha} pedacos={pedacos} />
         ))}
         {children}
       </View>
@@ -61,7 +57,13 @@ function Conteudo(props: PropsDoConteudo) {
             </Texto>
           )}
           {selos.map(({ texto, tom, rotulo }) => (
-            <Selo key={texto} texto={texto} tom={tom} rotulo={rotulo ?? TEXTOS.seloDeSituacao(texto)} />
+            <Selo
+              key={texto}
+              texto={texto}
+              tom={tom}
+              rotulo={rotulo ?? TEXTOS.seloDeSituacao(texto)}
+              aDireita={!embaixo}
+            />
           ))}
         </View>
       )}
@@ -106,16 +108,16 @@ export function LinhaDeRegistro(props: Props) {
           <Conteudo {...conteudo} />
         </View>
       ) : (
-        <Pressable
+        <Tocavel
           testID={testID}
           accessibilityRole="button"
           accessibilityLabel={rotulo}
           disabled={!aoTocar}
-          onPress={aoTocar}
+          aoTocar={aoTocar}
           style={({ pressed }) => [estilo, pressed && estilos.pressionado]}
         >
           <Conteudo {...conteudo} />
-        </Pressable>
+        </Tocavel>
       )}
     </LinhaDoCartao>
   )
@@ -128,6 +130,5 @@ const estilos = StyleSheet.create({
   divisoria: { borderTopWidth: 1 },
   pressionado: { opacity: 0.85 },
   meio: { flex: 1 },
-  detalhe: { flexDirection: 'row', flexWrap: 'wrap' },
   direita: { flexShrink: 0, maxWidth: '50%', alignItems: 'flex-end', gap: 2 },
 })

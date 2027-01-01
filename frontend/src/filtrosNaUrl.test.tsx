@@ -59,7 +59,7 @@ describe('o filtro escolhido vai para o endereço', () => {
     const chamadas = simularApi(ROTAS)
     const endereco = abrirComEndereco('/eventos?mes=2026-11')
     await userEvent.click(await screen.findByRole('button', { name: /próximo mês/i }))
-    expect(screen.getByRole('heading', { name: 'dezembro de 2026' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Dezembro de 2026' })).toBeInTheDocument()
     await waitFor(() => expect(endereco()).toBe('/eventos?mes=2026-12'))
     expect(pediu(chamadas, '/eventos/calendario/?mes=2026-11')).toBe(true)
     expect(pediu(chamadas, '/eventos/calendario/?mes=2026-12')).toBe(true)

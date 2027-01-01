@@ -640,6 +640,7 @@ export const TEXTOS = {
   campoDevedor: 'Devedor',
   campoCategoria: 'Categoria',
   escolhaACategoria: 'Escolha a categoria',
+  escolhaODiaDaSemana: 'Escolha o dia da semana',
   campoDescricao: 'Descrição',
   campoValorReais: 'Valor (R$)',
   campoVencimento: 'Vencimento',
@@ -764,7 +765,7 @@ export const TEXTOS = {
       },
       diaDoVencimento: {
         campo: 'Dia do vencimento',
-        texto: 'O dia em que cada cobrança vence. Na semanal, vai de 1 (segunda) a 7 (domingo).',
+        texto: 'O dia em que cada cobrança vence. Na semanal, é o dia da semana.',
       },
       suspensao: {
         campo: 'Suspensão de cobrança',

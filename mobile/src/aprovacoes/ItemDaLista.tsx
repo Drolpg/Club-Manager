@@ -1,11 +1,11 @@
 import { router } from 'expo-router'
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import { diasDesde } from '@/formatos/data'
 import { reais } from '@/formatos/dinheiro'
 import { dataCurta } from '@/notificacoes/caixa'
 import { TEXTOS } from '@/textos'
-import { ALVO_MINIMO, Cartao, DesenhoDeBotao, Selo, Texto } from '@/ui'
+import { ALVO_MINIMO, Cartao, DesenhoDeBotao, Pedacos, Selo, Texto, Tocavel } from '@/ui'
 
 import type { ItemDaLista as Item } from './consultas'
 import { textoDaSituacao, tomDaSituacao } from './rotulos'
@@ -40,11 +40,11 @@ export function ItemDaLista({ item, posicao }: Props) {
       : TEXTOS.atualizadaEm(dataCurta(item.atualizada_em)),
   ].join(', ')
   return (
-    <Pressable
+    <Tocavel
       testID={`solicitacao-${item.id}`}
       accessibilityRole="button"
       accessibilityLabel={rotulo}
-      onPress={() =>
+      aoTocar={() =>
         router.push({ pathname: '/solicitacao/[id]', params: { id: item.id } })
       }
       style={({ pressed }) => [estilos.item, pressed && estilos.pressionado]}
@@ -56,7 +56,7 @@ export function ItemDaLista({ item, posicao }: Props) {
           <ParaDecidir item={item} cheio={destaque === 'cheio'} />
         )}
       </Cartao>
-    </Pressable>
+    </Tocavel>
   )
 }
 
@@ -106,12 +106,12 @@ function Compacto({ item, naFila }: { item: Item; naFila: boolean }) {
     <View testID={`linha-${item.id}`} style={embaixo ? estilos.empilhado : estilos.linha}>
       <View style={!embaixo && estilos.meio}>
         <Texto variante="subtitulo">{item.resumo}</Texto>
-        <View style={estilos.detalhe}>
-          <Texto variante="suave">{item.solicitante.nome}</Texto>
-          <Texto variante="suave">
-            {` · ${naFila ? TEXTOS.haDias(diasDesde(item.aguardando_desde)) : item.tipo_nome}`}
-          </Texto>
-        </View>
+        <Pedacos
+          pedacos={[
+            item.solicitante.nome,
+            naFila ? TEXTOS.haDias(diasDesde(item.aguardando_desde)) : item.tipo_nome,
+          ]}
+        />
         {!naFila && <Texto variante="suave">{TEXTOS.atualizadaEm(dataCurta(item.atualizada_em))}</Texto>}
       </View>
       <View style={embaixo ? estilos.empilhado : estilos.direita}>
@@ -125,6 +125,7 @@ function Compacto({ item, naFila }: { item: Item; naFila: boolean }) {
             texto={situacao}
             tom={tomDaSituacao(item.situacao)}
             rotulo={TEXTOS.seloDeSituacao(situacao)}
+            aDireita={!embaixo}
           />
         )}
       </View>
@@ -144,6 +145,5 @@ const estilos = StyleSheet.create({
   linha: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
   empilhado: { flexDirection: 'column', alignItems: 'flex-start', gap: 6 },
   meio: { flex: 1 },
-  detalhe: { flexDirection: 'row', flexWrap: 'wrap' },
   direita: { flexShrink: 0, maxWidth: '50%', alignItems: 'flex-end', gap: 4 },
 })

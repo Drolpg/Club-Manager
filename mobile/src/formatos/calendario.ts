@@ -54,3 +54,8 @@ export function foraDoLimite(valor: string, hoje: string, limite: LimiteDaData |
   if (limite === 'ate-hoje') return valor > referencia
   return limite === 'desde-hoje' && valor < referencia
 }
+
+/** O nome do mês como título: os do catálogo são minúsculos, para o meio de uma frase. */
+export function comMaiuscula(texto: string): string {
+  return `${texto.charAt(0).toUpperCase()}${texto.slice(1)}`
+}
